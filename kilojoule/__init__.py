@@ -3,20 +3,20 @@
     ~~~~
     kilojoule is a Python module/package to provide convenience functions
     for performing thermodynamic and heat transfer calculations.  The
-    primary use case for these functions is in scripts written to solve 
+    primary use case for these functions is in scripts written to solve
     specific problems.  To that end, simplicity of syntax for variables
     and readability of output are prioritized over speed.  Wrapper
-    functions are provided to pull thermodynamic properties from multiple 
-    sources (CoolProp for real fluids and PYroMat for ideal gases) using 
-    a consistent syntax regardless of the source and including units 
-    (supplied by the Pint library) as an integral part of all calculations.  
-    Variable names are chosen to be consistent with those commonly used in 
-    the mechanical engineering texts.  
+    functions are provided to pull thermodynamic properties from multiple
+    sources (CoolProp for real fluids and PYroMat for ideal gases) using
+    a consistent syntax regardless of the source and including units
+    (supplied by the Pint library) as an integral part of all calculations.
+    Variable names are chosen to be consistent with those commonly used in
+    the mechanical engineering texts.
     :copyright: 2020 by John F. Maddox, Ph.D., P.E.
     :license: MIT, see LICENSE for more details.
 """
 
-__version__ = "0.3.3"
+__version__ = "0.4.0"
 
 import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
@@ -68,6 +68,7 @@ J_1 = lambda x: scipy.special.jv(1, x.to("").magnitude)
 # Common Variable Name Formatting
 set_latex(
     {
+        ""
         "dTdx": r"{\frac{dT}{dx}}",
         "dTdy": r"{\frac{dT}{dy}}",
         "dTdz": r"{\frac{dT}{dz}}",
@@ -77,13 +78,19 @@ set_latex(
         "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
         "Re_D_h": r"{Re_{D_h}}",
         "effectiveness": r"{\varepsilon}",
+        "gamma":r"{\gamma}",
+        "Gamma":r"{\Gamma}"
     }
 )
+
+#     r"\bd([uvw])d([xyz])_":r"{\\left.\\frac{d\g<1>}{d\g<2>}\\right|}_",
+#     r"\bd([uvw])d([xyz])":r"{\\frac{d\g<1>}{d\g<2>}}"
 
 properties_dict = {
     "T": "K",  # Temperature
     "p": "Pa",  # pressure
     "v": "m^3/kg",  # specific volume
+    "density": "kg/m^3", # density
     "u": "J/kg",  # specific internal energy
     "h": "J/kg",  # specific enthalpy
     "s": "J/kg/K",  # specific entropy
@@ -92,6 +99,7 @@ properties_dict = {
     "m": "kg",  # mass
     "mdot": "kg/s",  # mass flow rate
     "Vol": "m^3",  # volume
+    "volume": "m^3", # volume
     "Vdot": "m^3/s",  # volumetric flow rate
     "Vel": "m/s",  # velocity
     "X": "J",  # exergy
@@ -123,6 +131,7 @@ __all__ = [
     "name_and_date",
     "Image",
     "np",
+    "plt",
     "pi",
     "log",
     "log10",
