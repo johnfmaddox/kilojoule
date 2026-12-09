@@ -18,6 +18,7 @@ import regex as re
 import inspect
 from .organization import QuantityTable
 from .common import get_caller_namespace
+from .rubric import _markers as _rubric_markers
 import ast
 
 from rich import inspect
@@ -325,6 +326,20 @@ def over_to_latex(code, check_italics=None):
     return symbolic
 
 
+def subscript_base(symbol):
+    r"""LaTeX for `symbol` as the base of an index subscript, e.g. the
+    ``\dot{m}_{a}`` in ``mdot_a[10]``
+
+    A base that has its own subscript gets an empty group appended:
+    ``{\dot{m}_{a}{}}_{10}``. Without it, real LaTeX (unlike MathJax)
+    stops with "! Double subscript." when the base is a math accent such as
+    ``\dot`` -- TeX unwraps the braces around a lone accented atom, so the
+    index lands on ``\dot{m}_{a}`` itself. Bases without a subscript are
+    returned unchanged.
+    """
+    return symbol + "{}" if "_" in symbol else symbol
+
+
 def index_to_latex(code, check_italics=None):
     """Format a variable name with the index in the subscript"""
     var, slc = code.split("[", 1)
@@ -339,7 +354,7 @@ def index_to_latex(code, check_italics=None):
             slc_sym = adjust_italics(slc_sym, in_subscript=True)
     except Exception as e:
         slc_sym = slc
-    symbolic = f"{{ {var_sym} }}_{{ {slc_sym} }}"
+    symbolic = f"{{ {subscript_base(var_sym)} }}_{{ {slc_sym} }}"
     return symbolic
 
 
@@ -594,6 +609,16 @@ def strip_leading_hash(code: str) -> str:
     return "\n".join(stripped_lines)
 
 
+def _drop_rubric_marker_lines(code: str) -> str:
+    """Remove comment lines holding a rubric marker (``#[3] label``), which
+    belong only in the rubric, so ``%%showcalc --comments`` never shows them"""
+    return "\n".join(
+        line
+        for line in code.split("\n")
+        if not _rubric_markers.is_marker_comment_line(line)
+    )
+
+
 class FormatCalculation:
     """Format a single assignment statement (one AST node) as a multi-line
     LaTeX equation progression: symbolic form, then (optionally) the
@@ -714,6 +739,16 @@ class FormatCalculation:
             result += f" = {LHS_Numeric}"
         result += f"\n\\end{{{math_latex_environment}}}{math_delim_end}\n"
         self.output_string = result
+        # each stage separately, so a rubric can show any subset of them
+        # (see kilojoule.rubric)
+        self.rubric_parts = {
+            "lhs": LHS_Symbolic,
+            "mid": MID_Symbolic,
+            "symbolic": RHS_Symbolic,
+            "numeric": RHS_Numeric,
+            "result": LHS_Numeric,
+            "complex": bool(self.iscomplex),
+        }
         if LHS_execution_error:
             if IN_COLAB:
                 enable_mathjax_colab()
@@ -807,7 +842,7 @@ class FormatCalculation:
                     subscript_list.append(i)
             subscript = "\\,".join(subscript_list)
             # symbolic = f"{{{val['symbolic']}}}_{{ {slc['numeric']} }}"
-            symbolic = f"{{{val['symbolic']}}}_{{ {subscript} }}"
+            symbolic = f"{{{subscript_base(val['symbolic'])}}}_{{ {subscript} }}"
             if numeric:
                 numeric = to_numeric(
                     code, namespace, verbose=self.verbose, line_indent=line_indent
@@ -1203,6 +1238,7 @@ class Calculations:
         numeric=True,
         repeat_for=False,
         repeat_n=False,
+        rubric=None,
         **kwargs,
     ):
         """
@@ -1218,6 +1254,12 @@ class Calculations:
         :param repeat_for: a `"for <var> in <iterable>"` string; re-run the
             cell body once per value, setting `<var>` in the namespace each time (Default value = False)
         :param repeat_n: re-run the cell body this many times (Default value = False)
+        :param rubric: how calculations with a rubric marker (``#[3]``, see
+            :mod:`kilojoule.rubric`) appear in the rubric by default -- any
+            of the letters s (symbolic), n (numbers substituted), r (result).
+            A marker's own letters (``#[3 r]``) still win. (Default value =
+            None: match this cell's display, ``"snr"`` with `progression`
+            or ``"sr"`` without)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         """
         self.namespace = namespace or get_caller_namespace()
@@ -1232,6 +1274,11 @@ class Calculations:
         self.symbolic = symbolic
         self.numeric = numeric
         self.cell_output = ""
+        if rubric:
+            self.rubric_display = _rubric_markers.normalize_display(rubric)
+        else:
+            self.rubric_display = "snr" if progression else "sr"
+        self._rubric_runs = []
         globals()["__inside_kj_display_Calculations__"] = True
 
         if repeat_for:
@@ -1261,9 +1308,19 @@ class Calculations:
         :func:`source_before_node`/:func:`source_between_nodes`, re-shown as
         Markdown if `self.comments`) with that statement's formatted output
         from :meth:`process_node`.
+
+        Rubric markers (``#[3] label``, see :mod:`kilojoule.rubric`) are
+        never shown in the notebook, even with `self.comments`. The items
+        they define -- including each marked calculation's LaTeX stages --
+        are stored in the displayed output's metadata, where
+        :func:`kilojoule.rubric.export_rubric` reads them from the saved
+        notebook.
         """
         self.cell_output = ""
         self.tree = ast.parse(self.cell_string)
+        _, rubric_markers = _rubric_markers.scan_code(self.cell_string)
+        marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
+        captured = {}
         for i, node in enumerate(self.tree.body):
             # print comments if enabled
             if self.comments:
@@ -1273,16 +1330,73 @@ class Calculations:
                     leading_source = source_between_nodes(
                         self.tree.body[i - 1], node, self.input_lines
                     )
-                self.cell_output += strip_leading_hash(leading_source)
-            self.process_node(node)
-        if self.comments:
+                self.cell_output += strip_leading_hash(
+                    _drop_rubric_marker_lines(leading_source)
+                )
+            result = self.process_node(node)
+            if i in marked_stmts:
+                captured[i] = result
+        if self.comments and self.tree.body:
             trailing_source_code = source_after_node(
                 self.tree.body[-1], self.input_lines
             )
-            self.cell_output += strip_leading_hash(trailing_source_code)
+            self.cell_output += strip_leading_hash(
+                _drop_rubric_marker_lines(trailing_source_code)
+            )
         if IN_COLAB:
             enable_mathjax_colab()
-        display(Markdown(self.cell_output))
+        rubric = self._rubric_payload(rubric_markers, captured)
+        if rubric:
+            display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
+        else:
+            display(Markdown(self.cell_output))
+
+    def _rubric_payload(self, rubric_markers, captured):
+        """Build the rubric items for this run of the cell (``None`` if the
+        cell has no markers) and record them for :func:`export_rubric`
+
+        :param rubric_markers: :class:`~kilojoule.rubric._markers.CodeMarker`
+            list from :func:`~kilojoule.rubric._markers.scan_code`
+        :param captured: statement index -> what :meth:`process_node`
+            returned for it (a :class:`FormatCalculation`, or an
+            expression's value)
+        :returns: a JSON-serializable dict, or ``None``
+        """
+        if not rubric_markers:
+            return None
+        items = []
+        for cm in rubric_markers:
+            mk = cm.marker
+            item = {
+                "kind": mk.kind,
+                "points": mk.points,
+                "part": mk.part,
+                "label": mk.text,
+                "display": mk.display or self.rubric_display,
+                "line": cm.line,
+            }
+            if cm.stmt is not None:
+                value = captured.get(cm.stmt)
+                if isinstance(value, FormatCalculation):
+                    item["latex"] = value.rubric_parts
+                elif isinstance(value, str):
+                    item["text"] = value
+                else:
+                    item["warning"] = (
+                        f"line {cm.line}: the marked statement isn't a "
+                        "calculation or a string, so only the marker's text is used"
+                    )
+            items.append(item)
+        payload = {
+            "version": 1,
+            "source_sha1": _rubric_markers.cell_hash(self.cell_string),
+            "items": items,
+        }
+        # every run of this cell (several with --repeat-for/--repeat-n),
+        # kept for export_rubric() in this kernel session
+        self._rubric_runs.append(payload)
+        _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = list(self._rubric_runs)
+        return payload
 
     def process_node(self, node):
         """Process a single top-level statement, appending to `self.cell_output`
@@ -1296,6 +1410,8 @@ class Calculations:
         re-raises.
 
         :param node: the `ast.stmt` node to process
+        :returns: the :class:`FormatCalculation` for an assignment, the
+            value of a bare expression, or ``None`` for anything else
         """
         source_code, trailing_comment = get_node_source(node, self.input_lines)
         if isinstance(node, ast.Assign):
@@ -1312,9 +1428,11 @@ class Calculations:
                 **self.kwargs,
             )
             self.cell_output += formatted_calc.output_string + "\n"
+            return formatted_calc
         elif isinstance(node, ast.Expr):
             result = eval(source_code, self.namespace)
             self.cell_output += str(result) + "\n"
+            return result
         else:
             try:
                 exec(source_code, self.namespace)

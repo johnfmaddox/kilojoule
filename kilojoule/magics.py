@@ -82,6 +82,17 @@ class ShowCalcMagics(Magics):
         default=False,
         help="Repeat the calculations in the cell the specified number of times",
     )
+    @argument(
+        "--rubric",
+        dest="rubric",
+        default=None,
+        metavar="LETTERS",
+        help=(
+            "How this cell's rubric-marked calculations (#[3] ...) appear in the "
+            "rubric: any of s (symbolic), n (numbers substituted), r (result), "
+            "e.g. '--rubric sr'. Default: match the cell's own display"
+        ),
+    )
     @needs_local_scope
     @line_cell_magic
     def showcalc(self, line=None, cell=None, local_ns=None):
@@ -90,8 +101,8 @@ class ShowCalcMagics(Magics):
 
         As a line magic (`%showcalc <code>`), formats `<code>` directly. As
         a cell magic (`%%showcalc [flags]`), parses `line` for the
-        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n` flags registered above
-        and formats the cell body accordingly.
+        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n`, `--rubric` flags
+        registered above and formats the cell body accordingly.
 
         :param line: for a line magic, the code to format; for a cell
             magic, the flag string (Default value = None)

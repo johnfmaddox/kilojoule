@@ -2,6 +2,32 @@
 Changelog
 =========
 
+Unreleased
+==========
+- New ``kilojoule.rubric``: write a problem's grading rubric into its
+  solution notebook with markers in comments (``#[3] label`` at the end of
+  a ``%%showcalc`` line, ``#[2] note`` on its own line, ``<!--[2] note-->``
+  in Markdown), then ``export_rubric(pdf=True)`` writes
+  ``<notebook>-Rubric.md`` (and a PDF) next to the notebook. Problem
+  rubrics render on their own and combine into one assignment rubric
+  (``combine_rubrics()``/``render_rubric()``, or ``python -m
+  kilojoule.rubric``). The pandoc filter and LaTeX template ship with
+  kilojoule. See ``docs/rubrics.md``.
+- ``%%showcalc --rubric LETTERS`` sets how the cell's marked calculations
+  appear in the rubric: any of ``s`` (symbolic), ``n`` (numbers
+  substituted), ``r`` (result). Markers never appear in the notebook, even
+  with ``--comments``.
+- Multi-character parts of variable names are now set upright
+  (``c_p_air`` -> ``c_{p,\mathrm{air}}``), except named dimensionless
+  groups (``Re``, ``Nu``, ...) outside subscripts and letter pairs like
+  ``fg`` or ``xy``; see ``display.italic_multichar_exceptions`` and
+  ``display.dimensionless_group_names``. ``T_inf`` now renders as
+  ``T_{\infty}``.
+- Fix ``export_pdf()`` stopping with ``! Double subscript.`` on an indexed
+  variable whose name has its own subscript under a math accent (e.g.
+  ``mdot_a[10]`` -> ``{\dot{m}_{a}}_{10}``, which MathJax accepts but
+  LaTeX doesn't).
+
 Version 0.6.0
 =============
 - ``export_pdf()`` (and ``tools/pdf_export/export_notebook_to_pdf.py``)

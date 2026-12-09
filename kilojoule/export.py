@@ -16,6 +16,9 @@ import re
 import base64
 from pathlib import Path
 
+# so a notebook can `from kilojoule.export import export_pdf, export_rubric`
+from .rubric import export_rubric  # noqa: F401
+
 IN_COCALC = "COCALC_JUPYTER_FILENAME" in os.environ
 """Whether this process is running inside a CoCalc-hosted Jupyter kernel."""
 
