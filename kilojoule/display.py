@@ -52,6 +52,10 @@ pre_sympy_latex_substitutions = {
     "np.pi": "pi",
     "math.pi": "pi",
     "Nu": "Nuplchldr",
+    # sympify("Le"/"Ge"/"Ne") gives sympy's LessThan/GreaterThan/Unequality
+    "Le": "Leplchldr",
+    "Ge": "Geplchldr",
+    "Ne": "Neplchldr",
     "_bar": "bar",
     "_ddot": "ddot",
     "_dot": "dot",
@@ -66,11 +70,14 @@ post_sympy_latex_substitutions = {
     r"\\delta ": r"\\delta{}",
     r"(?<!\(|\\cdot|,|\\to) (?!\\right|\\cdot|,|\\to)": r",",
     r"Nuplchldr": r"Nu",
+    r"Leplchldr": r"Le",
+    r"Geplchldr": r"Ge",
+    r"Neplchldr": r"Ne",
     r"\\hbar": r"\\bar{h}",
     r"\\bar{": r"\\overline{",
-    r"(infty|infinity)": r"\infty",
-    r"inf(,|})": r"\infty\1",
-    r"^inf$": r"\infty",
+    r"(?<![\\A-Za-z])(infty|infinity)(?![A-Za-z])": r"\\infty",
+    r"(?<![\\A-Za-z])inf(?=,|})": r"\\infty",
+    r"^inf$": r"\\infty",
     r"_\{tripprmplchldr\}|,tripprmplchldr": r"'''",
     r"_\{tripprmplchldr,": r"'''_\{",
     r"_\{doubprmplchldr\}|,doubprmplchldr": r"''",
@@ -240,7 +247,7 @@ def numeric_to_string(numeric):
     return numeric
 
 
-def to_latex(code, namespace=None, verbose=False, check_italics=False):
+def to_latex(code, namespace=None, verbose=False, check_italics=None):
     """Render a variable name (or arbitrary expression string) as LaTeX
 
     Resolution order: if `code` evaluates to an object with a `.latex`
@@ -255,10 +262,14 @@ def to_latex(code, namespace=None, verbose=False, check_italics=False):
     :param code: variable name or expression to render
     :param namespace: namespace to evaluate `code` in, to check for a `.latex` attribute (Default value = None, uses the caller's namespace)
     :param verbose: print debug information (Default value = False)
-    :param check_italics: run the result through :func:`adjust_italics` (Default value = False)
+    :param check_italics: run the result through :func:`adjust_italics` to
+        set multi-character sequences upright (Default value = None, uses the
+        module-level `upright_multichar_names` setting)
     :returns: the LaTeX string
     """
     iter_max = 5
+    if check_italics is None:
+        check_italics = upright_multichar_names
     namespace = namespace or get_caller_namespace()
     try:
         #         print(f'<=== {code=} -> ... ===>')
@@ -299,70 +310,194 @@ def to_latex(code, namespace=None, verbose=False, check_italics=False):
         return code
 
 
-def over_to_latex(code, check_italics=False):
+def over_to_latex(code, check_italics=None):
     """Format a variable name as a fraction if it has '_over_' in it's name"""
     num, denom = code.split("_over_")
     try:
-        num_sym = to_latex(num, check_italics)
+        num_sym = to_latex(num, check_italics=check_italics)
     except Exception as e:
         num_sym = num
     try:
-        denom_sym = to_latex(denom, check_italics)
+        denom_sym = to_latex(denom, check_italics=check_italics)
     except Exception as e:
         denom_sym = denom
     symbolic = f"{{ \\frac{{ {num_sym} }}{{ {denom_sym} }} }}"
     return symbolic
 
 
-def index_to_latex(code, check_italics=False):
+def index_to_latex(code, check_italics=None):
     """Format a variable name with the index in the subscript"""
     var, slc = code.split("[", 1)
-    var_sym = to_latex(var)
+    if check_italics is None:
+        check_italics = upright_multichar_names
+    var_sym = to_latex(var, check_italics=check_italics)
     slc = slc[:-1]
     try:
-        slc_sym = to_latex(slc)
+        # rendered on its own, so apply the subscript italics rules here
+        slc_sym = to_latex(slc, check_italics=False)
+        if check_italics:
+            slc_sym = adjust_italics(slc_sym, in_subscript=True)
     except Exception as e:
         slc_sym = slc
     symbolic = f"{{ {var_sym} }}_{{ {slc_sym} }}"
     return symbolic
 
 
-def adjust_italics(code):
-    """Wrap multi-character variable/subscript names in `\\mathrm{}` so they
-    render upright instead of italicized, e.g. `T_in` -> `\\mathrm{T}_\\mathrm{in}`
+# Matches, in order of preference:
+#   1. a font/text command and its (unnested) argument, e.g. `\mathrm{kJ}`,
+#      which is already set the way it should be and is passed through;
+#   2. any other LaTeX command name, e.g. `\eta`, `\dot`, `\overline`, so the
+#      letters of the command itself are never wrapped;
+#   3. (captured) a run of letters/digits containing at least two letters,
+#      e.g. `air`, `compressor`, `CO2`, `II` -- but not `p`, `1`, or `2s`.
+_UPRIGHT_SKIP_COMMANDS = (
+    "mathrm|mathit|mathtt|mathbf|mathsf|mathcal|text|textrm|textit|operatorname"
+)
+_MULTICHAR_TOKEN_RE = re.compile(
+    r"\\(?:" + _UPRIGHT_SKIP_COMMANDS + r")\{[^{}]*\}"
+    r"|\\[A-Za-z]+"
+    r"|(?<![A-Za-z0-9])([A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*)"
+)
 
-    .. note:: currently disabled -- returns `code` unchanged; the rest of
-       the function is unreachable.
+# Global switch for :func:`adjust_italics` in :func:`to_latex`. Set to False
+# (e.g. `kilojoule.display.upright_multichar_names = False`) to restore the
+# old all-italic rendering, e.g. `c_{p,air}` instead of `c_{p,\mathrm{air}}`.
+upright_multichar_names = True
 
-    :param code: a LaTeX variable name, optionally with a `_subscript`
-    :returns: `code` unchanged
+# Multi-character sequences that :func:`adjust_italics` leaves italic
+# everywhere, because each letter is its own symbol rather than part of a
+# word. Case-sensitive. Add your own with e.g.
+# `kilojoule.display.italic_multichar_exceptions.add("ab")`.
+italic_multichar_exceptions = {
+    # phase-change differences: liquid-vapor (h_fg), solid-liquid (h_if),
+    # solid-vapor (h_ig)
+    "fg", "if", "ig",
+    # tensor/stress components (tau_xy, sigma_xx, ...) and index notation
+    "xx", "yy", "zz", "xy", "yx", "xz", "zx", "yz", "zy",
+    "rr", "ij",
+}
+
+# Named dimensionless groups, conventionally set in italics (Re_L, Nu_D, ...).
+# :func:`adjust_italics` leaves these italic only OUTSIDE a subscript; inside
+# a subscript they're usually something else (a chemical element, x_Co, or a
+# label) and are set upright like any other word. Case-sensitive. Names that
+# sympy would parse as something other than a symbol (Ge, Le, Ne) also need a
+# placeholder in `pre_sympy_latex_substitutions`.
+dimensionless_group_names = {
+    # -- heat and mass transfer
+    "Bi",   # Biot
+    "Br",   # Brinkman
+    "Ec",   # Eckert
+    "Fo",   # Fourier
+    "Ge",   # Gebhart
+    "Gr",   # Grashof
+    "Gz",   # Graetz
+    "Le",   # Lewis
+    "Nu",   # Nusselt
+    "Pe",   # Peclet (also cell Peclet number in CFD)
+    "Pr",   # Prandtl
+    "Ra",   # Rayleigh
+    "Ri",   # Richardson
+    "Sc",   # Schmidt
+    "Sh",   # Sherwood
+    "St",   # Stanton
+    # -- thermodynamics, phase change, and combustion
+    "Da",   # Damkohler
+    "Ja",   # Jakob
+    "Ka",   # Karlovitz
+    "Ste",  # Stefan
+    "Ze",   # Zeldovich
+    # -- radiation
+    "Bo",   # Boltzmann (also Bond, below)
+    "Pl",   # Planck (conduction-radiation parameter)
+    "Sk",   # Stark
+    # -- fluid mechanics
+    "Ar",   # Archimedes
+    "Bn",   # Bingham
+    "Ca",   # capillary / cavitation
+    "De",   # Deborah
+    "Dn",   # Dean
+    "Ek",   # Ekman
+    "Eo",   # Eotvos
+    "Eu",   # Euler
+    "Fr",   # Froude
+    "Ga",   # Galilei
+    "KC",   # Keulegan-Carpenter
+    "Kn",   # Knudsen
+    "Ma",   # Mach
+    "Mo",   # Morton
+    "Ne",   # Newton
+    "Np",   # power number
+    "Oh",   # Ohnesorge
+    "Re",   # Reynolds
+    "Ro",   # Rossby
+    "Sr",   # Strouhal
+    "Stk",  # Stokes
+    "Su",   # Suratman
+    "Ta",   # Taylor
+    "We",   # Weber
+    "Wi",   # Weissenberg
+    "Wo",   # Womersley
+    # -- CFD
+    "Co",   # Courant
+    "CFL",  # Courant-Friedrichs-Lewy
+}
+
+
+def _subscript_mask(code):
+    """Return a list of booleans, one per character of `code`, that is True
+    where the character is inside a subscript: a `{...}` group opened right
+    after `_` (spaces allowed between), anything nested in one, or the single
+    unbraced character right after `_`"""
+    mask = [False] * len(code)
+    stack = []  # one entry per open brace: is that group (in) a subscript?
+    for i, ch in enumerate(code):
+        if ch == "{":
+            j = i - 1
+            while j >= 0 and code[j] == " ":
+                j -= 1
+            stack.append((j >= 0 and code[j] == "_") or (bool(stack) and stack[-1]))
+        elif ch == "}" and stack:
+            stack.pop()
+        mask[i] = bool(stack) and stack[-1]
+    return mask
+
+
+def adjust_italics(code, in_subscript=False):
+    r"""Wrap multi-character sequences in a LaTeX variable name in
+    `\mathrm{}` so they render upright instead of as a product of italic
+    single-letter variables, e.g. `c_{p,air}` -> `c_{p,\mathrm{air}}` and
+    `\eta_{compressor}` -> `\eta_{\mathrm{compressor}}`
+
+    Only sequences that did not become a symbol are affected: LaTeX commands
+    (`\eta`, `\dot{m}`, `\Delta`, ...) and anything already inside a font
+    command (`\mathrm{...}`, `\operatorname{...}`, ...) are left alone, as
+    are single letters, letter+digit runs with only one letter (`p`, `1`,
+    `2s`), and sequences in `italic_multichar_exceptions` (`fg`, `xy`, ...).
+    Names in `dimensionless_group_names` stay italic outside a subscript
+    (`Re_{L}`) but are set upright inside one (`x_{\mathrm{Co}}`).
+
+    :param code: LaTeX string produced for a variable name
+    :param in_subscript: treat all of `code` as subscript text, e.g. when it
+        is a subscript rendered on its own (Default value = False)
+    :returns: the LaTeX string with multi-character sequences set upright
     """
-    return code
-    split_code = code.split("_", 1)
-    var = split_code[0]
-    var_sympify = latex(sympify(var))
-    if len(var) > 1 and "\\" not in var and "\\" not in var_sympify:
-        var = f"\\mathrm{{{var}}}"
-    else:
-        var = var_sympify
-    if len(split_code) > 1:
-        sub = split_code[1]
-        if sub[0] in "{([<":
-            sub_delims = [sub[0], sub[-1]]
-            subs = sub[1:-1].split(",")
-        else:
-            sub_delims = ["", ""]
-            subs = sub.split(",")
-        for i, s in enumerate(subs):
-            s_sympify = latex(sympify(s))
-            if len(s.strip()) > 1 and "\\" not in s and "\\" not in s_sympify:
-                subs[i] = f"\\mathrm{{{s}}}"
-            else:
-                subs[i] = s_sympify
-        sub = sub_delims[0] + ",".join(subs) + sub_delims[1]
-        return f"{var}_{sub}"
-    else:
-        return f"{var}"
+    mask = None if in_subscript else _subscript_mask(code)
+
+    def _wrap(m):
+        token = m.group(1)
+        if token is None or token in italic_multichar_exceptions:
+            return m.group(0)
+        if token in dimensionless_group_names:
+            start = m.start(1)
+            subscripted = (
+                in_subscript or mask[start] or (start > 0 and code[start - 1] == "_")
+            )
+            if not subscripted:
+                return m.group(0)
+        return r"\mathrm{" + token + "}"
+
+    return _MULTICHAR_TOKEN_RE.sub(_wrap, code)
 
 
 def get_node_source(node: ast.AST, input_lines: list) -> str:
@@ -665,7 +800,8 @@ class FormatCalculation:
             subscript_list = []
             for i in split_subscript:
                 if "\\" not in i and len(i) > 1:
-                    # subscript_list.append(f"\\mathrm{{{i}}}")
+                    if upright_multichar_names:
+                        i = adjust_italics(i, in_subscript=True)
                     subscript_list.append(f"{{{i}}}")
                 else:
                     subscript_list.append(i)
