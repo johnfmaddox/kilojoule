@@ -43,6 +43,10 @@ Unreleased
   yet (``//``, ``%``, ``not``, ...) is reported as a logged warning.
 - Fixed: ``verbose=True`` on ``plot_isobar``, ``plot_isotherm`` and the
   other ``plot_iso...`` methods showed nothing.
+- Fixed: ``label_line`` (and the ``label=`` of the plotting methods)
+  placed the label of a line drawn right to left slightly off the line:
+  it took the x of one point and the y of the next. The label now sits
+  on the line, turned to the line's direction on screen.
 - A positional argument whose units match no property now raises
   ``ValueError``, saying to pass it by keyword. Ideal-gas lookups used to
   print "Unable to determine property type" and go on, and humid-air

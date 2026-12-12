@@ -163,3 +163,24 @@ def test_figure_auto_display_uses_explicit_caption(air, captured_html):
     pV.fig._ipython_display_()
     html = captured_html[0].data
     assert "<figcaption>Auto Display Caption</figcaption>" in html
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_label_line_sits_on_the_line_and_follows_its_slope(air, reverse):
+    """A line drawn right to left used to be labeled at a point off the
+    line (the endpoint swap assigned y1 twice and never set y2)."""
+    import numpy as np
+
+    pT = air.property_diagram(x="s", y="T")
+    pT.ax.set_xlim(0, 3)
+    pT.ax.set_ylim(0, 10)
+    x = np.linspace(1, 2, 50)
+    if reverse:
+        x = x[::-1]
+    (line,) = pT.ax.plot(x, 3 * x)
+    text = pT.label_line(line, "L", pos=0.5, labelprops={"va": "center", "ha": "center"})
+    x_label, y_label = text.xy
+    assert y_label == pytest.approx(3 * x_label)  # on the line
+    start, end = pT.ax.transData.transform([(1, 3), (2, 6)])
+    run, rise = end - start
+    assert text.get_rotation() == pytest.approx(np.degrees(np.arctan2(rise, run)))

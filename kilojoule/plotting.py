@@ -1049,23 +1049,12 @@ class PropertyPlot:
             x2 = x2.magnitude
         if isinstance(y2, Quantity):
             y2 = y2.magnitude
-        Delta_x = x2 - x1
-        Delta_y = y2 - y1
-        if x1 > x2:
-            x1, y1, x2, y1 = x2, y2, x1, y1
-            swap = True
-        else:
-            swap = False
-        slp1 = ax.transData.transform_point((x1, y1))
-        slp2 = ax.transData.transform_point((x2, y2))
-        rise = slp2[1] - slp1[1]
-        if isinstance(rise, Quantity):
-            rise = rise.magnitude
-        run = slp2[0] - slp1[0]
-        if swap:
-            rise = -rise
-        if isinstance(run, Quantity):
-            run = run.magnitude
+        # the line's direction on screen, from the labeled point to the next
+        run, rise = ax.transData.transform_point((x2, y2)) - ax.transData.transform_point(
+            (x1, y1)
+        )
+        if run < 0:  # point it rightward, so the text reads left to right
+            run, rise = -run, -rise
         slope_degrees = np.degrees(np.arctan2(rise, run))
         if "offset" in labelprops.keys():
             offset = labelprops["offset"]
