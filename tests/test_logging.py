@@ -91,10 +91,10 @@ def test_idealgas_verbose_logs_the_lookup(capsys):
     p, v = Quantity(100, "kPa"), Quantity(0.86, "m^3/kg")
     Properties("Air").T(p=p, v=v, verbose=True)
     out = capsys.readouterr().out
-    assert "kilojoule.idealgas: getting T from p=100 kPa" in out
-    assert "using the ideal-gas law" in out  # the fallback, and why
+    assert "kilojoule.idealgas: calling PYroMat T(" in out
+    assert "'v': 0.86" in out  # what PYroMat was given, in its units
     Properties("Air", verbose=True).T(p=p, v=v)
-    assert "getting T from p=100 kPa" in capsys.readouterr().out
+    assert "calling PYroMat T(" in capsys.readouterr().out
 
 
 def test_idealgas_rejects_an_argument_it_cannot_identify():

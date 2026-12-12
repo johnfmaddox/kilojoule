@@ -60,6 +60,25 @@ Unreleased
 - An arrow or label on a line with no points (none of its points could be
   calculated) raises a ``ValueError`` that says so, instead of an
   ``IndexError``.
+- Fixed: ideal-gas lookups work with PYroMat 3, now the minimum version
+  (``pyromat>=3``). PYroMat 3 removed the ``T_s`` and ``T_h`` functions
+  kilojoule called, so for every ideal gas a temperature from pressure
+  and entropy, from enthalpy or from internal energy failed with
+  ``AttributeError``, as did any property looked up through one, such as
+  ``air.h(p=p2, s=s2)`` after an isentropic process. Isobars and isobaric
+  processes on T-s diagrams came out empty, and the diagram failed.
+- Ideal-gas lookups use PYroMat's own inverse functions (``T(s=...,
+  p=...)``, ``p(T=..., s=...)``, ...) in place of kilojoule's solver for
+  a temperature from entropy and density, its ``fsolve`` for a
+  temperature from internal energy and its ideal-gas-law fallbacks.
+  Those were less precise, so some values change in the fifth
+  significant figure (a ``u`` of 260.10 kJ/kg is now 260.11); the new
+  ones reproduce the given properties to within 1e-12. Solution checks
+  round to three significant figures, so they aren't affected.
+- An ideal-gas lookup whose properties don't fix the state, such as
+  ``air.h(s=s1)`` or ``air.cp(p=p1)``, raises ``ValueError`` saying what
+  it needs. It used to return ``nan``. Values that aren't properties of
+  the gas (a mass flow rate that ``fix`` passes along) are still ignored.
 - A positional argument whose units match no property now raises
   ``ValueError``, saying to pass it by keyword. Ideal-gas lookups used to
   print "Unable to determine property type" and go on, and humid-air
@@ -68,9 +87,6 @@ Unreleased
 - ``plot_iso_line`` with an ``x_range``, ``y_range`` or ``alt_range``
   that doesn't have two values raises ``ValueError``. It used to print a
   message and then fail with ``UnboundLocalError``.
-- The ideal-gas error for a temperature from entropy and density that
-  doesn't converge gives the last temperature tried, instead of printing
-  it before the error.
 - The one-line message ``solution_hash`` shows for a failed check outside
   IPython goes to stderr, like other errors, instead of stdout.
 - ``set_latex(..., pre=True/post=True)`` patterns are now Python ``re``
