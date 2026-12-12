@@ -217,6 +217,11 @@ Unreleased
   variable whose name has its own subscript under a math accent (e.g.
   ``mdot_a[10]`` -> ``{\dot{m}_{a}}_{10}``, which MathJax accepts but
   LaTeX doesn't).
+- kiloJoule has a logo: an element tile (``kJ``, with ``10³`` for kilo)
+  beside a wordmark. It heads the README and the docs sidebar, and the
+  docs have a favicon. The files are in ``docs/_static/logo``;
+  ``uv run tools/build_logo.py`` rebuilds them from the Space Grotesk
+  typeface.
 
 Version 0.6.0
 =============

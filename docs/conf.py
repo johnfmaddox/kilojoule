@@ -151,8 +151,14 @@ html_theme = "alabaster"
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
-# documentation.
-html_theme_options = {"sidebar_width": "300px", "page_width": "1200px"}
+# documentation. Alabaster puts its ``logo`` (within the static path) at the
+# top of the sidebar, in place of the project name. The logo files are built
+# by tools/build_logo.py.
+html_theme_options = {
+    "sidebar_width": "300px",
+    "page_width": "1200px",
+    "logo": "logo/kilojoule-logo.svg",
+}
 
 # Add any paths that contain custom themes here, relative to this directory.
 # html_theme_path = []
@@ -173,10 +179,8 @@ else:
 # of the sidebar.
 # html_logo = ""
 
-# The name of an image file (within the static path) to use as favicon of the
-# docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32
-# pixels large.
-# html_favicon = None
+# The favicon of the docs (16, 32 and 48 px), relative to this directory.
+html_favicon = "_static/logo/favicon.ico"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
