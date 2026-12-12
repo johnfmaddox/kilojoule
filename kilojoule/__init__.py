@@ -1,6 +1,6 @@
 """
     kilojoule
-    ~~~~
+    ~~~~~~~~~
     kilojoule is a Python module/package to provide convenience functions
     for performing thermodynamic and heat transfer calculations.  The
     primary use case for these functions is in scripts written to solve

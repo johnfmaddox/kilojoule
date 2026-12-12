@@ -52,7 +52,7 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 jupyter = ["jupyter-resource-usage"]
 test = ["pytest", "pypdf", "openpyxl"]
 grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
-docs = ["sphinx", "sphinx-rtd-theme"]
+docs = ["sphinx", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the Docs; see .readthedocs.yaml
 
 [tool.setuptools.packages.find]
 include = ["kilojoule*"]

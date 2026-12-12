@@ -235,6 +235,14 @@ Unreleased
   docs have a favicon. The files are in ``docs/_static/logo``;
   ``uv run tools/build_logo.py`` rebuilds them from the Space Grotesk
   typeface.
+- The Sphinx docs build again, ready for Read the Docs
+  (``.readthedocs.yaml``). The module reference is generated from the
+  docstrings again (the apidoc step failed on a missing ``pkg_resources``),
+  the front page describes kiloJoule in place of the template text, and
+  the Markdown guides (``docs/rubrics.md``, ``docs/roadmap.md``) are pages,
+  with their callouts and Mermaid diagrams. The ``docs`` extra now installs
+  ``myst-parser`` and ``sphinxcontrib-mermaid`` in place of the unused
+  ``sphinx-rtd-theme``.
 
 Version 0.6.0
 =============
