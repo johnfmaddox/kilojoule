@@ -158,7 +158,7 @@ def neutralize_magics(source):
     return "\n".join(lines)
 
 
-def _comments(source):
+def find_comments(source):
     """Every comment in `source` as ``(row, text, own_line)``, found with
     :mod:`tokenize` so a ``#`` inside a string is never mistaken for one"""
     lines = source.split("\n")
@@ -209,7 +209,7 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
         return None
 
     trailing, own = [], []
-    for row, text, own_line in _comments(source):
+    for row, text, own_line in find_comments(source):
         marker = parse_marker(text)
         if marker is None:
             continue

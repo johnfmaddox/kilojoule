@@ -10,6 +10,7 @@ external document.
 """
 
 import ast
+import inspect
 import logging
 import re
 from contextvars import ContextVar
@@ -18,14 +19,16 @@ from IPython import get_ipython
 from IPython.display import display, HTML, Math, Latex, Markdown
 
 from ._lazy import LazyModule
-from ._showcalc import Evaluator, Renderer, assemble_equation, debug_logging, parse_cell
-from ._showcalc.parse import (  # these used to be defined here
-    get_node_source,
-    source_after_node,
-    source_before_node,
-    source_between_nodes,
-    strip_leading_hash,
+from ._showcalc import (
+    CommentBlock,
+    Evaluator,
+    Renderer,
+    Statement,
+    assemble_equation,
+    debug_logging,
+    parse_cell,
 )
+from ._showcalc.parse import get_node_source
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
@@ -687,11 +690,10 @@ class Calculations:
         """Process `self.cell_string` top to bottom and display the accumulated
         result as a single Markdown block
 
-        Parses the source into an AST, and for each top-level statement
-        interleaves any preceding comment text (via
-        :func:`source_before_node`/:func:`source_between_nodes`, re-shown as
-        Markdown if `self.comments`) with that statement's formatted output
-        from :meth:`process_node`.
+        Parses the source (:func:`~kilojoule._showcalc.parse_cell`), and
+        adds each statement's output from :meth:`process_node`, in order.
+        With `self.comments`, the comment text before, between and after
+        the statements is shown as Markdown in its place.
 
         Rubric markers (``#[3] label``, see :mod:`kilojoule.rubric`) are
         never shown in the notebook, even with `self.comments`. The items
@@ -706,14 +708,14 @@ class Calculations:
         rubric_markers = cell.rubric_markers
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         captured = {}
-        for statement in cell.statements:
-            if self.comments:
-                self.cell_output += cell.comments_before(statement.index)
-            result = self.process_node(statement.node)
-            if statement.index in marked_stmts:
-                captured[statement.index] = result
-        if self.comments and cell.statements:
-            self.cell_output += cell.comments_after()
+        for part in cell.parts:
+            match part:
+                case Statement(index=index, node=node):
+                    result = self.process_node(node)
+                    if index in marked_stmts:
+                        captured[index] = result
+                case CommentBlock(text=text) if self.comments:
+                    self._add_markdown(text)
         if IN_COLAB:
             enable_mathjax_colab()
         rubric = self._rubric_payload(rubric_markers, captured)
@@ -721,6 +723,22 @@ class Calculations:
             display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
         else:
             display(Markdown(self.cell_output))
+
+    def _add_markdown(self, text):
+        """Add `text` to `self.cell_output` as a Markdown block of its own
+
+        The blank lines around it are dropped, and a blank line ends it, so
+        it never runs into the next block: two strings stay two
+        paragraphs, and a heading after a state table (HTML) is still a
+        heading. Text that is only whitespace adds nothing.
+        """
+        lines = text.split("\n")
+        while lines and not lines[0].strip():
+            del lines[0]
+        while lines and not lines[-1].strip():
+            del lines[-1]
+        if lines:
+            self.cell_output += "\n".join(lines) + "\n\n"
 
     def _rubric_payload(self, rubric_markers, captured):
         """Build the rubric items for this run of the cell (``None`` if the
@@ -779,20 +797,24 @@ class Calculations:
         return payload
 
     def process_node(self, node):
-        """Process a single top-level statement, appending to `self.cell_output`
+        """Process a single top-level statement, adding its output to
+        `self.cell_output`
 
         Assignments are formatted as an equation progression via
         :class:`FormatCalculation`; bare expressions are evaluated and their
-        `str()` appended; anything else (imports, function defs, control
-        flow, ...) is executed directly. If executing a non-assignment,
-        non-expression statement raises, displays what's been accumulated
-        so far and re-raises, with a note giving the statement's cell lines.
+        `str()` added (nothing for ``None``, as in IPython; a string written
+        in the cell is indented like a docstring, see
+        :func:`inspect.cleandoc`); anything else (imports, function defs,
+        control flow, ...) is executed directly. If executing a
+        non-assignment, non-expression statement raises, displays what's
+        been accumulated so far and re-raises, with a note giving the
+        statement's cell lines.
 
         :param node: the `ast.stmt` node to process
         :returns: the :class:`FormatCalculation` for an assignment, the
             value of a bare expression, or ``None`` for anything else
         """
-        source_code, trailing_comment = get_node_source(node, self.input_lines)
+        source_code = get_node_source(node, self.input_lines)
         match node:
             case ast.Assign():
                 formatted_calc = FormatCalculation(
@@ -803,15 +825,17 @@ class Calculations:
                     symbolic=self.symbolic,
                     numeric=self.numeric,
                     source_code=source_code,
-                    trailing_comment=trailing_comment,
                     input_lines=self.input_lines,
                     **self.kwargs,
                 )
-                self.cell_output += formatted_calc.output_string + "\n"
+                self._add_markdown(formatted_calc.output_string)
                 return formatted_calc
             case ast.Expr():
                 result = eval(source_code, self.namespace)
-                self.cell_output += str(result) + "\n"
+                if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
+                    self._add_markdown(inspect.cleandoc(result))
+                elif result is not None:
+                    self._add_markdown(str(result))
                 return result
             case _:
                 try:

@@ -23,6 +23,31 @@ Unreleased
   ``p``. A statement after a semicolon that continued onto the next line
   raised ``SyntaxError``, and an expression spanning lines was shown with
   text missing.
+- Fixed: in ``%%showcalc``, each output (a string, an equation, an
+  expression's value, a comment) is a Markdown block of its own, with a
+  blank line after it. Outputs were joined by a single newline, so
+  without ``--comments`` two strings ran together into one paragraph,
+  text ran into the equation after it, and a heading after a state table
+  (``states.fix(...)``, which is HTML) showed as ``#### State 2`` text.
+  Strings no longer need a ``\n`` at either end, and ``""`` is no longer
+  needed as a spacer; both still work and change nothing.
+- In ``%%showcalc``, a multi-line string is indented like a docstring
+  (``inspect.cleandoc``): the indentation its lines share is removed, so
+  indenting the text inside ``"""..."""`` doesn't turn it into a code
+  block. Blank lines at its start and end are dropped.
+- Fixed: in ``%%showcalc``, a call that returns ``None``
+  (``mdot.ito('kg/s')``, ``store_solutions(...)``) showed a line saying
+  ``None``. It now shows nothing, as in an ordinary cell.
+- Fixed: ``%%showcalc --comments`` showed the first line after the cell's
+  last statement twice, the first time with its beginning cut off, and
+  dropped a comment at the end of the cell's last line. Comments are now
+  found with Python's tokenizer. A comment at the end of a statement's
+  line is shown right after it, as a paragraph of its own; a decorator
+  line (``@...``) is no longer shown as a comment; and a cell of only
+  comments shows them. ``kilojoule.display`` no longer has
+  ``source_before_node``, ``source_between_nodes``, ``source_after_node``
+  and ``strip_leading_hash``, and ``get_node_source`` returns only the
+  source.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

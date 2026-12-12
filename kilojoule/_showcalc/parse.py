@@ -12,100 +12,37 @@ from functools import cached_property
 from ..rubric import _markers as _rubric_markers
 
 
-def get_node_source(node: ast.AST, input_lines: list) -> tuple:
-    """The source text a node was parsed from, and the comment after it
+def get_node_source(node: ast.AST, input_lines: list) -> str:
+    """The source text a node was parsed from
 
-    The source is :func:`ast.get_source_segment`'s: the node's lines in
-    full, except the first starts at the node and the last ends with it.
-    The ast's column offsets count UTF-8 bytes, so text after the node is
-    found in the encoded line too.
+    This is :func:`ast.get_source_segment`'s: the node's lines in full,
+    except the first starts at the node and the last ends with it.
 
     :param node: a node with position information
     :param input_lines: the source the node was parsed from, split into lines
-    :returns: ``(source, trailing_comment)``; `trailing_comment` is the text
-        after the first ``#`` following the node on its last line (empty if
-        other code follows but no comment), or ``None`` if nothing follows
     """
-    source = ast.get_source_segment("\n".join(input_lines), node)
-    # lineno counts from 1, so subtract 1 to index input_lines
-    rest = input_lines[node.end_lineno - 1].encode()[node.end_col_offset :].decode()
-    if rest:
-        trailing_comment = "#".join(rest.split("#")[1:]).strip()
-    else:
-        trailing_comment = None
-    return source, trailing_comment
+    return ast.get_source_segment("\n".join(input_lines), node)
 
 
-def source_between_nodes(node1: ast.AST, node2: ast.AST, input_lines: list) -> str:
-    """The source text (comments included) between two statements; empty
-    for two statements on the same line"""
-    line_start = node1.end_lineno
-    line_end = node2.lineno
-    col_start = node1.end_col_offset
-    col_end = node2.col_offset
-    if line_start == line_end:
-        return ""
-    result = [input_lines[line_start - 1][col_start:]]
-    for i in range(line_start, line_end - 1):
-        result.append(input_lines[i])
-    result.append(input_lines[line_end - 1][:col_end])
-    return "\n".join(result)
+def _first_row(node: ast.stmt) -> int:
+    """The row a statement starts on, counting a decorator above it"""
+    return min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
 
 
-def source_before_node(node: ast.AST, input_lines: list) -> str:
-    """All source text before a node"""
-    if node.lineno == 1:
-        return input_lines[0][: node.col_offset]
-    result = [input_lines[0]]
-    for i in range(1, node.lineno - 1):
-        result.append(input_lines[i])
-    result.append(input_lines[node.lineno - 1][: node.col_offset])
-    return "\n".join(result)
-
-
-def source_after_node(node: ast.AST, input_lines: list) -> str:
-    """Source text on the lines after a node (the rest of its own last line
-    isn't included)
-
-    The first line after the node is returned twice: once cut at the
-    node's end column, then in full.
-    """
-    if node.end_lineno == len(input_lines):
-        return ""
-    result = [input_lines[node.end_lineno][node.end_col_offset :]]
-    for i in range(node.end_lineno, len(input_lines)):
-        result.append(input_lines[i])
-    return "\n".join(result)
-
-
-def strip_leading_hash(code: str) -> str:
-    """Strip a leading ``#`` (and surrounding whitespace) from each line, so
-    comment text can be re-displayed as Markdown"""
-    stripped_lines = []
-    for line in code.split("\n"):
-        line = line.strip()
-        if line.startswith("#"):
-            line = line[1:]
-        stripped_lines.append(line)
-    return "\n".join(stripped_lines)
-
-
-def drop_rubric_marker_lines(code: str) -> str:
-    """Remove comment lines holding a rubric marker (``#[3] label``), which
-    belong only in the rubric, so ``%%showcalc --comments`` never shows them"""
-    return "\n".join(
-        line for line in code.split("\n") if not _rubric_markers.is_marker_comment_line(line)
-    )
-
-
-def comment_markdown(text: str) -> str:
-    """Comment text as the Markdown ``%%showcalc --comments`` shows"""
-    return strip_leading_hash(drop_rubric_marker_lines(text))
+def _has_body(node: ast.stmt) -> bool:
+    """Whether a statement holds others (``for``, ``if``, ``def``, ``match``, ...)"""
+    return hasattr(node, "body") or hasattr(node, "cases")
 
 
 @dataclass(frozen=True)
 class Statement:
-    """One top-level statement of a cell"""
+    """One top-level statement of a cell
+
+    :ivar trailing_comment: the comment ending the statement's last line,
+        without the ``#``, or ``None``. A statement with another one after
+        it on that line, or with a body (``for``, ``if``, ``def``, ...),
+        has none.
+    """
 
     index: int
     node: ast.stmt
@@ -126,6 +63,18 @@ class Statement:
 
 
 @dataclass(frozen=True)
+class CommentBlock:
+    """Comment text that ``%%showcalc --comments`` shows as Markdown
+
+    :ivar text: the comment lines without their ``#``. A blank line in the
+        code, or an empty ``#`` line, is a blank line here, so it separates
+        paragraphs.
+    """
+
+    text: str
+
+
+@dataclass(frozen=True)
 class Cell:
     """A parsed ``%%showcalc`` cell"""
 
@@ -134,13 +83,61 @@ class Cell:
     tree: ast.Module
 
     @cached_property
+    def _comments(self) -> dict:
+        """Row -> ``(text, own_line)`` for every comment, found with
+        :mod:`tokenize`, so a ``#`` in a string is never read as one"""
+        return {row: (text, own_line) for row, text, own_line in _rubric_markers.find_comments(self.source)}
+
+    @cached_property
     def statements(self) -> list:
         """The cell's top-level statements, in order"""
+        body = self.tree.body
         statements = []
-        for index, node in enumerate(self.tree.body):
-            source, trailing_comment = get_node_source(node, self.lines)
-            statements.append(Statement(index, node, source, trailing_comment))
+        for index, node in enumerate(body):
+            comment = None
+            row = node.end_lineno
+            later = body[index + 1] if index + 1 < len(body) else None
+            if not _has_body(node) and (later is None or _first_row(later) > row):
+                text, own_line = self._comments.get(row, (None, True))
+                if not own_line:
+                    comment = text.strip()
+            statements.append(Statement(index, node, get_node_source(node, self.lines), comment))
         return statements
+
+    @cached_property
+    def parts(self) -> list:
+        """The cell in order: each :class:`Statement`, and a
+        :class:`CommentBlock` for the comment text before, between and
+        after them
+
+        A statement's trailing comment is a block of its own, right after
+        it. Comments inside a statement (one spanning lines, or a ``for``
+        loop's body) aren't shown, and neither are rubric markers
+        (``#[3] label``), which belong only in the rubric.
+        """
+        parts = []
+        row = 1
+        for statement in self.statements:
+            parts.append(CommentBlock(self._comment_text(row, _first_row(statement.node) - 1)))
+            parts.append(statement)
+            if statement.trailing_comment is not None and not _is_marker(statement.trailing_comment):
+                parts.append(CommentBlock(statement.trailing_comment))
+            row = statement.node.end_lineno + 1
+        parts.append(CommentBlock(self._comment_text(row, len(self.lines))))
+        return [p for p in parts if not isinstance(p, CommentBlock) or p.text.strip()]
+
+    def _comment_text(self, first_row: int, last_row: int) -> str:
+        """The comment lines in rows `first_row` to `last_row`, without
+        their ``#``; a blank row is a blank line"""
+        lines = []
+        for row in range(first_row, last_row + 1):
+            text, own_line = self._comments.get(row, (None, False))
+            if own_line:
+                if not _is_marker(text):
+                    lines.append(text.rstrip())
+            elif not self.lines[row - 1].strip():
+                lines.append("")
+        return "\n".join(lines)
 
     @cached_property
     def rubric_markers(self) -> list:
@@ -148,20 +145,10 @@ class Cell:
         _, markers = _rubric_markers.scan_code(self.source)
         return markers
 
-    def comments_before(self, index: int) -> str:
-        """Markdown for the comment text before statement `index`"""
-        body = self.tree.body
-        if index == 0:
-            text = source_before_node(body[0], self.lines)
-        else:
-            text = source_between_nodes(body[index - 1], body[index], self.lines)
-        return comment_markdown(text)
 
-    def comments_after(self) -> str:
-        """Markdown for the comment text after the last statement"""
-        if not self.tree.body:
-            return ""
-        return comment_markdown(source_after_node(self.tree.body[-1], self.lines))
+def _is_marker(comment_text: str) -> bool:
+    """Whether a comment (without its ``#``) is a rubric marker"""
+    return _rubric_markers.parse_marker(comment_text) is not None
 
 
 def parse_cell(source: str) -> Cell:

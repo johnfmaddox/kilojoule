@@ -19,11 +19,12 @@ cell (see :func:`kilojoule._logging.debug_logging`).
 
 from .._logging import debug_logging
 from .evaluate import Evaluator, Outcome
-from .parse import Cell, Statement, parse_cell
+from .parse import Cell, CommentBlock, Statement, parse_cell
 from .render import Rendered, Renderer, assemble_equation
 
 __all__ = [
     "Cell",
+    "CommentBlock",
     "Evaluator",
     "Outcome",
     "Rendered",

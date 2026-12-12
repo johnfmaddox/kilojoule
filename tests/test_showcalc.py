@@ -9,7 +9,7 @@ import re
 import pytest
 
 import kilojoule.display as display
-from kilojoule._showcalc import Evaluator, Renderer, debug_logging, parse_cell
+from kilojoule._showcalc import CommentBlock, Evaluator, Renderer, Statement, debug_logging, parse_cell
 from kilojoule.display import Calculations, Summary
 from kilojoule.units import Quantity
 
@@ -35,7 +35,7 @@ def test_source_of_an_expression_spanning_lines_keeps_every_line():
 
     cell = parse_cell("q = (h_3\n    - h_2)\n")
     difference = cell.statements[0].node.value
-    assert get_node_source(difference, cell.lines)[0] == "h_3\n    - h_2"
+    assert get_node_source(difference, cell.lines) == "h_3\n    - h_2"
 
 
 def test_source_positions_count_characters_after_non_ascii_text():
@@ -55,9 +55,51 @@ def test_a_statement_after_a_semicolon_can_span_lines():
     assert namespace["b"] == 5
 
 
-def test_comments_between_statements_become_markdown():
-    cell = parse_cell("x = 1\n# Then the next one\ny = 2\n")
-    assert cell.comments_before(1).strip() == "Then the next one"
+def _parts(source):
+    return [
+        p.text.strip() if isinstance(p, CommentBlock) else p.source
+        for p in parse_cell(source).parts
+    ]
+
+
+def test_comments_and_statements_come_in_order():
+    """A trailing comment is its own block, right after its statement"""
+    source = "# Intro\nx = 1  # given\n# Then the next one\n\n# and more\ny = 2\n# After\n"
+    assert _parts(source) == [
+        "Intro",
+        "x = 1",
+        "given",
+        "Then the next one\n\n and more",  # the blank line separates paragraphs
+        "y = 2",
+        "After",
+    ]
+
+
+def test_comments_are_found_by_tokenizing():
+    """The text after a statement used to be split at its first #, so a #
+    in a string on the same line became part of a comment"""
+    cell = parse_cell('a = 1; b = "#2"  # note\n')
+    assert [s.trailing_comment for s in cell.statements] == [None, "note"]
+
+
+def test_comments_inside_a_statement_and_rubric_markers_are_not_shown():
+    source = (
+        "x = (1 +  # inside\n     2)\n"
+        "for i in range(2):\n    # loop body\n    y = i  # last body line\n"
+        "match x:\n    case _:\n        w = 0  # last case line\n"
+        "z = 3  #[2] a marker\n"
+    )
+    assert _parts(source) == [
+        "x = (1 +  # inside\n     2)",
+        "for i in range(2):\n    # loop body\n    y = i",
+        "match x:\n    case _:\n        w = 0",
+        "z = 3",
+    ]
+
+
+def test_a_decorator_is_not_shown_as_a_comment():
+    source = "def deco(f):\n    return f\n@deco\ndef g():\n    pass\n"
+    assert not [p for p in parse_cell(source).parts if isinstance(p, CommentBlock)]
 
 
 # --------------------------------------------------------------- evaluate
@@ -129,6 +171,62 @@ def test_two_statements_on_one_line_work():
     calc = _calc("a = 1; b = 2\n", namespace)
     assert namespace["a"] == 1 and namespace["b"] == 2
     assert calc.cell_output.count("\\begin{align}") == 2
+
+
+def test_strings_and_equations_are_separate_markdown_blocks():
+    """Without --comments, outputs used to be joined by a single newline,
+    so two strings ran together into one paragraph"""
+    calc = _calc('"First"\n"Second"\nx = 1\n"Third"\n', {}, comments=False)
+    assert calc.cell_output.startswith("First\n\nSecond\n\n\\begin{align}")
+    assert calc.cell_output.endswith("\\end{align}\n\nThird\n\n")
+
+
+def test_a_heading_after_a_state_table_is_still_a_heading():
+    """A state table is HTML, which Markdown continues until a blank line,
+    so the heading after it used to need a leading \\n"""
+    namespace = {"fix": lambda: "<table><tr><td>1</td></tr></table>\n<br />"}
+    calc = _calc('fix()\n"#### State 2"\n', namespace, comments=False)
+    assert "<br />\n\n#### State 2\n" in calc.cell_output
+
+
+def test_newlines_around_a_string_are_not_needed_and_change_nothing():
+    plain = _calc('"#### State 1"\nx = 1\n', {}).cell_output
+    padded = _calc('"\\n#### State 1\\n"\n""\nx = 1\n', {}).cell_output
+    assert padded == plain
+
+
+def test_a_multi_line_string_is_indented_like_a_docstring():
+    source = 'x = 1\n"""\n    ## Heading\n\n    Some text\n    over two lines\n    """\n'
+    calc = _calc(source, {})
+    assert calc.cell_output.endswith("\\end{align}\n\n## Heading\n\nSome text\nover two lines\n\n")
+
+
+def test_a_call_that_returns_none_shows_nothing():
+    """`T.ito('K')` and `store_solutions()` used to show a line saying None"""
+    calc = _calc("f()\nx = 1\n", {"f": lambda: None})
+    assert "None" not in calc.cell_output
+
+
+def test_comments_after_the_last_statement_are_shown_once():
+    """The first line after the last statement used to be shown twice,
+    the first time cut at the statement's last column"""
+    calc = _calc("x = 1\n# a longer comment here\n", {}, comments=True)
+    assert calc.cell_output.split("\\end{align}")[-1].strip() == "a longer comment here"
+
+
+def test_a_trailing_comment_on_the_last_line_is_shown():
+    calc = _calc("x = 1  # given\n", {}, comments=True)
+    assert calc.cell_output.endswith("\n\ngiven\n\n")
+
+
+def test_a_comment_and_a_string_are_separate_paragraphs():
+    calc = _calc('# A comment\n"A string"\n', {}, comments=True)
+    assert calc.cell_output == " A comment\n\nA string\n\n"
+
+
+def test_a_cell_of_only_comments_shows_them_with_comments_on():
+    assert _calc("# Only a comment\n", {}, comments=True).cell_output.strip() == "Only a comment"
+    assert _calc("# Only a comment\n", {}, comments=False).cell_output == ""
 
 
 def test_a_failing_statement_names_its_cell_line():

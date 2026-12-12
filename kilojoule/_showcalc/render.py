@@ -80,7 +80,7 @@ class Renderer:
 
     def source(self, node: ast.AST) -> str:
         """The node's source text as written"""
-        return get_node_source(node, self.lines)[0]
+        return get_node_source(node, self.lines)
 
     def _function_code(self, call: ast.Call) -> str:
         if isinstance(call.func, ast.Attribute):
