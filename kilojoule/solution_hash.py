@@ -325,7 +325,8 @@ def check_solution(
 
     # If no value was provided, evaluate the variable name in the namespace
     try:
-        value = value or eval(name, namespace)
+        if value is None:  # not `value or ...`: a temperature in degC has no truth value
+            value = eval(name, namespace)
     except (NameError, KeyError):
         # NameError if undefined variable
         # KeyError if undefined index in a dict
@@ -421,6 +422,12 @@ def store_solutions(
     """Store a batch of solution hashes, via :func:`store_solution`, then
     distribute the resulting hash file to the student-facing locations
 
+    A name that isn't defined (a variable that doesn't exist, or a state a
+    property table doesn't have, such as the quality ``x[2]`` of a
+    compressed liquid) is skipped: the others are still stored, and a
+    warning lists the ones that weren't, as :func:`check_solution` shows
+    them as ``??``.
+
     :param sol_list: a delimited string of variable names (see
         :func:`str_to_sol_list`), or a list whose items are each either a
         variable name string or a dict of kwargs for :func:`store_solution`
@@ -438,11 +445,24 @@ def store_solutions(
     kwargs["namespace"] = namespace
     kwargs["filename"] = filename
     sol_list = str_to_sol_list(sol_list)
+    missing = []
     for sol in sol_list:
-        if isinstance(sol, str):
-            store_solution(sol, **kwargs)
-        elif isinstance(sol, dict):
-            store_solution(**sol, **kwargs)
+        item = {"name": sol} if isinstance(sol, str) else dict(sol)
+        if item.get("value") is None:
+            try:
+                item["value"] = eval(item["name"], namespace)
+            except (NameError, KeyError):
+                missing.append(item["name"])
+                continue
+        store_solution(**item, **kwargs)
+    if missing:
+        warnings.warn(
+            f"store_solutions stored the other solutions, but not these, which "
+            f"aren't defined: {', '.join(missing)}",
+            stacklevel=2,
+        )
+    if not exists(filename):  # nothing was stored, so there's nothing to copy
+        return
     if copy_to_student:
         os.makedirs(student_dir, exist_ok=True)
         shutil.copy2(filename, student_dir)
@@ -478,7 +498,8 @@ def store_solution(
     """
     namespace = namespace or get_caller_namespace()
     # If no value was provided, evaluate the variable name in the namespace
-    value = value or eval(name, namespace)
+    if value is None:  # not `value or ...`: a temperature in degC has no truth value
+        value = eval(name, namespace)
     if units is not None:
         value = value.to(units)
     if isinstance(value, Quantity):

@@ -89,6 +89,14 @@ Unreleased
   message and then fail with ``UnboundLocalError``.
 - The one-line message ``solution_hash`` shows for a failed check outside
   IPython goes to stderr, like other errors, instead of stdout.
+- ``store_solutions`` skips a name that isn't defined (a variable that
+  doesn't exist, or a state a property table doesn't have, such as the
+  quality ``x[2]`` of a compressed liquid), stores the rest, and then
+  warns with the names it skipped. It used to stop at the first one, so
+  nothing after it was stored, and checking those answers showed no mark.
+- Fixed: ``store_solution`` and ``check_solution`` given a temperature in
+  degC or degF as ``value=`` raised "Boolean value of PlainQuantity with
+  offset unit is ambiguous".
 - ``set_latex(..., pre=True/post=True)`` patterns are now Python ``re``
   patterns (kilojoule no longer uses the third-party ``regex``). A
   pattern ``re`` can't compile is skipped with a logged warning instead
