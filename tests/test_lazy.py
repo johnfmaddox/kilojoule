@@ -103,3 +103,26 @@ def test_matplotlib_gets_kilojoule_defaults_when_user_imports_it():
         """
     )
     assert out == "14.0 [12.0, 8.0] True"
+
+
+def test_a_property_diagram_as_the_first_plot_sets_up_matplotlib_quietly():
+    """PropertyPlot used to call ureg.setup_matplotlib() before matplotlib was
+    loaded: pint.matplotlib then imported matplotlib, kilojoule's after-import
+    set-up ran in the middle of that and called setup_matplotlib() again, and
+    a notebook showed 'setting up matplotlib after import failed'."""
+    out = _run_fresh(
+        """
+        import warnings
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            from kilojoule.templates.default import *
+            Ts = idealgas.Properties("Air").Ts_diagram()
+        import matplotlib, matplotlib.units
+        pint_registered = any(
+            "pint" in type(c).__module__ for c in matplotlib.units.registry.values()
+        )
+        ours = [str(w.message) for w in caught if "kilojoule" in str(w.message)]
+        print(ours, matplotlib.rcParams["font.size"], pint_registered)
+        """
+    )
+    assert out == "[] 14.0 True"

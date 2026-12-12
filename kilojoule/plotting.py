@@ -169,8 +169,8 @@ class PropertyPlot:
             self.psychrometric = True
         else:
             self.psychrometric = False
-        # Set up matplotlib
-        ureg.setup_matplotlib()
+        # matplotlib (and pint's unit support for it) is set up by
+        # _configure_matplotlib when it is first imported, by plt.figure() here
         if fig is None:
             self.fig = plt.figure()
         else:
