@@ -7,6 +7,42 @@ Unreleased
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).
+- Fixed: ``%%showcalc`` could show a wrong substituted value inside an
+  expression that converts units. It rebuilt the expression's code as
+  text and dropped the ``.to(...)``: for ``Quantity(omega.to('').magnitude,
+  'kg_water/kg_dry_air')`` it showed the magnitude before the conversion
+  (2.0354 instead of 0.020088), and ``(L + dx).to('mm').magnitude``
+  became ``L + dx.magnitude`` and showed ``??``. Values now come from the
+  expression as written. Results were never affected.
+- Fixed: the ``%showcalc x = 1`` line magic raised ``IndexError``, and a
+  ``%%showcalc`` cell with two statements on one line (``a = 1; b = 2``)
+  raised ``UnboundLocalError``.
+- Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
+  later ordinary cells displayed nothing.
+- Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
+  the other display functions ignored an explicitly empty namespace
+  (``namespace={}``) and used the caller's instead.
+- An error in a ``%%showcalc`` statement now carries the statement's cell
+  lines as a note in the traceback, instead of printing them above it.
+- ``%%showcalc -v`` shows its debugging messages through Python's
+  ``logging`` (the ``kilojoule._showcalc`` loggers), and only for that
+  cell. A stray debugging line, ``in source_before_node() ->
+  single-line``, no longer appears under some cells. An operator
+  ``%%showcalc`` can't show yet (``//``, ``%``, ``not``, ...) is reported
+  as a logged warning.
+- ``set_latex(..., pre=True/post=True)`` patterns are now Python ``re``
+  patterns (kilojoule no longer uses the third-party ``regex``). A
+  pattern ``re`` can't compile is skipped with a logged warning instead
+  of silently. ``re`` doesn't accept a look-behind with alternatives of
+  different lengths, or a flag such as ``(?i)`` in the middle of a
+  pattern: write ``(?<!a)(?<!bc)`` and ``(?i:...)`` instead. The
+  built-in patterns, including the fluids ones, are converted and give
+  the same LaTeX.
+- Removed dependencies: ``regex``, ``rich``, ``icecream``, ``seaborn``
+  (the plot style is matplotlib's own) and ``emoji``.
+- Internal: ``%%showcalc`` is split into parse, evaluate and render stages
+  (``kilojoule._showcalc``), checked against the displays of 250 course
+  notebooks (``tools/golden_outputs.py``).
 - Fixed: on Python 3.13 and later, kilojoule functions that look up
   variables in the calling code (``to_numeric``, ``Summary``,
   ``Quantities``, ``check_solutions``, ...) showed ``??`` or failed when

@@ -19,7 +19,6 @@ import re
 import functools
 import os
 import warnings
-from icecream import ic
 
 from kilojoule.units import ureg, Quantity
 import pint
@@ -82,7 +81,7 @@ class Table:
                 self._interp_table = True
         for c in self.columns:
             col_func = functools.partial(self._property_lookup, c, verbose=self.verbose)
-            setattr(self, re.sub("\W|^(?=\d)", "_", c), col_func)
+            setattr(self, re.sub(r"\W|^(?=\d)", "_", c), col_func)
 
     def find_file(self, material):
         """Build the path to the data file for a given material name in the `Cengel Data` directory
@@ -128,7 +127,7 @@ class Table:
                 value = result.group(2)
                 self._params[key] = value
         for name, val in self._params.items():
-            setattr(self, re.sub("\W|^(?=\d)", "_", name), val)
+            setattr(self, re.sub(r"\W|^(?=\d)", "_", name), val)
 
     def read_table(self):
         """Read the CSV data (below the header comments) into `self.df` and build

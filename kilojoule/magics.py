@@ -1,4 +1,4 @@
-"""kiloJoule magics module
+r"""kiloJoule magics module
 
 This module provides magics classes for parsing python code as text and
 formatting for display using \LaTeX. The primary use case is coverting

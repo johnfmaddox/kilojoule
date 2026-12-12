@@ -800,8 +800,21 @@ def _write_readme(corpus):
     )
 
 
+def _named_entries(args):
+    """The corpus entries named on the command line (all if none are);
+    exits with an error for a name that isn't in the corpus"""
+    entries = load_corpus(args.corpus)
+    if not args.names:
+        return entries
+    known = {e["name"] for e in entries}
+    unknown = [n for n in args.names if n not in known]
+    if unknown:
+        sys.exit("not in the corpus: " + ", ".join(unknown))
+    return [e for e in entries if e["name"] in args.names]
+
+
 def cmd_check(args):
-    entries = [e for e in load_corpus(args.corpus) if not args.names or e["name"] in args.names]
+    entries = _named_entries(args)
     if args.core:
         entries = [e for e in entries if e.get("core")]
     if not entries:
@@ -819,7 +832,7 @@ def cmd_check(args):
 
 
 def cmd_update(args):
-    entries = [e for e in load_corpus(args.corpus) if not args.names or e["name"] in args.names]
+    entries = _named_entries(args)
     corpus = Path(args.corpus or corpus_dir())
     jobs = {e["name"]: [c["source"] for c in e["cells"]] for e in entries}
     protected = protected_roots(entries)

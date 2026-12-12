@@ -35,13 +35,8 @@ dependencies = [
     "uncertainties",
     "coolprop",
     "pyromat",
-    "regex",
-    "rich",
     "schemdraw",   # required to use the drawing library
     "sigfig",      # required to check solutions
-    "emoji",       # optional for "prettier" solution checking
-    "icecream",
-    "seaborn",
     "ipython",
     "ipynbname",   # used by kilojoule.export to find the notebook path outside CoCalc
     "nbconvert",   # used by kilojoule.export.export_html()/export_pdf()

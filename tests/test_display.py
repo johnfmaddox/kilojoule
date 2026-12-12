@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule.display's FormatCalculation -- specifically the
-double-escaping regression fixed this session: calling a method whose name
-has an underscore on an attribute (e.g. `air.c_v(T)`) rendered as `c\\_v`
-in kilojoule.display._process_node's Attribute branch (a real LaTeX
+"""Tests for kilojoule.display's FormatCalculation -- specifically a
+double-escaping regression: calling a method whose name has an underscore
+on an attribute (e.g. `air.c_v(T)`) rendered as `c\\_v` in the Attribute
+branch of the renderer (now kilojoule._showcalc.render; a real LaTeX
 underscore escape), which the Call branch then escaped a *second* time
 into `c\\\\_v` -- a literal backslash-underscore in the compiled PDF
 instead of a subscript, since the Call branch didn't know the Attribute

@@ -12,7 +12,6 @@ from typing import Sequence, Union
 import warnings
 import math
 
-from icecream import ic
 
 import re
 
@@ -111,7 +110,7 @@ class Pipe(Element):
         :param shape: shape descriptor string; see the class docstring (Default value = "-")
         :param k: minimum segment length used when a segment's length isn't otherwise fixed (Default value = 1)
         :param arrow: arrowhead specifier, e.g. '->', '<-', '<->', '-o' (Default value = None)
-        :param verbose: print debug information while parsing/placing the shape (Default value = False)
+        :param verbose: unused; kept so existing calls still work (Default value = False)
         :param **kwargs: passed through to `schemdraw.elements.Element`
         """
         super().__init__(**kwargs)
@@ -716,10 +715,6 @@ class Pipe(Element):
 
     def _place(self, dwgxy: XY, dwgtheta: float, **dwgparams) -> tuple[Point, float]:
         """Calculate absolute placement of Element"""
-        if self.verbose:
-            ic.enable()
-        else:
-            ic.disable()
         self._dwgparams = dwgparams
 
         self.params["theta"] = 0
@@ -761,7 +756,7 @@ class Pipe(Element):
         # split shape string if needed
         if isinstance(shape, str):
             # Split shape string on `white space`, `,`, or `;`
-            dirs = re.split("[\s,;]+", shape)
+            dirs = re.split(r"[\s,;]+", shape)
         elif isinstance(shape, list):
             dirs = shape
         else:

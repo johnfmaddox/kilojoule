@@ -382,7 +382,7 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 
 ### A. showcalc pipeline and the AST
 
-**Today.** `FormatCalculation` walks the AST and builds LaTeX strings as it evaluates. Sub-expression values come from re-evaluating sliced source text. Variable names go through regex substitutions and sympy. `display.py` uses the third-party `regex` and `rich` packages.
+**Before the refactor.** `FormatCalculation` walked the AST and built LaTeX strings as it evaluated. Sub-expression values came from re-evaluating sliced source text. Variable names go through regex substitutions and sympy (still true). `display.py` used the third-party `regex` and `rich` packages.
 
 **Proposal.**
 
@@ -395,6 +395,37 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 2. **Split into parse → evaluate → render** (diagram above).
    - The evaluate stage compiles sub-expressions from AST nodes (`compile(ast.Expression(node), …)`) instead of slicing strings.
    - Each statement's value still comes from running the original statement, so displaying intermediate values can never change a result.
+
+   **Phase 1 done (2026-12-11).** It restructures the code and changes no output on purpose, except for the fixes listed below.
+   - The new package `kilojoule._showcalc` holds the three stages:
+     - `parse.py`: a `Cell` of `Statement`s, with their comments and rubric markers.
+     - `evaluate.py`: an `Evaluator` that compiles a sub-expression's AST node when the renderer asks for its value, and caches the result.
+     - `render.py`: a `Renderer` that builds the symbolic and substituted LaTeX.
+   - `display.py` went from 1,654 to 1,009 lines. All 250 golden notebooks give the same output, except two whose change is one of the fixes below.
+   - Fixed along the way:
+     - The substituted value of `x.to('')` was wrong (2.0354 for 0.020088), and `x.to(units)` on an expression showed `??`.
+     - `%showcalc` as a line magic crashed, and so did two statements on one line.
+     - A `Summary` after a cell that raised an error no longer displayed.
+     - Passing an empty namespace (`{}`) used the caller's namespace instead.
+   - Modernized:
+     - An error in a showcalc cell carries the statement as an exception note (`add_note`) instead of printing it.
+     - `%%showcalc -v` turns on `logging` at debug level for that cell, replacing the debug `print`s.
+     - `match` replaces the `isinstance` chains, and a `ContextVar` replaces the flag that told `Summary` it was inside a showcalc cell.
+     - `re` replaces `regex`. `set_latex` patterns now use `re` syntax; a pattern that doesn't compile is reported once, with a warning.
+   - Dependencies dropped: `regex`, `rich`, `emoji`, `icecream` and `seaborn`. Kept for now:
+     - `pytz`: `zoneinfo` needs the `tzdata` package on Windows.
+     - `sigfig`: replacing it could change solution hashes.
+     - `uncertainties`: pint's `Measurement` needs it.
+   - `tests/test_showcalc.py` tests the stages directly (15 tests).
+
+   **Phase 2, still to do.** Phase 1 kept these quirks so that the golden outputs match. Each fix is a separate change, with its golden diffs reviewed and re-recorded:
+   - Comments: for a statement that spans lines, the line after it is copied into its comment, and a comment at the end of the cell's last line is dropped.
+   - `get_node_source` cuts a node that spans lines by column offsets; `ast.get_source_segment` does this correctly.
+   - `.to()` takes the displayed units from the last argument's name, not its value. The conversion is shown only when the receiver is a plain name, so `T[2].to('K')` shows the unconverted value.
+   - `sum(x)` without a list comprehension renders empty.
+   - In a list comprehension, string values are evaluated as code (through `to_numeric`).
+   - Node types the renderer doesn't handle (comparisons, conditional expressions, dicts) are shown as raw source, and unsupported operators render as a space (now with a logged warning).
+   - `x.plus_minus(u)` shows numbers on the symbolic side too, and fails unless `u` is a literal number.
 3. **Use what Python has added since the library started:**
 
 | Python | Feature                                                          | Use in kilojoule                                                                                              |
@@ -411,8 +442,8 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 | any    | `tokenize`, `symtable`, `contextvars`, `difflib`, `re`           | comment metadata; which names a statement reads; lenient-mode scope; typo suggestions; replacing `regex`      |
 | 3.15   | `lazy import` (PEP 810)                                          | not available yet; would replace hand-written lazy imports (feature 9)                                        |
 
-   Also remove the dead `ast.Index` branches (deprecated since 3.9). `ast.Num` and the other legacy node classes are removed in 3.14.
-4. **Minimum Python: 3.14** (D1, decided). CoCalc runs 3.14. Locally, the notebook kernel's `.venv` was rebuilt on Anaconda's Python 3.14.6 on 2026-12-09 (the old one is kept as `.venv-313` until the new one is proven), and the full test suite passes there. The repo's `.venv` is still 3.11.9. Moving to 3.14 turned up one real bug: since Python 3.13 (PEP 667), a function's `frame.f_locals` is a `FrameLocalsProxy` that `eval` rejects, so `get_caller_namespace()` broke every display call made from inside a function. It now copies the proxy to a dict. CoolProp 8.1 ships a Windows wheel that covers 3.14 (`cp312-abi3`), and pyromat is pure Python. Python 3.14.7 is installed through uv. Compiling kilojoule's source on it gives 10 warnings for invalid escape sequences such as `"\cdot"` in non-raw strings: 6 in `display.py`, 2 in `tables/Cengel.py`, 1 in `magics.py` and 1 in `schemdraw/thermo/pipe.py`. They're warnings now but will become errors in a future Python version.
+   Phase 1 uses `match`, `add_note()`, `contextvars` and `re`; the rest are for phase 2 and the features. The dead `ast.Index` branch (deprecated since 3.9) is removed. `ast.Num` and the other legacy node classes are removed in 3.14.
+4. **Minimum Python: 3.14** (D1, decided). CoCalc runs 3.14. Locally, the notebook kernel's `.venv` was rebuilt on Anaconda's Python 3.14.6 on 2026-12-09 (the old one is kept as `.venv-313` until the new one is proven), and the full test suite passes there. Since 2026-12-11 `pyproject.toml` requires 3.14 and CI tests only 3.14. The repo's `.venv` is still 3.11.9, so it can no longer install kilojoule and needs rebuilding; tests run with the notebook kernel's `.venv`. Moving to 3.14 turned up one real bug: since Python 3.13 (PEP 667), a function's `frame.f_locals` is a `FrameLocalsProxy` that `eval` rejects, so `get_caller_namespace()` broke every display call made from inside a function. It now copies the proxy to a dict. CoolProp 8.1 ships a Windows wheel that covers 3.14 (`cp312-abi3`), and pyromat is pure Python. Python 3.14.7 is installed through uv. Compiling kilojoule's source on it gave 10 warnings for invalid escape sequences such as `"\cdot"` in non-raw strings (6 in `display.py`, 2 in `tables/Cengel.py`, 1 in `magics.py`, 1 in `schemdraw/thermo/pipe.py`), which a future Python will make errors. They're fixed (2026-12-11): the source now compiles with warnings treated as errors.
 
 ### B. Symbolic quantities
 
