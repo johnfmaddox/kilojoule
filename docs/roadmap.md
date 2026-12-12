@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # kiloJoule roadmap to 1.0
@@ -48,6 +48,9 @@ Dependencies:
 - Refactor A comes before features 1, 2, and 3.
 - Feature 4 (solver) builds on feature 3 (unknowns).
 - Feature 5 (substance units) and Refactor C (QuantityTable) interact: a combined-cycle `states` table holds air and water states in the same `h` column.
+- Feature 5 builds on feature 11's substance registry, which resolves `kg_H2O` and `kg_water` to one substance through its InChIKey and provides the molar masses for mass-to-mole conversions.
+- Feature 12 (parameters) is where `setup()` (feature 9) stores its settings, and where feature 10's display unit, feature 8's table format and feature 2's styles are configured.
+- Feature 12's `"standard"` default (D15) moves idealgas's water and air, and realfluid's air, to one zero per substance. That changes their values by a constant, so it lands together with the `"legacy"` convention and a migration rule. Feature 11's shared core is where the zeros are applied.
 
 ## Planned features
 
@@ -206,31 +209,68 @@ The display forms are independent of the highlighting:
 
 ### 5. Substance-specific units
 
-**Goal.** Mass and mole quantities carry their substance (kJ/kg_water rather than kJ/kg). This happens automatically for everything from realfluid and idealgas, with a sensible arrangement for problems with a single substance.
+**Goal.** Mass and mole quantities carry their substance (kJ/kg_water rather than kJ/kg), so a calculation that mixes substances where that makes no sense raises an error instead of giving a number. This happens automatically for everything from property objects and tables, and plain kg and kmol keep working.
 
-- The substance displays as a subscript on kg or kmol, not as a literal `_`.
-- Substance units are created on first use, without registering them by hand.
+**Today.**
 
-**Today.** The humid-air units in `units.py` are separate pint dimensions (`[mass_dry_air]`, `[mass_water]`), so `kg_dry_air` doesn't convert to `kg`.
+- The humid-air units in `units.py` are separate pint dimensions (`[mass_dry_air]`, `[mass_water]`, …), each defined by hand, so `kg_dry_air` doesn't convert to `kg`.
+- **Done 2026-12-10** (`kilojoule/units.py`): a substance unit displays as kg with a subscript (`\mathrm{kg}_{\mathrm{w}}`). pint's `~L` formatter is replaced on kilojoule's registry. A unit counts as substance-specific by its dimension, and its suffix shows abbreviated (water → w, dry_air → a, humid_air → ha) or as written. Table headers and axis labels use `units_text()`, e.g. `kJ/kg$_\mathrm{w}$`. Plain `str()` still reads `kJ/kg_water`.
 
-**The central choice:**
+**Separate dimensions (D8).** Every mass or mole quantity from a property object or table carries its substance as its own pint dimension: `water.h(…)` is in kJ/kg_water, and a formation-table value for CO2 is in kJ/kmol_CO2.
 
-|                                                                   | Separate dimension per substance (as humid air today) | Label only (`kg_water` is a kg)                   |
-| ----------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- |
-| Catches mixed streams (kJ/kg_air + kJ/kg_water)                   | yes, `DimensionalityError`                            | no                                                |
-| Combines with plain `kg` (`Quantity(2, "kg")` × h in kJ/kg_water) | no: needs a conversion or a pint context              | yes, though it shows kJ·kg/kg_water until reduced |
-| Migration of existing notebooks                                   | large: every `mdot*(h[2] - h[1])`                     | small                                             |
+- **Units are defined on first use.** A unit written as a mass or mole unit, an underscore and a substance (`kg_R134a`, `kmol_CO2`, `lbmol_water`) is defined the first time pint reads it: in `Quantity(…)`, `.to(…)` or anywhere else. The suffix must name a substance in the registry (feature 11). Each substance gets a mass dimension and an amount dimension (`[mass_R134a]`, `[substance_R134a]`, using pint's name for amount of substance), with the usual mass and mole units in them.
+  - The suffix starts after the longest known unit, so `pound_mole_water` is a pound-mole of water.
+  - An unknown suffix is an error with suggestions (guideline 2), so a typo never creates a substance.
+- **One substance, one dimension.** The registry resolves the suffix through its InChIKey (feature 11), so `kg_water`, `kg_H2O` and `kg_R718` are the same dimension. Mixtures, which have no InChIKey, are matched by their registry name and aliases (`dry_air`, `a`).
+- **Display.** Each substance has one abbreviation, shown as a subscript (kg_w):
+  - set when the property object is created, `realfluid.Properties("Water", abbreviation="w")`, or afterwards, `water.abbreviation = "w"`
+  - or in the user's config file, a display setting that applies automatically (D16)
+  - by default, the registry's short name (w, a, ha), or else the formula with subscript digits (kg_CO₂)
 
-A pint *context* per substance can make kg ↔ kg_water (and kmol ↔ kg, via the molar mass) convertible. Contexts only apply to `.to()`, though, not to arithmetic, so intermediate units can still look odd.
+  The abbreviation belongs to the substance, not the object: two objects for water share it, and setting a different one replaces it everywhere and says so.
+- **Conversions.** Mass and amount of one substance convert through its molar mass: `N.to("kg_water")` (a pint context per substance, built from the registry). `.to("kg")` or `.to("kmol")` drops the substance, explicitly, and is always allowed.
 
-*Proposal:* prototype both options on two real notebooks, a single-fluid Rankine cycle and a humid-air problem. The choice touches every notebook, so it's either made before January or deferred past 1.0 (D8).
+**Plain kg and kmol are generic.** They combine with any substance and take it on:
 
-These parts apply with either choice:
+- In `+` and `−`: 2 kg + 3 kg_water is 5 kg_water.
+- In `×` and `÷`, a generic unit takes the substance whose unit it would cancel. kg/s × kJ/kg_water is kJ/s, and kg/s × kg_water/kg_dry_air is kg_water/s. With no such substance it stays generic.
+- With two candidates it also stays generic. Each operation is decided on its own, so an expression with two candidates, such as kg × kg_water/kg_air × kJ/kg_CO2, can come out differently depending on the order Python evaluates it. showcalc can flag a generic unit left in a result.
+- Different substances never combine on their own: kg_water + kg_CO2 and kJ/kg_air + kJ/kg_water raise `DimensionalityError`, with a note on the fix (see mixtures below).
+- A generic value can't be checked. `mdot_air*h_water` passes if `mdot_air` was written in plain kg/s. To have kilojoule check a given flow rate, write it with its substance: `Quantity(2, "kg_air/s")`. Flow rates computed from property results, such as `Q/(h[2] - h[1])`, carry their substance anyway.
+- Plain numbers stay plain. `1*h_CO2 + 2*h_H2O` adds kJ/kmol_CO2 to kJ/kmol_water and raises. Amounts written with units, `Quantity(1, "kmol")*h_CO2 + Quantity(2, "kmol")*h_H2O`, give kJ. The error's note says so.
 
-- Display `kg_water` as kg with a subscript (`\mathrm{kg}_{\mathrm{w}}`) through a custom pint unit formatter. **Done 2026-12-10** (`kilojoule/units.py`): pint's `~L` formatter is replaced on kilojoule's registry. A unit counts as substance-specific by its dimension (`[mass_water]`, …), and its suffix shows abbreviated (water → w, dry_air → a, humid_air → ha) or as written. Table headers and axis labels use `units_text()`, e.g. `kJ/kg$_\mathrm{w}$`. Plain `str()` still reads `kJ/kg_water`. A future `kg_R134a` displays as kg with subscript R134a with no further change.
-- Define a unit such as `kg_R134a` on first use if the suffix is a known substance: a CoolProp fluid, a PYroMat species, or a registered alias such as `w` or `a`. Anything else is an error with suggestions (guideline 2), so a typo never creates a new substance.
-- realfluid and idealgas results carry substance units automatically.
-- A table column holds one unit today, so a `states` table with air and water states needs a per-state substance (Refactor C).
+**Mixtures (deferred, D19).** Worked through on the course's calculations: humid air, ideal-gas mixtures and combustion. These draft rules are deferred for later review and decision. Until then, adding amounts of different substances raises an error, as the humid-air units do today, and the combustion energy balance (rule 6) works without them.
+
+1. **A mixture is a substance** with its own dimensions and a list of components. Two are built in: humid air (dry air and water) and air (N2, O2, Ar and CO2). Others are declared, e.g. `products = idealgas.Mixture({"CO2": 1, "H2O": 2, "N2": 7.52}, abbreviation="p")`.
+2. **Adding amounts of a mixture's components gives the mixture's amount.** kg_water + kg_dry_air is kg_humid_air, and N_CO2 + N_H2O + N_N2 is kmol_p.
+   - This applies only to amounts: the substance unit in the numerator, as in kg_X, kg_X/s or kmol_X/kmol_fuel.
+   - Components of no declared mixture, or of two, raise an error that says which.
+3. **Values per amount of different substances never add,** mixture or not. For kJ/kg_air + kJ/kg_water, the error suggests weighting by fractions.
+4. **Fractions keep their meaning.** y_CO2 = N_CO2/N_p is in kmol_CO2/kmol_p, a mass fraction in kg_X/kg_mixture, and ω in kg_water/kg_dry_air, as today. Weighted sums then come out per amount of mixture:
+   - Σ y_i h̄_i is in kJ/kmol_p
+   - M_p = Σ y_i M_i is in kg_p/kmol_p, by rule 2
+   - Σ mf_i c_p,i is in kJ/(kg_p·K)
+5. **A component-to-mixture ratio cancels next to a quantity with no mass or mole units.** p_CO2 = y_CO2·p comes out in kPa, ready for a property call. Next to anything with substance units the ratio stays, so the wrong pairing y_CO2 × h̄_H2O keeps kmol_CO2/(kmol_p·kmol_H2O) and fails when summed.
+6. **Combustion's energy balance needs no declaration.** With amounts per kmol of fuel, Σ N_i h̄_i is in kJ/kmol_fuel, and dividing by M_fuel gives kJ/kg_fuel. A mass balance across the reaction compares different substances, so it converts to generic first: `m_reactants.to("kg")`.
+7. **Air is one substance.** Humid air's dry air and air are the same substance (`dry_air` is an alias), so an evaporative cooler feeding a gas turbine uses one air dimension.
+
+Also open:
+
+- The mixture API: which object computes mixture properties, whether components are given as mole or mass fractions, and whether CoolProp's real-fluid mixtures are included.
+- Whether a reaction object, needed later for equilibrium constants (feature 11), should also handle the per-kmol-of-fuel bookkeeping.
+
+**Prototype findings** (2026-12-12, pint 0.26, outside the repo):
+
+- **Defining units on first use works.** The registry's `get_name`, which every unit lookup passes through, defines them, and pint then parses the prefix itself (`kg_water` is kilo + `gram_water`). `kJ/kg_H2O` and `kJ/kg_water` came out as one dimension.
+- **Generic units take on substances** in a `Quantity` subclass's `_mul_div` and `_add_sub`, pint's documented way to customize Quantity. Python operators on arrays and pint-pandas columns go through them. numpy's `np.multiply` and `np.add` don't, so `__array_ufunc__` needs the same step.
+- **Speed:** the naive prototype made a multiplication 6× slower (102 µs vs 16 µs). It needs a fast path for the common case with no substance units, and caching per unit combination.
+- **Existing units:** the hand-defined humid-air units (`[mass_dry_air]`, `[mass_water]`, …) become registry substances. Their display (kg_a, kg_w) doesn't change.
+- **Tables:** a `states` table column holds one unit, so a table with air and water states needs a per-state substance (Refactor C).
+
+**Migration.**
+
+- Property results change units, from kJ/kg to kJ/kg_water. Converting to the old units drops the substance, so stored solutions made with plain units still match.
+- Code that mixes substances, such as a plain-number sum of molar enthalpies, now fails loudly. The migration script flags plain numbers multiplied by property results, since it can't know which of them are amounts.
 
 ### 6. Numeric values inside function calls
 
@@ -378,6 +418,141 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 - Scalars entered in °C (`T_0 = Quantity(30, "degC")`) stay strict. When showcalc hits `OffsetUnitCalculusError`, it adds a note to the error (`add_note`): "T_0 is in °C, an offset unit: use `T_0.to('K')` for an absolute temperature, or `(T_0 - T_ref)` for a difference."
 - Breaking: `T[1]` returns K in notebooks that showed °C. Code using `.to('K')` keeps working. Code that reads `.magnitude` expecting °C changes, and the migration script flags it (D12).
 
+### 11. Substances and property sources
+
+**Goal.** Name a substance and get its properties from whichever source has them. The user chooses the model, `idealgas` or `realfluid`, because that's a physics decision. The user never chooses the data source. Both modules have the same methods.
+
+**Today.**
+
+- `idealgas` passes the name to PYroMat (985 ideal gases, keyed by formula only), and `realfluid` passes it to CoolProp (about 120 fluids, under CoolProp's names). Neither looks in the other's source, and formation data comes from separate tables (`Cengel.Table("A26")`, now also `tables.combustion`).
+- Formula keys pick unexpected isomers: `idealgas.Properties("C2H2")` is vinylidene, with an enthalpy of formation 186,600 kJ/kmol above acetylene's. `"C3H6"` is cyclopropane, `C4H8`, `C5H10` and `C6H12` are the cycloalkanes, and `C5H12` is neopentane.
+- `idealgas` lacks the molar methods `realfluid` has (`h_molar`, `s_molar`, …).
+
+**Proposal.**
+
+- **A substance registry** shared by both modules. Each entry holds:
+  - names and synonyms, formula and CAS number
+  - the key each source uses (CoolProp, PYroMat, NASA, NIST)
+  - constants: M, enthalpy and Gibbs function of formation (gas and liquid), absolute entropy, critical point, HHV and LHV
+
+  A tool script builds it offline from the sources, as `tools/build_combustion_tables.py` does, and it ships as one data file.
+- **Backends behind the existing classes.** idealgas: NASA 9-coefficient polynomials evaluated by kilojoule, PYroMat, and the ideal-gas part of CoolProp's equations of state. realfluid: CoolProp's Helmholtz equations, its incompressible-liquid models, and REFPROP when installed.
+- **One source per object for state properties** (h, s, v, …), fixed per substance when the registry is built. Values never switch sources partway through a problem. Constants can come from any source. `.source` and the object's repr name the substance and source, e.g. "propylene (C3H6), ideal gas, NASA Glenn 2002".
+- **The same methods on both classes**, molar ones included, plus constants named like the combustion table columns: `M`, `ho_f_molar`, `go_f_molar`, `so_molar`, `HHV`, `LHV`. A plain `h_f` would clash with the saturated-liquid enthalpy.
+- **What it replaces.** Table A-26 becomes `fuel.ho_f_molar`. A-27 becomes `fuel.HHV`, `fuel.LHV` and densities from the real-fluid model. A-28's equilibrium constants follow from each species' Gibbs function (later, e.g. `idealgas.Kp("O2 <-> 2 O", T)`). `tables.combustion` stays for older notebooks.
+
+**Naming substances (D14).** A formula resolves to a documented default isomer, with a warning when the registry has more than one substance with that formula. Substances can be written as:
+
+- **Names** are the unambiguous form and never warn: common and IUPAC names and their synonyms, case-insensitive (`"propylene"` or `"propene"`, `"cyclopropane"`, `"isobutane"` or `"2-methylpropane"`, `"isooctane"` or `"2,2,4-trimethylpentane"`).
+- **Formulas** are the shortcut. They're case-sensitive: `"CO"` is carbon monoxide and `"Co"` cobalt, and `"co"` is an error that suggests both. For a formula with several isomers, the warning names the default and the alternatives: "C3H6 is taken as propylene; write "propylene" to silence this, or "cyclopropane" for the ring."
+- **CAS numbers** (`"115-07-1"`), **InChI** and **InChIKey** are exact and accepted everywhere. InChI is IUPAC's structure identifier, and InChIKey a fixed-length hash of it, as shown by PubChem and the NIST WebBook (propylene's InChIKey is `QQONPFPTGQHPMA-UHFFFAOYSA-N`). Both are canonical, one string per molecule, so matching them as plain text is exact.
+- The warning comes every time an object is created from an ambiguous formula, not once per session, so re-running gives the same output (guideline 3). It's an `AmbiguousSubstanceWarning` (a `UserWarning`), so it can be filtered, and `properties.warn_ambiguous` (feature 12) turns it off.
+- Defaults are the substance an engineering text means: propylene, acetylene, n-butane, n-octane rather than isooctane, and ethanol rather than dimethyl ether for C2H6O. The docs list them.
+- Not accepted: SMILES strings. One molecule has many valid SMILES (`CCO`, `OCC` and `C(C)O` are all ethanol), so matching them would need a cheminformatics library such as RDKit to put them in canonical form. Also not proposed: an `isomer=` keyword, since the name already says it.
+- Inside the registry, a substance is identified by its InChIKey where it has one. CoolProp stores InChI, InChIKey and SMILES for its pure fluids (checked 2026-12-12) and the NIST WebBook lists them, so the build script can join sources on them reliably. NASA's species have none and are matched once by hand. Mixtures such as air have none and are keyed by name.
+
+**One core under all three modules (D18).** idealgas, realfluid and humidair keep their own classes. Humid air is a different model: a state needs three properties (T, p and humidity), and values are per kilogram of dry air. A merged class would need special cases throughout, as CoolProp's own split between `PropsSI` and `HAPropsSI` suggests. Underneath, though, the three modules share one core: argument handling, unit conversion, calls to the sources, and reference states. Today realfluid and humidair each have their own `PropertyLookup`, and humidair already uses a realfluid object for liquid water. With reference states applied in the shared core, the modules can't disagree about a substance's zero (feature 12).
+
+**Dropping PYroMat (D17).** Checked 2026-12-12 against NASA's `thermo.inp` from NASA CEA:
+
+- NASA's database has 1,276 gases and 770 liquids and solids, with each isomer named.
+- Air built natively, as a mixture of NASA's N2, O2, Ar and CO2 in PYroMat's own proportions, matches PYroMat's air within 0.006 kJ/kg from 200 to 300 K, 0.11 kJ/kg up to 1000 K and 1.5 kJ/kg up to 3000 K. Air loses no range.
+- The gap: in the CEA copy, the fits for He, Ne, ethane, propane, n-butane, n-octane and acetylene start at 300 K, and PYroMat's start at 200 K. Possible fills:
+  - monatomic gases exactly (c_p = 5/2 R)
+  - CoolProp's ideal-gas part for the hydrocarbons it models
+  - for the rest, the 1993 NASA data (TM-4513) that PYroMat adapted, a US Government work (to be checked)
+- The inverse functions (T from h, or from s and p) are one-dimensional root finds on monotonic functions, simple to do natively.
+- PYroMat is dropped when a parity test passes: every PYroMat species kilojoule exposes agrees with the native backend across PYroMat's temperature range, within a set tolerance, and the inverse functions and mixtures work.
+
+### 12. Parameters and conventions
+
+**Goal.** One place for every kilojoule setting: property conventions, units, display, variable names and styles. Settings can be defined in files, but a notebook's values never depend on a file it doesn't name. The same notebook on the same kilojoule version gives the same values on every machine, or stops with an error.
+
+**Today.**
+
+- Settings are scattered: a unit system per object (`unit_system="kSI_C"`), the template modules (feature 9), module-level lists in `display` (`italic_multichar_exceptions`, `dimensionless_group_names`), and kilojoule's matplotlib defaults.
+- Each module has its own zero for h and s (checked 2026-12-12):
+  - realfluid uses CoolProp's reference for each fluid: the IAPWS triple point for water (the steam tables' zero), and IIR for R-134a (h = 200 kJ/kg and s = 1 kJ/(kg·K) for saturated liquid at 0 °C).
+  - humidair uses the psychrometric zero for dry air (h = 0 at 0 °C) and the steam tables' zero for water. Water vapor in saturated humid air at 25 °C carries 2,545.7 kJ/kg, against 2,546.5 kJ/kg for saturated vapor from realfluid, and humidair's liquid water is a realfluid object. Water already agrees between the two.
+  - idealgas (PYroMat) includes the enthalpy of formation in h, so it disagrees with both. Water vapor at 25 °C is −13,423 kJ/kg (realfluid: 2,547.6 kJ/kg at 1 kPa).
+  - Air has a different zero in each module. At 0 °C its h is −29.4 kJ/kg in idealgas, 399.3 kJ/kg in realfluid and 0 in humidair.
+
+**Default: the standard convention (D15).** The default is fixed in kilojoule's code, and no file changes it. Each substance has one zero, the same in every module, chosen to match the property tables mechanical-engineering courses use:
+
+- water: the steam tables' zero (IAPWS), as realfluid and humidair use now. idealgas's H2O moves to it.
+- air: one zero in all three modules, the psychrometric zero (dry air h = 0 at 0 °C), which humidair uses now and psychrometric charts use. idealgas and realfluid air move to it.
+- refrigerants and the other CoolProp fluids: CoolProp's reference for the fluid, as now.
+- species that no property table covers (O, OH, NO and the other combustion species): the formation basis, their only defined zero.
+
+Consequences:
+
+- An ideal-gas object and a real-fluid object for the same substance agree at low pressure, so absolute values can be compared between the two models.
+- idealgas values for H2O and air, and realfluid values for air, shift by a constant. Differences such as h₂ − h₁ don't change. The `"legacy"` convention keeps today's values for old notebooks and their stored solutions, and the migration script adds it.
+- Under `"standard"`, the substances in one reaction can have unrelated zeros. An energy balance written with absolute enthalpies (Σ N h̄) is right only under `"formation"`. The textbook method, h̄°f + (h̄ − h̄°), is right under either. Built-in reacting calculations (HHV, LHV, Kp, later flame temperatures) use formation data directly, whatever the convention.
+
+**The formation convention**, an option: `convention="formation"`. h includes the enthalpy of formation and s is the absolute entropy at 1 bar, for every substance in all three modules.
+
+- The shared core (feature 11) applies the shift: for each fluid, the Δh and Δs that bring its ideal-gas state at 25 °C and 1 bar to the NASA or NIST values. CoolProp's own `set_reference_state` changes every object of that fluid in the session, so it isn't used.
+- Liquid water at 25 °C has h ≈ −15,870 kJ/kg, instead of the steam tables' 104.8 kJ/kg.
+- A substance with no formation data, such as most refrigerants and their blends, raises an error under it. The error suggests `convention="standard"` for that object.
+
+**Conventions are selected by name, in the notebook (D16).**
+
+- Built-in conventions: `"standard"` (the default), `"formation"` and `"legacy"`. Their names are reserved and can't be redefined, so each means the same thing everywhere.
+- User-defined conventions live in a TOML file, under `[conventions.<name>]`. Each starts from a built-in one and sets references per substance, using CoolProp's named reference states (`"IIR"`, `"ASHRAE"`, `"NBP"`) or an explicit zero, plus the standard-state pressure.
+- A notebook selects one for every object it creates (`setup(…, convention="me321")`) or for one object (`realfluid.Properties("R134a", convention="me321")`).
+- A file never changes a notebook's values by itself. A name that isn't found raises an error that says where kilojoule looked. A notebook run on a machine without the definition stops instead of giving different numbers.
+- Definitions are looked up in:
+  1. the built-in conventions
+  2. a `kilojoule.toml` in the notebook's folder or a folder above it, such as a course folder
+  3. the user's config folder (`~/.config/kilojoule/kilojoule.toml`, or `%APPDATA%\kilojoule\kilojoule.toml` on Windows)
+  4. a file named explicitly: `setup(config="path/to/file.toml")`
+
+  None of these is inside the installed package, so updating kilojoule never touches them. A name defined differently in two places is an error.
+- `setup()` prints the convention and where its definition came from (guideline 2). Stored solutions record the convention's name and a hash of its definition. A check made under a different definition reports that, rather than "wrong".
+- This follows matplotlib's style sheets (`plt.style.use("name")`, with user styles in a config folder that survives upgrades), not its `matplotlibrc`, which applies automatically and can make the same script give different output on two machines.
+
+**Profiles** bundle a convention with units, display settings, variable names and styles. A profile is defined under `[profiles.<name>]` and applied by `setup("thermo", profile="me321")`. Arguments given to `setup()` override the profile's.
+
+**Personal display settings apply automatically.** Display settings never change a solution, so the user's own config file can set them for every notebook without naming them:
+
+- The sections that apply automatically from the user's config file are `[display]`, `[styles]`, `[names]` and `[matplotlib]`. These cover significant figures, table format, styles by role, variable-name substitutions and plot style.
+- `[properties]` and `[units]` change values or the units answers come out in, so they never apply automatically. Written at the top level of the user's file, they raise an error that says to put them in a profile instead, rather than being ignored.
+- Only the user's own config file applies automatically. A `kilojoule.toml` in a course folder only supplies definitions, so a notebook in a shared folder behaves the same for everyone who opens it.
+- `setup()`'s one-line output names the user file it applied (guideline 2).
+
+**The parameter store.**
+
+- `kilojoule.params` is dict-like, with dotted keys grouped by section:
+
+  | Section          | Holds                                                                 |
+  | ---------------- | --------------------------------------------------------------------- |
+  | `properties.*`   | the convention, standard pressure, `warn_ambiguous`                   |
+  | `units.*`        | the unit system and temperature display unit (features 9 and 10)     |
+  | `display.*`      | significant figures, table decimals (feature 8), the italic and dimensionless-group lists |
+  | `names.*`        | variable-name substitutions                                           |
+  | `styles.*`       | styles by role (feature 2)                                            |
+  | `matplotlib.*`   | passed through to matplotlib's `rcParams`                             |
+
+- Every key and value is validated. A misspelled key or an invalid value raises an error with the valid choices (guideline 2).
+- Files are TOML, read with the standard library's `tomllib` (guideline 4).
+- Precedence, later wins: the built-in defaults, then the display settings from the user's config file, then the profile named in `setup()`, then `setup()`'s other arguments, then `with kilojoule.params.context(…):` for one block. A profile the notebook names overrides personal preferences.
+- `setup()` resets the parameters to the built-in defaults plus the user's display settings before applying its arguments, so deleting an argument and re-running takes effect (guideline 3).
+
+```toml
+# Courses/ME321/kilojoule.toml: definitions only.
+# A notebook applies them with setup("thermo", profile="me321").
+[conventions.me321]
+base = "standard"
+R134a = "ASHRAE"   # h = s = 0 for saturated liquid at -40 °C
+
+[profiles.me321]
+convention = "me321"
+units = { system = "kSI", T = "degC" }
+display = { significant_figures = 4 }
+names = { mdot = '\dot{m}' }
+```
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -424,7 +599,7 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
    - **Done (2026-12-12):** Each output is a Markdown block of its own, with a blank line after it (`Calculations._add_markdown`). Outputs were joined by a single newline. With `--comments` (19 cells in the corpus) the text between statements supplied the blank line, but without it (every other cell) two strings ran into one paragraph, text ran into the equation after it, and a heading after a state table (HTML) showed as `####` text. That is why course notebooks write `"\n#### State 2\n"` and put `""` after `states.fix(...)`. Both still work and change nothing. Two related changes: a string written in the cell is indented like a docstring (`inspect.cleandoc`), so indented text in `"""..."""` isn't a code block, and a `None` result (`x.ito('kW')`, `store_solutions(...)`) shows nothing. Multi-line strings at the start of a line have worked since the 2023 rewrite to `ast`; the line-based splitter before it couldn't handle them.
 
      197 of 250 golden notebooks changed, all reviewed by rendering the old and new Markdown with CommonMark (`markdown-it-py`): whitespace only in 186 (paragraphs split from equations, and 9 outputs where `####` text now renders as a heading), a `None` line removed in 30, and in one (`--comments`) the repeated comment line gone. No consecutive strings in the corpus continue one sentence, so none of the new paragraph breaks split one.
-   - `.to()` takes the displayed units from the last argument's name, not its value. The conversion is shown only when the receiver is a plain name, so `T[2].to('K')` shows the unconverted value.
+   - **Done (2026-12-12):** `.to()` converted the shown value only when called on a plain name, and took the units from the argument's code, so `.to(units)` or `.to(ureg.kPa)` showed `??`. Inside an expression, `T[0].to('K') * S_gen` substituted 20 °C for 293.15 K. A conversion now shows its own value, from the evaluator. A conversion that ends the right side is shown by the result, so the substituted form has the value before it, for a plain name too (`T_5 = T_2 = 20 °C = 293.15 K`, as `T[2]` already showed). An expression being converted (`(P*t).to('kJ')`) is shown substituted as written, which is right in any units. `to_base_units()` and pint's other conversion methods are shown the same way instead of as a function. 17 golden notebooks changed (40 equations): 22 conversions ending a right side now show the value before it, and 18 values inside expressions are the converted ones, among them `T_0` in the exergy examples (Ex8-1, Ex8-3) and in Exam 1 Q1 (Fa24).
    - `sum(x)` without a list comprehension renders empty.
    - In a list comprehension, string values are evaluated as code (through `to_numeric`).
    - Node types the renderer doesn't handle (comparisons, conditional expressions, dicts) are shown as raw source, and unsupported operators render as a space (now with a logged warning).
@@ -478,29 +653,35 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | Refactor A; feature 1 (metadata); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9); temperature display units (10); t-strings (7) | yes      |
-| Late December – early January | Feature 5 prototype, then adopt or defer; table API (C); reserve solver syntax; migrate notebooks and course templates; template shims; release 0.7 before classes | yes      |
-| Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish                                                                   | no       |
+| Mid to late December          | Refactor A; feature 1 (metadata); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9) on the parameter store (12); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
+| Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); migrate notebooks and course templates; course `kilojoule.toml`; template shims; release 0.7 before classes | yes      |
+| Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
 Migration: a command such as `python -m kilojoule.migrate notebook.ipynb` (name open) rewrites old syntax and shows a diff first. It's built on `tokenize`, so comments and formatting survive. Every breaking change ships with a rule in it.
 
 ## Decisions
 
-| #   | Decision                                                                    | Status                                                                                                  |
-| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| D1  | Minimum Python version                                                      | **Decided:** 3.14, using its new features (CoCalc runs 3.14)                                            |
-| D2  | `lhs == rhs` statements as equations                                        | **Decided:** adopt                                                                                      |
-| D3  | Display-only equations as `#=` comments plus an `Equation("…")` function    | **Decided:** adopt                                                                                      |
-| D4  | Extend the `#[…]` grammar as in feature 1, including `eq:` labels           | **Decided:** adopt                                                                                      |
-| D5  | Unknowns on by default in showcalc, with `--strict` to turn them off        | **Decided:** adopt                                                                                      |
-| D6  | `name[i] = …` with an undefined `name` adds a column to `states`            | **Decided:** adopt, with a note in the output, only in showcalc                                         |
-| D7  | Remove a cell's stale names when it re-runs                                 | **Decided:** remove when the editor sends a cell ID (VS Code, JupyterLab); warn only on CoCalc, which doesn't (details below) |
-| D8  | Substance units: separate dimensions or labels; before January or after 1.0 | **Revisit later**                                                                                       |
-| D9  | Version for the spring release                                              | **Decided:** 0.7 with the syntax frozen for the term; 1.0 once the solver has landed and the syntax has held up for a semester |
-| D10 | Function-call display (feature 6)                                           | **Pending:** an example that fails today                                                                |
-| D11 | `from kilojoule import *` plus `setup(preset, units=…, T=…)` (feature 9)    | **Decided:** adopt; template shims through the spring term, removed at 1.0                              |
-| D12 | Temperatures stored as absolute values with a °C/°F display unit; no `autoconvert_offset_to_baseunit` (feature 10) | **Decided:** adopt                                               |
-| D13 | Template strings for text with live values, `{x}` and `{x=}` (feature 7)    | **Decided:** adopt                                                                                      |
+| #   | Decision                                                                                                           | Status                                                                                                                                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Minimum Python version                                                                                             | **Decided:** 3.14, using its new features (CoCalc runs 3.14)                                                                                                                                                                                                |
+| D2  | `lhs == rhs` statements as equations                                                                               | **Decided:** adopt                                                                                                                                                                                                                                          |
+| D3  | Display-only equations as `#=` comments plus an `Equation("…")` function                                           | **Decided:** adopt                                                                                                                                                                                                                                          |
+| D4  | Extend the `#[…]` grammar as in feature 1, including `eq:` labels                                                  | **Decided:** adopt                                                                                                                                                                                                                                          |
+| D5  | Unknowns on by default in showcalc, with `--strict` to turn them off                                               | **Decided:** adopt                                                                                                                                                                                                                                          |
+| D6  | `name[i] = …` with an undefined `name` adds a column to `states`                                                   | **Decided:** adopt, with a note in the output, only in showcalc                                                                                                                                                                                             |
+| D7  | Remove a cell's stale names when it re-runs                                                                        | **Decided:** remove when the editor sends a cell ID (VS Code, JupyterLab); warn only on CoCalc, which doesn't (details below)                                                                                                                               |
+| D8  | Substance units: separate dimensions or labels; before January or after 1.0                                        | **Decided:** separate dimensions for everything from property objects and tables, defined on first use (`kg_R134a`); one dimension per substance by InChIKey; one display abbreviation per substance, settable on the property object; plain kg and kmol are generic and take on a substance. Mixtures deferred (D19) |
+| D9  | Version for the spring release                                                                                     | **Decided:** 0.7 with the syntax frozen for the term; 1.0 once the solver has landed and the syntax has held up for a semester                                                                                                                              |
+| D10 | Function-call display (feature 6)                                                                                  | **Pending:** an example that fails today                                                                                                                                                                                                                    |
+| D11 | `from kilojoule import *` plus `setup(preset, units=…, T=…)` (feature 9)                                           | **Decided:** adopt; template shims through the spring term, removed at 1.0                                                                                                                                                                                  |
+| D12 | Temperatures stored as absolute values with a °C/°F display unit; no `autoconvert_offset_to_baseunit` (feature 10) | **Decided:** adopt                                                                                                                                                                                                                                          |
+| D13 | Template strings for text with live values, `{x}` and `{x=}` (feature 7)                                           | **Decided:** adopt                                                                                                                                                                                                                                          |
+| D14 | How substances are named (feature 11)                                                                              | **Decided:** names, formulas (a default isomer, with `AmbiguousSubstanceWarning` when ambiguous), CAS numbers, InChI and InChIKey; no SMILES                                                                                                                |
+| D15 | Default property reference state (feature 12)                                                                      | **Decided:** `"standard"`, fixed in code: the steam tables' zero for water and one zero per substance in every module; `"formation"` is an option. Air's zero is the psychrometric one, dry air h = 0 at 0 °C                                               |
+| D16 | Parameter store, conventions and profiles (feature 12)                                                             | **Decided:** defined in files, applied only when a notebook names them, in `setup()` or on one object; an unknown name is an error. Display settings (`[display]`, `[styles]`, `[names]`, `[matplotlib]`) in the user's own config file apply automatically |
+| D17 | PYroMat (feature 11)                                                                                               | **Decided:** keep for now; drop it once native code covers everything kilojoule uses it for (parity test)                                                                                                                                                   |
+| D18 | Merge humidair into realfluid (feature 11)                                                                         | **Decided:** no; three modules over one shared core for arguments, units, sources and reference states                                                                                                                                                      |
+| D19 | Substance units for mixtures (feature 5) | **Deferred:** draft rules in feature 5, for later review and decision |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
