@@ -47,6 +47,19 @@ Unreleased
   placed the label of a line drawn right to left slightly off the line:
   it took the x of one point and the y of the next. The label now sits
   on the line, turned to the line's direction on screen.
+- Fixed: on a plot with a log axis (a p-h or p-v diagram), the arrow or
+  label of a process drawn from two points could land well off the line,
+  or outside the plot. The check for a log y-axis read the x-axis, and the
+  log case spread points over both axes as if both were logarithmic.
+  Positions along a line are now measured as the line appears on screen,
+  so ``pos=0.5`` is halfway across the decades a line spans on a log
+  axis. ``xcoor`` and ``ycoor`` now work for a two-point line too (they
+  were ignored). On linear axes the only change is that a two-point
+  line's arrow or label sits at its midpoint, not 0.5% of the line's
+  length past it.
+- An arrow or label on a line with no points (none of its points could be
+  calculated) raises a ``ValueError`` that says so, instead of an
+  ``IndexError``.
 - A positional argument whose units match no property now raises
   ``ValueError``, saying to pass it by keyword. Ideal-gas lookups used to
   print "Unable to determine property type" and go on, and humid-air

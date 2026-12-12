@@ -282,9 +282,15 @@ class PropertyPlot:
         """Locate a point (and its immediate neighbor) along a line, used to
         anchor and orient arrows/labels
 
+        Positions are measured as the line appears on screen, so on a log
+        axis `pos` = 0.5 falls halfway across the decades the line spans, and
+        a two-point line (which matplotlib draws straight on screen, whatever
+        the axis scales) is located along that straight segment.
+
         :param line: a `Line2D` (or list of `Line2D`, merged via :meth:`_merge_line2D_list`)
-        :param pos: fractional position along the line's dominant axis (0-1);
-            used when `xcoor`/`ycoor` are not given (Default value = None, treated as 0.5)
+        :param pos: fractional position (0-1) across the axis the line spans
+            more of on screen; used when `xcoor`/`ycoor` are not given
+            (Default value = None, treated as 0.5)
         :param xcoor: locate the nearest point to this x data coordinate instead of `pos` (Default value = None)
         :param ycoor: locate the nearest point to this y data coordinate instead of `pos` (Default value = None)
         :param **kwargs:
@@ -298,58 +304,41 @@ class PropertyPlot:
         xdata = line.get_xdata()
         if isinstance(xdata, Quantity):
             xdata = xdata.magnitude
-        xA, xB = xdata[0], xdata[-1]
-        Delta_x = xB - xA
-        xlim = ax.get_xlim()
-        Delta_xlim = xlim[-1] - xlim[0]
-        Delta_x_ax = abs(Delta_x / Delta_xlim)
         ydata = line.get_ydata()
         if isinstance(ydata, Quantity):
             ydata = ydata.magnitude
-        yA, yB = ydata[0], ydata[-1]
-        Delta_y = yB - yA
-        ylim = ax.get_ylim()
-        Delta_ylim = ylim[-1] - ylim[0]
-        Delta_y_ax = abs(Delta_y / Delta_ylim)
-        xlog = ax.get_xscale() == "log"
-        ylog = ax.get_xscale() == "log"
-        if len(xdata) == 2:
-            if xlog or ylog:
-                if Delta_x_ax > Delta_y_ax:
-                    xdata = np.geomspace(xA, xB, 100)
-                    ydata = yA + (yB - yA) / (xB - xA) * xdata
-                else:
-                    ydata = np.geomspace(yA, yB, 100)
-                    xdata = xA + (xB - xA) / (yB - yA) * ydata
-            else:
-                xdata = np.linspace(xA, xB, 100)
-                ydata = np.linspace(yA, yB, 100)
-            start_ind = int(np.ceil(pos * len(xdata)))
-        elif xcoor is not None:
+        points = np.column_stack([xdata, ydata]).astype(float)
+        if len(points) < 2:
+            raise ValueError(
+                f"an arrow or label needs a line of at least two points, and this "
+                f"one has {len(points)}; if no points along it could be calculated, "
+                f"plot it again with verbose=True to see why"
+            )
+        # data -> fraction of the way across each axis (0 to 1), through the
+        # axis scales, so a log axis counts decades
+        ax.get_xlim()  # applies any autoscaling matplotlib has put off, on both axes
+        to_axes = ax.transScale + ax.transLimits
+        if len(points) == 2:
+            # fill in the straight segment matplotlib draws between the two points
+            ends = to_axes.transform(points)
+            points = to_axes.inverted().transform(np.linspace(ends[0], ends[1], 101))
+        xdata, ydata = points.T
+        if xcoor is not None:
             start_ind = np.argmin(np.absolute(xdata - xcoor))
         elif ycoor is not None:
             start_ind = np.argmin(np.absolute(ydata - ycoor))
-        elif Delta_x_ax > Delta_y_ax:
-            if xlog or ylog:
-                xcoor = np.geomspace(xA, xB, 101)[int(pos * 100)]
-            else:
-                xcoor = xdata[0] + pos * Delta_x
-            start_ind = np.argmin(np.absolute(xdata - xcoor))
         else:
-            if xlog or ylog:
-                ycoor = np.geomspace(yA, yB, 101)[int(pos * 100)]
+            across_x, across_y = to_axes.transform(points).T
+            if abs(across_x[-1] - across_x[0]) > abs(across_y[-1] - across_y[0]):
+                across = across_x
             else:
-                ycoor = ydata[0] + pos * Delta_y
-            start_ind = np.argmin(np.absolute(ydata - ycoor))
+                across = across_y
+            target = across[0] + pos * (across[-1] - across[0])
+            start_ind = np.argmin(np.absolute(across - target))
         end_ind = start_ind + 1
-        if start_ind >= len(xdata) or end_ind >= len(xdata):
-            start_ind = -2
-            end_ind = -1
-        x1 = xdata[start_ind]
-        y1 = ydata[start_ind]
-        x2 = xdata[end_ind]
-        y2 = ydata[end_ind]
-        return ax, x1, y1, x2, y2
+        if end_ind >= len(xdata):
+            start_ind, end_ind = -2, -1
+        return ax, xdata[start_ind], ydata[start_ind], xdata[end_ind], ydata[end_ind]
 
     def _plot_straight_line(self, **kwargs):
         """Plot a straight line between two points given as Quantities

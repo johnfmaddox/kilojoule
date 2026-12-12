@@ -184,3 +184,66 @@ def test_label_line_sits_on_the_line_and_follows_its_slope(air, reverse):
     start, end = pT.ax.transData.transform([(1, 3), (2, 6)])
     run, rise = end - start
     assert text.get_rotation() == pytest.approx(np.degrees(np.arctan2(rise, run)))
+
+
+def _on_screen(ax, *points):
+    import numpy as np
+
+    return ax.transData.transform(np.array(points, dtype=float))
+
+
+@pytest.mark.parametrize("xscale, yscale", [("linear", "log"), ("log", "linear"), ("log", "log")])
+def test_arrow_on_a_two_point_line_sits_halfway_along_it_on_screen(air, xscale, yscale):
+    """matplotlib draws a two-point line straight on screen; on a log axis the
+    arrow used to be placed off that line (the y-scale check read the x-axis,
+    and the log branch spaced both axes geometrically and dropped xA)."""
+    import numpy as np
+
+    ph = air.property_diagram(x="s", y="T")
+    ph.ax.set_xscale(xscale)
+    ph.ax.set_yscale(yscale)
+    ph.ax.set_xlim(0.5, 200)
+    ph.ax.set_ylim(0.5, 2000)
+    (line,) = ph.ax.plot([1, 100], [1000, 2])
+    arrow = ph.add_arrow(line, pos=0.5)
+    start, end, tail, head = _on_screen(ph.ax, (1, 1000), (100, 2), arrow.xyann, arrow.xy)
+    along = end - start
+    for point in (tail, head):  # both ends of the arrow are on the drawn line
+        offset = point - start
+        off_line = along[0] * offset[1] - along[1] * offset[0]
+        assert abs(off_line) / np.hypot(*along) < 1e-6  # pixels
+    assert np.dot(tail - start, along) / np.dot(along, along) == pytest.approx(0.5, abs=0.01)
+    assert np.dot(head - tail, along) > 0  # pointing from the first point to the second
+
+
+def test_pos_on_a_log_y_axis_counts_decades(air):
+    """On a log y-axis, pos=0.5 along a line that mostly climbs falls halfway
+    across its decades (not halfway between its y values)."""
+    import numpy as np
+
+    ph = air.property_diagram(x="s", y="T")
+    ph.ax.set_yscale("log")
+    ph.ax.set_xlim(0, 3)
+    ph.ax.set_ylim(1, 1000)
+    (line,) = ph.ax.plot(np.linspace(1, 2, 61), np.geomspace(1, 1000, 61))
+    arrow = ph.add_arrow(line, pos=0.5)
+    assert arrow.xyann[1] == pytest.approx(np.sqrt(1000), rel=0.1)
+
+
+def test_xcoor_places_the_arrow_on_a_two_point_line(air):
+    """xcoor used to be ignored for a line of just two points."""
+    ts = air.property_diagram(x="s", y="T")
+    ts.ax.set_xlim(0, 2)
+    ts.ax.set_ylim(0, 4)
+    (line,) = ts.ax.plot([0, 2], [0, 4])
+    arrow = ts.add_arrow(line, xcoor=0.5)
+    assert arrow.xyann == pytest.approx((0.5, 1.0))
+
+
+def test_labeling_an_empty_line_says_what_went_wrong(air):
+    """A line none of whose points could be calculated used to fail with an
+    IndexError from deep inside the arrow/label placement."""
+    ts = air.property_diagram(x="s", y="T")
+    (line,) = ts.ax.plot([], [])
+    with pytest.raises(ValueError, match="has 0; .*verbose=True"):
+        ts.label_line(line, "empty")
