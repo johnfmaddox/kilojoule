@@ -419,8 +419,8 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
    - `tests/test_showcalc.py` tests the stages directly (15 tests).
 
    **Phase 2, still to do.** Phase 1 kept these quirks so that the golden outputs match. Each fix is a separate change, with its golden diffs reviewed and re-recorded:
-   - Comments: for a statement that spans lines, the line after it is copied into its comment, and a comment at the end of the cell's last line is dropped.
-   - `get_node_source` cuts a node that spans lines by column offsets; `ast.get_source_segment` does this correctly.
+   - **Done (2026-12-12):** `get_node_source` cut every line of a node after the first at the node's starting column, and read the ast's column offsets, which count UTF-8 bytes, as character positions. It now uses `ast.get_source_segment`. No golden output changed. The cases it fixes don't occur in the corpus: `label = "Δp"; dp = p_1 - p_2` assigned `p`, and a statement after a semicolon that continued onto the next line raised `SyntaxError`.
+   - Comments: for a statement that spans lines, the line after it is copied into its comment, and a comment at the end of the cell's last line is dropped. The functions that find comment text (`source_before_node`, `source_between_nodes`, `source_after_node`) still read byte offsets as character positions.
    - `.to()` takes the displayed units from the last argument's name, not its value. The conversion is shown only when the receiver is a plain name, so `T[2].to('K')` shows the unconverted value.
    - `sum(x)` without a list comprehension renders empty.
    - In a list comprehension, string values are evaluated as code (through `to_numeric`).

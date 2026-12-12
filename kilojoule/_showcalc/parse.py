@@ -15,26 +15,22 @@ from ..rubric import _markers as _rubric_markers
 def get_node_source(node: ast.AST, input_lines: list) -> tuple:
     """The source text a node was parsed from, and the comment after it
 
-    Every line after the first is cut at the node's own starting column.
+    The source is :func:`ast.get_source_segment`'s: the node's lines in
+    full, except the first starts at the node and the last ends with it.
+    The ast's column offsets count UTF-8 bytes, so text after the node is
+    found in the encoded line too.
 
     :param node: a node with position information
     :param input_lines: the source the node was parsed from, split into lines
     :returns: ``(source, trailing_comment)``; `trailing_comment` is the text
-        after the first ``#`` following the node on its last line, or ``None``
+        after the first ``#`` following the node on its last line (empty if
+        other code follows but no comment), or ``None`` if nothing follows
     """
+    source = ast.get_source_segment("\n".join(input_lines), node)
     # lineno counts from 1, so subtract 1 to index input_lines
-    if node.lineno == node.end_lineno:
-        source = input_lines[node.lineno - 1][node.col_offset : node.end_col_offset]
-    else:
-        source = [input_lines[node.lineno - 1][node.col_offset :]]
-        for line in range(node.lineno, node.end_lineno - 1):
-            source.append(input_lines[line][node.col_offset :])
-        source.append(input_lines[node.end_lineno - 1][node.col_offset : node.end_col_offset])
-        source = "\n".join(source)
-    final_line = input_lines[node.end_lineno - 1]
-    if len(final_line) > node.end_col_offset:
-        trailing_source = final_line[node.end_col_offset :]
-        trailing_comment = "#".join(trailing_source.split("#")[1:]).strip()
+    rest = input_lines[node.end_lineno - 1].encode()[node.end_col_offset :].decode()
+    if rest:
+        trailing_comment = "#".join(rest.split("#")[1:]).strip()
     else:
         trailing_comment = None
     return source, trailing_comment

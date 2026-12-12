@@ -17,6 +17,12 @@ Unreleased
 - Fixed: the ``%showcalc x = 1`` line magic raised ``IndexError``, and a
   ``%%showcalc`` cell with two statements on one line (``a = 1; b = 2``)
   raised ``UnboundLocalError``.
+- Fixed: ``%%showcalc`` misread a statement that came after non-ASCII
+  text (``"Δp"``, ``°``) on the same line, because Python's parser counts
+  those positions in bytes: ``label = "Δp"; dp = p_1 - p_2`` assigned
+  ``p``. A statement after a semicolon that continued onto the next line
+  raised ``SyntaxError``, and an expression spanning lines was shown with
+  text missing.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

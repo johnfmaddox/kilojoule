@@ -28,6 +28,33 @@ def test_parse_cell_lists_statements_with_kind_and_source():
     assert cell.statements[1].trailing_comment == "note"
 
 
+def test_source_of_an_expression_spanning_lines_keeps_every_line():
+    """Lines after the first used to be cut at the expression's starting
+    column, which dropped the minus sign here"""
+    from kilojoule._showcalc.parse import get_node_source
+
+    cell = parse_cell("q = (h_3\n    - h_2)\n")
+    difference = cell.statements[0].node.value
+    assert get_node_source(difference, cell.lines)[0] == "h_3\n    - h_2"
+
+
+def test_source_positions_count_characters_after_non_ascii_text():
+    """The ast's column offsets count UTF-8 bytes; read as character
+    positions, a statement after "Δp" lost its first letter and assigned p"""
+    cell = parse_cell('label = "Δp"; dp = p_1 - p_2  # Δ again\n')
+    assert cell.statements[1].source == "dp = p_1 - p_2"
+    assert cell.statements[1].trailing_comment == "Δ again"
+    namespace = {"p_1": 3, "p_2": 1}
+    _calc('label = "Δp"; dp = p_1 - p_2  # Δ again\n', namespace)
+    assert namespace["dp"] == 2 and "p" not in namespace
+
+
+def test_a_statement_after_a_semicolon_can_span_lines():
+    namespace = {}
+    _calc("a = 1; b = (2 +\n     3)\n", namespace)
+    assert namespace["b"] == 5
+
+
 def test_comments_between_statements_become_markdown():
     cell = parse_cell("x = 1\n# Then the next one\ny = 2\n")
     assert cell.comments_before(1).strip() == "Then the next one"
