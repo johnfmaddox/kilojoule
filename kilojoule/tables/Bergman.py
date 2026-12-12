@@ -12,10 +12,16 @@ from kilojoule.common import (
     invert_dict,
     MissingDataFileError,
 )
+import logging
+
 import numpy as np
 from scipy.interpolate import interp1d
 import pandas as pd
 import re
+
+from kilojoule._logging import verbose_logging
+
+logger = logging.getLogger(__name__)
 import pint
 import pint_pandas
 import functools
@@ -49,7 +55,8 @@ class Properties:
         :param material: name of the data file to load, without extension, from the `Bergman Data` directory (Default value = None)
         :param file: explicit path to a data file, used instead of looking `material` up (Default value = None)
         :param unit_system: unit system used for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
-        :param verbose: show debug information (Default value = False)
+        :param verbose: show debug messages from this table's lookups
+            (see :func:`kilojoule.debug_logging`) (Default value = False)
         """
         self.verbose = verbose
         if file is None:
@@ -75,8 +82,6 @@ class Properties:
             requested file is not present locally -- these tables are not
             bundled with kilojoule for copyright reasons
         """
-        # property_files = os.listdir(_transport_property_data_path)
-        # print(property_files)
         file = os.path.join(_transport_property_data_path, f"{material}.csv")
         if not os.path.isfile(file):
             raise MissingDataFileError(
@@ -109,6 +114,7 @@ class Properties:
         self.units_to_symbol = u2s
         self.properties = s2u.keys()
 
+    @verbose_logging
     def _interp(
         self, dependent_property, independent_property, independent_value, verbose=False
     ):
@@ -117,7 +123,7 @@ class Properties:
         :param dependent_property: symbol of the column to look up
         :param independent_property: symbol of the column to interpolate against
         :param independent_value: value of the independent property (Quantity)
-        :param verbose: print the resolved symbols/units before interpolating (Default value = False)
+        :param verbose: show debug messages for this call (Default value = False)
         :returns: interpolated value of `dependent_property` as a Quantity
         """
         # Independent Variable Data
@@ -131,10 +137,14 @@ class Properties:
         # Build interpolation function using scipy.interpolate.interp1d
         interp_func = interp1d(ind_series, dep_series)
         # Run the interp_func and apply the appropriate units
-        if verbose:
-            print(
-                f"dependent_property={dependent_property}, independent_property={independent_property}, independent_value={independent_value}, ind_units={ind_units}, dep_units={dep_units}"
-            )
+        logger.debug(
+            "interpolating %s against %s=%s (%s -> %s)",
+            dependent_property,
+            independent_property,
+            independent_value,
+            ind_units,
+            dep_units,
+        )
         result = Quantity(
             float(interp_func(independent_value.to(ind_units).magnitude)), dep_units
         )
@@ -158,6 +168,7 @@ class Properties:
         else:
             raise ValueError
 
+    @verbose_logging
     def _property_lookup(self, dep_sym, *args, verbose=False, **kwargs):
         """Bound method installed for each property column; interpolates `dep_sym`
         against a single independent property passed positionally (units identify
@@ -165,7 +176,7 @@ class Properties:
 
         :param dep_sym: symbol of the property being looked up
         :param *args: independent value as a Quantity, matched to a column by units
-        :param verbose: print the resolved symbols/units before interpolating (Default value = False)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: independent value passed as `symbol=value` instead of by units
         :returns: interpolated value of `dep_sym` as a Quantity
         """

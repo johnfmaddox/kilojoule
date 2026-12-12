@@ -12,12 +12,16 @@ from .common import (
 )
 from .units import ureg, Quantity, units_text
 from ._lazy import pyplot as plt, call_after_import
+from ._logging import verbose_logging
 from IPython.display import display as mpldisplay
 from IPython.display import clear_output, HTML
 import numpy as np
 import base64
 import io
 import html as _html
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def _configure_matplotlib(matplotlib):
@@ -526,6 +530,7 @@ class PropertyPlot:
             for i in key:
                 self.plot_state(i, *args, **kwargs)
 
+    @verbose_logging
     def plot_iso_line(
         self,
         iso_symb=None,
@@ -563,7 +568,8 @@ class PropertyPlot:
         :param alt_symb: symbol of a third property to sweep instead of x/y, used with `alt_range` (Default value = None)
         :param alt_range: `[v1, v2]` to sweep `alt_symb` over, looking up both x and y (Default value = None)
         :param n_points: number of points to sample along the swept range (Default value = 100)
-        :param verbose: print/skip-silently info about failed property lookups instead of raising (Default value = False)
+        :param verbose: show debug messages for this call, including the
+            property lookups that failed and were skipped (Default value = False)
         :param pos: fractional position along the line to place `arrow`/`label` (Default value = None)
         :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
@@ -595,11 +601,9 @@ class PropertyPlot:
                         )
                         x = np.append(x, i)
                     except Exception as e:
-                        if verbose:
-                            print(f"Failed to plot {prop_lookup_dict}")
-                            print(f"Exception: {e}")
+                        logger.debug("skipped point %s: %s", prop_lookup_dict, e)
             else:
-                print("Expected a list with two values for x_range")
+                raise ValueError(f"x_range must have two values, not {len(x_range)}")
         elif y_range is not None:
             if len(y_range) == 2:
                 y1 = y_range[0].to(self.y_units).magnitude
@@ -621,11 +625,9 @@ class PropertyPlot:
                         )
                         y = np.append(y, i)
                     except Exception as e:
-                        if verbose:
-                            print(f"Failed to plot: {prop_lookup_dict}")
-                            print(f"Exception: {e}")
+                        logger.debug("skipped point %s: %s", prop_lookup_dict, e)
             else:
-                print("Expected a list with two values for y_range")
+                raise ValueError(f"y_range must have two values, not {len(y_range)}")
         elif alt_range is not None:
             if len(alt_range) == 2:
                 alt_units = alt_range[0].units
@@ -649,7 +651,7 @@ class PropertyPlot:
                         .magnitude,
                     )
             else:
-                print("Expected a list with two values for alt_range")
+                raise ValueError(f"alt_range must have two values, not {len(alt_range)}")
         isoline = self.ax.plot(x, y, **kwargs)
         if arrow:
             self.add_arrow(
@@ -672,6 +674,7 @@ class PropertyPlot:
             )
         return isoline
 
+    @verbose_logging
     def plot_isentropic_efficiency(
         self,
         begin_state=None,
@@ -695,7 +698,7 @@ class PropertyPlot:
         :param color: line color (Default value = "black")
         :param n_points: number of points to sample along the path (Default value = 100)
         :param show_reference: currently unused (Default value = True)
-        :param verbose: print debug information (Default value = False)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: passed through to `Axes.plot`
         :returns: the list of `Line2D` returned by `Axes.plot`
         """
@@ -711,9 +714,7 @@ class PropertyPlot:
         po = end_state["p"]
         hs = getattr(self.props, "h")(p=po, s=si)
         wact = hi - ho
-        if verbose:
-            print(po)
-            print(si)
+        logger.debug("isentropic efficiency: p_o=%s, s_i=%s", po, si)
         ws = hi - hs
         eta_s = wact / ws
         h_p = lambda p: hi - eta_s * (hi - self.props.h(p=p, s=si))
@@ -1004,6 +1005,7 @@ class PropertyPlot:
         )
         return arrow
 
+    @verbose_logging
     def label_line(
         self,
         line,
@@ -1085,10 +1087,10 @@ class PropertyPlot:
             offset_angle = slope_degrees
         xytext[0] = offset * np.cos(np.deg2rad(offset_angle))
         xytext[1] = offset * np.sin(np.deg2rad(offset_angle))
-        if verbose:
-            print(
-                f"label: {label}\n  coord: ({x1},{y1}),(x2,y2)\n  angle: {slope_degrees}\n   offset angle: {offset_angle}\n  offset={xytext}"
-            )
+        logger.debug(
+            "label %r at (%s, %s)-(%s, %s): angle %s, offset angle %s, offset %s",
+            label, x1, y1, x2, y2, slope_degrees, offset_angle, xytext,
+        )
         if not rotate:
             slope_degrees = 0
         text = ax.annotate(
@@ -1101,6 +1103,7 @@ class PropertyPlot:
         )
         return text
 
+    @verbose_logging
     def plot_saturation_lines(
         self,
         color=[0.4, 0.4, 0.4, 0.4],
@@ -1122,7 +1125,7 @@ class PropertyPlot:
         :param color: line color (Default value = [0.4, 0.4, 0.4, 0.4])
         :param linewidth: line width (Default value = 0.5)
         :param n_points: number of points to sample along each line (Default value = 500)
-        :param verbose: print debug information (Default value = False)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: passed through to :meth:`plot_iso_line`
         """
         if self.y_symb in ["p", "P"]:
@@ -1194,6 +1197,7 @@ class PropertyPlot:
         if self.x_symb in ["V", "v"]:
             self.ax.set_xscale("log")
 
+    @verbose_logging
     def _plot_iso_wrapper(
         self,
         iso_symb=None,
@@ -1237,7 +1241,8 @@ class PropertyPlot:
         :param linewidth: line width (Default value = 0.5)
         :param linestyle: line style (Default value = dashed)
         :param color: line color (Default value = "gray")
-        :param verbose: print debug information about fallback attempts (Default value = False)
+        :param verbose: show debug messages for this call, including the
+            fallbacks tried (Default value = False)
         :param pos: fractional position along the line to place `arrow`/`label` (Default value = 0.9)
         :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
@@ -1248,7 +1253,6 @@ class PropertyPlot:
         :param **kwargs: passed through to the underlying plotting call
         :returns: the constant-property line (`Line2D` or list of `Line2D`)
         """
-        verbose = kwargs.pop("verbose", False)
         if label is None:
             try:
                 label = f"${iso_value}$"
@@ -1279,8 +1283,7 @@ class PropertyPlot:
             )
         else:
             try:
-                if verbose:
-                    print("Checking for phase change along iso line")
+                logger.debug("checking for a phase change along the %s line", iso_symb)
                 prop_dict = {iso_symb: iso_value}
                 x_f = getattr(self.props, self.x_symb)(**prop_dict, x=0).to(
                     self.x_units
@@ -1320,11 +1323,8 @@ class PropertyPlot:
                         )[0]
                     )
             except Exception as e:
-                if verbose:
-                    print("Error: {e}")
+                logger.debug("%s; plotting across the x-axis instead", e)
                 try:
-                    if verbose:
-                        print("Attempting to plot across x-axis")
                     isoline = self.plot_iso_line(
                         iso_symb,
                         iso_value,
@@ -1332,9 +1332,7 @@ class PropertyPlot:
                         **kwargs,
                     )
                 except Exception as e:
-                    if verbose:
-                        print("Error: {e}")
-                        print("Attempting to plot across y-axis")
+                    logger.debug("%s; plotting across the y-axis instead", e)
                     isoline = self.plot_iso_line(
                         iso_symb,
                         iso_value,

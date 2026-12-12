@@ -28,6 +28,7 @@ import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
 from kilojoule.organization import QuantityTable
 from kilojoule.display import Calculations, Summary, set_latex
+from kilojoule._logging import debug_logging
 from kilojoule.units import ureg, Quantity
 import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date

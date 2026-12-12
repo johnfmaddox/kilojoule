@@ -9,11 +9,15 @@ from .units import ureg, Quantity, units_text
 import pint
 from .common import get_caller_namespace, preferred_units_from_symbol, AmbiguousUnitsError
 from ._lazy import LazyModule
+from ._logging import verbose_logging
 from IPython.display import display, HTML, Math, Latex, Markdown
 import re
 import html
+import logging
 import math
 import numbers
+
+logger = logging.getLogger(__name__)
 
 pd = LazyModule("pandas")  # loads when a table is first displayed
 
@@ -482,6 +486,7 @@ class QuantityTable:
         else:
             raise ValueError
 
+    @verbose_logging
     def fix(self, *args, **kwargs):
         """Fix a state based on known properties
 
@@ -529,7 +534,6 @@ class QuantityTable:
         for prop_dict in prop_dicts:
             kwarg_props[prop_dict.property_symbol] = prop_dict.dict[str(state)]
 
-        verbose = kwargs.get("verbose", False)
         property_source = property_source or self.property_source
         known_props = list(self[state].keys())
 
@@ -571,43 +575,38 @@ class QuantityTable:
                     )
                 except:
                     pass
-            if verbose:
-                print(f"property_source: {property_source}")
-                print(f"known_props: {known_props}")
-                print(f"unknown_props: {unknown_props}")
+            logger.debug(
+                "property_source: %s; known_props: %s; unknown_props: %s",
+                property_source,
+                known_props,
+                unknown_props,
+            )
             for up in unknown_props:
                 exit_loop = False
-                if verbose:
-                    print(f"trying to fix {up}")
+                logger.debug("trying to fix %s", up)
                 for ipc in indep_props_comb:
                     if exit_loop:
 
                         break
                     if "ID" not in ipc:
-                        if verbose:
-                            print(ipc)
                         try:
                             indep_dict = {
                                 ipc[0]: self[state][ipc[0]],
                                 ipc[1]: self[state][ipc[1]],
                             }
-                            if verbose:
-                                print(f"using: {indep_dict}")
+                            logger.debug("using: %s", indep_dict)
                             value = getattr(property_source, up)(**indep_dict)
                             # if 'unknown' in value:
                             #     raise
                             self.__setitem__([state, up], value)
-                            if verbose:
-                                print(f"{up} for {state}: {value}")
+                            logger.debug("%s for %s: %s", up, state, value)
                             exit_loop = True
                             break
                         except Exception as e:
-                            if verbose:
-                                print(e)
+                            logger.debug("%s from %s failed: %s", up, ipc, e)
 
                 else:
-                    if verbose:
-                        print(f"unable to fix {up} for state {state}")
+                    logger.debug("unable to fix %s for state %s", up, state)
         result += self.display(row=state, show=False, transpose=True)
         result += "\n"
         result += r"<br />"

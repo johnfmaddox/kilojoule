@@ -4,6 +4,8 @@
     Real-fluid thermodynamic properties, backed by CoolProp. See
     :class:`Properties` for the main entry point.
 """
+import logging
+
 from .units import Quantity, ureg
 from .common import (
     invert_dict,
@@ -14,7 +16,10 @@ from .common import (
 )
 from .plotting import PropertyPlot
 from ._lazy import LazyModule
+from ._logging import verbose_logging
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 # CoolProp takes over a second to import, so it loads when the first
 # property is looked up rather than with kilojoule
@@ -140,6 +145,7 @@ def fluids():
     return _CP.FluidsList()
 
 
+@verbose_logging
 def PropertyLookup(
     desired,
     T=None,
@@ -256,12 +262,7 @@ def PropertyLookup(
 
     # Add the fluid name as the last parameter to the argument list
     PropsSI_args.append(fluid)
-    if verbose:
-        print(
-            "Calling: CoolProps.CoolProps.PropsSI({})".format(
-                ",".join([str(i) for i in PropsSI_args])
-            )
-        )
+    logger.debug("calling CoolProp PropsSI(%s)", ", ".join(str(i) for i in PropsSI_args))
     # Make call to PropsSI or PhaseSI
     if "phase" in desired.lower():
         result = _CP.PhaseSI(*PropsSI_args)

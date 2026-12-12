@@ -24,12 +24,38 @@ Unreleased
   (``namespace={}``) and used the caller's instead.
 - An error in a ``%%showcalc`` statement now carries the statement's cell
   lines as a note in the traceback, instead of printing them above it.
-- ``%%showcalc -v`` shows its debugging messages through Python's
-  ``logging`` (the ``kilojoule._showcalc`` loggers), and only for that
-  cell. A stray debugging line, ``in source_before_node() ->
-  single-line``, no longer appears under some cells. An operator
-  ``%%showcalc`` can't show yet (``//``, ``%``, ``not``, ...) is reported
-  as a logged warning.
+- Debugging output goes through Python's ``logging`` instead of
+  ``print``, each module to its own logger (``kilojoule.idealgas``,
+  ``kilojoule._showcalc.render``, ...), and nothing is shown unless asked
+  for:
+
+  - ``%%showcalc -v`` shows kilojoule's debug messages for that cell.
+  - ``verbose=True`` shows the function's own module's messages for that
+    call. This works on property lookups (ideal gas, real fluid, humid
+    air, property tables), the plotting methods, ``hashq``,
+    ``check_solution``, ``store_solution`` and ``QuantityTable.fix``. An
+    ideal-gas or table ``Properties(..., verbose=True)`` shows them for
+    all of that object's lookups.
+  - ``with kilojoule.debug_logging(): ...`` shows them for a block of code.
+
+  A stray debugging line, ``in source_before_node() -> single-line``, no
+  longer appears under some cells. An operator ``%%showcalc`` can't show
+  yet (``//``, ``%``, ``not``, ...) is reported as a logged warning.
+- Fixed: ``verbose=True`` on ``plot_isobar``, ``plot_isotherm`` and the
+  other ``plot_iso...`` methods showed nothing.
+- A positional argument whose units match no property now raises
+  ``ValueError``, saying to pass it by keyword. Ideal-gas lookups used to
+  print "Unable to determine property type" and go on, and humid-air
+  lookups ignored the argument (also a dimensionless value outside 0 to
+  1, which is read as relative humidity).
+- ``plot_iso_line`` with an ``x_range``, ``y_range`` or ``alt_range``
+  that doesn't have two values raises ``ValueError``. It used to print a
+  message and then fail with ``UnboundLocalError``.
+- The ideal-gas error for a temperature from entropy and density that
+  doesn't converge gives the last temperature tried, instead of printing
+  it before the error.
+- The one-line message ``solution_hash`` shows for a failed check outside
+  IPython goes to stderr, like other errors, instead of stdout.
 - ``set_latex(..., pre=True/post=True)`` patterns are now Python ``re``
   patterns (kilojoule no longer uses the third-party ``regex``). A
   pattern ``re`` can't compile is skipped with a logged warning instead

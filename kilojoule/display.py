@@ -263,7 +263,6 @@ def name_to_latex(code, check_italics=None):
         check_italics = upright_multichar_names
     if code in variable_name_latex_subs.keys():
         return variable_name_latex_subs[code]
-    # print(code)
     code = str(code)
     if "[" in code:
         return index_to_latex(code, check_italics=check_italics)
@@ -534,7 +533,7 @@ class FormatCalculation:
         :param progression: show the full symbolic -> substituted -> numeric
             progression rather than just the final numeric result (Default value = None)
         :param verbose: log debug messages while formatting (see
-            :func:`kilojoule._showcalc.debug_logging`) (Default value = False)
+            :func:`kilojoule.debug_logging`) (Default value = False)
         :param execute: unused (the statement always runs) (Default value = False)
         :param source_code: source text of the statement; this is what runs (Default value = None)
         :param input_lines: the full cell's source, split into lines (Default value = None)
@@ -628,7 +627,7 @@ class Calculations:
         :param progression: show the full symbolic -> substituted -> numeric progression rather than just the final result (Default value = True)
         :param return_latex: currently unused (Default value = False)
         :param verbose: log debug messages while processing, shown under the
-            cell (see :func:`kilojoule._showcalc.debug_logging`) (Default value = False)
+            cell (see :func:`kilojoule.debug_logging`) (Default value = False)
         :param execute: currently unused (statements are always executed) (Default value = False)
         :param symbolic: compute the symbolic form of each statement (Default value = True)
         :param numeric: compute the numeric form of each statement (Default value = True)

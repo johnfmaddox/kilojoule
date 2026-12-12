@@ -4,11 +4,16 @@
     Ideal-gas thermodynamic properties, backed by PYroMat. See
     :class:`Properties` for the main entry point.
 """
+import logging
+
 from .common import preferred_units_from_type, preferred_units_from_symbol, invert_dict
 from .units import ureg, Quantity
 from .plotting import PropertyPlot
 from ._lazy import LazyModule
+from ._logging import verbose_logging
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 pm = LazyModule("pyromat")  # loads when the first ideal gas is created
 
@@ -50,7 +55,8 @@ class Properties:
         :param fluid: PYroMat ideal-gas species name, e.g. 'N2', 'CO2' (looked
             up as `ig.{fluid}`; 'air'/'Air' is special-cased to PYroMat's `ig.air`)
         :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
-        :param verbose: show debug information (Default value = False)
+        :param verbose: show debug messages from this object's property
+            lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
         """
         self.verbose = verbose
         self.unit_system = unit_system
@@ -92,7 +98,6 @@ class Properties:
         for arg in args:
             try:
                 arg_symb = arg.property_symbol
-                # print(arg_symb)
                 arg_dict = {arg_symb: arg}
                 kwargs = dict(**arg_dict, **kwargs)
             except:
@@ -120,9 +125,10 @@ class Properties:
                                         arg.to("kJ/kg")  # internal energy or enthalpy
                                         enthalpy_check = True
                                     except:
-                                        print(
-                                            f"Unable to determine property type for {arg} based on units"
-                                        )
+                                        raise ValueError(
+                                            f"Unable to determine property type for {arg} based on units:"
+                                            " pass it as a keyword argument, e.g. T=..., p=..., s=..."
+                                        ) from None
         if enthalpy_check:
             raise ValueError(
                 """
@@ -159,13 +165,13 @@ Use the long-form `(keyword = argument)` notation, i.e.
         """
         try:
             pm_result = pm_result[0]
-        except Exception as e:
-            if self.verbose:
-                print(e)
+        except Exception:
+            pass  # PYroMat returned a scalar
         preferred_units = preferred_units_from_type(pm_result_type, self.unit_system)
         result_units = pm_symb_to_units[pm_symb]
         return Quantity(pm_result, result_units).to(preferred_units)
 
+    @verbose_logging
     def _get_p_from_others(
         self, T=None, p=None, d=None, v=None, s=None, h=None, **kwargs
     ):
@@ -190,8 +196,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             try:
                 p = self._pm.p_d(T=T.to("K").magnitude, d=d.to("kg/m^3").magnitude)[0]
             except Exception as e:
-                if self.verbose:
-                    print(e)
+                logger.debug("PYroMat p_d failed (%s); using the ideal-gas law", e)
                 p = (
                     (R_u_si / self._pm.mw())
                     * T.to("K").magnitude
@@ -209,8 +214,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             try:
                 p = self._pm.p_s(T=T, s=s)[0]
             except Exception as e:
-                if self.verbose:
-                    print(e)
+                logger.debug("PYroMat p_s failed (%s); using kilojoule's p(s, T)", e)
                 p = self._p_s(T=T, s=s)[0]
         elif (d or v) and s:
             if v:
@@ -220,6 +224,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             )
         return p
 
+    @verbose_logging
     def _get_T_from_others(
         self,
         T=None,
@@ -248,16 +253,14 @@ Use the long-form `(keyword = argument)` notation, i.e.
         if T is not None:
             return T.to("K").magnitude
         elif h is not None:
-            if verbose:
-                print(f"Attempting to get T from {h=}")
+            logger.debug("getting T from h=%s", h)
             T = self._pm.T_h(h=h.to("kJ/kg").magnitude)
             try:
                 T = T[0]
             except Exception as e:
                 pass
         elif u is not None:
-            if verbose:
-                print(f"Attempting to get T from {u=}")
+            logger.debug("getting T from u=%s", u)
             from scipy.optimize import fsolve
 
             def f(T_guess):
@@ -269,11 +272,9 @@ Use the long-form `(keyword = argument)` notation, i.e.
                 return error
 
             T_initial_guess = self.T(h=u, verbose=verbose)
-            if verbose:
-                print(f"initial guess {T_initial_guess=}")
+            logger.debug("initial guess T=%s", T_initial_guess)
             T = fsolve(f, T_initial_guess.to("K").magnitude)
-            if verbose:
-                print(f"{T=}")
+            logger.debug("fsolve gave T=%s K", T)
             # T = self._pm.T(u=u.to("kJ/kg").magnitude)
             try:
                 T = T[0]
@@ -281,36 +282,28 @@ Use the long-form `(keyword = argument)` notation, i.e.
                 pass
         elif (d or v) and p:
             if v:
-                if verbose:
-                    print(f"Attempting to get d from {v=}")
+                logger.debug("getting d from v=%s", v)
                 d = 1 / v.to("m^3/kg")
-            if verbose:
-                print(f"Attempting to get T from {p=} and {d=}")
+            logger.debug("getting T from p=%s and d=%s", p, d)
             try:
                 T = self._pm.T_d(p=p.to("bar").magnitude, d=d.to("kg/m^3").magnitude)[0]
             except Exception as e:
-                if self.verbose:
-                    print(e)
+                logger.debug("PYroMat T_d failed (%s); using the ideal-gas law", e)
                 T = p.to("kPa").magnitude / (
                     (R_u_si / self._pm.mw()) * d.to("kg/m^3").magnitude
                 )
         elif s and p:
-            if verbose:
-                print(f"Attempting to get T from {p=} and {s=}")
+            logger.debug("getting T from p=%s and s=%s", p, s)
             T_tmp = self._pm.T_s(p=p.to("bar").magnitude, s=s.to("kJ/kg/K").magnitude)
             try:
                 T = T_tmp[0]
-            except IndexError as e:
-                if self.verbose:
-                    print(e)
-                T = T_tmp
+            except IndexError:
+                T = T_tmp  # PYroMat returned a scalar
         elif (d or v) and s:
             if v:
-                if verbose:
-                    print(f"Attempting to get d from {v=}")
+                logger.debug("getting d from v=%s", v)
                 d = 1 / v.to("m^3/kg")
-            if verbose:
-                print(f"Attempting to get T from {d=} and {s=}")
+            logger.debug("getting T from d=%s and s=%s", d, s)
             T, p = self._invTp_sd(
                 s=s.to("kJ/kg/K").magnitude, d=d.to("kg/m^3").magnitude
             )
@@ -365,7 +358,6 @@ Use the long-form `(keyword = argument)` notation, i.e.
                 ek = sk - s_
                 abs_ek = abs(ek)
                 # Test for convergence
-                # print(f'T: {Tk}, p: {p_}, s: {sk}, abs(error): {abs_ek}')
                 if abs_ek < thresh:
                     T_[...] = Tk
                     fail = False
@@ -392,8 +384,9 @@ Use the long-form `(keyword = argument)` notation, i.e.
                         dT /= 2.0
                         Tk = Tk1 + dT
             if fail:
-                print(f"Tk = {Tk}")
-                raise pm.utility.PMAnalysisError("_invT() failed to converge!")
+                raise pm.utility.PMAnalysisError(
+                    f"_invT() failed to converge! (last T = {Tk} K)"
+                )
         return Tk[0], p_[0]
 
     def _p_s(self, s, T):
@@ -408,6 +401,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         s0 = self._pm.s(T=T, p=def_p)
         return def_p * np.exp((s0 - s) / self.R.to("kJ/kg/K").magnitude)
 
+    @verbose_logging
     def T(self, *args, verbose=False, **kwargs):
         """
         Temperature from one or two independent, intensive properties
@@ -418,12 +412,12 @@ Use the long-form `(keyword = argument)` notation, i.e.
         >>> air.T(u=u1)
         >>> air.T(d=d1, s=s1)
 
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: one or two dimensional quantities of p,d,v,u,h,s
         :returns: Temperature as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if verbose:
-            print(kwargs)
+        logger.debug("T from %s", kwargs)
         pm_result = self._get_T_from_others(verbose=verbose, **kwargs)
         return self._to_quantity("T", pm_result, "temperature")
 
@@ -579,6 +573,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._pm.e(T=T_pm)[0]
         return self._to_quantity("e", pm_result, "specific energy")
 
+    @verbose_logging
     def h(self, *args, verbose=False, **kwargs):
         """
         specific enthalpy from one or two independent, intensive properties
@@ -589,6 +584,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         >>> air.h(d=d1, s=s1)
 
         :param T: temperature as a dimensional quantity (Default value = None)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: zero, one, or two dimensional quantities of p,d,v,u,s
         :returns: specific enthalpy as a dimensional quantity
         """
@@ -635,6 +631,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._to_quantity("s", pm_result, "specific entropy")
 
     @property
+    @verbose_logging
     def R(self, *args, **kwargs):
         """
         specific gas constant (independent of state)
@@ -648,9 +645,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             if not isinstance(pm_result, float):
                 pm_result = self._pm.R()
         except Exception as e:
-            if self.verbose:
-                print(e)
-                print("Calculation from universal gas constant and molecular weight")
+            logger.debug("PYroMat has no R for %s (%s); using R_u/M", self.fluid, e)
             pm_result = R_u_si / self._pm.mw()
         return self._to_quantity("R", pm_result, "specific heat")
 
@@ -668,6 +663,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._to_quantity("mw", pm_result, "molar mass")
 
     @property
+    @verbose_logging
     def X(self, *args, **kwargs):
         """mixture composition as mass fractions(independent of state)
 
@@ -681,12 +677,12 @@ Use the long-form `(keyword = argument)` notation, i.e.
         try:
             pm_result = self._pm.X()
         except AttributeError as e:
-            if self.verbose:
-                print(e)
+            logger.debug("PYroMat has no X() for %s (%s); a pure substance", self.fluid, e)
             pm_result = {self._pm.data["id"]: 1.0}
         return pm_result
 
     @property
+    @verbose_logging
     def Y(self, *args, **kwargs):
         """mixture composition as mole fractions(independent of state)
 
@@ -700,8 +696,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         try:
             pm_result = self._pm.Y()
         except AttributeError as e:
-            if self.verbose:
-                print(e)
+            logger.debug("PYroMat has no Y() for %s (%s); a pure substance", self.fluid, e)
             pm_result = {self._pm.data["id"]: 1.0}
         return pm_result
 

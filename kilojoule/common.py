@@ -476,11 +476,16 @@ def get_caller_namespace(n=2):
     (PEP 667), which ``eval``/``exec`` reject as a namespace ("globals
     must be a real dict"), so it's copied to a plain dict -- the same
     snapshot earlier Pythons returned.
+
+    Frames of :func:`kilojoule._logging.verbose_logging`'s wrapper aren't
+    counted, so a decorated function sees its own caller.
     """
     frame = inspect.currentframe()
     try:
         for _ in range(n):
             frame = frame.f_back
+            while frame.f_globals.get("__name__") == "kilojoule._logging":
+                frame = frame.f_back
         result = frame.f_locals
     finally:
         del frame

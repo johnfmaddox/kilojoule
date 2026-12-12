@@ -5,6 +5,8 @@
     CoolProp's HAPropsSI. See :class:`Properties` for the main entry
     point.
 """
+import logging
+
 from . import units
 from .units import Quantity, ureg
 from .common import (
@@ -16,10 +18,13 @@ from .common import (
 from .realfluid import Properties as rfprop
 from .plotting import PropertyPlot, plt
 from ._lazy import LazyModule
+from ._logging import verbose_logging
 import numpy as np
 import re
 from numpy import floor, ceil, log10
 import functools
+
+logger = logging.getLogger(__name__)
 
 # CoolProp loads at the first property lookup, not with kilojoule
 CoolProp = LazyModule("CoolProp")
@@ -176,6 +181,17 @@ CP_HA_type_to_symb = {
 CP_HA_symb_to_type = invert_dict(CP_HA_type_to_symb)
 
 
+def _unknown_property(arg):
+    """The error for a positional argument :meth:`Properties._update_kwargs`
+    can't identify"""
+    return ValueError(
+        f"Unable to determine property type for {arg} based on units"
+        " (a dimensionless value is read as relative humidity, from 0 to 1):"
+        " pass it as a keyword argument, e.g. T=..., rel_hum=..., w=..."
+    )
+
+
+@verbose_logging
 def PropertyLookup(
     desired,
     unit_system=None,
@@ -297,13 +313,7 @@ def PropertyLookup(
         else:
             return _CP.HAPropsSI(desired, "P", P, "W", W, "Tdb", T)
 
-    if verbose:
-        print(
-            "Calling: CoolProp.CoolProp.HAPropsSI({})".format(
-                ",".join([str(i) for i in PropsSI_args])
-            )
-        )
-        print(PropsSI_args)
+    logger.debug("calling CoolProp HAPropsSI(%s)", ", ".join(str(i) for i in PropsSI_args))
 
     if "R" in PropsSI_args[1:] and "W" in PropsSI_args[1:]:
         result = humidity_search(PropsSI_args)
@@ -366,7 +376,11 @@ class Properties:
         return PropertyLookup(desired, unit_system=self.unit_system, **kwargs)
 
     def _update_kwargs(self, args, kwargs, water=False):
-        """use argument unit to identify appropriate keyword"""
+        """use argument unit to identify appropriate keyword
+
+        :raises ValueError: for an argument whose units match no property
+            (a dimensionless value is a relative humidity, from 0 to 1)
+        """
         for arg in args:
             if isinstance(arg, Quantity):
                 try:
@@ -406,19 +420,18 @@ class Properties:
                                                 )  # molar density
                                                 kwargs = dict(w=arg, **kwargs)
                                             except:
-                                                try:
-                                                    if arg.dimensionless and (
-                                                        0 <= arg <= 1
-                                                    ):  # relative humidity
-                                                        kwargs = dict(
-                                                            rel_hum=arg, **kwargs
-                                                        )
-                                                except:
-                                                    print(
-                                                        f"Unable to determine property type for {arg} based on units"
+                                                if arg.dimensionless and (
+                                                    0 <= arg <= 1
+                                                ):  # relative humidity
+                                                    kwargs = dict(
+                                                        rel_hum=arg, **kwargs
                                                     )
-            elif 0 <= arg <= 1:  # quality
+                                                else:
+                                                    raise _unknown_property(arg) from None
+            elif 0 <= arg <= 1:  # relative humidity
                 kwargs = dict(rel_hum=arg, **kwargs)
+            else:
+                raise _unknown_property(arg)
         if not water and "p" not in kwargs.keys():
             kwargs = dict(p=self.__p, **kwargs)
         return kwargs
