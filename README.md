@@ -1,4 +1,4 @@
-# kilojoule
+# kiloJoule
 
 ![PyPI - Version](https://img.shields.io/pypi/v/kilojoule)
 ![PyPI - License](https://img.shields.io/pypi/l/kilojoule)
@@ -10,7 +10,9 @@ Convenience functions for solving thermodynamic and heat transfer problems
 Installation
 ------------
 
-   pip install kilojoule
+```bash
+pip install kilojoule
+```
 
 Description
 ===========

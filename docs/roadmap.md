@@ -1,10 +1,10 @@
 ---
-title: kilojoule roadmap to 1.0
+title: kiloJoule roadmap to 1.0
 status: draft
 updated: 2026-12-11
 ---
 
-# kilojoule roadmap to 1.0
+# kiloJoule roadmap to 1.0
 
 The working plan for the syntax and features to settle before the Spring 2027 term. Each section restates the goal, describes what exists today, and gives a **Proposal** to accept, change, or reject. Choices that block work are collected under [Decisions](#decisions).
 

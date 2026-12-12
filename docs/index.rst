@@ -1,5 +1,5 @@
 =========
-kilojoule
+kiloJoule
 =========
 
 This is the documentation of **kilojoule**.

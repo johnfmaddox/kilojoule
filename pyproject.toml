@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kilojoule"
 dynamic = ["version"]
-description = "A convenience package for engineering calculations with a focus on fluids mechanics, thermodynamics, and heat transfer"
+description = "A convenience package for engineering calculations with a focus on fluid mechanics, thermodynamics, and heat transfer"
 readme = "README.md"
 license = { file = "LICENSE.txt" }
 authors = [
