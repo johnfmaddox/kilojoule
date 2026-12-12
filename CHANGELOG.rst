@@ -4,6 +4,9 @@ Changelog
 
 Unreleased
 ==========
+- kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
+  coming syntax work uses newer Python features: ``match`` statements,
+  exception notes and template strings (``t"..."``).
 - Fixed: on Python 3.13 and later, kilojoule functions that look up
   variables in the calling code (``to_numeric``, ``Summary``,
   ``Quantities``, ``check_solutions``, ...) showed ``??`` or failed when
