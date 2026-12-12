@@ -155,7 +155,7 @@ class Table:
         )
         # treat the second data row as units
         self._units = self.df.iloc[0, :].fillna("None")
-        self.df.drop(0, inplace=True)
+        self.df = self.df.drop(0)
         for idx, col in enumerate(self.df.columns):
             u = self._units[col]
             try:

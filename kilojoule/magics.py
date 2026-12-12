@@ -90,7 +90,8 @@ class ShowCalcMagics(Magics):
         help=(
             "How this cell's rubric-marked calculations (#[3] ...) appear in the "
             "rubric: any of s (symbolic), n (numbers substituted), r (result), "
-            "e.g. '--rubric sr'. Default: match the cell's own display"
+            "e.g. '--rubric sr'. Default: the notebook-wide setting from "
+            "kilojoule.rubric.set_rubric_display(), else match the cell's own display"
         ),
     )
     @needs_local_scope

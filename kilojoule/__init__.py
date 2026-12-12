@@ -33,9 +33,12 @@ import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date
 from IPython.display import Image
 import numpy as np
-import matplotlib.pyplot as plt
 
-ureg.setup_matplotlib(True)
+# matplotlib and scipy load on first use; kilojoule's plot defaults and
+# pint's unit support are applied whenever matplotlib is first imported
+# (see kilojoule.plotting._configure_matplotlib)
+from kilojoule._lazy import pyplot as plt, scipy
+
 # Math imports
 from numpy import (
     pi,
@@ -60,9 +63,7 @@ from math import e
 
 ln = log
 
-# Bessel Functions
-import scipy.special
-
+# Bessel Functions (scipy.special loads at the first call)
 I_0 = lambda x: scipy.special.iv(0, x.to("").magnitude)
 I_1 = lambda x: scipy.special.iv(1, x.to("").magnitude)
 I_2 = lambda x: scipy.special.iv(2, x.to("").magnitude)

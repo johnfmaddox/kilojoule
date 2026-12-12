@@ -4,12 +4,16 @@ rubric.lua -- pandoc Lua filter for exam rubric markdown files.
 Document structure
 ------------------
 ## Problem 1: Title           level-1/2 heading  -> problem (own score box)
-( 14 / 15 )                   optional score line directly under a problem
-                              heading, for problems graded as a whole
+( 14 / 15 )                   optional score line under a problem heading,
+                              before its parts: the problem's score (also
+                              at the top of a file with no problem headings)
 #### *Power Loop*              level-3+ heading   -> section banner
 ##### (a) ( / 15 ) Title      part heading (any level); score optional:
 ##### (a) ( 12 / 15 ) Title     ( / N ), ( ____ / N ), ( x / N Points )
 - [ / 2] $h_1 = ...$          point-bearing item; score optional: [1.5 / 2]
+##### (a) ( - / 15 ) Title     "-" for a score: none of its own, since the
+- [- / 2] ...                   score of the part or problem above stands
+                                for it (shown as a dash)
 - $q_{out} = ...$             item without points (bullet only)
 
 A file with no problem headings is treated as a single problem (no
@@ -26,6 +30,8 @@ in the file (it is being graded):
   0 AND a warning is issued naming it
 * a written score that disagrees with the sum beneath it is kept, with a
   warning
+* an item or part marked "-" counts for nothing itself: the written score
+  of the part or problem above it stands for it (a warning if there is none)
 Point values are always checked: a warning is issued when item points do
 not add up to the part total (or parts to a problem's written total).
 
@@ -140,7 +146,7 @@ local SCORE_PAT = '^%s*%(%s*([%d%.]*)[_%s]*/%s*([%d%.]+)%s*%a*%s*%)%s*$'
 -- Part heading:  (a) ( ______ / 15 Points ) Title
 local function parse_part_heading(inlines)
   local text = stringify(inlines)
-  local label, awarded, possible = text:match('^%s*%((%w+)%)%s*%(%s*([%d%.]*)[_%s]*/%s*([%d%.]+)')
+  local label, awarded, possible = text:match('^%s*%((%w+)%)%s*%(%s*([%d%.%-]*)[_%s]*/%s*([%d%.]+)')
   if not label then return nil end
 
   -- title = everything after the token that closes the score group
@@ -158,6 +164,7 @@ local function parse_part_heading(inlines)
   return {
     label = label,
     awarded = tonumber(awarded),
+    covered = awarded == '-',
     possible = tonumber(possible),
     title = trim_leading_space(title),
     items = {},
@@ -180,13 +187,14 @@ local function parse_item_points(block)
   end
   if not last then return nil end
 
-  local awarded, possible, rest = buf:match('^%[%s*([%d%.]*)%s*/%s*([%d%.]+)%s*%](.*)$')
+  local awarded, possible, rest = buf:match('^%[%s*([%d%.%-]*)%s*/%s*([%d%.]+)%s*%](.*)$')
   if not possible then return nil end
 
   local content = pandoc.Inlines{}
   if rest ~= '' then content:insert(pandoc.Str(rest)) end
   for i = last + 1, #inl do content:insert(inl[i]) end
-  return { awarded = tonumber(awarded), possible = tonumber(possible), content = trim_leading_space(content) }
+  return { awarded = tonumber(awarded), covered = awarded == '-', possible = tonumber(possible),
+           content = trim_leading_space(content) }
 end
 
 local keep_softbreaks = false
@@ -200,11 +208,12 @@ local function rubric_list(list, part, where)
     local label, content
     if pts then
       if part then
-        table.insert(part.items, { awarded = pts.awarded, possible = pts.possible, text = excerpt(pts.content) })
+        table.insert(part.items, { awarded = pts.awarded, covered = pts.covered, possible = pts.possible,
+                                   text = excerpt(pts.content) })
       else
         warn(string.format('%s: scored item outside any part is not counted: "%s"', where, excerpt(pts.content)))
       end
-      label = string.format('\\item[\\pts{%s}{%s}] ', num(pts.awarded), num(pts.possible))
+      label = string.format('\\item[\\pts{%s}{%s}] ', pts.covered and '--' or num(pts.awarded), num(pts.possible))
       content = pts.content
     else
       label = '\\item[\\nopts] '
@@ -234,9 +243,9 @@ local function any_scored(problems)
   for _, pr in ipairs(problems) do
     if pr.direct_awarded then return true end
     for _, p in ipairs(pr.parts) do
-      if p.awarded then return true end
+      if p.awarded or p.covered then return true end
       for _, it in ipairs(p.items) do
-        if it.awarded then return true end
+        if it.awarded or it.covered then return true end
       end
     end
   end
@@ -244,22 +253,27 @@ local function any_scored(problems)
 end
 
 local function score_part(p, where, grading)
-  local possible_sum, awarded_sum = 0, 0
+  local possible_sum, awarded_sum, any_item_scored = 0, 0, false
+  local stands_for_items = p.awarded ~= nil or p.covered   -- a score on the part, or above it
   for _, it in ipairs(p.items) do
     possible_sum = possible_sum + it.possible
     if it.awarded then
       awarded_sum = awarded_sum + it.awarded
-    elseif grading and p.awarded == nil then
-      warn(string.format('%s: item [ / %s] not scored, counted as 0: "%s"', where, num(it.possible), it.text))
+      any_item_scored = true
+    elseif grading and not stands_for_items then
+      if it.covered then
+        warn(string.format('%s: item [- / %s] has no part score to stand for it, counted as 0: "%s"',
+          where, num(it.possible), it.text))
+      else
+        warn(string.format('%s: item [ / %s] not scored, counted as 0: "%s"', where, num(it.possible), it.text))
+      end
     end
   end
   if #p.items > 0 and differs(possible_sum, p.possible) then
     warn(string.format('%s: item points sum to %s but heading says %s', where, num(possible_sum), num(p.possible)))
   end
-  if not grading then return end
+  if not grading or p.covered then return end   -- a covered part's score is the problem's
   if p.awarded then
-    local any_item_scored = false
-    for _, it in ipairs(p.items) do if it.awarded then any_item_scored = true end end
     if any_item_scored and differs(p.awarded, awarded_sum) then
       warn(string.format('%s: heading score %s differs from item scores sum %s (keeping %s)',
         where, num(p.awarded), num(awarded_sum), num(p.awarded)))
@@ -275,11 +289,12 @@ end
 local function score_problem(pr, grading)
   local name = pr.explicit and pr.short or 'rubric'
   if #pr.parts > 0 then
-    local possible, awarded = 0, 0
+    local possible, awarded, covered = 0, 0, false
     for _, p in ipairs(pr.parts) do
       score_part(p, string.format('%s (%s)', name, p.label), grading)
       possible = possible + p.possible
       awarded = awarded + (p.awarded or 0)
+      covered = covered or p.covered
     end
     if pr.direct_possible and differs(pr.direct_possible, possible) then
       warn(string.format('%s: score line says / %s but parts total %s (using %s)',
@@ -287,7 +302,9 @@ local function score_problem(pr, grading)
     end
     pr.possible = possible
     if grading then
-      if pr.direct_awarded and differs(pr.direct_awarded, awarded) then
+      if covered and pr.direct_awarded == nil then
+        warn(string.format('%s: parts marked - but no problem score to stand for them, counted as 0', name))
+      elseif pr.direct_awarded and not covered and differs(pr.direct_awarded, awarded) then
         warn(string.format('%s: score line says %s but parts sum to %s (keeping %s)',
           name, num(pr.direct_awarded), num(awarded), num(pr.direct_awarded)))
       end
@@ -359,7 +376,7 @@ function Pandoc(doc)
       inl:extend(blk.content:walk{ Emph = function(e) return e.content end })
       inl:insert(raw('}'))
       out:insert(pandoc.Plain(inl))
-    elseif (blk.t == 'Para' or blk.t == 'Plain') and problem.explicit and #problem.parts == 0
+    elseif (blk.t == 'Para' or blk.t == 'Plain') and #problem.parts == 0
         and problem.direct_possible == nil and stringify(blk):match(SCORE_PAT) then
       local a, b = stringify(blk):match(SCORE_PAT)
       problem.direct_awarded, problem.direct_possible = tonumber(a), tonumber(b)
@@ -386,7 +403,8 @@ function Pandoc(doc)
     end
     for _, p in ipairs(pr.parts) do
       local inl = pandoc.Inlines{
-        raw(string.format('\\rubricpart{%s}{%s}{%s}{', p.label, num(p.awarded), num(p.possible))) }
+        raw(string.format('\\rubricpart{%s}{%s}{%s}{', p.label, p.covered and '--' or num(p.awarded),
+          num(p.possible))) }
       inl:extend(p.title)
       inl:insert(raw('}'))
       out[p.out_index] = pandoc.Plain(inl)

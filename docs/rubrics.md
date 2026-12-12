@@ -33,6 +33,7 @@ Markers never show in the notebook. What a marker is attached to decides where i
 | --------------------------------------------------- | ----------------- | ------------- |
 | end of a calculation line `x = …  #[3]`             | the calculation   | the equation  |
 | end of a string line `"text"  #[2]`                 | the text          | the text      |
+| end of a `Summary(…)` or `Quantities(…)` line       | the values        | the values    |
 | end of a Markdown line `text <!--[2]-->`            | the text          | the text      |
 | its own line `#[2] text` or `<!--[2] text-->`       | nothing           | the text      |
 | no marker                                           | as always         | nothing       |
@@ -58,6 +59,14 @@ T[2] = T[1].to('K') + (T['2s']-T[1].to('K'))/eta_compressor  #[+]
 - An own-line marker stands alone, as a rubric-only item, if a blank line, another marker line or the end of the cell comes first. It also stands alone if the statement below has its own marker.
 - `[+]` on its own line never attaches forward: its text is added to the previous item. Use it for grader notes.
 - Only `%%showcalc` cells can put equations in the rubric. In other code cells a marker contributes just its text.
+
+A marked `Summary(…)` or `Quantities(…)` line in a `%%showcalc` cell puts its `symbol = value` block in the rubric, in the same columns. Boxes from `style="box"` are left out, and so are the state tables a `Summary()` with no list of variables includes.
+
+```python
+%%showcalc
+Summary([f'T[{i}]' for i in range(1, 6)], n_col=6)  #[-] Engine temperatures
+Summary(['F_net', 'mdot_fuel', 'AF'])  #[-]
+```
 
 ### Markdown cells
 
@@ -87,8 +96,16 @@ To change it, use letters for the stages: `s` (symbolic), `n` (numbers substitut
 - `#[3 s]` shows the equation only, for "correct equation" credit.
 - `#[2 r]` shows the result only.
 - `%%showcalc --rubric sr` sets the default for every marked line in that cell.
+- `set_rubric_display("sr")` sets the default for the whole notebook:
 
-The letters affect only the rubric, never the notebook.
+  ```python
+  from kilojoule.rubric import set_rubric_display
+  set_rubric_display("sr")
+  ```
+
+  Put it in an early cell. It applies to `%%showcalc` cells run after it, so re-run them before `export_rubric()`. `set_rubric_display()` with no letters goes back to matching each cell.
+
+The most specific setting wins: a marker's letters, then the cell's `--rubric`, then `set_rubric_display()`, then the cell's own display. The letters affect only the rubric, never the notebook.
 
 ## Structure and points
 
@@ -99,7 +116,7 @@ The rubric follows the notebook's Markdown headings:
   - Its points come from `[20 points]` (or `[20]`) right after the label, which students see.
   - Or from a hidden `<!--[20]-->` at the end of the heading, which students don't. Text in that marker, as in `<!--[20] Temperatures and pressures-->`, replaces the question text as the part's rubric title.
   - If the heading gives no points, the part is worth the sum of its items.
-- Other headings start sections. A section with no parts, like `# Summary`, is dropped. A heading below a part's level (a `###` under a `##` part) stays inside the part.
+- Other headings start sections. A section with no parts, like `# Summary`, is dropped. Items in it are listed at the top of the rubric, before the first part, which suits an answer summary. Use `@a` to file them under a part instead. A heading below a part's level (a `###` under a `##` part) stays inside the part.
 - Items belong to the most recent part heading, so a part can span any number of cells. Use `@c` to file an item somewhere else.
 
 ## Files
@@ -108,7 +125,7 @@ The rubric follows the notebook's Markdown headings:
 
 - **It's self-contained.** Its front matter holds the problem title and source notebook, with no course, term or problem number. It renders on its own and moves with the problem when you copy it to another assignment.
 - **The notebook is the source of truth.** Regenerate the rubric rather than editing it. `export_rubric()` won't replace a rubric it didn't write, or one with scores typed into it, unless you pass `overwrite=True`.
-- **It's a blank template.** To grade, copy it and type scores into the copy, e.g. `[1.5 / 2]` or `( 18 / 20 )` on a part. The totals add up when the copy renders.
+- **It's a blank template.** To grade, copy it and type scores into the copy, e.g. `[1.5 / 2]` or `( 18 / 20 )` on a part. The totals add up when the copy renders. To score a part as a whole, put `-` in its items' slots (`[- / 4]`); to score a whole problem, put a score line such as `( 83 / 90 )` above its first part, and `-` in its parts' and items' slots.
 
 ### Assignment rubric
 
@@ -127,7 +144,7 @@ rubrics:
 Paths are relative to this file. Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed the same way.
 
 - **Render it** with `render_rubric("Exam-Rubric.md")`. The problems are read as it renders, so the result is always current.
-- **Combine it** into one self-contained file to copy per student with `combine_rubrics("Exam-Rubric.md", output="Exam-Rubric-Combined.md")`.
+- **Combine it** into one self-contained file to copy per student with `combine_rubrics("Exam-Rubric.md", output="Exam-Rubric-Combined.md")`. Pass `author="Smith, Pat"` to write a student's copy with their name in place of `student_name`.
 
 ## Rendering
 
@@ -145,7 +162,107 @@ From a terminal:
 python -m kilojoule.rubric export  ME321-26Fa-FinalExam-P1.ipynb --pdf
 python -m kilojoule.rubric render  ME321-26Fa-FinalExam-P1-Rubric.md --author "Smith, Pat"
 python -m kilojoule.rubric combine ME321-26Fa-FinalExam-Rubric.md -o Combined.md
+python -m kilojoule.rubric combine ME321-26Fa-FinalExam-Rubric.md -o Grading/Smith.md --author "Smith, Pat"
+python -m kilojoule.rubric sheet   ME321-26Fa-FinalExam-Rubric.md --students names.txt -o Scores.xlsx --codes Codes.csv
+python -m kilojoule.rubric fill    ME321-26Fa-FinalExam-Rubric.md Scores.xlsx -o "Graded/{student}-Rubric.md" --codes Codes.csv --pdf --totals Totals.csv
 ```
+
+## Grading a class
+
+Grade one problem at a time for the whole class, enter scores in one spreadsheet, and let kilojoule write each student's rubric and the PDF to return.
+
+```python
+from kilojoule.rubric import (build_grading_packets, write_score_sheet,
+                              fill_rubrics, split_grading_packets)
+
+# 1. one PDF per problem with every student's work on it, to mark on a tablet
+build_grading_packets(students, ["P1", "P2"], "Packets",
+                      paper="Paper_Submissions/{student}*.pdf",
+                      code="Code_PDFs/{student}-{problem}-code.pdf",
+                      title_pages=1, paper_pages=[4, 5])
+
+# 2. a score sheet and a mistake-codes file to fill in while marking
+write_score_sheet("Exam-Rubric.md", students, "Scores.xlsx",
+                  codes="Codes.csv", key="Scores-Key.pdf")
+
+# 3. each student's scored rubric, and a gradebook file
+result = fill_rubrics("Exam-Rubric.md", "Scores.xlsx", "Rubrics_Graded/{student}-Rubric.md",
+                      codes="Codes.csv", pdf=True, totals="Totals.csv")
+print(result.report())
+
+# 4. each student's PDF to return: scored rubric, then their marked work
+split_grading_packets("Packets", "Return/{student}.pdf", marked_dir="Packets_Marked",
+                      prepend="Rubrics_Graded/{student}-Rubric.pdf")
+```
+
+`students` is a list of names, such as `["Doe, Jane", "Roe, Rick"]`. File patterns use `{student}` and `{problem}`, and may use wildcards.
+
+### Grading packets
+
+`build_grading_packets()` writes `<problem>-Grading.pdf` for each problem. Each one holds every student's paper pages for that problem, then their notebook PDF for it.
+
+- Each packet starts with a contents page: a section per student, with Paper and Code under it and their page numbers. Every line links to its pages, and the bookmarks (the PDF reader's contents panel) have the same sections.
+- Every page is stamped at the top with the student's name and the problem.
+- `paper_pages` gives the pages each problem takes in the printed exam. A scan with a different page count is flagged, and all its pages go in every problem's packet.
+- A student with nothing for a problem gets a page saying so.
+
+Mark the packets, then export them with the marks into a folder. `split_grading_packets()` finds each marked copy by name (`P1-Grading.pdf`, or a name starting with it, such as `P1-Grading_annotated.pdf`). It refuses a copy with pages added or removed, since those pages can't be matched to students.
+
+### Score sheet
+
+The sheet is an Excel workbook with a row for each problem, part and item, and a column for each student:
+
+| id         | points | item                                                               | Doe, Jane | Roe, Rick | Poe, Ann |
+| ---------- | ------ | ------------------------------------------------------------------ | --------- | --------- | -------- |
+| `P1`       | 90     | **Problem 1: …**                                                   |           | 83        |          |
+| `P1 codes` |        | *Mistake codes*                                                    | C         |           |          |
+| `P1.a`     | 20     | **(a) Determine temperature and pressure…**                        |           |           | 18       |
+| `P1.a.1`   | 4      | State 1:                                                           | 3         |           |          |
+|            |        | *Diffuser Exit Temperature: T₁ = T₀+V_aircraft²/(2·c_p,air) = 308.13 K* |           |           |          |
+|            |        | *Diffuser Exit Pressure: p₁ = p₀·(T₁/T₀)^(k_air/(k_air-1)) = 105.86 kPa* |           |           |          |
+| `P1.a.2`   | 3      | State 2                                                            | 3         |           | -        |
+| `P1.a.3`   | 4      | State 3                                                            |           |           |          |
+| …          |        |                                                                    |           |           |          |
+| `P1.h`     | 10     | **(h) Draw the process…**                                          | 7         |           | 10       |
+
+- **Problems and parts stand out.** A problem is a dark band and a part a light one, in bold, as are their scores; items are indented below their part. Student names are turned 90° so the columns stay narrow, and the id, points and item columns and the names stay in view as you scroll.
+- **White cells are the ones to fill in.** The shaded cells, on the further lines of an item's text, take no entries.
+- **The item column is plain text.** A spreadsheet can't show LaTeX, so math is written out (`T₁ = T₀+V²/(2·c_p) = 308.13 K`). An item's first line is on its row, and each further line is in smaller italics on a row of its own below, with no id. `key="Scores-Key.pdf"` also renders the full rubric with each row's id next to its item.
+- **Save the sheet before running `fill_rubrics()`**, which reads it as last saved.
+- **Leave the `id`, `points` and `item` columns as they are.** `fill_rubrics()` refuses a sheet whose rows or points no longer match the rubric, so scores can't land on the wrong items.
+
+#### Entering scores
+
+Score each student at whatever level suits their work:
+
+- **Item by item**, like Doe above. A part or problem left blank is the sum of the scores under it.
+- **A part or a whole problem at once**, like Poe's part (a) or Roe's problem. A score with nothing else entered under it stands for everything under it. Those items get `-` in the rubric, a dash in the PDF. Typing `-` in their cells, as for Poe's `P1.a.2`, is optional.
+- **Both.** A score entered along with scores under it is checked against them: they have to add up to it, with none left out.
+- **With mistake codes.** An item left blank that a code in the problem's `codes` row takes points off gets full credit less the code's points, like Doe's `P1.a.3` with code C below. A number entered for the item, or for a part or problem above it, is its score whatever the codes say, but the code's comment is still listed.
+
+**A blank is not full credit.** Once anything is entered for a problem, every item in it needs a score in one of these ways. `fill_rubrics()` lists every blank, every score that doesn't add up and every entry it can't use, for all students at once, and writes nothing until they're fixed.
+
+**A problem with nothing entered isn't graded yet.** Its part of the student's rubric is left blank, and their total in the report and the totals file waits for it. So you can grade one problem at a time across the class, and a student with no submission causes no errors.
+
+### Mistake codes
+
+Each code in `Codes.csv` takes points off and adds a comment to the student's rubric:
+
+| code | item   | points | comment                                   |
+| ---- | ------ | ------ | ----------------------------------------- |
+| A    | P1.b.2 | -1     | Used the inlet mass flow for exit momentum |
+| C    | P1.a.3 | -2     | Wrong sign on $Q_{out}$                    |
+| C    | P1.a.4 | -1     |                                           |
+| Z    | P1.k   | all    | No attempt                                |
+
+- Write the code on the student's work as you mark it, and in their `codes` cell. Leave blank the items it takes points off, so their scores come from the code.
+- `points` is what the code adds to the item's score, starting from full credit; scores stay between 0 and the item's points. `all` means no credit, and can name a whole part or problem.
+- Several lines with the same code apply it to several items. The comment is listed once, under the first.
+- Codes belong to the problem their items are in, so each problem can have its own `A`.
+
+The sheet is the record of the grades. To change a grade, fix it there and run `fill_rubrics()` again. It replaces the rubrics it wrote, but not one written or edited some other way.
+
+Grading packets need the `pypdf` package and score sheets need `openpyxl`: `pip install kilojoule[grading]` installs both.
 
 ## How it works
 

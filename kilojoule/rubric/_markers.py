@@ -22,6 +22,11 @@ from typing import List, Optional, Tuple
 #: n = numbers substituted, r = result.
 DISPLAY_LETTERS = "snr"
 
+#: Notebook-wide default for how marked calculations appear in the rubric,
+#: set with :func:`kilojoule.rubric.set_rubric_display`. ``None`` means each
+#: cell matches its own display.
+default_display = None
+
 #: Rubric data from every ``%%showcalc`` cell run in this kernel, keyed by
 #: :func:`cell_hash` of the cell's source. Lets ``export_rubric()`` run in
 #: the notebook use results the saved file doesn't have yet.

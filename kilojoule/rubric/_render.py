@@ -8,14 +8,20 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from ._frontmatter import front_matter_value, front_matter_without, split_front_matter
+from ._frontmatter import (
+    front_matter_value,
+    front_matter_with,
+    front_matter_without,
+    split_front_matter,
+)
 
 #: pandoc defaults file (with the rubric.lua filter and rubric.latex
 #: template next to it) that every rubric is rendered with
 DEFAULTS_FILE = Path(__file__).with_name("pandoc") / "rubric.yaml"
 
-_SCORED_ITEM_RE = re.compile(r"^\s*[-*+]\s*\[\s*\d+(?:\.\d+)?\s*/\s*\d", re.M)
-_SCORED_HEADING_RE = re.compile(r"\(\s*\d+(?:\.\d+)?\s*/\s*\d")
+# a score typed in: a number, or "-" (a score above stands for it)
+_SCORED_ITEM_RE = re.compile(r"^\s*[-*+]\s*\[\s*(?:\d+(?:\.\d+)?|-)\s*/\s*\d", re.M)
+_SCORED_HEADING_RE = re.compile(r"\(\s*(?:\d+(?:\.\d+)?|-)\s*/\s*\d")
 _PROBLEM_HEADING_RE = re.compile(r"^#{1,2}\s+\S", re.M)
 
 
@@ -49,7 +55,7 @@ def check_overwrite(path, overwrite=False):
         )
 
 
-def combine_rubrics(manifest, output=None, overwrite=False):
+def combine_rubrics(manifest, output=None, overwrite=False, author=None):
     """Combine problem rubrics into one assignment rubric
 
     The `manifest` is a Markdown file whose front matter lists the problem
@@ -73,6 +79,9 @@ def combine_rubrics(manifest, output=None, overwrite=False):
         (Default value = None, just return the text)
     :param overwrite: replace `output` even if it has scores typed in
         (Default value = False)
+    :param author: student name for the header, e.g. ``"Last, First"``,
+        written in place of the manifest's ``author: student_name``
+        (Default value = None, keep the manifest's ``author``)
     :returns: the combined rubric's text
     """
     manifest = Path(manifest).resolve()
@@ -96,7 +105,10 @@ def combine_rubrics(manifest, output=None, overwrite=False):
             problems.append(problem_body)
         else:
             problems.append(f"## Problem {n}: {title or path.stem}\n\n{problem_body}")
-    front = front_matter_without(front, "rubrics").rstrip("\n")
+    front = front_matter_without(front, "rubrics")
+    if author:
+        front = front_matter_with(front, "author", author)
+    front = front.rstrip("\n")
     front = "\n".join(line for line in front.split("\n") if not line.startswith("generated-by:"))
     lines = ["---", front, "generated-by: kilojoule.combine_rubrics", "---", ""]
     if body.strip():

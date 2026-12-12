@@ -468,12 +468,22 @@ def preferred_units_from_type(quantity_type, unit_system="SI_C"):
 
 # Adapted from: https://stackoverflow.com/questions/6618795/get-locals-from-calling-namespace-in-python
 def get_caller_namespace(n=2):
-    """Get the local variables in the caller's frame."""
+    """Get the local variables in the caller's frame, `n` frames up.
+
+    At a notebook cell's top level this is the notebook's own globals
+    dict, so names a calculation assigns land in the notebook. Inside a
+    function, Python 3.13+ returns a live ``FrameLocalsProxy`` instead
+    (PEP 667), which ``eval``/``exec`` reject as a namespace ("globals
+    must be a real dict"), so it's copied to a plain dict -- the same
+    snapshot earlier Pythons returned.
+    """
     frame = inspect.currentframe()
     try:
-        command = f"frame.{'.'.join(['f_back' for i in range(n)])}.f_locals"
-        # print(command)
-        result = eval(command)
+        for _ in range(n):
+            frame = frame.f_back
+        result = frame.f_locals
     finally:
         del frame
+    if not isinstance(result, dict) and type(result).__name__ == "FrameLocalsProxy":
+        result = dict(result)
     return result

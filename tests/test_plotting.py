@@ -30,6 +30,34 @@ def captured_html(monkeypatch):
     return captured
 
 
+@pytest.mark.parametrize(
+    "axis, units, sweep",
+    [("x", "degC", (20, 200)), ("y", "degF", (70, 400))],
+)
+def test_plot_iso_line_sweeps_offset_temperature_axis(air, axis, units, sweep):
+    """pint >= 0.26 refuses ``array * ureg("degC")``; the swept range has
+    to be built as ``Quantity(array, units)`` or no line gets drawn (the
+    psychrometric chart's °F axis failed this way)."""
+    from kilojoule.units import Quantity
+
+    if axis == "x":
+        diagram = air.property_diagram(x="T", y="h", x_units=units)
+    else:
+        diagram = air.property_diagram(x="h", y="T", y_units=units)
+    lo, hi = (Quantity(v, units) for v in sweep)
+    (line,) = diagram.plot_iso_line(
+        iso_symb="p",
+        iso_value=Quantity(1, "atm"),
+        **{f"{axis}_range": [lo, hi]},
+        n_points=5,
+    )
+    temps = line.get_xdata() if axis == "x" else line.get_ydata()
+    temps = getattr(temps, "magnitude", temps)
+    assert len(temps) == 5
+    assert temps[0] == pytest.approx(sweep[0])
+    assert temps[-1] == pytest.approx(sweep[1])
+
+
 def test_property_name_looks_up_known_symbols():
     assert _property_name("T") == "Temperature"
 

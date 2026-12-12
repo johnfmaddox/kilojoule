@@ -60,7 +60,8 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
-test = ["pytest"]
+test = ["pytest", "pypdf", "openpyxl"]
+grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
 docs = ["sphinx", "sphinx-rtd-theme"]
 
 [tool.setuptools.packages.find]

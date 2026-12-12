@@ -127,12 +127,78 @@ def test_showcalc_records_rubric_items(monkeypatch):
     assert "latex" not in items[4] and "text" not in items[4]
 
 
+SUMMARY_SOURCE = """\
+Summary(['T_1', 'T_2', 'p_1'], n_col=2, style='box')  #[2] Key results
+Quantities(['p_1'])  #[-]
+Summary([])  #[-]
+"""
+
+
+def _summary_payload(monkeypatch):
+    from kilojoule.units import Quantity
+
+    shown = []
+    monkeypatch.setattr(kd, "display", lambda obj, **kw: shown.append((obj, kw)))
+    namespace = {
+        "T_1": Quantity(300.0, "K"), "T_2": Quantity(600.0, "K"), "p_1": Quantity(100.0, "kPa"),
+        "Summary": kd.Summary, "Quantities": kd.Quantities,
+    }
+    kd.Calculations(namespace=namespace, input_string=SUMMARY_SOURCE)
+    obj, kw = shown[-1]
+    return obj.data, kw["metadata"]["kilojoule"]["rubric"]
+
+
+def test_showcalc_marked_summary_records_its_values(monkeypatch):
+    _, payload = _summary_payload(monkeypatch)
+    summary, quantities, empty = payload["items"]
+    rows = summary["math"].split(" \\\\ ")
+    assert len(rows) == 2  # three entries at n_col=2
+    assert rows[0].count("&=") == 2 and rows[1].count("&=") == 1
+    assert "300" in rows[0] and "100" in rows[1]
+    assert "Aboxed" not in summary["math"]  # needs mathtools, which the rubric doesn't load
+    assert "warning" not in summary
+    assert quantities["math"].count("&=") == 1
+    assert "no quantities to show" in empty["warning"]
+
+
+def test_build_rubric_lists_summary_block_under_its_label(monkeypatch):
+    markdown, payload = _summary_payload(monkeypatch)
+    output = {"output_type": "display_data", "data": {"text/markdown": markdown},
+              "metadata": {"kilojoule": {"rubric": payload}}}
+    nb = {"cells": [
+        _md("# Problem"),
+        _md("## (a) [2 points] Find the states."),
+        _code(f"%%showcalc\n{SUMMARY_SOURCE}", [output]),
+    ]}
+    body = build_rubric(nb, "p.ipynb").markdown
+    assert "- [ / 2] Key results:\n  $\\begin{aligned}[t] " in body
+    assert " \\end{aligned}$\n- $\\begin{aligned}[t] " in body  # no label: the block starts the item
+
+
 def test_showcalc_display_defaults(monkeypatch):
     _, payload = _showcalc(SHOWCALC_SOURCE, monkeypatch, progression=False)
     assert payload["items"][0]["display"] == "sr"
     _, payload = _showcalc(SHOWCALC_SOURCE, monkeypatch, rubric="r")
     assert payload["items"][0]["display"] == "r"
     assert payload["items"][1]["display"] == "s"
+
+
+def test_notebook_wide_rubric_display(monkeypatch):
+    from kilojoule.rubric import _markers, set_rubric_display
+
+    monkeypatch.setattr(_markers, "default_display", None)  # restored after the test
+    set_rubric_display("rs")
+    assert _markers.default_display == "sr"
+    _, payload = _showcalc(SHOWCALC_SOURCE, monkeypatch)  # progression on
+    assert payload["items"][0]["display"] == "sr"  # notebook setting beats the cell's own display
+    assert payload["items"][1]["display"] == "s"  # the marker's own letters still win
+    _, payload = _showcalc(SHOWCALC_SOURCE, monkeypatch, rubric="r")
+    assert payload["items"][0]["display"] == "r"  # and so does the cell's --rubric
+    set_rubric_display()
+    _, payload = _showcalc(SHOWCALC_SOURCE, monkeypatch)
+    assert payload["items"][0]["display"] == "snr"  # back to matching the cell
+    with pytest.raises(ValueError):
+        set_rubric_display("sx")
 
 
 def test_showcalc_without_markers_has_no_rubric_metadata(monkeypatch):
@@ -310,6 +376,40 @@ def test_combine_rubrics(tmp_path):
     out.write_text(text.replace("[ / 10]", "[8 / 10]"), encoding="utf-8")
     with pytest.raises(FileExistsError):
         combine_rubrics(manifest, output=out)
+
+
+def test_combine_rubrics_author_replaces_student_name_placeholder(tmp_path):
+    manifest = _manifest(tmp_path)
+    text = combine_rubrics(manifest, author="O'Brien, Pat")
+    front, _ = split_front_matter(text)
+    assert front_matter_value(front, "author") == "O'Brien, Pat"
+    assert "student_name" not in front
+    # stays where it was, between the title and generated-by
+    keys = [line.split(":")[0] for line in front.splitlines()]
+    assert keys == ["title", "author", "generated-by"]
+    # without author=, the placeholder is kept for render_rubric to blank out
+    front, _ = split_front_matter(combine_rubrics(manifest))
+    assert front_matter_value(front, "author") == "student_name"
+
+
+def test_combine_rubrics_author_added_when_manifest_has_none(tmp_path):
+    manifest = _manifest(tmp_path)
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8").replace("author: student_name\n", ""),
+        encoding="utf-8",
+    )
+    front, _ = split_front_matter(combine_rubrics(manifest, author="Doe, Jane"))
+    assert front_matter_value(front, "author") == "Doe, Jane"
+
+
+def test_cli_combine_author(tmp_path):
+    from kilojoule.rubric.__main__ import main
+
+    manifest = _manifest(tmp_path)
+    out = tmp_path / "Doe.md"
+    assert main(["combine", str(manifest), "-o", str(out), "--author", "Doe, Jane"]) == 0
+    front, _ = split_front_matter(out.read_text(encoding="utf-8"))
+    assert front_matter_value(front, "author") == "Doe, Jane"
 
 
 def test_cli_export_and_combine(tmp_path, monkeypatch, capsys):

@@ -176,6 +176,10 @@ class _Builder:
         multiline = False
         if it.get("latex"):
             content, multiline = equation(it["latex"], it.get("display") or "snr")
+        elif it.get("math"):
+            # a Summary/Quantities block: on its own line, below any label,
+            # top-aligned so a list bullet sits on its first row
+            content, multiline = f"$\\begin{{aligned}}[t] {it['math']} \\end{{aligned}}$", True
         elif it.get("text") is not None:
             content = _clean_text(it["text"])
         else:

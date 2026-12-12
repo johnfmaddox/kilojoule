@@ -5,19 +5,85 @@
     :class:`QuantityTable` for the main entry point, backed by a
     :class:`PropertyDict` per property column.
 """
-from .units import ureg, Quantity
+from .units import ureg, Quantity, units_text
 import pint
 from .common import get_caller_namespace, preferred_units_from_symbol, AmbiguousUnitsError
-import pandas as pd
+from ._lazy import LazyModule
 from IPython.display import display, HTML, Math, Latex, Markdown
 import re
 import html
+import math
+import numbers
+
+pd = LazyModule("pandas")  # loads when a table is first displayed
 
 default_table_caption = "State Properties"
 """Caption shown above a :meth:`QuantityTable.display` table, in both the
 notebook's own HTML output and (via
 :func:`kilojoule._pdf_export.html_table_to_latex`, which reads it back out
 of the ``<caption>`` tag added here) the PDF export."""
+
+table_sig_figs = 4
+"""Significant figures shown for the smallest nonzero value in each column
+of a displayed :class:`QuantityTable`. Every value in a column gets the
+same number of decimal places, so the column lines up the way a printed
+property table does (e.g. h: 125.7, 3399.5; s: 0.4368, 6.7266)."""
+
+table_max_decimals = 6
+"""Most decimal places a displayed :class:`QuantityTable` column uses. A
+column whose smallest nonzero value would need more (e.g. a viscosity of
+1.8e-05) is shown in scientific notation with `table_sig_figs` significant
+figures instead."""
+
+
+def column_decimals(values, sig_figs=None, max_decimals=None):
+    """Decimal places for a table column: enough to show the column's
+    smallest nonzero magnitude with `sig_figs` significant figures
+
+    :param values: the column's numbers (NaN and non-numbers are ignored)
+    :param sig_figs: significant figures for the smallest nonzero value
+        (Default value = None, uses `table_sig_figs`)
+    :param max_decimals: largest number of decimal places to use
+        (Default value = None, uses `table_max_decimals`)
+    :returns: the number of decimal places, or `None` if more than
+        `max_decimals` would be needed (use scientific notation instead)
+    """
+    sig_figs = table_sig_figs if sig_figs is None else sig_figs
+    max_decimals = table_max_decimals if max_decimals is None else max_decimals
+    magnitudes = [
+        abs(v)
+        for v in values
+        if _is_number(v) and math.isfinite(v) and v != 0
+    ]
+    if not magnitudes:
+        return 0
+    decimals = sig_figs - 1 - math.floor(math.log10(min(magnitudes)))
+    if decimals > max_decimals:
+        return None
+    return max(decimals, 0)
+
+
+def _is_number(value):
+    """Whether `value` is a real number (bools excluded)"""
+    return isinstance(value, numbers.Real) and not isinstance(value, bool)
+
+
+def _format_number(value, decimals, sig_figs):
+    """Format one table value with a fixed number of decimal places
+    (`decimals`), or in scientific notation if `decimals` is `None`;
+    missing values become ``-`` and anything that isn't a number (e.g. a
+    phase name) is passed through unchanged"""
+    if value is None or (_is_number(value) and math.isnan(value)):
+        return "-"
+    if not _is_number(value):
+        return value
+    if decimals is None:
+        text = f"{value:.{max(sig_figs - 1, 0)}e}"
+    else:
+        text = f"{value:.{decimals}f}"
+    if text.startswith("-") and float(text) == 0:
+        text = text[1:]  # no "-0.000" for values that round to zero
+    return text
 
 default_property_dict = {
     "T": "degC",  # Temperature: unit options ('K','degC','degF','degR')
@@ -56,6 +122,10 @@ class PropertyDict:
         self.dict = {}
         self.property_symbol = property_symbol
         self.unit_system = unit_system
+        self.decimals = None
+        """Decimal places to show for this column when its table is
+        displayed, or `None` to choose them from the values (see
+        :func:`column_decimals`)"""
         self.set_units(units)
 
     def set_units(self, units=None):
@@ -238,6 +308,7 @@ class QuantityTable:
         show=True,
         transpose=False,
         caption=None,
+        decimals=None,
         **kwargs,
     ):
         """Render the table (or one state's row) as HTML
@@ -254,13 +325,21 @@ class QuantityTable:
             out to caption the same table in the PDF export, so the two
             stay in sync automatically (Default value = None, uses
             `default_table_caption`; pass `False`/`""` for no caption)
+        :param decimals: decimal places per column -- an int for every
+            column, or a dict such as ``{"T": 1}`` for some (Default value =
+            None: each column's own `decimals` setting, else chosen from its
+            values by :func:`column_decimals`). Columns are formatted from
+            the whole table even when `row` is given, so a single state
+            matches the full table.
         :param **kwargs: passed through to :meth:`to_pandas`, `DataFrame.transpose`, and `DataFrame.to_html`
         :returns: the rendered HTML string
         """
-        df = self.to_pandas(*args, dropna=dropna, **kwargs)
+        df = self.to_pandas(
+            *args, dropna=dropna, formatted=True, decimals=decimals, **kwargs
+        )
 
         if row is not None:
-            df = pd.DataFrame(df.loc[row])
+            df = pd.DataFrame(df.loc[str(row)])
 
         if transpose:
             df = df.transpose(**kwargs)
@@ -291,9 +370,11 @@ class QuantityTable:
     def _natural_keys(self, text):
         """Sort key that splits `text` on runs of digits so numeric state IDs
         sort in numeric rather than lexical order (e.g. "2" before "10")"""
-        return [self._atoi(c) for c in re.split("(\d+)", text)]
+        return [self._atoi(c) for c in re.split(r"(\d+)", text)]
 
-    def to_pandas(self, *args, dropna=True, plainstr=False, **kwargs):
+    def to_pandas(
+        self, *args, dropna=True, plainstr=False, formatted=False, decimals=None, **kwargs
+    ):
         """Render the table as a pandas DataFrame, magnitudes only (units moved
         into the column headers) and rows sorted by natural state-ID order
 
@@ -301,6 +382,12 @@ class QuantityTable:
         :param dropna: drop columns that are entirely empty (Default value = True)
         :param plainstr: use plain `"symbol [units]"` column headers instead of
             LaTeX-rendered `"$symbol$ [units]"` (Default value = False)
+        :param formatted: return display strings instead of numbers: each
+            column with a fixed number of decimal places, missing values as
+            ``-`` (Default value = False)
+        :param decimals: with `formatted`, decimal places per column -- an
+            int, or a dict such as ``{"T": 1}`` (Default value = None, see
+            :meth:`display`)
         :param **kwargs: currently unused
         :returns: the resulting DataFrame
         """
@@ -318,38 +405,64 @@ class QuantityTable:
                     )
                 )
         if dropna:
-            df.dropna(axis="columns", how="all", inplace=True)
+            df = df.dropna(axis="columns", how="all")
         # df.fillna("-", inplace=True) # <- removed to avoid incompatible type warning in newer versions of pandas
+        if formatted:
+            df = self._format_columns(df, decimals)
         df.index = df.index.map(str)
         for prop in df.keys():
             if not plainstr:
                 if self.dict[prop].units is not None:
-                    df.rename(
+                    df = df.rename(
                         {
-                            prop: f"${to_latex(prop)}$ [{Quantity(1,self.dict[prop].units).units:~P}]"
+                            prop: f"${to_latex(prop)}$ [{units_text(self.dict[prop].units)}]"
                         },
                         axis=1,
-                        inplace=True,
                     )
                 elif self.dict[prop].units is not None:
-                    df.rename(
+                    df = df.rename(
                         {
                             prop: f"{prop} [{Quantity(1,self.dict[prop].units).units:~P}]"
                         },
                         axis=1,
-                        inplace=True,
                     )
 
         def atoi(text):
             return int(text) if text.isdigit() else text
 
         def natural_keys(text):
-            return [atoi(c) for c in re.split("(\d+)", text)]
+            return [atoi(c) for c in re.split(r"(\d+)", text)]
 
         a = df.index.tolist()
         a.sort(key=self._natural_keys)
         df = df.reindex(a)
         return df
+
+    def _format_columns(self, df, decimals=None):
+        """Turn each column of a magnitudes-only DataFrame (keyed by property
+        symbol, as built inside :meth:`to_pandas`) into display strings with
+        a fixed number of decimal places per column
+
+        :param df: DataFrame of magnitudes, one column per property
+        :param decimals: an int for every column, a dict of per-column ints,
+            or `None` (see :meth:`display`)
+        :returns: a new DataFrame of strings
+        """
+        formatted = {}
+        for prop in df.columns:
+            values = df[prop].tolist()
+            if isinstance(decimals, dict):
+                places = decimals.get(prop, self.dict[prop].decimals)
+            elif decimals is not None:
+                places = decimals
+            else:
+                places = self.dict[prop].decimals
+            if places is None:
+                places = column_decimals(values)
+            formatted[prop] = [
+                _format_number(v, places, table_sig_figs) for v in values
+            ]
+        return pd.DataFrame(formatted, index=df.index, dtype=object)
 
     def _identify_symbol(self, quant, property_source):
         """Returns the corresponding symbol associated with a quantity for the property data
@@ -631,5 +744,7 @@ class QuantityTable:
                 del self.dict[column][item]
 
     def __str__(self, *args, **kwargs):
-        """Plain-text table via `to_pandas(plainstr=True).to_string()`"""
-        return self.to_pandas(self, *args, plainstr=True, **kwargs).to_string()
+        """Plain-text table via `to_pandas(plainstr=True, formatted=True).to_string()`"""
+        return self.to_pandas(
+            *args, plainstr=True, formatted=True, **kwargs
+        ).to_string()

@@ -13,7 +13,7 @@ from string import ascii_lowercase
 from IPython import get_ipython
 from IPython.display import display, HTML, Math, Latex, Markdown
 
-from sympy import sympify, latex
+from ._lazy import LazyModule
 import regex as re
 import inspect
 from .organization import QuantityTable
@@ -24,6 +24,8 @@ import ast
 from rich import inspect
 
 from .units import ureg, Quantity, Measurement
+
+sympy = LazyModule("sympy")  # loads at the first variable name rendered
 
 IN_COLAB = "google.colab" in str(get_ipython())
 
@@ -45,6 +47,8 @@ math_latex_environment = r"align"
 multiplication_symbol = " \cdot "
 
 pre_sympy_latex_substitutions = {
+    # relative humidity: rel_hum, rel_hum[9], rel_hum_in -> phi, phi_9, phi_in
+    r"(?<![A-Za-z0-9_])rel_hum(?![A-Za-z0-9])": "phi",
     "Delta_(?!_)": "Delta*",
     "delta_(?!_)": "delta*",
     "Delta__": "Delta_",
@@ -292,7 +296,7 @@ def to_latex(code, namespace=None, verbose=False, check_italics=None):
         for k, v in pre_sympy_latex_substitutions.items():
             code = re.sub(k, v, code)
         try:
-            code = latex(sympify(code))
+            code = sympy.latex(sympy.sympify(code))
         except Exception as e:
             pass
         iter = 0
@@ -1258,8 +1262,10 @@ class Calculations:
             :mod:`kilojoule.rubric`) appear in the rubric by default -- any
             of the letters s (symbolic), n (numbers substituted), r (result).
             A marker's own letters (``#[3 r]``) still win. (Default value =
-            None: match this cell's display, ``"snr"`` with `progression`
-            or ``"sr"`` without)
+            None: the notebook-wide setting from
+            :func:`kilojoule.rubric.set_rubric_display` if there is one,
+            else match this cell's display, ``"snr"`` with `progression` or
+            ``"sr"`` without)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         """
         self.namespace = namespace or get_caller_namespace()
@@ -1276,6 +1282,8 @@ class Calculations:
         self.cell_output = ""
         if rubric:
             self.rubric_display = _rubric_markers.normalize_display(rubric)
+        elif _rubric_markers.default_display:
+            self.rubric_display = _rubric_markers.default_display
         else:
             self.rubric_display = "snr" if progression else "sr"
         self._rubric_runs = []
@@ -1381,10 +1389,19 @@ class Calculations:
                     item["latex"] = value.rubric_parts
                 elif isinstance(value, str):
                     item["text"] = value
+                elif isinstance(value, (Summary, Quantities)):
+                    item["math"] = value.rubric_math()
+                    if not item["math"]:
+                        item["warning"] = f"line {cm.line}: the marked summary has no quantities to show"
+                    elif getattr(value, "state_tables", None) and str(value.state_tables).strip():
+                        item["warning"] = (
+                            f"line {cm.line}: the rubric gets this summary's quantities "
+                            "but not its state tables"
+                        )
                 else:
                     item["warning"] = (
-                        f"line {cm.line}: the marked statement isn't a "
-                        "calculation or a string, so only the marker's text is used"
+                        f"line {cm.line}: the marked statement isn't a calculation, a "
+                        "string, or a Summary, so only the marker's text is used"
                     )
             items.append(item)
         payload = {
@@ -1500,6 +1517,7 @@ class Quantities:
         self.style = style
         self.n = 1
         self.n_col = n_col
+        self.entries = []  # (symbol, value) LaTeX pairs, for the rubric
         self.latex_string = f"{math_delim_begin}\\begin{{{math_latex_environment}}}{{ "
         if variables is not None:
             for variable in variables:
@@ -1536,6 +1554,7 @@ class Quantities:
             variable, namespace=self.namespace, verbose=self.verbose, check_italics=True
         )
         value = to_numeric(variable, self.namespace)
+        self.entries.append((symbol, value))
         boxed_styles = ["box", "boxed", "sol", "solution"]
         if self.style in boxed_styles:
             self.latex_string += r"\Aboxed{ "
@@ -1552,6 +1571,19 @@ class Quantities:
     def __str__(self):
         """The assembled LaTeX `align` block source"""
         return self.latex_string
+
+    def rubric_math(self):
+        """The entries as the body of an ``aligned`` block for a rubric, in
+        the same `n_col` layout but without boxes (``\\Aboxed`` needs
+        mathtools, which the rubric template doesn't load)
+
+        :returns: rows of ``symbol &= value`` pairs, or ``""`` if empty
+        """
+        rows = []
+        for start in range(0, len(self.entries), self.n_col):
+            chunk = self.entries[start : start + self.n_col]
+            rows.append(" & ".join(f"{symbol} &= {value}" for symbol, value in chunk))
+        return " \\\\ ".join(rows)
 
 
 class Summary:
@@ -1615,3 +1647,8 @@ class Summary:
         if self.state_tables:
             output_string += "\n" + str(self.state_tables)
         return output_string
+
+    def rubric_math(self):
+        """The quantities as the body of an ``aligned`` block for a rubric
+        (see :meth:`Quantities.rubric_math`); state tables aren't included"""
+        return self.quantities.rubric_math() if self.quantities else ""

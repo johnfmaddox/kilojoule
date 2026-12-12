@@ -13,9 +13,22 @@ from .common import (
     AmbiguousUnitsError,
 )
 from .plotting import PropertyPlot
-import CoolProp
-from CoolProp.CoolProp import PropsSI, PhaseSI, FluidsList
+from ._lazy import LazyModule
 import numpy as np
+
+# CoolProp takes over a second to import, so it loads when the first
+# property is looked up rather than with kilojoule
+CoolProp = LazyModule("CoolProp")
+_CP = LazyModule("CoolProp.CoolProp")
+
+
+def __getattr__(name):
+    """CoolProp's `PropsSI`, `PhaseSI` and `FluidsList`, still reachable as
+    ``realfluid.PropsSI`` etc. but loaded on first use"""
+    if name in ("PropsSI", "PhaseSI", "FluidsList"):
+        return getattr(_CP, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 # Default CoolProps units for symbols
 CP_units_to_symb = {
@@ -124,7 +137,7 @@ def fluids():
 
     :returns: CoolProp's `FluidsList()`
     """
-    return FluidsList()
+    return _CP.FluidsList()
 
 
 def PropertyLookup(
@@ -251,11 +264,11 @@ def PropertyLookup(
         )
     # Make call to PropsSI or PhaseSI
     if "phase" in desired.lower():
-        result = PhaseSI(*PropsSI_args)
+        result = _CP.PhaseSI(*PropsSI_args)
         return result
     else:
         try:
-            result = PropsSI(*PropsSI_args)
+            result = _CP.PropsSI(*PropsSI_args)
         except ValueError as e:
             # CoolProp's quality-based (QT_flash) lookups reject a
             # temperature that is even a few ULPs above its own internal
@@ -271,7 +284,7 @@ def PropertyLookup(
             if "numerical critical point" in str(e) and "T" in PropsSI_args:
                 t_idx = PropsSI_args.index("T") + 1
                 PropsSI_args[t_idx] *= 1 - 1e-9
-                result = PropsSI(*PropsSI_args)
+                result = _CP.PropsSI(*PropsSI_args)
             else:
                 raise
     # Determine the units of the value as returned from CoolProp

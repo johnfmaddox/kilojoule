@@ -7,8 +7,10 @@
 from .common import preferred_units_from_type, preferred_units_from_symbol, invert_dict
 from .units import ureg, Quantity
 from .plotting import PropertyPlot
-import pyromat as pm
+from ._lazy import LazyModule
 import numpy as np
+
+pm = LazyModule("pyromat")  # loads when the first ideal gas is created
 
 # universal gas constant
 R_u = R_bar = Quantity(8.31446261815324, "kJ/kmol/K")

@@ -4,6 +4,127 @@ Changelog
 
 Unreleased
 ==========
+- Fixed: on Python 3.13 and later, kilojoule functions that look up
+  variables in the calling code (``to_numeric``, ``Summary``,
+  ``Quantities``, ``check_solutions``, ...) showed ``??`` or failed when
+  called from inside a function instead of at a notebook cell's top
+  level. Python 3.13 changed a function's ``frame.f_locals`` to a proxy
+  that ``eval`` won't accept (PEP 667).
+- Removed ``inplace=True`` from pandas calls, which pandas 3.1
+  deprecates.
+- Fixed: with pint 0.26 or later, ``humidair.psychrometric_chart()`` and
+  any ``plot_iso_line`` sweep along a °C or °F axis failed with
+  ``OffsetUnitCalculusError``. pint 0.26 no longer allows multiplying an
+  array by a temperature unit with an offset, so the swept values are now
+  built with ``Quantity(array, units)``.
+- Fixed: ``export_pdf`` scrambled multi-column equation blocks, such as
+  ``Summary``/``Quantities`` with ``n_col=3`` or a hand-written
+  ``a &= 1 & b &= 2`` row. It treated each column's ``=`` as another step
+  of one equation and moved the values onto new lines under the wrong
+  symbols. A block like this that is too wide for the page now wraps
+  between columns instead: it uses the most ``symbol = value`` pairs per
+  row that fit (leaving room for equation numbers), the same for every
+  row so the columns stay aligned, and keeps the block's own row breaks.
+  ``Summary`` blocks (LaTeX output) are now wrapped too; before, only
+  Markdown cells and ``%%showcalc`` output were. The standalone
+  ``tools/pdf_export`` script has the same changes.
+- Fixed: ``export_pdf`` failed with ``! Missing $ inserted.`` on any
+  notebook with a humid-air state table. The units in its column headers
+  (``kJ/kg_water``, ``kg_water/kg_a``) contain ``_``, which was passed to
+  LaTeX unescaped. Header text outside the ``$...$`` symbol is now escaped.
+  The standalone ``tools/pdf_export`` script has the same fix.
+- ``export_pdf(output=...)`` writes the PDF to a file path, or into an
+  existing folder as ``<notebook name>.pdf``; missing folders are created.
+  ``filename`` and ``output`` are now the first two parameters, ahead of
+  ``show_code``.
+- ``export_pdf(filename=...)`` now works for a notebook outside the
+  working folder: the PDF is built in the notebook's own folder, so its
+  relative image paths resolve, and written next to it unless ``output``
+  says otherwise. An existing PDF with the notebook's name is no longer
+  overwritten mid-build, a failed export leaves the previous output in
+  place, and nbconvert's ``_files`` image folder is removed afterwards.
+- Grading a class with ``kilojoule.rubric`` (see ``docs/rubrics.md``):
+
+  - ``build_grading_packets`` makes one PDF per problem with every
+    student's paper pages and notebook PDF for it, each page stamped with
+    the student's name, for grading a problem at a time. Each packet
+    starts with a linked contents page (a section per student, with Paper
+    and Code under it), and its bookmarks have the same sections.
+    ``split_grading_packets`` splits the marked packets back into one PDF
+    per student, with their scored rubric and title pages added. These need
+    ``pypdf`` (``pip install kilojoule[grading]``).
+  - ``write_score_sheet`` makes a formatted Excel workbook with a row per
+    rubric item and a column per student (names turned 90°). Problems and
+    parts are shaded bold bands, and only the cells to fill in are white.
+    Item text is the rubric's in plain text (``T₁ = T₀+V²/(2·c_p) = 308.13
+    K``), each further line of an item on its own row below it. ``key=``
+    renders a PDF of the rubric with each row's id. Needs ``openpyxl``
+    (``pip install kilojoule[grading]``).
+  - ``fill_rubrics`` writes each student's scored rubric (and PDF) from the
+    sheet, plus a totals CSV. A score can be entered for an item, a part or
+    a whole problem; one with nothing entered under it stands for
+    everything under it, which gets ``-`` in the rubric. In a problem with
+    anything entered, every item must have a score from one of these, or
+    from a mistake code that takes points off it; blanks and scores that
+    don't add up are errors, all listed at once, and nothing is written. A
+    problem with nothing entered is left ungraded. Codes are defined in a
+    codes CSV, and their comments appear under the item in the rubric.
+- Rubrics: ``-`` as a score (``[- / 4]``, ``( - / 20 )``) marks an item or
+  part whose score is given above it; it renders as a dash and counts for
+  nothing itself. A file with no problem headings can have a problem score
+  line (``( 83 / 90 )``) at the top, before its parts.
+  - Command line: ``python -m kilojoule.rubric sheet`` and ``fill``.
+- ``export_pdf`` can put text in the page header and footer:
+  ``header_left``, ``header_center``, ``header_right``, ``footer_left``,
+  ``footer_center``, and ``footer_right`` (LaTeX ``fancyhdr``). The text
+  is printed as written; ``{page}`` becomes the page number and
+  ``{pages}`` the page count, e.g. ``footer_right="Page {page} of
+  {pages}"``. All are empty by default except ``footer_center="{page}"``,
+  which keeps the page number where it was; pass ``""`` to remove it.
+- Relative humidity ``rel_hum`` displays as :math:`\phi`: ``rel_hum[9]``
+  as :math:`\phi_9`, ``rel_hum_in`` as :math:`\phi_\mathrm{in}`, in
+  calculations, summaries, state-table headers and rubrics.
+- Substance-specific units show the substance as a subscript instead of a
+  literal underscore: ``kJ/kg_water`` displays as kJ/kg with subscript w,
+  ``kg_a`` and ``kg_dry_air`` as kg with subscript a, in ``%%showcalc``,
+  ``Summary``, rubrics, PDF exports, state-table headers and plot axis
+  labels. Plain text (``str()``, ``print``) still reads ``kJ/kg_water``.
+  The humid-air mass unit's short name is now ``kg_ha`` (was ``kgha``,
+  which still works as input).
+- A rubric marker on a ``Summary(...)`` or ``Quantities(...)`` line in a
+  ``%%showcalc`` cell (``Summary(['T_1', 'p_1'])  #[-]``) puts its
+  ``symbol = value`` block in the rubric, in the same columns. Before, the
+  rubric got only the marker's text, with a warning.
+- ``combine_rubrics(..., author="Last, First")`` (``combine --author`` on
+  the command line) writes the student's name in place of the manifest's
+  ``author: student_name``, for making each student's grading copy.
+- ``kilojoule.rubric.set_rubric_display("sr")`` sets how marked
+  calculations appear in the rubric for the whole notebook. A cell's
+  ``--rubric`` flag and a marker's own letters still take precedence.
+- Importing kilojoule is about 6x faster: ``from
+  kilojoule.templates.default import *`` takes ~0.9 s instead of 5-7 s.
+  CoolProp, pyromat, sympy, pandas, matplotlib and scipy now load the
+  first time they're used (e.g. CoolProp at the first
+  ``realfluid.Properties(...)``), and pint caches its parsed unit
+  definitions on disk. ``plt`` and ``scipy`` in the templates are
+  stand-ins that import the real module on first use. kilojoule's plot
+  defaults and pint's matplotlib support are applied whenever matplotlib
+  is first imported, including by a notebook's own ``import
+  matplotlib.pyplot``. ``realfluid.PropsSI``/``PhaseSI``/``FluidsList``
+  and ``humidair.HAPropsSI`` still work. Templates that create property
+  objects at import (``humidair_default``, ``humidair_USCS_F``) still
+  load CoolProp right away.
+- Displayed state tables (``states.display()``, ``fix()``, ``str(states)``,
+  and the PDF export) now show each column with one number of decimal
+  places, enough for 4 significant figures on its smallest value
+  (``125.7``, ``3399.5``; ``0.4368``, ``6.7266``) instead of pandas' fixed
+  6 (``125.733973``). Very small values switch to scientific notation.
+  Override with ``display(decimals=...)`` (an int, or a dict such as
+  ``{"T": 1}``) or per column with ``T.decimals = 1``; defaults are
+  ``organization.table_sig_figs`` and ``table_max_decimals``.
+  ``to_pandas()`` still returns numbers.
+- ``QuantityTable.display(row=...)`` accepts an int state ID as well as a
+  string.
 - New ``kilojoule.rubric``: write a problem's grading rubric into its
   solution notebook with markers in comments (``#[3] label`` at the end of
   a ``%%showcalc`` line, ``#[2] note`` on its own line, ``<!--[2] note-->``

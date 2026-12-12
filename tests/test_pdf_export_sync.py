@@ -47,6 +47,7 @@ def standalone():
 # future maintainer would reasonably expect on both sides.)
 _SHARED_NAMES = [
     "escape_latex",
+    "escape_latex_outside_math",
     "captioned_block",
     "html_table_to_latex",
     "html_figure_to_latex",
@@ -57,6 +58,16 @@ _SHARED_NAMES = [
     "sanitize_notebook_outputs",
     "split_progression_row",
     "_top_level_equals_positions",
+    "_alignment_tab_positions",
+    "_alignment_tab_count",
+    "_alignment_cells",
+    "_is_multicolumn_row",
+    "_is_multicolumn_block",
+    "_pair_count",
+    "_grid_rows",
+    "_grid_candidates",
+    "_aligned_snippet",
+    "wrap_multicolumn_block",
     "_top_level_term_positions",
     "_top_level_cdot_positions",
     "_row_terms",
@@ -152,9 +163,24 @@ def test_multi_subscript_regex_matches_display():
     assert module_impl._MULTI_SUBSCRIPT_NAME_RE.pattern == display._MULTI_SUBSCRIPT_NAME_RE.pattern
 
 
-def test_split_progression_row_matches(standalone):
-    row = "x &= a = b = c"
+@pytest.mark.parametrize(
+    "row", ["x &= a = b = c", "a &= 1 = 2 & b &= 3", r"x &= \text{R\&D} = \begin{matrix} 1 & 2 \end{matrix}"]
+)
+def test_split_progression_row_matches(standalone, row):
     assert module_impl.split_progression_row(row) == standalone.split_progression_row(row)
+    assert module_impl._alignment_tab_count(row) == standalone._alignment_tab_count(row)
+
+
+def test_multicolumn_wrapping_matches(standalone):
+    text = r"\begin{align} a &= 1 & b &= 2 & c &= 3 \\ d &= 4 & e &= 5 \end{align}"
+    nb = {"cells": [{"cell_type": "markdown", "source": text}]}
+    requests = module_impl.collect_width_measurement_requests(nb)
+    assert requests == standalone.collect_width_measurement_requests(nb)
+    widths = dict(zip(requests, [300.0, 200.0, 100.0]))
+    for row_width in (400.0, 250.0, 50.0):
+        assert module_impl.convert_long_rows_to_multiline(
+            text, widths, row_width
+        ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
 
 
 def test_top_level_term_positions_matches(standalone):

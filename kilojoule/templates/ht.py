@@ -19,9 +19,8 @@ from kilojoule.solution_hash import check_solutions, name_and_date, store_soluti
 import numpy as np
 
 # Plotting
-import matplotlib.pyplot as plt
+from kilojoule._lazy import pyplot as plt  # matplotlib loads on first use
 
-ureg.setup_matplotlib(True)
 
 
 # Math imports
@@ -49,7 +48,7 @@ from math import e
 ln = log
 
 # Bessel Functions
-import scipy.special
+from kilojoule._lazy import scipy  # scipy.special loads on first use
 
 I_0 = lambda x: scipy.special.iv(0, x.to("").magnitude)
 I_1 = lambda x: scipy.special.iv(1, x.to("").magnitude)
@@ -75,7 +74,9 @@ set_latex(
 )
 
 # Moody Friction Factor Calculation
-from scipy.optimize import bisect
+def bisect(*args, **kwargs):
+    """`scipy.optimize.bisect`, imported on first use"""
+    return scipy.optimize.bisect(*args, **kwargs)
 
 
 def moody_friction_factor(

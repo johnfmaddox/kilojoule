@@ -15,12 +15,24 @@ from .common import (
 )
 from .realfluid import Properties as rfprop
 from .plotting import PropertyPlot, plt
-import CoolProp
-from CoolProp.CoolProp import HAPropsSI, set_reference_state
+from ._lazy import LazyModule
 import numpy as np
 import re
 from numpy import floor, ceil, log10
 import functools
+
+# CoolProp loads at the first property lookup, not with kilojoule
+CoolProp = LazyModule("CoolProp")
+_CP = LazyModule("CoolProp.CoolProp")
+
+
+def __getattr__(name):
+    """CoolProp's `HAPropsSI` and `set_reference_state`, still reachable as
+    ``humidair.HAPropsSI`` etc. but loaded on first use"""
+    if name in ("HAPropsSI", "set_reference_state"):
+        return getattr(_CP, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 # Default CoolProps units for symbols
 CP_HA_units_to_symb = {
@@ -263,7 +275,7 @@ def PropertyLookup(
                 if n_step > 0:
                     T_guess += step
                 try:
-                    R = HAPropsSI("R", "T", T_guess, "W", W, "P", P)
+                    R = _CP.HAPropsSI("R", "T", T_guess, "W", W, "P", P)
                     error = abs(R_target - R)
                     if step > 0:
                         T = T_guess
@@ -283,7 +295,7 @@ def PropertyLookup(
         if desired == "Tdb":
             return T
         else:
-            return HAPropsSI(desired, "P", P, "W", W, "Tdb", T)
+            return _CP.HAPropsSI(desired, "P", P, "W", W, "Tdb", T)
 
     if verbose:
         print(
@@ -296,7 +308,7 @@ def PropertyLookup(
     if "R" in PropsSI_args[1:] and "W" in PropsSI_args[1:]:
         result = humidity_search(PropsSI_args)
     else:
-        result = HAPropsSI(*PropsSI_args)
+        result = _CP.HAPropsSI(*PropsSI_args)
 
     # Determine the units of the value as returned from CoolProp
     CP_return_units = CP_HA_symb_to_units[desired]

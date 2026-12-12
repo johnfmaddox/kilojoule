@@ -85,6 +85,19 @@ def front_matter_without(front_matter, key):
     return "\n".join(lines[:i] + lines[_block_end(lines, i):])
 
 
+def front_matter_with(front_matter, key, value):
+    """The front matter's text with `key` set to the string `value`: an
+    existing `key` (and any list under it) is replaced where it stands,
+    otherwise the key is added at the end"""
+    new_line = f"{key}: {yaml_string(value)}"
+    lines = front_matter.split("\n")
+    i, _ = _key_line(lines, key)
+    if i is not None:
+        return "\n".join(lines[:i] + [new_line] + lines[_block_end(lines, i):])
+    kept = front_matter.rstrip("\n")
+    return (kept + "\n" if kept else "") + new_line + "\n"
+
+
 def yaml_string(value):
     """Quote a string as a single-line YAML scalar (single quotes, so LaTeX
     backslashes need no escaping)"""

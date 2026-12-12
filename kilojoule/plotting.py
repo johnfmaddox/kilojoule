@@ -10,8 +10,8 @@ from .common import (
     invert_dict,
     predefined_unit_types,
 )
-from .units import ureg, Quantity
-import matplotlib.pyplot as plt
+from .units import ureg, Quantity, units_text
+from ._lazy import pyplot as plt, call_after_import
 from IPython.display import display as mpldisplay
 from IPython.display import clear_output, HTML
 import numpy as np
@@ -19,21 +19,31 @@ import base64
 import io
 import html as _html
 
-# Set matplotlib figure size/font defaults
-plt.rcParams["figure.figsize"] = [6 * 2, 4 * 2]
-plt.rcParams["figure.dpi"] = 100  # 200 e.g. is really fine, but slower
-# matplotlib's own default (10pt) reads small on a figure this large once
-# it's shrunk to fit a PDF page -- axis labels, tick labels, legends, and
-# titles all scale off this (via the 'medium'/'large'/etc. relative sizes
-# their own rcParams default to), so bumping it here raises all of them
-# consistently rather than needing a fontsize= kwarg at every call site.
-plt.rcParams["font.size"] = 14
-import sys
 
-if sys.version_info < (3, 8, 0):
-    plt.style.use("seaborn-white")
-else:
-    plt.style.use("seaborn-v0_8-white")
+def _configure_matplotlib(matplotlib):
+    """kilojoule's matplotlib defaults, plus pint's unit support for plotting
+    Quantities. Runs once, when matplotlib is first imported (by kilojoule's
+    lazy `plt` or by the user's own import), so importing kilojoule doesn't
+    load matplotlib.
+
+    :param matplotlib: the just-imported `matplotlib` package
+    """
+    rc = matplotlib.rcParams
+    rc["figure.figsize"] = [6 * 2, 4 * 2]
+    rc["figure.dpi"] = 100  # 200 e.g. is really fine, but slower
+    # matplotlib's own default (10pt) reads small on a figure this large once
+    # it's shrunk to fit a PDF page -- axis labels, tick labels, legends, and
+    # titles all scale off this (via the 'medium'/'large'/etc. relative sizes
+    # their own rcParams default to), so bumping it here raises all of them
+    # consistently rather than needing a fontsize= kwarg at every call site.
+    rc["font.size"] = 14
+    import matplotlib.style
+
+    matplotlib.style.use("seaborn-v0_8-white")
+    ureg.setup_matplotlib(True)
+
+
+call_after_import("matplotlib", _configure_matplotlib)
 
 n_points_default = 100
 
@@ -177,7 +187,7 @@ class PropertyPlot:
         self.ax.set_ylabel(
             f"${self.y_symb}$ [$\\mathrm{{{Quantity(1,self.y_units).units:~L}}}$]"
         )
-        self.ax.set_xlabel(f"${self.x_symb}$ [{Quantity(1,self.x_units).units:~P}]")
+        self.ax.set_xlabel(f"${self.x_symb}$ [{units_text(self.x_units)}]")
         if log_x:
             self.ax.set_xscale("log")
         if log_y:
@@ -569,9 +579,9 @@ class PropertyPlot:
                 x1 = x_range[0].to(self.x_units).magnitude
                 x2 = x_range[1].to(self.x_units).magnitude
                 if self.ax.get_xscale() == "log":
-                    x_try = np.geomspace(x1, x2, num=n_points) * ureg(self.x_units)
+                    x_try = Quantity(np.geomspace(x1, x2, num=n_points), self.x_units)
                 else:
-                    x_try = np.linspace(x1, x2, n_points) * ureg(self.x_units)
+                    x_try = Quantity(np.linspace(x1, x2, n_points), self.x_units)
                 x = np.array([])
                 y = np.array([])
                 for i in x_try:
@@ -595,9 +605,9 @@ class PropertyPlot:
                 y1 = y_range[0].to(self.y_units).magnitude
                 y2 = y_range[1].to(self.y_units).magnitude
                 if self.ax.get_yscale() == "log":
-                    y_try = np.geomspace(y1, y2, num=n_points) * ureg(self.y_units)
+                    y_try = Quantity(np.geomspace(y1, y2, num=n_points), self.y_units)
                 else:
-                    y_try = np.linspace(y1, y2, n_points) * ureg(self.y_units)
+                    y_try = Quantity(np.linspace(y1, y2, n_points), self.y_units)
                 x = np.array([])
                 y = np.array([])
                 for i in y_try:
@@ -621,7 +631,7 @@ class PropertyPlot:
                 alt_units = alt_range[0].units
                 alt1 = alt_range[0].to(alt_units).magnitude
                 alt2 = alt_range[1].to(alt_units).magnitude
-                alt = np.linspace(alt1, alt2, n_points) * alt_units
+                alt = Quantity(np.linspace(alt1, alt2, n_points), alt_units)
                 x = np.array([])
                 y = np.array([])
                 for i in alt:

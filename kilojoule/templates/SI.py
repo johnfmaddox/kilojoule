@@ -19,9 +19,8 @@ from IPython.display import Image
 import numpy as np
 
 # Plotting
-import matplotlib.pyplot as plt
+from kilojoule._lazy import pyplot as plt  # matplotlib loads on first use
 
-ureg.setup_matplotlib(True)
 
 
 # Math imports

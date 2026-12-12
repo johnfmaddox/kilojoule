@@ -12,11 +12,19 @@
     assignment rubric (:func:`combine_rubrics`). See ``docs/rubrics.md`` for
     the marker syntax.
 
+    To grade a class: :func:`build_grading_packets` gathers every student's
+    work on a problem into one PDF to mark, :func:`write_score_sheet` makes a
+    spreadsheet of rubric items by students to enter scores and mistake
+    codes in, :func:`fill_rubrics` writes each student's scored rubric from
+    it, and :func:`split_grading_packets` makes each student's PDF to return.
+
     From a terminal::
 
         python -m kilojoule.rubric export  Problem.ipynb [--pdf]
         python -m kilojoule.rubric render  Some-Rubric.md [--author "Last, First"]
         python -m kilojoule.rubric combine Assignment-Rubric.md [-o Combined.md]
+        python -m kilojoule.rubric sheet   Assignment-Rubric.md --students names.txt -o Scores.xlsx
+        python -m kilojoule.rubric fill    Assignment-Rubric.md Scores.xlsx -o "Graded/{student}.md"
 """
 
 from __future__ import annotations
@@ -31,18 +39,45 @@ from . import _markers
 from ._markers import DISPLAY_LETTERS, Marker, normalize_display, parse_marker
 from ._notebook import GENERATED_BY, RubricBuild, build_rubric, fmt_points
 from ._render import DEFAULTS_FILE, check_overwrite, combine_rubrics, has_scores, render_rubric
+from ._scores import FillResult, fill_rubrics, score_rows, write_score_sheet
+from ._packets import PacketResult, build_grading_packets, split_grading_packets
 
 __all__ = [
     "export_rubric",
+    "set_rubric_display",
     "write_rubric",
     "render_rubric",
     "combine_rubrics",
+    "write_score_sheet",
+    "score_rows",
+    "fill_rubrics",
+    "FillResult",
+    "build_grading_packets",
+    "split_grading_packets",
+    "PacketResult",
     "parse_marker",
     "Marker",
     "RubricExport",
     "DISPLAY_LETTERS",
     "DEFAULTS_FILE",
 ]
+
+
+def set_rubric_display(letters=None):
+    """Set how marked calculations appear in the rubric for the whole
+    notebook, e.g. ``set_rubric_display("sr")``
+
+    Applies to every ``%%showcalc`` cell run afterward, so call it near the
+    top of the notebook and re-run the cells before :func:`export_rubric`.
+    A cell's ``--rubric`` flag and a marker's own letters (``#[3 s]``) still
+    take precedence.
+
+    :param letters: any combination of ``s`` (symbolic), ``n`` (numbers
+        substituted), ``r`` (result) (Default value = None: go back to
+        matching each cell's own display)
+    :raises ValueError: for letters other than ``s``, ``n``, ``r``
+    """
+    _markers.default_display = normalize_display(letters) if letters else None
 
 
 @dataclass

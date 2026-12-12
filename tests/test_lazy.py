@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""Tests for kilojoule._lazy (deferred imports) and for keeping
+``import kilojoule`` free of its heavy dependencies"""
+
+import os
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+import pytest
+
+from kilojoule._lazy import LazyModule, call_after_import
+
+HEAVY = ["CoolProp", "pyromat", "sympy", "pandas", "matplotlib", "scipy.special"]
+
+
+@pytest.fixture
+def fake_module(tmp_path, monkeypatch):
+    """A throwaway importable module, so each test sees a fresh first import"""
+    name = f"kj_fake_{os.getpid()}_{len(list(tmp_path.iterdir()))}"
+    (tmp_path / f"{name}.py").write_text("VALUE = 42\nimported = True\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    yield name
+    sys.modules.pop(name, None)
+
+
+def test_lazy_module_imports_on_first_attribute_access(fake_module):
+    lazy = LazyModule(fake_module)
+    assert fake_module not in sys.modules
+    assert "loads on first use" in repr(lazy)
+    assert lazy.VALUE == 42
+    assert fake_module in sys.modules
+    assert repr(lazy) == repr(sys.modules[fake_module])
+
+
+def test_lazy_module_setattr_and_dir_reach_the_real_module(fake_module):
+    lazy = LazyModule(fake_module)
+    lazy.extra = "x"
+    assert sys.modules[fake_module].extra == "x"
+    assert "VALUE" in dir(lazy)
+
+
+def test_call_after_import_runs_when_module_is_first_imported(fake_module):
+    seen = []
+    call_after_import(fake_module, lambda m: seen.append(m.VALUE))
+    assert seen == []
+    __import__(fake_module)
+    assert seen == [42]
+
+
+def test_call_after_import_runs_immediately_if_already_imported(fake_module):
+    __import__(fake_module)
+    seen = []
+    call_after_import(fake_module, lambda m: seen.append(m.VALUE))
+    assert seen == [42]
+
+
+def test_failing_callback_warns_instead_of_breaking_the_import(fake_module):
+    def broken(module):
+        raise RuntimeError("boom")
+
+    call_after_import(fake_module, broken)
+    with pytest.warns(UserWarning, match="boom"):
+        module = __import__(fake_module)
+    assert module.imported
+
+
+def _run_fresh(code):
+    """Run `code` in a new interpreter (this test session has already
+    imported the heavy packages) and return its stdout"""
+    env = dict(os.environ, MPLBACKEND="Agg", PYTHONWARNINGS="ignore")
+    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+    result = subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(code)],
+        capture_output=True, text=True, env=env, timeout=300,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+def test_import_kilojoule_loads_none_of_the_heavy_packages():
+    out = _run_fresh(
+        f"""
+        import sys
+        from kilojoule.templates.default import *
+        print([m for m in {HEAVY!r} if m in sys.modules])
+        """
+    )
+    assert out == "[]"
+
+
+def test_matplotlib_gets_kilojoule_defaults_when_user_imports_it():
+    out = _run_fresh(
+        """
+        import kilojoule
+        import matplotlib.pyplot as plt
+        import matplotlib.units
+        pint_registered = any(
+            "pint" in type(c).__module__ for c in matplotlib.units.registry.values()
+        )
+        print(plt.rcParams["font.size"], list(plt.rcParams["figure.figsize"]), pint_registered)
+        """
+    )
+    assert out == "14.0 [12.0, 8.0] True"
