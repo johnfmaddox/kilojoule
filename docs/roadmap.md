@@ -1,0 +1,473 @@
+---
+title: kilojoule roadmap to 1.0
+status: draft
+updated: 2026-12-09
+---
+
+# kilojoule roadmap to 1.0
+
+The working plan for the syntax and features to settle before the Spring 2027 term. Each section restates the goal, describes what exists today, and gives a **Proposal** to accept, change, or reject. Choices that block work are collected under [Decisions](#decisions).
+
+Breaking changes are welcome until 1.0. They land in the December 2026 – early January 2027 window, each with a rule in a migration script for existing notebooks, so the spring term starts on syntax that then stays fixed.
+
+## Goals
+
+- Developing a solution should feel like working on paper: write down what you know, see where the gaps are, fill them in piece by piece.
+- The same code produces visually appealing documentation: the live notebook, the PDF export, and the grading rubric.
+
+## Syntax guidelines
+
+1. **Valid Python everywhere.** Code in a `%%showcalc` cell must also run as ordinary Python with kilojoule imported, in a plain cell or outside Jupyter.
+   *Working rule:* showcalc may be more lenient than plain Python only where plain Python would raise an error (an undefined name, a missing table entry). It never gives a different value for code that runs in plain Python.
+2. **No hidden surprises.** Avoid conventions where library behavior could quietly produce a wrong result. A convention with a low chance of surprising the user is described for consideration before it's adopted.
+   *Working rule:* every leniency is visible in the output (unknowns are highlighted and listed at the end of the cell) and can be turned off.
+3. **Re-running gives the same result.** Running the same code twice gives the same output, without restarting the kernel to clear the workspace.
+   *Working rule:* symbolic, partial, and solver results never become ordinary namespace values. They live in a registry that records where each value came from, and they're cleared and recomputed on every run.
+   *Proposal:* showcalc also records which names each cell defined, so a name that a cell stops defining doesn't silently keep its old value. `setup()` resets everything, so "Run All" always starts clean (feature 9). For re-running a single cell:
+   - **With a cell ID** (VS Code, JupyterLab: `ExecutionInfo.cell_id`): names the cell defined last time, and that no other cell has redefined since, are removed before it runs. A note in the output lists them.
+   - **Without one** (CoCalc sends `None`, checked 2026-12-09): showcalc matches the cell to its previous version by text similarity (`difflib`). That match can be wrong, for example with two near-identical cells, so it only warns and never deletes: "This cell defined `T_s` last time but doesn't now; `T_s` still holds 300 K from that run."
+4. **Standard library first.** Prefer `ast`, `tokenize`, `symtable`, `contextvars`, `difflib`, and `re` over third-party packages where practical.
+5. **Proposal: color is never the only cue.** PDFs get printed in grayscale and some readers are color-blind, so each highlight pairs color with a second cue (a box, an underline, a mark). Styles are defined once, by role (see [Styles by role](#styles-by-role)).
+
+## How the pieces fit
+
+```mermaid
+flowchart LR
+  P["Parse<br/>AST + comment metadata"] --> E["Evaluate<br/>values, unknowns, provenance"]
+  E --> R["Render<br/>LaTeX with roles and styles"]
+  R --> N[Notebook]
+  R --> F[PDF export]
+  R --> G[Rubric]
+  E <--> S["Equation registry<br/>and solver"]
+```
+
+Today these stages are interleaved: `display.FormatCalculation` builds LaTeX strings while it evaluates. Separating them ([Refactor A](#a-showcalc-pipeline-and-the-ast)) makes each feature below a change to one stage. Metadata is a parse change, unknowns are an evaluate change, and highlighting is a render change.
+
+Dependencies:
+
+- Refactor A comes before features 1, 2, and 3.
+- Feature 4 (solver) builds on feature 3 (unknowns).
+- Feature 5 (substance units) and Refactor C (QuantityTable) interact: a combined-cycle `states` table holds air and water states in the same `h` column.
+
+## Planned features
+
+### 1. Comment metadata
+
+**Goal.** One syntax for comments that decorate a line:
+
+- rubric points (exists)
+- equation labels for references
+- boxing or emphasis
+- hiding a line
+- a per-line display style, for the notebook and the rubric
+- LaTeX passthrough (rarely needed, so it can be longer)
+
+**Today.** Rubric markers: `#[3]`, `#[-]`, `#[+]`, `#[3 sr]`, `#[3 @c]`, and `<!--[2]-->` in Markdown cells (see [rubrics.md](rubrics.md)). The grammar is strict, so unit comments such as `# [kPa]` are never read as markers.
+
+**Proposal.** Keep the bracket at the start of a comment and extend what can go inside it. Tokens are separated by spaces or commas.
+
+| Token                                  | Meaning                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `3`, `3 pts`                           | rubric points (unchanged)                                                        |
+| `-`, `+`                               | rubric item without points; added to the previous item (unchanged)               |
+| `@c`                                   | rubric part (unchanged)                                                          |
+| `3 sr`                                 | rubric display letters after a point value (unchanged)                           |
+| `eq:first-law`                         | equation label, referenced as `\eqref{eq:first-law}`                             |
+| `box`                                  | box the result                                                                   |
+| `emph`                                 | apply the `emphasis` style                                                       |
+| `hide`                                 | run the line but don't display it                                                |
+| `show=sr`                              | stages shown in the notebook (s symbolic, n numbers, r result); rubric default   |
+| `tex.before="…"`, `tex.after="…"`      | raw LaTeX added before or after the equation, taken literally                    |
+| `tex.symbolic="…"`                     | raw LaTeX that replaces the generated symbolic form                              |
+
+```python
+%%showcalc
+T[2] = T[1]*(p[2]/p[1])**((k-1)/k)      #[eq:isentropic box]
+Wdot_c = mdot*c_p*(T[2] - T[1])         #[3 @b show=sr] Compressor power
+check = helper(T[2])                    #[hide]
+eta = Wdot_net/Qdot_in                  #[tex.after="\quad\text{(cycle)}"]
+```
+
+- Attachment works as for rubric markers: at the end of a line, metadata applies to that statement; on its own line, to the statement below.
+- If the first token isn't recognized, the comment is an ordinary comment. That keeps `# [kPa]` and `# [s]` safe. Flag words are chosen so none is a pint unit name, and a unit test checks this.
+- If the first token is recognized but a later one isn't (`#[3 bxo]`), kilojoule warns instead of silently ignoring it.
+- Cell-wide defaults stay as magic flags (`%%showcalc --rubric sr`). Notebook-wide defaults go in a settings object. The rubric display already has one, `set_rubric_display("sr")` (added 2026-12-09), which can fold into `setup()` (feature 9).
+- These are comments, so plain Python ignores them (guideline 1).
+
+**Equation numbers.** Labels need numbers, and numbering has to survive cells being run out of order (guideline 3). *Proposal:* the PDF export emits real `\label`s and lets LaTeX number by position in the saved notebook, which is reliable. In the live notebook, kilojoule assigns `\tag{n}` numbers itself on a best-effort basis. Whether `\eqref` in a Markdown cell resolves in the live notebook needs a prototype.
+
+### 2. Showing methodology
+
+**Goal.** Display equations that aren't executed: governing equations, rearrangements, intermediate forms.
+
+- They're written in the same Python syntax as calculations, with arbitrary expressions on either side of the `=`.
+- Undefined names are shown as symbols, and known values can optionally be substituted.
+- Raw LaTeX and Markdown in strings keep working.
+
+Python can't express an arbitrary equation as an assignment (`h[2] - h[1] = q - w` is a `SyntaxError`). A display-only equation therefore has to live where Python doesn't execute it: in a comment or a string.
+
+**Proposal: `#=` comments in showcalc cells, and `Equation("…")` anywhere.**
+
+```python
+%%showcalc
+#= Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)   #[eq:energy]
+#= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in
+#= Wdot = mdot*(h[1] - h[2])                                       #[show=sn]
+Wdot = mdot*(h[1] - h[2])
+```
+
+- The text after `#=` is split at top-level `=` signs and each side is parsed as a Python expression. `tokenize` finds the split points, so `f(x=1)`, `==`, and `<=` are left alone. Chains such as `a = b = c` work.
+- Rendering uses the same engine as calculations. Undefined names become symbols. With `show=sn`, known values are substituted and unknowns stay symbolic and highlighted.
+- Python never evaluates a `#=` line, so it has no effect outside showcalc.
+- `Equation("Qdot - Wdot = …")` (name open) renders the same thing from any cell, including plain cells and scripts, so methodology display isn't tied to showcalc (guideline 1).
+- Strings are unchanged: a bare string is Markdown, and `r"$$…$$"` is raw LaTeX.
+
+An alternative is a string with a marker, `"Qdot - Wdot = …"  #[eq]`. It overloads bare strings, which already mean Markdown, so it isn't proposed.
+
+**Proposal for consideration (guideline 2): `lhs == rhs` statements are equations.**
+
+```python
+%%showcalc
+h[2] - h[1] == q_in - w_out
+```
+
+- It's valid Python. In a plain cell it evaluates a comparison and discards it, or raises `NameError` for an undefined name, as a calculation would.
+- In showcalc it's displayed as an equation:
+  - When everything is known, it's checked and shown with ✓ or the residual (useful to see an energy balance close).
+  - When there are unknowns, it's shown symbolically and, once the solver exists, registered with it.
+- How it differs from `#=`: `==` equations are evaluated and feed the solver, while `#=` lines are illustrations only.
+- Risk: in plain Python a `==` statement does nothing, so a user who meant `=` gets no error. Linters flag it (flake8-bugbear B015). In showcalc the output shows an equation and no assigned value, which makes the slip visible.
+
+#### Styles by role
+
+The renderer tags each symbol with a role: `known`, `unknown`, `solved`, `result`, or `emphasis`. A style maps a role to LaTeX in one place:
+
+```python
+kj.styles["unknown"] = Style(color="BrickRed", decoration="underline")
+kj.styles["solved"] = Style(color="NavyBlue")
+kj.styles["unknown"] = Style(decoration="boxed")   # print-friendly alternative
+```
+
+(Names are illustrative.) Bold is available but isn't the default, because bold usually means a vector. The renderer expands styles into plain LaTeX (`\color`, `\boxed`, `\underline`), which MathJax and LaTeX both understand, so the notebook and the PDF match.
+
+The display forms are independent of the highlighting:
+
+- symbolic only (`s`)
+- knowns substituted, unknowns left symbolic (`n`)
+- both (`sn`)
+- plus the result (`r`) when there is one
+
+### 3. Incremental development
+
+**Goal.** Keep evaluating past unknowns instead of stopping at the first one, and show the whole cell with every unknown highlighted, so it's clear where the missing information fits. Add knowledge piece by piece until the solution is complete.
+
+**Today.** The first `NameError` stops the cell. The failing equation is shown with `??` in place of the missing numbers.
+
+**Proposal.**
+
+- Each statement in a showcalc cell runs with a namespace wrapper that hands out an *unknown* for an undefined name instead of raising `NameError`. The wrapper exists only for that one `exec` call, so Python's `NameError` behavior isn't changed anywhere else and nothing is monkeypatched.
+  *Tested:* `exec(code, user_ns, wrapper)` routes top-level name lookups and assignments through the wrapper.
+- Lookups inside nested scopes (generator expressions, lambdas) bypass the wrapper and still raise `NameError`. showcalc catches these, reads `NameError.name` (Python 3.10+), and re-runs the statement with that name as an unknown.
+- An unknown is a pint Quantity whose magnitude is a sympy symbol. Arithmetic, unit conversion (including °C → K offsets), and dimension checks keep working.
+  *Tested* with pint 0.25 and sympy 1.14: `Quantity(T_4, "degC").to("K")` gives `T_4 + 273.15 K`, and adding kJ/kg to kg raises `DimensionalityError`.
+- An unknown's units come from the first of these that applies:
+  1. an explicit declaration (`T_s = Unknown("K")`)
+  2. the table column (`T[5]` takes the `T` column's units)
+  3. the naming conventions already in `common.py` (`T_s` → temperature)
+
+  If none applies, the equation is shown symbolically only, with a note.
+- An undefined name used as `var[idx]` on the right side becomes an indexed unknown (`var_idx`).
+- A missing table entry (`T[5]` before it's set) is an unknown only while showcalc's lenient mode is active. That mode is a `contextvars.ContextVar` that showcalc sets. In plain Python, `QuantityTable.__getitem__` raises `KeyError` as it does now.
+- An assignment whose right side has unknowns gives a partial result. Later lines that use it see the partial result, so the dependency chain stays visible. Partial results stay in the cell's registry, never in the user namespace (guideline 3), so a plain cell that uses one gets `NameError` as usual.
+- Each cell ends with a summary: the unknowns, the lines they affect, and close matches for likely typos via `difflib` (`h_l`: did you mean `h_1`?).
+- `%%showcalc --strict` restores stop-at-first-error.
+- *Auto columns:* an undefined name used as a target, as in `cp[3] = …`, adds a `cp` column to `states` and says so in the output. This only happens in showcalc; plain Python raises `NameError`. See D6.
+
+`Unknown("K")` works in plain Python too. It's an explicit, visible opt-in to symbolic behavior, so guideline 1 holds.
+
+### 4. Nonlinear solver
+
+**Goal.** Enter equations in any order. Whenever the equations with unknowns contain a solvable subset, solve it, preferring a symbolic solution and falling back to a numeric one with sensible default ranges. Re-running a cell re-derives solved values and still shows the unknowns from before the solve. Display each equation when it's entered, then report which equations (by number) were combined and show the result.
+
+**Proposal.**
+
+- **Equations** come from `==` statements and from assignments whose right side has unknowns: `q = h*(T_s - T_1)` is the equation q − h(T_s − T_1) = 0. `#=` lines never feed the solver.
+- **Registry.** A notebook-wide equation registry, keyed by cell, so re-running a cell replaces that cell's equations instead of adding duplicates (guideline 3).
+- **Choosing what to solve.** After each statement, match equations to unknowns (bipartite matching) and split the system into the smallest blocks that can be solved in order (block-triangular decomposition, as EES and Modelica tools do). `scipy.sparse.csgraph` provides the matching and the strongly-connected-components step, so no new dependency is needed.
+- **Solving a block.**
+  - Try symbolic first (`sympy.solve`), with a time limit, since sympy can stall on hard systems.
+  - Otherwise solve numerically. The residuals evaluate the user's own Python expressions with trial values for the unknowns, so property calls such as `water.h(T=T[2], p=p[2])` work as black boxes, which sympy alone can't handle.
+  - Values are converted to base SI magnitudes for the solver and back afterward.
+- **Guesses and bounds.** Defaults come from quantity type (temperature > 0 K, quality in [0, 1], pressure > 0, …) using the same symbol → type tables. Each variable can override them (`Unknown("K", guess=…, bounds=…)`), and each system can choose its solver.
+- **Provenance.** Solved values are written to the namespace or table and tagged as solved: by which equations, in which cell. Re-running clears solved values first, so the cell again shows them as unknowns and the solver re-derives them.
+- **Display.** Equations are numbered and shown when entered, with unknowns highlighted. When a block is solved, the output says "Solved (3), (5), (7) for T₄, h₄" and shows the results in the current style. Earlier outputs can optionally be updated in place (IPython display handles) to show the solved values.
+- **Explicit declarations.** `Unknown(…)` declares a solver variable. The form for declaring what a variable depends on is settled when the solver is built.
+- **Scope for spring.** The solver is the largest item. Before January, only its syntax needs to be reserved: `==` statements, `Unknown`, and provenance tags. The solver itself can then land during the spring as a non-breaking addition.
+
+### 5. Substance-specific units
+
+**Goal.** Mass and mole quantities carry their substance (kJ/kg_water rather than kJ/kg). This happens automatically for everything from realfluid and idealgas, with a sensible arrangement for problems with a single substance.
+
+- The substance displays as a subscript on kg or kmol, not as a literal `_`.
+- Substance units are created on first use, without registering them by hand.
+
+**Today.** The humid-air units in `units.py` are separate pint dimensions (`[mass_dry_air]`, `[mass_water]`), so `kg_dry_air` doesn't convert to `kg`.
+
+**The central choice:**
+
+|                                                                   | Separate dimension per substance (as humid air today) | Label only (`kg_water` is a kg)                   |
+| ----------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| Catches mixed streams (kJ/kg_air + kJ/kg_water)                   | yes, `DimensionalityError`                            | no                                                |
+| Combines with plain `kg` (`Quantity(2, "kg")` × h in kJ/kg_water) | no: needs a conversion or a pint context              | yes, though it shows kJ·kg/kg_water until reduced |
+| Migration of existing notebooks                                   | large: every `mdot*(h[2] - h[1])`                     | small                                             |
+
+A pint *context* per substance can make kg ↔ kg_water (and kmol ↔ kg, via the molar mass) convertible. Contexts only apply to `.to()`, though, not to arithmetic, so intermediate units can still look odd.
+
+*Proposal:* prototype both options on two real notebooks, a single-fluid Rankine cycle and a humid-air problem. The choice touches every notebook, so it's either made before January or deferred past 1.0 (D8).
+
+These parts apply with either choice:
+
+- Display `kg_water` as kg with a subscript (`\mathrm{kg}_{\mathrm{w}}`) through a custom pint unit formatter. **Done 2026-12-10** (`kilojoule/units.py`): pint's `~L` formatter is replaced on kilojoule's registry. A unit counts as substance-specific by its dimension (`[mass_water]`, …), and its suffix shows abbreviated (water → w, dry_air → a, humid_air → ha) or as written. Table headers and axis labels use `units_text()`, e.g. `kJ/kg$_\mathrm{w}$`. Plain `str()` still reads `kJ/kg_water`. A future `kg_R134a` displays as kg with subscript R134a with no further change.
+- Define a unit such as `kg_R134a` on first use if the suffix is a known substance: a CoolProp fluid, a PYroMat species, or a registered alias such as `w` or `a`. Anything else is an error with suggestions (guideline 2), so a typo never creates a new substance.
+- realfluid and idealgas results carry substance units automatically.
+- A table column holds one unit today, so a `states` table with air and water states needs a per-state substance (Refactor C).
+
+### 6. Numeric values inside function calls
+
+**Goal.** Keep the function name and show the numeric arguments, e.g. tanh(12 m⁻¹ · 0.05 m), rather than tanh's evaluated result.
+
+**Today.** In testing this already works for direct calls:
+
+- `eta_fin = tanh(m*L)/(m*L)` renders the substituted line as `tanh(12.0 1/m · 0.05 m) / (12.0 1/m · 0.05 m)`.
+- `water.h(T=T_1, p=p_1)` and `I_0(m*L)` behave the same way.
+
+**Needed:** an example where it doesn't work, to scope the fix. Noticed while testing: `I_0` renders as `\mathrm{I\_0}` rather than $I_0$.
+
+### 7. Text with live values (template strings)
+
+**Goal.** Write explanatory text that quotes computed values without retyping them, in Python syntax rather than LaTeX.
+
+**Proposal.** Python 3.14's template strings (`t"…"`, PEP 750) are now available. They follow f-string conventions, so the only new thing to learn is the `t`:
+
+```python
+%%showcalc
+t"The compressor exit temperature {T[2]=} is below the limit {T_max}."
+```
+
+renders as: The compressor exit temperature $T_2 = 549.12\ \mathrm{K}$ is below the limit $600\ \mathrm{K}$.
+
+- **How it differs from an f-string.** An f-string formats its values into a finished `str` right away, so kilojoule only ever sees text such as `"549.1 kelvin"`. A t-string evaluates the same expressions at the same moment, but returns a `Template`: the literal text pieces plus, for each `{…}`, the actual value object, its source text (`"T[2]"`), and its format spec, still unformatted. kilojoule then renders each value its own way: LaTeX symbols and units, showcalc's significant figures, and the unknown style.
+- **`{x}` gives the value and `{x=}` gives symbol = value**, mirroring the f-string debug form. A `{T[2]=}` arrives as the literal text `T[2]=` followed by the value, which kilojoule turns into $T_2 = …$.
+- **Format specs** reach kilojoule as text (`{T[2]:.4}` → `".4"`), so kilojoule decides what they mean, e.g. significant figures, or a unit to convert to.
+- **Unknowns** render as highlighted symbols (feature 3). Like f-strings, t-strings evaluate immediately, so an undefined name raises `NameError` in plain Python. In showcalc the lenient namespace supplies an unknown instead.
+- **A t-string isn't a `str`.** `print()` shows its internal structure rather than the text, and `t"…" + "text"` raises `TypeError`. In showcalc the cell renders it. Elsewhere a small function renders it (name open), so the code still runs anywhere (guideline 1).
+- Bare strings keep meaning Markdown and f-strings keep their usual meaning. The `t` prefix is the explicit opt-in.
+
+Verified on Python 3.14.7: the parts listed above, the `{x=}` form, the `TypeError`, and the `NameError`.
+
+### 8. Property table formatting
+
+**Done (2026-12-09).** Displayed tables used pandas' default of 6 decimal places (`8000.000000`, `125.733973`). Each column now gets one number of decimal places, enough to show its smallest nonzero value with 4 significant figures, so columns line up as in printed property tables:
+
+```
+        T         p          v       h       s       x   mdot
+1   30.00     4.247   0.001004   125.7  0.4368  0.0000  20.00
+2   30.18  8000.000   0.001001   133.8  0.4368       -      -
+3  500.00  8000.000   0.041767  3399.5  6.7266       -      -
+4   30.00     4.247  25.801017  2032.5  6.7266  0.7847      -
+```
+
+- A column whose smallest value would need more than 6 decimal places switches to scientific notation (`1.846e-05` for a viscosity).
+- Overrides, from the most specific:
+  1. `states.display(decimals={"T": 1})` for one display, or `decimals=2` for every column
+  2. `T.decimals = 1` for every display of that column
+  3. module settings `kilojoule.organization.table_sig_figs` and `table_max_decimals`
+- A single state (`display(row=…)`, used by `fix()`) is formatted with the whole table's decimal places, so it matches the full table.
+- `str(states)` uses the same formatting. `to_pandas()` still returns numbers.
+- The PDF export reads the HTML table, so PDFs get the same numbers.
+
+### 9. Imports and setup
+
+**Goal.** The same import line in every notebook, with no template names to look up, and a much faster import.
+
+**Today.**
+
+- Course notebooks use 15 different import paths for kilojoule's star-import setups. The most common are `templates.default` (262 notebooks), `kilojoule.fluids` (179), `templates.kSI_C` (39), `templates.humidair_USCS_F` (38) and `kilojoule.schemdraw` (34).
+- Each template is a module that builds a `states` table when it's imported.
+- Importing `templates.default` takes 5.5–6.9 s on this machine. Most of that is packages a given notebook may never use: CoolProp 1.3 s, pint 1.0 s, pyromat 0.8 s, sympy 0.7 s, matplotlib 0.6 s, pandas 0.5 s, and scipy.special 0.3 s.
+- Guideline 3 problem: Python imports a module only once per kernel. Re-running `from kilojoule.templates.default import *` hands back the same `states` table with every value from the previous run, so deleting a line and re-running everything doesn't remove its value.
+
+**Proposal: one import, then `setup()`.**
+
+```python
+from kilojoule import *
+setup("thermo", units="kSI", T="degC")
+```
+
+- `from kilojoule import *` is the same in every notebook and exports a fixed, documented list of names:
+  - `Quantity`, `Summary`, the math functions, `np` and `plt`
+  - `realfluid`, `idealgas` and `humidair`
+  - `states`, plus the column names any preset uses (`T`, `p`, `h`, `s`, `omega`, …)
+
+  Because `__all__` is a fixed list, VS Code (Pylance) sees every name and doesn't flag `T` or `p` as undefined. A setup function that injected names at run time would get those warnings on every line.
+- `setup()` configures those same objects in place:
+  - which columns `states` shows, and their units
+  - clears the table and showcalc's registries, so re-running the setup cell starts clean (guideline 3)
+  - prints one line saying what it set up (guideline 2)
+- **Presets** replace the template module names: `"thermo"`, `"humid air"`, `"fluids"`, `"heat transfer"`. Where two presets use a name differently, the preset decides its units. For example, `k` is the specific-heat ratio in thermo and the conductivity in humid air.
+- **Units** are a system (`"SI"`, `"kSI"`, `"USCS"`) plus a temperature unit, so `kSI_C`, `kSI_K`, `USCS_F` and `USCS_R` become `units=…, T=…`.
+- A misspelled preset or unit raises an error that lists the valid choices (`"thermos"`: did you mean `"thermo"`?).
+- It works the same in plain scripts (guideline 1).
+- The fluids template's angle-aware `sin`/`cos`/`tan` aren't needed any more. pint already handles angles in numpy (`np.sin(Quantity(30, "deg"))` is 0.5, and an angle in metres raises `DimensionalityError`), so every preset can share numpy's functions. `sec`, `csc` and `cot` can be exported for every preset.
+
+Old import lines and their replacements (the migration script applies this):
+
+| Old import                                          | New `setup(…)`                                   |
+| --------------------------------------------------- | ------------------------------------------------ |
+| `templates.default`, `templates.kSI`, `templates.thermo`, `kilojoule.thermo` | `setup("thermo", units="kSI")`  |
+| `templates.kSI_C` / `templates.kSI_K`               | `setup("thermo", units="kSI", T="degC")` / `T="K"` |
+| `templates.SI`, `templates.SI_C`                    | `setup("thermo", units="SI")`, plus `T="degC"`  |
+| `templates.USCS_F` / `templates.USCS_R`             | `setup("thermo", units="USCS", T="degF")` / `T="degR"` |
+| `templates.humidair_default`                        | `setup("humid air", units="kSI", T="degC")`      |
+| `templates.humidair_USCS_F`                         | `setup("humid air", units="USCS", T="degF")`     |
+| `templates.ht`, `kilojoule.heat`                    | `setup("heat transfer")`                         |
+| `kilojoule.fluids`, `templates.fluids`              | `setup("fluids")`                                |
+| `templates.colab`                                   | any preset; Colab is detected automatically      |
+
+`kilojoule.schemdraw` is a drawing library rather than an environment, so it keeps its own import. The old template modules stay through the spring term as one-line shims that warn and show the replacement, so old notebooks still open. They're removed at 1.0.
+
+**Import speed. Done (2026-12-09)** for the existing templates, ahead of `setup()`: `templates.default`, `templates.kSI_C` and `kilojoule.fluids` now import in about 0.9 s, down from 5.0–6.8 s. `templates.humidair_USCS_F` takes 2.5 s, because it creates its property objects at import, which loads CoolProp. Under `setup()` the notebook creates those objects itself. Of the remaining 0.9 s, pint's own import is about 0.7 s. The helpers are in `kilojoule/_lazy.py`. Each heavy package now loads the first time it's used:
+
+| Package       | Loads when                                         |
+| ------------- | -------------------------------------------------- |
+| CoolProp      | the first `realfluid.Properties(…)` is created     |
+| pyromat       | the first `idealgas.Properties(…)` is created      |
+| sympy         | the first showcalc cell runs                       |
+| pandas        | a table is first displayed                         |
+| scipy.special | a Bessel function is first called                  |
+| matplotlib    | the first plot is made (`plt` is a lazy stand-in for `matplotlib.pyplot`) |
+
+- pint's registry cache (`UnitRegistry(cache_folder=":auto:")`) cuts building the unit registry from 0.20 s to 0.03 s after the first run.
+- kilojoule's matplotlib defaults (figure size, font size, style) and pint's matplotlib support are applied whenever matplotlib is first imported, including by a notebook's own `import matplotlib.pyplot`. A small import hook in `_lazy.call_after_import` does this.
+- A notebook that uses everything still pays the total, but spread across the first cells that need each package. A notebook that never uses pyromat or matplotlib skips them entirely.
+- Python 3.15 adds `lazy import` (PEP 810), which can replace the hand-written laziness later.
+
+### 10. Temperatures
+
+**Today.** Most temperature calculations need `.to('K')`. °C is an offset unit, and pint refuses to multiply it (`OffsetUnitCalculusError`).
+
+**pint's `autoconvert_offset_to_baseunit`.** This is a registry option. When it's on, multiplying or dividing by an offset temperature silently converts it to K (or °R) first. Tested with pint 0.25, T1 = 30 °C and T2 = 80 °C:
+
+| Expression                                      | Off (today)    | On                                   |
+| ----------------------------------------------- | -------------- | ------------------------------------ |
+| `T1*(p2/p1)**0.2857`                            | error          | 549.12 K ✓                           |
+| `T2/T1`                                         | error          | 1.1649 ✓                             |
+| `R*T1/p1`                                       | error          | 0.87004 m³/kg ✓                      |
+| `c_p*(T2 - T1)`                                 | 50.25 kJ/kg ✓  | 50.25 kJ/kg ✓                        |
+| `(T1 + T2)/2`                                   | error          | error                                |
+| `2*T1`                                          | error          | 60 °C (not converted, unlike the rows above) |
+| `c_pa*T1` (psychrometric h, T meant in °C)       | error          | 304.67 kJ/kg, no error (meant 30.15) |
+
+It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is written with T in °C, and with this option it comes out 274.5 kJ/kg too high with no error. showcalc would also display 30 °C while the calculation used 303.15 K. Not recommended.
+
+**Proposal: store temperatures as absolute values, display them in °C or °F.**
+
+- Temperature columns store K (or °R). °C or °F becomes a display unit for tables, `Summary` and result lines: `setup(…, T="degC")`, or `T.set_units("K", display="degC")` for one column.
+- Table temperatures then work directly in `T[1]*(p[2]/p[1])**…`, `T[2]/T[1]` and `(T[1] + T[2])/2`, with no `.to('K')`.
+- The substituted line shows the value actually used (303.15 K). If a formula that needs a °C reference is written as `c_pa*T[1]` instead of `c_pa*(T[1] - T_ref)`, the 303.15 K is visible on the page. That's exactly the mistake the autoconvert option hides.
+- Scalars entered in °C (`T_0 = Quantity(30, "degC")`) stay strict. When showcalc hits `OffsetUnitCalculusError`, it adds a note to the error (`add_note`): "T_0 is in °C, an offset unit: use `T_0.to('K')` for an absolute temperature, or `(T_0 - T_ref)` for a difference."
+- Breaking: `T[1]` returns K in notebooks that showed °C. Code using `.to('K')` keeps working. Code that reads `.magnitude` expecting °C changes, and the migration script flags it (D12).
+
+## Refactoring
+
+### A. showcalc pipeline and the AST
+
+**Today.** `FormatCalculation` walks the AST and builds LaTeX strings as it evaluates. Sub-expression values come from re-evaluating sliced source text. Variable names go through regex substitutions and sympy. `display.py` uses the third-party `regex` and `rich` packages.
+
+**Proposal.**
+
+1. **Golden-output tests first.** Record the current LaTeX for a few hundred statements taken from course notebooks. The refactor must reproduce them, or change them on purpose. `tests/test_display.py` has 3 tests today.
+2. **Split into parse → evaluate → render** (diagram above).
+   - The evaluate stage compiles sub-expressions from AST nodes (`compile(ast.Expression(node), …)`) instead of slicing strings.
+   - Each statement's value still comes from running the original statement, so displaying intermediate values can never change a result.
+3. **Use what Python has added since the library started:**
+
+| Python | Feature                                                          | Use in kilojoule                                                                                              |
+| ------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 3.8    | `ast.get_source_segment`                                         | replaces `get_node_source` and `source_between_nodes`                                                         |
+| 3.9    | `ast.unparse`                                                    | canonical code for sub-expressions instead of hand-built strings                                              |
+| 3.10   | `match` with class patterns                                      | replaces the long `isinstance` chain in `_process_node`                                                       |
+| 3.10   | `NameError.name`                                                 | lenient evaluation in nested scopes (feature 3)                                                               |
+| 3.11   | exception groups, `add_note()`                                   | report every problem in a cell at once; attach the formatted equation to an error instead of printing it      |
+| 3.11   | `tomllib`                                                        | settings files per course or notebook (styles, defaults)                                                      |
+| 3.12   | f-strings in the grammar (PEP 701)                               | `tokenize` sees inside f-strings, so a `#` in an f-string is never read as metadata                           |
+| 3.14   | template strings, `t"…"` (PEP 750)                               | text with live values (feature 7)                                                                             |
+| 3.14   | `ast.compare()`, readable `repr()` of AST nodes                  | golden-output tests and the migration script compare code structurally; replaces the `_ast_to_string` debug helper |
+| any    | `tokenize`, `symtable`, `contextvars`, `difflib`, `re`           | comment metadata; which names a statement reads; lenient-mode scope; typo suggestions; replacing `regex`      |
+| 3.15   | `lazy import` (PEP 810)                                          | not available yet; would replace hand-written lazy imports (feature 9)                                        |
+
+   Also remove the dead `ast.Index` branches (deprecated since 3.9). `ast.Num` and the other legacy node classes are removed in 3.14.
+4. **Minimum Python: 3.14** (D1, decided). CoCalc runs 3.14. Locally, the notebook kernel's `.venv` was rebuilt on Anaconda's Python 3.14.6 on 2026-12-09 (the old one is kept as `.venv-313` until the new one is proven), and the full test suite passes there. The repo's `.venv` is still 3.11.9. Moving to 3.14 turned up one real bug: since Python 3.13 (PEP 667), a function's `frame.f_locals` is a `FrameLocalsProxy` that `eval` rejects, so `get_caller_namespace()` broke every display call made from inside a function. It now copies the proxy to a dict. CoolProp 8.1 ships a Windows wheel that covers 3.14 (`cp312-abi3`), and pyromat is pure Python. Python 3.14.7 is installed through uv. Compiling kilojoule's source on it gives 10 warnings for invalid escape sequences such as `"\cdot"` in non-raw strings: 6 in `display.py`, 2 in `tables/Cengel.py`, 1 in `magics.py` and 1 in `schemdraw/thermo/pipe.py`. They're warnings now but will become errors in a future Python version.
+
+### B. Symbolic quantities
+
+**Idea.** Define every quantity as a sympy symbol with a numeric value, so showcalc works with objects rather than strings.
+
+**Proposal.** Use sympy only where symbols are needed, rather than changing every Quantity:
+
+- Known values stay plain pint Quantities. numpy, scipy, matplotlib, CoolProp, and pandas keep working, and numeric results are exactly what plain Python gives (guideline 1).
+- Unknowns are pint Quantities with sympy magnitudes (feature 3). Units and dimension checks carry through the algebra without a new Quantity class.
+- The displayed form is built from the AST, not from sympy expressions. sympy reorders and simplifies (`b + a` prints as `a + b`, `x*x` as `x^2`), and the display should match what the user typed.
+- sympy is used for solving, for showing a rearranged form when asked, and for converting names to LaTeX, as now.
+- The evaluate stage hands the renderer the value object of every sub-expression, which gives the benefits of "working with tokens as objects" without changing what variables hold.
+
+If a Quantity subclass is wanted later, pint supports one through a custom registry class, which preserves pint's behavior. Nothing in features 1–5 needs it.
+
+### C. QuantityTable on pandas
+
+**Proposal.** Wrap a DataFrame instead of subclassing it. pandas' own documentation points to accessors or composition first, because subclasses have to manage `_constructor` and `_metadata` and break in subtle ways.
+
+- pandas 3.0 (3.0.5 is installed) makes copy-on-write the default, so a column taken out of a DataFrame and modified doesn't write back. The column objects users index (`T[1] = …`) must stay kilojoule objects that write into the frame. The user-facing syntax doesn't change.
+- Units are per column, via pint-pandas (already a dependency).
+- A parallel mask records unknown and solved cells, so the table can highlight them (features 3 and 4).
+- Each state can have its own substance (feature 5).
+- Gains: display and export through pandas (Styler, `to_latex`), slicing, CSV and Excel.
+- The indexing syntax can stay the same, so the internals can move to pandas during the semester without breaking notebooks. The table's API should be settled before January, especially if feature 5 changes the table's shape.
+
+## Sequencing
+
+| When                          | Work                                                                                                                                           | Breaking |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); golden-output tests                    | no       |
+| Mid to late December          | Refactor A; feature 1 (metadata); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9); temperature display units (10); t-strings (7) | yes      |
+| Late December – early January | Feature 5 prototype, then adopt or defer; table API (C); reserve solver syntax; migrate notebooks and course templates; template shims; release 0.7 before classes | yes      |
+| Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish                                                                   | no       |
+
+Migration: a command such as `python -m kilojoule.migrate notebook.ipynb` (name open) rewrites old syntax and shows a diff first. It's built on `tokenize`, so comments and formatting survive. Every breaking change ships with a rule in it.
+
+## Decisions
+
+| #   | Decision                                                                    | Status                                                                                                  |
+| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| D1  | Minimum Python version                                                      | **Decided:** 3.14, using its new features (CoCalc runs 3.14)                                            |
+| D2  | `lhs == rhs` statements as equations                                        | **Decided:** adopt                                                                                      |
+| D3  | Display-only equations as `#=` comments plus an `Equation("…")` function    | **Decided:** adopt                                                                                      |
+| D4  | Extend the `#[…]` grammar as in feature 1, including `eq:` labels           | **Decided:** adopt                                                                                      |
+| D5  | Unknowns on by default in showcalc, with `--strict` to turn them off        | **Decided:** adopt                                                                                      |
+| D6  | `name[i] = …` with an undefined `name` adds a column to `states`            | **Decided:** adopt, with a note in the output, only in showcalc                                         |
+| D7  | Remove a cell's stale names when it re-runs                                 | **Decided:** remove when the editor sends a cell ID (VS Code, JupyterLab); warn only on CoCalc, which doesn't (details below) |
+| D8  | Substance units: separate dimensions or labels; before January or after 1.0 | **Revisit later**                                                                                       |
+| D9  | Version for the spring release                                              | **Decided:** 0.7 with the syntax frozen for the term; 1.0 once the solver has landed and the syntax has held up for a semester |
+| D10 | Function-call display (feature 6)                                           | **Pending:** an example that fails today                                                                |
+| D11 | `from kilojoule import *` plus `setup(preset, units=…, T=…)` (feature 9)    | **Decided:** adopt; template shims through the spring term, removed at 1.0                              |
+| D12 | Temperatures stored as absolute values with a °C/°F display unit; no `autoconvert_offset_to_baseunit` (feature 10) | **Decided:** adopt                                               |
+| D13 | Template strings for text with live values, `{x}` and `{x=}` (feature 7)    | **Decided:** adopt                                                                                      |
+
+**D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
+
+## Parked for the API review
+
+Noticed in the Fall 2026 final exam notebook; to be picked up in the API review. (`.to('K')` and the template imports moved to features 10 and 9.)
+
+- `T_0 = T[0] = Quantity(30, 'degC')` assigns twice to get both a scalar and a table entry.
+- `Summary([f'T[{i}]' for i in range(1, 6)])` names variables by string.
