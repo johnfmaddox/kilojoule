@@ -298,6 +298,26 @@ Unreleased
   with their callouts and Mermaid diagrams. The ``docs`` extra now installs
   ``myst-parser`` and ``sphinxcontrib-mermaid`` in place of the unused
   ``sphinx-rtd-theme``.
+- New ``kilojoule.tables.combustion``, with two tables shipped with
+  kiloJoule and built from public data. ``Table("formation")`` has
+  enthalpies and Gibbs functions of formation, absolute entropies and
+  molar masses at 25 °C and 1 bar (39 rows). ``Table("fuels")`` has
+  molar mass, density, enthalpy of vaporization, specific heat and heating
+  values (20 fuels). The data come from the NASA Glenn thermodynamic
+  database (via NASA CEA), the NIST WebBook (n-decane, n-dodecane) and
+  CoolProp. Columns are named as in the textbook's Tables A-26 and A-27,
+  so ``combustion.Table("formation")`` replaces ``Cengel.Table("A26")``
+  without a copy of the textbook's data. ``uv run
+  tools/build_combustion_tables.py`` rebuilds them; see
+  ``docs/combustion-tables.md``.
+- Fixed: exact-match table lookups (``Cengel.Table`` tables with
+  ``interpolate: False``, and the combustion tables) ignored an argument
+  that matched no row. ``A26.ho_f_molar('C12H26', 'l')`` returned the
+  gas row, and a fuel missing from the table returned ``None``. Such an
+  argument now raises ``ValueError``, and a lookup with no arguments
+  raises ``TypeError``. Keyword lookups (``ho_f_molar(formula='CO2')``),
+  which raised ``KeyError: False``, work. A positional value matches a
+  row if it equals any of the row's text columns.
 
 Version 0.6.0
 =============

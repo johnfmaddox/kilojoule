@@ -120,7 +120,7 @@ class Table:
         self._header = []
         self._data_str = ""
         self._params = {}
-        with open(self.file, "r") as f:
+        with open(self.file, "r", encoding="utf-8") as f:
             for line in f.readlines():
                 if line.startswith("#"):
                     self._header.append(line)
@@ -264,13 +264,19 @@ class Table:
         (`symbol=value`); string-valued arguments filter rows by exact
         match before interpolating. If `interpolate` is false, performs an
         exact-match row lookup instead, returning `dep_sym` for the row(s)
-        matching the given arguments/keywords (or `None` if no row matches).
+        matching every argument. A positional string matches a row if it
+        equals any of the row's text columns, so `('H2O', 'l')` picks the
+        row whose formula is H2O and whose phase is l.
 
         :param dep_sym: symbol of the property being looked up
         :param *args: independent value(s), matched to a column by units/type
         :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: independent value(s) passed as `symbol=value` instead
-        :returns: interpolated Quantity, matching row value(s), or `None`
+        :returns: interpolated Quantity, or the matching row's value (a
+            pandas Series if several rows match)
+        :raises TypeError: if an exact-match lookup is given no arguments,
+            or a keyword that is not a column
+        :raises ValueError: if an exact-match argument matches no row
         """
         if self._interp_table:
             df = self.df
@@ -291,27 +297,32 @@ class Table:
                     indep_val = val
             return self._interp(dep_sym, indep_sym, indep_val, df=df, verbose=verbose)
         else:
-            df = self.df
-            found = False
-            for arg in args:
-                indep_syms = self._identify_symbol(arg, all=True)
-                for sym in indep_syms:
-                    if arg in list(df[sym]):
-                        df = df[df[sym] == arg]
-                        found = True
+            if not args and not kwargs:
+                raise TypeError(
+                    f"{dep_sym}() needs the row to look up, e.g. {dep_sym}('CO2')"
+                )
+            criteria = [(self._identify_symbol(arg, all=True), arg) for arg in args]
             for sym, val in kwargs.items():
-                if sym in df.columns:
-                    if val in list(df[sym]):
-                        df = df[df[sym == val]]
-                        found = True
-            if found:
-                result = df[dep_sym]
-                if len(result) > 1:
-                    return result
-                else:
-                    return list(result)[0]
-            else:
-                return None
+                if sym not in self.df.columns:
+                    raise TypeError(
+                        f"{dep_sym}() got {sym}={val!r}, but the table has no "
+                        f"column {sym!r}; its columns are {list(self.df.columns)}"
+                    )
+                criteria.append(([sym], val))
+            df = self.df
+            matched = []
+            for syms, val in criteria:
+                mask = np.zeros(len(df), dtype=bool)
+                for sym in syms:
+                    mask |= np.array([v == val for v in df[sym]], dtype=bool)
+                if not mask.any():
+                    among = f" among the rows matching {matched}" if matched else ""
+                    raise ValueError(f"no row of the table matches {val!r}{among}")
+                logger.debug("filtering the table with %s == %r", syms, val)
+                df = df[mask]
+                matched.append(val)
+            result = df[dep_sym]
+            return result if len(result) > 1 else result.iloc[0]
 
     def _dequantify(self, df=None, **kwargs):
         """Unfinished: intended to strip pint units from `df` (or `self.df`) for
@@ -335,7 +346,7 @@ class Table:
 
     def __repr__(self):
         """Table name and caption from the file's header metadata, if given, else the file path"""
-        name = self._params.get("Name", None)
+        name = self._params.get("name", self._params.get("Name"))
         caption = self._params.get("caption", None)
         result = ""
         if name is not None:

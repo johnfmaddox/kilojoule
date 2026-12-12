@@ -1,0 +1,31 @@
+# name: Fuels
+# caption: Properties of some common fuels and hydrocarbons
+# source: Computed from the formation table (NASA/TP-2002-211556 and NIST WebBook data) and CoolProp reference equations of state; NASA CEA thermo.inp at commit 62ecfcc (copyright 2025 United States Government as represented by the Administrator of NASA, Apache License 2.0)
+# notes: Density and specific heat at 1 atm and 20 degC, or for propane and butane the saturated liquid at 20 degC. Specific heats of gases are ideal-gas values (NASA). Enthalpy of vaporization at 25 degC for liquid fuels, and at 1 atm and the normal boiling point for gaseous fuels (none for carbon or acetylene, which sublimes). Higher and lower heating values at 25 degC for the fuel in the phase listed, with liquid and gaseous water in the products. Multiply by M for kJ/kmol. Built by tools/build_combustion_tables.py.
+# delimiter: ,
+# interpolate: False
+#----------------------------------------------------
+fuel,phase,formula,M,density,h_fg,c_p,HHV,LHV
+#----------------------------------------------------
+None,None,None,kg/kmol,kg/L,kJ/kg,kJ/kg/K,kJ/kg,kJ/kg
+#----------------------------------------------------
+Carbon,s,C,12.011,,,0.696,32763,32763
+Hydrogen,g,H2,2.016,,449,14.287,141789,119960
+Carbon monoxide,g,CO,28.010,,215,1.040,10103,10103
+Methane,g,CH4,16.042,,511,2.213,55513,50027
+Methanol,l,CH4O,32.042,0.791,1169,2.505,22666,19919
+Acetylene,g,C2H2,26.037,,,1.675,49969,48278
+Ethylene,g,C2H4,28.053,,482,1.512,50304,47166
+Ethane,g,C2H6,30.069,,489,1.726,51902,47512
+Ethanol,l,C2H6O,46.068,0.789,921,2.396,29673,26808
+Propylene,g,C3H6,42.080,,439,1.513,48907,45770
+Propane,l,C3H8,44.096,0.500,336,2.666,49958,45966
+Butane,l,C4H10,58.122,0.579,361,2.413,49133,45348
+Isopentane,l,C5H12,72.149,0.620,345,2.248,48560,44900
+Benzene,l,C6H6,78.112,0.879,434,1.722,41833,40142
+Hexane,l,C6H14,86.175,0.659,366,2.252,48311,44736
+Toluene,l,C7H8,92.138,0.867,413,1.685,42437,40526
+Heptane,l,C7H16,100.202,0.684,365,2.222,48071,44558
+Octane,l,C8H18,114.229,0.703,363,2.210,47889,44422
+Decane,l,C10H22,142.282,0.730,361,2.174,47639,44237
+Dodecane,l,C12H26,170.335,0.749,361,2.196,47470,44111

@@ -33,6 +33,7 @@ notebooks.
    :maxdepth: 1
    :caption: Guides
 
+   Combustion tables <combustion-tables>
    Grading rubrics <rubrics>
 
 .. toctree::
