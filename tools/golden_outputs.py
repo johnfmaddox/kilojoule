@@ -34,8 +34,12 @@
 
     Each replay runs in a fresh Python process, so nothing carries over
     between notebooks, inside an IPython shell with no kernel, from a
-    temporary working folder. Writing into the folders the notebooks came
-    from is blocked, and ``export_html``/``export_pdf``/``export_rubric``,
+    temporary working folder with an empty ``student/`` folder in it
+    (course notebooks copy diagrams and solution hashes there). As
+    Jupyter's inline backend does, figures are closed after each cell, so
+    a cell's ``plt.plot`` starts a new figure. Writing into the folders
+    the notebooks came from is blocked, and
+    ``export_html``/``export_pdf``/``export_rubric``,
     ``name_and_date`` and ``Image`` are replaced with stand-ins that do
     nothing. Images and plain-text output aren't recorded. Folders named
     ``FERPA`` are never read.
@@ -405,12 +409,21 @@ class _Recorder:
         self.outputs.append({"kind": kind, **record})
 
 
+def _close_figures():
+    """Close every pyplot figure, as Jupyter's inline backend does after each
+    cell (without importing matplotlib if the notebook hasn't)"""
+    pyplot = sys.modules.get("matplotlib.pyplot")
+    if pyplot is not None:
+        pyplot.close("all")
+
+
 def run_worker(cells_path, out_path, protected):
     """Replay one notebook's cells (runs in its own process; see
     :func:`replay`) and write the per-cell records to `out_path`"""
     cells = json.loads(Path(cells_path).read_text(encoding="utf-8"))
     tmp = tempfile.mkdtemp(prefix="kj-golden-")
     os.chdir(tmp)
+    os.mkdir("student")  # course notebooks copy diagrams and solution hashes here
     _guard_writes(protected)
 
     from traitlets.config import Config
@@ -434,6 +447,7 @@ def run_worker(cells_path, out_path, protected):
         start = time.perf_counter()
         with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
             result = shell.run_cell(source, store_history=True)
+            _close_figures()
         error = result.error_before_exec or result.error_in_exec
         records.append(
             {
