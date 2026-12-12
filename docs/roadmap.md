@@ -1,7 +1,7 @@
 ---
 title: kilojoule roadmap to 1.0
 status: draft
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # kilojoule roadmap to 1.0
@@ -387,6 +387,11 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 **Proposal.**
 
 1. **Golden-output tests first.** Record the current LaTeX for a few hundred statements taken from course notebooks. The refactor must reproduce them, or change them on purpose. `tests/test_display.py` has 3 tests today.
+   **Done (2026-12-11).** `tools/golden_outputs.py` replays a notebook's code cells in a fresh process and records every LaTeX, Markdown and HTML output, cell by cell. `tests/test_golden_outputs.py` replays them again and shows any difference.
+   - Recorded from `Courses/`: 250 of 488 notebooks that use showcalc replay cleanly. Together they hold 3,845 showcalc statements in 1,320 cells, and every one gave the same output on two runs. One of the 250, `ME321 HW1 8.40 Unrestrained Expansion.ipynb`, couldn't be read at first: its file was missing a comma (invalid JSON), and it was repaired. Of the rest, 181 have fewer than 3 statements and about 54 raise an error inside a showcalc cell; the reasons are in the corpus's `survey.json`.
+   - Routine test runs replay a core set of 58 notebooks (1,220 statements, about a minute). It's chosen greedily to cover all 155 features found in the full set: statement and node types, operators, called functions and methods, showcalc flags, and kilojoule imports. `KILOJOULE_GOLDEN=all` replays all 250, which takes about 4 minutes.
+   - The recorded set stays outside the repository, in `golden-outputs` next to it (or `$KILOJOULE_GOLDEN_DIR`), because it contains worked course solutions. Without it the test is skipped, so CI doesn't run it.
+   - After a change that is meant to alter the output, `python tools/golden_outputs.py update NAME …` re-records those notebooks. The migration script (see [Sequencing](#sequencing)) should also rewrite the recorded code, so that after a syntax change the test still replays the same calculations.
 2. **Split into parse → evaluate → render** (diagram above).
    - The evaluate stage compiles sub-expressions from AST nodes (`compile(ast.Expression(node), …)`) instead of slicing strings.
    - Each statement's value still comes from running the original statement, so displaying intermediate values can never change a result.
@@ -438,7 +443,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); golden-output tests                    | no       |
+| This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | Refactor A; feature 1 (metadata); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9); temperature display units (10); t-strings (7) | yes      |
 | Late December – early January | Feature 5 prototype, then adopt or defer; table API (C); reserve solver syntax; migrate notebooks and course templates; template shims; release 0.7 before classes | yes      |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish                                                                   | no       |
