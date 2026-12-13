@@ -29,6 +29,7 @@ from ._showcalc import (
     parse_cell,
 )
 from ._showcalc.parse import get_node_source
+from ._showcalc.render import without_conversion
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
@@ -569,7 +570,9 @@ class FormatCalculation:
         node = self.input_node
         evaluator = Evaluator(self.namespace)
         renderer = Renderer(evaluator, self.input_lines)
-        rhs = renderer.render(node.value)
+        # a conversion ending the right side (x.to('kPa')) shows in the
+        # result, so the substituted form has the value before it
+        rhs = renderer.render(without_conversion(node.value))
         error = evaluator.execute(self.source)
         lhs = renderer.render(node.targets[0])
         lhs_numeric = "??" if error else lhs.numeric

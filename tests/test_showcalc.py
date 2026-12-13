@@ -11,7 +11,7 @@ import pytest
 import kilojoule.display as display
 from kilojoule._showcalc import CommentBlock, Evaluator, Renderer, Statement, debug_logging, parse_cell
 from kilojoule.display import Calculations, Summary
-from kilojoule.units import Quantity
+from kilojoule.units import Quantity, ureg
 
 
 def _calc(source, namespace, **kwargs):
@@ -145,6 +145,55 @@ def test_substituted_value_is_the_expression_as_written():
     calc = _calc("w = Quantity(ratio.to('').magnitude, 'm')\n", namespace)
     assert "2000" in calc.cell_output
     assert "2\\ " not in calc.cell_output.split("&=", 1)[1].split("=", 1)[0]
+
+
+def _conversion_namespace():
+    return {
+        "T": {1: Quantity(70, "degF")},
+        "T_2": Quantity(300, "degC"),
+        "props": type("Props", (), {"rho": Quantity(1000, "kg/m^3")})(),
+        "V": Quantity(2, "m^3"),
+        "p_mmHg": Quantity(760, "mmHg"),
+        "units": "kPa",
+        "ureg": ureg,
+    }
+
+
+def _substituted(source):
+    """The substituted form of an assignment: between the second and third
+    `=` of its equation"""
+    output = _calc(source + "\n", _conversion_namespace()).cell_output
+    return output.split("=")[2]
+
+
+@pytest.mark.parametrize(
+    "source, shown, not_shown",
+    [
+        # converted inside an expression: the value the calculation uses
+        ("T_2s = T[1].to('degR')*2", "529.67", "70"),
+        ("m = props.rho.to('lb/ft^3')*V", "62.428", "1000"),
+        # units in a variable used to show ??
+        ("p = 2*p_mmHg.to(units)", "101.33", "??"),
+        ("p = 2*p_mmHg.to(ureg.kPa)", "101.33", "??"),
+    ],
+)
+def test_a_value_converted_inside_an_expression_is_shown_converted(source, shown, not_shown):
+    """`.to()` used to convert the shown value only when it was called on
+    a plain name, and took the units from the argument's code"""
+    substituted = _substituted(source)
+    assert shown in substituted and not_shown not in substituted
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["T_K = T_2.to('K')", "T_K = T_2.to_base_units()", "T_K = T_2.to('degF').to('K')"],
+)
+def test_a_conversion_ending_the_right_side_shows_the_value_before_it(source):
+    """The result shows the conversion; a plain name used to skip the
+    value before it, and to_base_units() was shown as a function"""
+    output = _calc(source + "\n", _conversion_namespace()).cell_output
+    assert "300\\ " in output and "573.15\\ " in output
+    assert "to\\_" not in output
 
 
 def test_renderer_shows_undefined_names_as_code():

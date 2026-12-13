@@ -18,6 +18,45 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_DELIMITERS = ("\\left[", "\\right]")
 
+# pint's methods that give a quantity in other units
+_CONVERSIONS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact"})
+
+
+def _is_conversion(node: ast.AST) -> bool:
+    """Whether `node` is a call such as ``x.to('kPa')`` or ``x.to_base_units()``"""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in _CONVERSIONS
+    )
+
+
+def without_conversion(node: ast.AST) -> ast.AST:
+    """The value a conversion is applied to: `x` for ``x.to('kPa')`` (and
+    for ``x.to('K').to('degC')``), or `node` itself if it isn't one
+
+    A conversion that ends the right side of an assignment is shown by the
+    result, so the substituted form shows the value before it.
+    """
+    while _is_conversion(node):
+        node = node.func.value
+    return node
+
+
+def _shown_as_value(node: ast.AST) -> bool:
+    """Whether :meth:`Renderer.render` shows `node`'s numeric form as its
+    value (a name, ``T[2]``, ``obj.x``, ``Quantity(...)``), not as an
+    expression with values substituted"""
+    match node:
+        case ast.Name() | ast.Subscript() | ast.Attribute() | ast.Constant():
+            return True
+        case ast.Call(func=ast.Name(id="Quantity")):
+            return True
+        case ast.Call() if _is_conversion(node):
+            return _shown_as_value(node.func.value)
+        case _:
+            return False
+
 
 @dataclass(frozen=True, slots=True)
 class Rendered:
@@ -99,9 +138,9 @@ class Renderer:
             case ast.BinOp(left=left, op=ast.Mult(), right=right):
                 return f"({self.code(left)})*({self.code(right)})"
             case ast.Call():
-                function = self._function_code(node)
-                if function.split(".")[-1] in ("to", "plus_minus"):
+                if _is_conversion(node) or self._function_code(node).split(".")[-1] == "plus_minus":
                     return self.code(node.func.value)
+                function = self._function_code(node)
                 parts = [self.code(arg) for arg in node.args]
                 parts += [f"{kw.arg} = {self.code(kw.value)}" for kw in node.keywords]
                 return f"{function}(" + ", ".join(parts) + ")"
@@ -114,7 +153,7 @@ class Renderer:
 
     # ------------------------------------------------------------------ values
 
-    def numeric_text(self, outcome, code: str, to_units=None) -> str:
+    def numeric_text(self, outcome, code: str) -> str:
         """A value as LaTeX: an expression that refers to an undefined name
         shows as its code, any other error as ``??``"""
         display = self._display
@@ -123,10 +162,7 @@ class Renderer:
                 return display.escape_multi_subscript_names(code)
             return "??"
         try:
-            value = outcome.value
-            if to_units is not None:
-                value = value.to(to_units)
-            return display.numeric_to_string(value)
+            return display.numeric_to_string(outcome.value)
         except (NameError, SyntaxError):
             return display.escape_multi_subscript_names(code)
         except Exception:
@@ -149,7 +185,6 @@ class Renderer:
         self,
         node: ast.AST,
         *,
-        to_units=None,
         nested_attr=False,
         in_fn_call=False,
         join_symb=", ",
@@ -157,7 +192,6 @@ class Renderer:
     ) -> Rendered:
         """Render an expression
 
-        :param to_units: show a variable's value in these units (for ``.to()``)
         :param nested_attr: the node is the object of an attribute
         :param in_fn_call: the node is the function of a call
         :param join_symb: separator for a list comprehension's values
@@ -168,7 +202,7 @@ class Renderer:
                 text = f"{node.value}"
                 result = Rendered(text, text)
             case ast.Name():
-                result = self._render_name(node, to_units)
+                result = self._render_name(node)
             case ast.Subscript():
                 result = self._render_subscript(node)
             case ast.BinOp():
@@ -207,10 +241,10 @@ class Renderer:
             )
         return result
 
-    def _render_name(self, node, to_units):
+    def _render_name(self, node):
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
-        return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code, to_units))
+        return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code))
 
     def _render_subscript(self, node):
         display = self._display
@@ -278,6 +312,8 @@ class Renderer:
                 return Rendered(" ", " ")
 
     def _render_call(self, node):
+        if _is_conversion(node):
+            return self._render_conversion(node)
         if isinstance(node.func, ast.Attribute):
             function_symbol = self.render(node.func, in_fn_call=True).symbolic
         else:
@@ -294,11 +330,10 @@ class Renderer:
             opening, closing = f"\\mathrm{{ {function_symbol} }}\\left( ", " \\right)"
 
         symbolic_parts, numeric_parts = [], []
-        last_arg = None
         for arg in node.args:
-            last_arg = self.render(arg)
-            symbolic_parts.append(last_arg.symbolic)
-            numeric_parts.append(last_arg.numeric)
+            rendered = self.render(arg)
+            symbolic_parts.append(rendered.symbolic)
+            numeric_parts.append(rendered.numeric)
         for kw in node.keywords:
             value = self.render(kw.value)
             keyword = kw.arg.replace("_", "\\_")
@@ -312,11 +347,6 @@ class Renderer:
                 symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
             case "plus_minus":
                 symbolic = numeric = self._plus_minus(node)
-            case "to":
-                # the units are the symbol of the last positional argument
-                to_units = last_arg.symbolic if last_arg is not None else None
-                value = self.render(node.func.value, to_units=to_units)
-                symbolic, numeric = value.symbolic, value.numeric
         if name == "sum":
             symbolic = numeric = ""
             if node.args and isinstance(node.args[0], ast.ListComp):
@@ -330,6 +360,19 @@ class Renderer:
                 symbolic += f"{{ {element.symbolic} }}"
                 numeric += f"{{ {values.numeric} }}"
         return Rendered(symbolic, numeric)
+
+    def _render_conversion(self, node):
+        """``x.to(units)``: `x`'s symbol, and its value in the new units
+
+        An expression (``(P*t).to('kJ')``) is shown with its values
+        substituted as written, which is right in any units; the result
+        shows the conversion.
+        """
+        receiver = node.func.value
+        shown = self.render(receiver)
+        if _shown_as_value(receiver):
+            return Rendered(shown.symbolic, self.numeric_text(self.evaluator.outcome(node), self.code(node)))
+        return shown
 
     def _plus_minus(self, node):
         uncertainty = node.args[0].value

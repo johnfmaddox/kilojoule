@@ -48,6 +48,15 @@ Unreleased
   ``source_before_node``, ``source_between_nodes``, ``source_after_node``
   and ``strip_leading_hash``, and ``get_node_source`` returns only the
   source.
+- Fixed: in ``%%showcalc``, a value converted inside an expression is
+  shown in the new units. ``T[0].to('K') * S_gen`` showed 20 °C in place
+  of 293.15 K: only a plain name was converted, with the units read from
+  the code of the ``.to()`` argument, so units in a variable
+  (``.to(units)``, ``.to(ureg.kPa)``) showed ``??``. A conversion that
+  ends the right side shows the value before it and then the result, for
+  a plain name as already for ``T[2]``: ``T_5 = T_2 = 20 °C = 293.15 K``.
+  ``.to_base_units()`` and pint's other conversion methods are shown like
+  ``.to()``, not as a function.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
