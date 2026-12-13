@@ -137,9 +137,24 @@ def test_relative_humidity_in_a_calculation_displays_as_phi():
         ("CO2", r"\mathrm{CO}_{2}"),
         ("Q_1_to_2", r"Q_{1\to{}2}"),
         ("T_inf", r"T_{\infty}"),
+        # parts that change or join others, matched only as whole parts
+        ("x_barrier", r"x_{\mathrm{barrier}}"),
+        ("x_dot_dot", r"\dot{\dot{x}}"),
+        ("Delta_h_bar", r"\Delta{}\overline{h}"),
+        ("T_Delta_x", r"T_{\Delta,x}"),
+        ("Delta_1", r"\Delta_{1}"),
+        ("Delta_rel_hum", r"\Delta{}\phi"),
+        ("theta_dimensionless", r"\theta"),
+        ("inf_x", r"\infty_{x}"),
+        ("T_inf_2", r"T_{\infty,2}"),
+        ("Q_1_to_2_to_3", r"Q_{1\to{}2\to{}3}"),
+        ("T_x_equals_0", "T_{x=0}"),
         # primes and molar names
         ("T_prime", "T'"),
         ("T_prime_1", "T'_{1}"),
+        ("T_1_prime", "T_{1'}"),
+        ("T_prime_prime", "T''"),
+        ("T_primed", r"T_{\mathrm{primed}}"),
         ("T_doubleprime_1", "T''_{1}"),
         ("h_molar", r"\overline{h}"),
         ("h_f_molar", r"\overline{h}_{f}"),
@@ -156,3 +171,26 @@ def test_name_to_latex(name, latex):
     from kilojoule.display import name_to_latex
 
     assert name_to_latex(name) == latex
+
+
+def test_post_rules_see_subscripts_joined_by_commas(monkeypatch):
+    """kilojoule.fluids' post rules (Density -> rho, dudx_s -> du/dx at s)
+    are written for this form of the symbol"""
+    from kilojoule import display
+
+    monkeypatch.setitem(display.post_latex_substitutions, r"(?i)Density", r"{\\rho}")
+    assert display.name_to_latex("Density_water_in") == r"{\rho}_{\mathrm{water},\mathrm{in}}"
+
+
+def test_a_pre_rule_can_turn_a_name_into_latex(monkeypatch):
+    from kilojoule import display
+
+    monkeypatch.setitem(display.pre_latex_substitutions, "^ratio$", r"\\frac{a}{b}")
+    assert display.name_to_latex("ratio") == r"\frac{a}{b}"
+
+
+def test_the_rule_tables_old_names_are_the_same_tables():
+    from kilojoule import display
+
+    assert display.pre_sympy_latex_substitutions is display.pre_latex_substitutions
+    assert display.post_sympy_latex_substitutions is display.post_latex_substitutions

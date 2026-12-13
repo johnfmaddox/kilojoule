@@ -386,13 +386,13 @@ def test_debug_logging_nests_without_repeating_messages(capsys):
 def test_builtin_substitution_patterns_compile_with_re():
     import kilojoule.fluids  # noqa: F401  (adds its patterns)
 
-    for table in (display.pre_sympy_latex_substitutions, display.post_sympy_latex_substitutions):
+    for table in (display.pre_latex_substitutions, display.post_latex_substitutions):
         for pattern in table:
             re.compile(pattern)
 
 
 def test_a_bad_substitution_pattern_is_reported_once(monkeypatch, caplog):
-    monkeypatch.setitem(display.post_sympy_latex_substitutions, "(?<!a|bc)x", "y")
+    monkeypatch.setitem(display.post_latex_substitutions, "(?<!a|bc)x", "y")
     with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
         display.name_to_latex("x_1")
         display.name_to_latex("x_2")

@@ -90,6 +90,19 @@ Unreleased
   expression index (``A[n, n - 1]``) or a ``check_solution`` key with a
   prefix (``'Exam 1 S_gen'``), is shown as code; it came out as broken
   LaTeX.
+- kilojoule's own rules for variable names (``Delta_`` differences,
+  primes, ``_bar`` and ``_dot``, ``inf``, ``to``, ``equals``,
+  ``dimensionless`` and ``rel_hum``) match whole parts of the name
+  between underscores, instead of text anywhere in it. Every name in the
+  course notebooks renders as before. Fixed: ``x_barrier`` became
+  ``xbarrier``, ``T_primed`` showed a placeholder word, ``T_prime_prime``
+  showed one prime, ``T_Delta_x`` had a stray comma, ``Delta_1`` showed
+  as code, ``inf_x`` wasn't ∞, and ``theta_dimensionless`` left an empty
+  subscript.
+- The ``set_latex`` rule tables are now ``pre_latex_substitutions`` and
+  ``post_latex_substitutions``, and hold only rules added with
+  ``set_latex``. The old names, ``pre_sympy_latex_substitutions`` and
+  ``post_sympy_latex_substitutions``, refer to the same tables.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

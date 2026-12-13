@@ -58,123 +58,37 @@ math_delim_end = ""
 math_latex_environment = r"align"
 multiplication_symbol = r" \cdot "
 
-# Regex rules applied to a variable name before it is written as a symbol
-# (see "name as a symbol" below). name_to_latex runs each pattern once, with
-# re.sub, in the order listed, so a later rule sees the output of the earlier
-# ones. The table keeps its name from when sympy did the symbol step.
-pre_sympy_latex_substitutions = {
-    # relative humidity: rel_hum, rel_hum[9], rel_hum_in -> phi, phi_9, phi_in.
-    # The lookbehind requires that no name character comes before it
-    # (x_rel_hum is left alone), and the lookahead that no letter or digit
-    # comes after it (rel_humidity is left alone); `_` or `[` may follow.
-    r"(?<![A-Za-z0-9_])rel_hum(?![A-Za-z0-9])": "phi",
-    # A difference: Delta_T -> Delta*T, a product of two names, which the
-    # symbol step writes as `\Delta T`. The lookahead `(?!_)` skips `Delta__`.
-    # There is no boundary before `Delta`, so T_Delta_x is also split,
-    # into `T_{\Delta},x`.
-    "Delta_(?!_)": "Delta*",
-    "delta_(?!_)": "delta*",
-    # The escape: a double underscore makes Delta the base of a subscript,
-    # Delta__x -> Delta_x -> `\Delta_{x}`. This must come after the two
-    # rules above, which the lookahead made skip it.
-    "Delta__": "Delta_",
-    "delta__": "delta_",
-    # A module prefix, for code shown as a name. The `.` is unescaped and
-    # matches any character, which does no harm here.
-    "math.log": "log",
-    "np.pi": "pi",
-    "math.pi": "pi",
-    # Accent endings: attach the accent to the part before it, which the
-    # symbol step then writes with the accent: x_bar -> xbar -> `\bar{x}`
-    # (mdot needs no change). No boundary after the ending, so x_barrier
-    # becomes xbarrier.
-    "_bar": "bar",
-    "_ddot": "ddot",
-    "_dot": "dot",
-    # Primes become placeholder parts: a subscript the symbol step leaves
-    # alone. The post rules then put the prime in the right place:
-    # T_prime_1 -> T_prmplchldr_1 -> `T_{prmplchldr 1}` -> `T'_{1}`.
-    "_ppprime|_tripleprime": "_tripprmplchldr",
-    "_pprime|_doubleprime": "_doubprmplchldr",
-    "_prime": "_prmplchldr",
-}
+# Rules added with set_latex(pre=True) and set_latex(post=True): regex
+# patterns and re.sub templates (a literal backslash is written `\\`).
+# name_to_latex applies the pre rules once each, in order, to the name before
+# it's written as a symbol, and the post rules to the LaTeX after it, the
+# whole table again until a pass changes nothing (at most 6 passes).
+# kilojoule's own rules are in the symbol step below; kilojoule.fluids adds
+# post rules (Density -> \rho, dudx -> du/dx, ...).
+pre_latex_substitutions = {}
+post_latex_substitutions = {}
+# The tables' names from when sympy did the symbol step, kept for old code
+pre_sympy_latex_substitutions = pre_latex_substitutions
+post_sympy_latex_substitutions = post_latex_substitutions
 
-# Regex rules applied to the LaTeX from the symbol step, whose subscript parts
-# are separated by spaces (`c_{p air}`). name_to_latex runs the whole table in
-# order, then again, until a pass changes nothing (at most 6 passes). The
-# replacements are re.sub templates, so a literal backslash is written `\\`.
-post_sympy_latex_substitutions = {
-    # `to` between subscript parts is an arrow: Q_1_to_2 -> `Q_{1 to 2}` ->
-    # `Q_{1\to{}2}`. The `{}` ends the command name, so `\to` can't run
-    # into the next letter. This comes before the space-to-comma rule.
-    " to ": r"\\to{}",
-    # The space after Δ in a difference (`\Delta T`, from Delta*T) becomes
-    # `{}`, which ends the command name without a visible space and keeps
-    # the next rule from turning it into a comma.
-    r"\\Delta ": r"\\Delta{}",
-    r"\\delta ": r"\\delta{}",
-    # Any other space separates subscript parts and becomes a comma:
-    # `c_{p air}` -> `c_{p,air}`. The lookbehinds and lookahead keep spaces
-    # next to `(`, `\cdot`, `,`, `\to` and `\right`; sympy put those around
-    # brackets and products. The symbol step makes none of them, but a
-    # set_latex rule might.
-    r"(?<!\()(?<!\\cdot)(?<!,)(?<!\\to) (?!\\right|\\cdot|,|\\to)": r",",
-    # `hbar` is ħ in LaTeX, but here it means h with a bar (the average
-    # heat transfer coefficient). The symbol step gives `\hbar`; the next
-    # rule makes the bar an overline.
-    r"\\hbar": r"\\bar{h}",
-    # `\bar` is sized for one letter; `\overline` spans the whole symbol,
-    # as in `\overline{Nu}`.
-    r"\\bar{": r"\\overline{",
-    # Infinity, as a whole word: T_infinity -> `T_{\infty}`. The lookbehind
-    # skips a word that is already a command (`\infty`) or the end of a
-    # longer word; the lookahead skips the start of a longer word.
-    r"(?<![\\A-Za-z])(infty|infinity)(?![A-Za-z])": r"\\infty",
-    # `inf` as a whole subscript part, the last one (`}` follows) or one
-    # before others (`,` follows): T_inf -> `T_{\infty}`, T_inf_2 ->
-    # `T_{\infty,2}`. T_inflow is left alone.
-    r"(?<![\\A-Za-z])inf(?=,|})": r"\\infty",
-    # A name that is just `inf`.
-    r"^inf$": r"\\infty",
-    # Primes, from the placeholder parts that the pre rules made. Two cases:
-    # the placeholder is the only part or a later part (`_{prmplchldr}`, or
-    # `,prmplchldr` after another part), so the prime replaces it where it
-    # is: T_prime -> `T'`, T_1_prime -> `T_{1'}`; or it is the first of
-    # several parts (`_{prmplchldr,`), so the prime moves in front of the
-    # subscript: T_prime_1 -> `T'_{1}`. These rules come after the
-    # space-to-comma rule, so the parts are already separated by commas.
-    r"_\{tripprmplchldr\}|,tripprmplchldr": r"'''",
-    r"_\{tripprmplchldr,": r"'''_{",
-    r"_\{doubprmplchldr\}|,doubprmplchldr": r"''",
-    r"_\{doubprmplchldr,": r"''_{",
-    r"_\{prmplchldr\}|,prmplchldr": r"'",
-    r"_\{prmplchldr,": r"'_{",
-    # A `to` part between commas. The ` to ` rule above normally gets there
-    # first; this covers a comma that came from somewhere else.
-    r",to,": r"\\to{}",
-    # An `equals` part is an equals sign: T_x_equals_0 -> `T_{x=0}`.
-    r",equals,": r"=",
-    r",equal,": r"=",
-    # Drops the word wherever it appears, which can leave an empty
-    # subscript: theta_dimensionless -> `\theta_{}`.
-    r"dimensionless": "",
-}
-
+# Exact names and their LaTeX, checked before anything else
 variable_name_latex_subs = {
     "np.log": r"\ln ",
     "math.log": r"\ln ",
     "log": r"\ln ",
+    "np.pi": r"\pi",
+    "math.pi": r"\pi",
 }
 
 # ------------------------------------------------------------ name as a symbol
 #
-# The step of name_to_latex between the two substitution tables: the name,
-# after the pre-substitutions, written as a symbol, e.g. `c_p_air` ->
-# `c_{p air}` and `mdot_in` -> `\dot{m}_{in}`. The post-substitutions then
-# join the subscripts with commas, and so on. sympy's printer did this step
-# until 2026-12 (hence the tables' names), but sympy read each name as its
-# own code first, so names such as `beta`, `gamma`, `E`, `Q` and `Delta_S`
-# came out as sympy's functions and objects.
+# How name_to_latex writes a variable name, between the two rule tables. The
+# name is split into parts at its underscores, and each part is looked up on
+# its own: `c_p_air` -> `c_{p,air}`, `mdot_in` -> `\dot{m}_{in}`, `Delta_T`
+# -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. sympy's printer did a version of
+# this until 2026-12, but sympy read each name as its own code first, so
+# names such as `beta`, `E`, `Q` and `Delta_S` came out as sympy's functions
+# and objects.
 
 _GREEK_LETTERS = (
     "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi "
@@ -184,31 +98,60 @@ _GREEK_LETTERS = (
     "Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega "
     "varepsilon varkappa varphi varpi varrho varsigma vartheta"
 ).split()
+# Parts written as a LaTeX command: Greek letters and infinity
 _SYMBOL_PARTS = {letter: "\\" + letter for letter in _GREEK_LETTERS}
-_SYMBOL_PARTS.update(lamda="\\lambda", Lamda="\\Lambda", hbar="\\hbar")
+_SYMBOL_PARTS.update(lamda="\\lambda", Lamda="\\Lambda")  # `lambda` is a keyword
+_SYMBOL_PARTS.update(inf="\\infty", infty="\\infty", infinity="\\infty")
 
-# A part ending in one of these is the rest of the part with an accent:
-# `mdot` -> `\dot{m}`. The pre-substitutions turn `_dot`, `_ddot` and `_bar`
-# into these. Longest first.
+# A part ending in one of these is the rest of the part with an accent or a
+# prime: `mdot` -> `\dot{m}`, `hbar` -> `\overline{h}`. `\overline` spans the
+# whole symbol, as in `\overline{Nu}`; `\bar` is sized for one letter.
+# Longest first.
 _ACCENT_SUFFIXES = {
     "ddot": "\\ddot{%s}",
     "dot": "\\dot{%s}",
-    "bar": "\\bar{%s}",
+    "bar": "\\overline{%s}",
     "prime": "{%s}'",
 }
 
+# A whole part that changes the part before it, the base or a subscript:
+# `x_bar` -> `\overline{x}`, `T_prime_1` -> `T'_{1}`, `T_1_prime` -> `T_{1'}`
+_MODIFIER_PARTS = {
+    "ddot": "\\ddot{%s}",
+    "dot": "\\dot{%s}",
+    "bar": "\\overline{%s}",
+    "prime": "%s'",
+    "pprime": "%s''",
+    "doubleprime": "%s''",
+    "ppprime": "%s'''",
+    "tripleprime": "%s'''",
+}
+
+# A whole part between two others, which it joins in place of a comma:
+# `Q_1_to_2` -> `Q_{1\to{}2}`, `T_x_equals_0` -> `T_{x=0}`. The `{}` ends
+# the command name, so `\to` can't run into the next letter.
+_JOINING_PARTS = {"to": "\\to{}", "equals": "=", "equal": "="}
+
+# Parts that are left out: `theta_dimensionless` -> `\theta`
+_DROPPED_PARTS = {"dimensionless"}
+
+# A first part that makes the name a difference, when a part that starts
+# with a letter follows: `Delta_T` -> `\Delta{}T`, `delta_x` -> `\delta{}x`.
+# The `{}` ends the command name without adding a space. `Delta__x` is the
+# escape, Δ with a subscript: `\Delta_{x}`.
+_DIFFERENCES = {"Delta": "\\Delta{}", "delta": "\\delta{}"}
+
+# Leading parts that stand for another name: `rel_hum_in` -> `\phi_{in}`
+_ALIASES = {"rel_hum": "phi"}
+
 # The patterns below are used with fullmatch, so each must match the whole
-# text. `[^\W\d]` is a word character that isn't a digit: a letter (in any
-# alphabet) or `_`. `[^\W\d_]` also excludes `_`, leaving only letters.
+# text. `[^\W\d_]` is a word character that isn't a digit or `_`: a letter,
+# in any alphabet.
 
 # The first part of a name: letters, then digits that become its first
 # subscript. Group 1 is the letters, group 2 the digits: CO2 -> `CO_{2}`,
 # T1 -> `T_{1}`. H2O doesn't match (a letter after the digits) and stays.
 _NAME_WITH_DIGITS_RE = re.compile(r"([^\W\d_]+)(\d+)")
-# Text the symbol step can write: one Python name (a letter or `_`, then
-# letters, digits and `_`), or names joined by `*`, which the Delta_ pre
-# rule makes (Delta*T).
-_SYMBOLS_RE = re.compile(r"[^\W\d]\w*(?:\*[^\W\d]\w*)*")
 # A number, kept as written (the 1 of T[1]): an optional minus sign,
 # digits, an optional decimal part and an optional exponent. 1, -1, 2.5 and
 # 1e-3 match; .5 doesn't.
@@ -219,8 +162,8 @@ _QUOTED_RE = re.compile(r"'[^']*'|\"[^\"]*\"")
 
 
 def _symbol_part(text):
-    """One part of a name: a Greek letter as its command, a part with an
-    accent suffix as the accented rest, anything else as written"""
+    """One part of a name: a Greek letter or infinity as its command, a part
+    with an accent suffix as the accented rest, anything else as written"""
     if text in _SYMBOL_PARTS:
         return _SYMBOL_PARTS[text]
     for suffix, accented in _ACCENT_SUFFIXES.items():
@@ -229,46 +172,78 @@ def _symbol_part(text):
     return text
 
 
+def _join_parts(parts):
+    """Subscript (or superscript) parts, as `(name, latex)` pairs, joined by
+    commas, or by an arrow or equals sign where a joining part stands
+    between two others"""
+    text, glue = "", ""
+    for i, (name, latex) in enumerate(parts):
+        if name in _JOINING_PARTS and 0 < i < len(parts) - 1:
+            glue = _JOINING_PARTS[name]
+        else:
+            text += glue + latex
+            glue = ","
+    return text
+
+
 def _symbol(name):
-    r"""One name as a symbol. `_` starts a subscript, `__` a superscript,
-    and digits ending the first part are a subscript (`CO2` -> `CO_{2}`).
-    Subscripts are separated by spaces. A `molar` subscript puts a bar over
-    a plain base, and a base ending in `o` gets a degree circle:
-    `ho_f_molar` -> `\overline{h}^{\circ}_{f}`."""
-    # The group in the pattern keeps each separator in the result, so the
-    # pieces alternate: x__2_a -> ['x', '__', '2', '_', 'a']. `__` is listed
-    # first so that a double underscore is one separator, not two.
+    r"""One name as a symbol. `_` starts a subscript part and `__` a
+    superscript part; digits ending the first part are its first subscript
+    (`CO2` -> `CO_{2}`). Parts are looked up in the tables above. A `molar`
+    subscript puts a bar over a plain base, and a base ending in `o` gets a
+    degree circle: `ho_f_molar` -> `\overline{h}^{\circ}_{f}`."""
+    for alias, replacement in _ALIASES.items():
+        if name == alias or name.startswith(alias + "_"):
+            name = replacement + name[len(alias):]
+    first, _, rest = name.partition("_")
+    if first in _DIFFERENCES:
+        if rest.startswith("_"):
+            name = first + rest  # the escape: Delta__x -> Delta_x
+        elif rest[:1].isalpha():
+            return _DIFFERENCES[first] + _symbol(rest)
+
+    # Split at underscores. The group in the pattern keeps each separator in
+    # the result, so the pieces alternate: x__2_a -> ['x', '__', '2', '_', 'a'].
+    # `__` is listed first so that a double underscore is one separator, not
+    # two.
     pieces = re.split(r"(__|_)", name)
-    base, supers, subs = pieces[0], [], []
-    for separator, piece in zip(pieces[1::2], pieces[2::2]):
-        (supers if separator == "__" else subs).append(piece)
-    if m := _NAME_WITH_DIGITS_RE.fullmatch(base):
-        base = m.group(1)
-        subs.insert(0, m.group(2))
-    symbol = _symbol_part(base)
-    if "molar" in subs and symbol == base and base.isascii() and base.isalpha():
-        subs.remove("molar")
+    raw = [(None, pieces[0])] + list(zip(pieces[1::2], pieces[2::2]))
+    if m := _NAME_WITH_DIGITS_RE.fullmatch(raw[0][1]):
+        raw[0:1] = [(None, m.group(1)), ("_", m.group(2))]
+    parts = []  # [separator, name, latex], the base first
+    for separator, part in raw:
+        if parts and part in _MODIFIER_PARTS:
+            parts[-1][2] = _MODIFIER_PARTS[part] % parts[-1][2]
+        elif not parts or part not in _DROPPED_PARTS:
+            parts.append([separator, part, _symbol_part(part)])
+
+    (_, base, symbol), rest = parts[0], parts[1:]
+    molar = next((p for p in rest if p[:2] == ["_", "molar"]), None)
+    if molar and symbol == base and base.isascii() and base.isalpha():
+        rest.remove(molar)
         if len(base) > 1 and base.endswith("o"):
             symbol = f"\\overline{{{base[:-1]}}}^{{\\circ}}"
         else:
             symbol = f"\\overline{{{base}}}"
+    supers = [(part, latex) for separator, part, latex in rest if separator == "__"]
+    subs = [(part, latex) for separator, part, latex in rest if separator == "_"]
     if supers:
-        symbol += "^{%s}" % " ".join(_symbol_part(part) for part in supers)
+        symbol += "^{%s}" % _join_parts(supers)
     if subs:
-        symbol += "_{%s}" % " ".join(_symbol_part(part) for part in subs)
+        symbol += "_{%s}" % _join_parts(subs)
     return symbol
 
 
-def symbol_to_latex(text):
-    r"""A name, or a product of names such as `Delta*T`, as LaTeX symbols in
-    the order written: `c_p_air` -> `c_{p air}`, `Delta*T` -> `\Delta T`.
-    This is the step of :func:`name_to_latex` between the substitution
-    tables.
+def symbol_to_latex(name):
+    r"""A variable name as a LaTeX symbol: `c_p_air` -> `c_{p,air}`,
+    `Delta_T` -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. This is the step of
+    :func:`name_to_latex` between the `set_latex` rule tables, without
+    `adjust_italics`.
 
-    :param text: a name, or names joined by `*`
+    :param name: a Python name
     :returns: the LaTeX string
     """
-    return " ".join(_symbol(factor) for factor in text.split("*"))
+    return _symbol(name)
 
 
 def set_latex(sub_dict, pre=False, post=False):
@@ -276,10 +251,10 @@ def set_latex(sub_dict, pre=False, post=False):
     three module-level substitution dictionaries
 
     :param sub_dict: mapping of pattern -> replacement to add
-    :param pre: add to `pre_sympy_latex_substitutions` (regex, applied to the
+    :param pre: add to `pre_latex_substitutions` (regex, applied to the
         name before it's written as a symbol by :func:`symbol_to_latex`)
         (Default value = False)
-    :param post: add to `post_sympy_latex_substitutions` (regex, applied to
+    :param post: add to `post_latex_substitutions` (regex, applied to
         the LaTeX string for the symbol) (Default value = False)
 
     If neither `pre` nor `post` is set, adds to `variable_name_latex_subs`
@@ -287,9 +262,9 @@ def set_latex(sub_dict, pre=False, post=False):
     anything else).
     """
     if pre:
-        dest_dict = pre_sympy_latex_substitutions
+        dest_dict = pre_latex_substitutions
     elif post:
-        dest_dict = post_sympy_latex_substitutions
+        dest_dict = post_latex_substitutions
     else:
         dest_dict = variable_name_latex_subs
     for key, value in sub_dict.items():
@@ -387,11 +362,11 @@ def to_latex(code, namespace=None, verbose=False, check_italics=None):
     attribute, use that directly; else check `variable_name_latex_subs` for
     an exact match; else dispatch to :func:`index_to_latex`/
     :func:`over_to_latex` for indexed (`x[...]`) or fraction-named
-    (`x_over_y`) variables; otherwise apply `pre_sympy_latex_substitutions`,
+    (`x_over_y`) variables; otherwise apply `pre_latex_substitutions`,
     write the result as a symbol with :func:`symbol_to_latex`, then
-    repeatedly apply `post_sympy_latex_substitutions` until the string
-    stops changing (or `iter_max` iterations are reached). A quoted string
-    (an index such as the ``'2s'`` in ``s['2s']``) is shown as its text, and
+    repeatedly apply `post_latex_substitutions` until the string stops
+    changing (or `iter_max` iterations are reached). A quoted string (an
+    index such as the ``'2s'`` in ``s['2s']``) is shown as its text, and
     anything that is neither a name nor a number as code.
 
     :param code: variable name or expression to render
@@ -437,17 +412,19 @@ def name_to_latex(code, check_italics=None):
     if "_over_" in code:
         return over_to_latex(code, check_italics=check_italics)
     else:
-        for k, v in pre_sympy_latex_substitutions.items():
+        written = code
+        for k, v in pre_latex_substitutions.items():
             code = re.sub(k, v, code)
-        if _SYMBOLS_RE.fullmatch(code):
+        if code.isidentifier():
             code = symbol_to_latex(code)
-        elif code and not _NUMBER_RE.fullmatch(code):
+        elif code == written and code and not _NUMBER_RE.fullmatch(code):
+            # neither a name nor a number, and no set_latex rule made it LaTeX
             logger.debug("%r isn't a name, shown as code", code)
             return _code_latex(code)
         iter = 0
         while iter <= iter_max:
             pre_code = code
-            for key, value in post_sympy_latex_substitutions.items():
+            for key, value in post_latex_substitutions.items():
                 try:
                     code = re.sub(key, value, code)
                 except re.error as e:
