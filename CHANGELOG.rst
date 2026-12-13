@@ -136,6 +136,13 @@ Unreleased
   ``x (1 ± u)``. A value with an uncertainty, and a result calculated from
   one, was shown as text, ``(30.100 +/- 0.753) foot``; it is now LaTeX,
   rounded to two significant figures of the uncertainty: (30.10 ± 0.75) ft.
+- Fixed: in ``%%showcalc``, a string result was cut to its first five
+  characters: ``ignition = 'compression'`` showed ``compression =
+  compr``, and ``Summary`` showed ``compr``.
+- Fixed: ``str()``, ``print()`` and an f-string of a value with an
+  uncertainty (``x.plus_minus(u)``) raised ``ValueError``: pint passed
+  the ``~`` of kilojoule's default format to the uncertainties package,
+  which rejects it. They now give ``(20.000 ± 2.500) mph``.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

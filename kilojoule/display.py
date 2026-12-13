@@ -337,13 +337,16 @@ def numeric_to_string(numeric):
     A value with an uncertainty (from ``x.plus_minus(u)``, or a result
     calculated from one) is ``(value ± uncertainty)``, rounded to two
     significant figures of the uncertainty. ``True``, ``False`` and
-    ``None`` are upright.
+    ``None`` are upright, and a string is shown whole.
 
     :param numeric: value to format (a Quantity, or anything supporting the `.5` format spec)
     :returns: the formatted string
     """
     if isinstance(numeric, bool) or numeric is None:
         return f" \\mathrm{{{numeric}}} "
+    if isinstance(numeric, str):
+        # `.5` would cut a string to its first 5 characters
+        return f" {numeric} "
     if type(numeric) in (tuple, dict, set, frozenset):
         # only these exact types: a named tuple or a dict subclass (scipy's
         # results, ...) shows its own text, with its field names

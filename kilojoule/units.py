@@ -172,3 +172,22 @@ if hasattr(ureg, "formatter"):  # pint >= 0.24; older pint keeps kg_water
             )
 
     ureg.formatter._formatters["L"] = _SubstanceLatexFormatter(ureg)
+
+    from pint.delegates.formatter.plain import PrettyFormatter as _PrettyFormatter
+
+    class _MeasurementPrettyFormatter(_PrettyFormatter):
+        """pint's pretty formatter (``~P``, the default format), able to
+        format a measurement (``x.plus_minus(u)``)
+
+        pint passes a measurement's whole format spec to the uncertainties
+        package, which rejects pint's ``~`` (abbreviated units), so
+        ``str()`` of a measurement raised ``ValueError`` with the default
+        ``.5g~P``. The units still get the ``~``.
+        """
+
+        def format_uncertainty(self, uncertainty, unc_spec="", sort_func=None, **babel_kwds):
+            return super().format_uncertainty(
+                uncertainty, unc_spec.replace("~", ""), sort_func=sort_func, **babel_kwds
+            )
+
+    ureg.formatter._formatters["P"] = _MeasurementPrettyFormatter(ureg)

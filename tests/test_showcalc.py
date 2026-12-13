@@ -407,6 +407,14 @@ def test_a_value_with_an_uncertainty_is_shown_as_latex():
     assert "+/-" not in output and "mile_per_hour" not in output
 
 
+def test_a_string_result_is_shown_whole():
+    """fuel = 'methane' showed fuel = methane = metha"""
+    output = _calc("fuel = 'methane'", {}).cell_output
+    assert "metha " not in output
+    # the result is the same as the string written, so it isn't repeated
+    assert output.count("methane") == 1
+
+
 def test_a_function_of_ones_own_named_plus_minus_is_a_call():
     namespace = {**_syntax_namespace(), "plus_minus": lambda x, y: x + y}
     symbolic, numeric = _rhs("x = plus_minus(a, b)", namespace)
@@ -418,6 +426,8 @@ def test_a_function_of_ones_own_named_plus_minus_is_a_call():
     [
         (True, r"\mathrm{True}"),
         (None, r"\mathrm{None}"),
+        # a string was cut to its first 5 characters (methane as metha)
+        ("methane", "methane"),
         ((1, 2), r"\left( 1, 2 \right)"),
         ({"a": 1}, r"\left\{ \mathtt{'a'}: 1 \right\}"),
         (Quantity(20.0, "mph").plus_minus(2.5), r"\left(20.0 \pm 2.5\right)\ \mathrm{mph}"),

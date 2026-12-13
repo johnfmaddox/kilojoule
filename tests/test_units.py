@@ -44,6 +44,17 @@ def test_default_format_handles_ints_and_floats(value):
     f"{Quantity(value, 'm')}"
 
 
+def test_a_measurement_prints_with_the_default_format():
+    """str() of x.plus_minus(u) raised ValueError: pint passed the whole
+    default format, ~ included, to the uncertainties package"""
+    measurement = Quantity(20.0, "mph").plus_minus(2.5)
+    assert str(measurement) == "(20.000 ± 2.500) mph"
+    assert f"{measurement}" == str(measurement)
+    # the ~ still abbreviates the units
+    assert f"{measurement:~P}" == "(20.0 ± 2.5) mph"
+    assert f"{measurement:P}" == "(20.0 ± 2.5) mile_per_hour"
+
+
 # ---------------------------------------------------------------------------
 # Substance-specific units show the substance as a subscript
 # ---------------------------------------------------------------------------
