@@ -58,43 +58,105 @@ math_delim_end = ""
 math_latex_environment = r"align"
 multiplication_symbol = r" \cdot "
 
+# Regex rules applied to a variable name before it is written as a symbol
+# (see "name as a symbol" below). name_to_latex runs each pattern once, with
+# re.sub, in the order listed, so a later rule sees the output of the earlier
+# ones. The table keeps its name from when sympy did the symbol step.
 pre_sympy_latex_substitutions = {
-    # relative humidity: rel_hum, rel_hum[9], rel_hum_in -> phi, phi_9, phi_in
+    # relative humidity: rel_hum, rel_hum[9], rel_hum_in -> phi, phi_9, phi_in.
+    # The lookbehind requires that no name character comes before it
+    # (x_rel_hum is left alone), and the lookahead that no letter or digit
+    # comes after it (rel_humidity is left alone); `_` or `[` may follow.
     r"(?<![A-Za-z0-9_])rel_hum(?![A-Za-z0-9])": "phi",
+    # A difference: Delta_T -> Delta*T, a product of two names, which the
+    # symbol step writes as `\Delta T`. The lookahead `(?!_)` skips `Delta__`.
+    # There is no boundary before `Delta`, so T_Delta_x is also split,
+    # into `T_{\Delta},x`.
     "Delta_(?!_)": "Delta*",
     "delta_(?!_)": "delta*",
+    # The escape: a double underscore makes Delta the base of a subscript,
+    # Delta__x -> Delta_x -> `\Delta_{x}`. This must come after the two
+    # rules above, which the lookahead made skip it.
     "Delta__": "Delta_",
     "delta__": "delta_",
+    # A module prefix, for code shown as a name. The `.` is unescaped and
+    # matches any character, which does no harm here.
     "math.log": "log",
     "np.pi": "pi",
     "math.pi": "pi",
+    # Accent endings: attach the accent to the part before it, which the
+    # symbol step then writes with the accent: x_bar -> xbar -> `\bar{x}`
+    # (mdot needs no change). No boundary after the ending, so x_barrier
+    # becomes xbarrier.
     "_bar": "bar",
     "_ddot": "ddot",
     "_dot": "dot",
+    # Primes become placeholder parts: a subscript the symbol step leaves
+    # alone. The post rules then put the prime in the right place:
+    # T_prime_1 -> T_prmplchldr_1 -> `T_{prmplchldr 1}` -> `T'_{1}`.
     "_ppprime|_tripleprime": "_tripprmplchldr",
     "_pprime|_doubleprime": "_doubprmplchldr",
     "_prime": "_prmplchldr",
 }
 
+# Regex rules applied to the LaTeX from the symbol step, whose subscript parts
+# are separated by spaces (`c_{p air}`). name_to_latex runs the whole table in
+# order, then again, until a pass changes nothing (at most 6 passes). The
+# replacements are re.sub templates, so a literal backslash is written `\\`.
 post_sympy_latex_substitutions = {
+    # `to` between subscript parts is an arrow: Q_1_to_2 -> `Q_{1 to 2}` ->
+    # `Q_{1\to{}2}`. The `{}` ends the command name, so `\to` can't run
+    # into the next letter. This comes before the space-to-comma rule.
     " to ": r"\\to{}",
+    # The space after Δ in a difference (`\Delta T`, from Delta*T) becomes
+    # `{}`, which ends the command name without a visible space and keeps
+    # the next rule from turning it into a comma.
     r"\\Delta ": r"\\Delta{}",
     r"\\delta ": r"\\delta{}",
+    # Any other space separates subscript parts and becomes a comma:
+    # `c_{p air}` -> `c_{p,air}`. The lookbehinds and lookahead keep spaces
+    # next to `(`, `\cdot`, `,`, `\to` and `\right`; sympy put those around
+    # brackets and products. The symbol step makes none of them, but a
+    # set_latex rule might.
     r"(?<!\()(?<!\\cdot)(?<!,)(?<!\\to) (?!\\right|\\cdot|,|\\to)": r",",
+    # `hbar` is ħ in LaTeX, but here it means h with a bar (the average
+    # heat transfer coefficient). The symbol step gives `\hbar`; the next
+    # rule makes the bar an overline.
     r"\\hbar": r"\\bar{h}",
+    # `\bar` is sized for one letter; `\overline` spans the whole symbol,
+    # as in `\overline{Nu}`.
     r"\\bar{": r"\\overline{",
+    # Infinity, as a whole word: T_infinity -> `T_{\infty}`. The lookbehind
+    # skips a word that is already a command (`\infty`) or the end of a
+    # longer word; the lookahead skips the start of a longer word.
     r"(?<![\\A-Za-z])(infty|infinity)(?![A-Za-z])": r"\\infty",
+    # `inf` as a whole subscript part, the last one (`}` follows) or one
+    # before others (`,` follows): T_inf -> `T_{\infty}`, T_inf_2 ->
+    # `T_{\infty,2}`. T_inflow is left alone.
     r"(?<![\\A-Za-z])inf(?=,|})": r"\\infty",
+    # A name that is just `inf`.
     r"^inf$": r"\\infty",
+    # Primes, from the placeholder parts that the pre rules made. Two cases:
+    # the placeholder is the only part or a later part (`_{prmplchldr}`, or
+    # `,prmplchldr` after another part), so the prime replaces it where it
+    # is: T_prime -> `T'`, T_1_prime -> `T_{1'}`; or it is the first of
+    # several parts (`_{prmplchldr,`), so the prime moves in front of the
+    # subscript: T_prime_1 -> `T'_{1}`. These rules come after the
+    # space-to-comma rule, so the parts are already separated by commas.
     r"_\{tripprmplchldr\}|,tripprmplchldr": r"'''",
     r"_\{tripprmplchldr,": r"'''_{",
     r"_\{doubprmplchldr\}|,doubprmplchldr": r"''",
     r"_\{doubprmplchldr,": r"''_{",
     r"_\{prmplchldr\}|,prmplchldr": r"'",
     r"_\{prmplchldr,": r"'_{",
+    # A `to` part between commas. The ` to ` rule above normally gets there
+    # first; this covers a comma that came from somewhere else.
     r",to,": r"\\to{}",
+    # An `equals` part is an equals sign: T_x_equals_0 -> `T_{x=0}`.
     r",equals,": r"=",
     r",equal,": r"=",
+    # Drops the word wherever it appears, which can leave an empty
+    # subscript: theta_dimensionless -> `\theta_{}`.
     r"dimensionless": "",
 }
 
@@ -135,9 +197,24 @@ _ACCENT_SUFFIXES = {
     "prime": "{%s}'",
 }
 
+# The patterns below are used with fullmatch, so each must match the whole
+# text. `[^\W\d]` is a word character that isn't a digit: a letter (in any
+# alphabet) or `_`. `[^\W\d_]` also excludes `_`, leaving only letters.
+
+# The first part of a name: letters, then digits that become its first
+# subscript. Group 1 is the letters, group 2 the digits: CO2 -> `CO_{2}`,
+# T1 -> `T_{1}`. H2O doesn't match (a letter after the digits) and stays.
 _NAME_WITH_DIGITS_RE = re.compile(r"([^\W\d_]+)(\d+)")
-_SYMBOLS_RE = re.compile(r"[^\W\d]\w*(?:\*[^\W\d]\w*)*")  # names, or Delta*T
+# Text the symbol step can write: one Python name (a letter or `_`, then
+# letters, digits and `_`), or names joined by `*`, which the Delta_ pre
+# rule makes (Delta*T).
+_SYMBOLS_RE = re.compile(r"[^\W\d]\w*(?:\*[^\W\d]\w*)*")
+# A number, kept as written (the 1 of T[1]): an optional minus sign,
+# digits, an optional decimal part and an optional exponent. 1, -1, 2.5 and
+# 1e-3 match; .5 doesn't.
 _NUMBER_RE = re.compile(r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?")
+# A string literal in single or double quotes, with no quote of the same
+# kind inside it (escapes aren't handled): the '2s' of s['2s'].
 _QUOTED_RE = re.compile(r"'[^']*'|\"[^\"]*\"")
 
 
@@ -158,6 +235,9 @@ def _symbol(name):
     Subscripts are separated by spaces. A `molar` subscript puts a bar over
     a plain base, and a base ending in `o` gets a degree circle:
     `ho_f_molar` -> `\overline{h}^{\circ}_{f}`."""
+    # The group in the pattern keeps each separator in the result, so the
+    # pieces alternate: x__2_a -> ['x', '__', '2', '_', 'a']. `__` is listed
+    # first so that a double underscore is one separator, not two.
     pieces = re.split(r"(__|_)", name)
     base, supers, subs = pieces[0], [], []
     for separator, piece in zip(pieces[1::2], pieces[2::2]):
@@ -221,6 +301,9 @@ def set_latex(sub_dict, pre=False, post=False):
 # (MathJax only shows the error inline in red, so it's easy to miss until
 # a PDF export fails). Not preceded by a backslash or word character, so
 # macros like `\dot_...` and the middle of longer words are left alone.
+# The pattern: a letter and any letters or digits (`eta`), then two or more
+# `_part` groups (`_II_DL`), and no word character after it, so the whole
+# name is matched. Group 1 is the name.
 _MULTI_SUBSCRIPT_NAME_RE = re.compile(r"(?<![\\\w])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})(?!\w)")
 
 
@@ -284,6 +367,10 @@ def numeric_to_string(numeric):
             numeric = f"{numeric:.5~L}"
         except (ValueError, TypeError):
             numeric = f"{numeric:~L}"
+        # pint puts `\ ` (a LaTeX space) between the number and the units.
+        # A backslash left at the end, with no units after it, would escape
+        # whatever follows in the equation, so remove it and any space
+        # after it.
         numeric = re.sub(r"\\\s*$", "", numeric)
     else:
         try:
@@ -429,6 +516,11 @@ def index_to_latex(code, check_italics=None):
 #      letters of the command itself are never wrapped;
 #   3. (captured) a run of letters/digits containing at least two letters,
 #      e.g. `air`, `compressor`, `CO2`, `II` -- but not `p`, `1`, or `2s`.
+#      `[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*` is how "at
+#      least two letters" is written, and the lookbehind makes the run start
+#      at the beginning of a word, not partway through one.
+# Because the alternatives are tried in order at each position, `\eta` is
+# taken as a command (2) before its letters could match as a word (3).
 _UPRIGHT_SKIP_COMMANDS = (
     "mathrm|mathit|mathtt|mathbf|mathsf|mathcal|text|textrm|textit|operatorname"
 )
@@ -994,7 +1086,10 @@ class Quantities:
                     except TypeError:
                         pass
         self.latex_string += f" }}\\end{{{math_latex_environment}}}{math_delim_end}"
-        # use regex to remove empty line from end of align environment if it exists
+        # Remove an empty last row: a row break `\\`, then an empty group
+        # `{ }` (spaces allowed around and inside it), right before
+        # `\end{align}`. It's left when the entries fill the last row
+        # exactly. In the pattern, `\\\\` is the two backslashes of `\\`.
         self.latex_string = re.sub(
             r"\\\\\s*{\s*}\s*\\end{" + math_latex_environment + r"}",
             r"\\end{" + math_latex_environment + r"}",
