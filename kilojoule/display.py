@@ -4,9 +4,8 @@ This module provides classes for parsing python code as text and
 formatting for display using \LaTeX. The primary use case is coverting
 Jupyter notebook cells into MathJax output by showing a progression of
 caculations from symbolic to final numeric solution in a multiline
-equation. It makes use of sympy formula formatting and the \LaTeX code
-can be stored as a string for writing to a file or copying to an
-external document.
+equation. The \LaTeX code can be stored as a string for writing to a
+file or copying to an external document.
 """
 
 import ast
@@ -18,7 +17,6 @@ from contextvars import ContextVar
 from IPython import get_ipython
 from IPython.display import display, HTML, Math, Latex, Markdown
 
-from ._lazy import LazyModule
 from ._showcalc import (
     CommentBlock,
     Evaluator,
@@ -29,15 +27,13 @@ from ._showcalc import (
     parse_cell,
 )
 from ._showcalc.parse import get_node_source
-from ._showcalc.render import without_conversion
+from ._showcalc.render import _code_latex, without_conversion
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
 from .units import ureg, Quantity, Measurement
 
 logger = logging.getLogger(__name__)
-
-sympy = LazyModule("sympy")  # loads at the first variable name rendered
 
 # True while a %%showcalc cell runs, so Summary() inside one returns its
 # LaTeX for the cell's output instead of displaying it separately
@@ -72,11 +68,6 @@ pre_sympy_latex_substitutions = {
     "math.log": "log",
     "np.pi": "pi",
     "math.pi": "pi",
-    "Nu": "Nuplchldr",
-    # sympify("Le"/"Ge"/"Ne") gives sympy's LessThan/GreaterThan/Unequality
-    "Le": "Leplchldr",
-    "Ge": "Geplchldr",
-    "Ne": "Neplchldr",
     "_bar": "bar",
     "_ddot": "ddot",
     "_dot": "dot",
@@ -90,27 +81,21 @@ post_sympy_latex_substitutions = {
     r"\\Delta ": r"\\Delta{}",
     r"\\delta ": r"\\delta{}",
     r"(?<!\()(?<!\\cdot)(?<!,)(?<!\\to) (?!\\right|\\cdot|,|\\to)": r",",
-    r"Nuplchldr": r"Nu",
-    r"Leplchldr": r"Le",
-    r"Geplchldr": r"Ge",
-    r"Neplchldr": r"Ne",
     r"\\hbar": r"\\bar{h}",
     r"\\bar{": r"\\overline{",
     r"(?<![\\A-Za-z])(infty|infinity)(?![A-Za-z])": r"\\infty",
     r"(?<![\\A-Za-z])inf(?=,|})": r"\\infty",
     r"^inf$": r"\\infty",
     r"_\{tripprmplchldr\}|,tripprmplchldr": r"'''",
-    r"_\{tripprmplchldr,": r"'''_\{",
+    r"_\{tripprmplchldr,": r"'''_{",
     r"_\{doubprmplchldr\}|,doubprmplchldr": r"''",
     r"_\{doubprmplchldr,": r"''_{",
     r"_\{prmplchldr\}|,prmplchldr": r"'",
-    r"_\{prmplchldr,": r"'_\{",
+    r"_\{prmplchldr,": r"'_{",
     r",to,": r"\\to{}",
     r",equals,": r"=",
     r",equal,": r"=",
     r"dimensionless": "",
-    r"(^[A-Za-z]+)o_{(.*)molar(,{0,1})(.*)}": r"\\overline{\1}^{\\circ}_{\2\4}",
-    r"(^[A-Za-z]+)_{(.*)molar(,{0,1})(.*)}": r"\\overline{\1}_{\2\4}",
 }
 
 variable_name_latex_subs = {
@@ -119,6 +104,92 @@ variable_name_latex_subs = {
     "log": r"\ln ",
 }
 
+# ------------------------------------------------------------ name as a symbol
+#
+# The step of name_to_latex between the two substitution tables: the name,
+# after the pre-substitutions, written as a symbol, e.g. `c_p_air` ->
+# `c_{p air}` and `mdot_in` -> `\dot{m}_{in}`. The post-substitutions then
+# join the subscripts with commas, and so on. sympy's printer did this step
+# until 2026-12 (hence the tables' names), but sympy read each name as its
+# own code first, so names such as `beta`, `gamma`, `E`, `Q` and `Delta_S`
+# came out as sympy's functions and objects.
+
+_GREEK_LETTERS = (
+    "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi "
+    "pi rho sigma tau upsilon phi chi psi omega "
+    # capitals with their own glyph; Alpha, Beta, Eta, Nu, ... look like
+    # Latin letters and stay as written, so Nu (Nusselt) stays Nu
+    "Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega "
+    "varepsilon varkappa varphi varpi varrho varsigma vartheta"
+).split()
+_SYMBOL_PARTS = {letter: "\\" + letter for letter in _GREEK_LETTERS}
+_SYMBOL_PARTS.update(lamda="\\lambda", Lamda="\\Lambda", hbar="\\hbar")
+
+# A part ending in one of these is the rest of the part with an accent:
+# `mdot` -> `\dot{m}`. The pre-substitutions turn `_dot`, `_ddot` and `_bar`
+# into these. Longest first.
+_ACCENT_SUFFIXES = {
+    "ddot": "\\ddot{%s}",
+    "dot": "\\dot{%s}",
+    "bar": "\\bar{%s}",
+    "prime": "{%s}'",
+}
+
+_NAME_WITH_DIGITS_RE = re.compile(r"([^\W\d_]+)(\d+)")
+_SYMBOLS_RE = re.compile(r"[^\W\d]\w*(?:\*[^\W\d]\w*)*")  # names, or Delta*T
+_NUMBER_RE = re.compile(r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?")
+_QUOTED_RE = re.compile(r"'[^']*'|\"[^\"]*\"")
+
+
+def _symbol_part(text):
+    """One part of a name: a Greek letter as its command, a part with an
+    accent suffix as the accented rest, anything else as written"""
+    if text in _SYMBOL_PARTS:
+        return _SYMBOL_PARTS[text]
+    for suffix, accented in _ACCENT_SUFFIXES.items():
+        if text.endswith(suffix) and len(text) > len(suffix):
+            return accented % _symbol_part(text[: -len(suffix)])
+    return text
+
+
+def _symbol(name):
+    r"""One name as a symbol. `_` starts a subscript, `__` a superscript,
+    and digits ending the first part are a subscript (`CO2` -> `CO_{2}`).
+    Subscripts are separated by spaces. A `molar` subscript puts a bar over
+    a plain base, and a base ending in `o` gets a degree circle:
+    `ho_f_molar` -> `\overline{h}^{\circ}_{f}`."""
+    pieces = re.split(r"(__|_)", name)
+    base, supers, subs = pieces[0], [], []
+    for separator, piece in zip(pieces[1::2], pieces[2::2]):
+        (supers if separator == "__" else subs).append(piece)
+    if m := _NAME_WITH_DIGITS_RE.fullmatch(base):
+        base = m.group(1)
+        subs.insert(0, m.group(2))
+    symbol = _symbol_part(base)
+    if "molar" in subs and symbol == base and base.isascii() and base.isalpha():
+        subs.remove("molar")
+        if len(base) > 1 and base.endswith("o"):
+            symbol = f"\\overline{{{base[:-1]}}}^{{\\circ}}"
+        else:
+            symbol = f"\\overline{{{base}}}"
+    if supers:
+        symbol += "^{%s}" % " ".join(_symbol_part(part) for part in supers)
+    if subs:
+        symbol += "_{%s}" % " ".join(_symbol_part(part) for part in subs)
+    return symbol
+
+
+def symbol_to_latex(text):
+    r"""A name, or a product of names such as `Delta*T`, as LaTeX symbols in
+    the order written: `c_p_air` -> `c_{p air}`, `Delta*T` -> `\Delta T`.
+    This is the step of :func:`name_to_latex` between the substitution
+    tables.
+
+    :param text: a name, or names joined by `*`
+    :returns: the LaTeX string
+    """
+    return " ".join(_symbol(factor) for factor in text.split("*"))
+
 
 def set_latex(sub_dict, pre=False, post=False):
     """Register additional LaTeX substitution rules, merged into one of the
@@ -126,13 +197,14 @@ def set_latex(sub_dict, pre=False, post=False):
 
     :param sub_dict: mapping of pattern -> replacement to add
     :param pre: add to `pre_sympy_latex_substitutions` (regex, applied to the
-        code string before it's passed to `sympy.sympify`) (Default value = False)
+        name before it's written as a symbol by :func:`symbol_to_latex`)
+        (Default value = False)
     :param post: add to `post_sympy_latex_substitutions` (regex, applied to
-        the LaTeX string sympy produces) (Default value = False)
+        the LaTeX string for the symbol) (Default value = False)
 
     If neither `pre` nor `post` is set, adds to `variable_name_latex_subs`
     (exact variable-name -> LaTeX string substitutions, checked before
-    falling back to sympy).
+    anything else).
     """
     if pre:
         dest_dict = pre_sympy_latex_substitutions
@@ -229,9 +301,11 @@ def to_latex(code, namespace=None, verbose=False, check_italics=None):
     an exact match; else dispatch to :func:`index_to_latex`/
     :func:`over_to_latex` for indexed (`x[...]`) or fraction-named
     (`x_over_y`) variables; otherwise apply `pre_sympy_latex_substitutions`,
-    run the result through `sympy.latex(sympy.sympify(...))`, then
+    write the result as a symbol with :func:`symbol_to_latex`, then
     repeatedly apply `post_sympy_latex_substitutions` until the string
-    stops changing (or `iter_max` iterations are reached).
+    stops changing (or `iter_max` iterations are reached). A quoted string
+    (an index such as the ``'2s'`` in ``s['2s']``) is shown as its text, and
+    anything that is neither a name nor a number as code.
 
     :param code: variable name or expression to render
     :param namespace: namespace to evaluate `code` in, to check for a `.latex` attribute (Default value = None, uses the caller's namespace)
@@ -268,6 +342,9 @@ def name_to_latex(code, check_italics=None):
     if code in variable_name_latex_subs.keys():
         return variable_name_latex_subs[code]
     code = str(code)
+    if _QUOTED_RE.fullmatch(code):
+        # a quoted index, the '2s' of s['2s']: its text, as %%showcalc shows it
+        return "\\,".join(code[1:-1].split())
     if "[" in code:
         return index_to_latex(code, check_italics=check_italics)
     if "_over_" in code:
@@ -275,10 +352,11 @@ def name_to_latex(code, check_italics=None):
     else:
         for k, v in pre_sympy_latex_substitutions.items():
             code = re.sub(k, v, code)
-        try:
-            code = sympy.latex(sympy.sympify(code))
-        except Exception as e:
-            logger.debug("sympy can't read %r (%s), kept as text", code, type(e).__name__)
+        if _SYMBOLS_RE.fullmatch(code):
+            code = symbol_to_latex(code)
+        elif code and not _NUMBER_RE.fullmatch(code):
+            logger.debug("%r isn't a name, shown as code", code)
+            return _code_latex(code)
         iter = 0
         while iter <= iter_max:
             pre_code = code
@@ -381,9 +459,7 @@ italic_multichar_exceptions = {
 # Named dimensionless groups, conventionally set in italics (Re_L, Nu_D, ...).
 # :func:`adjust_italics` leaves these italic only OUTSIDE a subscript; inside
 # a subscript they're usually something else (a chemical element, x_Co, or a
-# label) and are set upright like any other word. Case-sensitive. Names that
-# sympy would parse as something other than a symbol (Ge, Le, Ne) also need a
-# placeholder in `pre_sympy_latex_substitutions`.
+# label) and are set upright like any other word. Case-sensitive.
 dimensionless_group_names = {
     # -- heat and mass transfer
     "Bi",   # Biot

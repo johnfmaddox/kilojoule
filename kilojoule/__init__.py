@@ -85,8 +85,6 @@ set_latex(
         "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
         "Re_D_h": r"{Re_{D_h}}",
         "effectiveness": r"{\varepsilon}",
-        "gamma": r"{\gamma}",
-        "Gamma": r"{\Gamma}",
     }
 )
 

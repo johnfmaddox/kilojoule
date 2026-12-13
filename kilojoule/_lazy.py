@@ -2,7 +2,7 @@
     _lazy
     ~~~~~
     Deferred imports, so ``import kilojoule`` stays fast: heavy packages
-    (CoolProp, pyromat, sympy, pandas, matplotlib, scipy) load the first
+    (CoolProp, pyromat, pandas, matplotlib, scipy) load the first
     time something uses them rather than at import.
 
     - :class:`LazyModule` stands in for a module and imports it on first

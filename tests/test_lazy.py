@@ -90,6 +90,19 @@ def test_import_kilojoule_loads_none_of_the_heavy_packages():
     assert out == "[]"
 
 
+def test_rendering_names_does_not_load_sympy():
+    out = _run_fresh(
+        """
+        import sys
+        from kilojoule.display import name_to_latex
+        for name in ("c_p_air", "Delta_T", "s['2s']", "A[0, 1]", "W_over_m"):
+            name_to_latex(name)
+        print("sympy" in sys.modules)
+        """
+    )
+    assert out == "False"
+
+
 def test_matplotlib_gets_kilojoule_defaults_when_user_imports_it():
     out = _run_fresh(
         """

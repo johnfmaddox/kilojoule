@@ -382,7 +382,7 @@ Old import lines and their replacements (the migration script applies this):
 | ------------- | -------------------------------------------------- |
 | CoolProp      | the first `realfluid.Properties(…)` is created     |
 | pyromat       | the first `idealgas.Properties(…)` is created      |
-| sympy         | the first showcalc cell runs                       |
+| sympy         | never by kilojoule since 2026-12-13 (variable names are written as symbols without it) |
 | pandas        | a table is first displayed                         |
 | scipy.special | a Bessel function is first called                  |
 | matplotlib    | the first plot is made (`plt` is a lazy stand-in for `matplotlib.pyplot`) |
@@ -557,7 +557,7 @@ names = { mdot = '\dot{m}' }
 
 ### A. showcalc pipeline and the AST
 
-**Before the refactor.** `FormatCalculation` walked the AST and built LaTeX strings as it evaluated. Sub-expression values came from re-evaluating sliced source text. Variable names go through regex substitutions and sympy (still true). `display.py` used the third-party `regex` and `rich` packages.
+**Before the refactor.** `FormatCalculation` walked the AST and built LaTeX strings as it evaluated. Sub-expression values came from re-evaluating sliced source text. Variable names went through regex substitutions and sympy (until 2026-12-13, see phase 2). `display.py` used the third-party `regex` and `rich` packages.
 
 **Proposal.**
 
@@ -601,6 +601,16 @@ names = { mdot = '\dot{m}' }
      197 of 250 golden notebooks changed, all reviewed by rendering the old and new Markdown with CommonMark (`markdown-it-py`): whitespace only in 186 (paragraphs split from equations, and 9 outputs where `####` text now renders as a heading), a `None` line removed in 30, and in one (`--comments`) the repeated comment line gone. No consecutive strings in the corpus continue one sentence, so none of the new paragraph breaks split one.
    - **Done (2026-12-12):** `.to()` converted the shown value only when called on a plain name, and took the units from the argument's code, so `.to(units)` or `.to(ureg.kPa)` showed `??`. Inside an expression, `T[0].to('K') * S_gen` substituted 20 °C for 293.15 K. A conversion now shows its own value, from the evaluator. A conversion that ends the right side is shown by the result, so the substituted form has the value before it, for a plain name too (`T_5 = T_2 = 20 °C = 293.15 K`, as `T[2]` already showed). An expression being converted (`(P*t).to('kJ')`) is shown substituted as written, which is right in any units. `to_base_units()` and pint's other conversion methods are shown the same way instead of as a function. 17 golden notebooks changed (40 equations): 22 conversions ending a right side now show the value before it, and 18 values inside expressions are the converted ones, among them `T_0` in the exergy examples (Ex8-1, Ex8-3) and in Exam 1 Q1 (Fa24).
    - **Done (2026-12-12):** Sums and products are rendered as reductions: a table (`_REDUCTIONS` in `render.py`) maps `sum`, `math.fsum`, `np.sum` and `x.sum()` to `\sum`, and `math.prod`, `np.prod` and `x.prod()` to `\prod`. One sequence renderer handles every form of the argument. A comprehension or generator shows its index (`\sum_{i \in \mathrm{comps}} y_i`, or `\sum_{i=1}^{n}` for a `range`; a condition is shown as written). A list written out is shown as its terms (`a + b + c`). Anything else is shown as `\sum m`. The substituted form is the terms' values joined by `+` or `·`, the first and last only past three. Before, only `sum([... for ...])` was handled: `sum(x)`, a generator, a list, `np.sum` and `x.sum()` rendered empty, more than three terms came out as `[a+\ldots+z]`, and products were shown as a function. `min` and `max` of a sequence would each be one more row in the table. A sum is in parentheses as a factor (`2·(0.78 + 0.21 + 0.01)`). List comprehensions share the index and value code, so their string values are shown as text instead of evaluated as code. 2 golden notebooks changed (6 sums in HW6 and Ex13-1): `i \in \mathrm{comps}` for `i=\mathrm{comps}`, and spaces around `+`.
+   - **Done (2026-12-13):** Variable names are written as symbols by kilojoule (`symbol_to_latex` in `display.py`) instead of `sympy.latex(sympy.sympify(name))`.
+     - sympify read each name as sympy code, so a name that sympy also uses came out as sympy's object: `beta` as B, `E` as e, `max` as Max, and `Q`, `N`, `S` and `Lambda` as object text. `kilojoule/__init__.py` and `fluids` set `gamma`, `Gamma`, `N` and `Q` with `set_latex` to work around this; those entries are removed.
+     - The `Delta_` difference becomes the product `Delta*T`, which sympy sorted (A Δ for `Delta_A`, T δ for `delta_T`) or couldn't build (`Delta*S`).
+     - sympy also renamed capital Greek letters that look Latin (`Eta` as H, `Nu` as N, hence the `Nu` placeholder) and read name endings such as `hat`, `abs` and `mag` as accents (`what` as ŵ, `Pabs` as |P|).
+     - The corpus's 1,534 names use little of sympy's printer: `_` for subscripts, Greek letters, the `dot`, `ddot`, `bar` and `prime` endings, and trailing digits as a subscript (`CO2`). The new code does just that, and every corpus name renders as before.
+     - The `Nu`/`Le`/`Ge`/`Ne` placeholders are gone. A `molar` subscript is handled in the symbol, which fixed a stray comma (`h_f_molar`). The prime rules no longer give `T'_\{1}`.
+     - Quoted indices in `Summary` and `check_solutions` are shown as text, as in showcalc. Anything else that isn't a name is shown as code.
+     - The first showcalc cell no longer loads sympy (0.7 s). sympy stays a dependency because course notebooks import it (6 in the corpus).
+     - 16 golden notebooks changed: quoted indices in 14. In the other 2 (Practice Exam, Exam 1 Alt), hidden tests pass a prefixed key as the name (`check_solution('Exam 1 T[2]', …)`); the result was broken LaTeX and is now the key as code.
+     - Still to do: move the remaining substitutions (Δ, primes, `inf`, `to`, the comma join) into the symbol step, which removes the prime placeholders. The pre and post tables would then only hold `set_latex` rules.
    - Node types the renderer doesn't handle (comparisons, conditional expressions, dicts) are shown as raw source, and unsupported operators render as a space (now with a logged warning).
    - `x.plus_minus(u)` shows numbers on the symbolic side too, and fails unless `u` is a literal number.
 3. **Use what Python has added since the library started:**
@@ -631,7 +641,7 @@ names = { mdot = '\dot{m}' }
 - Known values stay plain pint Quantities. numpy, scipy, matplotlib, CoolProp, and pandas keep working, and numeric results are exactly what plain Python gives (guideline 1).
 - Unknowns are pint Quantities with sympy magnitudes (feature 3). Units and dimension checks carry through the algebra without a new Quantity class.
 - The displayed form is built from the AST, not from sympy expressions. sympy reorders and simplifies (`b + a` prints as `a + b`, `x*x` as `x^2`), and the display should match what the user typed.
-- sympy is used for solving, for showing a rearranged form when asked, and for converting names to LaTeX, as now.
+- sympy is used for solving and for showing a rearranged form when asked. Names are converted to LaTeX without it (since 2026-12-13).
 - The evaluate stage hands the renderer the value object of every sub-expression, which gives the benefits of "working with tokens as objects" without changing what variables hold.
 
 If a Quantity subclass is wanted later, pint supports one through a custom registry class, which preserves pint's behavior. Nothing in features 1–5 needs it.

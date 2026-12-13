@@ -105,3 +105,54 @@ def test_relative_humidity_displays_as_phi(name, latex):
 def test_relative_humidity_in_a_calculation_displays_as_phi():
     out = _format("x = rel_hum[10]*2", {"rel_hum": {10: 0.5}})
     assert r"{\phi}_{ {10} }" in out and "rel" not in out
+
+
+@pytest.mark.parametrize(
+    "name, latex",
+    [
+        # names that sympy read as its own functions and objects
+        ("beta", r"\beta"),
+        ("gamma", r"\gamma"),
+        ("Gamma", r"\Gamma"),
+        ("E", "E"),
+        ("I", "I"),
+        ("S", "S"),
+        ("Lambda", r"\Lambda"),
+        ("max", r"\mathrm{max}"),
+        ("Le", "Le"),
+        ("Nu_D", "Nu_{D}"),
+        ("Eta", r"\mathrm{Eta}"),  # not sympy's capital eta, an H
+        ("what", r"\mathrm{what}"),  # not sympy's w with a hat
+        # Delta_ is a difference, in the order written (sympy sorted factors)
+        ("Delta_T", r"\Delta{}T"),
+        ("Delta_A", r"\Delta{}A"),
+        ("Delta_S", r"\Delta{}S"),
+        ("delta_T", r"\delta{}T"),
+        ("Delta__x", r"\Delta_{x}"),
+        # what sympy's printer did, unchanged
+        ("c_p_air", r"c_{p,\mathrm{air}}"),
+        ("mdot_in", r"\dot{m}_{\mathrm{in}}"),
+        ("h_bar_L", r"\overline{h}_{L}"),
+        ("varepsilon_regen", r"\varepsilon_{\mathrm{regen}}"),
+        ("CO2", r"\mathrm{CO}_{2}"),
+        ("Q_1_to_2", r"Q_{1\to{}2}"),
+        ("T_inf", r"T_{\infty}"),
+        # primes and molar names
+        ("T_prime", "T'"),
+        ("T_prime_1", "T'_{1}"),
+        ("T_doubleprime_1", "T''_{1}"),
+        ("h_molar", r"\overline{h}"),
+        ("h_f_molar", r"\overline{h}_{f}"),
+        ("ho_f_molar", r"\overline{h}^{\circ}_{f}"),
+        ("ho_f_molar_CO2", r"\overline{h}^{\circ}_{f,\mathrm{CO2}}"),
+        # indices: a quoted one as its text, as %%showcalc shows it
+        ("s['2s']", r"{ s }_{ 2s }"),
+        ("T['exit']", r"{ T }_{ \mathrm{exit} }"),
+        ("h['tank exit']", r"{ h }_{ \mathrm{tank}\,\mathrm{exit} }"),
+        ("A[0, 1]", r"{ A }_{ \mathtt{0,\ 1} }"),
+    ],
+)
+def test_name_to_latex(name, latex):
+    from kilojoule.display import name_to_latex
+
+    assert name_to_latex(name) == latex

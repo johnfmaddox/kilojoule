@@ -62,7 +62,7 @@ J_1 = lambda x: scipy.special.jv(1, x.to("").magnitude)
 
 # Common Variable Name Formatting
 # Dictionary of regex substitutions to be applied
-# after sympy processing but before output.
+# after the name is written as a symbol but before output.
 # - `(?i)` makes the search pattern case insensitive
 # - `(\b|d)` is the beginning of of a string of immediately following a `d`
 # - `(_?)` one or more `_`
@@ -112,8 +112,6 @@ set_latex(
         "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
         "Re_D_h": r"{Re_{D_h}}",
         "effectiveness": r"{\varepsilon}",
-        "Q":"Q",
-        "N":"N",
     }
 )
 

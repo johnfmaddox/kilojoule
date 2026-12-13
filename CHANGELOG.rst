@@ -68,6 +68,28 @@ Unreleased
   brackets they had, and a sum multiplied by something is in
   parentheses. A list comprehension's string values are shown as text;
   they were evaluated as code.
+- Fixed: a variable name that sympy also uses was shown as sympy's
+  object: ``beta`` as B, ``E`` and ``I`` as e and i, ``max`` as Max, and
+  ``Q``, ``N``, ``S`` and ``Lambda`` as code text. A difference written
+  ``Delta_X`` could come out in the wrong order (A Δ for ``Delta_A``,
+  T δ for ``delta_T``) or as text (``Delta*S``). Capital Greek letters
+  that look like Latin ones (``Eta``, ``Rho``) became H and P, and a name
+  ending in ``hat``, ``abs`` or ``mag`` got an accent or absolute-value
+  bars (``what`` as ŵ, ``Pabs`` as \|P\|). kilojoule now writes names as
+  symbols itself and no longer imports sympy. Every name in the course
+  notebooks renders as before. kilojoule's own ``set_latex`` entries for
+  ``gamma``, ``Gamma``, ``N`` and ``Q``, which worked around this, are
+  removed. sympy is still installed with kilojoule, for notebooks that
+  use it.
+- Fixed: ``T_prime_1`` gave broken LaTeX (``T'_\{1}``), and a ``molar``
+  name with a subscript before ``molar`` kept a stray comma
+  (``h_f_molar`` as ``\overline{h}_{f,}``).
+- A quoted index in ``Summary`` and ``check_solutions`` (``s['2s']``,
+  ``T['exit']``) is shown as its text, as in ``%%showcalc``, instead of
+  in typewriter type. Anything else that isn't a name, such as an
+  expression index (``A[n, n - 1]``) or a ``check_solution`` key with a
+  prefix (``'Exam 1 S_gen'``), is shown as code; it came out as broken
+  LaTeX.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
