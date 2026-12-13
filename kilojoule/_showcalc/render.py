@@ -866,34 +866,46 @@ def _parenthesize_negative(text: str) -> str:
     return f"\\left( {text.strip()} \\right)" if text.strip().startswith("-") else text
 
 
-def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex):
-    """The LaTeX block for an assignment: the target, then as many of the
-    symbolic, substituted and result forms as differ from each other (only
-    the result without `progression`)
+def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False):
+    """The LaTeX block for an assignment: the target, then the stages
+    shown, each skipped if it's the same as the one before (the rule the
+    rubric uses, :func:`kilojoule.rubric._notebook.equation`)
+
+    With three stages for an expression with a binary operation
+    (`iscomplex`), each is on a line of its own.
 
     :param rhs: the :class:`Rendered` right side
     :param lhs_numeric: the target's value after the assignment ran
+    :param progression: without `stages`, show the symbolic form,
+        substituted form and result (``"snr"``), or else only the symbolic
+        form and result (``"sr"``)
+    :param stages: the stages to show, a combination of ``"snr"``
+    :param box: box the last stage shown
     """
     from .. import display
 
+    if not stages:
+        stages = "snr" if progression else "sr"
+    forms, previous = [], None
+    for letter, text in (("s", rhs.symbolic), ("n", rhs.numeric), ("r", lhs_numeric)):
+        squeezed = text.replace(" ", "")
+        if letter in stages and squeezed and squeezed != previous:
+            forms.append(text)
+            previous = squeezed
+    if not forms:
+        forms = [rhs.symbolic]
+    if box:
+        forms[-1] = f"\\boxed{{ {forms[-1].strip()} }}"
+    first, rest = forms[0], forms[1:]
     environment = display.math_latex_environment
     result = (
         f"{display.math_delim_begin}\\begin{{{environment}}}\n"
-        f"  {lhs_symbolic} &= {mid_symbolic} {rhs.symbolic} "
+        f"  {lhs_symbolic} &= {mid_symbolic} {first} "
     )
-    symbolic = rhs.symbolic.replace(" ", "")
-    numeric = rhs.numeric.replace(" ", "")
-    value = lhs_numeric.replace(" ", "")
-    if progression:
-        if symbolic != numeric != value:
-            if iscomplex:
-                result += f"\\\\\n    &= {rhs.numeric}\\\\\n    &= {lhs_numeric}"
-            else:
-                result += f" = {rhs.numeric} = {lhs_numeric}"
-        elif symbolic != numeric:
-            result += f" = {rhs.numeric} "
-        elif numeric != value:
-            result += f" = {lhs_numeric} "
-    else:
-        result += f" = {lhs_numeric}"
+    if len(rest) == 2 and iscomplex:
+        result += f"\\\\\n    &= {rest[0]}\\\\\n    &= {rest[1]}"
+    elif len(rest) == 2:
+        result += f" = {rest[0]} = {rest[1]}"
+    elif rest:
+        result += f" = {rest[0]} "
     return result + f"\n\\end{{{environment}}}{display.math_delim_end}\n"

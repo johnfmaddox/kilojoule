@@ -1,10 +1,12 @@
-"""Rubric marker grammar, shared by ``%%showcalc`` (:mod:`kilojoule.display`)
+"""Marker grammar, shared by ``%%showcalc`` (:mod:`kilojoule.display`)
 and :func:`kilojoule.rubric.export_rubric`.
 
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
-``<!--[3] label-->`` in Markdown. See ``docs/rubrics.md`` for the full
-syntax; this module only knows how to read markers, not what to do with
-them.
+``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
+``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``,
+``#[show=sr]``), or both (``#[3 box]``). See ``docs/rubrics.md`` for the
+full syntax; this module only knows how to read markers, not what to do
+with them.
 """
 
 from __future__ import annotations
@@ -45,25 +47,52 @@ _NUMBER_RE = re.compile(r"^(?:\d+(?:\.\d*)?|\.\d+)$")
 _POINT_WORDS = {"pt", "pts", "point", "points"}
 _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 
+#: Display options a marker can set for a ``%%showcalc`` statement, by
+#: themselves (``#[hide]``) or after a rubric item's tokens (``#[3 box]``).
+#: None of these words is a pint unit, so a unit comment such as
+#: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
+_FLAGS = ("hide", "box")
+# show=sr: the stages a calculation shows, as the rubric's display letters
+_SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
+
+
+def _is_option(token):
+    low = token.lower()
+    return low in _FLAGS or _SHOW_RE.match(low) is not None
+
 
 @dataclass
 class Marker:
     """One parsed rubric marker
 
     :ivar kind: ``"points"`` (``[3]``), ``"plain"`` (``[-]``, listed
-        without points), or ``"append"`` (``[+]``, added to the previous item)
+        without points), ``"append"`` (``[+]``, added to the previous
+        item), or ``None`` for a marker of display options only
+        (``[hide]``), which makes no rubric item
     :ivar points: point value for ``"points"`` markers, else ``None``
     :ivar display: rubric display letters for this line (e.g. ``"sr"``),
         or ``None`` to use the cell's default
     :ivar part: part label from an ``@c`` option, or ``None``
     :ivar text: text after the bracket (an item label or a note), stripped
+    :ivar hide: ``hide``: run the statement without displaying it
+    :ivar box: ``box``: box the calculation's result
+    :ivar show: ``show=sr``: the stages the calculation shows, as display
+        letters, or ``None`` for the cell's
     """
 
-    kind: str
+    kind: Optional[str]
     points: Optional[float] = None
     display: Optional[str] = None
     part: Optional[str] = None
     text: str = ""
+    hide: bool = False
+    box: bool = False
+    show: Optional[str] = None
+
+    @property
+    def has_options(self) -> bool:
+        """Whether the marker sets any display option"""
+        return self.hide or self.box or self.show is not None
 
 
 def normalize_display(letters):
@@ -84,21 +113,39 @@ def normalize_display(letters):
 
 
 def parse_marker(text):
-    """Parse a comment's text as a rubric marker
+    """Parse a comment's text as a marker
 
     The grammar is deliberately strict so ordinary comments are never
     mistaken for markers -- in particular unit annotations such as
     ``# [kPa]``, ``# [1/s]``, or ``# []`` (dimensionless) are *not* markers.
+    A comment whose first token is a marker's but a later one isn't
+    (``# [3 bxo]``) isn't one either; :func:`marker_problem` says why.
 
     :param text: comment text without its ``#`` (or ``<!--``/``-->``)
     :returns: a :class:`Marker`, or ``None`` if `text` isn't a marker
     """
+    return _parse(text)[0]
+
+
+def marker_problem(text):
+    """Why a comment that starts like a marker isn't one (``# [3 bxo]``:
+    ``bxo`` isn't a marker option), or ``None`` if it is one or doesn't
+    start like one
+
+    :param text: comment text without its ``#`` (or ``<!--``/``-->``)
+    """
+    return _parse(text)[1]
+
+
+def _parse(text):
+    """``(marker, problem)`` for a comment's text: the :class:`Marker`, or
+    ``None`` and, if the first token was a marker's, why it isn't one"""
     m = _MARKER_RE.match(text)
     if not m:
-        return None
+        return None, None
     tokens = m.group("body").replace(",", " ").split()
     if not tokens:
-        return None
+        return None, None
     first, rest = tokens[0], tokens[1:]
     if first == "-":
         marker = Marker("plain")
@@ -106,22 +153,42 @@ def parse_marker(text):
         marker = Marker("append")
     elif _NUMBER_RE.match(first):
         marker = Marker("points", points=float(first))
+    elif _is_option(first):
+        marker, rest = Marker(None), tokens
     else:
-        return None
+        return None, None
     for i, tok in enumerate(rest):
         low = tok.lower()
         if marker.kind == "points" and i == 0 and low in _POINT_WORDS:
             continue  # [3 pts]
-        if marker.display is None and set(low) <= set(DISPLAY_LETTERS):
-            marker.display = normalize_display(low)
+        if low in _FLAGS:
+            setattr(marker, low, True)
             continue
-        part = _PART_RE.match(tok)
-        if part and marker.part is None:
-            marker.part = part.group(1)
+        show = _SHOW_RE.match(tok)
+        if show:
+            if marker.show is not None:
+                return None, f"`{tok}` repeats `show=`, which can appear once"
+            try:
+                marker.show = normalize_display(show.group("letters"))
+            except ValueError:
+                return None, f"`{tok}` needs the letters s, n and r, as in `show=sr`"
             continue
-        return None
+        if marker.kind is not None:
+            if marker.display is None and set(low) <= set(DISPLAY_LETTERS):
+                marker.display = normalize_display(low)
+                continue
+            part = _PART_RE.match(tok)
+            if part and marker.part is None:
+                marker.part = part.group(1)
+                continue
+        elif _NUMBER_RE.match(low) or set(low) <= set(DISPLAY_LETTERS) or _PART_RE.match(tok):
+            return None, (
+                f"`{tok}` is a rubric item's option, so the marker starts with the "
+                "item's points, `-` or `+`, as in `[3 box]`"
+            )
+        return None, f"`{tok}` isn't a marker option"
     marker.text = m.group("text").strip()
-    return marker
+    return marker, None
 
 
 def is_marker_comment_line(line):
@@ -179,6 +246,24 @@ def find_comments(source):
     return found
 
 
+def _statement_spans(source):
+    """``(tree, spans)``: the parsed module (``None`` if `source` doesn't
+    parse) and each top-level statement's ``(first, last)`` line"""
+    try:
+        tree = ast.parse(source)
+        return tree, [(s.lineno, s.end_lineno) for s in tree.body]
+    except SyntaxError:
+        return None, []
+
+
+def _containing(spans, row):
+    """Index of the statement whose lines include `row`, or ``None``"""
+    for i, (start, end) in enumerate(spans):
+        if start <= row <= end:
+            return i
+    return None
+
+
 def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
     """Find the rubric markers in a code cell and what each applies to
 
@@ -190,40 +275,34 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
     * ``[+]`` on its own line never attaches forward: its text is added to
       the previous item.
 
+    A marker of display options only (``#[hide]``) makes no rubric item, so
+    it isn't listed and doesn't count as a marker line; see
+    :func:`scan_options`.
+
     :param source: the cell's Python source (without a ``%%`` magic line)
     :returns: ``(tree, markers)`` -- the parsed module (``None`` if the
         source doesn't parse, in which case every marker is standalone) and
         the markers in source order
     """
-    try:
-        tree = ast.parse(source)
-        spans = [(s.lineno, s.end_lineno) for s in tree.body]
-    except SyntaxError:
-        tree, spans = None, []
+    tree, spans = _statement_spans(source)
     lines = source.split("\n")
-
-    def containing(row):
-        for i, (start, end) in enumerate(spans):
-            if start <= row <= end:
-                return i
-        return None
 
     trailing, own = [], []
     for row, text, own_line in find_comments(source):
         marker = parse_marker(text)
-        if marker is None:
+        if marker is None or marker.kind is None:
             continue
         if own_line:
             own.append((row, marker))
         else:
-            trailing.append(CodeMarker(marker, row, containing(row), True))
+            trailing.append(CodeMarker(marker, row, _containing(spans, row), True))
 
     has_trailing = {cm.stmt for cm in trailing if cm.stmt is not None}
     marker_rows = {row for row, _ in own}
     result = list(trailing)
     for row, marker in own:
         target = None
-        if marker.kind != "append" and containing(row) is None:
+        if marker.kind != "append" and _containing(spans, row) is None:
             nxt = next((i for i, (start, _) in enumerate(spans) if start > row), None)
             if nxt is not None and nxt not in has_trailing:
                 between = range(row + 1, spans[nxt][0])
@@ -232,3 +311,69 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
         result.append(CodeMarker(marker, row, target, False))
     result.sort(key=lambda cm: cm.line)
     return tree, result
+
+
+@dataclass
+class DisplayOptions:
+    """How a ``%%showcalc`` statement is displayed, from its markers'
+    options (``#[hide]``, ``#[box]``, ``#[show=sr]``)"""
+
+    hide: bool = False
+    box: bool = False
+    show: Optional[str] = None
+
+
+def comment_problems(source) -> List[Tuple[int, str]]:
+    """``(row, message)`` for each comment in a code cell that starts like
+    a marker but isn't one (``#[3 bxo]``), so it would silently be an
+    ordinary comment"""
+    problems = []
+    for row, text, _ in find_comments(source):
+        problem = marker_problem(text)
+        if problem:
+            problems.append((row, f"`#{text.strip()}` is read as an ordinary comment: {problem}"))
+    return problems
+
+
+def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
+    """The display options each statement of a code cell gets from its
+    markers
+
+    A marker's options apply to the statement it is attached to. A rubric
+    marker's (``#[3 box]``) follow :func:`scan_code`'s rules; a marker of
+    options only applies to the statement it ends, or, on its own line, to
+    the statement below (other comment lines, markers included, may come
+    between, but not a blank line). Options from several markers on one
+    statement combine.
+
+    :returns: ``(options, problems)`` -- top-level statement index ->
+        :class:`DisplayOptions`, and ``(row, message)`` for options that
+        apply to no statement or contradict each other
+    """
+    _, spans = _statement_spans(source)
+    lines = source.split("\n")
+    rubric_stmt = {cm.line: cm.stmt for cm in scan_code(source)[1]}
+    options, problems = {}, []
+    for row, text, own_line in find_comments(source):
+        marker = parse_marker(text)
+        if marker is None or not marker.has_options:
+            continue
+        if marker.kind is not None:
+            stmt = rubric_stmt.get(row)
+        else:
+            stmt = _containing(spans, row)
+            if stmt is None and own_line:
+                nxt = next((i for i, (start, _) in enumerate(spans) if start > row), None)
+                if nxt is not None and all(lines[r - 1].strip() for r in range(row + 1, spans[nxt][0])):
+                    stmt = nxt
+        if stmt is None:
+            problems.append((row, f"`#{text.strip()}`: its display options apply to no statement"))
+            continue
+        current = options.setdefault(stmt, DisplayOptions())
+        current.hide = current.hide or marker.hide
+        current.box = current.box or marker.box
+        if marker.show is not None:
+            if current.show is not None and current.show != marker.show:
+                problems.append((row, f"`show={marker.show}` replaces `show={current.show}` from an earlier marker"))
+            current.show = marker.show
+    return options, problems

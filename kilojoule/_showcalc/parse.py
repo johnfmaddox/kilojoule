@@ -112,8 +112,9 @@ class Cell:
 
         A statement's trailing comment is a block of its own, right after
         it. Comments inside a statement (one spanning lines, or a ``for``
-        loop's body) aren't shown, and neither are rubric markers
-        (``#[3] label``), which belong only in the rubric.
+        loop's body) aren't shown, and neither are markers (``#[3]
+        label``, ``#[hide]``), which belong in the rubric or set how a
+        statement is displayed.
         """
         parts = []
         row = 1
@@ -145,9 +146,27 @@ class Cell:
         _, markers = _rubric_markers.scan_code(self.source)
         return markers
 
+    @cached_property
+    def _options(self) -> tuple:
+        return _rubric_markers.scan_options(self.source)
+
+    @property
+    def display_options(self) -> dict:
+        """Statement index -> :class:`~kilojoule.rubric._markers.DisplayOptions`
+        for the statements with markers that set them (``#[hide]``,
+        ``#[3 box]``)"""
+        return self._options[0]
+
+    @cached_property
+    def marker_problems(self) -> list:
+        """``(row, message)`` for each comment that starts like a marker but
+        isn't one, and each marker whose display options apply to no
+        statement or contradict another's, in row order"""
+        return sorted(_rubric_markers.comment_problems(self.source) + self._options[1])
+
 
 def _is_marker(comment_text: str) -> bool:
-    """Whether a comment (without its ``#``) is a rubric marker"""
+    """Whether a comment (without its ``#``) is a marker"""
     return _rubric_markers.parse_marker(comment_text) is not None
 
 

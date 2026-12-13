@@ -143,6 +143,26 @@ Unreleased
   uncertainty (``x.plus_minus(u)``) raised ``ValueError``: pint passed
   the ``~`` of kilojoule's default format to the uncertainties package,
   which rejects it. They now give ``(20.000 ± 2.500) mph``.
+- Markers in ``%%showcalc`` cells take display options, which change the
+  notebook as well as the rubric (see ``docs/rubrics.md``): ``#[hide]``
+  runs a line without showing it, ``#[box]`` boxes its result, and
+  ``#[show=sr]`` picks the stages it shows (``s`` symbolic, ``n`` numbers
+  substituted, ``r`` result), with or without ``--no-progression``. A
+  marker at the end of a line applies to it, and one on its own line to
+  the line below. Display options combine with a rubric item's:
+  ``#[3 show=r box] Compressor power``. A line's ``show=`` letters are
+  also its rubric display, unless the marker has its own letters, the
+  cell has ``--rubric``, or ``set_rubric_display()`` is set.
+- Fixed: a comment that starts like a marker but has a word kilojoule
+  doesn't know (``#[3 bxo]``) was silently an ordinary comment, so its
+  item was missing from the rubric. kilojoule now warns about it when the
+  cell runs and when the rubric is exported. It also warns about display
+  options that can't apply: with no line to attach to, ``box`` on a line
+  that isn't a calculation, or in Markdown or a cell without
+  ``%%showcalc``.
+- Fixed: ``%%showcalc --no-progression`` showed a value written in the
+  code twice, ``x = 5 = 5``. Like the default display, it now skips a
+  step that repeats the one before.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

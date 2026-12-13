@@ -444,6 +444,73 @@ def test_a_named_tuple_keeps_its_field_names():
     assert "x=1" in display.numeric_to_string(Point(1, 2))
 
 
+# ------------------------------------------------- markers' display options
+
+
+def _heat_namespace():
+    return {"m": Quantity(2.0, "kg"), "c": Quantity(4.0, "kJ/kg/K"), "dT": Quantity(10.0, "K")}
+
+
+def _equation(source, **kwargs):
+    """The cell's output with spaces and thin spaces removed"""
+    output = _calc(source, _heat_namespace(), **kwargs).cell_output
+    return output.replace("\\ ", "").replace(" ", "")
+
+
+def test_hide_runs_a_statement_without_showing_it():
+    namespace = _heat_namespace()
+    output = _calc("Q = m*c*dT  #[hide]\n'shown'\n'not shown'  #[hide]", namespace).cell_output
+    assert "Q" in namespace
+    assert output.strip() == "shown"
+
+
+def test_box_boxes_the_last_stage_shown():
+    output = _equation("Q = m*c*dT  #[box]")
+    assert r"&=\boxed{80.0\mathrm{kJ}}" in output
+    assert output.count("boxed") == 1
+
+
+@pytest.mark.parametrize(
+    "letters, stages",
+    [
+        ("sr", ["symbolic", "result"]),
+        ("r", ["result"]),
+        ("n", ["numbers"]),
+        ("nr", ["numbers", "result"]),
+        ("snr", ["symbolic", "numbers", "result"]),
+    ],
+)
+def test_show_chooses_the_stages(letters, stages):
+    forms = {
+        "symbolic": r"m\cdotc\cdot\mathrm{dT}",
+        "numbers": r"2.0\mathrm{kg}\cdot4.0",
+        "result": r"80.0\mathrm{kJ}",
+    }
+    output = _equation(f"#[show={letters}]\nQ = m*c*dT", progression=False)
+    for stage, text in forms.items():
+        assert (text in output) == (stage in stages), stage
+
+
+def test_show_and_box_combine_with_a_rubric_marker():
+    output = _equation("Q = m*c*dT  #[3 show=r box] Heat")
+    assert r"Q&=\boxed{80.0\mathrm{kJ}}" in output
+
+
+def test_a_stage_the_same_as_the_one_before_is_skipped():
+    """Without progression a constant showed x = 5 = 5"""
+    output = _calc("x = 5", {}, progression=False).cell_output
+    assert output.count("=") == 1
+
+
+def test_marker_problems_are_logged_with_cell_lines(caplog):
+    source = "x = 1  #[3 bxo]\n#[hide]\n\ny = 2\n'text'  #[box]"
+    with caplog.at_level(logging.WARNING, logger="kilojoule"):
+        _calc(source, {})
+    assert "line 2: `#[3 bxo]` is read as an ordinary comment" in caplog.text
+    assert "line 3: `#[hide]`: its display options apply to no statement" in caplog.text
+    assert "line 6: `box` and `show=` apply only to a calculation" in caplog.text
+
+
 # ------------------------------------------------------- display behavior
 
 

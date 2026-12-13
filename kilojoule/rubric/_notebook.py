@@ -15,7 +15,15 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from ._frontmatter import yaml_string
-from ._markers import cell_hash, neutralize_magics, parse_marker, scan_code
+from ._markers import (
+    cell_hash,
+    comment_problems,
+    find_comments,
+    marker_problem,
+    neutralize_magics,
+    parse_marker,
+    scan_code,
+)
 
 #: Front-matter value identifying a file written by export_rubric(), which
 #: it may later overwrite
@@ -28,6 +36,7 @@ _VISIBLE_POINTS_RE = re.compile(
     r"^\[\s*(?P<pts>\d+(?:\.\d+)?)?\s*(?:pts?|points?)?\s*\]\s*", re.I
 )
 _LIST_BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+_OPTIONS_ONLY_IN_SHOWCALC = "display options (`hide`, `box`, `show=`) work only in %%showcalc cells"
 
 
 def fmt_points(x):
@@ -216,7 +225,7 @@ class _Builder:
                 for c in closed:
                     self.hidden_comment(c.split("\n"), where)
                 continue
-            markers = [m for m in (parse_marker(c) for c in closed) if m]
+            markers = self.rubric_markers(closed, where)
             heading = _HEADING_RE.match(visible)
             if heading:
                 self.heading(len(heading.group(1)), heading.group(2).strip(), markers, where)
@@ -229,10 +238,24 @@ class _Builder:
     def hidden_comment(self, lines, where):
         """A comment on its own line(s): each marker line is a rubric-only
         entry; anything else in it is an ordinary comment"""
-        for line in lines:
-            mk = parse_marker(line.strip())
-            if mk:
-                self.add(mk.kind, mk.points, mk.part, mk.text, where)
+        for mk in self.rubric_markers([line.strip() for line in lines], where):
+            self.add(mk.kind, mk.points, mk.part, mk.text, where)
+
+    def rubric_markers(self, comments, where):
+        """The rubric markers among Markdown comments' texts, warning about
+        any that starts like a marker but isn't one, and about display
+        options (``[hide]``, ``[3 box]``), which do nothing in Markdown"""
+        markers = []
+        for text in comments:
+            problem = marker_problem(text)
+            if problem:
+                self.warn(f"{where}: `<!--{text.strip()}-->` is read as an ordinary comment: {problem}")
+            mk = parse_marker(text)
+            if mk is not None and mk.has_options:
+                self.warn(f"{where}: `<!--{text.strip()}-->`: {_OPTIONS_ONLY_IN_SHOWCALC}")
+            if mk is not None and mk.kind is not None:
+                markers.append(mk)
+        return markers
 
     def heading(self, level, text, markers, where):
         part = _PART_RE.match(text)
@@ -298,6 +321,8 @@ class _Builder:
         # line numbers below count from the cell's first line, as editors show them
         offset = first + 1 if magic.startswith("%%") else 0
         body = "\n".join(lines[offset:])
+        for row, message in comment_problems(neutralize_magics(body)):
+            self.warn(f"{where}, line {row + offset}: {message}")
         if magic.startswith("%%showcalc"):
             digest = cell_hash(body)
             run_hashes.add(digest)
@@ -327,6 +352,10 @@ class _Builder:
                 )
             self.text_markers(markers, where, offset, showcalc=True)
             return
+        for row, text, _ in find_comments(neutralize_magics(body)):
+            mk = parse_marker(text)
+            if mk is not None and mk.has_options:
+                self.warn(f"{where}, line {row + offset}: `#{text.strip()}`: {_OPTIONS_ONLY_IN_SHOWCALC}")
         _, markers = scan_code(neutralize_magics(body))
         self.text_markers(markers, where, offset, showcalc=False)
 

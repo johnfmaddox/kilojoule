@@ -23,7 +23,32 @@ A marker is a bracket at the start of a comment.
 
 Options combine, e.g. `[2 r @c]`. Text after the bracket is the item's label, or a note.
 
-Ordinary comments are never mistaken for markers: unit comments such as `# [kPa]`, `# [1/s]` and `# []` are not markers.
+Ordinary comments are never mistaken for markers: unit comments such as `# [kPa]`, `# [1/s]` and `# []` are not markers. A comment that starts like a marker but has a word kilojoule doesn't know, such as `#[3 bxo]`, is an ordinary comment too, and kilojoule warns about it when the cell runs and when the rubric is exported.
+
+### Display options
+
+Three more options change how a line looks in the notebook. They work in `%%showcalc` cells.
+
+| Option    | Effect                                                                              |
+| --------- | ----------------------------------------------------------------------------------- |
+| `hide`    | run the line but don't show it                                                      |
+| `box`     | box the last stage of the equation                                                  |
+| `show=sr` | the stages of the equation shown: `s` symbolic, `n` numbers substituted, `r` result |
+
+A marker can hold display options alone, or after a rubric item's options. Options alone make no rubric item.
+
+```python
+%%showcalc
+#[show=sr]
+T[2] = T[1]*(p[2]/p[1])**((k-1)/k)
+Wdot_c = mdot*c_p*(T[2] - T[1])   #[3 show=r box] Compressor power
+check = helper(T[2])              #[hide]
+```
+
+- They attach like rubric markers: at the end of a line, to that statement; on their own line, to the statement below, unless a blank line comes first.
+- `box` and `show=` apply to calculations (`x = …`). `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
+- `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
+- kilojoule warns if options can't apply: options with no statement to attach to, `box` on a line that isn't a calculation, or display options in Markdown or in a cell without `%%showcalc`.
 
 ## Where markers go
 
@@ -105,7 +130,7 @@ To change it, use letters for the stages: `s` (symbolic), `n` (numbers substitut
 
   Put it in an early cell. It applies to `%%showcalc` cells run after it, so re-run them before `export_rubric()`. `set_rubric_display()` with no letters goes back to matching each cell.
 
-The most specific setting wins: a marker's letters, then the cell's `--rubric`, then `set_rubric_display()`, then the cell's own display. The letters affect only the rubric, never the notebook.
+The most specific setting wins: a marker's letters, then the cell's `--rubric`, then `set_rubric_display()`, then the line's own display (its `show=` letters, else the cell's). The letters affect only the rubric, never the notebook; `show=` affects both.
 
 ## Structure and points
 

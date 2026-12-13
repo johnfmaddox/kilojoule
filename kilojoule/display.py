@@ -718,6 +718,8 @@ class FormatCalculation:
         execute=False,
         source_code=None,
         input_lines=None,
+        show=None,
+        box=False,
         **kwargs,
     ):
         """
@@ -730,6 +732,12 @@ class FormatCalculation:
         :param execute: unused (the statement always runs) (Default value = False)
         :param source_code: source text of the statement; this is what runs (Default value = None)
         :param input_lines: the full cell's source, split into lines (Default value = None)
+        :param show: the stages to show, a combination of the letters s
+            (symbolic), n (numbers substituted) and r (result), from a
+            ``#[show=sr]`` marker; overrides `progression` (Default value =
+            None)
+        :param box: box the last stage shown, from a ``#[box]`` marker
+            (Default value = False)
         :param **kwargs: unused
         """
         self.namespace = get_caller_namespace() if namespace is None else namespace
@@ -739,6 +747,8 @@ class FormatCalculation:
         self.iscomplex = False
         self.source = source_code
         self.input_lines = input_lines
+        self.show = show
+        self.box = box
         self.kwargs = kwargs
         with debug_logging(verbose):
             self._process_assignment_node()
@@ -768,7 +778,14 @@ class FormatCalculation:
         mid_symbolic = "".join(renderer.render(t).symbolic + " = " for t in node.targets[1:])
         self.iscomplex = renderer.iscomplex
         self.output_string = assemble_equation(
-            lhs.symbolic, mid_symbolic, rhs, lhs_numeric, self.progression, self.iscomplex
+            lhs.symbolic,
+            mid_symbolic,
+            rhs,
+            lhs_numeric,
+            self.progression,
+            self.iscomplex,
+            stages=self.show,
+            box=self.box,
         )
         # each stage separately, so a rubric can show any subset of them
         # (see kilojoule.rubric)
@@ -835,8 +852,9 @@ class Calculations:
             A marker's own letters (``#[3 r]``) still win. (Default value =
             None: the notebook-wide setting from
             :func:`kilojoule.rubric.set_rubric_display` if there is one,
-            else match this cell's display, ``"snr"`` with `progression` or
-            ``"sr"`` without)
+            else match the cell's display: a statement's ``show=`` letters
+            (``#[show=sr]``), else ``"snr"`` with `progression` or ``"sr"``
+            without)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         """
         self.namespace = get_caller_namespace() if namespace is None else namespace
@@ -853,10 +871,9 @@ class Calculations:
         self.cell_output = ""
         if rubric:
             self.rubric_display = _rubric_markers.normalize_display(rubric)
-        elif _rubric_markers.default_display:
-            self.rubric_display = _rubric_markers.default_display
         else:
-            self.rubric_display = "snr" if progression else "sr"
+            # None: each item matches how its statement is displayed
+            self.rubric_display = _rubric_markers.default_display
         self._rubric_runs = []
 
         token = _in_calculations.set(True)
@@ -887,30 +904,37 @@ class Calculations:
         With `self.comments`, the comment text before, between and after
         the statements is shown as Markdown in its place.
 
-        Rubric markers (``#[3] label``, see :mod:`kilojoule.rubric`) are
-        never shown in the notebook, even with `self.comments`. The items
-        they define -- including each marked calculation's LaTeX stages --
-        are stored in the displayed output's metadata, where
+        Markers are never shown in the notebook, even with `self.comments`.
+        Rubric markers (``#[3] label``, see :mod:`kilojoule.rubric`) define
+        rubric items -- including each marked calculation's LaTeX stages
+        -- stored in the displayed output's metadata, where
         :func:`kilojoule.rubric.export_rubric` reads them from the saved
-        notebook.
+        notebook. A marker's display options (``#[hide]``, ``#[box]``,
+        ``#[show=sr]``) apply to its statement. A comment that starts like
+        a marker but isn't one, or options that apply to no statement, are
+        logged as warnings.
         """
         self.cell_output = ""
         cell = parse_cell(self.cell_string)
         self.tree = cell.tree
+        for row, message in cell.marker_problems:
+            # the cell's first line is the %%showcalc line
+            logger.warning("%%%%showcalc cell, line %d: %s", row + 1, message)
         rubric_markers = cell.rubric_markers
+        options = cell.display_options
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         captured = {}
         for part in cell.parts:
             match part:
                 case Statement(index=index, node=node):
-                    result = self.process_node(node)
+                    result = self.process_node(node, options.get(index))
                     if index in marked_stmts:
                         captured[index] = result
                 case CommentBlock(text=text) if self.comments:
                     self._add_markdown(text)
         if IN_COLAB:
             enable_mathjax_colab()
-        rubric = self._rubric_payload(rubric_markers, captured)
+        rubric = self._rubric_payload(rubric_markers, captured, options)
         if rubric:
             display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
         else:
@@ -932,7 +956,7 @@ class Calculations:
         if lines:
             self.cell_output += "\n".join(lines) + "\n\n"
 
-    def _rubric_payload(self, rubric_markers, captured):
+    def _rubric_payload(self, rubric_markers, captured, options=None):
         """Build the rubric items for this run of the cell (``None`` if the
         cell has no markers) and record them for :func:`export_rubric`
 
@@ -941,19 +965,25 @@ class Calculations:
         :param captured: statement index -> what :meth:`process_node`
             returned for it (a :class:`FormatCalculation`, or an
             expression's value)
+        :param options: statement index ->
+            :class:`~kilojoule.rubric._markers.DisplayOptions`; a
+            statement's ``show=`` letters stand in for the cell's display
         :returns: a JSON-serializable dict, or ``None``
         """
         if not rubric_markers:
             return None
+        options = options or {}
         items = []
         for cm in rubric_markers:
             mk = cm.marker
+            shown = getattr(options.get(cm.stmt), "show", None)
+            cell_display = shown or ("snr" if self.progression else "sr")
             item = {
                 "kind": mk.kind,
                 "points": mk.points,
                 "part": mk.part,
                 "label": mk.text,
-                "display": mk.display or self.rubric_display,
+                "display": mk.display or self.rubric_display or cell_display,
                 "line": cm.line,
             }
             if cm.stmt is not None:
@@ -988,7 +1018,7 @@ class Calculations:
         _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = list(self._rubric_runs)
         return payload
 
-    def process_node(self, node):
+    def process_node(self, node, options=None):
         """Process a single top-level statement, adding its output to
         `self.cell_output`
 
@@ -1003,10 +1033,21 @@ class Calculations:
         statement's cell lines.
 
         :param node: the `ast.stmt` node to process
+        :param options: the statement's
+            :class:`~kilojoule.rubric._markers.DisplayOptions`, from its
+            markers: `hide` runs it without adding its output (an
+            assignment is still formatted, for the rubric), and `box` and
+            `show` apply to an assignment's equation
         :returns: the :class:`FormatCalculation` for an assignment, the
             value of a bare expression, or ``None`` for anything else
         """
         source_code = get_node_source(node, self.input_lines)
+        hide = options is not None and options.hide
+        if options is not None and (options.box or options.show) and not isinstance(node, ast.Assign):
+            logger.warning(
+                "%%%%showcalc cell, line %d: `box` and `show=` apply only to a calculation (`x = ...`)",
+                node.lineno + 1,
+            )
         match node:
             case ast.Assign():
                 formatted_calc = FormatCalculation(
@@ -1018,15 +1059,20 @@ class Calculations:
                     numeric=self.numeric,
                     source_code=source_code,
                     input_lines=self.input_lines,
+                    show=options.show if options is not None else None,
+                    box=options is not None and options.box,
                     **self.kwargs,
                 )
-                self._add_markdown(formatted_calc.output_string)
+                if not hide:
+                    self._add_markdown(formatted_calc.output_string)
                 return formatted_calc
             case ast.Expr():
                 result = eval(source_code, self.namespace)
+                if hide or result is None:
+                    return result
                 if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
                     self._add_markdown(inspect.cleandoc(result))
-                elif result is not None:
+                else:
                     self._add_markdown(str(result))
                 return result
             case _:

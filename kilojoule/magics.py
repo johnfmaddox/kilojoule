@@ -105,6 +105,13 @@ class ShowCalcMagics(Magics):
         `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n`, `--rubric` flags
         registered above and formats the cell body accordingly.
 
+        A marker comment changes how one line of the cell is shown:
+        ``#[hide]`` runs it without showing it, ``#[box]`` boxes the
+        result, and ``#[show=sr]`` picks the stages shown (s symbolic, n
+        numbers substituted, r result), whatever ``-p``/``-P`` says. They
+        go at the end of the line or on the line above, and combine with a
+        rubric marker: ``#[3 show=r box] Compressor power``.
+
         :param line: for a line magic, the code to format; for a cell
             magic, the flag string (Default value = None)
         :param cell: cell body to format; `None` for a line magic (Default value = None)

@@ -85,6 +85,119 @@ def test_scan_code_attachment_rules():
     ]
 
 
+# ------------------------------------------------------ display options
+@pytest.mark.parametrize(
+    "text, kind, points, options, label",
+    [
+        ("[hide]", None, None, (True, False, None), ""),
+        ("[box]", None, None, (False, True, None), ""),
+        ("[show=rs]", None, None, (False, False, "sr"), ""),
+        ("[box, show=nr]", None, None, (False, True, "nr"), ""),
+        ("[3 box] Heat added", "points", 3.0, (False, True, None), "Heat added"),
+        ("[3 pts sr box]", "points", 3.0, (False, True, None), ""),
+        ("[- @c hide]", "plain", None, (True, False, None), ""),
+    ],
+)
+def test_markers_with_display_options(text, kind, points, options, label):
+    m = parse_marker(text)
+    assert (m.kind, m.points, (m.hide, m.box, m.show), m.text) == (kind, points, options, label)
+
+
+@pytest.mark.parametrize(
+    "text, says",
+    [
+        ("[3 bxo]", "`bxo` isn't a marker option"),
+        ("[3 kPa]", "`kPa` isn't a marker option"),
+        ("[show=x]", "needs the letters s, n and r"),
+        ("[3 show=r show=s]", "repeats `show=`"),
+        # a rubric item's options come after its points, - or +
+        ("[box 3]", "starts with the item's points"),
+        ("[hide sr]", "starts with the item's points"),
+    ],
+)
+def test_a_comment_that_starts_like_a_marker_but_isnt_one_says_why(text, says):
+    from kilojoule.rubric._markers import marker_problem
+
+    assert parse_marker(text) is None
+    assert says in marker_problem(text)
+
+
+@pytest.mark.parametrize("text", ["[kPa]", "[]", "[c2, c1, c0]", "plain comment", "T[1] = ..."])
+def test_an_ordinary_comment_has_no_problem(text):
+    from kilojoule.rubric._markers import marker_problem
+
+    assert marker_problem(text) is None
+
+
+def test_display_option_words_are_not_units():
+    """A unit comment such as `# [box]` must never be read as a marker"""
+    from pint.errors import UndefinedUnitError
+
+    from kilojoule.rubric._markers import _FLAGS
+    from kilojoule.units import ureg
+
+    for word in (*_FLAGS, "show"):
+        with pytest.raises(UndefinedUnitError):
+            ureg.parse_units(word)
+
+
+OPTIONS_SOURCE = """\
+x = 1  #[box]
+#[3] attaches through an options line
+#[show=sr]
+y = 2
+#[hide]
+# plain comment
+z = 3
+#[box]
+
+w = 4
+v = 5  #[2 show=r]
+#[show=n]
+u = 6  #[show=sr]
+"""
+
+
+def test_markers_of_options_only_make_no_rubric_items():
+    _, markers = scan_code(OPTIONS_SOURCE)
+    # statements: x=0, y=1, z=2, w=3, v=4, u=5
+    assert [(int(m.marker.points), m.stmt) for m in markers] == [(3, 1), (2, 4)]
+
+
+def test_display_options_attach_to_their_statements():
+    from kilojoule.rubric._markers import DisplayOptions, scan_options
+
+    options, problems = scan_options(OPTIONS_SOURCE)
+    assert options == {
+        0: DisplayOptions(box=True),
+        1: DisplayOptions(show="sr"),
+        2: DisplayOptions(hide=True),  # through a plain comment line
+        4: DisplayOptions(show="r"),  # from a rubric marker
+        5: DisplayOptions(show="sr"),  # the later marker wins, with a warning
+    }
+    assert problems == [
+        (8, "`#[box]`: its display options apply to no statement"),  # a blank line follows
+        (13, "`show=sr` replaces `show=n` from an earlier marker"),
+    ]
+
+
+def test_rubric_export_skips_options_and_warns_about_broken_markers():
+    nb = {"cells": [
+        _md("# Problem"),
+        _md("## (a) [3 points] Find the work.\n\n<!--[hide]-->\n<!--[3 bxo]-->"),
+        _code("x = 1  #[hide]\ny = 2  #[2 bxo]\n"),
+        _code("%%showcalc\nz = 3  #[box]\n"),
+    ]}
+    build = build_rubric(nb, "p.ipynb")
+    assert "hide" not in build.markdown
+    warnings = "\n".join(build.warnings)
+    assert "`<!--[3 bxo]-->` is read as an ordinary comment" in warnings
+    assert "line 2: `#[2 bxo]` is read as an ordinary comment" in warnings
+    only_in_showcalc = [w for w in build.warnings if "work only in %%showcalc cells" in w]
+    assert len(only_in_showcalc) == 2  # the Markdown [hide] and the plain cell's, not the %%showcalc one
+    assert "`<!--[hide]-->`" in only_in_showcalc[0] and "line 1: `#[hide]`" in only_in_showcalc[1]
+
+
 # ------------------------------------------------------- %%showcalc capture
 def _showcalc(source, monkeypatch, **kwargs):
     """Run Calculations on `source`, returning (markdown, rubric payload)"""
@@ -181,6 +294,24 @@ def test_showcalc_display_defaults(monkeypatch):
     _, payload = _showcalc(SHOWCALC_SOURCE, monkeypatch, rubric="r")
     assert payload["items"][0]["display"] == "r"
     assert payload["items"][1]["display"] == "s"
+
+
+def test_show_option_sets_the_rubric_display_like_the_cell_display(monkeypatch):
+    from kilojoule.rubric import _markers
+
+    monkeypatch.setattr(_markers, "default_display", None)
+    source = "c = a + b  #[2 show=r]\nd = c * a  #[3 sr show=r]\n#[show=n]\ne = d - 1  #[1]\n"
+    _, payload = _showcalc(source, monkeypatch)
+    assert [it["display"] for it in payload["items"]] == ["r", "sr", "n"]
+    _, payload = _showcalc(source, monkeypatch, rubric="snr")  # --rubric is more specific
+    assert [it["display"] for it in payload["items"]] == ["snr", "sr", "snr"]
+
+
+def test_a_hidden_marked_calculation_is_still_in_the_rubric(monkeypatch):
+    markdown, payload = _showcalc("c = a + b  #[2 hide] Sum\nd = c * a\n", monkeypatch)
+    assert "c &=" not in markdown and "d &=" in markdown
+    (item,) = payload["items"]
+    assert item["label"] == "Sum" and item["latex"]["result"].strip() == "5.0"
 
 
 def test_notebook_wide_rubric_display(monkeypatch):
