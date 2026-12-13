@@ -216,10 +216,11 @@ def _sequence_namespace():
     }
 
 
-def _rhs(source):
+def _rhs(source, namespace=None):
     """The symbolic and substituted forms of an assignment's right side"""
     tree = ast.parse(source)
-    renderer = Renderer(Evaluator(_sequence_namespace()), source.split("\n"))
+    namespace = _sequence_namespace() if namespace is None else namespace
+    renderer = Renderer(Evaluator(namespace), source.split("\n"))
     rendered = renderer.render(tree.body[0].value)
     return " ".join(rendered.symbolic.split()), " ".join(rendered.numeric.split())
 
@@ -264,6 +265,173 @@ def test_renderer_shows_undefined_names_as_code():
     node = ast.parse("a_b_c + 1", mode="eval").body
     rendered = Renderer(Evaluator({}), ["a_b_c + 1"]).render(node)
     assert r"\mathtt{a\_b\_c}" in rendered.numeric
+
+
+def _syntax_namespace():
+    import numpy as np
+
+    return {
+        "a": 3,
+        "b": 4,
+        "c": 5,
+        "T": np.array([1.0, 2.0, 3.0, 4.0]),
+        "Quantity": Quantity,
+        "T_meas": Quantity(300.0, "K"),
+        "u_T": Quantity(0.5, "K"),
+        "u_r": 0.02,
+    }
+
+
+@pytest.mark.parametrize(
+    "source, symbolic, numeric",
+    [
+        # operators that rendered as a blank space
+        ("x = a // b", r"\left\lfloor \frac{ a }{ b } \right\rfloor", r"\left\lfloor \frac{ 3 }{ 4 } \right\rfloor"),
+        ("x = a % b", r"a \bmod b", r"3 \bmod 4"),
+        ("x = a*b % c", r"\left( a \cdot b \right) \bmod c", r"\left( 3 \cdot 4 \right) \bmod 5"),
+        ("x = a @ b", r"a \, b", r"3 \, 4"),
+        ("x = not a", r"\mathrm{not}\ a", r"\mathrm{not}\ 3"),
+        ("x = +a", "+a", r"+\left( 3 \right)"),
+        # syntax that was shown as its source, as written
+        ("x = a < b", r"\left( a < b \right)", r"\left( 3 < 4 \right)"),
+        ("x = a <= b < c", r"\left( a \le b < c \right)", r"\left( 3 \le 4 < 5 \right)"),
+        ("x = a == b", r"\left( a \overset{?}{=} b \right)", r"\left( 3 \overset{?}{=} 4 \right)"),
+        ("x = a is None", r"\left( a \ \mathrm{is}\ \mathrm{None} \right)", r"\left( 3 \ \mathrm{is}\ \mathrm{None} \right)"),
+        (
+            "x = a < b and b < c",
+            r"\left( \left( a < b \right)\ \mathrm{and}\ \left( b < c \right) \right)",
+            r"\left( \left( 3 < 4 \right)\ \mathrm{and}\ \left( 4 < 5 \right) \right)",
+        ),
+        ("x = (T > a) & (T < c)", r"\left( T > a \right) \mathbin{\&} \left( T < c \right)", None),
+        (
+            "x = a if a > b else b",
+            r"\begin{cases} a & \mathrm{if}\ a > b \\ b & \mathrm{otherwise} \end{cases}",
+            r"\begin{cases} 3 & \mathrm{if}\ 3 > 4 \\ 4 & \mathrm{otherwise} \end{cases}",
+        ),
+        ("x = (a, b)", r"\left( a, b \right)", r"\left( 3, 4 \right)"),
+        ("x = (a,)", r"\left( a, \right)", r"\left( 3, \right)"),
+        ("x = {a, b}", r"\left\{ a, b \right\}", r"\left\{ 3, 4 \right\}"),
+        # a key that is a string is in quotes, so it isn't read as a variable
+        ("x = {'N2': a}", r"\left\{ \mathtt{'N2'}: a \right\}", r"\left\{ \mathtt{'N2'}: 3 \right\}"),
+        ("x = T[1:3]", r"{T}_{ 1{:}3 }", None),
+        # what is still shown as written is LaTeX code text
+        ("x = lambda t: t", r"\mathtt{lambda\ t:\ t}", None),
+        # the minus of a sum lost its parentheses: -a + b
+        ("x = -(a + b)", r"-\left( a + b \right)", r"-\left( 3 + 4 \right)"),
+        # a number written in the code isn't put in parentheses
+        ("x = -1", "-1", "-1"),
+        ("x = T**-0.5", r"{T}^{-0.5}", None),
+    ],
+)
+def test_every_kind_of_expression_is_rendered(source, symbolic, numeric):
+    shown = _rhs(source, _syntax_namespace())
+    assert shown[0] == symbolic
+    if numeric is not None:
+        assert shown[1] == numeric
+
+
+def test_an_else_that_is_a_conditional_adds_its_cases():
+    symbolic, _ = _rhs("x = 1 if a > b else 2 if a > c else 3", _syntax_namespace())
+    assert symbolic == (
+        r"\begin{cases} 1 & \mathrm{if}\ a > b \\ 2 & \mathrm{if}\ a > c \\ 3 & \mathrm{otherwise} \end{cases}"
+    )
+
+
+def test_a_conditional_expression_puts_each_form_on_its_own_line():
+    output = _calc("x = a if a > b else b", _syntax_namespace()).cell_output
+    assert output.count("&=") == 3
+
+
+def test_a_tuple_target_and_tuple_indices_are_rendered():
+    namespace = _syntax_namespace()
+    output = _calc("p, q = a, b", namespace).cell_output
+    assert r"\left( p, q \right) &=" in output
+    import numpy as np
+
+    namespace["A"] = np.zeros((2, 2))
+    output = _calc("A[0, 1] = 2", namespace).cell_output
+    # each index rendered, not the source text 0,1 as one group
+    assert "{A}_{ 0,1 }" in output
+
+
+def test_no_expression_logs_that_it_cant_be_shown(caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule"):
+        _calc("x = a // b\ny = a % b\nz = not a\nw = a ^ b", _syntax_namespace())
+    assert "can't show" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "source, symbolic, numeric",
+    [
+        # the symbols showed numbers, and the uncertainty had to be a
+        # number written in the code
+        ("x = T_meas.plus_minus(u_T)", r"T_{\mathrm{meas}} \pm u_{T}", r"\left( 300.0 \pm 0.5 \right)\ \mathrm{K}"),
+        ("x = T_meas.plus_minus(error=u_T)", r"T_{\mathrm{meas}} \pm u_{T}", r"\left( 300.0 \pm 0.5 \right)\ \mathrm{K}"),
+        ("x = T_meas.plus_minus(0.5)", r"T_{\mathrm{meas}} \pm 0.5", r"\left( 300.0 \pm 0.5 \right)\ \mathrm{K}"),
+        # an uncertainty in other units is in the units of the value, as pint takes it
+        (
+            "x = T_meas.plus_minus(Quantity(500, 'mK'))",
+            r"T_{\mathrm{meas}} \pm 500\ \mathrm{mK}",
+            r"\left( 300.0 \pm 0.5 \right)\ \mathrm{K}",
+        ),
+        # relative: a fraction of the value
+        (
+            "x = T_meas.plus_minus(u_r, relative=True)",
+            r"T_{\mathrm{meas}} \left( 1 \pm u_{r} \right)",
+            r"\left( 300.0 \pm 2.0\% \right)\ \mathrm{K}",
+        ),
+        (
+            "x = T_meas.plus_minus(0.025, relative=True)",
+            r"T_{\mathrm{meas}} \pm 2.5\%",
+            r"\left( 300.0 \pm 2.5\% \right)\ \mathrm{K}",
+        ),
+        # written as values: the symbolic form is the measurement too
+        (
+            "x = Quantity(30.1, 'ft').plus_minus(0.025, relative=True)",
+            r"\left( 30.1 \pm 2.5\% \right)\ \mathrm{ft}",
+            r"\left( 30.1 \pm 2.5\% \right)\ \mathrm{ft}",
+        ),
+    ],
+)
+def test_plus_minus_shows_the_symbols_then_the_measurement(source, symbolic, numeric):
+    assert _rhs(source, _syntax_namespace()) == (symbolic, numeric)
+
+
+def test_a_value_with_an_uncertainty_is_shown_as_latex():
+    """It was shown as text: (20.000 +/- 2.500) mile_per_hour"""
+    namespace = _syntax_namespace()
+    output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", namespace).cell_output
+    # one form: the symbols are values, and the result is the same
+    assert "V &=  \\left( 20.0 \\pm 2.5 \\right)\\ \\mathrm{mph} \n\\end{align}" in output
+    assert r"&= \left(40.0 \pm 5.0\right)\ \mathrm{mph}" in output
+    assert "+/-" not in output and "mile_per_hour" not in output
+
+
+def test_a_function_of_ones_own_named_plus_minus_is_a_call():
+    namespace = {**_syntax_namespace(), "plus_minus": lambda x, y: x + y}
+    symbolic, numeric = _rhs("x = plus_minus(a, b)", namespace)
+    assert symbolic == r"\mathrm{ plus\_minus }\left( a, b \right)"
+
+
+@pytest.mark.parametrize(
+    "value, shown",
+    [
+        (True, r"\mathrm{True}"),
+        (None, r"\mathrm{None}"),
+        ((1, 2), r"\left( 1, 2 \right)"),
+        ({"a": 1}, r"\left\{ \mathtt{'a'}: 1 \right\}"),
+        (Quantity(20.0, "mph").plus_minus(2.5), r"\left(20.0 \pm 2.5\right)\ \mathrm{mph}"),
+    ],
+)
+def test_values_are_shown_as_latex(value, shown):
+    assert display.numeric_to_string(value).strip() == shown
+
+
+def test_a_named_tuple_keeps_its_field_names():
+    from collections import namedtuple
+
+    Point = namedtuple("Point", "x y")
+    assert "x=1" in display.numeric_to_string(Point(1, 2))
 
 
 # ------------------------------------------------------- display behavior

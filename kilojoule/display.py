@@ -334,10 +334,35 @@ def numeric_to_string(numeric):
     """Format a value for display: 5 significant figures with LaTeX units if
     it's a Quantity, else 5 significant figures (or `str()` as a fallback)
 
+    A value with an uncertainty (from ``x.plus_minus(u)``, or a result
+    calculated from one) is ``(value ± uncertainty)``, rounded to two
+    significant figures of the uncertainty. ``True``, ``False`` and
+    ``None`` are upright.
+
     :param numeric: value to format (a Quantity, or anything supporting the `.5` format spec)
     :returns: the formatted string
     """
-    if isinstance(numeric, Quantity):# or isinstance(numeric, Measurement):
+    if isinstance(numeric, bool) or numeric is None:
+        return f" \\mathrm{{{numeric}}} "
+    if type(numeric) in (tuple, dict, set, frozenset):
+        # only these exact types: a named tuple or a dict subclass (scipy's
+        # results, ...) shows its own text, with its field names
+        return _collection_to_string(numeric)
+    magnitude = getattr(numeric, "magnitude", numeric)
+    if hasattr(magnitude, "std_dev"):
+        # an uncertainties number, alone or as the magnitude of a quantity
+        # (pint's Measurement, or a quantity calculated from one)
+        try:
+            text = f"{magnitude:.2uL}"
+            units = f"{numeric.units:~L}" if magnitude is not numeric else ""
+        except (ValueError, TypeError):
+            return f" {numeric} "
+        if not units:
+            return f" {text} "
+        if not text.startswith("\\left("):
+            text = f"\\left({text}\\right)"
+        return f"{text}\\ {units}"
+    if isinstance(numeric, Quantity):
         try:
             numeric = f"{numeric:.5~L}"
         except (ValueError, TypeError):
@@ -353,6 +378,22 @@ def numeric_to_string(numeric):
         except (ValueError, TypeError):
             numeric = f" {numeric} "
     return numeric
+
+
+def _collection_to_string(collection):
+    """A tuple, dict or set as LaTeX, each item formatted by
+    :func:`numeric_to_string` (a string key in quotes, as written)"""
+    if isinstance(collection, dict):
+        items = []
+        for key, value in collection.items():
+            key = _code_latex(repr(key)) if isinstance(key, str) else numeric_to_string(key).strip()
+            items.append(f"{key}: {numeric_to_string(value).strip()}")
+        return "\\left\\{ " + ", ".join(items) + " \\right\\}"
+    items = [numeric_to_string(item).strip() for item in collection]
+    if isinstance(collection, tuple):
+        # a tuple of one is (a,)
+        return "\\left( " + ", ".join(items) + (", " if len(items) == 1 else " ") + "\\right)"
+    return "\\left\\{ " + ", ".join(items) + " \\right\\}"
 
 
 def to_latex(code, namespace=None, verbose=False, check_italics=None):

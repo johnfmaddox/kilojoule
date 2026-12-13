@@ -85,6 +85,67 @@ def _code_latex(source: str) -> str:
     return "\\mathtt{" + source.replace(" ", "\\ ") + "}"
 
 
+# comparison operators: `==` gets a question mark, since a plain `=` would
+# read as one more step of the equation
+_COMPARISONS = {
+    ast.Lt: "<",
+    ast.LtE: "\\le",
+    ast.Gt: ">",
+    ast.GtE: "\\ge",
+    ast.Eq: "\\overset{?}{=}",
+    ast.NotEq: "\\ne",
+    ast.In: "\\in",
+    ast.NotIn: "\\notin",
+    ast.Is: "\\ \\mathrm{is}\\ ",
+    ast.IsNot: "\\ \\mathrm{is\\ not}\\ ",
+}
+
+# operators on bits (or on numpy arrays of booleans: `(T > a) & (T < b)`)
+_BIT_OPERATORS = {
+    ast.BitAnd: "\\mathbin{\\&}",
+    ast.BitOr: "\\mathbin{|}",
+    ast.BitXor: "\\oplus",
+    ast.LShift: "\\ll",
+    ast.RShift: "\\gg",
+}
+
+_BOOL_OPERATORS = {ast.And: "\\ \\mathrm{and}\\ ", ast.Or: "\\ \\mathrm{or}\\ "}
+
+
+def _is_operation(node: ast.AST) -> bool:
+    """Whether `node` is a binary operation other than a power (which is
+    shown as a superscript, so never needs parentheses)"""
+    return isinstance(node, ast.BinOp) and not isinstance(node.op, ast.Pow)
+
+
+def _parenthesized(rendered: "Rendered") -> "Rendered":
+    return Rendered(f"\\left( {rendered.symbolic} \\right)", f"\\left( {rendered.numeric} \\right)")
+
+
+def _is_plus_minus(node: ast.AST) -> bool:
+    """Whether `node` is pint's ``x.plus_minus(u)`` with an uncertainty"""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "plus_minus"
+        and _plus_minus_arguments(node) is not None
+    )
+
+
+def _plus_minus_arguments(node: ast.Call) -> tuple | None:
+    """``(error, relative)`` for ``x.plus_minus(error, relative=...)``, as
+    pint takes them (positional or keyword; `relative` is ``None`` if not
+    given), or ``None`` if the call has no `error` or other arguments"""
+    arguments = dict(zip(("error", "relative"), node.args))
+    for kw in node.keywords:
+        if kw.arg not in ("error", "relative") or kw.arg in arguments:
+            return None
+        arguments[kw.arg] = kw.value
+    if len(node.args) > 2 or "error" not in arguments:
+        return None
+    return arguments["error"], arguments.get("relative")
+
+
 def _shown_as_value(node: ast.AST) -> bool:
     """Whether :meth:`Renderer.render` shows `node`'s numeric form as its
     value (a name, ``T[2]``, ``obj.x``, ``Quantity(...)``), not as an
@@ -109,16 +170,17 @@ class Rendered:
 
 
 def _renders_binop(node: ast.AST) -> bool:
-    """Whether rendering `node` reaches a binary operation (which makes the
-    equation multi-line), following the same children :meth:`Renderer.render`
-    does: it doesn't look inside syntax shown as written (tuples,
-    conditionals, lambdas, ...)"""
+    """Whether rendering `node` makes the equation multi-line: it reaches
+    a binary operation or a conditional expression, following the same
+    children :meth:`Renderer.render` does. It doesn't look inside syntax
+    shown as written (lambdas, f-strings, set and dict comprehensions,
+    ...)."""
     match node:
-        case ast.BinOp():
+        case ast.BinOp() | ast.IfExp():
             return True
         case ast.Subscript():
             return _renders_binop(node.value) or _renders_binop(node.slice)
-        case ast.UnaryOp(op=ast.USub()):
+        case ast.UnaryOp():
             return _renders_binop(node.operand)
         case ast.Call():
             parts = [*node.args, *(kw.value for kw in node.keywords)]
@@ -127,8 +189,16 @@ def _renders_binop(node: ast.AST) -> bool:
             return any(_renders_binop(part) for part in parts)
         case ast.Attribute():
             return _renders_binop(node.value)
-        case ast.List():
+        case ast.List() | ast.Tuple() | ast.Set():
             return any(_renders_binop(e) for e in node.elts)
+        case ast.Dict():
+            return any(_renders_binop(part) for part in [*node.keys, *node.values] if part is not None)
+        case ast.Compare():
+            return any(_renders_binop(part) for part in [node.left, *node.comparators])
+        case ast.BoolOp():
+            return any(_renders_binop(value) for value in node.values)
+        case ast.Slice():
+            return any(_renders_binop(part) for part in (node.lower, node.upper, node.step) if part is not None)
         case ast.ListComp() | ast.GeneratorExp():
             parts = [node.elt]
             for generator in node.generators:
@@ -180,7 +250,7 @@ class Renderer:
             case ast.BinOp(left=left, op=ast.Mult(), right=right):
                 return f"({self.code(left)})*({self.code(right)})"
             case ast.Call():
-                if _is_conversion(node) or self._function_code(node).split(".")[-1] == "plus_minus":
+                if _is_conversion(node) or _is_plus_minus(node):
                     return self.code(node.func.value)
                 function = self._function_code(node)
                 parts = [self.code(arg) for arg in node.args]
@@ -236,6 +306,9 @@ class Renderer:
         :param in_fn_call: the node is the function of a call
         """
         match node:
+            case ast.Constant(value=bool() | None):
+                text = f"\\mathrm{{{node.value}}}"
+                result = Rendered(text, text)
             case ast.Constant():
                 text = f"{node.value}"
                 result = Rendered(text, text)
@@ -245,30 +318,33 @@ class Renderer:
                 result = self._render_subscript(node)
             case ast.BinOp():
                 result = self._render_binop(node)
-            case ast.UnaryOp(op=ast.USub()):
-                operand = self.render(node.operand)
-                result = Rendered(f"-{operand.symbolic}", f"-\\left( {operand.numeric} \\right)")
             case ast.UnaryOp():
-                logger.warning(
-                    "%%showcalc can't show the %s operator yet: %s",
-                    type(node.op).__name__,
-                    ast.unparse(node),
-                )
-                result = Rendered(" ", " ")
+                result = self._render_unaryop(node)
+            case ast.Compare():
+                result = _parenthesized(self._render_compare(node))
+            case ast.BoolOp():
+                result = _parenthesized(self._render_boolop(node))
+            case ast.IfExp():
+                result = self._render_ifexp(node)
             case ast.Call():
                 result = self._render_call(node)
             case ast.Attribute():
                 result = self._render_attribute(node, nested_attr, in_fn_call)
             case ast.List():
                 result = self._render_list(node)
+            case ast.Tuple() | ast.Set():
+                result = self._render_items(node)
+            case ast.Dict():
+                result = self._render_dict(node)
+            case ast.Slice():
+                result = self._render_slice(node)
             case ast.ListComp():
                 result = self._render_listcomp(node)
             case _:
-                # shown as written, with its value
-                outcome = self.evaluator.outcome(node)
-                if not outcome.ok:
-                    raise outcome.error
-                result = Rendered(self.source(node), f"{outcome.value}")
+                # shown as written (lambdas, f-strings, set and dict
+                # comprehensions, ...), with its value
+                code = self.source(node)
+                result = Rendered(_code_latex(code), self.numeric_text(self.evaluator.outcome(node), code))
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(
                 "render %s %s -> symbolic %r, numeric %r",
@@ -285,9 +361,24 @@ class Renderer:
         return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code))
 
     def _render_subscript(self, node):
+        """``T[2]``: the base with the index as a subscript; ``A[i, j]``
+        has the indices separated by commas"""
         display = self._display
         base = self.render(node.value)
-        index = self.render(node.slice)
+        indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        subscript = ",".join(self._index_latex(index) for index in indices)
+        symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
+        numeric = self.numeric_text(self.evaluator.outcome(node), self.source(node))
+        return Rendered(symbolic, numeric)
+
+    def _index_latex(self, node) -> str:
+        """One index of a subscript: each word of it that is more than one
+        character (``T['exit']``) in a group of its own, and upright if
+        `upright_multichar_names` is set; a slice as rendered"""
+        display = self._display
+        index = self.render(node)
+        if isinstance(node, ast.Slice):
+            return index.symbolic
         parts = []
         for part in index.symbolic.split():
             if "\\" not in part and len(part) > 1:
@@ -296,10 +387,7 @@ class Renderer:
                 parts.append(f"{{{part}}}")
             else:
                 parts.append(part)
-        subscript = "\\,".join(parts)
-        symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
-        numeric = self.numeric_text(self.evaluator.outcome(node), self.source(node))
-        return Rendered(symbolic, numeric)
+        return "\\,".join(parts)
 
     def _render_binop(self, node):
         self.iscomplex = True
@@ -338,19 +426,178 @@ class Renderer:
                     rs = f"\\left({rs}\\right)"
                     rn = f"\\left({rn}\\right)"
                 return Rendered(f"{{{ls}}}^{{{rs}}}", f"{{{ln}}}^{{{rn}}}")
+            case ast.FloorDiv():
+                return Rendered(
+                    f"\\left\\lfloor \\frac{{ {ls} }}{{ {rs} }} \\right\\rfloor",
+                    f"\\left\\lfloor \\frac{{ {ln} }}{{ {rn} }} \\right\\rfloor",
+                )
+            case ast.Mod() | ast.MatMult():
+                # an operand that is a sum or any binary operation but a
+                # power is in parentheses: `a*b % c` would read as
+                # a*(b % c) without them
+                if _is_sum(node.left) or _is_operation(node.left):
+                    ls, ln = f"\\left( {ls} \\right)", f"\\left( {ln} \\right)"
+                if _is_sum(node.right) or _is_operation(node.right):
+                    rs, rn = f"\\left( {rs} \\right)", f"\\left( {rn} \\right)"
+                if rn.strip().startswith("-"):
+                    rn = f"\\left( {rn} \\right)"
+                # the matrix product is written as the factors side by side
+                operator = "\\bmod" if isinstance(node.op, ast.Mod) else "\\,"
+                return Rendered(f" {ls} {operator} {rs} ", f" {ln} {operator} {rn} ")
+            case op if type(op) in _BIT_OPERATORS:
+                # these bind less tightly than arithmetic, so an arithmetic
+                # operand is in parentheses (as a comparison already is)
+                if _is_operation(node.left):
+                    ls, ln = f"\\left( {ls} \\right)", f"\\left( {ln} \\right)"
+                if _is_operation(node.right):
+                    rs, rn = f"\\left( {rs} \\right)", f"\\left( {rn} \\right)"
+                operator = _BIT_OPERATORS[type(op)]
+                return Rendered(f" {ls} {operator} {rs} ", f" {ln} {operator} {rn} ")
             case _:
+                # every operator Python has is above; one added later is
+                # shown as written
                 logger.warning(
                     "%%showcalc can't show the %s operator yet: %s",
                     type(node.op).__name__,
                     ast.unparse(node),
                 )
-                return Rendered(" ", " ")
+                code = _code_latex(self.source(node))
+                return Rendered(code, code)
+
+    def _render_unaryop(self, node):
+        operand = self.render(node.operand)
+        if isinstance(node.op, (ast.USub, ast.UAdd)):
+            sign = "-" if isinstance(node.op, ast.USub) else "+"
+            symbolic = operand.symbolic
+            # -(a + b), not -a + b; and -(-a), not --a
+            if _is_sum(node.operand) or isinstance(node.operand, ast.UnaryOp):
+                symbolic = f"\\left( {symbolic} \\right)"
+            numeric = operand.numeric
+            # a value could be negative itself, so it's in parentheses: a
+            # number written in the code (-1) can't be
+            if not isinstance(node.operand, ast.Constant):
+                numeric = f"\\left( {numeric} \\right)"
+            return Rendered(f"{sign}{symbolic}", f"{sign}{numeric}")
+        # `not` and `~` (bitwise, or logical on a numpy array of booleans)
+        if _is_operation(node.operand):
+            operand = _parenthesized(operand)
+        sign = "\\mathrm{not}\\ " if isinstance(node.op, ast.Not) else "\\sim "
+        return Rendered(sign + operand.symbolic, sign + operand.numeric)
+
+    def _render_compare(self, node):
+        """``a < b``, ``a <= b < c``, ``x == y``, ``s in names``, ...
+        without the parentheses :meth:`render` puts around it"""
+        first = self.render(node.left)
+        symbolic, numeric = first.symbolic, first.numeric
+        for op, comparator in zip(node.ops, node.comparators):
+            operator = _COMPARISONS[type(op)]
+            value = self.render(comparator)
+            symbolic += f" {operator} {value.symbolic}"
+            numeric += f" {operator} {value.numeric}"
+        return Rendered(symbolic, numeric)
+
+    def _render_boolop(self, node):
+        """``a and b``, ``a or b or c`` without the parentheses
+        :meth:`render` puts around it (a comparison or another ``and`` or
+        ``or`` among the operands has its own)"""
+        operator = _BOOL_OPERATORS[type(node.op)]
+        values = [self.render(value) for value in node.values]
+        return Rendered(
+            operator.join(v.symbolic for v in values), operator.join(v.numeric for v in values)
+        )
+
+    def _render_condition(self, node):
+        """The test of a conditional expression: a comparison, ``and`` or
+        ``or`` without parentheses"""
+        match node:
+            case ast.Compare():
+                return self._render_compare(node)
+            case ast.BoolOp():
+                return self._render_boolop(node)
+        return self.render(node)
+
+    def _render_ifexp(self, node):
+        """``a if test else b`` as cases, each value with its condition;
+        an ``else`` that is itself a conditional (``a if s else b if t
+        else c``) adds its cases
+
+        Every value is evaluated for the substituted form, also the ones
+        the condition doesn't choose: one that can't be is shown as ``??``
+        (or its code, for a name that isn't defined).
+        """
+        self.iscomplex = True  # a block of cases is too tall to follow on one line
+        rows = []
+        while isinstance(node, ast.IfExp):
+            rows.append((self.render(node.body), self._render_condition(node.test)))
+            node = node.orelse
+        rows.append((self.render(node), None))
+
+        def cases(form):
+            lines = []
+            for value, condition in rows:
+                when = f"\\mathrm{{if}}\\ {getattr(condition, form)}" if condition else "\\mathrm{otherwise}"
+                lines.append(f"{getattr(value, form)} & {when}")
+            return "\\begin{cases} " + " \\\\ ".join(lines) + " \\end{cases}"
+
+        return Rendered(cases("symbolic"), cases("numeric"))
+
+    def _render_items(self, node):
+        """A tuple, ``(a, b)``, or a set, ``{a, b}``: every element (a
+        list, which can hold many values, is shortened)"""
+        items = [self.render(e) for e in node.elts]
+        if isinstance(node, ast.Set):
+            opening, closing = "\\left\\{ ", " \\right\\}"
+        else:
+            opening, closing = "\\left( ", (", " if len(items) == 1 else " ") + "\\right)"
+        return Rendered(
+            opening + ", ".join(i.symbolic for i in items) + closing,
+            opening + ", ".join(i.numeric.strip() for i in items) + closing,
+        )
+
+    def _render_dict(self, node):
+        """``{k: v, ...}``: each key with its value; a key that is a
+        string is shown as written, in quotes, so it can't be mistaken for
+        a variable"""
+        symbolic, numeric = [], []
+        for key, value in zip(node.keys, node.values):
+            if key is None:
+                # {**other}: shown as written
+                text = _code_latex("**" + self.source(value))
+                symbolic.append(text)
+                numeric.append(text)
+                continue
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                text = _code_latex(self.source(key))
+                key = Rendered(text, text)
+            else:
+                key = self.render(key)
+            value = self.render(value)
+            symbolic.append(f"{key.symbolic}: {value.symbolic}")
+            numeric.append(f"{key.numeric.strip()}: {value.numeric.strip()}")
+        return Rendered(
+            "\\left\\{ " + ", ".join(symbolic) + " \\right\\}",
+            "\\left\\{ " + ", ".join(numeric) + " \\right\\}",
+        )
+
+    def _render_slice(self, node):
+        """``1:n`` (in ``T[1:n]``), with its parts rendered; a part left
+        out is left out"""
+        parts = [
+            self.render(part) if part is not None else Rendered("", "")
+            for part in (node.lower, node.upper)
+        ]
+        if node.step is not None:
+            parts.append(self.render(node.step))
+        # `{:}` so the colon isn't spaced as a relation
+        return Rendered("{:}".join(p.symbolic for p in parts), "{:}".join(p.numeric for p in parts))
 
     def _render_call(self, node):
         if _is_conversion(node):
             return self._render_conversion(node)
         if (reduction := _reduction(node)) is not None:
             return self._render_reduction(*reduction)
+        if _is_plus_minus(node):
+            return self._render_plus_minus(node)
         if isinstance(node.func, ast.Attribute):
             function_symbol = self.render(node.func, in_fn_call=True).symbolic
         else:
@@ -379,11 +626,8 @@ class Renderer:
         symbolic = opening + ", ".join(symbolic_parts) + closing
         numeric = opening + ", ".join(numeric_parts) + closing
 
-        match name:
-            case "Quantity":
-                symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
-            case "plus_minus":
-                symbolic = numeric = self._plus_minus(node)
+        if name == "Quantity":
+            symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
         return Rendered(symbolic, numeric)
 
     def _render_conversion(self, node):
@@ -399,19 +643,68 @@ class Renderer:
             return Rendered(shown.symbolic, self.numeric_text(self.evaluator.outcome(node), self.code(node)))
         return shown
 
-    def _plus_minus(self, node):
-        uncertainty = node.args[0].value
+    def _render_plus_minus(self, node):
+        """pint's ``x.plus_minus(u)``: `x` plus or minus `u`, and the
+        values as a measurement, ``(20.0 ± 2.5) mph``
+
+        A relative uncertainty (``relative=True``) is a fraction of `x`: a
+        number is shown as a percentage, ``x ± 2.5%``, and anything else as
+        ``x (1 ± u)``. If `x` and `u` are both written as values
+        (``Quantity(20.0, 'mph').plus_minus(2.5)``), the symbolic form is
+        the measurement too.
+        """
+        receiver = node.func.value
+        error_node, relative_node = _plus_minus_arguments(node)
+        x = self.render(receiver)
+        u = self.render(error_node)
         relative = False
-        for kw in node.keywords:
-            if kw.arg == "relative":
-                relative = kw.value.value
-        uncertainty_text = f"{100 * uncertainty}\\%" if relative else f"{uncertainty}"
-        self.render(node.func.value)
-        outcome = self.evaluator.outcome(node.func.value)
-        if not outcome.ok:
-            raise outcome.error
-        quantity = outcome.value
-        return f"\\left( {quantity.magnitude} \\pm {uncertainty_text} \\right)\\ {quantity.units:~L}"
+        if relative_node is not None:
+            outcome = self.evaluator.outcome(relative_node)
+            try:
+                relative = outcome.ok and bool(outcome.value)
+            except Exception:  # an array, ...
+                pass
+
+        def written(value, error):
+            if not relative:
+                return f"{value} \\pm {error}"
+            if isinstance(error_node, ast.Constant) and isinstance(error_node.value, (int, float)):
+                return f"{value} \\pm {self._percent(error_node.value)}"
+            return f"{value} \\left( 1 \\pm {error} \\right)"
+
+        symbolic = written(x.symbolic, u.symbolic)
+        # values pint can't take are substituted as written
+        numeric = self._measurement(receiver, error_node, relative) or written(x.numeric, u.numeric)
+        if x.symbolic == x.numeric and u.symbolic == u.numeric:
+            symbolic = numeric
+        return Rendered(symbolic, numeric)
+
+    def _percent(self, fraction) -> str:
+        return f"{self._display.numeric_to_string(100 * fraction).strip()}\\%"
+
+    def _measurement(self, receiver, error_node, relative) -> str | None:
+        """``(x ± u) units`` with the values of `receiver` and the
+        uncertainty, as pint takes them (`u` in the units of `x`, or a
+        fraction of `x` if `relative`), or ``None`` if either has no value
+        or they aren't a quantity and a number or quantity"""
+        x_outcome = self.evaluator.outcome(receiver)
+        u_outcome = self.evaluator.outcome(error_node)
+        if not (x_outcome.ok and u_outcome.ok):
+            return None
+        quantity, error = x_outcome.value, u_outcome.value
+        number = self._display.numeric_to_string
+        try:
+            if relative:
+                error_text = self._percent(error)
+            else:
+                if hasattr(error, "units"):
+                    error = error.to(quantity.units).magnitude
+                error_text = number(error).strip()
+            text = f"\\left( {number(quantity.magnitude).strip()} \\pm {error_text} \\right)"
+            units = f"{quantity.units:~L}"
+        except Exception:
+            return None
+        return text + (f"\\ {units}" if units else "")
 
     def _render_attribute(self, node, nested_attr, in_fn_call):
         # the object's own display isn't shown, only its code

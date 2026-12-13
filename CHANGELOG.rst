@@ -103,6 +103,39 @@ Unreleased
   ``post_latex_substitutions``, and hold only rules added with
   ``set_latex``. The old names, ``pre_sympy_latex_substitutions`` and
   ``post_sympy_latex_substitutions``, refer to the same tables.
+- Fixed: ``%%showcalc`` dropped the parentheses after a minus sign, so
+  ``w_in = -(w_12 + w_34)`` was shown as ``-w_12 + w_34``. A negative
+  number written in the code is substituted as ``-2``, not ``-(2)``.
+- ``%%showcalc`` shows every kind of expression as math. ``//``, ``%``,
+  ``@``, ``not``, and unary ``+`` and ``~`` showed as a blank space; they
+  are now ⌊a/b⌋, ``a mod b``, ``A x`` (the factors side by side),
+  ``not a``, ``+a`` and ``~a``, and ``&``, ``|``, ``^``, ``<<`` and ``>>``
+  have symbols too. Comparisons, ``and`` and ``or``, conditional
+  expressions, tuples, sets and dicts were shown as their code (a dict
+  lost its braces):
+
+  - A comparison is in parentheses, with ``==`` as =? so it isn't read as
+    one more step of the equation: ``laminar = (Re < 2300) = (1500 <
+    2300) = True``.
+  - A conditional expression (``a if test else b``, and a chain of
+    ``else ... if``) is shown as cases, one per row, and each form of the
+    equation on its own line.
+  - A tuple is ``(a, b)``, also as an assignment target (``p, q = ...``),
+    and ``A[i, j]`` has the subscript ``i,j``. A dict's string keys are
+    in quotes.
+  - ``True``, ``False`` and ``None`` are upright, and a tuple, dict or set
+    value is shown with its items formatted like other values.
+  - What is still shown as written (a lambda, an f-string, a set or dict
+    comprehension) is shown as code that can't break the LaTeX.
+
+- Fixed: ``x.plus_minus(u)`` showed numbers in place of the symbols, and
+  raised an error unless ``u`` was a number written in the code. It now
+  shows ``x ± u`` and then the values, ``(300 ± 0.5) K``. ``u`` can be any
+  expression, a quantity in other units, or ``error=u``. A relative
+  uncertainty (``relative=True``) is ``x ± 2.5%`` for a number, else
+  ``x (1 ± u)``. A value with an uncertainty, and a result calculated from
+  one, was shown as text, ``(30.100 +/- 0.753) foot``; it is now LaTeX,
+  rounded to two significant figures of the uncertainty: (30.10 ± 0.75) ft.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
@@ -125,8 +158,7 @@ Unreleased
   - ``with kilojoule.debug_logging(): ...`` shows them for a block of code.
 
   A stray debugging line, ``in source_before_node() -> single-line``, no
-  longer appears under some cells. An operator ``%%showcalc`` can't show
-  yet (``//``, ``%``, ``not``, ...) is reported as a logged warning.
+  longer appears under some cells.
 - Fixed: ``verbose=True`` on ``plot_isobar``, ``plot_isotherm`` and the
   other ``plot_iso...`` methods showed nothing.
 - Fixed: ``label_line`` (and the ``label=`` of the plotting methods)
