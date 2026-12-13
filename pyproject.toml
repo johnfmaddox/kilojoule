@@ -58,7 +58,7 @@ docs = ["sphinx", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the D
 include = ["kilojoule*"]
 
 [tool.setuptools.package-data]
-"kilojoule.tables" = ["combustion_data/*.csv"]  # built by tools/build_combustion_tables.py
+"kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
 
 [tool.setuptools_scm]
 write_to = "kilojoule/_version.py"

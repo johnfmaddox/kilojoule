@@ -1,11 +1,14 @@
 """
     tables
     ~~~~~~
-    Generic base for CSV-backed, interpolated property tables. See
-    :mod:`kilojoule.tables.Bergman` and :mod:`kilojoule.tables.Cengel` for
-    the working, textbook-specific implementations, and
-    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` for
-    standalone hard-coded tables.
+    Property tables. :mod:`kilojoule.tables.combustion` has tables built
+    from public data that ship with kiloJoule: formation, fuels, ideal
+    gases, air and equilibrium constants. :mod:`kilojoule.tables.Bergman`
+    reads textbook tables you supply, and :mod:`kilojoule.tables.Cengel`
+    is deprecated in favor of the combustion tables.
+    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` are
+    standalone hard-coded tables. This module's :class:`Properties` is an
+    older generic base for CSV-backed, interpolated tables.
 """
 from kilojoule.units import Quantity
 from kilojoule.common import (

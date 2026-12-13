@@ -1,7 +1,7 @@
 # name: Formation
 # caption: Enthalpy of formation, Gibbs function of formation, and absolute entropy at 25 degC and 1 bar
-# source: NASA Glenn thermodynamic database (McBride, Zehe and Gordon, NASA/TP-2002-211556) as distributed with NASA CEA (github.com/nasa/cea, commit 62ecfcc; copyright 2025 United States Government as represented by the Administrator of NASA, Apache License 2.0); NIST Chemistry WebBook (SRD 69) for n-decane and n-dodecane; CoolProp for liquids NASA lists only as gases
-# notes: Standard state 1 bar, as in the NASA and NIST data (at 1 atm, so_molar of a gas is 0.11 kJ/kmol/K lower). Gibbs function of formation from the elements in their reference states: C as graphite, H2, O2 and N2. Liquid isopentane: NASA gas-phase values plus the residual enthalpy and entropy of the liquid from CoolProp. n-Decane and n-dodecane: measured values from the NIST WebBook (enthalpy of formation: Prosen and Rossini, 1945; entropy: Finke, Gross, et al., 1954; Scott, 1974; Stull, 1969). Built by tools/build_combustion_tables.py.
+# source: NASA Glenn thermodynamic database (McBride, Zehe and Gordon, NASA/TP-2002-211556) as distributed with NASA CEA (github.com/nasa/cea, commit 62ecfcc; copyright 2025 United States Government as represented by the Administrator of NASA, Apache License 2.0); NIST Chemistry WebBook (SRD 69); CoolProp reference equations of state; for gasoline, diesel and natural gas, US EPA default formulas (40 CFR 1065.655, Table 2) and heating values (GREET 1.8d.1 via the ORNL Biomass Energy Data Book, 2011; 40 CFR 98, Tables C-1 and MM-1)
+# notes: Standard state 1 bar, as in the NASA and NIST data (at 1 atm, so_molar of a gas is 0.11 kJ/kmol/K lower). Gibbs function of formation from the elements in their reference states: C as graphite, H2, O2 and N2; blank where no absolute entropy is published. Substances NASA lacks, or has only as gases, use measured values from the NIST WebBook; a phase neither source has comes from the other phase and the residual enthalpy and entropy of the liquid from CoolProp. Gasoline, diesel and natural gas are blends whose composition varies, given per carbon atom; their enthalpies of formation follow from published heating values. tools/build_combustion_tables.py lists the source of each value. Isomers share a formula; the first listed is the default.
 # delimiter: ,
 # interpolate: False
 #----------------------------------------------------
@@ -13,37 +13,132 @@ Carbon,C,s,12.011,0,0,5.73
 Hydrogen,H2,g,2.016,0,0,130.68
 Nitrogen,N2,g,28.013,0,0,191.61
 Oxygen,O2,g,31.999,0,0,205.15
+Argon,Ar,g,39.948,0,0,154.85
 Carbon monoxide,CO,g,28.010,-110535,-137175,197.66
 Carbon dioxide,CO2,g,44.010,-393508,-394374,213.79
-Water vapor,H2O,g,18.015,-241825,-228579,188.83
+Water,H2O,g,18.015,-241825,-228579,188.83
 Water,H2O,l,18.015,-285829,-237137,69.94
 Hydrogen peroxide,H2O2,g,34.015,-135879,-105676,234.53
 Ammonia,NH3,g,17.031,-45940,-16406,192.77
+Nitric oxide,NO,g,30.006,91271,87583,210.75
+Nitrogen dioxide,NO2,g,46.005,34193,52315,240.17
+Nitrous oxide,N2O,g,44.013,81600,103715,220.01
 Methane,CH4,g,16.042,-74600,-50532,186.37
-Acetylene,C2H2,g,26.037,228199,210678,200.92
-Ethylene,C2H4,g,28.053,52500,68453,219.32
 Ethane,C2H6,g,30.069,-83851,-31887,229.22
-Propylene,C3H6,g,42.080,20000,62509,266.67
 Propane,C3H8,g,44.096,-104680,-24295,270.31
 n-Butane,C4H10,g,58.122,-125789,-16530,309.88
+Isobutane,C4H10,g,58.122,-134989,-21440,295.49
 Isopentane,C5H12,g,72.149,-153699,-13863,343.74
 Isopentane,C5H12,l,72.149,-178977,-14174,260.00
+n-Pentane,C5H12,g,72.149,-146759,-8658,349.56
+n-Pentane,C5H12,l,72.149,-173473,-9678,263.38
+Neopentane,C5H12,g,72.149,-167919,-16831,306.00
 n-Hexane,C6H14,g,86.175,-166919,140,388.85
 n-Hexane,C6H14,l,86.175,-198659,-3944,296.09
+Isohexane,C6H14,g,86.175,-174198,-4768,380.90
+Isohexane,C6H14,l,86.175,-204300,-7942,290.58
 n-Heptane,C7H16,g,100.202,-187779,8253,428.09
 n-Heptane,C7H16,l,100.202,-224349,1357,328.56
+2-Methylhexane,C7H16,g,100.202,-194599,3695,420.50
+2-Methylhexane,C7H16,l,100.202,-229800,-2538,323.34
 n-Octane,C8H18,g,114.229,-208749,16249,467.35
 n-Octane,C8H18,l,114.229,-250259,6427,361.07
+Isooctane,C8H18,g,114.229,-224009,14185,423.09
+Isooctane,C8H18,l,114.229,-259159,7354,328.11
+n-Nonane,C9H20,g,128.255,-228197,25686,506.88
+n-Nonane,C9H20,l,128.255,-274700,12937,393.67
 n-Decane,C10H22,g,142.282,-249700,33252,545.80
 n-Decane,C10H22,l,142.282,-301000,17703,425.89
+n-Undecane,C11H24,g,156.308,-270300,42059,583.58
+n-Undecane,C11H24,l,156.308,-327200,22556,458.15
 n-Dodecane,C12H26,g,170.335,-290900,50527,622.50
+n-Dodecane,C12H26,l,170.335,-352100,28635,490.66
+Ethylene,C2H4,g,28.053,52500,68453,219.32
+Propylene,C3H6,g,42.080,20000,62509,266.67
+1-Butene,C4H8,g,56.106,-540,70360,307.86
+cis-2-Butene,C4H8,g,56.106,-7400,65453,301.31
+trans-2-Butene,C4H8,g,56.106,-11000,63337,296.33
+Isobutene,C4H8,g,56.106,-17100,58171,293.20
+1-Pentene,C5H10,g,70.133,-21280,78589,347.11
+1-Pentene,C5H10,l,70.133,-49000,76066,262.60
+1-Hexene,C6H12,g,84.159,-41950,86892,386.35
+1-Hexene,C6H12,l,84.159,-73000,83024,295.18
+1-Heptene,C7H14,g,98.186,-62760,95052,425.60
+1-Heptene,C7H14,l,98.186,-97700,89315,327.65
+1-Octene,C8H16,g,112.213,-83590,103195,464.84
+1-Octene,C8H16,l,112.213,-121800,96107,360.45
+"1,3-Butadiene",C4H6,g,54.090,109999,150607,278.78
+Acetylene,C2H2,g,26.037,228199,210678,200.92
+Propyne,C3H4,g,40.064,184899,193884,248.43
+Allene,C3H4,g,40.064,190919,201335,243.63
+1-Butyne,C4H6,g,54.090,165199,202101,291.21
+2-Butyne,C4H6,g,54.090,145699,184688,284.21
+Cyclopropane,C3H6,g,42.080,53300,104509,237.49
+Cyclobutane,C4H8,g,56.106,28400,112225,264.51
+Cyclopentane,C5H10,g,70.133,-77100,38900,293.01
+Cyclopentane,C5H10,l,70.133,-105764,36730,204.15
+Cyclohexane,C6H12,g,84.159,-123299,32066,297.39
+Cyclohexane,C6H12,l,84.159,-156397,27001,203.37
 Benzene,C6H6,g,78.112,82880,129775,269.16
+Benzene,C6H6,l,78.112,49080,124513,173.44
 Toluene,C7H8,g,92.138,50170,122523,320.19
 Toluene,C7H8,l,92.138,12180,114097,221.03
-Methyl alcohol,CH3OH,g,32.042,-200939,-162221,239.81
-Methyl alcohol,CH3OH,l,32.042,-238909,-166637,127.27
-Ethyl alcohol,C2H5OH,g,46.068,-234949,-167718,280.59
-Ethyl alcohol,C2H5OH,l,46.068,-277509,-174354,160.10
+Ethylbenzene,C8H10,g,106.165,29920,130887,360.63
+Ethylbenzene,C8H10,l,106.165,-12332,120089,255.13
+o-Xylene,C8H10,g,106.165,19000,122063,353.60
+o-Xylene,C8H10,l,106.165,-24400,110738,246.02
+m-Xylene,C8H10,g,106.165,17200,118891,358.20
+m-Xylene,C8H10,l,106.165,-25400,107418,253.80
+p-Xylene,C8H10,g,106.165,17994,121402,352.44
+p-Xylene,C8H10,l,106.165,-24400,110400,247.15
+Styrene,C8H8,g,104.149,148299,215033,344.77
+Styrene,C8H8,l,104.149,103400,202095,237.57
+Naphthalene,C10H8,g,128.171,150579,224161,333.27
+Naphthalene,C10H8,s,128.171,77000,200035,167.40
+Methanol,CH3OH,g,32.042,-200939,-162221,239.81
+Methanol,CH3OH,l,32.042,-238909,-166637,127.27
+Ethanol,C2H5OH,g,46.068,-234949,-167718,280.59
+Ethanol,C2H5OH,l,46.068,-277509,-174354,160.10
+1-Propanol,C3H7OH,g,60.095,-255199,-160049,323.37
+1-Propanol,C3H7OH,l,60.095,-302540,-168463,192.80
+2-Propanol,C3H7OH,g,60.095,-272699,-173333,309.22
+2-Propanol,C3H7OH,l,60.095,-317000,-179279,180.58
+1-Butanol,C4H9OH,g,74.122,-277000,-152692,361.98
+1-Butanol,C4H9OH,l,74.122,-328000,-163069,225.73
+Dimethyl ether,CH3OCH3,g,46.068,-184109,-112940,267.38
+Diethyl ether,C2H5OC2H5,g,74.122,-252200,-121994,342.20
+Diethyl ether,C2H5OC2H5,l,74.122,-279731,-122910,252.93
+Ethylene oxide,C2H4O,g,44.053,-52634,-13120,242.87
+Acetone,C3H6O,g,58.079,-217149,-152701,295.66
+Acetone,C3H6O,l,58.079,-248509,-155683,200.48
+Propanal,C3H6O,g,58.079,-188700,-126858,304.40
+Propanal,C3H6O,l,58.079,-218300,-129178,212.90
+Propylene oxide,C3H6O,g,58.079,-94680,-27770,287.40
+Propylene oxide,C3H6O,l,58.079,-122600,-28520,196.27
+Propylene glycol,C3H8O2,g,76.094,-429800,,
+Propylene glycol,C3H8O2,l,76.094,-501000,,
+Methyl palmitate,C17H34O2,s,270.451,-879500,-274523,495.09
+Methyl stearate,C19H38O2,s,298.504,-945600,,
+Methyl oleate,C19H36O2,l,296.488,-789270,,
+Methyl linoleate,C19H34O2,l,294.472,-645720,,
+Methyl linolenate,C19H32O2,l,292.456,-543960,,
+Gasoline,CH1.85,l,13.875,-12195,,
+Diesel No. 1,CH1.93,l,13.956,-30693,,
+Diesel No. 2,CH1.80,l,13.825,-20680,,
+Natural gas,CH3.78O0.016,g,16.077,-58631,,
+Jet-A,C12H23,g,167.311,-249656,31559,628.43
+Jet-A,C12H23,l,167.311,-303402,31578,448.10
+JP-4,CH1.94,l,13.966,-22723,,
+JP-5,CH1.92,l,13.946,-22183,,
+JP-7,CH2.0044,l,14.031,-19858,,
+JP-10,C10H16,g,136.234,-86856,134844,359.20
+JP-10,C10H16,l,136.234,-122800,,
+RP-1,CH1.95,l,13.976,-24718,,
+Hydrazine,N2H4,g,32.045,95180,159134,238.46
+Hydrazine,N2H4,l,32.045,50380,149194,121.54
+Monomethylhydrazine,CH6N2,l,46.072,54200,,
+Unsymmetrical dimethylhydrazine,C2H8N2,l,60.098,48900,,
+Nitromethane,CH3NO2,l,61.040,-113100,,
 Atomic oxygen,O,g,15.999,249174,231736,161.06
 Atomic hydrogen,H,g,1.008,217998,203276,114.72
 Atomic nitrogen,N,g,14.007,472678,455535,153.30

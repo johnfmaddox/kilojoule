@@ -392,18 +392,54 @@ Unreleased
   with their callouts and Mermaid diagrams. The ``docs`` extra now installs
   ``myst-parser`` and ``sphinxcontrib-mermaid`` in place of the unused
   ``sphinx-rtd-theme``.
-- New ``kilojoule.tables.combustion``, with two tables shipped with
+- New ``kilojoule.tables.combustion``, with tables shipped with
   kiloJoule and built from public data. ``Table("formation")`` has
   enthalpies and Gibbs functions of formation, absolute entropies and
-  molar masses at 25 °C and 1 bar (39 rows). ``Table("fuels")`` has
+  molar masses at 25 °C and 1 bar (94 substances). ``Table("fuels")`` has
   molar mass, density, enthalpy of vaporization, specific heat and heating
-  values (20 fuels). The data come from the NASA Glenn thermodynamic
-  database (via NASA CEA), the NIST WebBook (n-decane, n-dodecane) and
-  CoolProp. Columns are named as in the textbook's Tables A-26 and A-27,
-  so ``combustion.Table("formation")`` replaces ``Cengel.Table("A26")``
-  without a copy of the textbook's data. ``uv run
-  tools/build_combustion_tables.py`` rebuilds them; see
+  values of 81 fuels: alkanes to n-dodecane and their common isomers,
+  cycloalkanes, alkenes, alkynes, aromatics, alcohols, ethers, biodiesel
+  esters, gasoline, diesel No. 1 and No. 2, natural gas, jet and rocket
+  fuels, ammonia and hydrazines. ``Table("N2")``, ``Table("CO2")`` and so
+  on give ideal-gas enthalpy (zero at 0 K), internal energy, absolute
+  entropy and specific heat up to 6000 K for 37 gases: combustion
+  products and their dissociation products, and the gaseous fuels.
+  ``Table("air")`` gives the same per kg of air, with the relative
+  pressure and volume. ``Table("Kp")`` gives ln Kf of each of those gases,
+  and from it ln Kp of any balanced reaction among them
+  (``A28.ln_Kp("CO + H2O <-> CO2 + H2", T=T)``). The data come from the
+  NASA Glenn thermodynamic database (via NASA CEA), the NIST WebBook,
+  CoolProp, and for gasoline, diesel and natural gas, US EPA defaults
+  (40 CFR 1065 and 98) and GREET. Columns are named as in the textbook's
+  Tables A-17 to A-28, so the tables replace them without a copy of the
+  textbook's data. A formula matches however it is written (``CH4O``
+  finds methanol). A formula isomers share (``C8H18``) gives the first
+  listed (the isomer the textbook table lists, else the straight-chain
+  one), and a substance listed in two phases (``H2O``) gives the gas;
+  both warn with the new ``kilojoule.common.AmbiguousSubstanceWarning``,
+  which repeats on every lookup. ``uv run
+  tools/build_combustion_tables.py`` rebuilds the tables; see
   ``docs/combustion-tables.md``.
+- New ``kilojoule.reactions``: ``Kp``, ``ln_Kp``, and the standard
+  enthalpy, Gibbs function and entropy changes of any balanced reaction
+  among the ideal gases above, from NASA's fits rather than a table, at
+  any temperature they cover (arrays too).
+  ``reactions.T("CO2 <-> CO + 1/2 O2", Kp=0.1)`` (or the ``T`` method of a
+  ``reactions.Reaction``) finds the temperature for a given Kp, and
+  ``p0=Quantity(1, "atm")`` gives Kp for pressures in atm. This is the
+  recommended way to get Kp.
+- Deprecated: ``kilojoule.tables.Cengel``. kiloJoule no longer includes
+  Çengel and Boles's tables (they were never distributed, and the
+  ``Cengel Data`` folder is no longer read). Importing the module warns
+  with the new ``kilojoule.common.KilojouleDeprecationWarning``, which is
+  always shown, and explains how to move to the combustion tables, and
+  why realfluid is the recommended method. ``Cengel.Table("A17")`` to
+  ``("A28")`` open their public replacements with a warning that names
+  them, and ``Cengel.Table("A1")`` answers ``M``, ``R`` and critical-point
+  lookups from realfluid. Other tables raise ``MissingDataFileError``.
+  ``Cengel.Table(file=...)`` still reads a copy of a table. The values
+  differ slightly from the textbook's: entropies are for 1 bar, not
+  1 atm, and they come from NASA's data rather than the JANAF tables.
 - Fixed: exact-match table lookups (``Cengel.Table`` tables with
   ``interpolate: False``, and the combustion tables) ignored an argument
   that matched no row. ``A26.ho_f_molar('C12H26', 'l')`` returned the

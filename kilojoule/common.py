@@ -3,10 +3,12 @@
     ~~~~~~
     Shared utilities used across the package: standard/normal
     temperature-pressure constants, symbol/unit-type/unit-system
-    lookup tables, `AmbiguousUnitsError`, and `get_caller_namespace`.
+    lookup tables, `AmbiguousUnitsError`, `AmbiguousSubstanceWarning`,
+    `KilojouleDeprecationWarning`, and `get_caller_namespace`.
 """
 from . import units
 import inspect
+import warnings
 
 STP = {"T": units.Quantity(0, "degC"), "p": units.Quantity(1, "bar")}
 NTP = {"T": units.Quantity(20, "degC"), "p": units.Quantity(1, "atm")}
@@ -19,14 +21,37 @@ class AmbiguousUnitsError(Exception):
     pass
 
 
-class MissingDataFileError(FileNotFoundError):
-    """Raised when a textbook property-table CSV (e.g. under `Cengel Data/`
-    or `Bergman Data/`) is not present locally.
+class AmbiguousSubstanceWarning(UserWarning):
+    """Warned when a lookup names a substance ambiguously -- a formula
+    shared by several isomers, or a substance listed in more than one
+    phase -- and a default was used. The message names the default and
+    how to choose another."""
 
-    These data files are not distributed with kilojoule for copyright
-    reasons -- they must be obtained separately (e.g. from your course
-    materials) and placed in the corresponding directory alongside the
-    installed `kilojoule` package.
+
+class KilojouleDeprecationWarning(DeprecationWarning):
+    """Warned when a notebook uses a feature kilojoule will remove. The
+    message says what to use instead.
+
+    Python hides a `DeprecationWarning` unless it comes from code in
+    ``__main__``. kilojoule shows this one always, because the people who
+    must act on it are the notebook's authors, whatever module the call
+    comes from.
+    """
+
+
+# Shown every time, not once per line, so a re-run cell warns again.
+warnings.filterwarnings("always", category=AmbiguousSubstanceWarning)
+warnings.filterwarnings("always", category=KilojouleDeprecationWarning)
+
+
+class MissingDataFileError(FileNotFoundError):
+    """Raised when a textbook property table is not available: a
+    `Bergman Data/` CSV not present locally, or a table of Cengel and
+    Boles's that kilojoule has no public replacement for.
+
+    Textbook data files are not distributed with kilojoule for copyright
+    reasons. The message says what to use instead, or where to put a
+    copy obtained separately (e.g. from your course materials).
     """
 
     pass
