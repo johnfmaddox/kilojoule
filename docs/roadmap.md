@@ -426,7 +426,8 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 
 **Today.**
 
-- `idealgas` passes the name to PYroMat (985 ideal gases, keyed by formula only), and `realfluid` passes it to CoolProp (about 120 fluids, under CoolProp's names). Neither looks in the other's source, and formation data comes from separate tables (`Cengel.Table("A26")`, now also `tables.combustion`).
+- `idealgas` passes the name to PYroMat (985 ideal gases, keyed by formula only), and `realfluid` passes it to CoolProp (about 120 fluids, under CoolProp's names). Neither looks in the other's source, and formation data comes from separate tables: `tables.combustion`, built from public data. `Cengel.Table` is deprecated (2026-12-13) and forwards each of the textbook's combustion tables to its replacement.
+- `kilojoule.reactions` (2026-12-13) evaluates NASA's 9-coefficient fits natively, for the 37 gases of the combustion tables: Kp, ln Kp and the standard ΔH, ΔG and ΔS of any reaction among them, at any temperature the fits cover, with nothing interpolated. It's a first piece of the native NASA backend. The ME321 combustion and equilibrium notebooks (chapters 15 and 16, HW8, HW9 and the final-exam combustion questions) use it and `tables.combustion` since 2026-12-13.
 - Formula keys pick unexpected isomers: `idealgas.Properties("C2H2")` is vinylidene, with an enthalpy of formation 186,600 kJ/kmol above acetylene's. `"C3H6"` is cyclopropane, `C4H8`, `C5H10` and `C6H12` are the cycloalkanes, and `C5H12` is neopentane.
 - `idealgas` lacks the molar methods `realfluid` has (`h_molar`, `s_molar`, …).
 
@@ -441,7 +442,7 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 - **Backends behind the existing classes.** idealgas: NASA 9-coefficient polynomials evaluated by kilojoule, PYroMat, and the ideal-gas part of CoolProp's equations of state. realfluid: CoolProp's Helmholtz equations, its incompressible-liquid models, and REFPROP when installed.
 - **One source per object for state properties** (h, s, v, …), fixed per substance when the registry is built. Values never switch sources partway through a problem. Constants can come from any source. `.source` and the object's repr name the substance and source, e.g. "propylene (C3H6), ideal gas, NASA Glenn 2002".
 - **The same methods on both classes**, molar ones included, plus constants named like the combustion table columns: `M`, `ho_f_molar`, `go_f_molar`, `so_molar`, `HHV`, `LHV`. A plain `h_f` would clash with the saturated-liquid enthalpy.
-- **What it replaces.** Table A-26 becomes `fuel.ho_f_molar`. A-27 becomes `fuel.HHV`, `fuel.LHV` and densities from the real-fluid model. A-28's equilibrium constants follow from each species' Gibbs function (later, e.g. `idealgas.Kp("O2 <-> 2 O", T)`). `tables.combustion` stays for older notebooks.
+- **What it replaces.** Table A-26 becomes `fuel.ho_f_molar`. A-27 becomes `fuel.HHV`, `fuel.LHV` and densities from the real-fluid model. A-28's equilibrium constants come from each gas's Gibbs function, as `kilojoule.reactions` does now (`reactions.Kp("O2 <-> 2 O", T)`). With the registry, it covers every gas the registry has, not just the combustion set. `tables.combustion` stays for notebooks that read values from tables.
 
 **Naming substances (D14).** A formula resolves to a documented default isomer, with a warning when the registry has more than one substance with that formula. Substances can be written as:
 
