@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # kiloJoule roadmap to 1.0
@@ -45,7 +45,8 @@ Today these stages are interleaved: `display.FormatCalculation` builds LaTeX str
 
 Dependencies:
 
-- Refactor A comes before features 1, 2, and 3.
+- Refactor A comes before features 1, 2, 3, and 13.
+- Feature 13 (loops and branches) uses feature 1's metadata (`passes=`, `hide`) to change how a loop is shown.
 - Feature 4 (solver) builds on feature 3 (unknowns).
 - Feature 5 (substance units) and Refactor C (QuantityTable) interact: a combined-cycle `states` table holds air and water states in the same `h` column.
 - Feature 5 builds on feature 11's substance registry, which resolves `kg_H2O` and `kg_water` to one substance through its InChIKey and provides the molar masses for mass-to-mole conversions.
@@ -80,6 +81,7 @@ Dependencies:
 | `emph`                                 | apply the `emphasis` style                                                       |
 | `hide`                                 | run the line but don't display it                                                |
 | `show=sr`                              | stages shown in the notebook (s symbolic, n numbers, r result); rubric default   |
+| `passes=8`, `passes=all`               | passes of a loop shown (feature 13)                                              |
 | `tex.before="…"`, `tex.after="…"`      | raw LaTeX added before or after the equation, taken literally                    |
 | `tex.symbolic="…"`                     | raw LaTeX that replaces the generated symbolic form                              |
 
@@ -553,6 +555,63 @@ display = { significant_figures = 4 }
 names = { mdot = '\dot{m}' }
 ```
 
+### 13. Loops and branches
+
+**Goal.** Calculations inside `for`, `if` and `while` statements are displayed like the rest of the cell, and the code stays ordinary Python.
+
+**Today.** showcalc displays only assignments and expressions at the top level of a cell. A `for`, `if` or `while` statement runs but shows nothing, and so does `x += y`. The course notebooks (2,291 showcalc cells, counted 2026-12-13) have 8 `for` loops in 4 notebooks, 3 `if` statements in 2 and no `while` loop:
+
+- HW6 computes each component's molar mass, mass fraction and specific heats in `for i in comps:` loops, and its output jumps from the inputs to the mixture sums.
+- Ex13.1 uses `%%showcalc --repeat-for "i in …"` instead. Every pass is shown as `y_i = V_i/V_m`, without which component it is, and the cell isn't valid Python on its own because `i` is undefined (guideline 1).
+
+**Proposal (D20).**
+
+- **The statement runs once, as Python runs it.** kilojoule rewrites the statement's AST to call display hooks around each assignment in its body, and executes the rewritten statement. `break`, `continue`, a loop's `else` and nested statements behave as in plain Python. Each hook reads values the way a top-level statement does: the right side before the assignment runs, the target after it.
+- **`for`: the equation once, then a line per pass.** The equation has the loop variable as a symbol and the range after it, written as sums write theirs (`i \in \mathrm{comps}`, `state = 1, …, 11`). Each pass's line has the loop variable's value in the subscripts, then the values substituted, then the result. A body with several assignments shows each equation once, then the lines grouped by pass.
+
+  ```python
+  %%showcalc
+  for state in range(1, 12):
+      psi[state] = h[state] - h[0] - T[0]*(s[state] - s[0])
+  ```
+
+  ```text
+  ψ_state = h_state − h_0 − T_0·(s_state − s_0)        state = 1, …, 11
+  ψ_1  = (values of pass 1) = (result)
+  ψ_2  = …
+  ψ_3  = …
+  ψ_4  = …
+    ⋮
+  ψ_11 = …
+  ```
+
+- **Long loops are shortened.** A loop of up to 5 passes shows every pass. A longer one shows the first 4, ⋮, and the last, as sums show their first and last terms. Metadata on the loop's line (feature 1) changes this: `#[passes=8]` sets the number, `#[passes=all]` shows every pass, and `#[hide]` runs the loop without displaying it. A cell-wide default is a magic flag (`--passes 8`), and a notebook-wide one a display setting (feature 12).
+- **`if`/`elif`/`else`: only the branch that ran.** Its equations are introduced by the condition with its values, "Since …:". An operand that isn't a number written in the code is shown as its symbol and value:
+
+  ```python
+  %%showcalc
+  if Re_D_h < 2300:
+      f = 64/Re_D_h
+  else:
+      f = (0.790*ln(Re_D_h) - 1.64)**-2
+  ```
+
+  ```text
+  Since Re_Dh = 27483 ≥ 2300:
+  f = (0.790 ln Re_Dh − 1.64)^−2 = (0.790 ln 27483 − 1.64)^−2 = 0.02415
+  ```
+
+  - For `elif`, the condition that held is shown. For `else`, the last condition is reversed (`<` to `≥`, `==` to `≠`, `in` to `∉`). A condition that doesn't reverse simply (`and`, `or`, a call) is shown as "Since (…) is false:".
+  - The branches that didn't run aren't shown.
+- **`while`: the last pass.** The equations once, then the last pass's lines and the number of passes ("after 12 passes"). `#[passes=…]` shows more. No course notebook uses one yet.
+- **`x += y` is shown as `x = x + y`**, with the value `x` had before the statement, at the top level as well as in a body. `-=`, `*=` and `/=` likewise.
+- **Other statements in a body** behave as at the top level, in their place in each pass that's shown. A call returning `None` (`store_solution(…)`) shows nothing, and a bare string is Markdown text, so a template string (feature 7) can label each pass.
+- **Errors.** When a pass raises, the lines so far are shown and the error carries the statement's cell lines, as at the top level.
+- **Rubric.** A marker on the `for`, `if` or `while` line makes one item of the whole display. Markers on lines inside a body aren't supported at first.
+- **`--repeat-for` and `--repeat-n` are removed.** A migration rule rewrites such a cell into a `for` loop over its statements (2 cells in the course notebooks).
+
+The rewrite and hooks are an evaluate-stage change and the layout a render-stage change ([Refactor A](#a-showcalc-pipeline-and-the-ast)).
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -672,7 +731,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | Refactor A; feature 1 (metadata); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9) on the parameter store (12); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
+| Mid to late December          | Refactor A; feature 1 (metadata); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9) on the parameter store (12); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); migrate notebooks and course templates; course `kilojoule.toml`; template shims; release 0.7 before classes | yes      |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
@@ -701,6 +760,7 @@ Migration: a command such as `python -m kilojoule.migrate notebook.ipynb` (name 
 | D17 | PYroMat (feature 11)                                                                                               | **Decided:** keep for now; drop it once native code covers everything kilojoule uses it for (parity test)                                                                                                                                                   |
 | D18 | Merge humidair into realfluid (feature 11)                                                                         | **Decided:** no; three modules over one shared core for arguments, units, sources and reference states                                                                                                                                                      |
 | D19 | Substance units for mixtures (feature 5) | **Deferred:** draft rules in feature 5, for later review and decision |
+| D20 | Loops and branches in showcalc (feature 13) | **Decided:** a loop shows its equation once and a line per pass, shortened past 5 passes (`#[passes=…]` changes it); a branch shows only the branch that ran, introduced by "Since …:" with the condition's values; `--repeat-for` and `--repeat-n` removed |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
