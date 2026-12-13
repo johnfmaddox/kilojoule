@@ -196,6 +196,70 @@ def test_a_conversion_ending_the_right_side_shows_the_value_before_it(source):
     assert "to\\_" not in output
 
 
+def _sequence_namespace():
+    import math
+
+    import numpy as np
+
+    return {
+        "math": math,
+        "np": np,
+        "comps": ["N2", "O2", "Ar"],
+        "y": {"N2": 0.78, "O2": 0.21, "Ar": 0.01, 1: 0.5, 2: 0.3, 3: 0.2},
+        "m": [Quantity(1, "kg"), Quantity(2, "kg"), Quantity(3, "kg")],
+        "m_arr": Quantity(np.array([1.0, 2.0, 3.0]), "kg"),
+        "z": {k: Quantity(i + 1, "kg") for i, k in enumerate("abcde")},
+        "a": Quantity(1, "kg"),
+        "b": Quantity(2, "kg"),
+        "r": [2, 3, 4],
+        "n": 3,
+    }
+
+
+def _rhs(source):
+    """The symbolic and substituted forms of an assignment's right side"""
+    tree = ast.parse(source)
+    renderer = Renderer(Evaluator(_sequence_namespace()), source.split("\n"))
+    rendered = renderer.render(tree.body[0].value)
+    return " ".join(rendered.symbolic.split()), " ".join(rendered.numeric.split())
+
+
+@pytest.mark.parametrize(
+    "source, symbolic, numeric",
+    [
+        # these rendered empty: only sum([... for ...]) was handled
+        ("s = sum(y[i] for i in comps)", r"\sum_{i \in \mathrm{comps}} {y}_{ i }", "0.78 + 0.21 + 0.01"),
+        ("s = sum(m)", r"\sum m", r"1\ \mathrm{kg} + 2\ \mathrm{kg} + 3\ \mathrm{kg}"),
+        ("s = sum([a, b])", "a + b", r"1\ \mathrm{kg} + 2\ \mathrm{kg}"),
+        ("s = np.sum(m_arr)", r"\sum m_{\mathrm{arr}}", r"1.0\ \mathrm{kg} + 2.0\ \mathrm{kg} + 3.0\ \mathrm{kg}"),
+        ("s = m_arr.sum()", r"\sum m_{\mathrm{arr}}", r"1.0\ \mathrm{kg} + 2.0\ \mathrm{kg} + 3.0\ \mathrm{kg}"),
+        # more than three terms: the first and last, without brackets
+        ("s = sum([z[k] for k in 'abcde'])", r"\sum_{k \in abcde} {z}_{ k }", r"1\ \mathrm{kg} + \ldots + 5\ \mathrm{kg}"),
+        # a range is shown with its bounds
+        ("s = sum(y[i] for i in range(1, n+1))", r"\sum_{i=1}^{n} {y}_{ i }", "0.5 + 0.3 + 0.2"),
+        # products, shown as a function before
+        ("p = math.prod(r)", r"\prod r", r"2 \cdot 3 \cdot 4"),
+        ("p = np.prod([y[i] for i in comps])", r"\prod_{i \in \mathrm{comps}} {y}_{ i }", r"0.78 \cdot 0.21 \cdot 0.01"),
+    ],
+)
+def test_sums_and_products_show_their_terms(source, symbolic, numeric):
+    assert _rhs(source) == (symbolic, numeric)
+
+
+def test_a_sum_inside_a_product_is_in_parentheses():
+    """`2*sum(...)` showed 2 · 0.78 + 0.21 + 0.01"""
+    symbolic, numeric = _rhs("s = 2*sum(y[i] for i in comps)")
+    assert numeric == r"2 \cdot \left( 0.78 + 0.21 + 0.01 \right)"
+    assert symbolic.endswith(r"\right)")
+
+
+def test_list_comprehension_values_that_are_strings_are_not_run_as_code():
+    """The values went through to_numeric, which evaluates a string, so
+    ["a", "b"] showed the values of a and b"""
+    _, numeric = _rhs("x = [k for k in ['a', 'b']]")
+    assert numeric == r"\left[ \mathrm{a}, \mathrm{b} \right]"
+
+
 def test_renderer_shows_undefined_names_as_code():
     node = ast.parse("a_b_c + 1", mode="eval").body
     rendered = Renderer(Evaluator({}), ["a_b_c + 1"]).render(node)

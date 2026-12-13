@@ -16,8 +16,6 @@ from .parse import get_node_source
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_DELIMITERS = ("\\left[", "\\right]")
-
 # pint's methods that give a quantity in other units
 _CONVERSIONS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact"})
 
@@ -41,6 +39,50 @@ def without_conversion(node: ast.AST) -> ast.AST:
     while _is_conversion(node):
         node = node.func.value
     return node
+
+
+# functions that add or multiply a sequence's terms, and the operator shown
+_REDUCTIONS = {"sum": "\\sum", "fsum": "\\sum", "prod": "\\prod"}
+# modules whose reductions take the sequence as an argument: np.sum(x)
+_REDUCTION_MODULES = frozenset({"math", "np", "numpy"})
+
+
+def _reduction(node: ast.AST) -> tuple | None:
+    """``(operator, sequence)`` if `node` adds or multiplies a sequence's
+    terms: ``sum(x)``, ``math.fsum(x)``, ``math.prod(x)``, ``np.sum(x)``,
+    ``x.sum()``. ``None`` for anything else, including a call with more
+    arguments (``sum(x, start)``, ``np.sum(x, axis=0)``)."""
+    if not isinstance(node, ast.Call) or node.keywords:
+        return None
+    match node.func:
+        case ast.Name(id=name) if name in _REDUCTIONS and len(node.args) == 1:
+            return _REDUCTIONS[name], node.args[0]
+        case ast.Attribute(value=ast.Name(id=module), attr=name) if (
+            name in _REDUCTIONS and module in _REDUCTION_MODULES and len(node.args) == 1
+        ):
+            return _REDUCTIONS[name], node.args[0]
+        case ast.Attribute(value=sequence, attr=name) if name in _REDUCTIONS and not node.args:
+            return _REDUCTIONS[name], sequence
+    return None
+
+
+def _is_sum(node: ast.AST) -> bool:
+    """Whether `node` is shown as terms added together, so it needs
+    parentheses as a factor"""
+    match node:
+        case ast.BinOp(op=ast.Add() | ast.Sub()):
+            return True
+        case ast.Call():
+            reduction = _reduction(node)
+            return reduction is not None and reduction[0] == "\\sum"
+    return False
+
+
+def _code_latex(source: str) -> str:
+    """Code as upright LaTeX text, for what is shown as written"""
+    for char in "\\{}_%#&$":
+        source = source.replace(char, "\\" + char if char != "\\" else "\\backslash ")
+    return "\\mathtt{" + source.replace(" ", "\\ ") + "}"
 
 
 def _shown_as_value(node: ast.AST) -> bool:
@@ -87,7 +129,7 @@ def _renders_binop(node: ast.AST) -> bool:
             return _renders_binop(node.value)
         case ast.List():
             return any(_renders_binop(e) for e in node.elts)
-        case ast.ListComp():
+        case ast.ListComp() | ast.GeneratorExp():
             parts = [node.elt]
             for generator in node.generators:
                 parts += [generator.target, generator.iter]
@@ -187,15 +229,11 @@ class Renderer:
         *,
         nested_attr=False,
         in_fn_call=False,
-        join_symb=", ",
-        list_delim=_DEFAULT_DELIMITERS,
     ) -> Rendered:
         """Render an expression
 
         :param nested_attr: the node is the object of an attribute
         :param in_fn_call: the node is the function of a call
-        :param join_symb: separator for a list comprehension's values
-        :param list_delim: brackets around a list comprehension's values
         """
         match node:
             case ast.Constant():
@@ -224,7 +262,7 @@ class Renderer:
             case ast.List():
                 result = self._render_list(node)
             case ast.ListComp():
-                result = self._render_listcomp(node, join_symb, list_delim)
+                result = self._render_listcomp(node)
             case _:
                 # shown as written, with its value
                 outcome = self.evaluator.outcome(node)
@@ -269,24 +307,21 @@ class Renderer:
         right = self.render(node.right)
         ls, ln, rs, rn = left.symbolic, left.numeric, right.symbolic, right.numeric
 
-        def is_sum(side):
-            return isinstance(side, ast.BinOp) and isinstance(side.op, (ast.Add, ast.Sub))
-
         match node.op:
             case ast.Add():
                 return Rendered(f"{ls} + {rs}", f"{ln} + {rn}")
             case ast.Sub():
-                if is_sum(node.right):
+                if _is_sum(node.right):
                     rs = f" \\left( {rs} \\right)"
                     rn = f"\\left( {rn} \\right)"
                 if rn.startswith("-"):
                     rn = f"\\left( {rn} \\right)"
                 return Rendered(f" {ls} - {rs} ", f" {ln} - {rn} ")
             case ast.Mult():
-                if is_sum(node.left):
+                if _is_sum(node.left):
                     ls = f"\\left( {ls} \\right)"
                     ln = f"\\left( {ln} \\right)"
-                if is_sum(node.right):
+                if _is_sum(node.right):
                     rs = f"\\left( {rs} \\right)"
                     rn = f"\\left( {rn} \\right)"
                 times = self._display.multiplication_symbol
@@ -314,6 +349,8 @@ class Renderer:
     def _render_call(self, node):
         if _is_conversion(node):
             return self._render_conversion(node)
+        if (reduction := _reduction(node)) is not None:
+            return self._render_reduction(*reduction)
         if isinstance(node.func, ast.Attribute):
             function_symbol = self.render(node.func, in_fn_call=True).symbolic
         else:
@@ -347,18 +384,6 @@ class Renderer:
                 symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
             case "plus_minus":
                 symbolic = numeric = self._plus_minus(node)
-        if name == "sum":
-            symbolic = numeric = ""
-            if node.args and isinstance(node.args[0], ast.ListComp):
-                comprehension = node.args[0]
-                values = self.render(comprehension, join_symb="+", list_delim=("", ""))
-                element = self.render(comprehension.elt)
-                for generator in comprehension.generators:
-                    target = self.render(generator.target)
-                    iterable = self.render(generator.iter)
-                    symbolic += f"\\sum_{{{target.symbolic}={iterable.symbolic}}}"
-                symbolic += f"{{ {element.symbolic} }}"
-                numeric += f"{{ {values.numeric} }}"
         return Rendered(symbolic, numeric)
 
     def _render_conversion(self, node):
@@ -413,27 +438,139 @@ class Renderer:
             f"[{items[0].numeric}, \\ldots, {items[-1].numeric}]",
         )
 
-    def _render_listcomp(self, node, join_symb, list_delim):
+    # -------------------------------------------------------------- sequences
+
+    def _render_listcomp(self, node):
+        """``[f(i) for i in x]``: the element with its index, and the values"""
+        values, error = self._sequence_values(node)
+        if error is not None:
+            raise error
+        indices = [self._index(generator) for generator in node.generators]
+        lower = ",\\ ".join(
+            f"{start},\\ldots,{end}" if end is not None else start for start, end in indices
+        )
+        texts = [self._value_text(value) for value in values]
+        if len(texts) > 3:
+            texts = [texts[0], "\\ldots", texts[-1]]
+        return Rendered(
+            f"{{\\left[ {self._element(node.elt)} \\right]}}_{{{lower}}}",
+            "\\left[ " + ", ".join(texts) + " \\right]",
+        )
+
+    def _render_reduction(self, operator, sequence):
+        """``sum(x)``, ``math.prod(x)``, ``x.sum()``, ...: the operator
+        applied to the sequence, and its terms' values joined by ``+`` or
+        the multiplication symbol (the first, ``\\ldots`` and the last for
+        more than three)
+
+        A list written out (``sum([a, b, c])``) is shown as its terms:
+        ``a + b + c``.
+        """
+        join = " + " if operator == "\\sum" else f" {self._display.multiplication_symbol.strip()} "
+        if isinstance(sequence, (ast.List, ast.Tuple)):
+            terms = []
+            for element in sequence.elts:
+                term = self.render(element)
+                if operator == "\\prod" and _is_sum(element):
+                    term = Rendered(f"\\left( {term.symbolic} \\right)", f"\\left( {term.numeric} \\right)")
+                terms.append(term)
+            if not terms:
+                return Rendered("0" if operator == "\\sum" else "1", "0" if operator == "\\sum" else "1")
+            numeric = [terms[0].numeric] + [_parenthesize_negative(t.numeric) for t in terms[1:]]
+            return Rendered(join.join(t.symbolic for t in terms), join.join(numeric))
+        if isinstance(sequence, (ast.ListComp, ast.GeneratorExp)):
+            symbolic = ""
+            for generator in sequence.generators:
+                start, end = self._index(generator)
+                symbolic += f"{operator}_{{{start}}}" + (f"^{{{end}}}" if end is not None else "")
+            element = self._element(sequence.elt)
+            if _is_sum(sequence.elt):
+                element = f"\\left( {element} \\right)"
+            symbolic += f" {element}"
+        else:
+            symbolic = f"{operator} {self.render(sequence).symbolic}"
+        return Rendered(symbolic, self._joined_values(sequence, operator, join))
+
+    def _index(self, generator) -> tuple:
+        """``(lower, upper)`` for ``for i in x``: ``("i \\in x", None)``; for
+        ``range``, ``("i=1", "3")``. A condition (``if i != 'Ar'``) is
+        added to `lower` as written."""
+        target = generator.target
+        if isinstance(target, ast.Name):
+            name = self.render(target).symbolic
+        else:
+            name = _code_latex(self.source(target))
+        upper = None
+        match generator.iter:
+            case ast.Call(func=ast.Name(id="range"), args=[*bounds], keywords=[]) if len(bounds) in (1, 2):
+                first = self.render(bounds[0]).symbolic if len(bounds) == 2 else "0"
+                lower = f"{name}={first}"
+                upper = self._range_last(bounds[-1])
+            case iterable:
+                lower = f"{name} \\in {self.render(iterable).symbolic}"
+        for condition in generator.ifs:
+            lower += f",\\ {_code_latex(self.source(condition))}"
+        return lower, upper
+
+    def _range_last(self, stop) -> str:
+        """The last value of ``range(..., stop)``: one less than `stop`"""
+        match stop:
+            case ast.Constant(value=int(value)):
+                return str(value - 1)
+            case ast.BinOp(left=left, op=ast.Add(), right=ast.Constant(value=1)):
+                return self.render(left).symbolic
+        return f"{self.render(stop).symbolic}-1"
+
+    def _element(self, node) -> str:
+        """The symbol of a comprehension's element, which uses the loop
+        variable, so it can't always be evaluated: shown as written if it
+        can't be rendered"""
+        try:
+            return self.render(node).symbolic
+        except Exception:
+            return _code_latex(self.source(node))
+
+    def _sequence_values(self, node) -> tuple:
+        """``(values, error)``: the items of the sequence `node` gives, as a
+        list, or the exception raised"""
+        if isinstance(node, ast.GeneratorExp):
+            # evaluated as a list, so its items can be read
+            node = ast.fix_missing_locations(
+                ast.copy_location(ast.ListComp(elt=node.elt, generators=node.generators), node)
+            )
         outcome = self.evaluator.outcome(node)
         if not outcome.ok:
-            raise outcome.error
-        values = outcome.value
-        element = self.render(node.elt)
-        symbolic = f"{{\\left[ {element.symbolic} \\right]}}"
-        for generator in node.generators:
-            target = self.render(generator.target)
-            iterable = self.render(generator.iter)
-            symbolic += f"_{{{target.symbolic}={iterable.symbolic}}}"
+            return None, outcome.error
+        try:
+            return list(outcome.value), None
+        except Exception as error:
+            return None, error
 
-        def text(value):
-            # to_numeric evaluates a string value as code (a quirk kept for now)
-            return self._display.to_numeric(value, self.evaluator.namespace)
+    def _joined_values(self, sequence, operator, join) -> str:
+        values, error = self._sequence_values(sequence)
+        if error is not None:
+            if isinstance(error, (NameError, SyntaxError)):
+                return self._display.escape_multi_subscript_names(self.code(sequence))
+            return "??"
+        if not values:
+            return "0" if operator == "\\sum" else "1"
+        texts = [self._value_text(value) for value in values]
+        texts = [texts[0]] + [_parenthesize_negative(text) for text in texts[1:]]
+        if len(texts) > 3:
+            texts = [texts[0], "\\ldots", texts[-1]]
+        return join.join(text.strip() for text in texts)
 
-        if len(values) <= 3:
-            numeric = list_delim[0] + join_symb.join(text(v) for v in values) + list_delim[1]
-        else:
-            numeric = f"[{text(values[0])}{join_symb}\\ldots{join_symb}{text(values[-1])}]"
-        return Rendered(symbolic, numeric)
+    def _value_text(self, value) -> str:
+        """An item of a sequence as LaTeX; a string is shown as upright
+        text, not evaluated as code"""
+        if isinstance(value, str):
+            return _code_latex(value).replace("\\mathtt", "\\mathrm", 1)
+        return self._display.numeric_to_string(value).strip()
+
+
+def _parenthesize_negative(text: str) -> str:
+    """A term after an operator, in parentheses if it's negative"""
+    return f"\\left( {text.strip()} \\right)" if text.strip().startswith("-") else text
 
 
 def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex):

@@ -57,6 +57,17 @@ Unreleased
   a plain name as already for ``T[2]``: ``T_5 = T_2 = 20 °C = 293.15 K``.
   ``.to_base_units()`` and pint's other conversion methods are shown like
   ``.to()``, not as a function.
+- Fixed: ``%%showcalc`` showed nothing for ``sum(x)`` unless ``x`` was a
+  list comprehension: a generator (``sum(y[i] for i in comps)``), a
+  name, a list written out, ``np.sum(x)`` and ``x.sum()`` all came out
+  empty. Sums and products are now shown with their terms:
+  ``\sum_{i \in comps} y_i = 0.55 + 0.3 + 0.15``, ``\sum_{i=1}^{n}`` for a
+  ``range``, ``a + b + c`` for ``sum([a, b, c])``, and ``\prod`` for
+  ``math.prod``, ``np.prod`` and ``x.prod()``, which were shown as a
+  function. More than three terms show the first and last, without the
+  brackets they had, and a sum multiplied by something is in
+  parentheses. A list comprehension's string values are shown as text;
+  they were evaluated as code.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
