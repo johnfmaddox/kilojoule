@@ -430,6 +430,9 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 
 - `idealgas` passes the name to PYroMat (985 ideal gases, keyed by formula only), and `realfluid` passes it to CoolProp (about 120 fluids, under CoolProp's names). Neither looks in the other's source, and formation data comes from separate tables: `tables.combustion`, built from public data. `Cengel.Table` is deprecated (2026-12-13) and forwards each of the textbook's combustion tables to its replacement.
 - `kilojoule.reactions` (2026-12-13) evaluates NASA's 9-coefficient fits natively, for the 37 gases of the combustion tables: Kp, ln Kp and the standard ΔH, ΔG and ΔS of any reaction among them, at any temperature the fits cover, with nothing interpolated. It's a first piece of the native NASA backend. The ME321 combustion and equilibrium notebooks (chapters 15 and 16, HW8, HW9 and the final-exam combustion questions) use it and `tables.combustion` since 2026-12-13.
+- **Solids, liquids and citations (2026-12-14).** `kilojoule.solid` gives k, c_p, ρ and α for 33 pure metals, ceramics and glasses: k from NSRDS-NBS 8 and 16, c_p from NASA's solid-phase fits, ρ from the X-ray densities of NBS Circular 539. Gold, platinum, thorium dioxide and the diamonds have no c_p yet, and the three glasses no c_p or ρ; asking raises `MissingPropertyError`. `realfluid.Properties` also opens liquids CoolProp doesn't have, evaluated natively in `kilojoule/_liquids.py`: ethylene glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil (a bare "engine oil" is an error that names both). Each property comes from a cited correlation or government table, and a temperature outside its range is an error.
+- **One citation scheme** for every correlation and table in kilojoule: `kilojoule.references`. Each source is one `Reference` in `kilojoule/_bibliography.py`, keyed by surname and year (`"Assael2012"`), and each property one `Correlation` naming the equation, range and uncertainty. Objects give `.source` (text) and `.references`, and `references.cite(key, style="bibtex")` formats one. Modules added later cite the same way.
+- `tables.Bergman` is deprecated (2026-12-14). It forwards each textbook table to its replacement: the liquids to realfluid's, the gases to realfluid at 1 atm, the refrigerants to the saturated liquid. ME325 Ex8.3 uses `realfluid.Properties("SAE 40 engine oil")` since 2026-12-14. The `ht` template no longer imports Bergman and imports `solid`.
 - Formula keys pick unexpected isomers: `idealgas.Properties("C2H2")` is vinylidene, with an enthalpy of formation 186,600 kJ/kmol above acetylene's. `"C3H6"` is cyclopropane, `C4H8`, `C5H10` and `C6H12` are the cycloalkanes, and `C5H12` is neopentane.
 - `idealgas` lacks the molar methods `realfluid` has (`h_molar`, `s_molar`, …).
 
@@ -468,6 +471,16 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
   - for the rest, the 1993 NASA data (TM-4513) that PYroMat adapted, a US Government work (to be checked)
 - The inverse functions (T from h, or from s and p) are one-dimensional root finds on monotonic functions, simple to do natively.
 - PYroMat is dropped when a parity test passes: every PYroMat species kilojoule exposes agrees with the native backend across PYroMat's temperature range, within a set tolerance, and the inverse functions and mixtures work.
+
+**Solids and liquids, still to do.**
+
+- The other three areas of `kilojoule.solid`, each from public data:
+  - engineering alloys: NIST's cryogenic material fits (to 300 K) and, for stainless steels, the Argonne report ANL-75-55 (a lead, to be checked)
+  - building and insulation materials: NIST SRD 81, Heat Transmission Properties of Insulating and Building Materials
+  - surface emissivities: no public source found yet
+- c_p for gold, platinum and thorium dioxide (USBM Bulletin 584 wasn't found online), and graphite.
+- Gas transport properties CoolProp lacks, such as the viscosity and conductivity of carbon monoxide (the Bergman `co` table raises `MissingPropertyError` for them): NASA's transport fits (`trans.inp`, in NASA CEA).
+- **On hold until asked:** keep searching government archives (DTIC, OSTI, HathiTrust, the NBS/NIST publications) for public tables that could replace the journal correlations the liquids use now, e.g. the Navy and AEC *Liquid-Metals Handbook* (NAVEXOS P-733) for mercury, and engine-oil viscosity tables.
 
 ### 12. Parameters and conventions
 
