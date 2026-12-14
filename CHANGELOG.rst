@@ -572,6 +572,13 @@ Unreleased
   ``realfluid``'s ``thermal_diffusivity`` came out in m^2 W/kJ and is now
   in m^2/s. The docstrings of idealgas's ``X`` and ``Y`` had mole and mass
   fractions swapped.
+- Deprecated: ``kilojoule.tables.air`` and ``kilojoule.tables.water``.
+  They held a heat-transfer textbook's tables of air at 1 atm and of
+  saturated water, which are under copyright and no longer ship. Their
+  functions keep their names and units and now answer from realfluid
+  (CoolProp), and importing either warns with how to move. The values
+  differ slightly; air stops at 2000 K, where its equations do (the old
+  table went to 3000 K), with a ``ValueError`` above it.
 
 Version 0.6.0
 =============

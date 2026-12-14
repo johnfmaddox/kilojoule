@@ -6,10 +6,11 @@
     gases, air and equilibrium constants. :mod:`kilojoule.tables.Cengel`
     is deprecated in favor of the combustion tables, and
     :mod:`kilojoule.tables.Bergman` in favor of :mod:`kilojoule.realfluid`
-    (with its liquids) and :mod:`kilojoule.solid`.
-    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` are
-    standalone hard-coded tables. This module's :class:`Properties` is an
-    older generic base for CSV-backed, interpolated tables.
+    (with its liquids) and :mod:`kilojoule.solid`, and
+    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` in favor
+    of :mod:`kilojoule.realfluid`, which they now answer from. This
+    module's :class:`Properties` is an older generic base for
+    CSV-backed, interpolated tables.
 """
 from kilojoule.units import Quantity
 from kilojoule.common import (
