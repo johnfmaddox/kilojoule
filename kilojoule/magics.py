@@ -99,8 +99,9 @@ class ShowCalcMagics(Magics):
         default=None,
         metavar="N",
         help=(
-            "How many passes of a for loop to show: a number, or 'all'. A longer "
-            "loop shows the first ones, a vertical ellipsis and the last. Default: 5"
+            "How many passes of a loop to show: a number, or 'all'. A longer "
+            "loop shows the first ones, a vertical ellipsis and the last. Default: 5 "
+            "for a for loop, and the last pass of a while loop"
         ),
     )
     @argument(
@@ -132,8 +133,9 @@ class ShowCalcMagics(Magics):
         numbers substituted, r result), whatever ``-p``/``-P`` says. They
         go at the end of the line or on the line above, and combine with a
         rubric marker: ``#[3 show=r box] Compressor power``. On a ``for``
-        line, ``#[passes=8]`` or ``#[passes=all]`` sets how many passes of
-        the loop are shown, as ``--passes`` does for the cell.
+        or ``while`` line, ``#[passes=8]`` or ``#[passes=all]`` sets how
+        many passes of the loop are shown, as ``--passes`` does for the
+        cell.
 
         :param line: for a line magic, the code to format; for a cell
             magic, the flag string (Default value = None)

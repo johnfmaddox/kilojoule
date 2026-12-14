@@ -832,7 +832,7 @@ def test_a_hidden_loop_runs_without_showing():
 
 def test_passes_on_a_statement_that_isnt_a_loop_is_reported(caplog):
     _calc("x = 1  #[passes=3]\n", {})
-    assert "`passes=` applies only to a loop (`for`)" in caplog.text
+    assert "`passes=` applies only to a loop (`for` or `while`)" in caplog.text
 
 
 def test_an_error_in_a_loop_names_the_pass_and_shows_the_lines_so_far(monkeypatch):
@@ -845,6 +845,57 @@ def test_an_error_in_a_loop_names_the_pass_and_shows_the_lines_so_far(monkeypatc
     (output,) = shown
     rows = _rows(output)
     assert rows[1:] == ["r&=\\frac{1}{1}=1.0", "r&=\\frac{1}{0}=??"]
+
+
+NEWTON = "while abs(dx) > 1e-6:\n    dx = (x**2 - 2)/(2*x)\n    x -= dx\n"
+
+
+def test_a_while_loop_shows_its_equations_then_the_last_pass_and_the_count():
+    namespace = {"x": 1.0, "dx": 1.0}
+    rows = _rows(_calc(NEWTON, namespace).cell_output)
+    assert rows[0].endswith(r"\mathrm{dx}&=\frac{{x}^{2}-2}{2\cdotx}")
+    assert rows[1] == r"x&=x-\mathrm{dx}"
+    assert rows[2].startswith("[1ex]\\vdots&")  # the passes before the last
+    assert rows[-1].endswith(r"=1.4142\qquad\text{after5passes}")
+    assert abs(namespace["x"] - 2**0.5) < 1e-12 and "__kilojoule_showcalc__" not in namespace
+
+
+@pytest.mark.parametrize(
+    "source, kwargs, shown",
+    [
+        (NEWTON, {}, 1),
+        (NEWTON.replace(":\n", ":  #[passes=3]\n", 1), {}, 3),
+        (NEWTON, {"passes": 2}, 2),
+        (NEWTON, {"passes": "all"}, 5),
+    ],
+)
+def test_the_passes_of_a_while_loop_shown_can_be_changed(source, kwargs, shown):
+    rows = _rows(_calc(source, {"x": 1.0, "dx": 1.0}, **kwargs).cell_output)
+    assert sum(row.startswith(("x&=1", "[1ex]x&=1")) for row in rows) == shown
+    assert any("\\vdots" in row for row in rows) == (shown < 5)
+
+
+def test_a_while_loop_ended_by_break_counts_its_passes():
+    source = "while n < 10:\n    n += 1\n    if n == 2:\n        break\nelse:\n    'never'\n"
+    namespace = {"n": 0}
+    output = _calc(source, namespace).cell_output
+    assert namespace["n"] == 2 and "never" not in output
+    assert _rows(output)[-1] == r"n&=1+1=2\qquad\text{after2passes}"
+
+
+def test_a_while_loop_that_never_runs_shows_nothing_but_its_else():
+    output = _calc("while n < 3:\n    n += 1\nelse:\n    'done'\n", {"n": 5}).cell_output
+    assert output.strip() == "done"
+
+
+def test_an_error_in_a_while_loop_names_the_pass(monkeypatch):
+    shown = []
+    monkeypatch.setattr(display, "display", lambda obj, **kw: shown.append(obj.data))
+    with pytest.raises(ZeroDivisionError) as raised:
+        _calc("while True:\n    r = 1/n\n    n -= 1\n", {"n": 3})
+    assert "in pass 4" in raised.value.__notes__
+    (output,) = shown
+    assert _rows(output)[-2:] == ["\\vdots&", r"r&=\frac{1}{0}=??"]  # no count: it didn't finish
 
 
 @pytest.mark.parametrize("flag, passes", [("", None), ("--passes 8", 8), ("--passes all", "all")])

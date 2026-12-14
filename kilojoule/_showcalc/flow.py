@@ -1,13 +1,14 @@
-"""Statements that hold others in ``%%showcalc`` (``if`` and ``for``, and
-later ``while``): the statement runs once, as Python runs it, with calls
-to display hooks added to it.
+"""Statements that hold others in ``%%showcalc`` (``if``, ``for`` and
+``while``): the statement runs once, as Python runs it, with calls to
+display hooks added to it.
 
 :func:`instrument` rewrites the statement's AST:
 
 - each branch of an ``if`` starts with a call that shows its condition
   ("Since ...:");
 - a ``for`` loop's iterable is passed through a call that marks each
-  pass, and a call after the loop (in a ``finally``) lays the passes out;
+  pass, and so is a ``while`` loop's condition; a call after the loop
+  (in a ``finally``) lays the passes out;
 - each assignment and expression in a body is replaced by a call that
   runs it and shows it, as at the top level of a cell, or as a line of
   a pass;
@@ -37,12 +38,12 @@ class Site:
     """A place in a statement where a hook is called
 
     :ivar node: the statement shown there (an assignment or expression),
-        or the ``if`` or ``for`` statement
+        or the ``if``, ``for`` or ``while`` statement
     :ivar branches: the branches the site is in, outermost first, each as
         ``(site, holds)``: the index of the ``if``'s site, and whether the
         site is in the ``if``'s body (``True``) or its ``else`` (``False``)
-    :ivar loop: the index of the site of the ``for`` loop the site is in,
-        or ``None``
+    :ivar loop: the index of the site of the loop the site is in, or
+        ``None``
     :ivar header: whether the site is directly in the loop's body, so its
         equation is shown once above the passes; one inside an ``if`` in
         the body is shown in full in each pass
@@ -54,7 +55,7 @@ class Site:
     header: bool = False
 
 
-def breaks_out(loop: ast.For) -> bool:
+def breaks_out(loop: ast.For | ast.While) -> bool:
     """Whether a ``break`` can end `loop` early: one in its body, but not
     in the body of a loop inside it, which ends that loop"""
 
@@ -120,6 +121,8 @@ class _Instrument:
                     out.append(self.if_(statement, branches, loop))
                 case ast.For() if loop is None:
                     out.append(self.for_(statement, branches))
+                case ast.While() if loop is None:
+                    out.append(self.while_(statement, branches))
                 case _:
                     out.append(statement)
         return out
@@ -148,18 +151,33 @@ class _Instrument:
             orelse=self.body(node.orelse, branches),
             type_comment=None,
         )
+        return self._ended(loop, node, index)
+
+    def while_(self, node, branches):
+        index = self._site(Site(node, branches))
+        loop = ast.While(
+            test=_hook("test", node.test, index, node.test),
+            body=self.body(node.body, branches, index, header=True),
+            orelse=self.body(node.orelse, branches),
+        )
+        return self._ended(loop, node, index)
+
+    def _ended(self, loop, node, index) -> ast.Try:
+        """`loop` followed by the ``end`` hook, however it ends"""
         end = self._statement("end", node, index)
         statement = ast.Try(body=[ast.copy_location(loop, node)], handlers=[], orelse=[], finalbody=[end])
         return ast.copy_location(statement, node)
 
 
-def instrument(node: ast.If | ast.For) -> tuple[ast.Module, list[Site]]:
+def instrument(node: ast.If | ast.For | ast.While) -> tuple[ast.Module, list[Site]]:
     """`node` rewritten with calls to the display hooks, and the sites the
     calls name (a call's first argument is its site's index)
 
     The hooks are ``since(site, holds)`` at the start of each branch,
     where `holds` is ``False`` for an ``else``; ``passes(site, iterable)``
-    around a loop's iterable, and ``end(site)`` after the loop; and
+    around a ``for`` loop's iterable, ``test(site, condition)`` around a
+    ``while`` loop's condition, which it returns, and ``end(site)`` after
+    the loop; and
     ``statement(site)`` in place of each assignment and expression.
     """
     rewriter = _Instrument()

@@ -189,6 +189,12 @@ Unreleased
   loop runs without being shown. An error names the pass it happened in
   (``in the pass where i = 'propane'``), after the lines so far. A
   marker on the ``for`` line makes one rubric item of the loop's lines.
+- ``%%showcalc`` shows a ``while`` loop: each assignment in its body
+  once, then ⋮ and the last pass's lines, with the number of passes
+  ("after 5 passes"), as for an iteration that converges. It showed
+  nothing. ``#[passes=3]`` on the ``while`` line, or ``--passes`` for the
+  cell, shows the first passes as well. An error names the pass
+  (``in pass 4``).
 - Fixed: when a ``%%showcalc`` calculation raised an error, only its own
   equation was shown, not the output of the statements before it. The
   output so far is now shown, ending with the failing equation, for
