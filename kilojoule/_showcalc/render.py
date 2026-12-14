@@ -884,6 +884,133 @@ def _parenthesize_negative(text: str) -> str:
     return f"\\left( {text.strip()} \\right)" if text.strip().startswith("-") else text
 
 
+# a condition's comparisons in a "Since ..." line, where == is an equation
+_SINCE_OPERATORS = {
+    ast.Lt: "<",
+    ast.LtE: "\\le",
+    ast.Gt: ">",
+    ast.GtE: "\\ge",
+    ast.Eq: "=",
+    ast.NotEq: "\\ne",
+    ast.In: "\\in",
+    ast.NotIn: "\\notin",
+    ast.Is: "=",
+    ast.IsNot: "\\ne",
+}
+# the comparison that holds when one doesn't
+_REVERSED = {
+    ast.Lt: ast.GtE,
+    ast.LtE: ast.Gt,
+    ast.Gt: ast.LtE,
+    ast.GtE: ast.Lt,
+    ast.Eq: ast.NotEq,
+    ast.NotEq: ast.Eq,
+    ast.In: ast.NotIn,
+    ast.NotIn: ast.In,
+    ast.Is: ast.IsNot,
+    ast.IsNot: ast.Is,
+}
+
+
+def _has_variables(node: ast.AST) -> bool:
+    """Whether an expression reads a variable (a called function's name
+    doesn't count: ``Quantity(0, 'kW')`` has none)"""
+    called = {id(n.func) for n in ast.walk(node) if isinstance(n, ast.Call)}
+    return any(isinstance(n, ast.Name) and id(n) not in called for n in ast.walk(node))
+
+
+def _text_latex(text: str) -> str:
+    """A string as upright text in math"""
+    for char, escaped in (("\\", "\\textbackslash{}"), ("{", "\\{"), ("}", "\\}")):
+        text = text.replace(char, escaped)
+    for char in "_%&#$":
+        text = text.replace(char, "\\" + char)
+    return f"\\text{{{text}}}"
+
+
+def _symbol(renderer, node: ast.AST) -> str:
+    """An operand's symbolic form; a string written in the code as text"""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return _text_latex(node.value)
+    return renderer.render(node).symbolic.strip()
+
+
+def _with_value(renderer, node: ast.AST) -> str:
+    """An operand as its symbol and value, ``\\mathrm{Re} = 27483``, or
+    once if it has no variables (``2300``) or they look the same"""
+    symbolic = _symbol(renderer, node)
+    if not _has_variables(node):
+        return symbolic
+    outcome = renderer.evaluator.outcome(node)
+    if outcome.ok and isinstance(outcome.value, str):
+        value = _text_latex(outcome.value)
+    else:
+        value = renderer.numeric_text(outcome, renderer.source(node)).strip()
+    if symbolic.replace(" ", "") == value.replace(" ", ""):
+        return value
+    return f"{symbolic} = {value}"
+
+
+def _condition_latex(renderer, node: ast.AST, operators=None) -> str:
+    """A condition with its operands' values: each comparison's operands
+    as :func:`_with_value` shows them (with `operators` in place of the
+    comparison's own, if given), ``and``/``or`` between conditions"""
+    match node:
+        case ast.Compare(left=left, ops=ops, comparators=comparators):
+            operators = operators or ops
+            if len(ops) == 1 and isinstance(operators[0], (ast.Eq, ast.Is)):
+                # x == 3 holds: "x = 3", not "x = 3 = 3"
+                terms = [_symbol(renderer, left)]
+                if _has_variables(comparators[0]):
+                    terms.append(_symbol(renderer, comparators[0]))
+                terms.append(_with_value(renderer, comparators[0]).rpartition(" = ")[2])
+                shown = []
+                for term in terms:
+                    if not shown or shown[-1].replace(" ", "") != term.replace(" ", ""):
+                        shown.append(term)
+                return " = ".join(shown)
+            text = _with_value(renderer, left)
+            for op, comparator in zip(operators, comparators):
+                text += f" {_SINCE_OPERATORS[type(op)]} {_with_value(renderer, comparator)}"
+            return text
+        case ast.BoolOp(op=op, values=values):
+            word = "and" if isinstance(op, ast.And) else "or"
+            parts = []
+            for value in values:
+                part = _condition_latex(renderer, value)
+                if isinstance(value, ast.BoolOp):
+                    part = f"\\left( {part} \\right)"
+                parts.append(part)
+            return f"\\ \\mathrm{{{word}}}\\ ".join(parts)
+        case ast.UnaryOp(op=ast.Not(), operand=operand):
+            return f"\\mathrm{{not}}\\ \\left( {_condition_latex(renderer, operand)} \\right)"
+        case _:
+            return _with_value(renderer, node)
+
+
+def since_text(renderer, test: ast.AST, holds: bool) -> str:
+    """The Markdown line that introduces a branch: ``Since $Re = 27483 \\ge
+    2300$:``
+
+    :param test: the ``if``'s condition
+    :param holds: whether the branch is the ``if``'s body (the condition
+        held) or its ``else`` (it didn't). An ``else`` reverses a single
+        comparison (``<`` to ``\\ge``, ``==`` to ``\\ne``, ``in`` to
+        ``\\notin``) and a ``not``; any other condition is shown as
+        "Since (...) is false"
+    """
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        return since_text(renderer, test.operand, not holds)
+    if holds:
+        return f"Since ${_condition_latex(renderer, test)}$:"
+    if isinstance(test, ast.Compare) and len(test.ops) == 1:
+        reversed_op = _REVERSED[type(test.ops[0])]()
+        return f"Since ${_condition_latex(renderer, test, [reversed_op])}$:"
+    if isinstance(test, (ast.Compare, ast.BoolOp)):
+        return f"Since $\\left( {_condition_latex(renderer, test)} \\right)$ is false:"
+    return f"Since ${_with_value(renderer, test)}$:"
+
+
 def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False):
     """The LaTeX block for an assignment: the target, then the stages
     shown, each skipped if it's the same as the one before (the rule the

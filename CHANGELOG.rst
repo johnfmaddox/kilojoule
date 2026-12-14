@@ -168,6 +168,19 @@ Unreleased
   It showed nothing. ``-=``, ``*=``, ``/=``, ``//=``, ``**=``, ``%=`` and
   the others likewise. The statement still runs as written, so
   ``L += [2]`` extends a list in place.
+- ``%%showcalc`` shows an ``if`` statement: the branch that ran, introduced
+  by its condition with the values it had, "Since Re = 27483 ≥ 2300:".
+  It showed nothing. The statement runs once, as Python runs it, and the
+  branches that didn't run aren't shown. An ``else`` reverses the last
+  condition (``<`` to ≥, ``==`` to ≠, ``in`` to ∉); a condition that
+  doesn't reverse simply is shown as "Since (…) is false". A marker on
+  the ``if`` line makes one rubric item of what it showed, and
+  ``#[hide]`` runs it without showing it.
+- Fixed: when a ``%%showcalc`` calculation raised an error, only its own
+  equation was shown, not the output of the statements before it. The
+  output so far is now shown, ending with the failing equation, for
+  every kind of statement, and an error in an expression (``"text"``,
+  ``x``) also names its cell lines.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

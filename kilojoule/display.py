@@ -13,6 +13,7 @@ import inspect
 import logging
 import re
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 
 from IPython import get_ipython
 from IPython.display import display, HTML, Math, Latex, Markdown
@@ -26,8 +27,9 @@ from ._showcalc import (
     debug_logging,
     parse_cell,
 )
+from ._showcalc.flow import HOOK, instrument
 from ._showcalc.parse import get_node_source
-from ._showcalc.render import _code_latex, as_assignment, without_conversion
+from ._showcalc.render import _code_latex, as_assignment, since_text, without_conversion
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
@@ -720,6 +722,7 @@ class FormatCalculation:
         input_lines=None,
         show=None,
         box=False,
+        raise_errors=True,
         **kwargs,
     ):
         """
@@ -739,6 +742,9 @@ class FormatCalculation:
             None)
         :param box: box the last stage shown, from a ``#[box]`` marker
             (Default value = False)
+        :param raise_errors: if running the statement raises, display the
+            equation so far and raise the error; with ``False``, keep it in
+            `self.error` for the caller (Default value = True)
         :param **kwargs: unused
         """
         self.namespace = get_caller_namespace() if namespace is None else namespace
@@ -750,6 +756,8 @@ class FormatCalculation:
         self.input_lines = input_lines
         self.show = show
         self.box = box
+        self.raise_errors = raise_errors
+        self.error = None
         self.kwargs = kwargs
         with debug_logging(verbose):
             self._process_assignment_node()
@@ -764,8 +772,9 @@ class FormatCalculation:
         """Build `self.output_string` and `self.rubric_parts` for
         `self.input_node`
 
-        If running the statement raises, displays the equation so far and
-        re-raises, with a note giving the statement's cell lines.
+        If running the statement raises, the error gets a note giving the
+        statement's cell lines, and is raised after the equation so far is
+        displayed, or kept in `self.error` (see `raise_errors`).
         """
         node = self.input_node
         evaluator = Evaluator(self.namespace)
@@ -799,11 +808,13 @@ class FormatCalculation:
             "complex": bool(self.iscomplex),
         }
         if error:
-            if IN_COLAB:
-                enable_mathjax_colab()
-            display(Markdown(self.output_string))
             error.add_note(_source_note(node, self.source))
-            raise error
+            self.error = error
+            if self.raise_errors:
+                if IN_COLAB:
+                    enable_mathjax_colab()
+                display(Markdown(self.output_string))
+                raise error
 
 
 class Calculations:
@@ -914,6 +925,10 @@ class Calculations:
         ``#[show=sr]``) apply to its statement. A comment that starts like
         a marker but isn't one, or options that apply to no statement, are
         logged as warnings.
+
+        If a statement raises, the output so far is displayed, including
+        the failing statement's equation as far as it got, and the error
+        is raised with a note giving the statement's cell lines.
         """
         self.cell_output = ""
         cell = parse_cell(self.cell_string)
@@ -925,14 +940,22 @@ class Calculations:
         options = cell.display_options
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         captured = {}
-        for part in cell.parts:
-            match part:
-                case Statement(index=index, node=node):
-                    result = self.process_node(node, options.get(index))
-                    if index in marked_stmts:
-                        captured[index] = result
-                case CommentBlock(text=text) if self.comments:
-                    self._add_markdown(text)
+        try:
+            for part in cell.parts:
+                match part:
+                    case Statement(index=index, node=node):
+                        result = self.process_node(node, options.get(index))
+                        if index in marked_stmts:
+                            captured[index] = result
+                    case CommentBlock(text=text) if self.comments:
+                        self._add_markdown(text)
+        except Exception:
+            # the output so far, ending with what the failing statement
+            # showed (an equation's stages up to the error)
+            if IN_COLAB:
+                enable_mathjax_colab()
+            display(Markdown(self.cell_output))
+            raise
         if IN_COLAB:
             enable_mathjax_colab()
         rubric = self._rubric_payload(rubric_markers, captured, options)
@@ -993,6 +1016,10 @@ class Calculations:
                     item["latex"] = value.rubric_parts
                 elif isinstance(value, str):
                     item["text"] = value
+                elif isinstance(value, _Shown):
+                    # an if statement: its "Since" line, then its branch's
+                    # calculations and strings
+                    item["steps"] = value.steps
                 elif isinstance(value, (Summary, Quantities)):
                     item["math"] = value.rubric_math()
                     if not item["math"]:
@@ -1026,23 +1053,23 @@ class Calculations:
         Assignments are formatted as an equation progression via
         :class:`FormatCalculation`, an augmented one (``x += y``) as
         ``x = x + y`` (see :func:`~kilojoule._showcalc.render.as_assignment`);
-        bare expressions are evaluated and their
-        `str()` added (nothing for ``None``, as in IPython; a string written
-        in the cell is indented like a docstring, see
-        :func:`inspect.cleandoc`); anything else (imports, function defs,
-        control flow, ...) is executed directly. If executing a
-        non-assignment, non-expression statement raises, displays what's
-        been accumulated so far and re-raises, with a note giving the
-        statement's cell lines.
+        bare expressions are evaluated and their `str()` added (nothing for
+        ``None``, as in IPython; a string written in the cell is indented
+        like a docstring, see :func:`inspect.cleandoc`). An ``if``
+        statement shows the branch that ran, introduced by its condition
+        ("Since ...:", see :meth:`_process_if`). Anything else (imports,
+        function defs, loops, ...) is executed directly. An error raised
+        gets a note giving the statement's cell lines.
 
         :param node: the `ast.stmt` node to process
         :param options: the statement's
             :class:`~kilojoule.rubric._markers.DisplayOptions`, from its
-            markers: `hide` runs it without adding its output (an
-            assignment is still formatted, for the rubric), and `box` and
-            `show` apply to an assignment's equation
+            markers: `hide` runs it without adding its output (it is still
+            formatted, for the rubric), and `box` and `show` apply to an
+            assignment's equation
         :returns: the :class:`FormatCalculation` for an assignment, the
-            value of a bare expression, or ``None`` for anything else
+            value of a bare expression, what an ``if`` showed, or ``None``
+            for anything else
         """
         source_code = get_node_source(node, self.input_lines)
         hide = options is not None and options.hide
@@ -1052,41 +1079,148 @@ class Calculations:
                 node.lineno + 1,
             )
         match node:
-            case ast.Assign() | ast.AugAssign():
-                formatted_calc = FormatCalculation(
-                    as_assignment(node) if isinstance(node, ast.AugAssign) else node,
-                    namespace=self.namespace,
-                    progression=self.progression,
-                    verbose=self.verbose,
-                    symbolic=self.symbolic,
-                    numeric=self.numeric,
-                    source_code=source_code,
-                    input_lines=self.input_lines,
-                    show=options.show if options is not None else None,
-                    box=options is not None and options.box,
-                    **self.kwargs,
-                )
+            case ast.Assign() | ast.AugAssign() | ast.Expr():
+                markdown, value = self._format_statement(node, source_code, options)
                 if not hide:
-                    self._add_markdown(formatted_calc.output_string)
-                return formatted_calc
-            case ast.Expr():
-                result = eval(source_code, self.namespace)
-                if hide or result is None:
-                    return result
-                if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
-                    self._add_markdown(inspect.cleandoc(result))
-                else:
-                    self._add_markdown(str(result))
-                return result
+                    self._add_markdown(markdown)
+                if isinstance(value, FormatCalculation) and value.error:
+                    raise value.error
+                return value
+            case ast.If():
+                return self._process_if(node, source_code, hide)
             case _:
                 try:
                     exec(source_code, self.namespace)
                 except Exception as e:
-                    if IN_COLAB:
-                        enable_mathjax_colab()
-                    display(Markdown(self.cell_output))
                     e.add_note(_source_note(node, source_code))
                     raise
+
+    def _format_statement(self, node, source_code, options=None):
+        """Run an assignment or expression statement and format it
+
+        :returns: ``(markdown, value)``: its output (``""`` for none) and
+            the :class:`FormatCalculation` for an assignment (whose `error`
+            is set if running it raised) or the expression's value
+        """
+        if isinstance(node, ast.Expr):
+            try:
+                result = eval(source_code, self.namespace)
+            except Exception as e:
+                e.add_note(_source_note(node, source_code))
+                raise
+            if result is None:
+                return "", result
+            if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
+                return inspect.cleandoc(result), result
+            return str(result), result
+        formatted_calc = FormatCalculation(
+            as_assignment(node) if isinstance(node, ast.AugAssign) else node,
+            namespace=self.namespace,
+            progression=self.progression,
+            verbose=self.verbose,
+            symbolic=self.symbolic,
+            numeric=self.numeric,
+            source_code=source_code,
+            input_lines=self.input_lines,
+            show=options.show if options is not None else None,
+            box=options is not None and options.box,
+            raise_errors=False,
+            **self.kwargs,
+        )
+        return formatted_calc.output_string, formatted_calc
+
+    def _process_if(self, node, source_code, hide):
+        """Run an ``if`` statement once, as Python runs it, and show the
+        branch that ran: its condition with the values it had ("Since
+        $Re = 27483 \\ge 2300$:", see
+        :func:`~kilojoule._showcalc.render.since_text`), then its
+        assignments and expressions as at the top level. The branches that
+        didn't run aren't shown; nor is the "Since" line of a branch that
+        shows nothing.
+
+        The statement is rewritten with calls to display hooks
+        (:func:`~kilojoule._showcalc.flow.instrument`), which reach the
+        hooks through a name added to the namespace while it runs.
+
+        :returns: a :class:`_Shown` with what it showed, for the rubric
+        """
+        module, sites = instrument(node)
+        hooks = _Hooks(self, sites)
+        missing = object()
+        before = self.namespace.get(HOOK, missing)
+        self.namespace[HOOK] = hooks
+        try:
+            exec(compile(module, "<showcalc>", "exec"), self.namespace)
+        except Exception as e:
+            notes = getattr(e, "__notes__", [])
+            if not any(note.startswith("in this %%showcalc statement") for note in notes):
+                e.add_note(_source_note(node, source_code))
+            raise
+        finally:
+            if before is missing:
+                del self.namespace[HOOK]
+            else:
+                self.namespace[HOOK] = before
+            if not hide:
+                for markdown in hooks.shown.markdown:
+                    self._add_markdown(markdown)
+        return hooks.shown
+
+
+@dataclass
+class _Shown:
+    """What a statement holding others showed: Markdown blocks for the
+    notebook, and the same as rubric steps (``{"text": ...}`` or
+    ``{"latex": FormatCalculation.rubric_parts}``)"""
+
+    markdown: list = field(default_factory=list)
+    steps: list = field(default_factory=list)
+
+
+class _Hooks:
+    """The calls an ``if`` statement rewritten by
+    :func:`~kilojoule._showcalc.flow.instrument` makes as it runs
+
+    A branch's "Since" line waits until the branch shows something, so a
+    branch that shows nothing (``pass``) leaves no line behind.
+    """
+
+    def __init__(self, calculations, sites):
+        self.calculations = calculations
+        self.sites = sites
+        self.shown = _Shown()
+        self.pending = []  # [(branch, text)] for "Since" lines not yet shown
+
+    def since(self, index, holds):
+        site = self.sites[index]
+        calc = self.calculations
+        renderer = Renderer(Evaluator(calc.namespace), calc.input_lines)
+        text = since_text(renderer, site.node.test, holds)
+        # a branch this one isn't inside has ended
+        self.pending = [(b, t) for b, t in self.pending if b in site.branches]
+        self.pending.append(((index, holds), text))
+
+    def statement(self, index):
+        site = self.sites[index]
+        calc = self.calculations
+        source_code = get_node_source(site.node, calc.input_lines)
+        markdown, value = calc._format_statement(site.node, source_code)
+        step = None
+        if isinstance(value, FormatCalculation):
+            step = {"latex": value.rubric_parts}
+        elif isinstance(value, str) and markdown:
+            step = {"text": value}
+        if markdown.strip():
+            for branch, text in self.pending:
+                if branch in site.branches:
+                    self.shown.markdown.append(text)
+                    self.shown.steps.append({"text": text})
+            self.pending = []
+            self.shown.markdown.append(markdown)
+            if step:
+                self.shown.steps.append(step)
+        if isinstance(value, FormatCalculation) and value.error:
+            raise value.error
 
 
 class QuantityTables:

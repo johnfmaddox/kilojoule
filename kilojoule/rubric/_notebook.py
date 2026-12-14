@@ -75,6 +75,27 @@ def equation(latex, display):
     return "$" + f"{lhs} = {mid}" + " = ".join(chosen) + "$", False
 
 
+def _steps_content(steps, display):
+    """An ``if`` statement's item, on one line: its "Since" line, then its
+    equations and text, separated by semicolons
+
+    :param steps: ``{"text": ...}`` or ``{"latex": rubric_parts}`` each
+    :param display: the stages each equation shows, as for :func:`equation`
+    """
+    content = ""
+    for step in steps:
+        if step.get("latex"):
+            text = equation(step["latex"], display)[0]
+        else:
+            text = _clean_text(step.get("text") or "")
+        if not text:
+            continue
+        if content and not content.endswith(":"):
+            content += ";"
+        content += (" " if content else "") + text
+    return content
+
+
 def _content_lines(label, content, multiline=False):
     """An item's lines: ``label: content`` on one line, or for a multi-line
     equation the label on its own line with the equation below it"""
@@ -191,6 +212,8 @@ class _Builder:
             content, multiline = f"$\\begin{{aligned}}[t] {it['math']} \\end{{aligned}}$", True
         elif it.get("text") is not None:
             content = _clean_text(it["text"])
+        elif it.get("steps"):
+            content = _steps_content(it["steps"], it.get("display") or "snr")
         else:
             content = ""
         body, *more = _content_lines(it.get("label"), content, multiline)

@@ -567,6 +567,144 @@ def test_an_augmented_assignment_that_fails_names_its_line():
     assert "3\tz += y" in "\n".join(raised.value.__notes__)
 
 
+# ------------------------------------------------------------ if statements
+
+FRICTION = """\
+if Re < 2300:
+    f = 64/Re
+else:
+    f = 0.316*Re**-0.25
+"""
+
+
+def _squeezed(calc):
+    return calc.cell_output.replace("\\ ", "").replace(" ", "")
+
+
+@pytest.mark.parametrize(
+    "Re, since, shown, hidden",
+    [
+        (1000, "Since$Re=1000<2300$:", r"\frac{64}{Re}", "0.316"),
+        (10000, "Since$Re=10000\\ge2300$:", "0.316", r"\frac{64}"),
+    ],
+)
+def test_an_if_shows_the_branch_that_ran(Re, since, shown, hidden):
+    namespace = {"Re": Re}
+    output = _squeezed(_calc(FRICTION, namespace))
+    assert output.startswith(since)  # the condition, with its values
+    assert shown in output and hidden not in output  # only the branch that ran
+    assert namespace["f"] == (64 / Re if Re < 2300 else 0.316 * Re**-0.25)
+    assert "__kilojoule_showcalc__" not in namespace
+
+
+@pytest.mark.parametrize(
+    "x, since",
+    [
+        (-1, "x=-1<0"),
+        (5, "x=5<10"),  # the elif's condition, which held
+        (50, "x=50\\ge10"),  # the else reverses the last condition
+    ],
+)
+def test_an_elif_chain_shows_the_condition_of_the_branch_that_ran(x, since):
+    source = "if x < 0:\n    y = 1\nelif x < 10:\n    y = 2\nelse:\n    y = 3\n"
+    output = _squeezed(_calc(source, {"x": x}))
+    assert output.startswith(f"Since${since}$:")
+    assert output.count("Since") == 1
+
+
+@pytest.mark.parametrize(
+    "condition, namespace, since",
+    [
+        ("a > 0 and b > 0", {"a": 3, "b": -1}, r"Since$\left(a=3>0\mathrm{and}b=-1>0\right)$isfalse:"),
+        ("0 < a < 5", {"a": 7}, r"Since$\left(0<a=7<5\right)$isfalse:"),
+        ("not done", {"done": True}, r"Since$\mathrm{done}=\mathrm{True}$:"),
+        ("flag", {"flag": False}, r"Since$\mathrm{flag}=\mathrm{False}$:"),
+        ("fuel == 'methane'", {"fuel": "propane"}, r"Since$\mathrm{fuel}=\text{propane}\ne\text{methane}$:"),
+        ("x is None", {"x": 2}, r"Since$x=2\ne\mathrm{None}$:"),
+        ("x in (1, 2)", {"x": 3}, r"Since$x=3\notin"),
+    ],
+)
+def test_an_else_shows_why_the_condition_failed(condition, namespace, since):
+    output = _squeezed(_calc(f"if {condition}:\n    y = 1\nelse:\n    y = 2\n", namespace))
+    assert output.startswith(since)
+
+
+@pytest.mark.parametrize(
+    "condition, namespace, since",
+    [
+        ("n == 3", {"n": 3}, "Since$n=3$:"),  # not n = 3 = 3
+        ("n == m", {"n": 3, "m": 3}, "Since$n=m=3$:"),
+        ("a > 0 and b > 0", {"a": 3, "b": 2}, r"Since$a=3>0\mathrm{and}b=2>0$:"),
+        ("n/2 > 1", {"n": 3}, r"Since$\frac{n}{2}=1.5>1$:"),  # an expression's value
+    ],
+)
+def test_an_if_shows_the_condition_that_held(condition, namespace, since):
+    output = _squeezed(_calc(f"if {condition}:\n    y = 1\n", namespace))
+    assert output.startswith(since)
+
+
+def test_an_if_runs_each_statement_once():
+    namespace = {"log": [], "n": 0, "a": 1}
+    _calc("if a > 0:\n    log.append(n)\n    n += 1\n", namespace)
+    assert namespace["log"] == [0] and namespace["n"] == 1
+
+
+def test_an_if_shows_strings_and_values_in_a_branch():
+    output = _calc("if a > 0:\n    '### Positive'\n    a\n", {"a": 4}).cell_output
+    assert "### Positive\n\n4\n\n" in output
+
+
+def test_a_branch_that_shows_nothing_has_no_since_line():
+    source = "if a > 0:\n    if b > 0:\n        import math\n    x = 1\n"
+    output = _squeezed(_calc(source, {"a": 1, "b": 1}))
+    assert output.startswith("Since$a=1>0$:") and "b=1" not in output
+    assert _calc("if a > 0:\n    pass\n", {"a": 1}).cell_output == ""
+    assert _calc("if a > 0:\n    x = 1\n", {"a": -1}).cell_output == ""  # no branch ran
+
+
+def test_a_nested_if_shows_both_conditions():
+    source = "if a > 0:\n    if b > 0:\n        x = 1\n"
+    output = _squeezed(_calc(source, {"a": 1, "b": 2}))
+    assert output.index("a=1>0") < output.index("b=2>0") < output.index("x&=")
+
+
+def test_a_hidden_if_runs_without_showing():
+    namespace = {"a": 1}
+    calc = _calc("if a > 0:  #[hide]\n    x = 1\n'after'\n", namespace)
+    assert namespace["x"] == 1 and calc.cell_output.strip() == "after"
+
+
+def test_an_error_in_a_branch_shows_the_output_so_far(monkeypatch):
+    shown = []
+    monkeypatch.setattr(display, "display", lambda obj, **kw: shown.append(obj.data))
+    with pytest.raises(NameError) as raised:
+        _calc("if a > 0:\n    y = 2*a\n    z = y + w\n", {"a": 1})
+    assert "4\t    z = y + w" not in "\n".join(raised.value.__notes__)  # the statement alone
+    assert "4\tz = y + w" in "\n".join(raised.value.__notes__)
+    (output,) = shown
+    assert "Since $a = 1 > 0$:" in output and "y &=" in output and "z &=" in output
+
+
+@pytest.mark.parametrize(
+    "source, shown",
+    [
+        ("a = 1\n'text'\nb = w + 1\n", ["a &=", "text", "b &="]),  # a failing equation, so far
+        ("a = 1\nimport not_a_module_anywhere\n", ["a &="]),
+        ("a = 1\nw\n", ["a &="]),
+    ],
+)
+def test_an_error_shows_the_cells_output_so_far(monkeypatch, source, shown):
+    """A failing calculation showed only its own equation"""
+    displayed = []
+    monkeypatch.setattr(display, "display", lambda obj, **kw: displayed.append(obj.data))
+    with pytest.raises(Exception) as raised:
+        _calc(source, {})
+    assert "in this %%showcalc statement" in "\n".join(raised.value.__notes__)
+    (output,) = displayed
+    for text in shown:
+        assert text in output
+
+
 # ------------------------------------------------------- display behavior
 
 

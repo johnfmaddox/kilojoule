@@ -314,6 +314,18 @@ def test_a_hidden_marked_calculation_is_still_in_the_rubric(monkeypatch):
     assert item["label"] == "Sum" and item["latex"]["result"].strip() == "5.0"
 
 
+def test_a_marked_if_makes_one_item_of_what_it_showed(monkeypatch):
+    source = "if b > a:  #[2] Larger\n    c = b - a\n    'checked'\nelse:\n    c = a - b\n"
+    _, payload = _showcalc(source, monkeypatch)
+    (item,) = payload["items"]
+    assert [list(step) for step in item["steps"]] == [["text"], ["latex"], ["text"]]
+    assert item["steps"][0]["text"] == "Since $b = 3.0 > a = 2.0$:"
+    nb = {"cells": [_md("# P"), _md("## (a) [2 points] Compare."), _showcalc_cell(source, monkeypatch)]}
+    body = build_rubric(nb, "p.ipynb").markdown
+    assert "- [ / 2] Larger: Since $b = 3.0 > a = 2.0$: $\\begin{aligned} c &= b - a \\\\ " in body
+    assert "&= 1.0 \\end{aligned}$; checked" in body
+
+
 def test_notebook_wide_rubric_display(monkeypatch):
     from kilojoule.rubric import _markers, set_rubric_display
 

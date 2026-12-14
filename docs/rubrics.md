@@ -84,6 +84,7 @@ T[2] = T[1].to('K') + (T['2s']-T[1].to('K'))/eta_compressor  #[+]
 - An own-line marker stands alone, as a rubric-only item, if a blank line, another marker line or the end of the cell comes first. It also stands alone if the statement below has its own marker.
 - `[+]` on its own line never attaches forward: its text is added to the previous item. Use it for grader notes.
 - Only `%%showcalc` cells can put equations in the rubric. In other code cells a marker contributes just its text.
+- A marker on an `if` line puts what the statement showed in the rubric, on one line: the condition that decided the branch ("Since $Re = 27483 \ge 2300$:") and the branch's equations and text. A marker on a line inside the `if` does the same.
 
 A marked `Summary(…)` or `Quantities(…)` line in a `%%showcalc` cell puts its `symbol = value` block in the rubric, in the same columns. Boxes from `style="box"` are left out, and so are the state tables a `Summary()` with no list of variables includes.
 

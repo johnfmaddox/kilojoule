@@ -12,6 +12,10 @@ read and rendered before the statement runs, and the target's after.
 :class:`kilojoule.display.FormatCalculation` and
 :class:`kilojoule.display.Calculations` drive them.
 
+A statement that holds others (an ``if``) runs once, as Python runs it,
+rewritten by :mod:`.flow` to call display hooks as it goes: each branch
+that runs shows its condition, then its statements as at the top level.
+
 Debugging output goes to the ``kilojoule._showcalc`` loggers;
 ``%%showcalc -v`` shows it, with kilojoule's other debug messages, for one
 cell (see :func:`kilojoule._logging.debug_logging`).
