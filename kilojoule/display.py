@@ -9,6 +9,7 @@ file or copying to an external document.
 """
 
 import ast
+import collections.abc
 import inspect
 import logging
 import re
@@ -27,9 +28,17 @@ from ._showcalc import (
     debug_logging,
     parse_cell,
 )
-from ._showcalc.flow import HOOK, instrument
+from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
-from ._showcalc.render import _code_latex, as_assignment, since_text, without_conversion
+from ._showcalc.render import (
+    _code_latex,
+    as_assignment,
+    loop_blocks,
+    pass_row,
+    since_text,
+    with_index_values,
+    without_conversion,
+)
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
@@ -817,6 +826,10 @@ class FormatCalculation:
                 raise error
 
 
+# how many passes of a for loop %%showcalc shows, unless told otherwise
+DEFAULT_PASSES = 5
+
+
 class Calculations:
     """Display every assignment statement in a cell (or arbitrary code
     string) as a LaTeX equation progression.
@@ -842,6 +855,7 @@ class Calculations:
         repeat_for=False,
         repeat_n=False,
         rubric=None,
+        passes=None,
         **kwargs,
     ):
         """
@@ -867,6 +881,10 @@ class Calculations:
             else match the cell's display: a statement's ``show=`` letters
             (``#[show=sr]``), else ``"snr"`` with `progression` or ``"sr"``
             without)
+        :param passes: how many passes of a ``for`` loop to show, a
+            number or ``"all"``; a longer loop shows the first ones, a
+            :math:`\\vdots` and the last. A loop's ``#[passes=8]`` marker
+            still wins. (Default value = None: 5)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         """
         self.namespace = get_caller_namespace() if namespace is None else namespace
@@ -887,6 +905,7 @@ class Calculations:
             # None: each item matches how its statement is displayed
             self.rubric_display = _rubric_markers.default_display
         self._rubric_runs = []
+        self.passes = _rubric_markers.normalize_passes(passes) if passes else DEFAULT_PASSES
 
         token = _in_calculations.set(True)
         try:
@@ -1057,8 +1076,9 @@ class Calculations:
         ``None``, as in IPython; a string written in the cell is indented
         like a docstring, see :func:`inspect.cleandoc`). An ``if``
         statement shows the branch that ran, introduced by its condition
-        ("Since ...:", see :meth:`_process_if`). Anything else (imports,
-        function defs, loops, ...) is executed directly. An error raised
+        ("Since ...:"), and a ``for`` loop each assignment once and then
+        a line per pass (see :meth:`_process_compound`). Anything else
+        (imports, function defs, ``while`` loops, ...) is executed directly. An error raised
         gets a note giving the statement's cell lines.
 
         :param node: the `ast.stmt` node to process
@@ -1066,9 +1086,9 @@ class Calculations:
             :class:`~kilojoule.rubric._markers.DisplayOptions`, from its
             markers: `hide` runs it without adding its output (it is still
             formatted, for the rubric), and `box` and `show` apply to an
-            assignment's equation
+            assignment's equation, and `passes` to a ``for`` loop
         :returns: the :class:`FormatCalculation` for an assignment, the
-            value of a bare expression, what an ``if`` showed, or ``None``
+            value of a bare expression, what an ``if`` or ``for`` showed, or ``None``
             for anything else
         """
         source_code = get_node_source(node, self.input_lines)
@@ -1076,6 +1096,11 @@ class Calculations:
         if options is not None and (options.box or options.show) and not isinstance(node, (ast.Assign, ast.AugAssign)):
             logger.warning(
                 "%%%%showcalc cell, line %d: `box` and `show=` apply only to a calculation (`x = ...`)",
+                node.lineno + 1,
+            )
+        if options is not None and options.passes and not isinstance(node, ast.For):
+            logger.warning(
+                "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for`)",
                 node.lineno + 1,
             )
         match node:
@@ -1086,8 +1111,8 @@ class Calculations:
                 if isinstance(value, FormatCalculation) and value.error:
                     raise value.error
                 return value
-            case ast.If():
-                return self._process_if(node, source_code, hide)
+            case ast.If() | ast.For():
+                return self._process_compound(node, source_code, options)
             case _:
                 try:
                     exec(source_code, self.namespace)
@@ -1129,23 +1154,38 @@ class Calculations:
         )
         return formatted_calc.output_string, formatted_calc
 
-    def _process_if(self, node, source_code, hide):
-        """Run an ``if`` statement once, as Python runs it, and show the
-        branch that ran: its condition with the values it had ("Since
-        $Re = 27483 \\ge 2300$:", see
+    def _process_compound(self, node, source_code, options=None):
+        """Run an ``if`` statement or a ``for`` loop once, as Python runs
+        it, and show what ran
+
+        An ``if`` shows the branch that ran: its condition with the values
+        it had ("Since $Re = 27483 \\ge 2300$:", see
         :func:`~kilojoule._showcalc.render.since_text`), then its
         assignments and expressions as at the top level. The branches that
         didn't run aren't shown; nor is the "Since" line of a branch that
         shows nothing.
 
+        A ``for`` loop shows each assignment in its body once, with the
+        values the loop variable takes, then a line per pass with the
+        values substituted (see :func:`~kilojoule._showcalc.render.loop_blocks`).
+        Up to `passes` passes are shown; past that, the first ones, a
+        :math:`\\vdots` and the last. Anything else in the body (a string,
+        an ``if``) is shown in its place in each pass shown. A loop inside
+        a loop runs without being shown.
+
         The statement is rewritten with calls to display hooks
         (:func:`~kilojoule._showcalc.flow.instrument`), which reach the
-        hooks through a name added to the namespace while it runs.
+        hooks through a name added to the namespace while it runs. An
+        error raised in a loop gets a note naming the pass.
 
+        :param options: the statement's display options: `hide`, and
+            `passes` for its loops (the cell's `passes` otherwise)
         :returns: a :class:`_Shown` with what it showed, for the rubric
         """
+        hide = options is not None and options.hide
+        passes = options.passes if options is not None and options.passes else self.passes
         module, sites = instrument(node)
-        hooks = _Hooks(self, sites)
+        hooks = _Hooks(self, sites, passes)
         missing = object()
         before = self.namespace.get(HOOK, missing)
         self.namespace[HOOK] = hooks
@@ -1155,6 +1195,8 @@ class Calculations:
             notes = getattr(e, "__notes__", [])
             if not any(note.startswith("in this %%showcalc statement") for note in notes):
                 e.add_note(_source_note(node, source_code))
+            if hooks.interrupted:
+                e.add_note(f"in the pass where {hooks.interrupted}")
             raise
         finally:
             if before is missing:
@@ -1166,61 +1208,216 @@ class Calculations:
                     self._add_markdown(markdown)
         return hooks.shown
 
+    def _run_statement(self, node, source_code):
+        """Run an assignment or expression without formatting it (in a
+        pass of a loop that isn't shown)"""
+        try:
+            if isinstance(node, ast.Expr):
+                eval(source_code, self.namespace)
+            else:
+                exec(source_code, self.namespace)
+        except Exception as e:
+            e.add_note(_source_note(node, source_code))
+            raise
+
 
 @dataclass
 class _Shown:
     """What a statement holding others showed: Markdown blocks for the
-    notebook, and the same as rubric steps (``{"text": ...}`` or
-    ``{"latex": FormatCalculation.rubric_parts}``)"""
+    notebook, and the same as rubric steps (``{"text": ...}``,
+    ``{"latex": FormatCalculation.rubric_parts}`` or ``{"math": ...}``,
+    the aligned lines of a loop)"""
 
     markdown: list = field(default_factory=list)
     steps: list = field(default_factory=list)
 
 
+class _Loop:
+    """The passes of a ``for`` loop being shown
+
+    Which passes are shown is decided as they start. If the loop's length
+    is known (a list, a ``range``, ...) and no ``break`` can end it early,
+    only those passes are formatted; the others just run. Otherwise every
+    pass is formatted, and only the first ones and the latest are kept.
+    """
+
+    def __init__(self, index, site, iterable, limit, renderer):
+        node = site.node
+        self.index = index
+        self.site = site
+        self.names = list(dict.fromkeys(n.id for n in ast.walk(node.target) if isinstance(n, ast.Name)))
+        self.limit = None if limit == "all" else limit
+        known = isinstance(iterable, collections.abc.Sized) and not breaks_out(node)
+        self.count = len(iterable) if known else None
+        self.range_text = renderer.loop_range(node.target, node.iter)
+        self.header = {}  # site index -> "lhs &= symbolic"
+        self.kept = []  # [(pass number, items)] formatted and shown
+        self.pending = []  # [(branch, text)] for "Since" lines in this pass
+        self.current = None
+        self.rendering = False
+        self.total = 0
+
+    def start(self, number):
+        """Pass `number` (from 0) begins"""
+        self.total = number + 1
+        self.pending = []
+        limit, count = self.limit, self.count
+        if limit is None or count is None:
+            self.rendering = True
+        else:
+            self.rendering = count <= limit or number < limit - 1 or number == count - 1
+        if limit is not None and count is None and number >= limit:
+            # more passes than are shown: keep the first ones, and this
+            # one as the latest
+            self.kept = [(n, items) for n, items in self.kept if n < limit - 1]
+        self.current = [] if self.rendering else None
+        if self.rendering:
+            self.kept.append((number, self.current))
+
+    def add(self, kind, content, step, site):
+        """An item of the current pass, after the "Since" lines of the
+        branches it is in"""
+        for branch, text in self.pending:
+            if branch in site.branches:
+                self.current.append(("block", text, {"text": text}))
+        self.pending = []
+        self.current.append((kind, content, step))
+
+    def describe(self, namespace) -> str:
+        """The loop variable's value in the current pass: ``i = 'N2'``"""
+        return ", ".join(f"{name} = {namespace.get(name)!r}" for name in self.names)
+
+    def blocks(self) -> list:
+        """``[(markdown, step)]``: the loop's display, or nothing if no
+        pass showed anything"""
+        header = [self.header[i] for i in sorted(self.header)]
+        if not header and not any(items for _, items in self.kept):
+            return []
+        passes, previous = [], None
+        for number, items in self.kept:
+            if previous is not None and number != previous + 1:
+                passes.append(None)
+            passes.append(items)
+            previous = number
+        if previous is not None and previous < self.total - 1:
+            passes.append(None)  # passes ran after the last one shown (an error)
+        return loop_blocks(header, self.range_text if header else "", passes)
+
+
 class _Hooks:
-    """The calls an ``if`` statement rewritten by
+    """The calls a statement rewritten by
     :func:`~kilojoule._showcalc.flow.instrument` makes as it runs
 
     A branch's "Since" line waits until the branch shows something, so a
     branch that shows nothing (``pass``) leaves no line behind.
     """
 
-    def __init__(self, calculations, sites):
+    def __init__(self, calculations, sites, passes):
         self.calculations = calculations
         self.sites = sites
+        self.passes_shown = passes
         self.shown = _Shown()
         self.pending = []  # [(branch, text)] for "Since" lines not yet shown
+        self.loop = None  # the loop whose passes are running
+        self.interrupted = None  # the pass an error ended a loop in
+
+    def _renderer(self):
+        calc = self.calculations
+        return Renderer(Evaluator(calc.namespace), calc.input_lines)
+
+    def _loop_of(self, site):
+        """The running loop `site` is in, or ``None``"""
+        if self.loop is not None and site.loop == self.loop.index:
+            return self.loop
+        return None
+
+    def _emit(self, site, markdown, step):
+        """Output that isn't part of a loop's passes, after the "Since"
+        lines of the branches `site` is in"""
+        for branch, text in self.pending:
+            if branch in site.branches:
+                self.shown.markdown.append(text)
+                self.shown.steps.append({"text": text})
+        self.pending = []
+        self.shown.markdown.append(markdown)
+        if step:
+            self.shown.steps.append(step)
 
     def since(self, index, holds):
         site = self.sites[index]
-        calc = self.calculations
-        renderer = Renderer(Evaluator(calc.namespace), calc.input_lines)
-        text = since_text(renderer, site.node.test, holds)
+        loop = self._loop_of(site)
+        if loop is not None and not loop.rendering:
+            return
+        renderer = self._renderer()
+        test = site.node.test
+        if loop is not None:
+            test = with_index_values(test, set(loop.names), renderer.evaluator)
+        text = since_text(renderer, test, holds)
+        pending = loop.pending if loop is not None else self.pending
         # a branch this one isn't inside has ended
-        self.pending = [(b, t) for b, t in self.pending if b in site.branches]
-        self.pending.append(((index, holds), text))
+        pending[:] = [(b, t) for b, t in pending if b in site.branches]
+        pending.append(((index, holds), text))
 
     def statement(self, index):
         site = self.sites[index]
         calc = self.calculations
+        loop = self._loop_of(site)
         source_code = get_node_source(site.node, calc.input_lines)
-        markdown, value = calc._format_statement(site.node, source_code)
+        calculation = isinstance(site.node, (ast.Assign, ast.AugAssign))
+        if loop is not None and not loop.rendering:
+            if not (site.header and calculation and index not in loop.header):
+                calc._run_statement(site.node, source_code)
+                return
+        node = site.node
+        if loop is not None and not site.header:
+            # in an if in the loop: subscripts show this pass's index
+            # values, as the pass's lines do
+            node = with_index_values(node, set(loop.names), self._renderer().evaluator)
+        markdown, value = calc._format_statement(node, source_code)
         step = None
         if isinstance(value, FormatCalculation):
             step = {"latex": value.rubric_parts}
         elif isinstance(value, str) and markdown:
             step = {"text": value}
-        if markdown.strip():
-            for branch, text in self.pending:
-                if branch in site.branches:
-                    self.shown.markdown.append(text)
-                    self.shown.steps.append({"text": text})
-            self.pending = []
-            self.shown.markdown.append(markdown)
-            if step:
-                self.shown.steps.append(step)
+        if loop is None:
+            if markdown.strip():
+                self._emit(site, markdown, step)
+        elif site.header and isinstance(value, FormatCalculation):
+            parts = value.rubric_parts
+            loop.header.setdefault(index, f"{parts['lhs']} &= {parts['mid']}{parts['symbolic']}")
+            if loop.rendering:
+                renderer = self._renderer()
+                target = with_index_values(value.input_node.targets[0], set(loop.names), renderer.evaluator)
+                lhs = renderer.render(target).symbolic
+                row = pass_row(lhs, parts["symbolic"], parts["numeric"], parts["result"], calc.progression)
+                loop.add("row", row, None, site)
+        elif markdown.strip():
+            loop.add("block", markdown, step, site)
         if isinstance(value, FormatCalculation) and value.error:
             raise value.error
+
+    def passes(self, index, iterable):
+        """The loop's iterable, marking the start of each pass"""
+        loop = _Loop(index, self.sites[index], iterable, self.passes_shown, self._renderer())
+        self.loop = loop
+        for number, item in enumerate(iterable):
+            loop.start(number)
+            yield item
+        # all passes ran: show them now, before the loop's else runs
+        self._finish(loop)
+
+    def end(self, index):
+        """After the loop, however it ended"""
+        loop = self.loop
+        if loop is not None and loop.index == index:
+            # a break or an error ended it
+            self.interrupted = loop.describe(self.calculations.namespace)
+            self._finish(loop)
+
+    def _finish(self, loop):
+        self.loop = None
+        for markdown, step in loop.blocks():
+            self._emit(loop.site, markdown, step)
 
 
 class QuantityTables:

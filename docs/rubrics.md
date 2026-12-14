@@ -27,13 +27,14 @@ Ordinary comments are never mistaken for markers: unit comments such as `# [kPa]
 
 ### Display options
 
-Three more options change how a line looks in the notebook. They work in `%%showcalc` cells.
+Four more options change how a line looks in the notebook. They work in `%%showcalc` cells.
 
-| Option    | Effect                                                                              |
-| --------- | ----------------------------------------------------------------------------------- |
-| `hide`    | run the line but don't show it                                                      |
-| `box`     | box the last stage of the equation                                                  |
-| `show=sr` | the stages of the equation shown: `s` symbolic, `n` numbers substituted, `r` result |
+| Option     | Effect                                                                              |
+| ---------- | ----------------------------------------------------------------------------------- |
+| `hide`     | run the line but don't show it                                                      |
+| `box`      | box the last stage of the equation                                                  |
+| `show=sr`  | the stages of the equation shown: `s` symbolic, `n` numbers substituted, `r` result |
+| `passes=8` | on a `for` line: how many passes of the loop are shown (`passes=all` for every one) |
 
 A marker can hold display options alone, or after a rubric item's options. Options alone make no rubric item.
 
@@ -46,9 +47,9 @@ check = helper(T[2])              #[hide]
 ```
 
 - They attach like rubric markers: at the end of a line, to that statement; on their own line, to the statement below, unless a blank line comes first.
-- `box` and `show=` apply to calculations (`x = …`). `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
+- `box` and `show=` apply to calculations (`x = …`), and `passes=` to a `for` loop, which otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. `%%showcalc --passes 8` sets the number for the cell. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
-- kilojoule warns if options can't apply: options with no statement to attach to, `box` on a line that isn't a calculation, or display options in Markdown or in a cell without `%%showcalc`.
+- kilojoule warns if options can't apply: options with no statement to attach to, `box` on a line that isn't a calculation, `passes=` on a line that isn't a `for`, or display options in Markdown or in a cell without `%%showcalc`.
 
 ## Where markers go
 
@@ -85,6 +86,7 @@ T[2] = T[1].to('K') + (T['2s']-T[1].to('K'))/eta_compressor  #[+]
 - `[+]` on its own line never attaches forward: its text is added to the previous item. Use it for grader notes.
 - Only `%%showcalc` cells can put equations in the rubric. In other code cells a marker contributes just its text.
 - A marker on an `if` line puts what the statement showed in the rubric, on one line: the condition that decided the branch ("Since $Re = 27483 \ge 2300$:") and the branch's equations and text. A marker on a line inside the `if` does the same.
+- A marker on a `for` line puts the loop's lines in the rubric, below the item's label: each equation once with the loop variable's range, then the lines of the passes shown in the notebook.
 
 A marked `Summary(…)` or `Quantities(…)` line in a `%%showcalc` cell puts its `symbol = value` block in the rubric, in the same columns. Boxes from `style="box"` are left out, and so are the state tables a `Summary()` with no list of variables includes.
 

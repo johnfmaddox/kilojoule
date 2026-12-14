@@ -11,6 +11,7 @@ together.
 import ast
 import copy
 import logging
+import numbers
 from dataclasses import dataclass
 
 from .parse import get_node_source
@@ -803,23 +804,34 @@ class Renderer:
         return Rendered(symbolic, self._joined_values(sequence, operator, join))
 
     def _index(self, generator) -> tuple:
+        """``(lower, upper)`` for a comprehension's ``for i in x``: see
+        :meth:`_index_range`"""
+        return self._index_range(generator.target, generator.iter, generator.ifs)
+
+    def loop_range(self, target, iterable) -> str:
+        """The values a ``for`` loop's variable takes, as a sum writes
+        its index: ``i = 1, \\ldots, 11`` for ``range(1, 12)``, else
+        ``i \\in \\mathrm{comps}``"""
+        lower, upper = self._index_range(target, iterable)
+        return lower if upper is None else f"{lower}, \\ldots, {upper}"
+
+    def _index_range(self, target, iterable, conditions=()) -> tuple:
         """``(lower, upper)`` for ``for i in x``: ``("i \\in x", None)``; for
         ``range``, ``("i=1", "3")``. A condition (``if i != 'Ar'``) is
         added to `lower` as written."""
-        target = generator.target
         if isinstance(target, ast.Name):
             name = self.render(target).symbolic
         else:
             name = _code_latex(self.source(target))
         upper = None
-        match generator.iter:
+        match iterable:
             case ast.Call(func=ast.Name(id="range"), args=[*bounds], keywords=[]) if len(bounds) in (1, 2):
                 first = self.render(bounds[0]).symbolic if len(bounds) == 2 else "0"
                 lower = f"{name}={first}"
                 upper = self._range_last(bounds[-1])
-            case iterable:
+            case _:
                 lower = f"{name} \\in {self.render(iterable).symbolic}"
-        for condition in generator.ifs:
+        for condition in conditions:
             lower += f",\\ {_code_latex(self.source(condition))}"
         return lower, upper
 
@@ -830,6 +842,10 @@ class Renderer:
                 return str(value - 1)
             case ast.BinOp(left=left, op=ast.Add(), right=ast.Constant(value=1)):
                 return self.render(left).symbolic
+            case ast.BinOp(left=left, op=ast.Add(), right=ast.Constant(value=int(value))):
+                return f"{self.render(left).symbolic}+{value - 1}"
+            case ast.BinOp(left=left, op=ast.Sub(), right=ast.Constant(value=int(value))):
+                return f"{self.render(left).symbolic}-{value + 1}"
         return f"{self.render(stop).symbolic}-1"
 
     def _element(self, node) -> str:
@@ -1009,6 +1025,112 @@ def since_text(renderer, test: ast.AST, holds: bool) -> str:
     if isinstance(test, (ast.Compare, ast.BoolOp)):
         return f"Since $\\left( {_condition_latex(renderer, test)} \\right)$ is false:"
     return f"Since ${_with_value(renderer, test)}$:"
+
+
+def with_index_values(target: ast.AST, names: set, evaluator) -> ast.AST:
+    """A copy of an assignment target in which each subscript index that
+    reads one of the variables `names` (a loop's) is its value, so that
+    ``psi[state]`` shows as :math:`\\psi_1` in the pass where `state` is 1,
+    and ``A[n, n-1]`` as :math:`A_{2,1}` where `n` is 2. An index whose
+    value isn't a number or a string is left as written."""
+    target = copy.deepcopy(target)
+    for subscript in [n for n in ast.walk(target) if isinstance(n, ast.Subscript)]:
+        indices = subscript.slice.elts if isinstance(subscript.slice, ast.Tuple) else [subscript.slice]
+        values = []
+        for index in indices:
+            if any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(index)):
+                outcome = evaluator.outcome(index)
+                value = outcome.value if outcome.ok else None
+                if isinstance(value, numbers.Integral) and not isinstance(value, bool):
+                    index = ast.copy_location(ast.Constant(value=int(value)), index)
+                elif isinstance(value, (str, float)):
+                    index = ast.copy_location(ast.Constant(value=value), index)
+            values.append(index)
+        if isinstance(subscript.slice, ast.Tuple):
+            subscript.slice.elts = values
+        else:
+            subscript.slice = values[0]
+    return target
+
+
+def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bool) -> str:
+    """One assignment's line in a pass of a loop: the target with the
+    pass's index values, then the numbers substituted (with
+    `progression`) and the result, each skipped if it's the same as the
+    one before; the numbers substituted are skipped too if they're the
+    same as the `symbolic` form (the loop's first line), as
+    :func:`assemble_equation` does"""
+    forms, previous = [], symbolic.replace(" ", "")
+    for text in ([numeric] if progression else []) + [result]:
+        squeezed = text.replace(" ", "")
+        if squeezed and squeezed != previous:
+            forms.append(text.strip())
+            previous = squeezed
+    return f"{lhs} &= " + " = ".join(forms or [result.strip()])
+
+
+def loop_blocks(header: list, range_text: str, passes: list) -> list:
+    """A loop's display: each assignment's equation once, with the range
+    of the loop's variable after the first, then the lines of each pass
+    shown
+
+    :param header: ``"lhs &= symbolic"`` for each assignment in the body
+    :param range_text: the loop variable's values, from
+        :meth:`Renderer.loop_range`
+    :param passes: for each pass shown, its items in order, ``("row",
+        line, None)`` for a line of the equations (:func:`pass_row`) or
+        ``("block", markdown, step)`` for anything else (a string, an
+        ``if``'s "Since" line or equation); ``None`` where passes are
+        left out (shown as :math:`\\vdots`)
+    :returns: ``[(markdown, step)]``, consecutive lines joined into one
+        aligned block (step ``{"math": ...}`` for the rubric)
+    """
+    from .. import display
+
+    segments = []  # ["rows", [[line, gap after]]] or ["block", markdown, step]
+
+    def add_row(line):
+        if segments and segments[-1][0] == "rows":
+            segments[-1][1].append([line, False])
+        else:
+            segments.append(["rows", [[line, False]]])
+
+    for i, line in enumerate(header):
+        add_row(f"{line} \\qquad {range_text}" if i == 0 and range_text else line)
+    # a body with several equations: a little space after the header and
+    # between passes, so each pass's lines read as a group
+    grouped = any(sum(kind == "row" for kind, _, _ in items) > 1 for items in passes if items)
+    if grouped and segments:
+        segments[-1][1][-1][1] = True
+    for items in passes:
+        if items is None:
+            add_row("\\vdots &")
+            continue
+        for kind, content, step in items:
+            if kind == "row":
+                add_row(content)
+            else:
+                segments.append(["block", content, step])
+        if grouped and segments and segments[-1][0] == "rows":
+            segments[-1][1][-1][1] = True
+    environment = display.math_latex_environment
+    blocks = []
+    for segment in segments:
+        if segment[0] == "block":
+            blocks.append((segment[1], segment[2]))
+            continue
+        rows = segment[1]
+        text = ""
+        for j, (line, gap) in enumerate(rows):
+            text += line
+            if j < len(rows) - 1:
+                text += " \\\\[1ex]\n  " if gap else " \\\\\n  "
+        markdown = (
+            f"{display.math_delim_begin}\\begin{{{environment}}}\n  {text}\n"
+            f"\\end{{{environment}}}{display.math_delim_end}\n"
+        )
+        blocks.append((markdown, {"math": " \\\\ ".join(line for line, _ in rows)}))
+    return blocks
 
 
 def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False):

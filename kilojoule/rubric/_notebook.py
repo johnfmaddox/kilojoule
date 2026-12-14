@@ -36,7 +36,7 @@ _VISIBLE_POINTS_RE = re.compile(
     r"^\[\s*(?P<pts>\d+(?:\.\d+)?)?\s*(?:pts?|points?)?\s*\]\s*", re.I
 )
 _LIST_BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
-_OPTIONS_ONLY_IN_SHOWCALC = "display options (`hide`, `box`, `show=`) work only in %%showcalc cells"
+_OPTIONS_ONLY_IN_SHOWCALC = "display options (`hide`, `box`, `show=`, `passes=`) work only in %%showcalc cells"
 
 
 def fmt_points(x):
@@ -76,16 +76,22 @@ def equation(latex, display):
 
 
 def _steps_content(steps, display):
-    """An ``if`` statement's item, on one line: its "Since" line, then its
+    """An ``if`` statement's or ``for`` loop's item: its "Since" lines,
     equations and text, separated by semicolons
 
-    :param steps: ``{"text": ...}`` or ``{"latex": rubric_parts}`` each
+    :param steps: ``{"text": ...}``, ``{"latex": rubric_parts}`` or
+        ``{"math": ...}`` (a loop's aligned lines) each
     :param display: the stages each equation shows, as for :func:`equation`
+        (not a loop's lines, which show as they did in the notebook)
+    :returns: ``(content, multiline)``, multiline if it holds a loop's lines
     """
-    content = ""
+    content, multiline = "", False
     for step in steps:
         if step.get("latex"):
             text = equation(step["latex"], display)[0]
+        elif step.get("math"):
+            text = f"$\\begin{{aligned}}[t] {step['math']} \\end{{aligned}}$"
+            multiline = True
         else:
             text = _clean_text(step.get("text") or "")
         if not text:
@@ -93,7 +99,7 @@ def _steps_content(steps, display):
         if content and not content.endswith(":"):
             content += ";"
         content += (" " if content else "") + text
-    return content
+    return content, multiline
 
 
 def _content_lines(label, content, multiline=False):
@@ -213,7 +219,7 @@ class _Builder:
         elif it.get("text") is not None:
             content = _clean_text(it["text"])
         elif it.get("steps"):
-            content = _steps_content(it["steps"], it.get("display") or "snr")
+            content, multiline = _steps_content(it["steps"], it.get("display") or "snr")
         else:
             content = ""
         body, *more = _content_lines(it.get("label"), content, multiline)

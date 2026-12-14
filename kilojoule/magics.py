@@ -7,12 +7,22 @@ caculations from symbolic to final numeric solution in a multiline
 equation.
 """
 
+from argparse import ArgumentTypeError
+
 from .display import Calculations
+from .rubric._markers import normalize_passes
 
 from IPython import get_ipython
 from IPython.core.magic import Magics, magics_class, line_cell_magic, needs_local_scope
 from IPython.core.magic_arguments import argument, magic_arguments, parse_argstring
 
+
+def _passes(text):
+    """``--passes``: a positive number or ``all``"""
+    try:
+        return normalize_passes(text)
+    except ValueError as e:
+        raise ArgumentTypeError(str(e)) from None
 
 @magics_class
 class ShowCalcMagics(Magics):
@@ -83,6 +93,17 @@ class ShowCalcMagics(Magics):
         help="Repeat the calculations in the cell the specified number of times",
     )
     @argument(
+        "--passes",
+        dest="passes",
+        type=_passes,
+        default=None,
+        metavar="N",
+        help=(
+            "How many passes of a for loop to show: a number, or 'all'. A longer "
+            "loop shows the first ones, a vertical ellipsis and the last. Default: 5"
+        ),
+    )
+    @argument(
         "--rubric",
         dest="rubric",
         default=None,
@@ -102,7 +123,7 @@ class ShowCalcMagics(Magics):
 
         As a line magic (`%showcalc <code>`), formats `<code>` directly. As
         a cell magic (`%%showcalc [flags]`), parses `line` for the
-        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n`, `--rubric` flags
+        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n`, `--passes`, `--rubric` flags
         registered above and formats the cell body accordingly.
 
         A marker comment changes how one line of the cell is shown:
@@ -110,7 +131,9 @@ class ShowCalcMagics(Magics):
         result, and ``#[show=sr]`` picks the stages shown (s symbolic, n
         numbers substituted, r result), whatever ``-p``/``-P`` says. They
         go at the end of the line or on the line above, and combine with a
-        rubric marker: ``#[3 show=r box] Compressor power``.
+        rubric marker: ``#[3 show=r box] Compressor power``. On a ``for``
+        line, ``#[passes=8]`` or ``#[passes=all]`` sets how many passes of
+        the loop are shown, as ``--passes`` does for the cell.
 
         :param line: for a line magic, the code to format; for a cell
             magic, the flag string (Default value = None)

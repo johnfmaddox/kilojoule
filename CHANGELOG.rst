@@ -176,6 +176,19 @@ Unreleased
   doesn't reverse simply is shown as "Since (…) is false". A marker on
   the ``if`` line makes one rubric item of what it showed, and
   ``#[hide]`` runs it without showing it.
+- ``%%showcalc`` shows a ``for`` loop: each assignment in its body once,
+  with the values the loop variable takes (``i ∈ comps``,
+  ``state = 1, …, 11``), then a line per pass with those values in the
+  subscripts (``ψ_1``, ``A_2,1``), the numbers substituted and the
+  result. It showed nothing. A loop of more than 5 passes shows the
+  first 4, ⋮ and the last; ``#[passes=8]`` or ``#[passes=all]`` on the
+  ``for`` line, or ``%%showcalc --passes 8`` for the cell, changes that.
+  Strings and ``if`` statements in the body are shown in their place in
+  each pass shown. The loop runs once, as Python runs it, so ``break``,
+  ``continue`` and the loop's ``else`` work as usual. A loop inside the
+  loop runs without being shown. An error names the pass it happened in
+  (``in the pass where i = 'propane'``), after the lines so far. A
+  marker on the ``for`` line makes one rubric item of the loop's lines.
 - Fixed: when a ``%%showcalc`` calculation raised an error, only its own
   equation was shown, not the output of the statements before it. The
   output so far is now shown, ending with the failing equation, for

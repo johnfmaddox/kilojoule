@@ -110,6 +110,9 @@ def test_markers_with_display_options(text, kind, points, options, label):
         ("[3 kPa]", "`kPa` isn't a marker option"),
         ("[show=x]", "needs the letters s, n and r"),
         ("[3 show=r show=s]", "repeats `show=`"),
+        ("[passes=0]", "needs a number of passes"),
+        ("[passes=x]", "needs a number of passes"),
+        ("[passes=2 passes=3]", "repeats `passes=`"),
         # a rubric item's options come after its points, - or +
         ("[box 3]", "starts with the item's points"),
         ("[hide sr]", "starts with the item's points"),
@@ -136,7 +139,7 @@ def test_display_option_words_are_not_units():
     from kilojoule.rubric._markers import _FLAGS
     from kilojoule.units import ureg
 
-    for word in (*_FLAGS, "show"):
+    for word in (*_FLAGS, "show", "passes"):
         with pytest.raises(UndefinedUnitError):
             ureg.parse_units(word)
 
@@ -324,6 +327,27 @@ def test_a_marked_if_makes_one_item_of_what_it_showed(monkeypatch):
     body = build_rubric(nb, "p.ipynb").markdown
     assert "- [ / 2] Larger: Since $b = 3.0 > a = 2.0$: $\\begin{aligned} c &= b - a \\\\ " in body
     assert "&= 1.0 \\end{aligned}$; checked" in body
+
+
+@pytest.mark.parametrize(
+    "text, passes, kind",
+    [("[passes=8]", 8, None), ("[passes=ALL]", "all", None), ("[3 passes=2] Loop", 2, "points")],
+)
+def test_a_marker_sets_the_passes_shown(text, passes, kind):
+    m = parse_marker(text)
+    assert (m.passes, m.kind) == (passes, kind)
+
+
+def test_a_marked_for_makes_one_item_of_its_lines(monkeypatch):
+    source = "y = {}\nfor i in range(1, 4):  #[2] Squares\n    y[i] = i**2\n"
+    _, payload = _showcalc(source, monkeypatch)
+    (item,) = payload["items"]
+    (step,) = item["steps"]
+    assert step["math"].replace(" ", "").startswith("{y}_{i}&={i}^{2}\\qquadi=1,\\ldots,3\\\\{y}_{1}&=")
+    nb = {"cells": [_md("# P"), _md("## (a) [2 points] Do it."), _showcalc_cell(source, monkeypatch)]}
+    body = build_rubric(nb, "p.ipynb").markdown
+    assert "- [ / 2] Squares:\n" in body  # the lines below the label
+    assert "$\\begin{aligned}[t] {y}_{ i }" in body
 
 
 def test_notebook_wide_rubric_display(monkeypatch):

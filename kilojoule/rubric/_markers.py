@@ -54,11 +54,27 @@ _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 _FLAGS = ("hide", "box")
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
+# passes=8, passes=all: how many passes of a loop are shown
+_PASSES_RE = re.compile(r"^passes=(?P<count>.*)$", re.I)
 
 
 def _is_option(token):
     low = token.lower()
-    return low in _FLAGS or _SHOW_RE.match(low) is not None
+    return low in _FLAGS or _SHOW_RE.match(low) is not None or _PASSES_RE.match(low) is not None
+
+
+def normalize_passes(count):
+    """A number of passes of a loop to show: a positive whole number, or
+    ``"all"``
+
+    :raises ValueError: for anything else
+    """
+    text = str(count).strip().lower()
+    if text == "all":
+        return "all"
+    if text.isdigit() and int(text) > 0:
+        return int(text)
+    raise ValueError(f"{count!r} isn't a number of passes: give a whole number such as 8, or all")
 
 
 @dataclass
@@ -78,6 +94,8 @@ class Marker:
     :ivar box: ``box``: box the calculation's result
     :ivar show: ``show=sr``: the stages the calculation shows, as display
         letters, or ``None`` for the cell's
+    :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a
+        loop are shown, or ``None`` for the cell's
     """
 
     kind: Optional[str]
@@ -88,11 +106,12 @@ class Marker:
     hide: bool = False
     box: bool = False
     show: Optional[str] = None
+    passes: Optional[int | str] = None
 
     @property
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
-        return self.hide or self.box or self.show is not None
+        return self.hide or self.box or self.show is not None or self.passes is not None
 
 
 def normalize_display(letters):
@@ -172,6 +191,15 @@ def _parse(text):
                 marker.show = normalize_display(show.group("letters"))
             except ValueError:
                 return None, f"`{tok}` needs the letters s, n and r, as in `show=sr`"
+            continue
+        passes = _PASSES_RE.match(tok)
+        if passes:
+            if marker.passes is not None:
+                return None, f"`{tok}` repeats `passes=`, which can appear once"
+            try:
+                marker.passes = normalize_passes(passes.group("count"))
+            except ValueError:
+                return None, f"`{tok}` needs a number of passes, as in `passes=8`, or `passes=all`"
             continue
         if marker.kind is not None:
             if marker.display is None and set(low) <= set(DISPLAY_LETTERS):
@@ -316,11 +344,12 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 @dataclass
 class DisplayOptions:
     """How a ``%%showcalc`` statement is displayed, from its markers'
-    options (``#[hide]``, ``#[box]``, ``#[show=sr]``)"""
+    options (``#[hide]``, ``#[box]``, ``#[show=sr]``, ``#[passes=8]``)"""
 
     hide: bool = False
     box: bool = False
     show: Optional[str] = None
+    passes: Optional[int | str] = None
 
 
 def comment_problems(source) -> List[Tuple[int, str]]:
@@ -376,4 +405,10 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
             if current.show is not None and current.show != marker.show:
                 problems.append((row, f"`show={marker.show}` replaces `show={current.show}` from an earlier marker"))
             current.show = marker.show
+        if marker.passes is not None:
+            if current.passes is not None and current.passes != marker.passes:
+                problems.append(
+                    (row, f"`passes={marker.passes}` replaces `passes={current.passes}` from an earlier marker")
+                )
+            current.passes = marker.passes
     return options, problems

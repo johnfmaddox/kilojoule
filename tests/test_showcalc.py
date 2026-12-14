@@ -705,6 +705,167 @@ def test_an_error_shows_the_cells_output_so_far(monkeypatch, source, shown):
         assert text in output
 
 
+# ------------------------------------------------------------- for loops
+
+STATES = "for state in range(1, 12):\n    psi[state] = 300*state - 2\n"
+
+
+def _rows(output):
+    """The loop's lines: the align block's rows, squeezed"""
+    block = output[output.index("\\begin{align}") : output.index("\\end{align}")]
+    squeezed = block.replace("\\ ", "").replace(" ", "").replace("\n", "")
+    return [row.strip() for row in squeezed.split("\\\\")]
+
+
+def test_a_for_loop_shows_the_equation_once_then_a_line_per_pass():
+    namespace = {"psi": {}}
+    output = _calc("for state in range(1, 4):\n    psi[state] = 300*state - 2\n", namespace).cell_output
+    rows = _rows(output)
+    assert rows[0].startswith(r"\begin{align}{\psi}_{\mathrm{state}}&=300\cdot\mathrm{state}-2\qquad\mathrm{state}=1,\ldots,3")
+    assert rows[1:] == ["{\\psi}_{1}&=300\\cdot1-2=298", "{\\psi}_{2}&=300\\cdot2-2=598", "{\\psi}_{3}&=300\\cdot3-2=898"]
+    assert namespace["psi"] == {1: 298, 2: 598, 3: 898}
+    assert "__kilojoule_showcalc__" not in namespace
+
+
+def test_a_long_loop_shows_the_first_passes_and_the_last():
+    namespace = {"psi": {}}
+    rows = _rows(_calc(STATES, namespace).cell_output)
+    assert [row.split("&")[0] for row in rows[1:]] == [
+        "{\\psi}_{1}", "{\\psi}_{2}", "{\\psi}_{3}", "{\\psi}_{4}", "\\vdots", "{\\psi}_{{11}}"
+    ]
+    assert len(namespace["psi"]) == 11  # every pass ran
+
+
+@pytest.mark.parametrize(
+    "source, kwargs, shown",
+    [
+        (STATES.replace(":\n", ":  #[passes=all]\n", 1), {}, 11),
+        (STATES.replace(":\n", ":  #[passes=8]\n", 1), {}, 8),
+        (STATES, {"passes": 2}, 2),
+        (STATES, {"passes": "all"}, 11),
+        (STATES.replace(":\n", ":  #[passes=3]\n", 1), {"passes": "all"}, 3),  # the marker wins
+    ],
+)
+def test_the_passes_shown_can_be_changed(source, kwargs, shown):
+    rows = _rows(_calc(source, {"psi": {}}, **kwargs).cell_output)[1:]
+    assert len([row for row in rows if not row.startswith("\\vdots")]) == shown
+    assert ("\\vdots&" in rows) == (shown < 11)
+
+
+def test_a_loop_with_an_unknown_length_keeps_the_first_passes_and_the_last():
+    source = "for k in iter(range(1, 8)):\n    x = x + k\n    if k == 6:\n        break\n"
+    namespace = {"x": 0}
+    rows = _rows(_calc(source, namespace).cell_output)
+    assert rows[0].endswith(r"x&=x+k\qquadk\in\mathrm{iter}\left(\mathrm{range}\left(1,8\right)\right)") or "\\qquadk\\in" in rows[0]
+    assert rows[-2:] == ["\\vdots&", "x&=15+6=21"]
+    assert namespace["x"] == 21
+
+
+def test_a_break_with_a_known_length_shows_the_passes_that_ran():
+    source = "for k in range(10):\n    x = x + k\n    if k == 2:\n        break\n"
+    rows = _rows(_calc(source, {"x": 0}).cell_output)
+    assert rows[1:] == ["x&=0+0=0", "x&=0+1=1", "x&=1+2=3"]
+
+
+def test_an_augmented_assignment_in_a_loop_shows_the_running_value():
+    rows = _rows(_calc("for k in range(3):\n    total += k**2\n", {"total": 0}).cell_output)
+    assert rows[0].endswith(r"\mathrm{total}&=\mathrm{total}+{k}^{2}\qquadk=0,\ldots,2")
+    assert rows[-1] == "\\mathrm{total}&=1+{2}^{2}=5"
+
+
+def test_a_loop_over_a_list_shows_the_index_values():
+    namespace = {"comps": ["N2", "O2"], "y": {"N2": 0.8, "O2": 0.2}, "M": {"N2": 28, "O2": 32}, "m": {}}
+    output = _squeezed(_calc("for i in comps:\n    m[i] = y[i]*M[i]\n", namespace))
+    assert r"{m}_{i}&={y}_{i}\cdot{M}_{i}\qquadi\in\mathrm{comps}" in output
+    assert r"{m}_{{N2}}&=0.8\cdot28=22.4" in output and r"{m}_{{O2}}&=0.2\cdot32=6.4" in output
+
+
+def test_a_pair_of_indices_shows_both_values():
+    namespace = {"A": {}}
+    output = _squeezed(_calc("for n in range(2, 4):\n    A[n, n-1] = n\n", namespace))
+    assert "{A}_{2,1}&=2" in output and "{A}_{3,2}&=3" in output
+    rows = _rows(_calc("for n in range(2, 4):\n    B[n] = -1.0\n", {"B": {}}).cell_output)
+    assert rows[1:] == ["{B}_{2}&=-1.0", "{B}_{3}&=-1.0"]  # not -1.0 = -1.0
+
+
+def test_strings_and_ifs_in_a_loop_show_in_each_pass():
+    source = "for i in comps:\n    m[i] = 2*y[i]\n    'checked'\n    if m[i] > 1:\n        big = m[i]\n"
+    namespace = {"comps": ["a", "b"], "y": {"a": 1, "b": 0.25}, "m": {}}
+    output = _squeezed(_calc(source, namespace))
+    assert output.count("checked") == 2
+    # the branch shows the pass's index values, and only in the pass it ran
+    assert output.count("Since") == 1 and r"Since${m}_{a}=2>1$:" in output
+    assert r"\mathrm{big}&={m}_{a}=2" in output
+    assert output.index("{m}_{a}&=") < output.index("Since") < output.index("{m}_{b}&=")
+
+
+def test_a_loop_runs_each_statement_once_a_pass():
+    namespace = {"log": [], "n": 0}
+    _calc("for k in range(12):\n    log.append(k)\n    n += 1\n", namespace)
+    assert namespace["log"] == list(range(12)) and namespace["n"] == 12
+
+
+def test_a_loops_else_and_a_nested_loop_run_without_their_own_lines():
+    source = "for i in range(2):\n    for j in range(3):\n        c = c + 1\n    x = c\nelse:\n    'done'\n"
+    namespace = {"c": 0}
+    output = _calc(source, namespace).cell_output
+    assert namespace["c"] == 6 and namespace["x"] == 6
+    assert "c &=" not in output  # the inner loop isn't shown
+    assert output.index("x &=") < output.index("done")
+
+
+def test_a_loop_that_shows_nothing_adds_nothing():
+    assert _calc("for k in range(3):\n    log.append(k)\n", {"log": []}).cell_output == ""
+    assert _calc("for k in []:\n    x = k\n", {}).cell_output == ""
+
+
+def test_a_loop_inside_an_if_shows_after_its_since_line():
+    output = _squeezed(_calc("if a > 0:\n    for k in range(2):\n        x = k + a\n", {"a": 1}))
+    assert output.startswith("Since$a=1>0$:") and "x&=0+1=1" in output
+
+
+def test_a_hidden_loop_runs_without_showing():
+    namespace = {}
+    calc = _calc("for k in range(3):  #[hide]\n    x = k\n", namespace)
+    assert namespace["x"] == 2 and calc.cell_output == ""
+
+
+def test_passes_on_a_statement_that_isnt_a_loop_is_reported(caplog):
+    _calc("x = 1  #[passes=3]\n", {})
+    assert "`passes=` applies only to a loop (`for`)" in caplog.text
+
+
+def test_an_error_in_a_loop_names_the_pass_and_shows_the_lines_so_far(monkeypatch):
+    shown = []
+    monkeypatch.setattr(display, "display", lambda obj, **kw: shown.append(obj.data))
+    with pytest.raises(ZeroDivisionError) as raised:
+        _calc("for k in range(3):\n    r = 1/v[k]\n", {"v": [1, 0, 2]})
+    notes = "\n".join(raised.value.__notes__)
+    assert "in the pass where k = 1" in notes and "3\tr = 1/v[k]" in notes
+    (output,) = shown
+    rows = _rows(output)
+    assert rows[1:] == ["r&=\\frac{1}{1}=1.0", "r&=\\frac{1}{0}=??"]
+
+
+@pytest.mark.parametrize("flag, passes", [("", None), ("--passes 8", 8), ("--passes all", "all")])
+def test_the_passes_flag(flag, passes):
+    from IPython.core.magic_arguments import parse_argstring
+
+    from kilojoule.magics import ShowCalcMagics
+
+    assert parse_argstring(ShowCalcMagics.showcalc, flag).passes == passes
+
+
+def test_a_passes_flag_that_isnt_a_number_is_refused():
+    from IPython.core.error import UsageError
+    from IPython.core.magic_arguments import parse_argstring
+
+    from kilojoule.magics import ShowCalcMagics
+
+    with pytest.raises(UsageError):
+        parse_argstring(ShowCalcMagics.showcalc, "--passes 0")
+
+
 # ------------------------------------------------------- display behavior
 
 
@@ -837,3 +998,4 @@ def test_a_bad_substitution_pattern_is_reported_once(monkeypatch, caplog):
         display.name_to_latex("x_2")
     messages = [r.getMessage() for r in caplog.records if "(?<!a|bc)x" in r.getMessage()]
     assert len(messages) == 1
+
