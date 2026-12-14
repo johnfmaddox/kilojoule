@@ -3,6 +3,11 @@
     ~~~~~~~~~
     Real-fluid thermodynamic properties, backed by CoolProp. See
     :class:`Properties` for the main entry point.
+
+    A few liquids CoolProp lacks -- engine oils, ethylene glycol, glycerin
+    and mercury -- kiloJoule computes itself from cited correlations, at
+    atmospheric pressure; ``Properties("mercury")`` opens one and
+    :func:`liquids` lists them (see :mod:`kilojoule._liquids`).
 """
 import logging
 
@@ -15,6 +20,8 @@ from .common import (
     AmbiguousUnitsError,
 )
 from .plotting import PropertyPlot
+from . import _liquids
+from ._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 import numpy as np
@@ -140,7 +147,8 @@ CP_kw_to_AS_desired = {
 def fluids():
     """List every fluid name CoolProp supports
 
-    :returns: CoolProp's `FluidsList()`
+    :returns: CoolProp's `FluidsList()`; :func:`liquids` lists the
+        liquids kiloJoule adds
     """
     return _CP.FluidsList()
 
@@ -310,10 +318,21 @@ class Properties:
     """
     A class to return thermodynamic properties for a real fluid
 
+    For the liquids kiloJoule computes itself (:func:`liquids`, e.g.
+    ``"mercury"``), this opens a
+    :class:`~kilojoule._liquids.LiquidProperties` instead: its properties
+    depend on temperature alone.
+
     :param fluid: fluid name (Default value = None)
     :param unit_system: units for return values - one of 'SI_C','SI_K','English_F','English_R' (Default = 'SI_C')
     :returns: an object with methods to evaluate real fluid properties
     """
+
+    def __new__(cls, fluid=None, unit_system="kSI_C"):
+        liquid = _liquids.find(fluid)
+        if liquid is not None:
+            return LiquidProperties(liquid, unit_system=unit_system)
+        return super().__new__(cls)
 
     def __init__(self, fluid, unit_system="kSI_C"):
         """

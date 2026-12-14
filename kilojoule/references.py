@@ -1,0 +1,269 @@
+"""
+    references
+    ~~~~~~~~~~
+    Where kiloJoule's data and correlations come from, cited the same way
+    throughout the library.
+
+    A :class:`Reference` is one source: a paper, report, table or
+    database. A :class:`Correlation` says how one property is computed
+    from a source: the equation or table used, the range of temperature
+    it holds over, and its uncertainty. An object that computes properties
+    from cited sources has ``.source``, a readable summary, and
+    ``.references``, the :class:`Reference` objects themselves::
+
+        from kilojoule import realfluid, references
+
+        hg = realfluid.Properties("mercury")
+        print(hg.source)
+        hg.references[0].doi
+        print(references.cite("Assael2012"))
+        print(references.cite("Assael2012", style="bibtex"))
+        references.all_references()   # every source kiloJoule cites
+
+    Adding a correlation to kiloJoule
+    ---------------------------------
+    Cite the source an equation comes from, and the equation, table or
+    page it is in, so that a reader can check each coefficient. Prefer
+    sources anyone can read (open access, public domain, or an author's
+    copy hosted by a government lab) and say which in
+    :attr:`Reference.access`. Then:
+
+    1. Add one :class:`Reference` per source to ``kilojoule/_bibliography.py``,
+       with a key of the first author's surname and the year
+       (``"Assael2012"``; add a letter for a second source of the same
+       author and year). Key a standard by its designation
+       (``"ASTMD341"``) and a database by its name (``"PubChem"``). Code
+       and data files cite it by that key, through :func:`get`.
+    2. Make one :class:`Correlation` per property, naming the equation
+       (``where="Eq. (2)"``), its range in kelvin and its uncertainty as
+       the source states it.
+    3. Give the object that computes the property ``.source`` and
+       ``.references`` built from those correlations.
+    4. Test the code against values the source prints (check values,
+       tables), not only against itself.
+"""
+
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+
+__all__ = ["Reference", "Correlation", "get", "cite", "all_references"]
+
+
+@dataclass(frozen=True)
+class Reference:
+    """One source of data or of a correlation
+
+    :param key: a short unique name, the first author's surname and the
+        year, e.g. ``"Assael2012"``; a standard's designation, e.g.
+        ``"ASTMD341"``; or a database's name, e.g. ``"PubChem"``
+    :param authors: the authors as printed, e.g. ``("M. J. Assael",
+        "I. J. Armyra")``; empty for a report with no named author
+    :param year: the year published (a string such as ``"1953-1955"`` for
+        a series)
+    :param title: the title
+    :param publication: the journal, report series or publisher
+    :param volume: the volume or report number (Default value = "")
+    :param pages: the pages or article number (Default value = "")
+    :param doi: the DOI, without ``https://doi.org/`` (Default value = "")
+    :param url: where anyone can read it, if not at the DOI (Default value = "")
+    :param label: a short name for a report or database, used instead of
+        the authors in short citations, e.g. ``"NSRDS-NBS 8"`` (Default value = "")
+    :param access: who can read it, e.g. ``"open access (CC BY 4.0)"`` or
+        ``"public domain (US Government work)"`` (Default value = "")
+    :param note: anything else a reader needs, e.g. which copy was used
+        (Default value = "")
+    """
+
+    key: str
+    authors: tuple
+    year: object
+    title: str
+    publication: str
+    volume: str = ""
+    pages: str = ""
+    doi: str = ""
+    url: str = ""
+    label: str = ""
+    access: str = ""
+    note: str = ""
+
+    @property
+    def cited_year(self):
+        """The year as cited: ``"2021a"`` for the key ``"Mebelli2021a"``,
+        to tell apart two sources of one author and year"""
+        letter = re.search(r"\d{4}([a-z])$", self.key)
+        return f"{self.year}{letter.group(1)}" if letter else str(self.year)
+
+    @property
+    def short(self):
+        """A short citation: ``"Assael et al. (2012)"``, ``"NSRDS-NBS 8 (1966)"``"""
+        if self.label:
+            return f"{self.label} ({self.cited_year})"
+        surnames = [_surname(a) for a in self.authors]
+        if not surnames:
+            return f"{self.publication} ({self.cited_year})"
+        if len(surnames) == 1:
+            who = surnames[0]
+        elif len(surnames) == 2:
+            who = f"{surnames[0]} and {surnames[1]}"
+        else:
+            who = f"{surnames[0]} et al."
+        return f"{who} ({self.cited_year})"
+
+    @property
+    def link(self):
+        """The DOI as a URL, or the URL if there is no DOI"""
+        return f"https://doi.org/{self.doi}" if self.doi else self.url
+
+    @property
+    def _is_article(self):
+        return bool(self.volume) and not self.label
+
+    def __str__(self):
+        authors = _join(self.authors)
+        text = f"{authors or self.label or self.publication} ({self.cited_year}). "
+        text += f"{self.title}. "
+        if self._is_article:
+            text += f"{self.publication} {self.volume}" + (f", {self.pages}" if self.pages else "")
+        else:
+            text += ", ".join(p for p in (self.volume, self.publication, self.pages) if p)
+        text += "."
+        for extra in (self.link, self.url if self.doi else ""):
+            if extra:
+                text += f" {extra}"
+        for extra in (self.access, self.note):
+            if extra:
+                text += f" [{extra}]"
+        return text
+
+    def bibtex(self):
+        """The reference as a BibTeX entry"""
+        if self._is_article:
+            kind = "article"
+            where = {"journal": self.publication, "volume": self.volume, "pages": self.pages}
+        elif self.volume:
+            kind = "techreport"
+            where = {"institution": self.publication, "number": self.volume, "pages": self.pages}
+        else:
+            kind = "misc"
+            where = {"howpublished": self.publication}
+        fields = {
+            "author": " and ".join(self.authors),
+            "title": "{" + self.title + "}",
+            "year": str(self.year),
+            **where,
+            "doi": self.doi,
+            "url": self.url,
+            "note": "; ".join(n for n in (self.access, self.note) if n),
+        }
+        body = ",\n".join(f"  {k} = {{{v}}}" for k, v in fields.items() if v)
+        return f"@{kind}{{{self.key},\n{body}\n}}"
+
+
+@dataclass(frozen=True)
+class Correlation:
+    """How one property is computed from a source
+
+    :param quantity: the property, e.g. ``"viscosity"``
+    :param reference: the :class:`Reference` it comes from
+    :param where: the equation, table or page used, e.g. ``"Eq. (2)"``
+        (Default value = "")
+    :param T_min: the lowest temperature it holds at, in K (Default value = None)
+    :param T_max: the highest temperature it holds at, in K (Default value = None)
+    :param uncertainty: its uncertainty as the source states it, e.g.
+        ``"2.1 %"`` (Default value = "")
+    :param note: anything else a user should know, e.g. how kiloJoule
+        applies it (Default value = "")
+    """
+
+    quantity: str
+    reference: Reference
+    where: str = ""
+    T_min: float = None
+    T_max: float = None
+    uncertainty: str = ""
+    note: str = ""
+
+    @property
+    def citation(self):
+        """Where the property comes from, without its name:
+        ``"Assael et al. (2012), Eq. (2), 234 K to 600 K, uncertainty 2.1 %"``"""
+        text = self.reference.short
+        if self.where:
+            text += f", {self.where}"
+        if self.T_min is not None and self.T_max is not None:
+            text += f", {self.T_min:g} K to {self.T_max:g} K"
+        if self.uncertainty:
+            text += f", uncertainty {self.uncertainty}"
+        if self.note:
+            text += f"; {self.note}"
+        return text
+
+    def __str__(self):
+        return f"{self.quantity}: {self.citation}"
+
+
+@lru_cache(maxsize=None)
+def _registry():
+    from ._bibliography import REFERENCES
+
+    registry = {}
+    for ref in REFERENCES:
+        if registry.setdefault(ref.key, ref) is not ref:
+            raise ValueError(f"two references in kilojoule._bibliography have the key {ref.key!r}")
+    return registry
+
+
+def get(key):
+    """The :class:`Reference` with this key
+
+    :param key: e.g. ``"Assael2012"``
+    :returns: the reference
+    """
+    try:
+        return _registry()[key]
+    except KeyError:
+        raise KeyError(f"kiloJoule cites no reference with key {key!r}; "
+                       "references.all_references() lists them") from None
+
+
+def cite(key, style="text"):
+    """A citation for a reference
+
+    :param key: the reference's key, e.g. ``"Assael2012"``
+    :param style: ``"text"`` for a full citation, ``"short"`` for
+        ``"Assael et al. (2012)"``, or ``"bibtex"`` (Default value = "text")
+    :returns: the citation as a string
+    """
+    ref = get(key)
+    if style == "text":
+        return str(ref)
+    if style == "short":
+        return ref.short
+    if style == "bibtex":
+        return ref.bibtex()
+    raise ValueError(f"style is 'text', 'short' or 'bibtex', not {style!r}")
+
+
+def all_references():
+    """Every source kiloJoule cites, sorted by key
+
+    :returns: a list of :class:`Reference` objects
+    """
+    registry = _registry()
+    return [registry[k] for k in sorted(registry, key=str.lower)]
+
+
+def _surname(author):
+    """'M. J. Assael' -> 'Assael'; 'F. E. Berger Bioucas' -> 'Berger Bioucas'"""
+    words = author.split()
+    rest = [w for w in words if not re.fullmatch(r"(?:[A-Z]\.-?)+|[A-Z]\.-[A-Z]\.", w)]
+    return " ".join(rest) or author
+
+
+def _join(names):
+    names = list(names)
+    if len(names) <= 2:
+        return " and ".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]

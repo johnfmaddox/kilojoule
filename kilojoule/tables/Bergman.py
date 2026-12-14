@@ -1,189 +1,294 @@
 """
     Bergman
     ~~~~~~~
-    Interpolated lookup for material property tables from Bergman &
-    Incropera, "Fundamentals of Heat and Mass Transfer", stored as
-    two-row-header CSVs in the `Bergman Data` directory.
+    Deprecated. kiloJoule no longer ships the property tables of Bergman,
+    Lavine, Incropera and DeWitt, "Fundamentals of Heat and Mass
+    Transfer", which are under copyright. ``Bergman.Properties`` now opens
+    a replacement computed from public sources, with the same lookups
+    (``oil.rho(T)``, ``oil.k(T)``, ...), and warns with
+    :class:`~kilojoule.common.KilojouleDeprecationWarning`:
+
+    ==========================  ==============================================
+    Bergman.Properties          Opens instead
+    ==========================  ==============================================
+    ``"air"``                   ``realfluid.Properties("Air")`` at 1 atm
+    ``"N2"``, ``"O2"``          ``"Nitrogen"``, ``"Oxygen"`` at 1 atm
+    ``"H2"``, ``"He"``          ``"Hydrogen"``, ``"Helium"`` at 1 atm
+    ``"co"``, ``"co2"``         ``"CarbonMonoxide"``, ``"CarbonDioxide"`` at 1 atm (*)
+    ``"ammonia"``               ``"Ammonia"`` at 1 atm
+    ``"Steam"``                 ``"Water"`` at 1 atm
+    ``"r134a"``, ``"r22"``      ``"R134a"``, ``"R22"``, saturated liquid (x = 0)
+    ``"engine_oil_unused"``     ``realfluid.Properties("SAE 40 engine oil")``
+    ``"ethylene_glycol"``       ``realfluid.Properties("ethylene glycol")``
+    ``"glycerin"``              ``realfluid.Properties("glycerin")``
+    ``"mercury"``               ``realfluid.Properties("mercury")``
+    ==========================  ==============================================
+
+    (*) CoolProp has no viscosity or thermal conductivity for carbon
+    monoxide, so ``mu``, ``nu``, ``k``, ``alpha`` and ``Pr`` of ``"co"``
+    raise :class:`~kilojoule.common.MissingPropertyError` for now.
+
+    The gases and refrigerants come from CoolProp's reference equations of
+    state; the four liquids from cited correlations (``.source`` names
+    them). The values differ somewhat from the textbook's. Engine oils in
+    particular differ from one to another: the textbook's is more viscous
+    than either the SAE 30 or the SAE 40 oil kiloJoule has. Each property
+    holds over the range of temperature its source gives, which can be
+    narrower than the textbook table's.
+
+    ``Bergman.Properties(file=...)`` still reads a copy of a table you
+    have, for now. Other names raise
+    :class:`~kilojoule.common.MissingDataFileError`.
+
+    To move a notebook, open the replacement directly::
+
+        from kilojoule import realfluid
+
+        oil = realfluid.Properties("SAE 40 engine oil")
+        oil.rho(T), oil.mu(T), oil.nu(T), oil.k(T), oil.c_p(T), oil.Pr(T)
+        air = realfluid.Properties("Air")
+        air.conductivity(T=T, p=p)   # a gas needs its pressure too
 """
-from kilojoule.units import Quantity
-from kilojoule.common import (
-    preferred_units_from_type,
-    preferred_units_from_symbol,
-    invert_dict,
-    MissingDataFileError,
-)
-import logging
-
-import numpy as np
-from scipy.interpolate import interp1d
-import pandas as pd
-import re
-
-from kilojoule._logging import verbose_logging
-
-logger = logging.getLogger(__name__)
-import pint
-import pint_pandas
 import functools
+import importlib
 import os
+import re
+import warnings
 
-_transport_property_data_path = os.path.join(
-    os.path.realpath(os.path.join(__file__, os.pardir, "Bergman Data"))
+from kilojoule.common import (
+    AmbiguousUnitsError,  # noqa: F401 -- still importable from here
+    KilojouleDeprecationWarning,
+    MissingDataFileError,
+    MissingPropertyError,
+)
+from kilojoule.units import Quantity
+
+# table name (normalized) -> (CoolProp name, state) for the gases and
+# refrigerants, or the name of a liquid kiloJoule computes itself
+GASES = {
+    "air": "Air", "n2": "Nitrogen", "o2": "Oxygen", "h2": "Hydrogen", "he": "Helium",
+    "co": "CarbonMonoxide", "co2": "CarbonDioxide", "ammonia": "Ammonia", "steam": "Water",
+}
+SATURATED_LIQUIDS = {"r134a": "R134a", "r22": "R22"}
+LIQUIDS = {
+    "engineoilunused": "SAE 40 engine oil",
+    "ethyleneglycol": "ethylene glycol",
+    "glycerin": "glycerin",
+    "mercury": "mercury",
+}
+
+MESSAGE = """\
+kilojoule.tables.Bergman is deprecated: kiloJoule no longer ships the property tables of Bergman, Lavine, Incropera and DeWitt. Bergman.Properties now opens replacements computed from public sources, with the same lookups.
+
+To move to them, open them from realfluid:
+
+    from kilojoule import realfluid
+    oil = realfluid.Properties("SAE 40 engine oil")  # was Bergman.Properties("engine_oil_unused")
+    eg = realfluid.Properties("ethylene glycol")     # also "glycerin" and "mercury"
+    oil.rho(T), oil.mu(T), oil.k(T), oil.c_p(T), oil.Pr(T)
+    air = realfluid.Properties("Air")                # also "Nitrogen", "Water", "R134a", ...
+    air.conductivity(T=T, p=p), air.Pr(T=T, p=p)     # a gas needs its pressure too
+
+print(oil.source) names the source of each property. The values differ somewhat from the textbook's, and engine oils differ from one to another. help(kilojoule.tables.Bergman) repeats this."""
+
+# Point the warning at the notebook's import, past the import machinery.
+_PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+warnings.warn(
+    MESSAGE,
+    KilojouleDeprecationWarning,
+    skip_file_prefixes=("<frozen importlib", os.path.dirname(importlib.__file__), _PACKAGE),
 )
 
 
-class AmbiguousUnitsError(Exception):
-    """Raised when a value's units match more than one property column in
-    a table, so the intended property cannot be inferred from units alone."""
-
-    pass
+def _normalize(name):
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
 
 class Properties:
-    """Interpolated lookup for a material property table from Bergman &
-    Incropera, "Fundamentals of Heat and Mass Transfer".
+    """Deprecated: opens the public replacement of a Bergman table (see
+    :mod:`kilojoule.tables.Bergman`), or reads a copy of a table you pass
+    as `file`.
 
-    Reads a two-row-header CSV (property symbols on the first row, units
-    on the second) for `material` from the `Bergman Data` directory and
-    exposes each column as a bound lookup method, e.g.
-    `Properties(material="...").k(T=...)`, interpolated linearly against
-    another column.
+    :param material: the table's name, e.g. ``"engine_oil_unused"``
+    :param file: a copy of a table in the two-header-row CSV format, read as it is
+    :param unit_system: unit system used for return values (Default value = "kSI_K")
+    :param verbose: show debug messages from a copy's lookups
+    :raises MissingDataFileError: for a table with no public replacement
     """
 
-    def __init__(self, material=None, file=None, unit_system="kSI_K", verbose=False):
-        """
-        :param material: name of the data file to load, without extension, from the `Bergman Data` directory (Default value = None)
-        :param file: explicit path to a data file, used instead of looking `material` up (Default value = None)
-        :param unit_system: unit system used for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
-        :param verbose: show debug messages from this table's lookups
-            (see :func:`kilojoule.debug_logging`) (Default value = False)
-        """
-        self.verbose = verbose
-        if file is None:
-            self.file = self.find_file(material)
-        else:
-            self.file = file
-        self.unit_system = unit_system
-        self.material = material
-        self.table = self.read_table()
-        # Add a partially-populated lookup method for each property column in the table
-        for p in self.properties:
-            prop_func = functools.partial(
-                self._property_lookup, p, verbose=self.verbose
+    def __new__(cls, material=None, file=None, unit_system="kSI_K", verbose=False):
+        from kilojoule import realfluid
+
+        if file is not None:
+            warnings.warn(
+                "kilojoule.tables.Bergman is deprecated. Reading your own copy of a table "
+                "still works for now; help(kilojoule.tables.Bergman) lists the public "
+                "replacements for the textbook's tables.",
+                KilojouleDeprecationWarning,
+                stacklevel=2,
             )
-            setattr(self, f"{p}", prop_func)
-
-    def find_file(self, material):
-        """Build the path to the data file for a given material name in the `Bergman Data` directory
-
-        :param material: name of the data file to load, without extension
-        :returns: path to the `{material}.csv` file
-        :raises MissingDataFileError: if the `Bergman Data` directory or the
-            requested file is not present locally -- these tables are not
-            bundled with kilojoule for copyright reasons
-        """
-        file = os.path.join(_transport_property_data_path, f"{material}.csv")
-        if not os.path.isfile(file):
+            return _TableCopy(file, unit_system=unit_system, verbose=verbose)
+        key = _normalize(material)
+        if key in LIQUIDS:
+            new = f'realfluid.Properties("{LIQUIDS[key]}")'
+            replacement = realfluid.Properties(LIQUIDS[key], unit_system=unit_system)
+        elif key in GASES:
+            new = f'realfluid.Properties("{GASES[key]}") at p = 1 atm'
+            replacement = _FixedState(GASES[key], unit_system, p=Quantity(1, "atm"))
+        elif key in SATURATED_LIQUIDS:
+            new = f'realfluid.Properties("{SATURATED_LIQUIDS[key]}") at x = 0'
+            replacement = _FixedState(SATURATED_LIQUIDS[key], unit_system, x=Quantity(0, ""))
+        else:
             raise MissingDataFileError(
-                f"Bergman & Incropera property table '{material}.csv' was not found at:\n"
-                f"    {file}\n"
-                "These data tables are not distributed with kilojoule for copyright "
-                "reasons. Obtain the data from your course materials and place it in "
-                f"the 'Bergman Data' directory above (creating it if necessary)."
+                f"Bergman's table {material!r} no longer ships with kiloJoule, and has no "
+                "public replacement. help(kilojoule.tables.Bergman) lists those that do. "
+                "To read your own copy of the table, pass its file: "
+                f'Bergman.Properties(file="{material}.csv").'
             )
-        return file
-
-    def read_table(self):
-        """Read `self.file` into `self.df` and build the symbol/unit lookup dictionaries
-
-        Populates `self.symbol_to_units`, `self.units_to_symbol`, and
-        `self.properties` from the table's two-row header.
-        """
-        # Read data file with the first two rows as the header
-        self.df = pd.read_csv(self.file, header=[0, 1])
-        # Treat the second header row as units
-        self.df = self.df.pint.quantify(level=-1)
-        # Property Symbol and Unit association Dictionaries
-        s2u = {col: str(self.df[col][0].units) for col in self.df.columns}
-        u2s = {}
-        for s, u in s2u.items():
-            if u not in u2s.keys():
-                u2s[u] = []
-            u2s[u].append(s)
-        self.symbol_to_units = s2u
-        self.units_to_symbol = u2s
-        self.properties = s2u.keys()
-
-    @verbose_logging
-    def _interp(
-        self, dependent_property, independent_property, independent_value, verbose=False
-    ):
-        """Linearly interpolate one table column against another
-
-        :param dependent_property: symbol of the column to look up
-        :param independent_property: symbol of the column to interpolate against
-        :param independent_value: value of the independent property (Quantity)
-        :param verbose: show debug messages for this call (Default value = False)
-        :returns: interpolated value of `dependent_property` as a Quantity
-        """
-        # Independent Variable Data
-        ind_series = self.df[independent_property].values.quantity.magnitude
-        # Dependent Variable Data
-        dep_series = self.df[dependent_property].values.quantity.magnitude
-        # Independent Variable Units
-        ind_units = self.symbol_to_units[independent_property]
-        # Dependent Variable Units
-        dep_units = self.symbol_to_units[dependent_property]
-        # Build interpolation function using scipy.interpolate.interp1d
-        interp_func = interp1d(ind_series, dep_series)
-        # Run the interp_func and apply the appropriate units
-        logger.debug(
-            "interpolating %s against %s=%s (%s -> %s)",
-            dependent_property,
-            independent_property,
-            independent_value,
-            ind_units,
-            dep_units,
+        warnings.warn(
+            f"Bergman.Properties({material!r}) is deprecated and now opens {new}, computed "
+            'from public sources. Open that instead, after "from kilojoule import realfluid". '
+            "help(kilojoule.tables.Bergman) explains the move.",
+            KilojouleDeprecationWarning,
+            stacklevel=2,
         )
-        result = Quantity(
-            float(interp_func(independent_value.to(ind_units).magnitude)), dep_units
-        )
-        return result
+        return replacement
 
-    def _identify_symbol(self, quant):
-        """Returns the corresponding symbol associated with a quantity for the property data
-        If there are multiple columns with the same units, raise an AmbiguousUnitsError
-        """
-        for u, s in self.units_to_symbol.items():
+
+class _FixedState:
+    """A realfluid fluid at a fixed pressure or quality, looked up by
+    temperature alone as Bergman's tables were: ``air.k(T)``"""
+
+    def __init__(self, fluid, unit_system, **state):
+        from kilojoule import realfluid
+
+        self._fluid = realfluid.Properties(fluid, unit_system=unit_system)
+        self._state = state
+        self.fluid = self.material = fluid
+        self.unit_system = unit_system
+        self.d = self.density = self.rho
+        self.Cp = self.cp = self.c_p
+        self.conductivity = self.k
+        self.viscosity = self.mu
+        self.kinematic_viscosity = self.nu
+        self.thermal_diffusivity = self.alpha
+
+    def __repr__(self):
+        state = ", ".join(f"{k}={v.magnitude:g} {v.units:~}".rstrip() for k, v in self._state.items())
+        return f"realfluid.Properties({self.fluid!r}) at {state}"
+
+    def _kwargs(self, args, kwargs):
+        T = kwargs.pop("T", None)
+        if kwargs:
+            raise TypeError(f"look up {self.fluid} by temperature only, not {sorted(kwargs)}")
+        if args:
+            if T is not None or len(args) > 1:
+                raise TypeError(f"{self.fluid}: give one temperature")
+            T = args[0]
+        if T is None:
+            raise TypeError(f"{self.fluid}: give the temperature, e.g. .rho(T)")
+        return dict(T=T, **self._state)
+
+    def rho(self, *args, **kwargs):
+        return self._fluid.d(**self._kwargs(args, kwargs))
+
+    def c_p(self, *args, **kwargs):
+        return self._fluid.cp(**self._kwargs(args, kwargs))
+
+    def _transport(self, method, args, kwargs):
+        try:
+            return getattr(self._fluid, method)(**self._kwargs(args, kwargs))
+        except ValueError as e:
+            if "model is not available" not in str(e):
+                raise
+            raise MissingPropertyError(
+                f"CoolProp has no {str(e).split(' model')[0].lower()} model for {self.fluid}, "
+                "and kiloJoule has no other public source for it yet") from None
+
+    def k(self, *args, **kwargs):
+        return self._transport("conductivity", args, kwargs)
+
+    def mu(self, *args, **kwargs):
+        return self._transport("viscosity", args, kwargs)
+
+    def nu(self, *args, **kwargs):
+        return self._transport("kinematic_viscosity", args, kwargs)
+
+    def alpha(self, *args, **kwargs):
+        return self._transport("thermal_diffusivity", args, kwargs).to("m^2/s")
+
+    def Pr(self, *args, **kwargs):
+        return self._transport("Pr", args, kwargs)
+
+    def beta(self, *args, **kwargs):
+        """Volumetric thermal expansion coefficient, -(1/rho)(d rho/dT) at constant p"""
+        from kilojoule import realfluid
+
+        state = self._kwargs(args, kwargs)
+        T = state.pop("T")
+        if not isinstance(T, Quantity):
+            T = Quantity(T, self._fluid_units("temperature"))
+        (name, value), = state.items()
+        symbol, value = ("P", value.to("Pa").magnitude) if name == "p" else ("Q", value.magnitude)
+        result = realfluid.PropsSI("isobaric_expansion_coefficient", "T", T.to("K").magnitude,
+                                   symbol, value, self.fluid)
+        return Quantity(result, "1/K")
+
+    def _fluid_units(self, quantity_type):
+        from kilojoule.common import preferred_units_from_type
+
+        return preferred_units_from_type(quantity_type, self.unit_system)
+
+
+class _TableCopy:
+    """A copy of a Bergman table you supply, in the two-header-row CSV
+    format (property symbols, then units), interpolated linearly against
+    one column: ``table.k(T=...)``, or ``table.k(T)`` with the column
+    told by the value's units"""
+
+    def __init__(self, file, unit_system="kSI_K", verbose=False):
+        import pandas as pd
+        import pint_pandas  # noqa: F401 -- registers the .pint accessor
+
+        self.file = file
+        self.unit_system = unit_system
+        self.verbose = verbose
+        self.df = pd.read_csv(file, header=[0, 1]).pint.quantify(level=-1)
+        self.symbol_to_units = {col: str(self.df[col][0].units) for col in self.df.columns}
+        self.units_to_symbol = {}
+        for symbol, units in self.symbol_to_units.items():
+            self.units_to_symbol.setdefault(units, []).append(symbol)
+        self.properties = self.symbol_to_units.keys()
+        for symbol in self.properties:
+            setattr(self, symbol, functools.partial(self._lookup, symbol))
+
+    def _identify_symbol(self, value):
+        import pint
+
+        for units, symbols in self.units_to_symbol.items():
             try:
-                quant.to(u)
-                if len(s) > 1:
-                    raise AmbiguousUnitsError(
-                        f"It is not possible to determine the symbol from the argument units: {quant} could be associated with any of the following symbols: {s}\nTry using the (keyword=value) syntax, i.e. "
-                        + " or ".join([f"func({i}={quant})" for i in s])
-                    )
-                return s[0]
+                value.to(units)
             except pint.DimensionalityError:
-                pass
-        else:
-            raise ValueError
+                continue
+            if len(symbols) > 1:
+                raise AmbiguousUnitsError(
+                    f"{value} could be any of {symbols}; give one by keyword, e.g. "
+                    + " or ".join(f"func({s}={value})" for s in symbols))
+            return symbols[0]
+        raise ValueError(f"no column of {self.file} has units like {value}")
 
-    @verbose_logging
-    def _property_lookup(self, dep_sym, *args, verbose=False, **kwargs):
-        """Bound method installed for each property column; interpolates `dep_sym`
-        against a single independent property passed positionally (units identify
-        the column) or by keyword (`symbol=value`)
+    def _lookup(self, symbol, *args, **kwargs):
+        import numpy as np
 
-        :param dep_sym: symbol of the property being looked up
-        :param *args: independent value as a Quantity, matched to a column by units
-        :param verbose: show debug messages for this call (Default value = False)
-        :param **kwargs: independent value passed as `symbol=value` instead of by units
-        :returns: interpolated value of `dep_sym` as a Quantity
-        """
-        for arg in args:
-            indep_sym = self._identify_symbol(arg)
-            indep_val = arg
-        for k, v in kwargs.items():
-            indep_sym = k
-            indep_val = v
-        return self._interp(dep_sym, indep_sym, indep_val, verbose=verbose)
+        given = [(self._identify_symbol(arg), arg) for arg in args] + list(kwargs.items())
+        if len(given) != 1:
+            raise TypeError(f"look {symbol} up by one property, e.g. .{symbol}(T=T)")
+        (indep, value), = given
+        x = self.df[indep].values.quantity.magnitude
+        y = self.df[symbol].values.quantity.magnitude
+        x_value = value.to(self.symbol_to_units[indep]).magnitude
+        if not min(x) <= x_value <= max(x):
+            raise ValueError(f"{indep} = {value} is outside {self.file}")
+        order = np.argsort(x)
+        return Quantity(float(np.interp(x_value, x[order], y[order])),
+                        self.symbol_to_units[symbol])

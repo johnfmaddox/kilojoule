@@ -4,7 +4,8 @@
     Shared utilities used across the package: standard/normal
     temperature-pressure constants, symbol/unit-type/unit-system
     lookup tables, `AmbiguousUnitsError`, `AmbiguousSubstanceWarning`,
-    `KilojouleDeprecationWarning`, and `get_caller_namespace`.
+    `KilojouleDeprecationWarning`, `MissingDataFileError`,
+    `MissingPropertyError`, and `get_caller_namespace`.
 """
 from . import units
 import inspect
@@ -45,16 +46,22 @@ warnings.filterwarnings("always", category=KilojouleDeprecationWarning)
 
 
 class MissingDataFileError(FileNotFoundError):
-    """Raised when a textbook property table is not available: a
-    `Bergman Data/` CSV not present locally, or a table of Cengel and
-    Boles's that kilojoule has no public replacement for.
+    """Raised when a textbook property table is not available: a table
+    of Cengel and Boles's, or of Bergman et al.'s, that kilojoule has no
+    public replacement for.
 
     Textbook data files are not distributed with kilojoule for copyright
-    reasons. The message says what to use instead, or where to put a
-    copy obtained separately (e.g. from your course materials).
+    reasons. The message says what to use instead, or how to read a copy
+    obtained separately (e.g. from your course materials).
     """
 
     pass
+
+
+class MissingPropertyError(LookupError):
+    """Raised when kilojoule has no public data for a property of a
+    material, e.g. the specific heat of gold in :mod:`kilojoule.solid`.
+    The message names the property and the material."""
 
 
 def invert_dict(original_dict, replace_empty_string=True):

@@ -34,6 +34,7 @@ notebooks.
    :caption: Guides
 
    Combustion tables <combustion-tables>
+   Heat-transfer properties <heat-transfer-properties>
    Grading rubrics <rubrics>
 
 .. toctree::

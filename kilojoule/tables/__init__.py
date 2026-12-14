@@ -3,9 +3,10 @@
     ~~~~~~
     Property tables. :mod:`kilojoule.tables.combustion` has tables built
     from public data that ship with kiloJoule: formation, fuels, ideal
-    gases, air and equilibrium constants. :mod:`kilojoule.tables.Bergman`
-    reads textbook tables you supply, and :mod:`kilojoule.tables.Cengel`
-    is deprecated in favor of the combustion tables.
+    gases, air and equilibrium constants. :mod:`kilojoule.tables.Cengel`
+    is deprecated in favor of the combustion tables, and
+    :mod:`kilojoule.tables.Bergman` in favor of :mod:`kilojoule.realfluid`
+    (with its liquids) and :mod:`kilojoule.solid`.
     :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` are
     standalone hard-coded tables. This module's :class:`Properties` is an
     older generic base for CSV-backed, interpolated tables.

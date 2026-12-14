@@ -1,0 +1,141 @@
+# Heat-transfer properties
+
+kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
+
+- **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils.
+- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 33 pure metals, ceramics and glasses.
+
+They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
+
+```python
+from kilojoule import realfluid, solid
+from kilojoule.units import Quantity
+
+T = Quantity(80, "degC")
+oil = realfluid.Properties("SAE 40 engine oil")
+oil.rho(T), oil.mu(T), oil.nu(T), oil.k(T), oil.c_p(T), oil.Pr(T)
+
+cu = solid.Properties("copper")
+cu.k(T), cu.c_p(T), cu.rho(), cu.alpha(T)
+
+print(oil.source)   # where each property comes from
+```
+
+The `ht` template imports `realfluid`, `idealgas` and `solid`.
+
+## Liquids
+
+`realfluid.Properties` opens these liquids by name, whatever the case and punctuation (`"Ethylene Glycol"`, `"ethylene_glycol"`), or by a synonym:
+
+| Name                  | Also accepted                                    | Temperatures      |
+| --------------------- | ------------------------------------------------ | ----------------- |
+| `"SAE 30 engine oil"` | `"SAE 30"`, `"SAE 30 oil"`, `"SAE 30 motor oil"` | 0 °C to 121 °C    |
+| `"SAE 40 engine oil"` | `"SAE 40"`, `"SAE 40 oil"`, `"SAE 40 motor oil"` | 0 °C to 121 °C    |
+| `"ethylene glycol"`   | `"ethane-1,2-diol"`, `"ethanediol"`, `"C2H6O2"`  | −8 °C to 177 °C   |
+| `"glycerin"`          | `"glycerol"`, `"glycerine"`, `"C3H8O3"`          | 20 °C to 100 °C   |
+| `"mercury"`           | `"Hg"`, `"liquid mercury"`                       | −20 °C to 300 °C  |
+
+`realfluid.liquids()` lists the names. A formula has to be written exactly: `"Hg"` is mercury, `"hg"` isn't.
+
+A bare `"engine oil"` (or `"motor oil"`, `"oil"`) is an error that names both grades: engine oils differ, and SAE 40 is about 1.5 times as viscous as SAE 30. Both are unused mineral oils, specified by their density at 15 °C and kinematic viscosities at 40 °C and 100 °C.
+
+Each liquid has the same methods, at a temperature:
+
+- `rho`, `v`: density and specific volume
+- `c_p`: specific heat
+- `k`: thermal conductivity
+- `mu`, `nu`: dynamic and kinematic viscosity
+- `alpha`: thermal diffusivity, $k/(\rho c_p)$
+- `Pr`: Prandtl number, $\mu c_p/k$
+- `beta`: volumetric thermal expansion coefficient, $-(1/\rho)(\partial\rho/\partial T)$
+
+The longer names `density`, `conductivity`, `viscosity`, `dynamic_viscosity`, `kinematic_viscosity` and `thermal_diffusivity` work too. A plain number is taken in the unit system's temperature unit, and arrays work.
+
+The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min()` and `T_max()` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
+
+> [!note] Gases in realfluid
+> realfluid's gases need a pressure as well as a temperature (`air.conductivity(T=T, p=p)`), and they have no `k` method: in realfluid, `k` is the ratio of specific heats. Use `conductivity`.
+
+## Solids
+
+`solid.Properties` opens a material by name, whatever the case (`"copper"`, `"aluminum oxide"`, `"alumina"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
+
+- **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
+- **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), diamond (types I, IIa and IIb).
+- **Glasses**: fused quartz, Corning 7740 glass, Pyroceram 9606.
+
+`solid.materials()` lists the names, and `solid.materials("metal")` (or `"ceramic"`, `"glass"`) one group. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`.
+
+- Thermal conductivity is interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, and `.source` says where.
+- Density is the same at every temperature, as in textbook tables: thermal expansion is neglected.
+- Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Asking for one raises `MissingPropertyError`, which names what is missing.
+
+Engineering alloys (stainless steels, aluminum alloys), building and insulation materials, and surface emissivities aren't in kiloJoule yet.
+
+## Sources
+
+Every value comes from a source anyone can check, and each object says which:
+
+```python
+hg = realfluid.Properties("mercury")
+print(hg.source)          # one line per property: source, equation, range, uncertainty
+hg.references             # the sources, as Reference objects
+hg.references[0].doi
+
+from kilojoule import references
+references.cite("Assael2012")                   # the full citation
+references.cite("Assael2012", style="bibtex")   # for a LaTeX report
+references.all_references()                     # every source kiloJoule uses
+```
+
+| Data                                     | Source                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Solids: thermal conductivity             | NSRDS-NBS 8 (1966) and NSRDS-NBS 16 (1968), National Bureau of Standards                                                                                     |
+| Solids: specific heat                    | NASA Glenn coefficients (NASA/TP-2002-211556, via NASA CEA), checked against the NIST-JANAF tables                                                         |
+| Solids: density                          | X-ray densities from NBS Circular 539 (1953–55), and PubChem                                                                                                 |
+| Mercury                                  | Holman and ten Seldam (1994) for density, Assael et al. (2012) for viscosity, NSRDS-NBS 8 for conductivity, NASA Glenn for specific heat                     |
+| Ethylene glycol                          | Mebelli et al. (2021) for density, viscosity and conductivity; Zábranský et al. (2001) for specific heat                                                     |
+| Glycerin                                 | Volk and Kähler (2018) for density, Cheng (2008) for viscosity, Berger Bioucas et al. (2024) for conductivity, Zábranský et al. (2001) for specific heat |
+| Engine oils                              | NBS Circular 154 (1925) and NBS Miscellaneous Publication 97 (1929) for density, specific heat and conductivity; the Walther equation (ASTM D341) for viscosity, through the oils' specifications (Chybowski 2023) |
+
+The government reports are public domain, and the journal papers are open access or hosted by a government laboratory, except Cheng (2008), whose equation is also written out in Volk and Kähler's open code. ASTM D341 is a standard sold by ASTM; kiloJoule uses only the form of its equation.
+
+To add a correlation to kiloJoule, follow the steps in the `kilojoule.references` docstring: one `Reference` per source in `kilojoule/_bibliography.py`, one `Correlation` per property, and tests against values the source prints.
+
+## Moving from `Bergman.Properties`
+
+kiloJoule no longer ships the tables of Bergman, Lavine, Incropera and DeWitt, which are under copyright. `kilojoule.tables.Bergman` is deprecated: importing it warns with `KilojouleDeprecationWarning`, and `Bergman.Properties` opens the replacement of each table, with the same lookups by temperature and a warning that names it:
+
+| `Bergman.Properties`  | Opens instead                                                   |
+| --------------------- | --------------------------------------------------------------- |
+| `"air"`               | `realfluid.Properties("Air")` at 1 atm                          |
+| `"N2"`, `"O2"`        | `"Nitrogen"`, `"Oxygen"` at 1 atm                               |
+| `"H2"`, `"He"`        | `"Hydrogen"`, `"Helium"` at 1 atm                               |
+| `"co"`, `"co2"`       | `"CarbonMonoxide"`, `"CarbonDioxide"` at 1 atm                  |
+| `"ammonia"`           | `"Ammonia"` at 1 atm                                            |
+| `"Steam"`             | `"Water"` at 1 atm                                              |
+| `"r134a"`, `"r22"`    | `"R134a"`, `"R22"`, saturated liquid                            |
+| `"engine_oil_unused"` | `realfluid.Properties("SAE 40 engine oil")`                     |
+| `"ethylene_glycol"`   | `realfluid.Properties("ethylene glycol")`                       |
+| `"glycerin"`          | `realfluid.Properties("glycerin")`                              |
+| `"mercury"`           | `realfluid.Properties("mercury")`                               |
+
+Any other table raises `MissingDataFileError`. `Bergman.Properties(file=...)` still reads a copy of a table you have, for now.
+
+> [!warning] Carbon monoxide
+> CoolProp has no viscosity or thermal conductivity for carbon monoxide, so `mu`, `nu`, `k`, `alpha` and `Pr` of `"co"` raise `MissingPropertyError` for now.
+
+To move a notebook, open the replacement directly:
+
+```python
+from kilojoule import realfluid
+
+oil = realfluid.Properties("SAE 40 engine oil")   # was Bergman.Properties('engine_oil_unused')
+oil.rho(T), oil.k(T), oil.Pr(T)                   # the same lookups
+air = realfluid.Properties("Air")                 # was Bergman.Properties('air')
+air.conductivity(T=T, p=p), air.Pr(T=T, p=p)      # a gas needs its pressure
+```
+
+The `ht` template no longer imports `Bergman`, so a notebook that used it without importing it needs `from kilojoule.tables import Bergman`, or better, the lines above.
+
+The values differ somewhat from the textbook's. Engine oils differ the most, because oils differ from one to another: the textbook's oil is more viscous than either grade kiloJoule has, so Reynolds numbers come out higher and Prandtl numbers lower. Each property also holds only over its source's range of temperature, which can be narrower than the textbook table's.

@@ -5,13 +5,18 @@ replacement, with a warning at the caller; Table A-1 is answered by
 realfluid; and tables with no replacement raise."""
 
 import sys
+import warnings
 
 import pytest
 
 import kilojoule.tables
 from kilojoule.common import KilojouleDeprecationWarning, MissingDataFileError
-from kilojoule.tables import Cengel, combustion
+from kilojoule.tables import combustion
 from kilojoule.units import Quantity
+
+with warnings.catch_warnings():  # test_importing_warns_with_the_instructions checks it
+    warnings.simplefilter("ignore", KilojouleDeprecationWarning)
+    from kilojoule.tables import Cengel
 
 
 def magnitude(value, units):

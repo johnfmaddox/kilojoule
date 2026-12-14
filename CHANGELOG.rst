@@ -473,6 +473,45 @@ Unreleased
   raises ``TypeError``. Keyword lookups (``ho_f_molar(formula='CO2')``),
   which raised ``KeyError: False``, work. A positional value matches a
   row if it equals any of the row's text columns.
+- New ``kilojoule.solid``: thermal conductivity, specific heat, density
+  and thermal diffusivity of 33 pure metals, ceramics and glasses
+  (``solid.Properties("copper").k(T)``), from public data: conductivity
+  from NSRDS-NBS 8 and 16, specific heat from NASA's fits for the solid
+  phases, density from the X-ray densities of NBS Circular 539. A
+  property with no public source yet (the specific heat of gold, say)
+  raises the new ``kilojoule.common.MissingPropertyError``. ``uv run
+  tools/build_solid_tables.py`` rebuilds the data; see
+  ``docs/heat-transfer-properties.md``.
+- ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
+  by kiloJoule from cited correlations and government tables: ethylene
+  glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with
+  ``rho``, ``c_p``, ``k``, ``mu``, ``nu``, ``alpha``, ``Pr`` and
+  ``beta`` at a temperature. They are taken as incompressible, and a
+  temperature outside a property's source raises ``ValueError``. A bare
+  ``"engine oil"`` raises ``ValueError`` naming both grades.
+  ``realfluid.liquids()`` lists them.
+- New ``kilojoule.references``: one way to cite the source of every
+  correlation and table in kiloJoule. Each source is a ``Reference`` in
+  ``kilojoule/_bibliography.py``, keyed like ``"Assael2012"``;
+  ``hg.source`` names each property's source, equation, range and
+  uncertainty, ``hg.references`` gives the sources, and
+  ``references.cite(key, style="bibtex")`` formats one.
+- Deprecated: ``kilojoule.tables.Bergman``. kiloJoule no longer includes
+  the tables of Bergman, Lavine, Incropera and DeWitt (the ``Bergman
+  Data`` folder is no longer read). Importing the module warns with the
+  instructions to move, and ``Bergman.Properties`` opens the public
+  replacement of each table, with the same lookups and a warning that
+  names it: the gases at 1 atm in realfluid, R-134a and R-22 as saturated
+  liquids, and the four liquids as realfluid's (``"engine_oil_unused"``
+  is SAE 40 oil). Carbon monoxide's viscosity and conductivity raise
+  ``MissingPropertyError``, since CoolProp has no model of them. Other
+  tables raise ``MissingDataFileError``, and
+  ``Bergman.Properties(file=...)`` still reads a copy of a table. The
+  values differ from the textbook's, the engine oil's viscosity most.
+- The ``ht`` template imports ``solid`` and no longer imports
+  ``Bergman``, which would warn in every notebook. A notebook that used
+  ``Bergman`` from the template needs ``from kilojoule.tables import
+  Bergman``, or better, the replacement it names.
 
 Version 0.6.0
 =============

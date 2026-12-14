@@ -1,18 +1,18 @@
 """
     ht
     ~~
-    Notebook environment template for a heat transfer course: Bergman
-    material property tables, Bessel functions, and the Moody friction
-    factor.
+    Notebook environment template for a heat transfer course: fluid
+    properties (``realfluid``, ``idealgas``), solid properties
+    (``solid``), Bessel functions, and the Moody friction factor.
 """
 import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
+import kilojoule.solid as solid
 from kilojoule.organization import QuantityTable
 from kilojoule.display import Calculations, Summary, set_latex
 from kilojoule.units import ureg, Quantity
 import kilojoule.magics
 import kilojoule.constants as constants
-from kilojoule.tables import Bergman
 from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
 
 # Numpy
