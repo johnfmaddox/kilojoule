@@ -9,6 +9,7 @@ together.
 """
 
 import ast
+import copy
 import logging
 from dataclasses import dataclass
 
@@ -39,6 +40,23 @@ def without_conversion(node: ast.AST) -> ast.AST:
     while _is_conversion(node):
         node = node.func.value
     return node
+
+
+def as_assignment(node: ast.AugAssign) -> ast.Assign:
+    """``x += y`` as the assignment it is shown as, ``x = x + y``
+
+    The ``x`` on the right is a copy of the target, so it shows the value
+    the target had before the statement ran, and the target the value
+    after. Only the display changes: the statement still runs as written,
+    which for a list or an array changes it in place. The new nodes take
+    the statement's position, so they compile.
+    """
+    current = copy.deepcopy(node.target)
+    for child in ast.walk(current):
+        if isinstance(getattr(child, "ctx", None), ast.Store):
+            child.ctx = ast.Load()
+    value = ast.copy_location(ast.BinOp(left=current, op=node.op, right=node.value), node)
+    return ast.copy_location(ast.Assign(targets=[node.target], value=value), node)
 
 
 # functions that add or multiply a sequence's terms, and the operator shown

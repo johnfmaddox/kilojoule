@@ -163,6 +163,11 @@ Unreleased
 - Fixed: ``%%showcalc --no-progression`` showed a value written in the
   code twice, ``x = 5 = 5``. Like the default display, it now skips a
   step that repeats the one before.
+- ``%%showcalc`` shows an augmented assignment, ``x += y``, as
+  ``x = x + y``, with the value ``x`` had before it, then the result.
+  It showed nothing. ``-=``, ``*=``, ``/=``, ``//=``, ``**=``, ``%=`` and
+  the others likewise. The statement still runs as written, so
+  ``L += [2]`` extends a list in place.
 - Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and

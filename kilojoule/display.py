@@ -27,7 +27,7 @@ from ._showcalc import (
     parse_cell,
 )
 from ._showcalc.parse import get_node_source
-from ._showcalc.render import _code_latex, without_conversion
+from ._showcalc.render import _code_latex, as_assignment, without_conversion
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
@@ -723,7 +723,8 @@ class FormatCalculation:
         **kwargs,
     ):
         """
-        :param input_node: the `ast.Assign` node to format (Default value = None)
+        :param input_node: the `ast.Assign` node to format; for ``x += y``,
+            the assignment it is shown as (Default value = None)
         :param namespace: namespace used to evaluate/look up variables (Default value = None, uses the caller's namespace)
         :param progression: show the full symbolic -> substituted -> numeric
             progression rather than just the final numeric result (Default value = None)
@@ -1023,7 +1024,9 @@ class Calculations:
         `self.cell_output`
 
         Assignments are formatted as an equation progression via
-        :class:`FormatCalculation`; bare expressions are evaluated and their
+        :class:`FormatCalculation`, an augmented one (``x += y``) as
+        ``x = x + y`` (see :func:`~kilojoule._showcalc.render.as_assignment`);
+        bare expressions are evaluated and their
         `str()` added (nothing for ``None``, as in IPython; a string written
         in the cell is indented like a docstring, see
         :func:`inspect.cleandoc`); anything else (imports, function defs,
@@ -1043,15 +1046,15 @@ class Calculations:
         """
         source_code = get_node_source(node, self.input_lines)
         hide = options is not None and options.hide
-        if options is not None and (options.box or options.show) and not isinstance(node, ast.Assign):
+        if options is not None and (options.box or options.show) and not isinstance(node, (ast.Assign, ast.AugAssign)):
             logger.warning(
                 "%%%%showcalc cell, line %d: `box` and `show=` apply only to a calculation (`x = ...`)",
                 node.lineno + 1,
             )
         match node:
-            case ast.Assign():
+            case ast.Assign() | ast.AugAssign():
                 formatted_calc = FormatCalculation(
-                    node,
+                    as_assignment(node) if isinstance(node, ast.AugAssign) else node,
                     namespace=self.namespace,
                     progression=self.progression,
                     verbose=self.verbose,

@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # kiloJoule roadmap to 1.0
@@ -608,6 +608,7 @@ names = { mdot = '\dot{m}' }
   - The branches that didn't run aren't shown.
 - **`while`: the last pass.** The equations once, then the last pass's lines and the number of passes ("after 12 passes"). `#[passes=…]` shows more. No course notebook uses one yet.
 - **`x += y` is shown as `x = x + y`**, with the value `x` had before the statement, at the top level as well as in a body. `-=`, `*=` and `/=` likewise.
+  **Done at the top level (2026-12-14).** `as_assignment` in `render.py` turns the `AugAssign` into the `Assign` it is shown as, with a copy of the target on the right, so the evaluator reads its old value before the statement runs and the target's new value after. The original statement is what runs, so `L += [2]` still extends a list in place. No golden output changed: the corpus has no top-level augmented assignment.
 - **Other statements in a body** behave as at the top level, in their place in each pass that's shown. A call returning `None` (`store_solution(…)`) shows nothing, and a bare string is Markdown text, so a template string (feature 7) can label each pass.
 - **Errors.** When a pass raises, the lines so far are shown and the error carries the statement's cell lines, as at the top level.
 - **Rubric.** A marker on the `for`, `if` or `while` line makes one item of the whole display. Markers on lines inside a body aren't supported at first.
@@ -734,7 +735,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | Refactor A; feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9) on the parameter store (12); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
+| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9) on the parameter store (12); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); migrate notebooks and course templates; course `kilojoule.toml`; template shims; release 0.7 before classes | yes      |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 

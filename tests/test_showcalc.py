@@ -511,6 +511,62 @@ def test_marker_problems_are_logged_with_cell_lines(caplog):
     assert "line 6: `box` and `show=` apply only to a calculation" in caplog.text
 
 
+# ------------------------------------------------- augmented assignments
+
+
+@pytest.mark.parametrize(
+    "statement, symbolic, result",
+    [
+        ("x += y", "x+y", 9),
+        ("x -= y", "x-y", 5),
+        ("x *= y", r"x\cdoty", 14),
+        ("x /= y", r"\frac{x}{y}", 3.5),
+        ("x //= y", r"\left\lfloor\frac{x}{y}\right\rfloor", 3),
+        ("x **= y", "{x}^{y}", 49),
+        ("x %= y", r"x\bmody", 1),
+    ],
+)
+def test_an_augmented_assignment_is_shown_as_an_assignment(statement, symbolic, result):
+    namespace = {"x": 7, "y": 2}
+    output = _calc(statement, namespace).cell_output.replace(" ", "")
+    assert namespace["x"] == result
+    assert f"x&={symbolic}" in output  # shown as x = x + y ...
+    assert "7" in output  # ... with the value x had before the statement
+    assert statement.split()[1] not in output  # no "+=" shown as code
+
+
+def test_an_augmented_assignment_runs_as_written():
+    """`L += [2]` extends the list in place, unlike `L = L + [2]`"""
+    namespace = {"L": [1]}
+    namespace["M"] = namespace["L"]
+    output = _calc("L += [2]", namespace).cell_output.replace(" ", "")
+    assert namespace["M"] == [1, 2]
+    assert "L&=L+[2]" in output and "[1]+[2]" in output
+
+
+def test_an_augmented_subscript_shows_the_old_and_new_values():
+    namespace = {"T": {2: Quantity(300.0, "K")}, "dT": Quantity(10.0, "delta_degC")}
+    output = _calc("T[2] += dT", namespace).cell_output.replace("\\ ", "").replace(" ", "")
+    assert r"{T}_{2}&={T}_{2}+\mathrm{dT}" in output
+    assert r"=300.0\mathrm{K}+10.0" in output and r"=310.0\mathrm{K}" in output
+
+
+def test_an_augmented_assignment_takes_markers(caplog):
+    namespace = {"x": 7, "y": 2}
+    with caplog.at_level(logging.WARNING, logger="kilojoule"):
+        calc = _calc("x += y  #[2 box] Total", namespace)
+    assert r"\boxed{9}" in calc.cell_output.replace(" ", "")
+    assert "apply only to a calculation" not in caplog.text
+    (item,) = calc._rubric_runs[-1]["items"]
+    assert item["label"] == "Total" and item["latex"]["result"].strip() == "9"
+
+
+def test_an_augmented_assignment_that_fails_names_its_line():
+    with pytest.raises(NameError) as raised:
+        _calc("y = 1\nz += y", {})
+    assert "3\tz += y" in "\n".join(raised.value.__notes__)
+
+
 # ------------------------------------------------------- display behavior
 
 
