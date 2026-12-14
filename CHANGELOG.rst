@@ -2,6 +2,18 @@
 Changelog
 =========
 
+Version 0.6.1
+=============
+- Deprecated: ``kilojoule.tables.air`` and ``kilojoule.tables.water``.
+  They held a heat-transfer textbook's tables of air at 1 atm and of
+  saturated water, which are under copyright and no longer ship. Their
+  functions keep their names and units and now answer from realfluid
+  (CoolProp), and importing either warns with how to move. The values
+  differ slightly; air stops at 2000 K, where its equations do (the old
+  table went to 3000 K), with a ``ValueError`` above it.
+- New: ``kilojoule.common.KilojouleDeprecationWarning``, shown every time
+  a notebook uses a feature kilojoule will remove.
+
 Version 0.6.0
 =============
 - ``export_pdf()`` (and ``tools/pdf_export/export_notebook_to_pdf.py``)

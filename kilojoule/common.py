@@ -7,6 +7,7 @@
 """
 from . import units
 import inspect
+import warnings
 
 STP = {"T": units.Quantity(0, "degC"), "p": units.Quantity(1, "bar")}
 NTP = {"T": units.Quantity(20, "degC"), "p": units.Quantity(1, "atm")}
@@ -17,6 +18,21 @@ class AmbiguousUnitsError(Exception):
     so the intended property cannot be inferred from units alone."""
 
     pass
+
+
+class KilojouleDeprecationWarning(DeprecationWarning):
+    """Warned when a notebook uses a feature kilojoule will remove. The
+    message says what to use instead.
+
+    Python hides a `DeprecationWarning` unless it comes from code in
+    ``__main__``. kilojoule shows this one always, because the people who
+    must act on it are the notebook's authors, whatever module the call
+    comes from.
+    """
+
+
+# Shown every time, not once per line, so a re-run cell warns again.
+warnings.filterwarnings("always", category=KilojouleDeprecationWarning)
 
 
 class MissingDataFileError(FileNotFoundError):

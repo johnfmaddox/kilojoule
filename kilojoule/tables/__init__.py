@@ -3,9 +3,10 @@
     ~~~~~~
     Generic base for CSV-backed, interpolated property tables. See
     :mod:`kilojoule.tables.Bergman` and :mod:`kilojoule.tables.Cengel` for
-    the working, textbook-specific implementations, and
-    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` for
-    standalone hard-coded tables.
+    the working, textbook-specific implementations, which read copies of
+    the tables you supply. :mod:`kilojoule.tables.air` and
+    :mod:`kilojoule.tables.water` are deprecated and answer from
+    :mod:`kilojoule.realfluid`.
 """
 from kilojoule.units import Quantity
 from kilojoule.common import (
