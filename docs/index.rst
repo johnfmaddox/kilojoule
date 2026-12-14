@@ -34,6 +34,7 @@ notebooks.
    :caption: Guides
 
    Combustion tables <combustion-tables>
+   Property names <property-names>
    Heat-transfer properties <heat-transfer-properties>
    Grading rubrics <rubrics>
 

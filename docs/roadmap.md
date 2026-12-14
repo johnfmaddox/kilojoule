@@ -358,7 +358,7 @@ setup("thermo", units="kSI", T="degC")
   - which columns `states` shows, and their units
   - clears the table and showcalc's registries, so re-running the setup cell starts clean (guideline 3)
   - prints one line saying what it set up (guideline 2)
-- **Presets** replace the template module names: `"thermo"`, `"humid air"`, `"fluids"`, `"heat transfer"`. Where two presets use a name differently, the preset decides its units. For example, `k` is the specific-heat ratio in thermo and the conductivity in humid air.
+- **Presets** replace the template module names: `"thermo"`, `"humid air"`, `"fluids"`, `"heat transfer"`. Where two presets use a name differently, the preset decides its units. For example, `k` is the specific-heat ratio in thermo and the conductivity in humid air. (Property methods no longer differ: since 2026-12-14, D21, `k` is the thermal conductivity and `gamma` the ratio of specific heats in every module. The thermo templates still have a `k` column, which `states.fix` no longer fills from an ideal gas; the presets should name that column `gamma`.)
 - **Units** are a system (`"SI"`, `"kSI"`, `"USCS"`) plus a temperature unit, so `kSI_C`, `kSI_K`, `USCS_F` and `USCS_R` become `units=…, T=…`.
 - A misspelled preset or unit raises an error that lists the valid choices (`"thermos"`: did you mean `"thermo"`?).
 - It works the same in plain scripts (guideline 1).
@@ -545,7 +545,7 @@ Consequences:
 
   | Section          | Holds                                                                 |
   | ---------------- | --------------------------------------------------------------------- |
-  | `properties.*`   | the convention, standard pressure, `warn_ambiguous`                   |
+  | `properties.*`   | the convention, standard pressure, `warn_ambiguous`, the shortcuts (`properties.aliases`, D21) |
   | `units.*`        | the unit system and temperature display unit (features 9 and 10)     |
   | `display.*`      | significant figures, table decimals (feature 8), the italic and dimensionless-group lists |
   | `names.*`        | variable-name substitutions                                           |
@@ -569,7 +569,10 @@ convention = "me321"
 units = { system = "kSI", T = "degC" }
 display = { significant_figures = 4 }
 names = { mdot = '\dot{m}' }
+aliases = { k = "heat_capacity_ratio" }   # if a course wants k for the ratio
 ```
+
+**Property shortcuts (D21, 2026-12-14).** `kilojoule.aliases` holds the shortcuts (`k`, `conductivity`, `gamma`, and any a notebook adds). Today a notebook sets them with `aliases.set(...)` or per object with `aliases={...}`. They change values, so like `[properties]` they never apply from the user's file by themselves: `setup()` will take them as an argument (`setup(…, aliases={…})`) or from a profile's `aliases` table, reset them each run (guideline 3), and print the ones that differ from the defaults (guideline 2).
 
 ### 13. Loops and branches
 
@@ -779,6 +782,7 @@ Migration: a command such as `python -m kilojoule.migrate notebook.ipynb` (name 
 | D18 | Merge humidair into realfluid (feature 11)                                                                         | **Decided:** no; three modules over one shared core for arguments, units, sources and reference states                                                                                                                                                      |
 | D19 | Substance units for mixtures (feature 5) | **Deferred:** draft rules in feature 5, for later review and decision |
 | D20 | Loops and branches in showcalc (feature 13) | **Decided:** a loop shows its equation once and a line per pass, shortened past 5 passes (`#[passes=…]` changes it); a branch shows only the branch that ran, introduced by "Since …:" with the condition's values; `--repeat-for` and `--repeat-n` removed |
+| D21 | Property names (features 11 and 12) | **Decided (2026-12-14):** every property method is named in full, the same in every module (`thermal_conductivity`, `heat_capacity_ratio`, `electrical_conductivity`, `specific_enthalpy`, …); fixed short names (`T`, `p`, `rho`, `h`, `heat_ratio`, …) always mean the same property; adjustable shortcuts default to `k` and `conductivity` → thermal conductivity and `gamma` → heat capacity ratio in every module, and a notebook can change or add them for the session or one object (`kilojoule.aliases`, docs/property-names.md) |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

@@ -383,7 +383,7 @@ def test_air_table():
     assert magnitude(air.v_r(T2) / air.v_r(T1), "") == pytest.approx(
         (1200 / 300) / p_ratio, rel=1e-4)
     assert magnitude(air.h(T1) - air.u(T1), "kJ/kg") == pytest.approx(R * 300, abs=0.01)
-    assert magnitude(air.k(T1), "") == pytest.approx(1.400, abs=0.001)
+    assert magnitude(air.gamma(T1), "") == pytest.approx(1.400, abs=0.001)
     assert magnitude(air.c_p(T1), "kJ/kg/K") == pytest.approx(1.005, abs=0.001)
 
 

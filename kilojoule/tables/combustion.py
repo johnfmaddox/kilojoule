@@ -300,7 +300,7 @@ class Table(_table.Table):
 
     Ideal-gas table columns: ``T``, ``h_molar``, ``u_molar``,
     ``so_molar``, ``c_p_molar``. Air: ``T``, ``h``, ``u``, ``so``,
-    ``p_r``, ``v_r``, ``c_p``, ``c_v``, ``k``. Each column can be looked
+    ``p_r``, ``v_r``, ``c_p``, ``c_v``, ``gamma``. Each column can be looked
     up from any other, ``N2.h_molar(T)`` or ``N2.T(h_molar=h)``.
 
     The Kp table has ``ln_Kf(gas, T)``, the equilibrium constant of the

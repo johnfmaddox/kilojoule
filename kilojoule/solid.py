@@ -47,6 +47,7 @@ from importlib import resources
 
 import numpy as np
 
+from .aliases import PropertyNames, keywords
 from .common import MissingPropertyError, preferred_units_from_type
 from .references import Correlation, get as _ref
 from .units import Quantity
@@ -123,17 +124,27 @@ def materials(category=None):
     return [r["name"] for r in records if category in (None, r["category"])]
 
 
-class Properties:
+class Properties(PropertyNames):
     """Thermal properties of one solid material
+
+    The methods are named in full (``thermal_conductivity``,
+    ``isobaric_specific_heat``, ``density``, ``thermal_diffusivity``),
+    with the short names of :mod:`kilojoule.aliases` (``k``, ``c_p``,
+    ``rho``, ``alpha``). Each takes the temperature positionally, or as
+    ``T=`` or ``temperature=``.
 
     :param material: a name from :func:`materials`, an alias such as
         ``"alumina"``, or a symbol or formula such as ``"Cu"``
     :param unit_system: units of the results, and of temperatures given
         as plain numbers: one of kilojoule's unit systems, e.g.
         ``"kSI_C"``, ``"kSI_K"``, ``"SI"``, ``"USCS_F"`` (Default value = "kSI_C")
+    :param aliases: shortcuts for this object only (Default value = None)
     """
 
-    def __init__(self, material, unit_system="kSI_C"):
+    _label = "solid.Properties"
+
+    def __init__(self, material, unit_system="kSI_C", aliases=None):
+        self._set_aliases(aliases)
         record = _find(material)
         self._record = record
         self.material = self.name = record["name"]
@@ -141,11 +152,6 @@ class Properties:
         self.description = record["description"]
         self.unit_system = unit_system
         preferred_units_from_type("temperature", unit_system)  # an unknown system fails here
-        # other names for the same properties
-        self.conductivity = self.k
-        self.cp = self.Cp = self.c = self.c_p
-        self.density = self.d = self.rho
-        self.thermal_diffusivity = self.alpha
 
     def __repr__(self):
         return f"solid.Properties({self.name!r}, unit_system={self.unit_system!r})"
@@ -198,8 +204,20 @@ class Properties:
     def _units(self, quantity_type):
         return preferred_units_from_type(quantity_type, self.unit_system)
 
-    def _kelvin(self, T):
-        """T as a float array in K; plain numbers are in the unit system's temperature unit"""
+    def _kelvin(self, args, kwargs, required=True):
+        """The temperature given, as a float array in K; plain numbers are in
+        the unit system's temperature unit"""
+        kwargs = keywords(kwargs)
+        given = list(args) + ([kwargs.pop("T")] if "T" in kwargs else [])
+        if kwargs:
+            raise TypeError(f"{self.name}: give the temperature only, not {', '.join(kwargs)}")
+        if len(given) > 1:
+            raise TypeError(f"{self.name}: give one temperature")
+        if not given:
+            if required:
+                raise TypeError(f"{self.name}: give the temperature, e.g. .k(T)")
+            return None
+        T = given[0]
         if not isinstance(T, Quantity):
             T = Quantity(T, self._units("temperature"))
         return np.asarray(T.to("K").magnitude, dtype=float)
@@ -216,27 +234,27 @@ class Properties:
         raise MissingPropertyError(
             f"kilojoule.solid has no public data for the {prop} of {self.name} yet")
 
-    def k(self, T):
-        """Thermal conductivity
+    def thermal_conductivity(self, *args, **kwargs):
+        """Thermal conductivity {also .k() and .conductivity()}
 
         :param T: temperature
         :returns: thermal conductivity as a dimensional quantity
         """
-        T = self._kelvin(T)
+        T = self._kelvin(args, kwargs)
         data = self._record["conductivity"]
         self._check_range("k", T, data["T"][0], data["T"][-1], _ref(data["source"]).short)
         value = np.interp(T, data["T"], data["k"])
         return Quantity(_scalar(value, T), "W/m/K").to(self._units("conductivity"))
 
-    def c_p(self, T):
-        """Specific heat
+    def isobaric_specific_heat(self, *args, **kwargs):
+        """Specific heat {also .c_p(), .cp() and .c()}
 
         :param T: temperature
         :returns: specific heat as a dimensional quantity
         """
         if "specific_heat" not in self._record:
             self._missing("specific heat")
-        T = self._kelvin(T)
+        T = self._kelvin(args, kwargs)
         data = self._record["specific_heat"]
         self._check_range("c_p", T, data["T_low"], data["T_high"], _ref(data["source"]).short)
         Ts = np.atleast_1d(T)
@@ -252,8 +270,8 @@ class Properties:
         value = value.reshape(T.shape) if T.ndim else value[0]
         return Quantity(value, "kJ/kg/K").to(self._units("specific heat"))
 
-    def rho(self, T=None):
-        """Density near 25 degC
+    def density(self, *args, **kwargs):
+        """Density near 25 degC {also .rho()}
 
         Thermal expansion is neglected, as in textbook tables, so the
         value is the same at every temperature.
@@ -261,17 +279,20 @@ class Properties:
         :param T: ignored; accepted so that every property takes T (Default value = None)
         :returns: density as a dimensional quantity
         """
+        self._kelvin(args, kwargs, required=False)
         if "density" not in self._record:
             self._missing("density")
         return Quantity(self._record["density"]["value"], "kg/m^3").to(self._units("density"))
 
-    def alpha(self, T):
-        """Thermal diffusivity, k/(rho c_p)
+    def thermal_diffusivity(self, *args, **kwargs):
+        """Thermal diffusivity, k/(rho c_p) {also .alpha()}
 
         :param T: temperature
         :returns: thermal diffusivity as a dimensional quantity
         """
-        k, cp, rho = self.k(T), self.c_p(T), self.rho()
+        k = self.thermal_conductivity(*args, **kwargs)
+        cp = self.isobaric_specific_heat(*args, **kwargs)
+        rho = self.density()
         units = "m^2/s" if self._units("density") == "kg/m^3" else "ft^2/hr"
         return (k / (rho * cp)).to(units)
 

@@ -525,6 +525,40 @@ Unreleased
   ``Bergman``, which would warn in every notebook. A notebook that used
   ``Bergman`` from the template needs ``from kilojoule.tables import
   Bergman``, or better, the replacement it names.
+- Property names: every property in ``realfluid``, ``idealgas``,
+  ``humidair``, ``solid`` and realfluid's liquids is a method named in
+  full, the same in every module (``specific_enthalpy``,
+  ``thermal_conductivity``, ``heat_capacity_ratio``,
+  ``isobaric_specific_heat``, ``dynamic_viscosity``, ...). The short
+  names still work and always mean the same property (``h``, ``T``,
+  ``p``, ``rho``, ``c_p``, ``mu``, ``Pr``, ``heat_ratio``, ...), and
+  keyword arguments take either (``temperature=T``). The new
+  ``kilojoule.aliases`` lists them all (``aliases.NAMES``). See
+  ``docs/property-names.md``.
+- Shortcuts: ``k`` and ``conductivity`` are the thermal conductivity and
+  ``gamma`` the ratio of specific heats in every module, by default. A
+  notebook can change, add or remove shortcuts for the session
+  (``aliases.set(conductivity="electrical_conductivity")``,
+  ``aliases.reset()``) or for one object
+  (``realfluid.Properties("Air", aliases={"k": "heat_capacity_ratio"})``).
+  ``electrical_conductivity`` is named but has no data yet.
+- Breaking: in ``idealgas``, ``k`` was the ratio of specific heats. Use
+  ``gamma`` (or ``heat_capacity_ratio``); ``air.k(T)`` raises an error
+  that says so, since the ideal-gas model has no thermal conductivity.
+  The ME321 notebooks were moved. ``states.fix`` with an ideal gas no
+  longer fills the thermo templates' ``k`` column. Also removed: the
+  ``e`` alias of idealgas's internal energy. The combustion ``air``
+  table's ``k`` column is now ``gamma``, and a liquid's ``T_min`` and
+  ``T_max`` are values, as in realfluid, not methods.
+- New: ``heat_capacity_ratio`` (``gamma``) in ``realfluid`` and
+  ``humidair``; ``k`` in ``realfluid`` and ``humidair``.
+- Fixed: ``humidair``'s ``kinematic_viscosity`` divided the viscosity by
+  the specific volume, giving wrong units; it is now mu times the
+  specific volume of the humid air (1.56e-5 m^2/s at 25 degC).
+  ``humidair``'s ``cv``, ``cp_ha`` and ``cv_ha`` raised errors.
+  ``realfluid``'s ``thermal_diffusivity`` came out in m^2 W/kJ and is now
+  in m^2/s. The docstrings of idealgas's ``X`` and ``Y`` had mole and mass
+  fractions swapped.
 
 Version 0.6.0
 =============

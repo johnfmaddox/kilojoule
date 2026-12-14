@@ -260,7 +260,7 @@ For pressures in atm, give the reaction that standard pressure, `reactions.React
 | `v_r`  |           | relative specific volume, 1 at 25 °C          |
 | `c_p`  | kJ/(kg·K) | specific heat at constant pressure            |
 | `c_v`  | kJ/(kg·K) | specific heat at constant volume              |
-| `k`    |           | ratio of specific heats, $c_p/c_v$            |
+| `gamma`|           | ratio of specific heats, $c_p/c_v$            |
 
 **Kp**
 

@@ -39,22 +39,24 @@ The `ht` template imports `realfluid`, `idealgas` and `solid`.
 
 A bare `"engine oil"` (or `"motor oil"`, `"oil"`) is an error that names both grades: engine oils differ, and SAE 40 is about 1.5 times as viscous as SAE 30. Both are unused mineral oils, specified by their density at 15 °C and kinematic viscosities at 40 °C and 100 °C.
 
-Each liquid has the same methods, at a temperature:
+Each liquid has the same methods, at a temperature. Each is named in full, with a short name (see [Property names](property-names.md)):
 
-- `rho`, `v`: density and specific volume
-- `c_p`: specific heat
-- `k`: thermal conductivity
-- `mu`, `nu`: dynamic and kinematic viscosity
-- `alpha`: thermal diffusivity, $k/(\rho c_p)$
-- `Pr`: Prandtl number, $\mu c_p/k$
-- `beta`: volumetric thermal expansion coefficient, $-(1/\rho)(\partial\rho/\partial T)$
+| Short name   | Full name                        | Property                                                        |
+| ------------ | -------------------------------- | --------------------------------------------------------------- |
+| `rho`, `v`   | `density`, `specific_volume`     | density and specific volume                                     |
+| `c_p`        | `isobaric_specific_heat`         | specific heat                                                   |
+| `k`          | `thermal_conductivity`           | thermal conductivity                                            |
+| `mu`, `nu`   | `dynamic_viscosity`, `kinematic_viscosity` | dynamic and kinematic viscosity                       |
+| `alpha`      | `thermal_diffusivity`            | thermal diffusivity, $k/(\rho c_p)$                             |
+| `Pr`         | `prandtl_number`                 | Prandtl number, $\mu c_p/k$                                     |
+| `beta`       | `isobaric_expansion_coefficient` | volumetric thermal expansion coefficient, $-(1/\rho)(\partial\rho/\partial T)$ |
 
-The longer names `density`, `conductivity`, `viscosity`, `dynamic_viscosity`, `kinematic_viscosity` and `thermal_diffusivity` work too. A plain number is taken in the unit system's temperature unit, and arrays work.
+A plain number is taken in the unit system's temperature unit, and arrays work.
 
-The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min()` and `T_max()` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
+The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min` and `T_max` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
 
 > [!note] Gases in realfluid
-> realfluid's gases need a pressure as well as a temperature (`air.conductivity(T=T, p=p)`), and they have no `k` method: in realfluid, `k` is the ratio of specific heats. Use `conductivity`.
+> realfluid's gases need a pressure as well as a temperature: `air.k(T=T, p=p)`. In every kiloJoule module `k` is the thermal conductivity and `gamma` the ratio of specific heats.
 
 ## Solids
 
@@ -64,7 +66,7 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 - **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), diamond (types I, IIa and IIb).
 - **Glasses**: fused quartz, Corning 7740 glass, Pyroceram 9606.
 
-`solid.materials()` lists the names, and `solid.materials("metal")` (or `"ceramic"`, `"glass"`) one group. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`.
+`solid.materials()` lists the names, and `solid.materials("metal")` (or `"ceramic"`, `"glass"`) one group. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density` and `thermal_diffusivity`.
 
 - Thermal conductivity is interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, and `.source` says where.
 - Density is the same at every temperature, as in textbook tables: thermal expansion is neglected.

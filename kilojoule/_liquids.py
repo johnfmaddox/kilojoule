@@ -27,6 +27,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from .aliases import PropertyNames, keywords
 from .common import preferred_units_from_type
 from .references import Correlation, get as _ref
 from .units import Quantity
@@ -383,7 +384,7 @@ _NEEDS = {"rho": ("rho",), "c_p": ("c_p",), "k": ("k",), "mu": ("mu",),
           "beta": ("rho",)}
 
 
-class LiquidProperties:
+class LiquidProperties(PropertyNames):
     """Properties of a liquid kiloJoule computes from cited correlations,
     at atmospheric pressure. Opened by :class:`kilojoule.realfluid.Properties`
     for the names in :func:`liquids`.
@@ -391,14 +392,20 @@ class LiquidProperties:
     Each method takes the temperature, as a Quantity or as a number in the
     unit system's temperature unit, positionally or as ``T=``. A pressure
     may be given too, as for realfluid's fluids, but is not used: the
-    liquid is treated as incompressible.
+    liquid is treated as incompressible. The methods are named in full
+    (``density``, ``thermal_conductivity``, ...), with the short names
+    of :mod:`kilojoule.aliases` (``rho``, ``k``, ...).
 
     :param liquid: a name from :func:`liquids`, or an alias
     :param unit_system: units of the results, and of temperatures given
         as plain numbers (Default value = "kSI_C")
+    :param aliases: shortcuts for this object only (Default value = None)
     """
 
-    def __init__(self, liquid, unit_system="kSI_C"):
+    _label = "realfluid.Properties"
+
+    def __init__(self, liquid, unit_system="kSI_C", aliases=None):
+        self._set_aliases(aliases)
         spec = liquid if isinstance(liquid, _Liquid) else find(liquid)
         if spec is None:
             raise ValueError(f"kiloJoule has no native liquid named {liquid!r}; "
@@ -408,13 +415,6 @@ class LiquidProperties:
         self.description = spec.description
         self.unit_system = unit_system
         preferred_units_from_type("temperature", unit_system)  # an unknown system fails here
-        # other names for the same properties, as in realfluid
-        self.d = self.density = self.rho
-        self.Cp = self.cp = self.c = self.c_p
-        self.conductivity = self.k
-        self.viscosity = self.dynamic_viscosity = self.mu
-        self.kinematic_viscosity = self.nu
-        self.thermal_diffusivity = self.alpha
 
     def __repr__(self):
         return f"realfluid.Properties({self.name!r}, unit_system={self.unit_system!r})"
@@ -444,12 +444,14 @@ class LiquidProperties:
                      "beta = -(1/rho)(d rho/dT)")
         return "\n".join(lines)
 
-    def T_min(self):
+    @property
+    def minimum_temperature(self):
         """The lowest temperature at which every property is known"""
         low = max(c.T_min for c in self._spec.correlations.values())
         return Quantity(low, "K").to(self._units("temperature"))
 
-    def T_max(self):
+    @property
+    def maximum_temperature(self):
         """The highest temperature at which every property is known"""
         high = min(c.T_max for c in self._spec.correlations.values())
         return Quantity(high, "K").to(self._units("temperature"))
@@ -461,7 +463,12 @@ class LiquidProperties:
     def _metric(self):
         return self._units("density") == "kg/m^3"
 
-    def _kelvin(self, args, T, p):
+    def _kelvin(self, args, kwargs):
+        kwargs = keywords(kwargs)
+        T, p = kwargs.pop("T", None), kwargs.pop("p", None)
+        if kwargs:
+            raise TypeError(f"{self.name}: properties depend on the temperature alone; "
+                            f"not {', '.join(kwargs)}")
         for arg in args:
             if isinstance(arg, Quantity) and arg.check("[pressure]"):
                 p = arg
@@ -491,99 +498,99 @@ class LiquidProperties:
         return float(value) if np.ndim(T) == 0 else np.asarray(value, dtype=float)
 
     # ---- properties
-    def rho(self, *args, T=None, p=None):
+    def density(self, *args, **kwargs):
         """Density
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: density as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         return Quantity(self._value("rho", T), "kg/m^3").to(self._units("density"))
 
-    def v(self, *args, T=None, p=None):
+    def specific_volume(self, *args, **kwargs):
         """Specific volume, 1/rho
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: specific volume as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         return Quantity(1 / self._value("rho", T), "m^3/kg").to(
             self._units("specific volume"))
 
-    def c_p(self, *args, T=None, p=None):
+    def isobaric_specific_heat(self, *args, **kwargs):
         """Specific heat
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: specific heat as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         return Quantity(self._value("c_p", T), "J/kg/K").to(self._units("specific heat"))
 
-    def k(self, *args, T=None, p=None):
+    def thermal_conductivity(self, *args, **kwargs):
         """Thermal conductivity
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: thermal conductivity as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         return Quantity(self._value("k", T), "W/m/K").to(self._units("conductivity"))
 
-    def mu(self, *args, T=None, p=None):
+    def dynamic_viscosity(self, *args, **kwargs):
         """Dynamic viscosity
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: dynamic viscosity as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         return Quantity(self._value("mu", T), "Pa*s").to(self._units("viscosity"))
 
-    def nu(self, *args, T=None, p=None):
+    def kinematic_viscosity(self, *args, **kwargs):
         """Kinematic viscosity, mu/rho
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: kinematic viscosity as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         nu = Quantity(self._value("mu", T) / self._value("rho", T), "m^2/s")
         return nu if self._metric() else nu.to("ft^2/s")
 
-    def alpha(self, *args, T=None, p=None):
+    def thermal_diffusivity(self, *args, **kwargs):
         """Thermal diffusivity, k/(rho c_p)
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: thermal diffusivity as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         a = Quantity(self._value("k", T)
                      / (self._value("rho", T) * self._value("c_p", T)), "m^2/s")
         return a if self._metric() else a.to("ft^2/hr")
 
-    def Pr(self, *args, T=None, p=None):
+    def prandtl_number(self, *args, **kwargs):
         """Prandtl number, mu c_p/k
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: Prandtl number as a dimensionless quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         return Quantity(self._value("mu", T) * self._value("c_p", T) / self._value("k", T),
                         "")
 
-    def beta(self, *args, T=None, p=None):
+    def isobaric_expansion_coefficient(self, *args, **kwargs):
         """Volumetric thermal expansion coefficient, -(1/rho)(d rho/dT)
 
-        :param T: temperature
-        :param p: pressure, not used (Default value = None)
+        :param T: temperature (or ``temperature=``)
+        :param p: pressure, not used (or ``pressure=``)
         :returns: the expansion coefficient as a dimensional quantity
         """
-        T = self._kelvin(args, T, p)
+        T = self._kelvin(args, kwargs)
         rho = self._value("rho", T)  # checks the range
         h = 0.01
         f = self._spec.functions["rho"]

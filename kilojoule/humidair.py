@@ -9,6 +9,7 @@ import logging
 
 from . import units
 from .units import Quantity, ureg
+from .aliases import PropertyNames, keywords
 from .common import (
     invert_dict,
     CP_symbUpper_to_units,
@@ -75,9 +76,9 @@ CP_HA_trans_inv = {
     "Tdb": ["Tdb", "T_db", "DryBulb", "T"],
     "Tdp": ["Tdp", "D", "DewPoint", "T_dp"],
     "C": ["C", "cp", "Cp", "C_p", "c_p"],
-    "Cha": ["Cha", "C_ha", "cha", "c_ha"],
-    "Cv": ["Cv", "Cv", "cv", "c_v"],
-    "Cvha": ["Cvha", "Cv_ha", "cvha", "c_v_ha"],
+    "Cha": ["Cha", "C_ha", "cha", "c_ha", "cp_ha"],
+    "CV": ["CV", "Cv", "cv", "c_v"],
+    "CVha": ["CVha", "Cvha", "Cv_ha", "cvha", "c_v_ha", "cv_ha"],
     "H": ["H", "Hda", "Enthalpy", "h", "hda", "h_da"],
     "Hha": ["Hha", "h_ha", "hha", "Enthalpy_Humid_Air"],
     "K": ["K", "k", "conductivity", "Conductivity"],
@@ -111,8 +112,8 @@ CP_HA_symb_to_local = {
     "Tdp": "T_dp",
     "C": "Cp",
     "Cha": "Cp_ha",
-    "Cv": "Cv",
-    "Cvha": "Cv_ha",
+    "CV": "Cv",
+    "CVha": "Cv_ha",
     "H": "h",
     "Hha": "h_ha",
     "K": "conductivity",
@@ -150,13 +151,14 @@ CP_HA_type_to_symb = {
     "humid air specific volume": ["Vha", "v_ha", "vha"],
     "dry air specific energy": ["H", "Hda", "Enthalpy", "h", "hda", "h_da"],
     "humid air specific energy": ["Hha", "h_ha", "hha", "Enthalpy_Humid_Air"],
-    "dry air specific heat": ["C", "cp", "Cp", "C_p", "c_p", "Cv", "Cv", "cv", "c_v"],
+    "dry air specific heat": ["C", "cp", "Cp", "C_p", "c_p", "CV", "Cv", "cv", "c_v"],
     "dry air specific entropy": ["S", "s", "sda", "Sda", "s_da", "Entropy"],
     "humid air specific heat": [
         "Cha",
         "C_ha",
         "cha",
         "c_ha",
+        "CVha",
         "Cvha",
         "Cv_ha",
         "cvha",
@@ -334,34 +336,38 @@ def PropertyLookup(
     return result
 
 
-class Properties:
+class Properties(PropertyNames):
     """A class to return psychrometric (humid air) properties, backed by
     CoolProp's HAPropsSI
 
+    Each property is a method named in full (``relative_humidity``,
+    ``humidity_ratio``, ``thermal_conductivity``), with the short names of
+    :mod:`kilojoule.aliases` (``phi``; ``w`` and ``omega``; ``k``).
+    Specific values are per kg of dry air unless the name says otherwise
+    (``humid_air_specific_enthalpy``, short name ``h_ha``).
+
     :param p: pressure (Default value = 1 atm)
     :param unit_system: units for return values - one of 'SI_C','SI_K','English_F','English_R' (Default = 'SI_C')
+    :param aliases: shortcuts for this object only (Default value = None)
     :returns: an object with methods to evaluate humid air properties
     """
 
-    def __init__(self, p=None, unit_system="kSI_C"):
+    _label = "humidair.Properties"
+
+    def __init__(self, p=None, unit_system="kSI_C", aliases=None):
         """
         :param p: pressure the air is at, used as a default for `p` in
             property lookups that don't specify it (Default value = None, 1 atm)
         :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_C")
+        :param aliases: shortcuts for this object only (Default value = None)
         """
+        self._set_aliases(aliases)
         self.fluid = "humidair"
         if p is None:
             self.__p = Quantity(1.0, "atm")
         else:
             self.__p = p
         self.unit_system = unit_system
-        # legacy definitions/aliases
-        self.relhum = self.phi = self.rel_hum
-        self.omega = self.hum_rat = self.humrat = self.w
-        self.Cp = self.cp
-        self.Cv = self.cv
-        self.mu = self.viscosity
-        self.nu = self.kinematic_viscosity
         self.water = rfprop("Water", unit_system=unit_system)
 
     def _lookup(self, desired, **kwargs):
@@ -381,6 +387,7 @@ class Properties:
         :raises ValueError: for an argument whose units match no property
             (a dimensionless value is a relative humidity, from 0 to 1)
         """
+        kwargs = keywords(kwargs)
         for arg in args:
             if isinstance(arg, Quantity):
                 try:
@@ -437,7 +444,7 @@ class Properties:
         return kwargs
 
     @property
-    def p(self):
+    def pressure(self):
         """
         set or retrieve pressure for humid air
 
@@ -451,12 +458,12 @@ class Properties:
         """
         return self.__p
 
-    @p.setter
-    def p(self, pressure):
+    @pressure.setter
+    def pressure(self, pressure):
         """Set the default pressure used by property lookups that don't specify `p`"""
         self.__p = pressure
 
-    def T(self, *args, **kwargs):
+    def temperature(self, *args, **kwargs):
         """
         Dry-bulb Temperature from two independent intensive properties
 
@@ -469,7 +476,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T", **kwargs)
 
-    def T_wb(self, *args, **kwargs):
+    def wet_bulb_temperature(self, *args, **kwargs):
         """
         Wet-bulb Temperature from two independent intensive properties
 
@@ -482,7 +489,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T_wb", **kwargs)
 
-    def T_dp(self, *args, **kwargs):
+    def dew_point_temperature(self, *args, **kwargs):
         """
         Dew-point Temperature from two independent intensive properties
 
@@ -495,7 +502,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T_dp", **kwargs)
 
-    def w(self, *args, **kwargs):
+    def humidity_ratio(self, *args, **kwargs):
         """
         humidity ratio from two independent intensive properties
 
@@ -508,7 +515,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("w", **kwargs)
 
-    def v(self, *args, **kwargs):
+    def specific_volume(self, *args, **kwargs):
         """
         mixture volume per unit of dry air from two independent intensive properties
 
@@ -521,7 +528,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("v", **kwargs)
 
-    def v_ha(self, *args, **kwargs):
+    def humid_air_specific_volume(self, *args, **kwargs):
         """
         mixture volume per unit of humid air from two independent intensive properties
 
@@ -534,7 +541,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("v_ha", **kwargs)
 
-    def v_w(self, *args, **kwargs):
+    def water_specific_volume(self, *args, **kwargs):
         """
         specific volume of water per unit of humid water from two independent intensive properties
 
@@ -547,7 +554,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.v(**kwargs).to("m^3/kg").magnitude, "m^3/kg_water")
 
-    def h(self, *args, **kwargs):
+    def specific_enthalpy(self, *args, **kwargs):
         """
         enthalpy per unit dry air from two independent intensive properties
 
@@ -560,7 +567,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("h", **kwargs)
 
-    def h_ha(self, *args, **kwargs):
+    def humid_air_specific_enthalpy(self, *args, **kwargs):
         """
         enthalpy per unit humid air from two independent intensive properties
 
@@ -573,7 +580,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("h_ha", **kwargs)
 
-    def h_w(self, *args, **kwargs):
+    def water_specific_enthalpy(self, *args, **kwargs):
         """
         specific enthalpy of water per unit of humid water from two independent intensive properties
 
@@ -586,7 +593,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.h(**kwargs).to("kJ/kg").magnitude, "kJ/kg_water")
 
-    def s(self, *args, **kwargs):
+    def specific_entropy(self, *args, **kwargs):
         """
         entropy per unit dry air from two independent intensive properties
 
@@ -599,7 +606,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("s", **kwargs)
 
-    def s_ha(self, *args, **kwargs):
+    def humid_air_specific_entropy(self, *args, **kwargs):
         """
         entropy per unit humid air from two independent intensive properties
 
@@ -612,7 +619,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("s_ha", **kwargs)
 
-    def s_w(self, *args, **kwargs):
+    def water_specific_entropy(self, *args, **kwargs):
         """
         specific entropy of water per unit of humid water from two independent intensive properties
 
@@ -625,7 +632,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.s(**kwargs).to("kJ/kg/K").magnitude, "kJ/kg_water/K")
 
-    def rel_hum(self, *args, **kwargs):
+    def relative_humidity(self, *args, **kwargs):
         """
         relative humidity from two independent intensive properties
 
@@ -638,7 +645,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("rel_hum", **kwargs)
 
-    def y(self, *args, **kwargs):
+    def water_mole_fraction(self, *args, **kwargs):
         """
         water mole fraction from two independent intensive properties
 
@@ -651,7 +658,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("Y", **kwargs)
 
-    def cp(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args, **kwargs):
         """
         specific heat per unit dry air from two independent intensive properties
 
@@ -664,7 +671,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cp", **kwargs)
 
-    def cp_ha(self, *args, **kwargs):
+    def humid_air_isobaric_specific_heat(self, *args, **kwargs):
         """
         specific heat per unit humid air from two independent intensive properties
 
@@ -677,7 +684,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cp_ha", **kwargs)
 
-    def cv(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args, **kwargs):
         """
         constant volume specific heat per unit dry air from two independent intensive properties
 
@@ -690,7 +697,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cv", **kwargs)
 
-    def cv_ha(self, *args, **kwargs):
+    def humid_air_isochoric_specific_heat(self, *args, **kwargs):
         """
         constant volume specific heat per unit humid air from two independent intensive properties
 
@@ -703,12 +710,28 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cv_ha", **kwargs)
 
-    def conductivity(self, *args, **kwargs):
+    def heat_capacity_ratio(self, *args, **kwargs):
         """
-        thermal conductivity from two independent intensive properties
+        ratio of specific heats, c_p/c_v, of the humid air from two independent intensive properties
+        {also accessible as .gamma() and .heat_ratio()}
 
         example:
-        >> fluid.conductivity(T=T_1, rel_hum=rel_hum_1)
+        >> fluid.gamma(T=T_1, rel_hum=rel_hum_1)
+
+        :returns: the ratio of specific heats as a dimensionless quantity
+        """
+        kwargs = self._update_kwargs(args, kwargs)
+        cp = self._lookup("cp_ha", **kwargs)
+        cv = self._lookup("cv_ha", **kwargs)
+        return Quantity((cp / cv).to("").magnitude, "")
+
+    def thermal_conductivity(self, *args, **kwargs):
+        """
+        thermal conductivity from two independent intensive properties
+        {also accessible as .k() and .conductivity()}
+
+        example:
+        >> fluid.k(T=T_1, rel_hum=rel_hum_1)
 
         :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,u_molar,h_molar,s_molar,d_molar
         :returns: thermal conductivity as a dimensional quantity
@@ -716,7 +739,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("k", **kwargs)
 
-    def viscosity(self, *args, **kwargs):
+    def dynamic_viscosity(self, *args, **kwargs):
         """
         dynamic viscosity from two independent intensive properties
 
@@ -731,7 +754,7 @@ class Properties:
 
     def kinematic_viscosity(self, *args, **kwargs):
         """
-        dynamic viscosity from two independent intensive properties
+        kinematic viscosity, mu/rho = mu v_ha, from two independent intensive properties
 
         example:
         >> fluid.kinematic_viscosity(T=T1, p=p1)
@@ -740,14 +763,16 @@ class Properties:
         :returns: kinematic viscosity as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs)
-        return self._lookup("viscosity", **kwargs) / self._lookup("v", **kwargs)
+        mu = self._lookup("viscosity", **kwargs)
+        v_ha = self._lookup("v_ha", **kwargs)
+        return Quantity(mu.to("Pa*s").magnitude * v_ha.to("m^3/kg_humid_air").magnitude, "m^2/s")
 
-    def Z(self, *args, **kwargs):
+    def compressibility_factor(self, *args, **kwargs):
         """
         Compressibility factor
 
         example:
-        >> fluid.Pr(T=T_1, rel_hum=rel_hum_1)
+        >> fluid.Z(T=T_1, rel_hum=rel_hum_1)
 
         :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,rho,u_molar,h_molar,s_molar,d_molar
         :returns: Compressibility factor as a dimensionless quantity

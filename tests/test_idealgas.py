@@ -48,7 +48,7 @@ def test_pressure_from_any_two_properties_that_fix_it(gas, state, given):
     assert p.to("kPa").magnitude == pytest.approx(300, rel=1e-9)
 
 
-@pytest.mark.parametrize("prop", ["h", "u", "s", "v", "cp", "cv", "k"])
+@pytest.mark.parametrize("prop", ["h", "u", "s", "v", "cp", "cv", "gamma"])
 def test_properties_from_pressure_and_entropy(gas, state, prop):
     """The isentropic-process lookup, s[2] = s[1] with p[2] known"""
     expected = getattr(gas, prop)(T=T1, p=p1)

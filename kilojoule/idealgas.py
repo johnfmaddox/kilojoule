@@ -6,6 +6,7 @@
 """
 import logging
 
+from .aliases import PropertyNames, keywords
 from .common import preferred_units_from_type, preferred_units_from_symbol, invert_dict
 from .units import ureg, Quantity
 from .plotting import PropertyPlot
@@ -63,17 +64,29 @@ def _given(kwargs):
 #         super().__init__(value, units)
 
 
-class Properties:
-    """A class to return thermodynamic properties for an ideal gas, backed by PYroMat"""
+class Properties(PropertyNames):
+    """A class to return thermodynamic properties for an ideal gas, backed by PYroMat
 
-    def __init__(self, fluid, unit_system="kSI_K", verbose=False):
+    Each property is a method named in full (``specific_enthalpy``,
+    ``heat_capacity_ratio``), with the short names of
+    :mod:`kilojoule.aliases` (``h``; ``gamma`` and ``heat_ratio``).
+    ``k`` is the thermal conductivity in every kiloJoule module, which
+    the ideal-gas model doesn't give.
+    """
+
+    _label = "idealgas.Properties"
+
+    def __init__(self, fluid, unit_system="kSI_K", verbose=False, aliases=None):
         """
         :param fluid: PYroMat ideal-gas species name, e.g. 'N2', 'CO2' (looked
             up as `ig.{fluid}`; 'air'/'Air' is special-cased to PYroMat's `ig.air`)
         :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
         :param verbose: show debug messages from this object's property
             lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
+        :param aliases: shortcuts for this object only, e.g.
+            ``{"k": "heat_capacity_ratio"}`` (Default value = None)
         """
+        self._set_aliases(aliases)
         self.verbose = verbose
         self.unit_system = unit_system
         self.fluid = fluid
@@ -81,12 +94,6 @@ class Properties:
             fluid = "air"
         self._pm = pm.get(f"ig.{fluid}")
         self._pm.config = pm.config
-        # legacy definitions/aliases
-        self.Cp = self.c_p = self.cp
-        self.Cv = self.c_v = self.cv
-        self.mw = self.mm
-        self.e = self.u
-        self.gamma = self.k
         self._units_to_independent_property = {
             "K": ["T"],
             "Pa": ["p"],
@@ -110,6 +117,7 @@ class Properties:
         :param min_length: minimum number of independent properties required after merging (Default value = 2)
         :returns: the merged, unit-coerced kwargs dict
         """
+        kwargs = keywords(kwargs)
         enthalpy_check = False
         for arg in args:
             try:
@@ -253,7 +261,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._pm.T(**state)[0]
 
     @verbose_logging
-    def T(self, *args, verbose=False, **kwargs):
+    def temperature(self, *args, verbose=False, **kwargs):
         """
         Temperature from one or two independent, intensive properties
 
@@ -272,7 +280,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._get_T_from_others(verbose=verbose, **kwargs)
         return self._to_quantity("T", pm_result, "temperature")
 
-    def p(self, *args, **kwargs):
+    def pressure(self, *args, **kwargs):
         """
         pressure from two independent, intensive properties
 
@@ -288,7 +296,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._get_p_from_others(**kwargs)
         return self._to_quantity("p", pm_result, "pressure")
 
-    def cp(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args, **kwargs):
         """
         constant pressure specific heat from one or two independent, intensive properties
 
@@ -306,7 +314,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._pm.cp(T=T_pm)[0]
         return self._to_quantity("Cp", pm_result, "specific heat")
 
-    def cv(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args, **kwargs):
         """
         constant volume specific heat from one or two independent, intensive properties
 
@@ -324,26 +332,26 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._pm.cv(T=T_pm)[0]
         return self._to_quantity("Cv", pm_result, "specific heat")
 
-    def k(self, *args, **kwargs):
+    def heat_capacity_ratio(self, *args, **kwargs):
         """
-        specific heat ratio from one or two independent, intensive properties
-        {also accessibe as .gamma()}
+        ratio of specific heats, c_p/c_v, from one or two independent, intensive properties
+        {also accessible as .gamma() and .heat_ratio()}
 
         example:
-        >>> air.k(T=T1)
-        >>> air.k(h=h1)
-        >>> air.k(d=d1, s=s1)
+        >>> air.gamma(T=T1)
+        >>> air.gamma(h=h1)
+        >>> air.gamma(d=d1, s=s1)
 
         :param T: temperature as a dimensional quantity (Default value = None)
         :param **kwargs: zero, one, or two dimensional quantities of d,v,u,h,s
-        :returns: constant pressure specific as a dimensional quantity
+        :returns: the ratio of specific heats as a dimensionless quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
         T_pm = self._get_T_from_others(**kwargs)
         pm_result = self._pm.gam(T=T_pm)
         return self._to_quantity("k", pm_result, "dimensionless")
 
-    def d(self, *args, **kwargs):
+    def density(self, *args, **kwargs):
         """
         density from two independent, intensive properties
 
@@ -363,7 +371,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._pm.d(T=T_pm, p=p_pm)[0]
         return self._to_quantity("d", pm_result, "density")
 
-    def v(self, *args, **kwargs):
+    def specific_volume(self, *args, **kwargs):
         """
         specific volume from two independent, intensive properties
 
@@ -381,10 +389,9 @@ Use the long-form `(keyword = argument)` notation, i.e.
         d = self.d(**kwargs)
         return 1 / d
 
-    def u(self, *args, **kwargs):
+    def specific_internal_energy(self, *args, **kwargs):
         """
         specific internal energy from one or two independent, intensive properties
-        {also accessible as .e()}
 
         example:
         >>> air.u(T=T1)
@@ -401,7 +408,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._to_quantity("e", pm_result, "specific energy")
 
     @verbose_logging
-    def h(self, *args, verbose=False, **kwargs):
+    def specific_enthalpy(self, *args, verbose=False, **kwargs):
         """
         specific enthalpy from one or two independent, intensive properties
 
@@ -420,7 +427,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._pm.h(T=T_pm)[0]
         return self._to_quantity("h", pm_result, "specific energy")
 
-    def s(self, *args, **kwargs):
+    def specific_entropy(self, *args, **kwargs):
         """
         specific entropy from two independent, intensive properties
 
@@ -447,7 +454,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
     @property
     @verbose_logging
-    def R(self, *args, **kwargs):
+    def specific_gas_constant(self, *args, **kwargs):
         """
         specific gas constant (independent of state)
 
@@ -465,9 +472,9 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._to_quantity("R", pm_result, "specific heat")
 
     @property
-    def mm(self, *args, **kwargs):
+    def molar_mass(self, *args, **kwargs):
         """molar mass (independent of state)
-        {also accessible as: .mw}
+        {also accessible as .M, .mm and .mw}
 
         example:
         >>> air.mm
@@ -479,8 +486,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
     @property
     @verbose_logging
-    def X(self, *args, **kwargs):
-        """mixture composition as mass fractions(independent of state)
+    def mole_fractions(self, *args, **kwargs):
+        """mixture composition as mole fractions (independent of state)
 
         example:
         >>> air.X
@@ -498,8 +505,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
     @property
     @verbose_logging
-    def Y(self, *args, **kwargs):
-        """mixture composition as mole fractions(independent of state)
+    def mass_fractions(self, *args, **kwargs):
+        """mixture composition as mass fractions (independent of state)
 
         example:
         >>> air.Y

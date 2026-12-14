@@ -61,6 +61,7 @@ from kilojoule.common import (
     MissingDataFileError,
     MissingPropertyError,
 )
+from kilojoule.aliases import PropertyNames, keywords
 from kilojoule.units import Quantity
 
 # table name (normalized) -> (CoolProp name, state) for the gases and
@@ -155,29 +156,25 @@ class Properties:
         return replacement
 
 
-class _FixedState:
+class _FixedState(PropertyNames):
     """A realfluid fluid at a fixed pressure or quality, looked up by
     temperature alone as Bergman's tables were: ``air.k(T)``"""
 
     def __init__(self, fluid, unit_system, **state):
         from kilojoule import realfluid
 
+        self._set_aliases(None)
         self._fluid = realfluid.Properties(fluid, unit_system=unit_system)
         self._state = state
         self.fluid = self.material = fluid
         self.unit_system = unit_system
-        self.d = self.density = self.rho
-        self.Cp = self.cp = self.c_p
-        self.conductivity = self.k
-        self.viscosity = self.mu
-        self.kinematic_viscosity = self.nu
-        self.thermal_diffusivity = self.alpha
 
     def __repr__(self):
         state = ", ".join(f"{k}={v.magnitude:g} {v.units:~}".rstrip() for k, v in self._state.items())
         return f"realfluid.Properties({self.fluid!r}) at {state}"
 
     def _kwargs(self, args, kwargs):
+        kwargs = keywords(kwargs)
         T = kwargs.pop("T", None)
         if kwargs:
             raise TypeError(f"look up {self.fluid} by temperature only, not {sorted(kwargs)}")
@@ -189,11 +186,11 @@ class _FixedState:
             raise TypeError(f"{self.fluid}: give the temperature, e.g. .rho(T)")
         return dict(T=T, **self._state)
 
-    def rho(self, *args, **kwargs):
-        return self._fluid.d(**self._kwargs(args, kwargs))
+    def density(self, *args, **kwargs):
+        return self._fluid.density(**self._kwargs(args, kwargs))
 
-    def c_p(self, *args, **kwargs):
-        return self._fluid.cp(**self._kwargs(args, kwargs))
+    def isobaric_specific_heat(self, *args, **kwargs):
+        return self._fluid.isobaric_specific_heat(**self._kwargs(args, kwargs))
 
     def _transport(self, method, args, kwargs):
         try:
@@ -205,22 +202,22 @@ class _FixedState:
                 f"CoolProp has no {str(e).split(' model')[0].lower()} model for {self.fluid}, "
                 "and kiloJoule has no other public source for it yet") from None
 
-    def k(self, *args, **kwargs):
-        return self._transport("conductivity", args, kwargs)
+    def thermal_conductivity(self, *args, **kwargs):
+        return self._transport("thermal_conductivity", args, kwargs)
 
-    def mu(self, *args, **kwargs):
-        return self._transport("viscosity", args, kwargs)
+    def dynamic_viscosity(self, *args, **kwargs):
+        return self._transport("dynamic_viscosity", args, kwargs)
 
-    def nu(self, *args, **kwargs):
+    def kinematic_viscosity(self, *args, **kwargs):
         return self._transport("kinematic_viscosity", args, kwargs)
 
-    def alpha(self, *args, **kwargs):
+    def thermal_diffusivity(self, *args, **kwargs):
         return self._transport("thermal_diffusivity", args, kwargs).to("m^2/s")
 
-    def Pr(self, *args, **kwargs):
-        return self._transport("Pr", args, kwargs)
+    def prandtl_number(self, *args, **kwargs):
+        return self._transport("prandtl_number", args, kwargs)
 
-    def beta(self, *args, **kwargs):
+    def isobaric_expansion_coefficient(self, *args, **kwargs):
         """Volumetric thermal expansion coefficient, -(1/rho)(d rho/dT) at constant p"""
         from kilojoule import realfluid
 

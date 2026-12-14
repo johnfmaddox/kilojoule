@@ -199,9 +199,9 @@ def test_temperatures_outside_a_source_raise():
 
 def test_T_min_and_T_max_bound_every_property():
     gly = realfluid.Properties("glycerin", unit_system="kSI_K")
-    assert mag(gly.T_min(), "K") == pytest.approx(293.1)
-    assert mag(gly.T_max(), "K") == pytest.approx(373.15)
-    for T in (gly.T_min(), gly.T_max()):
+    assert mag(gly.T_min, "K") == pytest.approx(293.1)
+    assert mag(gly.T_max, "K") == pytest.approx(373.15)
+    for T in (gly.T_min, gly.T_max):
         gly.Pr(T)
 
 

@@ -755,7 +755,7 @@ AIR_HEADER = """\
 # name: Air
 # caption: Ideal-gas properties of air
 # source: """ + NASA_SOURCE + """
-# notes: Dry air as NASA defines it, an ideal-gas mixture with mole fractions N2 0.78084, O2 0.209476, Ar 0.009365 and CO2 0.000319 (Gordon 1982); M = {M:.4f} kg/kmol. h and u are zero at 0 K. so is the absolute entropy at 1 bar, entropy of mixing included, as in NASA's own entry for air; at pressure p, s = so - R ln(p/1 bar). p_r and v_r are the relative pressure and relative specific volume, both 1 at 25 degC: along an isentrope p2/p1 = p_r2/p_r1 and v2/v1 = v_r2/v_r1. c_p, c_v and k = c_p/c_v are ideal-gas values. Built by tools/build_combustion_tables.py.
+# notes: Dry air as NASA defines it, an ideal-gas mixture with mole fractions N2 0.78084, O2 0.209476, Ar 0.009365 and CO2 0.000319 (Gordon 1982); M = {M:.4f} kg/kmol. h and u are zero at 0 K. so is the absolute entropy at 1 bar, entropy of mixing included, as in NASA's own entry for air; at pressure p, s = so - R ln(p/1 bar). p_r and v_r are the relative pressure and relative specific volume, both 1 at 25 degC: along an isentrope p2/p1 = p_r2/p_r1 and v2/v1 = v_r2/v_r1. c_p, c_v and gamma = c_p/c_v are ideal-gas values. Built by tools/build_combustion_tables.py.
 # delimiter: ,
 # interpolate: True
 #----------------------------------------------------
@@ -835,7 +835,7 @@ def build(thermo, out):
     air = Air(data.nasa)
     write_table(
         gases / "air.csv", AIR_HEADER.format(M=air.molar_mass, commit=CEA_COMMIT[:7]),
-        ["T", "h", "u", "so", "p_r", "v_r", "c_p", "c_v", "k"],
+        ["T", "h", "u", "so", "p_r", "v_r", "c_p", "c_v", "gamma"],
         ["K", "kJ/kg", "kJ/kg", "kJ/kg/K", "dimensionless", "dimensionless",
          "kJ/kg/K", "kJ/kg/K", "dimensionless"],
         air_rows(air),
