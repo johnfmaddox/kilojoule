@@ -77,6 +77,16 @@ REFERENCES = (
         doi="10.2172/4152287", url="https://www.osti.gov/servlets/purl/4152287",
         access="public (US ERDA report, unlimited distribution)",
     ),
+    Reference(
+        key="NISTCryogenics", authors=(), year=2026,
+        title="Material Properties",
+        publication="Cryogenic Technologies Group, National Institute of Standards and "
+                    "Technology, Boulder, CO",
+        url="https://trc.nist.gov/cryogenics/materials/materialproperties.htm",
+        label="NIST cryogenic material properties", access=_PUBLIC,
+        note="curve fits to measured data, one page per material; copied 2026-12-15 by "
+             "tools/fetch_nist_cryogenic.py",
+    ),
     # ---- mercury
     Reference(
         key="Holman1994", authors=("G. J. F. Holman", "C. A. ten Seldam"), year=1994,

@@ -536,6 +536,19 @@ Unreleased
   ``"stainless steel"`` raises ``ValueError`` naming the three grades.
   ``.source`` says which rows the report extrapolated, estimated, or
   calculated from the Kopp-Neumann law.
+- ``kilojoule.solid`` has 22 materials for low temperatures, from the
+  curve fits of NIST's cryogenic material properties database (about 4 K
+  to 300 K): aluminum 1100, 3003-F, 5083 and 6063-T5, stainless steel
+  310, four nickel steels, Inconel 718, Invar, Ti-6Al-4V, Ti 15-3-3-3,
+  cartridge brass, beryllium copper, nylon, Kapton, Teflon, PET, and
+  G-10CR (normal and warp directions). There are two new categories,
+  ``"polymer"`` and ``"composite"``. ``"stainless steel 316,
+  cryogenic"`` uses NIST's fits for 316 below 300 K; ``"stainless steel
+  316"`` keeps the Argonne fits from 300 K. The two differ by 9% in k at
+  300 K, so a problem should use one of them throughout. Most of the new
+  materials have no density yet, and some have no specific heat; asking
+  for one raises ``MissingPropertyError``. ``tools/fetch_nist_cryogenic.py``
+  copies the fits.
 - ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
   by kiloJoule from cited correlations and government tables: ethylene
   glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with

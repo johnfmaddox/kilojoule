@@ -43,6 +43,15 @@
     - Stainless steel 316: the straight-line fits for k and c_p of
       Argonne report ANL-75-55 (Kim, 1975), and its density at 300 K.
 
+    Materials for low temperatures, which kiloJoule has no other source
+    for, and "stainless steel 316, cryogenic", take k and c_p from the
+    curve fits of NIST's cryogenic material properties database, from
+    about 4 K to 300 K, as ``tools/fetch_nist_cryogenic.py`` copies them
+    into ``tools/solid_sources/nist_cryogenic_fits.csv``. Each fit is
+    log10 y = a + b x + ... + i x^8 with x = log10(T/K), used over the
+    equation range the page gives; where a page splits a property into
+    two fits, they are joined end to end.
+
     Materials without a public source for a property are kept, and that
     property is left out: kilojoule.solid raises an error that says so.
 """
@@ -51,6 +60,7 @@ import argparse
 import csv
 import json
 import logging
+import math
 import re
 import tempfile
 import urllib.request
@@ -77,6 +87,7 @@ C539 = "Swanson1953"  # NBS Circular 539
 PUBCHEM = "PubChem"
 TPRC = "Touloukian1966"  # NASA CR-71699
 ANL = "Kim1975"  # ANL-75-55
+CRYO = "NISTCryogenics"  # NIST's cryogenic material properties pages
 
 FORMULA = re.compile(r"^(?:[A-Z][a-z]?\d*)+$")  # as in kilojoule.solid
 CAL = Decimal("4.184")  # J per thermochemical calorie
@@ -105,6 +116,33 @@ TABLES = {
 # The source tables of specific heat: cal g^-1 K^-1 against T in K
 CP_TABLES = {
     "TPRC c_p": (TPRC, {c: t[1] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_cp.csv"),
+}
+
+# The NIST cryogenic pages used, by the names .source gives them
+NIST_FITS = "nist_cryogenic_fits.csv"
+NIST_PAGES = {
+    "1100 Aluminum": "/cryogenics/materials/1100 Aluminum/1100 Aluminum_rev.htm",
+    "3003F Aluminum": "/cryogenics/materials/3003F Aluminum/3003FAluminum_rev.htm",
+    "5083 Aluminum": "/cryogenics/materials/5083 Aluminum/5083Aluminum_rev.htm",
+    "6063-T5 Aluminum": "/cryogenics/materials/6063_T5 Alulminum/6063-T5Aluminum_rev.htm",
+    "310 Stainless": "/cryogenics/materials/310 Stainless/310Stainless_rev.htm",
+    "316 Stainless": "/cryogenics/materials/316Stainless/316Stainless_rev.htm",
+    "Nickel Steel (Fe-2.25 Ni)": "/cryogenics/materials/NickelSteel/NickelSteel_Fe2.25Ni)_rev.htm",
+    "Nickel Steel (Fe-3.25 Ni)": "/cryogenics/materials/NickelSteel/NickelSteel_Fe3.25Ni)_rev.htm",
+    "Nickel Steel (Fe-5.0 Ni)": "/cryogenics/materials/NickelSteel/NickelSteel_Fe5.0Ni)_rev.htm",
+    "Nickel Steel (Fe-9.0 Ni)": "/cryogenics/materials/NickelSteel/NickelSteel_Fe9.0Ni)_rev.htm",
+    "Inconel 718": "/cryogenics/materials/Iconel 718/Inconel718_rev.htm",
+    "Invar (Fe-36Ni)": "/cryogenics/materials/Invar(Fe-36Ni)/Invar_rev.htm",
+    "Ti 6Al 4V": "/cryogenics/materials/Ti6Al4V/Ti6Al4V_rev.htm",
+    "Titanium 15-3-3-3": "/cryogenics/materials/Titanium/Titanium.htm",
+    "Brass": "/cryogenics/materials/Brass/Brass_rev.htm",
+    "Beryllium Copper": "/cryogenics/materials/Beryllium Copper/BerylliumCopper_rev.htm",
+    "G-10 CR (Fiberglass Epoxy)": "/cryogenics/materials/G-10 CR Fiberglass Epoxy/"
+                                  "G10CRFiberglassEpoxy_rev.htm",
+    "Polyamide (Nylon)": "/cryogenics/materials/Polyamide (Nylon)/PolyamideNylon_rev.htm",
+    "Polyimide (Kapton)": "/cryogenics/materials/Polyimide Kapton/PolyimideKapton_rev.htm",
+    "Teflon": "/cryogenics/materials/Teflon/Teflon_rev.htm",
+    "Polyethylene Terephthalate": "/cryogenics/materials/PET/PET_rev.htm",
 }
 
 # c_p in J/(mol K) at 200 K from the NIST-JANAF tables (file name, value),
@@ -136,16 +174,31 @@ class Poly:
     note: str = ""
 
 
+@dataclass(frozen=True)
+class Nist:
+    """Fits from one NIST cryogenic page, by their numbers in
+    nist_cryogenic_fits.csv; several fits of one property must cover
+    adjoining ranges, lowest first."""
+
+    page: str  # key in NIST_PAGES
+    fits: tuple
+
+
+def nist(page, *fits):
+    return Nist(page, fits)
+
+
 @dataclass
 class Material:
     """One material: its names, and where each property comes from."""
 
     name: str
     aliases: tuple
-    category: str  # metal, alloy, ceramic or glass
+    category: str  # metal, alloy, ceramic, glass, polymer or composite
     description: str
-    k: object  # (TABLES key, column), or a Poly in W/(m K)
-    cp: object = ()  # NASA species low temperature to high, (CP_TABLES key, column), or a Poly
+    k: object = None  # (TABLES key, column), a Poly in W/(m K), or a Nist
+    cp: object = ()  # NASA species low temperature to high, (CP_TABLES key, column), a Poly,
+    # or a Nist
     density: tuple = ()  # (kg/m^3, source's key in kilojoule/_bibliography.py, where in it)
     formula: str = ""
     note: str = ""
@@ -266,6 +319,72 @@ MATERIALS = [
              tprc_density(4430, "Titanium alloy A-110AT"),
              note="One set of conductivity measurements, from 310 to 810 K; the report "
                   "extrapolates the rest."),
+    # Alloys for low temperatures, from NIST's cryogenic pages
+    Material("aluminum 1100", ("1100 aluminum", "Al 1100", "UNS A91100"), "alloy",
+             "aluminum alloy 1100 (99.0% minimum Al), UNS A91100",
+             nist("1100 Aluminum", 1)),
+    Material("aluminum 3003-F", ("3003-F aluminum", "Al 3003-F", "3003-F", "aluminum 3003",
+                                 "3003 aluminum", "Al 3003", "UNS A93003"), "alloy",
+             "aluminum alloy 3003 (1.2% Mn) as fabricated (F), UNS A93003",
+             nist("3003F Aluminum", 1), nist("3003F Aluminum", 2),
+             note="NIST gives the same specific-heat fit for 3003, 5083 and 6061."),
+    Material("aluminum 5083", ("5083 aluminum", "Al 5083", "UNS A95083"), "alloy",
+             "aluminum alloy 5083 (4.4% Mg, 0.7% Mn), UNS A95083",
+             nist("5083 Aluminum", 1), nist("5083 Aluminum", 2),
+             note="NIST gives the same specific-heat fit for 3003, 5083 and 6061."),
+    Material("aluminum 6063-T5", ("6063-T5 aluminum", "Al 6063-T5", "6063-T5", "UNS A96063"),
+             "alloy", "aluminum alloy 6063 (0.7% Mg, 0.4% Si) in the T5 temper, UNS A96063",
+             nist("6063-T5 Aluminum", 1)),
+    Material("stainless steel 310", ("310 stainless steel", "AISI 310", "SS 310", "type 310",
+                                     "310 stainless", "UNS S31000"), "alloy",
+             "AISI type 310 stainless steel (24-26% Cr, 19-22% Ni), UNS S31000",
+             nist("310 Stainless", 1), nist("310 Stainless", 2, 3)),
+    Material("stainless steel 316, cryogenic", ("316 stainless steel, cryogenic",
+                                                "SS 316, cryogenic", "AISI 316, cryogenic"),
+             "alloy", "AISI type 316 stainless steel (16-18% Cr, 10-14% Ni, 2-3% Mo), "
+             "below room temperature",
+             nist("316 Stainless", 1), nist("316 Stainless", 2, 3),
+             (7954, ANL, "Table 7, at 300 K"),
+             note="NIST's fits, for 4 K to 300 K. 'stainless steel 316' is the same steel "
+                  "from 300 K up, from another source: at 300 K the two differ by 9% in k "
+                  "and 2% in c_p."),
+    Material("2.25% nickel steel", ("Fe-2.25Ni", "2.25Ni steel", "nickel steel 2.25"), "alloy",
+             "low-carbon steel with 2.25% nickel",
+             nist("Nickel Steel (Fe-2.25 Ni)", 1), nist("Nickel Steel (Fe-2.25 Ni)", 2),
+             note="NIST gives the same specific-heat fit for the four nickel steels."),
+    Material("3.25% nickel steel", ("Fe-3.25Ni", "3.25Ni steel", "nickel steel 3.25"), "alloy",
+             "low-carbon steel with 3.25% nickel",
+             nist("Nickel Steel (Fe-3.25 Ni)", 1), nist("Nickel Steel (Fe-3.25 Ni)", 2),
+             note="NIST gives the same specific-heat fit for the four nickel steels."),
+    Material("5% nickel steel", ("Fe-5Ni", "Fe-5.0Ni", "5Ni steel", "nickel steel 5"), "alloy",
+             "low-carbon steel with 5% nickel",
+             nist("Nickel Steel (Fe-5.0 Ni)", 1), nist("Nickel Steel (Fe-5.0 Ni)", 2),
+             note="NIST gives the same specific-heat fit for the four nickel steels."),
+    Material("9% nickel steel", ("Fe-9Ni", "Fe-9.0Ni", "9Ni steel", "nickel steel 9"), "alloy",
+             "low-carbon steel with 9% nickel, used for liquefied-gas tanks",
+             nist("Nickel Steel (Fe-9.0 Ni)", 1), nist("Nickel Steel (Fe-9.0 Ni)", 2),
+             note="NIST gives the same specific-heat fit for the four nickel steels."),
+    Material("Inconel 718", ("alloy 718", "IN718", "UNS N07718"), "alloy",
+             "nickel-chromium alloy Inconel 718 (50-55% Ni, 17-21% Cr, 5% Nb, 3% Mo), "
+             "UNS N07718",
+             nist("Inconel 718", 1)),
+    Material("Invar", ("Fe-36Ni", "Invar 36", "UNS K93600"), "alloy",
+             "iron-nickel alloy Invar (36% Ni), UNS K93600",
+             nist("Invar (Fe-36Ni)", 1), nist("Invar (Fe-36Ni)", 2),
+             note="NIST's specific heat is for 4 K to 27 K only."),
+    Material("Ti-6Al-4V", ("titanium 6Al-4V", "Ti 6-4", "Ti64", "grade 5 titanium",
+                           "UNS R56400"), "alloy",
+             "titanium alloy Ti-6Al-4V, UNS R56400",
+             nist("Ti 6Al 4V", 1)),
+    Material("Ti-15V-3Cr-3Sn-3Al", ("Ti 15-3-3-3", "Ti-15-3", "titanium 15-3-3-3"), "alloy",
+             "beta titanium alloy Ti-15V-3Cr-3Sn-3Al (Ti 15-3-3-3)",
+             nist("Titanium 15-3-3-3", 1)),
+    Material("cartridge brass", ("brass C26000", "C26000 brass", "70/30 brass", "UNS C26000"),
+             "alloy", "cartridge brass (70% Cu, 30% Zn), UNS C26000",
+             nist("Brass", 1)),
+    Material("beryllium copper", ("copper beryllium", "BeCu"), "alloy",
+             "beryllium copper (about 2% Be)",
+             nist("Beryllium Copper", 1)),
     # Ceramics: polycrystalline, 99.5% pure and 98% dense in NSRDS-NBS 8.
     # The densities are of the full crystal.
     Material("aluminum oxide", ("alumina", "aluminium oxide", "Al2O3"), "ceramic",
@@ -312,6 +431,24 @@ MATERIALS = [
              "Corning code 7740 borosilicate glass", ("NBS8 14", "Corning 7740 glass")),
     Material("Pyroceram 9606", ("Pyroceram",), "glass",
              "Pyroceram brand glass-ceramic, code 9606", ("NBS8 14", "Pyroceram 9606")),
+    # Polymers and composites, from NIST's cryogenic pages
+    Material("nylon", ("polyamide",), "polymer", "polyamide (nylon)",
+             nist("Polyamide (Nylon)", 1), nist("Polyamide (Nylon)", 2)),
+    Material("Kapton", ("polyimide",), "polymer", "polyimide (Kapton)",
+             nist("Polyimide (Kapton)", 1), nist("Polyimide (Kapton)", 2)),
+    Material("Teflon", ("PTFE", "polytetrafluoroethylene"), "polymer",
+             "polytetrafluoroethylene (PTFE, Teflon)",
+             nist("Teflon", 1), nist("Teflon", 2)),
+    Material("polyethylene terephthalate", ("PET", "Mylar", "polyester film"), "polymer",
+             "polyethylene terephthalate (PET, Mylar)",
+             nist("Polyethylene Terephthalate", 1)),
+    Material("G-10CR, normal direction", ("G-10 CR normal", "G10 normal", "G-10 normal"),
+             "composite", "G-10CR glass-fabric/epoxy laminate, heat flow normal to the fabric",
+             nist("G-10 CR (Fiberglass Epoxy)", 1), nist("G-10 CR (Fiberglass Epoxy)", 3)),
+    Material("G-10CR, warp direction", ("G-10 CR warp", "G10 warp", "G-10 warp"),
+             "composite",
+             "G-10CR glass-fabric/epoxy laminate, heat flow along the fabric's warp",
+             nist("G-10 CR (Fiberglass Epoxy)", 2), nist("G-10 CR (Fiberglass Epoxy)", 3)),
 ]
 
 # Names that cover several materials: an error lists the choices
@@ -320,9 +457,15 @@ AMBIGUOUS = {
     "diamond": ["diamond, type I", "diamond, type IIa", "diamond, type IIb"],
     "C": ["diamond, type I", "diamond, type IIa", "diamond, type IIb"],
     "SiO2": ["quartz, parallel to c-axis", "quartz, perpendicular to c-axis", "fused quartz"],
-    "stainless steel": ["stainless steel 304", "stainless steel 316", "stainless steel 347"],
-    "stainless": ["stainless steel 304", "stainless steel 316", "stainless steel 347"],
 }
+for _name in ("stainless steel", "stainless"):
+    AMBIGUOUS[_name] = ["stainless steel 304", "stainless steel 310", "stainless steel 316",
+                        "stainless steel 316, cryogenic", "stainless steel 347"]
+for _name in ("g-10", "g10", "g-10cr", "g-10 cr", "g10cr", "g10 cr"):
+    AMBIGUOUS[_name] = ["G-10CR, normal direction", "G-10CR, warp direction"]
+for _name in ("nickel steel",):
+    AMBIGUOUS[_name] = ["2.25% nickel steel", "3.25% nickel steel", "5% nickel steel",
+                        "9% nickel steel"]
 
 
 def read_source_table(filename):
@@ -403,10 +546,70 @@ def poly_record(poly):
     return record
 
 
+def read_nist_fits():
+    """nist_cryogenic_fits.csv as {(page, fit number): row}"""
+    with open(SOURCE_DIR / NIST_FITS, encoding="utf-8") as f:
+        rows = csv.DictReader(line for line in f if not line.startswith("#"))
+        return {(row["page"], int(row["fit"])): row for row in rows}
+
+
+def nist_range(text):
+    """'4-300' -> (4.0, 300.0)"""
+    low, high = text.split("-")
+    return float(low), float(high)
+
+
+NIST_UNITS = {"k": "W/(m", "c_p": "J/(kg"}  # how the pages' units of each start
+JOIN_TOLERANCE = 0.01  # a larger step where two fits meet is stated in .source
+
+
+def log10poly(segment, T):
+    """One fit [T_low, T_high, a, ..., i] at T in K"""
+    x = math.log10(T)
+    return 10 ** sum(c * x**n for n, c in enumerate(segment[2:]))
+
+
+def nist_record(material, prop, spec):
+    """One property from a NIST page's fits, joined end to end"""
+    fits = read_nist_fits()
+    rows = [fits[(NIST_PAGES[spec.page], n)] for n in spec.fits]
+    segments, data, errors = [], [], []
+    for row in rows:
+        if NIST_UNITS[prop] not in row["units"].replace("units:", ""):
+            raise ValueError(f"{material.name}: fit {row['fit']} of {spec.page} is in "
+                             f"{row['units']}, not the units of {prop}")
+        low, high = nist_range(row["equation range"])
+        if segments and abs(segments[-1][1] - low) > 1e-9:
+            raise ValueError(f"{material.name}: {spec.page}'s fits for {prop} leave a gap "
+                             f"from {segments[-1][1]:g} to {low:g} K")
+        segments.append([low, high, *(float(row[c]) for c in "abcdefghi")])
+        data.append(nist_range(row["data range"]))
+        errors.append(row["error"].lstrip("< "))
+    columns = list(dict.fromkeys(f"{r['column']!r}" for r in rows))
+    where = f"{spec.page} page, " + (" and ".join(columns) if len(columns) == len(rows)
+                                     else f"its {len(rows)} {columns[0]} fits")
+    data_low, data_high = min(d[0] for d in data), max(d[1] for d in data)
+    note = (f"fitted to data from {data_low:g} K to {data_high:g} K, "
+            f"within {'/'.join(dict.fromkeys(errors))}%")
+    for below, above in zip(segments, segments[1:]):
+        T = below[1]
+        step = log10poly(above, T) / log10poly(below, T) - 1
+        if abs(step) > JOIN_TOLERANCE:
+            log.info("check %s: NIST's fits for %s differ by %+.1f%% at %g K",
+                     material.name, prop, 100 * step, T)
+            note += f"; the fits differ by {abs(step):.0%} where they meet at {T:g} K"
+    return {
+        "form": "log10poly", "source": CRYO, "where": where,
+        "T_min": segments[0][0], "T_max": segments[-1][1], "segments": segments, "note": note,
+    }
+
+
 def conductivity(material):
     """Solid-state k in W/(m K)"""
     if isinstance(material.k, Poly):
         return poly_record(material.k)
+    if isinstance(material.k, Nist):
+        return nist_record(material, "k", material.k)
     return table_record(material, "k", TABLES, material.k, 100)  # W/(cm K) -> W/(m K)
 
 
@@ -449,6 +652,8 @@ def specific_heat(material, nasa):
     fits for the material's solid phases, joined end to end."""
     if isinstance(material.cp, Poly):
         return poly_record(material.cp)
+    if isinstance(material.cp, Nist):
+        return nist_record(material, "c_p", material.cp)
     if material.cp[0] in CP_TABLES:
         return table_record(material, "c_p", CP_TABLES, material.cp, CAL * 1000)
     fits, molar_mass = [], None
@@ -504,7 +709,8 @@ def build(thermo, out):
                   "description": m.description}
         if m.formula:
             record["formula"] = m.formula
-        record["conductivity"] = conductivity(m)
+        if m.k:
+            record["conductivity"] = conductivity(m)
         if m.cp:
             record["specific_heat"] = specific_heat(m, nasa)
         if m.density:
@@ -513,14 +719,14 @@ def build(thermo, out):
         if m.note:
             record["note"] = m.note
         materials.append(record)
-        log.debug("%s: k is a %s from %s", m.name, record["conductivity"]["form"],
-                  record["conductivity"]["source"])
     data = {
         "about": "Properties of solids for kilojoule.solid. Built by "
                  "tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) "
                  "and specific heat in J/(kg K), against T in K, in one of three forms: "
                  "'table', values at the temperatures T, with straight lines between them; "
-                 "'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; and, for "
+                 "'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; 'log10poly', "
+                 "log10 y = a + b x + ... + i x^8 with x = log10(T/K), each segment "
+                 "[T_low, T_high, a, ..., i], the first that covers T used; and, for "
                  "specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = "
                  "a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = "
                  f"{R} J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. "

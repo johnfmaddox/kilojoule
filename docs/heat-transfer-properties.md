@@ -3,7 +3,7 @@
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
 - **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils.
-- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 42 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, Inconel, a titanium alloy, a dilute beryllium alloy), ceramics and glasses.
+- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 64 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, nickel steels, Inconel, Invar, titanium alloys, brass, beryllium copper, a dilute beryllium alloy), ceramics, glasses, polymers and G-10CR.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
 
@@ -64,17 +64,21 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 
 - **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
 - **Alloys**: stainless steels 304, 316 and 347; aluminum 2219-T852, 6061-T6 and 7075-T6; Inconel X-750; Ti-5Al-2.5Sn; dilute beryllium alloy (98% Be).
+- **Alloys for low temperatures** (4 K to 300 K or so): aluminum 1100, 3003-F, 5083 and 6063-T5; stainless steel 310 and `"stainless steel 316, cryogenic"`; 2.25%, 3.25%, 5% and 9% nickel steels; Inconel 718; Invar; Ti-6Al-4V; Ti-15V-3Cr-3Sn-3Al (Ti 15-3-3-3); cartridge brass; beryllium copper.
 - **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), diamond (types I, IIa and IIb).
 - **Glasses**: fused quartz, Corning 7740 glass, Pyroceram 9606.
+- **Polymers** (4 K to 300 K or so): nylon, Kapton, Teflon, polyethylene terephthalate (PET, Mylar).
+- **Composites** (4 K to 300 K or so): G-10CR, normal direction and warp direction.
 
-`solid.materials()` lists the names, and `solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`) one group. A bare `"stainless steel"` is an error that names the three grades. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density` and `thermal_diffusivity`.
+`solid.materials()` lists the names, and `solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`, `"polymer"`, `"composite"`) one group. A bare `"stainless steel"`, `"nickel steel"` or `"G-10"` is an error that names the choices. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density` and `thermal_diffusivity`.
 
 - Thermal conductivity, and the alloys' specific heat, are interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, or (the alloys' specific heats at low temperatures) calculated from the Kopp-Neumann law, and `.source` says where.
 - The alloys' tables run from 0.1 K or 1 K to the melting range, except stainless steel 316's fits, which hold from 300 K to 1700 K. Aluminum alloys lose their temper when heated, and their conductivity then rises; the tables are for the temper named.
+- The low-temperature materials use NIST's curve fits, $\log_{10} y = a + b x + \dots + i x^8$ with $x = \log_{10}(T/\mathrm{K})$, over the range each fit is given for. For 316 there are two materials: `"stainless steel 316, cryogenic"` (NIST, up to 300 K) and `"stainless steel 316"` (Argonne, from 300 K). They differ by 9% in $k$ at 300 K, so use one of them throughout a problem. Where NIST splits a property into two fits that don't meet cleanly (310's specific heat jumps 13% at 47 K), `.source` says so.
 - Density is the same at every temperature, as in textbook tables: thermal expansion is neglected.
-- Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Asking for one raises `MissingPropertyError`, which names what is missing.
+- Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Of the low-temperature materials only `"stainless steel 316, cryogenic"` has a density yet, and Ti-6Al-4V, Ti 15-3-3-3, Inconel 718, aluminum 1100 and 6063-T5, brass, beryllium copper and PET have no specific heat; Invar's runs only from 4 K to 27 K, and the nickel steels' from 55 K. Asking for one raises `MissingPropertyError`, which names what is missing.
 
-Carbon steels, brasses and bronzes, building and insulation materials, and surface emissivities aren't in kiloJoule yet.
+Carbon steels, most brasses and bronzes, foams and woods, building and insulation materials, and surface emissivities aren't in kiloJoule yet.
 
 ## Sources
 
@@ -98,6 +102,7 @@ references.all_references()                     # every source kiloJoule uses
 | Solids: specific heat                    | NASA Glenn coefficients (NASA/TP-2002-211556, via NASA CEA), checked against the NIST-JANAF tables                                                         |
 | Solids: density                          | X-ray densities from NBS Circular 539 (1953–55), and PubChem                                                                                                 |
 | Alloys                                   | NASA CR-71699 (Touloukian, 1966), recommended tables of conductivity, specific heat and density; for stainless steel 316, Argonne report ANL-75-55 (Kim, 1975) |
+| Solids at low temperatures               | NIST Cryogenic Technologies Group, Material Properties database (trc.nist.gov/cryogenics/materials), curve fits of conductivity and specific heat |
 | Mercury                                  | Holman and ten Seldam (1994) for density, Assael et al. (2012) for viscosity, NSRDS-NBS 8 for conductivity, NASA Glenn for specific heat                     |
 | Ethylene glycol                          | Mebelli et al. (2021) for density, viscosity and conductivity; Zábranský et al. (2001) for specific heat                                                     |
 | Glycerin                                 | Volk and Kähler (2018) for density, Cheng (2008) for viscosity, Berger Bioucas et al. (2024) for conductivity, Zábranský et al. (2001) for specific heat |

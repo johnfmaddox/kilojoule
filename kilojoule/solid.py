@@ -3,7 +3,7 @@
     ~~~~~
     Thermal properties of solids, from public data: thermal conductivity,
     specific heat, density and thermal diffusivity of pure metals,
-    engineering alloys, ceramics and glasses. A companion to :mod:`kilojoule.realfluid` and
+    engineering alloys, ceramics, glasses, polymers and composites. A companion to :mod:`kilojoule.realfluid` and
     :mod:`kilojoule.idealgas` for heat-transfer problems::
 
         from kilojoule import solid
@@ -43,6 +43,14 @@
       1975), from 300 K to 1700 K. Some of the report's values are
       extrapolated, estimated, or (specific heats at low temperatures)
       calculated from the Kopp-Neumann law; ``.source`` says which.
+    - Low temperatures: the curve fits of NIST's cryogenic material
+      properties database, from about 4 K to 300 K, for alloys kiloJoule
+      has no other source for (aluminum 1100, 3003-F, 5083 and 6063-T5,
+      stainless steel 310, nickel steels, Inconel 718, Invar, Ti-6Al-4V,
+      Ti 15-3-3-3, cartridge brass, beryllium copper), polymers (nylon,
+      Kapton, Teflon, PET) and G-10CR; and for "stainless steel 316,
+      cryogenic", the same steel as "stainless steel 316" below 300 K.
+      Most have no density yet.
 
     Temperatures outside a property's data raise ValueError, and a
     property without a public source raises
@@ -122,8 +130,8 @@ def _find(material):
 def materials(category=None):
     """The names of the materials kilojoule.solid has
 
-    :param category: ``"metal"``, ``"alloy"``, ``"ceramic"`` or ``"glass"``
-        to list only those (Default value = None, for all)
+    :param category: ``"metal"``, ``"alloy"``, ``"ceramic"``, ``"glass"``,
+        ``"polymer"`` or ``"composite"`` to list only those (Default value = None, for all)
     :returns: a list of names, each accepted by :class:`Properties`
     """
     records = _data()["materials"]
@@ -172,7 +180,9 @@ class Properties(PropertyNames):
         property kiloJoule has for this material, keyed ``"k"``, ``"c_p"``
         and ``"rho"``"""
         r = self._record
-        found = {"k": _correlation("thermal conductivity", r["conductivity"])}
+        found = {}
+        if "conductivity" in r:
+            found["k"] = _correlation("thermal conductivity", r["conductivity"])
         if "specific_heat" in r:
             found["c_p"] = _correlation("specific heat", r["specific_heat"])
         if "density" in r:
@@ -250,6 +260,8 @@ class Properties(PropertyNames):
         :param T: temperature
         :returns: thermal conductivity as a dimensional quantity
         """
+        if "conductivity" not in self._record:
+            self._missing("thermal conductivity")
         k = self._property("k", "conductivity", args, kwargs, "W/m/K")
         return k.to(self._units("conductivity"))
 
@@ -310,6 +322,8 @@ def _evaluate(data, T):
         return np.interp(T, data["T"], data["values"])
     if data["form"] == "polynomial":
         return np.polynomial.polynomial.polyval(T, data["coefficients"])
+    if data["form"] == "log10poly":
+        return _log10poly(data["segments"], T)
     Ts = np.atleast_1d(T)
     cp = np.full(Ts.shape, np.nan)
     for i, (low, high, *a) in enumerate(data["fits"]):
@@ -321,6 +335,17 @@ def _evaluate(data, T):
                    + a[5] * t**3 + a[6] * t**4)
     value = R * cp / data["M"] * 1000  # J/(kg K)
     return value.reshape(T.shape) if T.ndim else value[0]
+
+
+def _log10poly(segments, T):
+    """log10 y = a + b x + ... + i x^8 with x = log10(T/K), from the first
+    segment [T_low, T_high, a, ..., i] that covers each T"""
+    Ts = np.atleast_1d(T)
+    y = np.full(Ts.shape, np.nan)
+    for low, high, *a in segments:
+        use = np.isnan(y) & (Ts >= low - 1e-9) & (Ts <= high + 1e-9)
+        y[use] = 10 ** np.polynomial.polynomial.polyval(np.log10(Ts[use]), a)
+    return y.reshape(T.shape) if np.ndim(T) else y[0]
 
 
 # How each flag on a table's rows reads in .source
@@ -337,7 +362,7 @@ def _correlation(quantity, data):
                   for flag, text in _FLAGS.items() if flag in data]
         return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
                            note="; ".join(notes))
-    if data["form"] == "polynomial":
+    if data["form"] in ("polynomial", "log10poly"):
         return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
                            note=data.get("note", ""))
     return Correlation(quantity, _ref(data["source"]), ", ".join(data["species"]), low, high,

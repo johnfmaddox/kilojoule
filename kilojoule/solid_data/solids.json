@@ -1,5 +1,5 @@
 {
- "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Each source is a key in kilojoule/_bibliography.py.",
+ "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; 'log10poly', log10 y = a + b x + ... + i x^8 with x = log10(T/K), each segment [T_low, T_high, a, ..., i], the first that covers T used; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Each source is a key in kilojoule/_bibliography.py.",
  "ambiguous": {
   "quartz": [
    "quartz, parallel to c-axis",
@@ -23,13 +23,47 @@
   ],
   "stainless steel": [
    "stainless steel 304",
+   "stainless steel 310",
    "stainless steel 316",
+   "stainless steel 316, cryogenic",
    "stainless steel 347"
   ],
   "stainless": [
    "stainless steel 304",
+   "stainless steel 310",
    "stainless steel 316",
+   "stainless steel 316, cryogenic",
    "stainless steel 347"
+  ],
+  "g-10": [
+   "G-10CR, normal direction",
+   "G-10CR, warp direction"
+  ],
+  "g10": [
+   "G-10CR, normal direction",
+   "G-10CR, warp direction"
+  ],
+  "g-10cr": [
+   "G-10CR, normal direction",
+   "G-10CR, warp direction"
+  ],
+  "g-10 cr": [
+   "G-10CR, normal direction",
+   "G-10CR, warp direction"
+  ],
+  "g10cr": [
+   "G-10CR, normal direction",
+   "G-10CR, warp direction"
+  ],
+  "g10 cr": [
+   "G-10CR, normal direction",
+   "G-10CR, warp direction"
+  ],
+  "nickel steel": [
+   "2.25% nickel steel",
+   "3.25% nickel steel",
+   "5% nickel steel",
+   "9% nickel steel"
   ]
  },
  "materials": [
@@ -3664,6 +3698,792 @@
    "note": "One set of conductivity measurements, from 310 to 810 K; the report extrapolates the rest."
   },
   {
+   "name": "aluminum 1100",
+   "aliases": [
+    "1100 aluminum",
+    "Al 1100",
+    "UNS A91100"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 1100 (99.0% minimum Al), UNS A91100",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "1100 Aluminum page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      23.39172,
+      -148.5733,
+      422.1917,
+      -653.6664,
+      607.0402,
+      -346.152,
+      118.4276,
+      -22.2781,
+      1.770187
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   }
+  },
+  {
+   "name": "aluminum 3003-F",
+   "aliases": [
+    "3003-F aluminum",
+    "Al 3003-F",
+    "3003-F",
+    "aluminum 3003",
+    "3003 aluminum",
+    "Al 3003",
+    "UNS A93003"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 3003 (1.2% Mn) as fabricated (F), UNS A93003",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "3003F Aluminum page, 'Thermal Conductivity'",
+    "T_min": 1.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      1.0,
+      300.0,
+      0.63736,
+      -1.1437,
+      7.4624,
+      -12.6905,
+      11.9165,
+      -6.18721,
+      1.63939,
+      -0.172667,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "3003F Aluminum page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      46.6467,
+      -314.292,
+      866.662,
+      -1298.3,
+      1162.27,
+      -637.795,
+      210.351,
+      -38.3094,
+      2.96344
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 5%"
+   },
+   "note": "NIST gives the same specific-heat fit for 3003, 5083 and 6061."
+  },
+  {
+   "name": "aluminum 5083",
+   "aliases": [
+    "5083 aluminum",
+    "Al 5083",
+    "UNS A95083"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 5083 (4.4% Mg, 0.7% Mn), UNS A95083",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "5083 Aluminum page, 'Thermal Conductivity'",
+    "T_min": 1.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      1.0,
+      300.0,
+      -0.90933,
+      5.751,
+      -11.112,
+      13.612,
+      -9.3977,
+      3.6873,
+      -0.77295,
+      0.067336,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 1%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "5083 Aluminum page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      46.6467,
+      -314.292,
+      866.662,
+      -1298.3,
+      1162.27,
+      -637.795,
+      210.351,
+      -38.3094,
+      2.96344
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 5%"
+   },
+   "note": "NIST gives the same specific-heat fit for 3003, 5083 and 6061."
+  },
+  {
+   "name": "aluminum 6063-T5",
+   "aliases": [
+    "6063-T5 aluminum",
+    "Al 6063-T5",
+    "6063-T5",
+    "UNS A96063"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 6063 (0.7% Mg, 0.4% Si) in the T5 temper, UNS A96063",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "6063-T5 Aluminum page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 295.0,
+    "segments": [
+     [
+      4.0,
+      295.0,
+      22.401433,
+      -141.13433,
+      394.95461,
+      -601.15377,
+      547.83202,
+      -305.99691,
+      102.38656,
+      -18.810237,
+      1.4576882
+     ]
+    ],
+    "note": "fitted to data from 4 K to 296 K, within 2%"
+   }
+  },
+  {
+   "name": "stainless steel 310",
+   "aliases": [
+    "310 stainless steel",
+    "AISI 310",
+    "SS 310",
+    "type 310",
+    "310 stainless",
+    "UNS S31000"
+   ],
+   "category": "alloy",
+   "description": "AISI type 310 stainless steel (24-26% Cr, 19-22% Ni), UNS S31000",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "310 Stainless page, 'Thermal Conductivity'",
+    "T_min": 1.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      1.0,
+      300.0,
+      -0.81907,
+      -2.1967,
+      9.1059,
+      -13.078,
+      10.853,
+      -5.1269,
+      1.2583,
+      -0.12395,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "310 Stainless page, its 2 'Specific Heat' fits",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      47.0,
+      20.694,
+      -171.007,
+      600.6256,
+      -1162.748,
+      1361.931,
+      -986.2934,
+      430.093,
+      -102.85,
+      10.275
+     ],
+     [
+      47.0,
+      300.0,
+      -2755.63,
+      9704.831,
+      -14618.36,
+      12202.74,
+      -6092.339,
+      1818.555,
+      -300.458,
+      21.1942,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2.5%; the fits differ by 13% where they meet at 47 K"
+   }
+  },
+  {
+   "name": "stainless steel 316, cryogenic",
+   "aliases": [
+    "316 stainless steel, cryogenic",
+    "SS 316, cryogenic",
+    "AISI 316, cryogenic"
+   ],
+   "category": "alloy",
+   "description": "AISI type 316 stainless steel (16-18% Cr, 10-14% Ni, 2-3% Mo), below room temperature",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "316 Stainless page, 'Thermal Conductivity'",
+    "T_min": 1.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      1.0,
+      300.0,
+      -1.4087,
+      1.3982,
+      0.2543,
+      -0.626,
+      0.2334,
+      0.4256,
+      -0.4658,
+      0.165,
+      -0.0199
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "316 Stainless page, 'Specific Heat 1' and 'Specific Heat 2'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      50.0,
+      12.2486,
+      -80.6422,
+      218.743,
+      -308.854,
+      239.5296,
+      -89.9982,
+      3.15315,
+      8.44996,
+      -1.91368
+     ],
+     [
+      50.0,
+      300.0,
+      -1879.464,
+      3643.198,
+      76.70125,
+      -6176.028,
+      7437.6247,
+      -4305.7217,
+      1382.4627,
+      -237.22704,
+      17.05262
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "density": {
+    "value": 7954.0,
+    "source": "Kim1975",
+    "where": "Table 7, at 300 K"
+   },
+   "note": "NIST's fits, for 4 K to 300 K. 'stainless steel 316' is the same steel from 300 K up, from another source: at 300 K the two differ by 9% in k and 2% in c_p."
+  },
+  {
+   "name": "2.25% nickel steel",
+   "aliases": [
+    "Fe-2.25Ni",
+    "2.25Ni steel",
+    "nickel steel 2.25"
+   ],
+   "category": "alloy",
+   "description": "low-carbon steel with 2.25% nickel",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-2.25 Ni) page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -3.5785,
+      20.804,
+      -55.826,
+      87.812,
+      -83.5016,
+      49.08,
+      -17.4348,
+      3.4277,
+      -0.28622
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-2.25 Ni) page, 'Specific Heat'",
+    "T_min": 55.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      55.0,
+      300.0,
+      15503.108,
+      -37280.377,
+      26788.417,
+      7010.0877,
+      -22731.651,
+      15386.526,
+      -5175.7968,
+      896.97274,
+      -64.055866
+     ]
+    ],
+    "note": "fitted to data from 60 K to 300 K, within 1.5%"
+   },
+   "note": "NIST gives the same specific-heat fit for the four nickel steels."
+  },
+  {
+   "name": "3.25% nickel steel",
+   "aliases": [
+    "Fe-3.25Ni",
+    "3.25Ni steel",
+    "nickel steel 3.25"
+   ],
+   "category": "alloy",
+   "description": "low-carbon steel with 3.25% nickel",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-3.25 Ni) page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      0.89481,
+      -8.1998,
+      22.096,
+      -27.645,
+      19.7524,
+      -8.1113,
+      1.77866,
+      -0.16172,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-3.25 Ni) page, 'Specific Heat'",
+    "T_min": 55.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      55.0,
+      300.0,
+      15503.108,
+      -37280.377,
+      26788.417,
+      7010.0877,
+      -22731.651,
+      15386.526,
+      -5175.7968,
+      896.97274,
+      -64.055866
+     ]
+    ],
+    "note": "fitted to data from 60 K to 300 K, within 1.5%"
+   },
+   "note": "NIST gives the same specific-heat fit for the four nickel steels."
+  },
+  {
+   "name": "5% nickel steel",
+   "aliases": [
+    "Fe-5Ni",
+    "Fe-5.0Ni",
+    "5Ni steel",
+    "nickel steel 5"
+   ],
+   "category": "alloy",
+   "description": "low-carbon steel with 5% nickel",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-5.0 Ni) page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -0.57245,
+      -0.33593,
+      3.9379,
+      -5.4589,
+      4.2337,
+      -1.8653,
+      0.43223,
+      -0.041207,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-5.0 Ni) page, 'Specific Heat'",
+    "T_min": 55.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      55.0,
+      300.0,
+      15503.108,
+      -37280.377,
+      26788.417,
+      7010.0877,
+      -22731.651,
+      15386.526,
+      -5175.7968,
+      896.97274,
+      -64.055866
+     ]
+    ],
+    "note": "fitted to data from 60 K to 300 K, within 1.5%"
+   },
+   "note": "NIST gives the same specific-heat fit for the four nickel steels."
+  },
+  {
+   "name": "9% nickel steel",
+   "aliases": [
+    "Fe-9Ni",
+    "Fe-9.0Ni",
+    "9Ni steel",
+    "nickel steel 9"
+   ],
+   "category": "alloy",
+   "description": "low-carbon steel with 9% nickel, used for liquefied-gas tanks",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-9.0 Ni) page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -0.0712785,
+      -3.48735,
+      10.6547,
+      -12.9153,
+      8.89066,
+      -3.51482,
+      0.743643,
+      -0.0657884,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Nickel Steel (Fe-9.0 Ni) page, 'Specific Heat'",
+    "T_min": 55.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      55.0,
+      300.0,
+      15503.108,
+      -37280.377,
+      26788.417,
+      7010.0877,
+      -22731.651,
+      15386.526,
+      -5175.7968,
+      896.97274,
+      -64.055866
+     ]
+    ],
+    "note": "fitted to data from 60 K to 300 K, within 1.5%"
+   },
+   "note": "NIST gives the same specific-heat fit for the four nickel steels."
+  },
+  {
+   "name": "Inconel 718",
+   "aliases": [
+    "alloy 718",
+    "IN718",
+    "UNS N07718"
+   ],
+   "category": "alloy",
+   "description": "nickel-chromium alloy Inconel 718 (50-55% Ni, 17-21% Cr, 5% Nb, 3% Mo), UNS N07718",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Inconel 718 page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -8.28921,
+      39.447,
+      -83.4353,
+      98.169,
+      -67.2088,
+      26.7082,
+      -5.7205,
+      0.51115,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 6 K to 275 K, within 2%"
+   }
+  },
+  {
+   "name": "Invar",
+   "aliases": [
+    "Fe-36Ni",
+    "Invar 36",
+    "UNS K93600"
+   ],
+   "category": "alloy",
+   "description": "iron-nickel alloy Invar (36% Ni), UNS K93600",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Invar (Fe-36Ni) page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -2.7064,
+      8.5191,
+      -15.923,
+      18.276,
+      -11.9116,
+      4.40318,
+      -0.86018,
+      0.068508,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Invar (Fe-36Ni) page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 27.0,
+    "segments": [
+     [
+      4.0,
+      27.0,
+      28.08,
+      -228.23,
+      777.587,
+      -1448.423,
+      1596.567,
+      -1040.294,
+      371.2125,
+      -56.004,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 20 K, within 2%"
+   },
+   "note": "NIST's specific heat is for 4 K to 27 K only."
+  },
+  {
+   "name": "Ti-6Al-4V",
+   "aliases": [
+    "titanium 6Al-4V",
+    "Ti 6-4",
+    "Ti64",
+    "grade 5 titanium",
+    "UNS R56400"
+   ],
+   "category": "alloy",
+   "description": "titanium alloy Ti-6Al-4V, UNS R56400",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Ti 6Al 4V page, 'Thermal Conductivity'",
+    "T_min": 20.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      20.0,
+      300.0,
+      -5107.8774,
+      19240.422,
+      -30789.064,
+      27134.756,
+      -14226.379,
+      4438.2154,
+      -763.07767,
+      55.796592,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 23 K to 300 K, within 2%"
+   }
+  },
+  {
+   "name": "Ti-15V-3Cr-3Sn-3Al",
+   "aliases": [
+    "Ti 15-3-3-3",
+    "Ti-15-3",
+    "titanium 15-3-3-3"
+   ],
+   "category": "alloy",
+   "description": "beta titanium alloy Ti-15V-3Cr-3Sn-3Al (Ti 15-3-3-3)",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Titanium 15-3-3-3 page, 'Thermal Conductivity'",
+    "T_min": 1.4,
+    "T_max": 300.0,
+    "segments": [
+     [
+      1.4,
+      300.0,
+      -2.398794842,
+      8.970743802,
+      -29.19286973,
+      54.87139779,
+      -59.67137228,
+      38.89321714,
+      -14.94175848,
+      3.111616089,
+      -0.270452768
+     ]
+    ],
+    "note": "fitted to data from 1.4 K to 300 K, within 3%"
+   }
+  },
+  {
+   "name": "cartridge brass",
+   "aliases": [
+    "brass C26000",
+    "C26000 brass",
+    "70/30 brass",
+    "UNS C26000"
+   ],
+   "category": "alloy",
+   "description": "cartridge brass (70% Cu, 30% Zn), UNS C26000",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Brass page, 'Thermal Conductivity'",
+    "T_min": 5.0,
+    "T_max": 110.0,
+    "segments": [
+     [
+      5.0,
+      110.0,
+      0.021035,
+      -1.01835,
+      4.54083,
+      -5.03374,
+      3.20536,
+      -1.12933,
+      0.174057,
+      -0.0038151,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 5 K to 116 K, within 1.5%"
+   }
+  },
+  {
+   "name": "beryllium copper",
+   "aliases": [
+    "copper beryllium",
+    "BeCu"
+   ],
+   "category": "alloy",
+   "description": "beryllium copper (about 2% Be)",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Beryllium Copper page, 'Thermal Conductivity'",
+    "T_min": 1.0,
+    "T_max": 120.0,
+    "segments": [
+     [
+      1.0,
+      120.0,
+      -0.50015,
+      1.9319,
+      -1.6954,
+      0.71218,
+      1.2788,
+      -1.6145,
+      0.68722,
+      -0.10501,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 2 K to 80 K, within 2%"
+   }
+  },
+  {
    "name": "aluminum oxide",
    "aliases": [
     "alumina",
@@ -4666,6 +5486,314 @@
      2.84,
      2.82
     ]
+   }
+  },
+  {
+   "name": "nylon",
+   "aliases": [
+    "polyamide"
+   ],
+   "category": "polymer",
+   "description": "polyamide (nylon)",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Polyamide (Nylon) page, 'Thermal Conductivity'",
+    "T_min": 1.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      1.0,
+      300.0,
+      -2.6135,
+      2.3239,
+      -4.7586,
+      7.1602,
+      -4.9155,
+      1.6324,
+      -0.2507,
+      0.0131,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Polyamide (Nylon) page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -5.2929,
+      25.301,
+      -54.874,
+      71.061,
+      -52.236,
+      21.648,
+      -4.7317,
+      0.42518,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 4%"
+   }
+  },
+  {
+   "name": "Kapton",
+   "aliases": [
+    "polyimide"
+   ],
+   "category": "polymer",
+   "description": "polyimide (Kapton)",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Polyimide (Kapton) page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      5.73101,
+      -39.5199,
+      79.9313,
+      -83.8572,
+      50.9157,
+      -17.9835,
+      3.42413,
+      -0.27133,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Polyimide (Kapton) page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -1.3684,
+      0.65892,
+      2.8719,
+      0.42651,
+      -3.0088,
+      1.9558,
+      -0.51998,
+      0.051574,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 3%"
+   }
+  },
+  {
+   "name": "Teflon",
+   "aliases": [
+    "PTFE",
+    "polytetrafluoroethylene"
+   ],
+   "category": "polymer",
+   "description": "polytetrafluoroethylene (PTFE, Teflon)",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Teflon page, 'Thermal Conductivity'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      2.738,
+      -30.677,
+      89.43,
+      -136.99,
+      124.69,
+      -69.556,
+      23.32,
+      -4.3135,
+      0.33829
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 5%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Teflon page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      31.88256,
+      -166.51949,
+      352.01879,
+      -393.44232,
+      259.98072,
+      -104.61429,
+      24.99276,
+      -3.20792,
+      0.16503
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 1.5%"
+   }
+  },
+  {
+   "name": "polyethylene terephthalate",
+   "aliases": [
+    "PET",
+    "Mylar",
+    "polyester film"
+   ],
+   "category": "polymer",
+   "description": "polyethylene terephthalate (PET, Mylar)",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "Polyethylene Terephthalate page, 'Thermal Conductivity'",
+    "T_min": 2.0,
+    "T_max": 80.0,
+    "segments": [
+     [
+      2.0,
+      80.0,
+      -1.37737,
+      -3.40668,
+      20.5842,
+      -53.1244,
+      73.2476,
+      -57.6546,
+      26.1192,
+      -6.3479,
+      0.640331
+     ]
+    ],
+    "note": "fitted to data from 1 K to 83 K, within 1%"
+   }
+  },
+  {
+   "name": "G-10CR, normal direction",
+   "aliases": [
+    "G-10 CR normal",
+    "G10 normal",
+    "G-10 normal"
+   ],
+   "category": "composite",
+   "description": "G-10CR glass-fabric/epoxy laminate, heat flow normal to the fabric",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "G-10 CR (Fiberglass Epoxy) page, 'Thermal Conductivity (Normal Direction)'",
+    "T_min": 10.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      10.0,
+      300.0,
+      -4.1236,
+      13.788,
+      -26.068,
+      26.272,
+      -14.663,
+      4.4954,
+      -0.6905,
+      0.0397,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 5%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "G-10 CR (Fiberglass Epoxy) page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -2.4083,
+      7.6006,
+      -8.2982,
+      7.3301,
+      -4.2386,
+      1.4294,
+      -0.24396,
+      0.015236,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
+   }
+  },
+  {
+   "name": "G-10CR, warp direction",
+   "aliases": [
+    "G-10 CR warp",
+    "G10 warp",
+    "G-10 warp"
+   ],
+   "category": "composite",
+   "description": "G-10CR glass-fabric/epoxy laminate, heat flow along the fabric's warp",
+   "conductivity": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "G-10 CR (Fiberglass Epoxy) page, 'Thermal Conductivity (Warp Direction)'",
+    "T_min": 12.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      12.0,
+      300.0,
+      -2.64827,
+      8.80228,
+      -24.8998,
+      41.1625,
+      -39.8754,
+      23.1778,
+      -7.95635,
+      1.48806,
+      -0.11701
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 5%"
+   },
+   "specific_heat": {
+    "form": "log10poly",
+    "source": "NISTCryogenics",
+    "where": "G-10 CR (Fiberglass Epoxy) page, 'Specific Heat'",
+    "T_min": 4.0,
+    "T_max": 300.0,
+    "segments": [
+     [
+      4.0,
+      300.0,
+      -2.4083,
+      7.6006,
+      -8.2982,
+      7.3301,
+      -4.2386,
+      1.4294,
+      -0.24396,
+      0.015236,
+      0.0
+     ]
+    ],
+    "note": "fitted to data from 4 K to 300 K, within 2%"
    }
   }
  ]

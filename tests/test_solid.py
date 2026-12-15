@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.solid: the shipped data reproduce the transcribed
-NBS and NASA CR-71699 tables, NASA's fits, the Argonne fits for 316 and
-the NBS X-ray densities; lookups resolve names,
+NBS and NASA CR-71699 tables, NASA's fits, the Argonne fits for 316, the
+NIST cryogenic fits as copied, and the NBS X-ray densities; lookups resolve names,
 aliases and formulas, and refuse ambiguous or unknown ones; results come in
 the unit system asked for; and temperatures outside the data, or properties
 without a source, raise instead of returning a guess."""
 
+import csv
 import importlib.util
 import json
+import math
 from decimal import Decimal
 from pathlib import Path
 
@@ -41,16 +43,17 @@ def mag(quantity, units):
 
 
 def test_every_material_has_conductivity_and_a_category():
-    assert len(solid.materials()) == len(DATA["materials"]) == 42
+    assert len(solid.materials()) == len(DATA["materials"]) == 64
     for r in DATA["materials"]:
-        assert r["category"] in ("metal", "alloy", "ceramic", "glass")
+        assert r["category"] in ("metal", "alloy", "ceramic", "glass", "polymer", "composite")
         k = r["conductivity"]
-        assert len(k["T"]) >= 3 if k["form"] == "table" else k["form"] == "polynomial"
+        assert len(k["T"]) >= 3 if k["form"] == "table" else k["form"] in ("polynomial",
+                                                                            "log10poly")
 
 
-TABLE_MATERIALS = [m for m in build.MATERIALS if not isinstance(m.k, build.Poly)]
-CP_TABLE_MATERIALS = [m for m in build.MATERIALS
-                      if m.cp and not isinstance(m.cp, build.Poly) and m.cp[0] in build.CP_TABLES]
+TABLE_MATERIALS = [m for m in build.MATERIALS if not isinstance(m.k, (build.Poly, build.Nist))]
+CP_TABLE_MATERIALS = [m for m in build.MATERIALS if m.cp and isinstance(m.cp, tuple)
+                      and m.cp[0] in build.CP_TABLES]
 
 
 @pytest.mark.parametrize("material", TABLE_MATERIALS, ids=lambda m: m.name)
@@ -123,6 +126,74 @@ def test_stainless_316_holds_from_300K_only():
     with pytest.raises(ValueError, match="from 300 K to 1700 K"):
         ss.k(K(250))
     assert "Kim (1975), Eq. (30)" in ss.source
+
+
+# The NIST cryogenic fits, as tools/fetch_nist_cryogenic.py copied them
+with open(ROOT / "tools" / "solid_sources" / "nist_cryogenic_fits.csv", encoding="utf-8") as _f:
+    NIST_ROWS = {(r["page"], int(r["fit"])): r
+                 for r in csv.DictReader(line for line in _f if not line.startswith("#"))}
+NIST_PROPERTIES = [(m, prop, spec) for m in build.MATERIALS
+                   for prop, spec in (("k", m.k), ("c_p", m.cp)) if isinstance(spec, build.Nist)]
+
+
+def nist_fit(row, T):
+    """log10 y = a + b x + ... + i x^8, x = log10 T, from the copied text"""
+    x = math.log10(T)
+    return 10 ** sum(float(row[c]) * x**n for n, c in enumerate("abcdefghi"))
+
+
+@pytest.mark.parametrize("material, prop, spec", NIST_PROPERTIES,
+                         ids=[f"{m.name}-{p}" for m, p, _ in NIST_PROPERTIES])
+def test_nist_fits_reproduce_the_copied_coefficients(material, prop, spec):
+    """Each fit comes back at both ends and the middle of its equation range"""
+    props = solid.Properties(material.name, unit_system="SI")
+    units = {"k": "W/m/K", "c_p": "J/kg/K"}[prop]
+    ranges = []
+    for n in spec.fits:
+        row = NIST_ROWS[(build.NIST_PAGES[spec.page], n)]
+        low, high = (float(t) for t in row["equation range"].split("-"))
+        ranges.append((low, high))
+        for T in (low, math.sqrt(low * high), high):
+            if len(ranges) > 1 and T == low:
+                continue  # at a join, the lower fit is used
+            # rel 1e-9: the large alternating coefficients cancel, and Horner's
+            # rule and plain powers round differently
+            assert mag(getattr(props, prop)(K(T)), units) == pytest.approx(nist_fit(row, T),
+                                                                           rel=1e-9)
+    corr = props.correlations[prop]
+    assert (corr.T_min, corr.T_max) == (ranges[0][0], ranges[-1][1])
+    assert corr.reference.key == "NISTCryogenics"
+
+
+def test_nist_copy_matches_the_pages_as_read_by_hand():
+    """A guard against a changed page or parser: coefficients read off the
+    316 and Ti-6Al-4V pages"""
+    k316 = NIST_ROWS[(build.NIST_PAGES["316 Stainless"], 1)]
+    assert [k316[c] for c in "abcdefghi"] == ["-1.4087", "1.3982", "0.2543", "-0.6260",
+                                              "0.2334", "0.4256", "-0.4658", "0.1650",
+                                              "-0.0199"]
+    assert (k316["data range"], k316["equation range"]) == ("4-300", "1-300")
+    ti = NIST_ROWS[(build.NIST_PAGES["Ti 6Al 4V"], 1)]
+    assert ti["a"] == "-5107.8774" and ti["equation range"] == "20-300"
+
+
+def test_316_has_a_cryogenic_entry_below_300K_and_the_argonne_one_above():
+    cold = solid.Properties("stainless steel 316, cryogenic")
+    warm = solid.Properties("stainless steel 316")
+    cold.k(K(4))
+    with pytest.raises(ValueError, match="from 1 K to 300 K"):
+        cold.k(K(400))
+    with pytest.raises(ValueError, match="from 300 K to 1700 K"):
+        warm.k(K(77))
+    assert cold.rho() == warm.rho()
+    assert "the two differ by 9% in k" in cold.source
+
+
+def test_a_step_between_two_nist_fits_is_stated():
+    text = solid.Properties("stainless steel 310").source
+    assert "its 2 'Specific Heat' fits" in text
+    assert "the fits differ by 13% where they meet at 47 K" in text
+    assert "differ by" not in solid.Properties("SS 316, cryogenic").correlations["c_p"].note
 
 
 def test_kopp_neumann_values_are_flagged():
@@ -227,7 +298,11 @@ def test_names_ignore_case_but_symbols_do_not(name):
     ("AISI 316L", "stainless steel 316"), ("type 347", "stainless steel 347"),
     ("6061-T6", "aluminum 6061-T6"), ("Al 7075-T6", "aluminum 7075-T6"),
     ("inconel x-750", "Inconel X-750"), ("A-110AT", "Ti-5Al-2.5Sn"),
-    ("ti-5al-2.5sn", "Ti-5Al-2.5Sn"), ("Beryllium (dilute) alloy", "dilute beryllium alloy")])
+    ("ti-5al-2.5sn", "Ti-5Al-2.5Sn"), ("Beryllium (dilute) alloy", "dilute beryllium alloy"),
+    ("SS 316, cryogenic", "stainless steel 316, cryogenic"), ("UNS R56400", "Ti-6Al-4V"),
+    ("Ti 15-3-3-3", "Ti-15V-3Cr-3Sn-3Al"), ("Fe-9Ni", "9% nickel steel"),
+    ("g-10 cr warp", "G-10CR, warp direction"), ("PTFE", "Teflon"), ("Mylar",
+    "polyethylene terephthalate"), ("UNS C26000", "cartridge brass"), ("invar 36", "Invar")])
 def test_alloy_names_ignore_case_spaces_and_punctuation(name, material):
     assert solid.Properties(name).name == material
 
@@ -246,7 +321,7 @@ def test_a_symbol_in_the_wrong_case_is_refused_with_the_right_one():
 
 
 @pytest.mark.parametrize("name", ["quartz", "diamond", "SiO2", "C", "stainless steel",
-                                  "Stainless"])
+                                  "Stainless", "G-10", "G10", "nickel steel"])
 def test_ambiguous_names_list_the_choices(name):
     with pytest.raises(ValueError, match="could be any of"):
         solid.Properties(name)
@@ -262,11 +337,14 @@ def test_unknown_names_suggest_close_ones():
 def test_materials_by_category():
     assert "copper" in solid.materials("metal")
     assert "stainless steel 304" in solid.materials("alloy")
-    assert len(solid.materials("alloy")) == 9
+    assert len(solid.materials("alloy")) == 25
     assert "fused quartz" in solid.materials("glass")
+    assert solid.materials("polymer") == ["nylon", "Kapton", "Teflon",
+                                          "polyethylene terephthalate"]
+    assert len(solid.materials("composite")) == 2
     assert set(solid.materials("metal")).isdisjoint(solid.materials("ceramic"))
     with pytest.raises(ValueError, match="category"):
-        solid.materials("polymer")
+        solid.materials("wood")
 
 
 # Units and arguments
@@ -320,6 +398,11 @@ def test_properties_without_a_source_raise_and_say_so():
         gold.alpha(K(300))
     with pytest.raises(MissingPropertyError, match="density of fused quartz"):
         solid.Properties("fused quartz").rho()
+    ti = solid.Properties("Ti-6Al-4V")
+    with pytest.raises(MissingPropertyError, match="specific heat of Ti-6Al-4V"):
+        ti.c_p(K(77))
+    with pytest.raises(MissingPropertyError, match="density of Ti-6Al-4V"):
+        ti.rho()
     assert "no public source" in gold.source
 
 
