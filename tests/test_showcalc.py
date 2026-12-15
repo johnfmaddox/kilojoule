@@ -557,7 +557,10 @@ def test_an_augmented_assignment_takes_markers(caplog):
         calc = _calc("x += y  #[2 box] Total", namespace)
     assert r"\boxed{9}" in calc.cell_output.replace(" ", "")
     assert "apply only to a calculation" not in caplog.text
-    (item,) = calc._rubric_runs[-1]["items"]
+    from kilojoule.rubric import _markers
+
+    (run,) = _markers.SESSION_RUNS[_markers.cell_hash(calc.cell_string)]
+    (item,) = run["items"]
     assert item["label"] == "Total" and item["latex"]["result"].strip() == "9"
 
 

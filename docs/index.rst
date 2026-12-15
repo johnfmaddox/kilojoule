@@ -37,6 +37,7 @@ notebooks.
    Property names <property-names>
    Heat-transfer properties <heat-transfer-properties>
    Grading rubrics <rubrics>
+   Migrating notebooks <migrating>
 
 .. toctree::
    :maxdepth: 1

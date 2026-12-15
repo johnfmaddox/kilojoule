@@ -634,6 +634,7 @@ aliases = { k = "heat_capacity_ratio" }   # if a course wants k for the ratio
 - **Errors.** When a pass raises, the lines so far are shown and the error carries the statement's cell lines, as at the top level.
 - **Rubric.** A marker on the `for`, `if` or `while` line makes one item of the whole display. Markers on lines inside a body aren't supported at first.
 - **`--repeat-for` and `--repeat-n` are removed.** A migration rule rewrites such a cell into a `for` loop over its statements (2 cells in the course notebooks).
+  **Done (2026-12-14).** The flags and `Calculations`' `repeat_for`/`repeat_n` raise an error naming the replacement and the migration command. `kilojoule/migrate.py` is the migration script's first version: a list of rules, each taking a code cell's source and returning the new source, a diff by default and `--write` to save, keeping each notebook's JSON formatting (indent, empty containers, final newline, CRLF). It works on cell text, with `shlex` for the magic line and `tokenize` for the rows inside multi-line strings, which aren't indented; a full `tokenize`-based rewriter can come with the first rule that changes code inside a line. Ex13.1 is migrated (its two cells, nothing else), and its golden entry re-recorded from the migrated notebook: the same values, with each line now naming its gas (`y_N2`). Two loop headers there read poorly, from the renderer, not the loop: `i \in \underset{'N2 O2 Ar m'}{split}()` for `'N2 O2 Ar m'.split()`, and `[N2, \ldots, m]` for a list of four. `ME321-old` still has the old Ex13.1.
 
 The rewrite and hooks are an evaluate-stage change and the layout a render-stage change ([Refactor A](#a-showcalc-pipeline-and-the-ast)).
 
@@ -760,7 +761,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); migrate notebooks and course templates; course `kilojoule.toml`; template shims; release 0.7 before classes | yes      |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
-Migration: a command such as `python -m kilojoule.migrate notebook.ipynb` (name open) rewrites old syntax and shows a diff first. It's built on `tokenize`, so comments and formatting survive. Every breaking change ships with a rule in it.
+Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and shows a diff first (first version 2026-12-14, `docs/migrating.md`). It works on each cell's text, so comments and formatting survive. Every breaking change ships with a rule in it.
 
 ## Decisions
 

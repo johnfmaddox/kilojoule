@@ -13,8 +13,30 @@ from .display import Calculations
 from .rubric._markers import normalize_passes
 
 from IPython import get_ipython
+from IPython.core.error import UsageError
 from IPython.core.magic import Magics, magics_class, line_cell_magic, needs_local_scope
 from IPython.core.magic_arguments import argument, magic_arguments, parse_argstring
+
+
+def _refuse_repeat_flags(line):
+    """``--repeat-for`` and ``--repeat-n`` (``-r``, ``-n``) were removed:
+    say what replaces them, rather than that they're unknown"""
+    # imported here: `python -m kilojoule.migrate` imports kilojoule,
+    # and so this module, before it runs kilojoule.migrate
+    from .migrate import repeat_flags
+
+    try:
+        repeats, _ = repeat_flags(f"%%showcalc {line}")
+    except ValueError:
+        return
+    if repeats:
+        flag, value, kind = repeats[0]
+        loop = f"for {value.strip()}:" if kind == "for" else f"for _ in range({value.strip()}):"
+        raise UsageError(
+            f"%%showcalc {flag} was removed: write the loop in the cell instead, "
+            f"`{loop}` with the code indented below it. "
+            "python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells."
+        )
 
 
 def _passes(text):
@@ -78,21 +100,6 @@ class ShowCalcMagics(Magics):
         help="Don't show extra output for debugging",
     )
     @argument(
-        "-r",
-        "--repeat-for",
-        dest="repeat_for",
-        default=False,
-        help="Repeat the calculations in the cell for the specified generator expression, i.e. 'x in range(4)'",
-    )
-    @argument(
-        "-n",
-        "--repeat-n",
-        dest="repeat_n",
-        type=int,
-        default=False,
-        help="Repeat the calculations in the cell the specified number of times",
-    )
-    @argument(
         "--passes",
         dest="passes",
         type=_passes,
@@ -124,7 +131,7 @@ class ShowCalcMagics(Magics):
 
         As a line magic (`%showcalc <code>`), formats `<code>` directly. As
         a cell magic (`%%showcalc [flags]`), parses `line` for the
-        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n`, `--passes`, `--rubric` flags
+        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `--passes`, `--rubric` flags
         registered above and formats the cell body accordingly.
 
         A marker comment changes how one line of the cell is shown:
@@ -145,6 +152,7 @@ class ShowCalcMagics(Magics):
         if cell is None:
             Calculations(execute=True, namespace=local_ns, input_string=line)
         else:
+            _refuse_repeat_flags(line)
             args = parse_argstring(self.showcalc, line)
             Calculations(namespace=local_ns, input_string=cell, **vars(args))
 

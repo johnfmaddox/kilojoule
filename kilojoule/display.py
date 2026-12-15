@@ -853,8 +853,6 @@ class Calculations:
         execute=False,
         symbolic=True,
         numeric=True,
-        repeat_for=False,
-        repeat_n=False,
         rubric=None,
         passes=None,
         **kwargs,
@@ -870,9 +868,6 @@ class Calculations:
         :param execute: currently unused (statements are always executed) (Default value = False)
         :param symbolic: compute the symbolic form of each statement (Default value = True)
         :param numeric: compute the numeric form of each statement (Default value = True)
-        :param repeat_for: a `"for <var> in <iterable>"` string; re-run the
-            cell body once per value, setting `<var>` in the namespace each time (Default value = False)
-        :param repeat_n: re-run the cell body this many times (Default value = False)
         :param rubric: how calculations with a rubric marker (``#[3]``, see
             :mod:`kilojoule.rubric`) appear in the rubric by default -- any
             of the letters s (symbolic), n (numbers substituted), r (result).
@@ -888,7 +883,16 @@ class Calculations:
             still wins. (Default value = None: 5, and for a ``while`` loop
             1, its last pass)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
+        :raises TypeError: for `repeat_for` or `repeat_n`, which were
+            removed: a ``for`` loop in the cell does what they did
         """
+        for name in ("repeat_for", "repeat_n"):
+            if kwargs.get(name):
+                raise TypeError(
+                    f"`{name}` was removed: write a for loop in the cell instead "
+                    "(python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells)"
+                )
+            kwargs.pop(name, None)
         self.namespace = get_caller_namespace() if namespace is None else namespace
         self.cell_string = input_string or self.namespace["_ih"][-1]
         self.input_lines = self.cell_string.split("\n")
@@ -906,26 +910,13 @@ class Calculations:
         else:
             # None: each item matches how its statement is displayed
             self.rubric_display = _rubric_markers.default_display
-        self._rubric_runs = []
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
 
         token = _in_calculations.set(True)
         try:
             with debug_logging(verbose):
-                if repeat_for:
-                    gen_var, gen_expr = repeat_for.split(" in ", 1)
-                    gen_var = gen_var.strip()
-                    gen_range = eval(gen_expr.strip(), self.namespace)
-                    for gen_val in gen_range:
-                        logger.debug("repeat: %s = %r", gen_var, gen_val)
-                        self.namespace[gen_var] = gen_val
-                        self.process_body()
-                elif repeat_n:
-                    for i in range(repeat_n):
-                        self.process_body()
-                else:
-                    self.process_body()
+                self.process_body()
         finally:
             _in_calculations.reset(token)
 
@@ -1062,10 +1053,8 @@ class Calculations:
             "source_sha1": _rubric_markers.cell_hash(self.cell_string),
             "items": items,
         }
-        # every run of this cell (several with --repeat-for/--repeat-n),
-        # kept for export_rubric() in this kernel session
-        self._rubric_runs.append(payload)
-        _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = list(self._rubric_runs)
+        # the cell's latest run, kept for export_rubric() in this kernel session
+        _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = [payload]
         return payload
 
     def process_node(self, node, options=None):

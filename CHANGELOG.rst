@@ -195,6 +195,18 @@ Unreleased
   nothing. ``#[passes=3]`` on the ``while`` line, or ``--passes`` for the
   cell, shows the first passes as well. An error names the pass
   (``in pass 4``).
+- Breaking: ``%%showcalc --repeat-for "i in comps"`` and ``--repeat-n N``
+  (``-r``, ``-n``) are removed. Write the loop in the cell instead
+  (``for i in comps:``), which ``%%showcalc`` now shows as each equation
+  once and a line per pass, with the values of ``i``. The old flags
+  raise an error that says so, and so do ``Calculations``' ``repeat_for``
+  and ``repeat_n`` arguments.
+- New: ``python -m kilojoule.migrate NOTEBOOK.ipynb`` rewrites notebooks
+  written for an older kilojoule, starting with the rule for the repeat
+  flags. It shows the changes as a diff, and makes them with
+  ``--write``, keeping the notebook's JSON formatting. Each later
+  breaking change adds a rule. See ``docs/migrating.md``. The ME321
+  example Ex13.1 is migrated.
 - Fixed: when a ``%%showcalc`` calculation raised an error, only its own
   equation was shown, not the output of the statements before it. The
   output so far is now shown, ending with the failing equation, for
