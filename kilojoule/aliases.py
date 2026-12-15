@@ -15,8 +15,9 @@
       ``rho``, ``h``, ``s``, ``c_p``, ``mu``, ``Pr``, ``heat_ratio``, ...
       (:data:`NAMES` lists them).
     - **Adjustable shortcuts** have a default that a notebook can change.
-      By default ``k`` and ``conductivity`` are the thermal conductivity
-      and ``gamma`` the ratio of specific heats, in every module::
+      By default ``k`` and ``conductivity`` are the thermal conductivity,
+      ``gamma`` the ratio of specific heats, and ``emissivity`` and
+      ``epsilon`` the total hemispherical emissivity, in every module::
 
           from kilojoule import aliases, realfluid
 
@@ -74,6 +75,8 @@ _NAMES = {
     "kinematic_viscosity": ("kinematic viscosity", ("nu",)),
     "thermal_diffusivity": ("thermal diffusivity", ("alpha",)),
     "prandtl_number": ("Prandtl number", ("Pr",)),
+    # radiation
+    "total_hemispherical_emissivity": ("total hemispherical emissivity", ()),
     # constants of a substance
     "molar_mass": ("molar mass", ("M", "mm", "mw")),
     "specific_gas_constant": ("specific gas constant", ("R",)),
@@ -121,6 +124,8 @@ DEFAULTS = MappingProxyType({
     "k": "thermal_conductivity",
     "conductivity": "thermal_conductivity",
     "gamma": "heat_capacity_ratio",
+    "emissivity": "total_hemispherical_emissivity",
+    "epsilon": "total_hemispherical_emissivity",
 })
 
 # fixed short name -> full name

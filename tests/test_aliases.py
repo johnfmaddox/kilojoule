@@ -44,7 +44,9 @@ def test_every_full_name_is_described_and_short_names_are_unique():
         assert name.isidentifier() and name == name.lower() and what
     assert dict(aliases.DEFAULTS) == {"k": "thermal_conductivity",
                                       "conductivity": "thermal_conductivity",
-                                      "gamma": "heat_capacity_ratio"}
+                                      "gamma": "heat_capacity_ratio",
+                                      "emissivity": "total_hemispherical_emissivity",
+                                      "epsilon": "total_hemispherical_emissivity"}
 
 
 @pytest.mark.parametrize("module, full, short", [
@@ -108,8 +110,9 @@ def test_session_shortcuts_can_be_changed_added_removed_and_reset(objects):
     assert "lam" in dir(air) and "conductivity" not in dir(air)
     with pytest.raises(AttributeError):
         air.conductivity
-    assert aliases.current() == {"k": "heat_capacity_ratio", "gamma": "heat_capacity_ratio",
-                                 "lam": "thermal_conductivity"}
+    expected = {**aliases.DEFAULTS, "k": "heat_capacity_ratio", "lam": "thermal_conductivity"}
+    del expected["conductivity"]
+    assert aliases.current() == expected
     aliases.reset()
     assert aliases.current() == dict(aliases.DEFAULTS)
     assert "lam" not in dir(air)

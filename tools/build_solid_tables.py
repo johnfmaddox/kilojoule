@@ -52,6 +52,16 @@
     equation range the page gives; where a page splits a property into
     two fits, they are joined end to end.
 
+    Total hemispherical emissivity comes from Chapter III of NASA
+    CR-71699 (DeWitt, Chua and Parrott): the recommended values for ideal
+    (clean, optically smooth) surfaces of eight metals, four alloys and
+    three oxides, and a typical curve for white beryllium oxide,
+    transcribed as printed into
+    ``tools/solid_sources/touloukian1966_emissivity.csv`` with the
+    report's uncertainty on each row. Values on the dashed part of the
+    report's curves are kept and flagged. The oxides' values are normal
+    total emissivities, which the report treats as hemispherical.
+
     Materials without a public source for a property are kept, and that
     property is left out: kilojoule.solid raises an error that says so.
 """
@@ -117,6 +127,46 @@ TABLES = {
 CP_TABLES = {
     "TPRC c_p": (TPRC, {c: t[1] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_cp.csv"),
 }
+
+# NASA CR-71699, Chapter III: the transcribed emissivities, and each
+# column's table in the report
+EMISSIVITY_FILE = "touloukian1966_emissivity.csv"
+EMISSIVITY_TABLES = {
+    "Aluminum": "Table III-1B, p. 138",
+    "Beryllium": "Table III-2, p. 140",
+    "Chromium": "Table III-3, p. 142",
+    "Copper": "Table III-4B, p. 145",
+    "Iron": "Table III-5, p. 147",
+    "Nickel": "Table III-8B, p. 152",
+    "Niobium": "Table III-9B, p. 155",
+    "Tin": "Table III-10, p. 157",
+    "Titanium": "Table III-11, p. 159",
+    "Aluminum alloy 6061-T6": "Table III-13, p. 162",
+    "Aluminum alloy 7075-T6": "Table III-14A, p. 164",
+    "Stainless steel 347": "Table III-17A, p. 171",
+    "Inconel X-750": "Table III-18, p. 175",
+    "Aluminum oxide": "Table III-20, p. 179",
+    "Beryllium oxide, white, typical": "Table III-21B, p. 182",
+    "Magnesium oxide": "Table III-22, p. 184",
+    "Silicon dioxide": "Table III-23, p. 186",
+}
+IDEAL = ("of an ideal surface: clean, optically smooth and of the bulk material; real "
+         "surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much")
+OXIDE = ("normal total emissivity, which the report does not convert: for oxides, good diffusers, "
+         "hemispherical and normal differ by less than the uncertainty")
+
+
+@dataclass(frozen=True)
+class Emissivity:
+    """A column of touloukian1966_emissivity.csv, and what .source adds about it"""
+
+    column: str
+    note: str = ""
+
+
+def emissivity_spec(column, note=""):
+    return Emissivity(column, note)
+
 
 # The NIST cryogenic pages used, by the names .source gives them
 NIST_FITS = "nist_cryogenic_fits.csv"
@@ -202,6 +252,7 @@ class Material:
     density: tuple = ()  # (kg/m^3, source's key in kilojoule/_bibliography.py, where in it)
     formula: str = ""
     note: str = ""
+    emissivity: Emissivity = None
 
 
 def tprc(column):
@@ -216,27 +267,37 @@ def tprc_density(value, column):
 MATERIALS = [
     # Pure metals
     Material("aluminum", ("aluminium", "Al"), "metal", "pure aluminum",
-             ("NBS8 2b", "Aluminum"), ("AL(cr)",), (2697, C539, "vol. 1, p. 12"), "Al"),
+             ("NBS8 2b", "Aluminum"), ("AL(cr)",), (2697, C539, "vol. 1, p. 12"), "Al",
+             emissivity=emissivity_spec("Aluminum")),
     Material("copper", ("Cu",), "metal", "pure copper",
-             ("NBS8 2b", "Copper"), ("Cu(cr)",), (8932, C539, "vol. 1, p. 15"), "Cu"),
+             ("NBS8 2b", "Copper"), ("Cu(cr)",), (8932, C539, "vol. 1, p. 15"), "Cu",
+             emissivity=emissivity_spec("Copper")),
     Material("gold", ("Au",), "metal", "pure gold",
              ("NBS8 2b", "Gold"), (), (19302, C539, "vol. 1, p. 33"), "Au"),
     Material("iron", ("Fe", "pure iron"), "metal", "pure iron",
-             ("NBS8 2b", "Iron"), ("Fe(a)", "Fe(c)", "Fe(d)"), (7874, C539, "vol. 4, p. 3"), "Fe"),
+             ("NBS8 2b", "Iron"), ("Fe(a)", "Fe(c)", "Fe(d)"), (7874, C539, "vol. 4, p. 3"), "Fe",
+             emissivity=emissivity_spec("Iron")),
     Material("Armco iron", ("armco",), "metal",
              "Armco iron, a commercially pure iron; specific heat and density of pure iron",
              ("NBS8 2b", "Iron (Armco)"), ("Fe(a)", "Fe(c)", "Fe(d)"),
-             (7874, C539, "vol. 4, p. 3 (pure iron)")),
+             (7874, C539, "vol. 4, p. 3 (pure iron)"),
+             emissivity=emissivity_spec("Iron", "the report's curve for iron, from pure and Armco specimens")),
     Material("platinum", ("Pt",), "metal", "pure platinum",
              ("NBS8 2b", "Platinum"), (), (21472, C539, "vol. 1, p. 31"), "Pt"),
     Material("silver", ("Ag",), "metal", "pure silver",
              ("NBS8 2b", "Silver"), ("Ag(cr)",), (10500, C539, "vol. 1, p. 24"), "Ag"),
     Material("tungsten", ("W", "wolfram"), "metal", "pure tungsten",
              ("NBS8 2b", "Tungsten"), ("W(cr)",), (19265, C539, "vol. 1, p. 29"), "W"),
+    Material("beryllium", ("Be",), "metal", "pure beryllium",
+             emissivity=emissivity_spec("Beryllium", "data were scarcer than for the "
+                                        "other metals"),
+             note="kiloJoule has only the emissivity of pure beryllium so far."),
     Material("cadmium", ("Cd",), "metal", "polycrystalline cadmium, 99.999+% pure",
              ("NBS16 2b", "Cadmium"), ("Cd(cr)",), (8642, C539, "vol. 3, p. 11"), "Cd"),
     Material("chromium", ("Cr",), "metal", "chromium, 99.998% pure",
-             ("NBS16 2b", "Chromium"), ("Cr(cr)",), (7200, C539, "vol. 5, p. 20"), "Cr"),
+             ("NBS16 2b", "Chromium"), ("Cr(cr)",), (7200, C539, "vol. 5, p. 20"), "Cr",
+             emissivity=emissivity_spec("Chromium", "the report asks for more data to fix the curve with any "
+                                     "confidence")),
     Material("lead", ("Pb",), "metal", "lead, 99.99% pure",
              ("NBS16 2b", "Lead"), ("Pb(cr)",), (11341, C539, "vol. 1, p. 34"), "Pb"),
     Material("magnesium", ("Mg",), "metal", "magnesium, 99.98+% pure",
@@ -244,16 +305,21 @@ MATERIALS = [
     Material("molybdenum", ("Mo",), "metal", "molybdenum, 99.95% pure",
              ("NBS16 2b", "Molybdenum"), ("Mo(cr)",), (10220, C539, "vol. 1, p. 21"), "Mo"),
     Material("nickel", ("Ni",), "metal", "nickel, 99.99+% pure",
-             ("NBS16 2b", "Nickel"), ("Ni(cr)",), (8907, C539, "vol. 1, p. 13"), "Ni"),
+             ("NBS16 2b", "Nickel"), ("Ni(cr)",), (8907, C539, "vol. 1, p. 13"), "Ni",
+             emissivity=emissivity_spec("Nickel")),
     Material("niobium", ("columbium", "Nb"), "metal", "niobium, 99.9+% pure",
              ("NBS16 2b", "Niobium"), ("Nb(cr)",), (8570, PUBCHEM, "periodic table data; no temperature given"),
-             "Nb"),
+             "Nb", emissivity=emissivity_spec("Niobium")),
     Material("tantalum", ("Ta",), "metal", "tantalum, 99.9% pure",
              ("NBS16 2b", "Tantalum"), ("Ta(cr)",), (16626, C539, "vol. 1, p. 31"), "Ta"),
     Material("tin", ("white tin", "Sn"), "metal", "polycrystalline white tin, 99.999+% pure",
-             ("NBS16 2b", "Tin"), ("Sn(cr)",), (7286, C539, "vol. 1, p. 26"), "Sn"),
+             ("NBS16 2b", "Tin"), ("Sn(cr)",), (7286, C539, "vol. 1, p. 26"), "Sn",
+             emissivity=emissivity_spec("Tin", "from measurements at 76 K, following the temperature dependence "
+                                "that the electrical resistivity predicts")),
     Material("titanium", ("Ti",), "metal", "polycrystalline titanium, 99.99% pure",
-             ("NBS16 2b", "Titanium"), ("Ti(a)", "Ti(b)"), (4503, C539, "vol. 3, p. 4"), "Ti"),
+             ("NBS16 2b", "Titanium"), ("Ti(a)", "Ti(b)"), (4503, C539, "vol. 3, p. 4"), "Ti",
+             emissivity=emissivity_spec("Titanium", "from three sets of measurements far apart in "
+                                     "temperature")),
     Material("zinc", ("Zn",), "metal", "polycrystalline zinc, 99.999+% pure",
              ("NBS16 2b", "Zinc"), ("Zn(cr)",), (7134, C539, "vol. 1, p. 18"), "Zn"),
     Material("zirconium", ("Zr",), "metal", "polycrystalline zirconium, 99.95% pure",
@@ -270,6 +336,7 @@ MATERIALS = [
              "aluminum alloy 6061 (1% Mg, 0.6% Si) in the T6 temper",
              *tprc("Aluminum alloy 6061-T6"),
              tprc_density(2700, "Aluminum alloy 6061-T6"),
+             emissivity=emissivity_spec("Aluminum alloy 6061-T6"),
              note="No conductivity measurements: the report estimates the curve from a "
                   "handbook value of 155 W/(m K) at 298 K. Heating at moderately high "
                   "temperatures destroys the temper and raises the conductivity."),
@@ -277,6 +344,8 @@ MATERIALS = [
              "aluminum alloy 7075 (5.6% Zn, 2.5% Mg, 1.6% Cu) in the T6 temper",
              *tprc("Aluminum alloy 7075-T6"),
              tprc_density(2800, "Aluminum alloy 7075-T6"),
+             emissivity=emissivity_spec("Aluminum alloy 7075-T6", "computed by the report from its recommended "
+                                                   "normal total emissivity (Table III-14B)"),
              note="The conductivity is for the T6 temper; after heating at moderately high "
                   "temperatures, which destroys the temper, the report gives higher values."),
     Material("dilute beryllium alloy", ("beryllium alloy", "beryllium (dilute) alloy"), "alloy",
@@ -287,7 +356,9 @@ MATERIALS = [
     Material("Inconel X-750", ("Inconel X", "alloy X-750", "X-750"), "alloy",
              "nickel-chromium alloy Inconel X-750 (70% Ni, 15% Cr, 7% Fe)",
              *tprc("Inconel X-750"),
-             tprc_density(8247, "Inconel X-750")),
+             tprc_density(8247, "Inconel X-750"),
+             emissivity=emissivity_spec("Inconel X-750", "set below earlier measurements on the strength of "
+                                          "theoretical predictions")),
     Material("stainless steel 304", ("304 stainless steel", "AISI 304", "SS 304", "type 304",
                                      "304 stainless"), "alloy",
              "AISI type 304 stainless steel (18-20% Cr, 8-11% Ni)",
@@ -312,7 +383,9 @@ MATERIALS = [
                                      "347 stainless"), "alloy",
              "AISI type 347 stainless steel (17-19% Cr, 9-13% Ni, stabilized with niobium)",
              *tprc("Stainless steel 347"),
-             tprc_density(7899, "Stainless steel 347")),
+             tprc_density(7899, "Stainless steel 347"),
+             emissivity=emissivity_spec("Stainless steel 347", "computed by the report from its recommended "
+                                                "normal total emissivity (Table III-17B)")),
     Material("Ti-5Al-2.5Sn", ("titanium alloy A-110AT", "A-110AT"), "alloy",
              "titanium alloy Ti-5Al-2.5Sn (A-110AT), extra-low-interstitial grade",
              *tprc("Titanium alloy A-110AT"),
@@ -391,15 +464,22 @@ MATERIALS = [
              "polycrystalline aluminum oxide, 99.5% pure, 98% dense",
              ("NBS8 14", "Al2O3"), ("AL2O3(a)",), (3987, C539, "vol. 2, p. 20"), "Al2O3",
              "The density is the crystal's (alpha, corundum); the specimens behind the "
-             "conductivity were 98% dense."),
+             "conductivity were 98% dense.",
+             emissivity=emissivity_spec("Aluminum oxide", OXIDE + "; it rests on NBS measurements of sintered "
+                 "specimens of about 30% porosity, and porosity and grain size change it")),
     Material("beryllium oxide", ("beryllia", "BeO"), "ceramic",
              "polycrystalline beryllium oxide, 99.5% pure, 98% dense",
              ("NBS8 14", "BeO"), ("BeO(a)",), (3008, C539, "vol. 1, p. 37"), "BeO",
-             "The density is the crystal's; the specimens behind the conductivity were 98% dense."),
+             "The density is the crystal's; the specimens behind the conductivity were 98% dense.",
+             emissivity=emissivity_spec("Beryllium oxide, white, typical", OXIDE + "; the report's typical "
+                 "curve for white specimens, not a recommended value: black specimens measure "
+                 "about 0.67 to 0.93")),
     Material("magnesium oxide", ("magnesia", "MgO"), "ceramic",
              "polycrystalline magnesium oxide, 99.5% pure, 98% dense",
              ("NBS8 14", "MgO"), ("MgO(cr)",), (3581, C539, "vol. 1, p. 39"), "MgO",
-             "The density is the crystal's; the specimens behind the conductivity were 98% dense."),
+             "The density is the crystal's; the specimens behind the conductivity were 98% dense.",
+             emissivity=emissivity_spec("Magnesium oxide", OXIDE + "; it rests on NBS measurements of sintered "
+                 "specimens of about 30% porosity, and porosity and grain size change it")),
     Material("titanium dioxide", ("titania", "rutile", "TiO2"), "ceramic",
              "polycrystalline titanium dioxide (rutile), 99.5% pure, 98% dense",
              ("NBS8 14", "TiO2"), ("TiO2(cr)",), (4250, C539, "vol. 1, p. 46"), "TiO2",
@@ -416,6 +496,14 @@ MATERIALS = [
              "single-crystal quartz, heat flow perpendicular to the c-axis",
              ("NBS8 14", "Quartz perpendicular to c-axis"), ("SiO2(a-qz)", "SiO2(b-qz)"),
              (2647, C539, "vol. 3, p. 25"), "SiO2"),
+    Material("silica, polycrystalline", ("polycrystalline silica", "sintered silica"),
+             "ceramic", "polycrystalline silicon dioxide: sintered, fine-grained or powder "
+             "coatings", formula="SiO2",
+             emissivity=emissivity_spec("Silicon dioxide", OXIDE + "; from powder "
+                 "coatings, sintered specimens and fine-grained (under 20 micron) brick: "
+                 "coarse grains (0.08 to 0.6 mm) measure 0.14 to 0.18 higher from 1273 K to 1773 K"),
+             note="kiloJoule has only the emissivity of polycrystalline silica so far; "
+                  "the quartz and fused quartz entries have its conductivity."),
     Material("diamond, type I", ("diamond type I",), "ceramic", "high-purity type I diamond",
              ("NBS8 14", "Diamond type I"), (), (3515, C539, "vol. 2, p. 6"), "C"),
     Material("diamond, type IIa", ("diamond type IIa",), "ceramic",
@@ -456,7 +544,10 @@ AMBIGUOUS = {
     "quartz": ["quartz, parallel to c-axis", "quartz, perpendicular to c-axis", "fused quartz"],
     "diamond": ["diamond, type I", "diamond, type IIa", "diamond, type IIb"],
     "C": ["diamond, type I", "diamond, type IIa", "diamond, type IIb"],
-    "SiO2": ["quartz, parallel to c-axis", "quartz, perpendicular to c-axis", "fused quartz"],
+    "SiO2": ["quartz, parallel to c-axis", "quartz, perpendicular to c-axis", "fused quartz",
+             "silica, polycrystalline"],
+    "silica": ["quartz, parallel to c-axis", "quartz, perpendicular to c-axis", "fused quartz",
+               "silica, polycrystalline"],
 }
 for _name in ("stainless steel", "stainless"):
     AMBIGUOUS[_name] = ["stainless steel 304", "stainless steel 310", "stainless steel 316",
@@ -543,6 +634,51 @@ def poly_record(poly):
     }
     if poly.note:
         record["note"] = poly.note
+    return record
+
+
+def read_emissivity():
+    """touloukian1966_emissivity.csv as {column: [(T, cell as printed, uncertainty), ...]},
+    the uncertainty carried down from the last row that prints one"""
+    with open(SOURCE_DIR / EMISSIVITY_FILE, encoding="utf-8") as f:
+        rows = csv.DictReader(line for line in f if not line.startswith("#"))
+        columns = {}
+        for row in rows:
+            rows_of = columns.setdefault(row["column"], [])
+            printed = row["uncertainty"].strip()
+            if not printed and not rows_of:
+                raise ValueError(f"{row['column']}: the first row gives no uncertainty")
+            uncertainty = Decimal(printed) if printed else rows_of[-1][2]
+            rows_of.append((Decimal(row["T"]), row["emissivity"].strip(), uncertainty))
+    return columns
+
+
+def emissivity(material):
+    """The total hemispherical emissivity of an ideal surface against T in K,
+    with the report's uncertainty on each row. Values on the dashed part of
+    a curve are flagged 'less_certain'."""
+    spec = material.emissivity
+    rows = read_emissivity()[spec.column]
+    T, values, uncertainty, less_certain = [], [], [], []
+    for t, cell, u in rows:
+        value, flags = parse_cell(cell)
+        if flags - {"extrapolated"}:
+            raise ValueError(f"{material.name}: unexpected notation {cell!r} at {t} K")
+        if "extrapolated" in flags:  # parentheses: the dashed curve
+            less_certain.append(float(t))
+        T.append(float(t))
+        values.append(float(value))
+        uncertainty.append(float(u))
+    if any(b <= a for a, b in zip(T, T[1:])):
+        raise ValueError(f"{material.name}: emissivity temperatures are not increasing")
+    if not all(0 < v < 1 for v in values):
+        raise ValueError(f"{material.name}: an emissivity outside 0 to 1")
+    note = IDEAL if material.category in ("metal", "alloy") else ""
+    note = "; ".join(n for n in (note, spec.note) if n)
+    record = {"form": "table", "source": TPRC, "where": "Chapter III (DeWitt, Chua and Parrott), " + EMISSIVITY_TABLES[spec.column],
+              "T": T, "values": values, "uncertainty": uncertainty, "note": note}
+    if less_certain:
+        record["less_certain"] = less_certain
     return record
 
 
@@ -716,6 +852,8 @@ def build(thermo, out):
         if m.density:
             value, source, where = m.density
             record["density"] = {"value": float(value), "source": source, "where": where}
+        if m.emissivity:
+            record["emissivity"] = emissivity(m)
         if m.note:
             record["note"] = m.note
         materials.append(record)
@@ -730,7 +868,9 @@ def build(thermo, out):
                  "specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = "
                  "a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = "
                  f"{R} J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. "
-                 "Density in kg/m^3 near 25 degC. Each source is a key in "
+                 "Density in kg/m^3 near 25 degC. Emissivity: the total hemispherical "
+                 "emissivity of an ideal surface, a 'table' with the source's uncertainty "
+                 "(+/-, in emissivity units) at each row. Each source is a key in "
                  "kilojoule/_bibliography.py.",
         "ambiguous": AMBIGUOUS,
         "materials": materials,

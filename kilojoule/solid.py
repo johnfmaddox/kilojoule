@@ -2,8 +2,9 @@
     solid
     ~~~~~
     Thermal properties of solids, from public data: thermal conductivity,
-    specific heat, density and thermal diffusivity of pure metals,
-    engineering alloys, ceramics, glasses, polymers and composites. A companion to :mod:`kilojoule.realfluid` and
+    specific heat, density, thermal diffusivity and emissivity of pure
+    metals, engineering alloys, ceramics, glasses, polymers and
+    composites. A companion to :mod:`kilojoule.realfluid` and
     :mod:`kilojoule.idealgas` for heat-transfer problems::
 
         from kilojoule import solid
@@ -15,6 +16,7 @@
         cu.c_p(T)      # specific heat
         cu.rho()       # density near 25 degC
         cu.alpha(T)    # thermal diffusivity, k/(rho c_p)
+        cu.emissivity(T)  # total hemispherical emissivity, ideal surface
         solid.materials()
         solid.materials("alloy")
 
@@ -51,6 +53,17 @@
       Kapton, Teflon, PET) and G-10CR; and for "stainless steel 316,
       cryogenic", the same steel as "stainless steel 316" below 300 K.
       Most have no density yet.
+    - Emissivity: the total hemispherical emissivity of ideal (clean,
+      optically smooth) surfaces recommended in NASA CR-71699, Chapter
+      III (DeWitt, Chua and Parrott, 1966), for aluminum, beryllium,
+      chromium, copper, iron, nickel, niobium, tin, titanium, aluminum
+      6061-T6 and 7075-T6, stainless steel 347, Inconel X-750, and the
+      oxides of aluminum, magnesium and silicon (normal total, which the
+      report treats as hemispherical), with a typical value for white
+      beryllium oxide. Real surfaces, oxidized, rough or dirty, emit
+      more, often several times as much. ``.source`` gives the
+      uncertainty, and the temperatures where the report's curve is
+      less certain.
 
     Temperatures outside a property's data raise ValueError, and a
     property without a public source raises
@@ -177,8 +190,8 @@ class Properties(PropertyNames):
     @property
     def correlations(self):
         """The :class:`~kilojoule.references.Correlation` behind each
-        property kiloJoule has for this material, keyed ``"k"``, ``"c_p"``
-        and ``"rho"``"""
+        property kiloJoule has for this material, keyed ``"k"``, ``"c_p"``,
+        ``"rho"`` and ``"emissivity"``"""
         r = self._record
         found = {}
         if "conductivity" in r:
@@ -189,6 +202,9 @@ class Properties(PropertyNames):
             rho = r["density"]
             found["rho"] = Correlation("density", _ref(rho["source"]), rho["where"],
                                        note="the same at every temperature")
+        if "emissivity" in r:
+            found["emissivity"] = _correlation("total hemispherical emissivity",
+                                               r["emissivity"])
         return found
 
     @property
@@ -206,7 +222,7 @@ class Properties(PropertyNames):
         """Where each property comes from, with its range of temperature"""
         found = self.correlations
         lines = [f"{self.name}: {self.description}"]
-        for prop in ("k", "c_p", "rho"):
+        for prop in ("k", "c_p", "rho", "emissivity"):
             text = found[prop].citation if prop in found else "no public source in kiloJoule yet"
             lines.append(f"{prop}: {text}")
         if "note" in self._record:
@@ -290,6 +306,22 @@ class Properties(PropertyNames):
             self._missing("density")
         return Quantity(self._record["density"]["value"], "kg/m^3").to(self._units("density"))
 
+    def total_hemispherical_emissivity(self, *args, **kwargs):
+        """Total hemispherical emissivity of an ideal surface {also
+        .emissivity() and .epsilon()}
+
+        The value for a clean, optically smooth surface of the bulk
+        material. Real surfaces (oxidized, rough, blasted, dirty) emit
+        more, often several times as much; ``.source`` gives the
+        uncertainty.
+
+        :param T: temperature
+        :returns: emissivity as a dimensionless quantity
+        """
+        if "emissivity" not in self._record:
+            self._missing("emissivity")
+        return self._property("emissivity", "emissivity", args, kwargs, "dimensionless")
+
     def thermal_diffusivity(self, *args, **kwargs):
         """Thermal diffusivity, k/(rho c_p) {also .alpha()}
 
@@ -350,7 +382,8 @@ def _log10poly(segments, T):
 
 # How each flag on a table's rows reads in .source
 _FLAGS = {"extrapolated": "extrapolated", "estimated": "estimated",
-          "calculated": "calculated by the Kopp-Neumann law"}
+          "calculated": "calculated by the Kopp-Neumann law",
+          "less_certain": "less certain (the dashed part of the source's curve)"}
 
 
 def _correlation(quantity, data):
@@ -360,8 +393,11 @@ def _correlation(quantity, data):
         notes = ["straight lines between its rows"]
         notes += [f"{text} {_rows(data[flag], data['T'])}"
                   for flag, text in _FLAGS.items() if flag in data]
+        if data.get("note"):
+            notes.append(data["note"])
+        uncertainty = _uncertainty(data["uncertainty"], data["T"]) if "uncertainty" in data else ""
         return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
-                           note="; ".join(notes))
+                           uncertainty=uncertainty, note="; ".join(notes))
     if data["form"] in ("polynomial", "log10poly"):
         return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
                            note=data.get("note", ""))
@@ -381,6 +417,20 @@ def _rows(flagged, T):
         else:
             runs.append([t, t])
     parts = [f"at {a:g} K" if a == b else f"from {a:g} K to {b:g} K" for a, b in runs]
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _uncertainty(values, T):
+    """'+/-0.02', or by temperature: '+/-0.01 from 50 K to 800 K and +/-0.02
+    from 900 K to 1200 K'"""
+    runs = []
+    for t, u in zip(T, values):
+        if runs and runs[-1][0] == u:
+            runs[-1][2] = t
+        else:
+            runs.append([u, t, t])
+    parts = [f"\u00b1{u:g}" + ("" if len(runs) == 1 else f" from {a:g} K to {b:g} K")
+             for u, a, b in runs]
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 

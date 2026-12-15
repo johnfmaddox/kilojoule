@@ -1,5 +1,5 @@
 {
- "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; 'log10poly', log10 y = a + b x + ... + i x^8 with x = log10(T/K), each segment [T_low, T_high, a, ..., i], the first that covers T used; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Each source is a key in kilojoule/_bibliography.py.",
+ "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; 'log10poly', log10 y = a + b x + ... + i x^8 with x = log10(T/K), each segment [T_low, T_high, a, ..., i], the first that covers T used; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Emissivity: the total hemispherical emissivity of an ideal surface, a 'table' with the source's uncertainty (+/-, in emissivity units) at each row. Each source is a key in kilojoule/_bibliography.py.",
  "ambiguous": {
   "quartz": [
    "quartz, parallel to c-axis",
@@ -19,7 +19,14 @@
   "SiO2": [
    "quartz, parallel to c-axis",
    "quartz, perpendicular to c-axis",
-   "fused quartz"
+   "fused quartz",
+   "silica, polycrystalline"
+  ],
+  "silica": [
+   "quartz, parallel to c-axis",
+   "quartz, perpendicular to c-axis",
+   "fused quartz",
+   "silica, polycrystalline"
   ],
   "stainless steel": [
    "stainless steel 304",
@@ -141,6 +148,48 @@
     "value": 2697.0,
     "source": "Swanson1953",
     "where": "vol. 1, p. 12"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-1B, p. 138",
+    "T": [
+     50.0,
+     100.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     850.0
+    ],
+    "values": [
+     0.01,
+     0.02,
+     0.03,
+     0.04,
+     0.045,
+     0.055,
+     0.06,
+     0.06,
+     0.07,
+     0.075
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much"
    }
   },
   {
@@ -225,6 +274,57 @@
     "value": 8932.0,
     "source": "Swanson1953",
     "where": "vol. 1, p. 15"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-4B, p. 145",
+    "T": [
+     50.0,
+     100.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0
+    ],
+    "values": [
+     0.02,
+     0.025,
+     0.03,
+     0.03,
+     0.035,
+     0.035,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.045,
+     0.045
+    ],
+    "uncertainty": [
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much"
    }
   },
   {
@@ -442,6 +542,51 @@
     "value": 7874.0,
     "source": "Swanson1953",
     "where": "vol. 4, p. 3"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-5, p. 147",
+    "T": [
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0
+    ],
+    "values": [
+     0.05,
+     0.065,
+     0.09,
+     0.11,
+     0.13,
+     0.15,
+     0.17,
+     0.19,
+     0.21,
+     0.235,
+     0.255
+    ],
+    "uncertainty": [
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much"
    }
   },
   {
@@ -594,6 +739,51 @@
     "value": 7874.0,
     "source": "Swanson1953",
     "where": "vol. 4, p. 3 (pure iron)"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-5, p. 147",
+    "T": [
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0
+    ],
+    "values": [
+     0.05,
+     0.065,
+     0.09,
+     0.11,
+     0.13,
+     0.15,
+     0.17,
+     0.19,
+     0.21,
+     0.235,
+     0.255
+    ],
+    "uncertainty": [
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; the report's curve for iron, from pure and Armco specimens"
    }
   },
   {
@@ -904,6 +1094,65 @@
    }
   },
   {
+   "name": "beryllium",
+   "aliases": [
+    "Be"
+   ],
+   "category": "metal",
+   "description": "pure beryllium",
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-2, p. 140",
+    "T": [
+     250.0,
+     300.0,
+     400.0,
+     450.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0
+    ],
+    "values": [
+     0.04,
+     0.045,
+     0.055,
+     0.06,
+     0.065,
+     0.075,
+     0.08,
+     0.09,
+     0.1,
+     0.12
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; data were scarcer than for the other metals",
+    "less_certain": [
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0
+    ]
+   },
+   "note": "kiloJoule has only the emissivity of pure beryllium so far."
+  },
+  {
    "name": "cadmium",
    "aliases": [
     "Cd"
@@ -1081,6 +1330,60 @@
     "value": 7200.0,
     "source": "Swanson1953",
     "where": "vol. 5, p. 20"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-3, p. 142",
+    "T": [
+     100.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0
+    ],
+    "values": [
+     0.07,
+     0.085,
+     0.09,
+     0.09,
+     0.1,
+     0.12,
+     0.135,
+     0.16,
+     0.18,
+     0.22
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; the report asks for more data to fix the curve with any confidence",
+    "less_certain": [
+     100.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0
+    ]
    }
   },
   {
@@ -1485,6 +1788,57 @@
     "value": 8907.0,
     "source": "Swanson1953",
     "where": "vol. 1, p. 13"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-8B, p. 152",
+    "T": [
+     100.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0
+    ],
+    "values": [
+     0.02,
+     0.035,
+     0.045,
+     0.055,
+     0.07,
+     0.08,
+     0.1,
+     0.125,
+     0.15,
+     0.17,
+     0.185,
+     0.2,
+     0.21
+    ],
+    "uncertainty": [
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much"
    }
   },
   {
@@ -1605,6 +1959,51 @@
     "value": 8570.0,
     "source": "PubChem",
     "where": "periodic table data; no temperature given"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-9B, p. 155",
+    "T": [
+     600.0,
+     800.0,
+     1000.0,
+     1200.0,
+     1400.0,
+     1600.0,
+     1800.0,
+     2000.0,
+     2200.0,
+     2400.0
+    ],
+    "values": [
+     0.07,
+     0.095,
+     0.12,
+     0.14,
+     0.16,
+     0.18,
+     0.195,
+     0.21,
+     0.225,
+     0.24
+    ],
+    "uncertainty": [
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much",
+    "less_certain": [
+     600.0
+    ]
    }
   },
   {
@@ -1805,6 +2204,40 @@
     "value": 7286.0,
     "source": "Swanson1953",
     "where": "vol. 1, p. 26"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-10, p. 157",
+    "T": [
+     50.0,
+     100.0,
+     200.0,
+     300.0,
+     400.0
+    ],
+    "values": [
+     0.01,
+     0.02,
+     0.04,
+     0.06,
+     0.08
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; from measurements at 76 K, following the temperature dependence that the electrical resistivity predicts",
+    "less_certain": [
+     50.0,
+     100.0,
+     200.0,
+     300.0,
+     400.0
+    ]
    }
   },
   {
@@ -1933,6 +2366,56 @@
     "value": 4503.0,
     "source": "Swanson1953",
     "where": "vol. 3, p. 4"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-11, p. 159",
+    "T": [
+     200.0,
+     400.0,
+     600.0,
+     800.0,
+     1000.0,
+     1200.0,
+     1400.0,
+     1600.0,
+     1700.0
+    ],
+    "values": [
+     0.09,
+     0.15,
+     0.19,
+     0.225,
+     0.255,
+     0.27,
+     0.28,
+     0.295,
+     0.3
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; from three sets of measurements far apart in temperature",
+    "less_certain": [
+     200.0,
+     400.0,
+     600.0,
+     800.0,
+     1000.0,
+     1200.0,
+     1400.0,
+     1600.0,
+     1700.0
+    ]
    }
   },
   {
@@ -2488,6 +2971,30 @@
     "source": "Touloukian1966",
     "where": "Table VI-15, p. 463, at 300 K"
    },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-13, p. 162",
+    "T": [
+     200.0,
+     300.0,
+     400.0,
+     500.0
+    ],
+    "values": [
+     0.025,
+     0.035,
+     0.04,
+     0.05
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much"
+   },
    "note": "No conductivity measurements: the report estimates the curve from a handbook value of 155 W/(m K) at 298 K. Heating at moderately high temperatures destroys the temper and raises the conductivity."
   },
   {
@@ -2656,6 +3163,52 @@
     "value": 2800.0,
     "source": "Touloukian1966",
     "where": "Table VI-16, p. 465, at 300 K"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-14A, p. 164",
+    "T": [
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0
+    ],
+    "values": [
+     0.07,
+     0.09,
+     0.1,
+     0.11,
+     0.12,
+     0.12,
+     0.13,
+     0.14
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; computed by the report from its recommended normal total emissivity (Table III-14B)",
+    "less_certain": [
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0
+    ]
    },
    "note": "The conductivity is for the T6 temper; after heating at moderately high temperatures, which destroys the temper, the report gives higher values."
   },
@@ -3047,6 +3600,36 @@
     "value": 8247.0,
     "source": "Touloukian1966",
     "where": "Table VI-20, p. 472, at 300 K"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-18, p. 175",
+    "T": [
+     200.0,
+     300.0,
+     400.0,
+     500.0
+    ],
+    "values": [
+     0.12,
+     0.13,
+     0.145,
+     0.16
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; set below earlier measurements on the strength of theoretical predictions",
+    "less_certain": [
+     200.0,
+     300.0,
+     400.0,
+     500.0
+    ]
    }
   },
   {
@@ -3490,6 +4073,48 @@
     "value": 7899.0,
     "source": "Touloukian1966",
     "where": "Table VI-19, p. 470, at 300 K"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-17A, p. 171",
+    "T": [
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0
+    ],
+    "values": [
+     0.125,
+     0.165,
+     0.195,
+     0.215,
+     0.235,
+     0.245,
+     0.255
+    ],
+    "uncertainty": [
+     0.04,
+     0.04,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "of an ideal surface: clean, optically smooth and of the bulk material; real surfaces (oxidized, rough, blasted, contaminated) emit more, often several times as much; computed by the report from its recommended normal total emissivity (Table III-17B)",
+    "less_certain": [
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0
+    ]
    }
   },
   {
@@ -4606,6 +5231,43 @@
     "source": "Swanson1953",
     "where": "vol. 2, p. 20"
    },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-20, p. 179",
+    "T": [
+     400.0,
+     600.0,
+     800.0,
+     1000.0,
+     1200.0,
+     1400.0,
+     1600.0
+    ],
+    "values": [
+     0.66,
+     0.54,
+     0.43,
+     0.33,
+     0.26,
+     0.22,
+     0.2
+    ],
+    "uncertainty": [
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04
+    ],
+    "note": "normal total emissivity, which the report does not convert: for oxides, good diffusers, hemispherical and normal differ by less than the uncertainty; it rests on NBS measurements of sintered specimens of about 30% porosity, and porosity and grain size change it",
+    "less_certain": [
+     400.0,
+     600.0
+    ]
+   },
    "note": "The density is the crystal's (alpha, corundum); the specimens behind the conductivity were 98% dense."
   },
   {
@@ -4715,6 +5377,36 @@
     "value": 3008.0,
     "source": "Swanson1953",
     "where": "vol. 1, p. 37"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-21B, p. 182",
+    "T": [
+     1200.0,
+     1400.0,
+     1600.0,
+     1800.0,
+     2000.0,
+     2200.0
+    ],
+    "values": [
+     0.35,
+     0.4,
+     0.445,
+     0.48,
+     0.495,
+     0.5
+    ],
+    "uncertainty": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "note": "normal total emissivity, which the report does not convert: for oxides, good diffusers, hemispherical and normal differ by less than the uncertainty; the report's typical curve for white specimens, not a recommended value: black specimens measure about 0.67 to 0.93"
    },
    "note": "The density is the crystal's; the specimens behind the conductivity were 98% dense."
   },
@@ -4827,6 +5519,45 @@
     "value": 3581.0,
     "source": "Swanson1953",
     "where": "vol. 1, p. 39"
+   },
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-22, p. 184",
+    "T": [
+     200.0,
+     400.0,
+     600.0,
+     800.0,
+     1000.0,
+     1200.0,
+     1400.0,
+     1600.0,
+     1800.0
+    ],
+    "values": [
+     0.73,
+     0.705,
+     0.63,
+     0.52,
+     0.41,
+     0.32,
+     0.285,
+     0.27,
+     0.26
+    ],
+    "uncertainty": [
+     0.03,
+     0.03,
+     0.03,
+     0.03,
+     0.03,
+     0.04,
+     0.04,
+     0.04,
+     0.04
+    ],
+    "note": "normal total emissivity, which the report does not convert: for oxides, good diffusers, hemispherical and normal differ by less than the uncertainty; it rests on NBS measurements of sintered specimens of about 30% porosity, and porosity and grain size change it"
    },
    "note": "The density is the crystal's; the specimens behind the conductivity were 98% dense."
   },
@@ -5182,6 +5913,76 @@
     "source": "Swanson1953",
     "where": "vol. 3, p. 25"
    }
+  },
+  {
+   "name": "silica, polycrystalline",
+   "aliases": [
+    "polycrystalline silica",
+    "sintered silica"
+   ],
+   "category": "ceramic",
+   "description": "polycrystalline silicon dioxide: sintered, fine-grained or powder coatings",
+   "formula": "SiO2",
+   "emissivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Chapter III (DeWitt, Chua and Parrott), Table III-23, p. 186",
+    "T": [
+     250.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1200.0,
+     1400.0,
+     1600.0,
+     1800.0
+    ],
+    "values": [
+     0.81,
+     0.805,
+     0.79,
+     0.775,
+     0.73,
+     0.685,
+     0.645,
+     0.6,
+     0.55,
+     0.465,
+     0.39,
+     0.345,
+     0.315
+    ],
+    "uncertainty": [
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.01,
+     0.01,
+     0.01,
+     0.01,
+     0.03,
+     0.03,
+     0.03,
+     0.03
+    ],
+    "note": "normal total emissivity, which the report does not convert: for oxides, good diffusers, hemispherical and normal differ by less than the uncertainty; from powder coatings, sintered specimens and fine-grained (under 20 micron) brick: coarse grains (0.08 to 0.6 mm) measure 0.14 to 0.18 higher from 1273 K to 1773 K",
+    "less_certain": [
+     250.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0
+    ]
+   },
+   "note": "kiloJoule has only the emissivity of polycrystalline silica so far; the quartz and fused quartz entries have its conductivity."
   },
   {
    "name": "diamond, type I",

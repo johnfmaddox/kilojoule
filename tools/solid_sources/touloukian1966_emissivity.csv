@@ -1,0 +1,163 @@
+# source: Y. S. Touloukian (ed.), "Recommended Values of the Thermophysical Properties of Eight Alloys, Major Constituents and Their Oxides", NASA CR-71699, Thermophysical Properties Research Center, Purdue University (February 1966), Chapter III, "Thermal Emissivity and Emittance" (D. P. DeWitt, D. G. Chua and M. E. Parrott), pp. 127-186. https://ntrs.nasa.gov/citations/19660014513 (NTRS: distribution public, "government public use permitted")
+# The "Recommended Emissivity" column of each table: emissivity (dimensionless) against T in K. Metals and alloys: hemispherical total. Oxides: normal total, which the report does not convert, since for good diffusers the two differ by less than the uncertainty (p. 130).
+# uncertainty: the report's "+/-" in emissivity units, printed on some rows only; it holds until the next printed one.
+# notation: (x) is a value on the dashed part of the report's curve, "less certain as a simple extrapolation or various theoretical techniques were used to estimate the recommended value" (p. 132).
+# Beryllium oxide has no recommended curve: its column is the report's "white, typical" curve.
+# Not used: the normal total tables of 7075-T6 and 347 (Tables III-14B and III-17B), from which the report computed the hemispherical values below; the measured curves of real (oxidized, blasted, coated) surfaces; and Table III-25's literature values for other oxides.
+# The errata sheets bound with the report (pp. 549-550 of the NTRS file) correct nothing in Chapter III's tables.
+# damaged cells, read from context and the report's figures:
+#   Aluminum (Table III-1B) at 600 K prints like "0.03": read 0.06, the only two-place value between 0.055 at 500 K and 0.06 at 700 K on a rising curve (Fig. III-1 rises steadily there). Its 400 K value, 0.045, has a damaged last digit.
+#   Nickel (Table III-8B) at 500 K: the second digit is damaged; read 0.07, between 0.055 and 0.08.
+#   Magnesium oxide (Table III-22) at 800 K: the last digit is damaged; read 0.52 (its base is flat, like a 2; Fig. III-18 reads 0.526). Its last row prints "1500" after 1600: read 1800, where Fig. III-18's curve ends.
+#   Silicon dioxide (Table III-23): the temperatures 900, 1000 and 1200 are damaged but follow the table's steps.
+# transcribed by hand from the scanned pages (NTRS copy); the scan has no usable text layer for these tables
+column,T,emissivity,uncertainty
+Aluminum,50,0.01,0.02
+Aluminum,100,0.02,
+Aluminum,200,0.03,
+Aluminum,300,0.04,
+Aluminum,400,0.045,
+Aluminum,500,0.055,
+Aluminum,600,0.06,
+Aluminum,700,0.06,
+Aluminum,800,0.07,
+Aluminum,850,0.075,
+Beryllium,250,0.04,0.02
+Beryllium,300,0.045,
+Beryllium,400,0.055,
+Beryllium,450,0.06,
+Beryllium,500,(0.065),
+Beryllium,600,(0.075),
+Beryllium,700,(0.08),
+Beryllium,800,(0.09),
+Beryllium,900,(0.10),
+Beryllium,1000,(0.12),
+Chromium,100,(0.07),0.02
+Chromium,200,(0.085),
+Chromium,300,(0.09),
+Chromium,400,(0.09),
+Chromium,500,(0.10),
+Chromium,600,(0.12),
+Chromium,700,(0.135),
+Chromium,800,(0.16),
+Chromium,900,(0.18),
+Chromium,1000,(0.22),
+Copper,50,0.02,0.01
+Copper,100,0.025,
+Copper,200,0.03,
+Copper,300,0.03,
+Copper,400,0.035,
+Copper,500,0.035,
+Copper,600,0.04,
+Copper,700,0.04,
+Copper,800,0.04,
+Copper,900,0.04,0.02
+Copper,1000,0.04,
+Copper,1100,0.045,
+Copper,1200,0.045,
+Iron,150,0.05,0.01
+Iron,200,0.065,
+Iron,300,0.09,
+Iron,400,0.11,
+Iron,500,0.13,
+Iron,600,0.15,0.02
+Iron,700,0.17,
+Iron,800,0.19,
+Iron,900,0.21,
+Iron,1000,0.235,
+Iron,1100,0.255,
+Nickel,100,0.02,0.01
+Nickel,200,0.035,
+Nickel,300,0.045,
+Nickel,400,0.055,
+Nickel,500,0.07,0.02
+Nickel,600,0.08,
+Nickel,700,0.10,
+Nickel,800,0.125,
+Nickel,900,0.15,
+Nickel,1000,0.17,
+Nickel,1100,0.185,
+Nickel,1200,0.20,
+Nickel,1300,0.21,
+Niobium,600,(0.07),0.01
+Niobium,800,0.095,
+Niobium,1000,0.12,
+Niobium,1200,0.14,
+Niobium,1400,0.16,
+Niobium,1600,0.18,0.02
+Niobium,1800,0.195,
+Niobium,2000,0.21,
+Niobium,2200,0.225,
+Niobium,2400,0.24,
+Tin,50,(0.01),0.02
+Tin,100,(0.02),
+Tin,200,(0.04),
+Tin,300,(0.06),
+Tin,400,(0.08),
+Titanium,200,(0.09),0.02
+Titanium,400,(0.15),
+Titanium,600,(0.19),
+Titanium,800,(0.225),
+Titanium,1000,(0.255),
+Titanium,1200,(0.27),
+Titanium,1400,(0.28),
+Titanium,1600,(0.295),
+Titanium,1700,(0.30),
+Aluminum alloy 6061-T6,200,0.025,0.02
+Aluminum alloy 6061-T6,300,0.035,
+Aluminum alloy 6061-T6,400,0.04,
+Aluminum alloy 6061-T6,500,0.05,
+Aluminum alloy 7075-T6,150,(0.07),0.02
+Aluminum alloy 7075-T6,200,(0.09),
+Aluminum alloy 7075-T6,300,(0.10),
+Aluminum alloy 7075-T6,400,(0.11),
+Aluminum alloy 7075-T6,500,(0.12),
+Aluminum alloy 7075-T6,600,(0.12),
+Aluminum alloy 7075-T6,700,(0.13),
+Aluminum alloy 7075-T6,800,(0.14),
+Stainless steel 347,300,(0.125),0.04
+Stainless steel 347,400,(0.165),
+Stainless steel 347,500,(0.195),0.02
+Stainless steel 347,600,(0.215),
+Stainless steel 347,700,(0.235),
+Stainless steel 347,800,(0.245),
+Stainless steel 347,900,(0.255),
+Inconel X-750,200,(0.12),0.02
+Inconel X-750,300,(0.13),
+Inconel X-750,400,(0.145),
+Inconel X-750,500,(0.16),
+Aluminum oxide,400,(0.66),0.04
+Aluminum oxide,600,(0.54),
+Aluminum oxide,800,0.43,
+Aluminum oxide,1000,0.33,
+Aluminum oxide,1200,0.26,
+Aluminum oxide,1400,0.22,
+Aluminum oxide,1600,0.20,
+"Beryllium oxide, white, typical",1200,0.35,0.02
+"Beryllium oxide, white, typical",1400,0.40,
+"Beryllium oxide, white, typical",1600,0.445,
+"Beryllium oxide, white, typical",1800,0.48,
+"Beryllium oxide, white, typical",2000,0.495,
+"Beryllium oxide, white, typical",2200,0.50,
+Magnesium oxide,200,0.73,0.03
+Magnesium oxide,400,0.705,
+Magnesium oxide,600,0.63,
+Magnesium oxide,800,0.52,
+Magnesium oxide,1000,0.41,
+Magnesium oxide,1200,0.32,0.04
+Magnesium oxide,1400,0.285,
+Magnesium oxide,1600,0.27,
+Magnesium oxide,1800,0.26,
+Silicon dioxide,250,(0.81),0.04
+Silicon dioxide,300,(0.805),
+Silicon dioxide,400,(0.79),
+Silicon dioxide,500,(0.775),
+Silicon dioxide,600,(0.73),
+Silicon dioxide,700,(0.685),0.01
+Silicon dioxide,800,0.645,
+Silicon dioxide,900,0.600,
+Silicon dioxide,1000,0.55,
+Silicon dioxide,1200,0.465,0.03
+Silicon dioxide,1400,0.39,
+Silicon dioxide,1600,0.345,
+Silicon dioxide,1800,0.315,

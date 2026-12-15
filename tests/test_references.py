@@ -57,7 +57,8 @@ def test_every_source_cited_in_code_and_data_is_in_the_bibliography():
 
 def test_objects_expose_their_references():
     cu = solid.Properties("copper")
-    assert [r.key for r in cu.references] == ["Powell1966", "McBride2002", "Swanson1953"]
+    assert [r.key for r in cu.references] == ["Powell1966", "McBride2002", "Swanson1953",
+                                              "Touloukian1966"]
     assert all(isinstance(c, Correlation) for c in cu.correlations.values())
     assert "NSRDS-NBS 8 (1966), Table 2b, p. 16" in cu.source
 

@@ -549,6 +549,20 @@ Unreleased
   materials have no density yet, and some have no specific heat; asking
   for one raises ``MissingPropertyError``. ``tools/fetch_nist_cryogenic.py``
   copies the fits.
+- ``kilojoule.solid`` gives the total hemispherical emissivity of ideal
+  (clean, optically smooth) surfaces, ``solid.Properties("copper").emissivity(T)``
+  (in full ``total_hemispherical_emissivity``; ``epsilon`` also works),
+  from the recommended values of NASA CR-71699, Chapter III (DeWitt, Chua
+  and Parrott, 1966): aluminum, beryllium, chromium, copper, iron, Armco
+  iron, nickel, niobium, tin, titanium, aluminum 6061-T6 and 7075-T6,
+  stainless steel 347, Inconel X-750, and the oxides of aluminum,
+  beryllium, magnesium and silicon. ``.source`` gives the report's
+  uncertainty and the temperatures where its curve is less certain. Real
+  surfaces, oxidized or rough, emit far more. Two materials are new, with
+  only an emissivity so far: ``"beryllium"`` and ``"silica,
+  polycrystalline"``; a bare ``"silica"`` raises ``ValueError`` naming
+  the four silica entries. ``emissivity`` and ``epsilon`` are new
+  adjustable shortcuts in ``kilojoule.aliases``.
 - ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
   by kiloJoule from cited correlations and government tables: ethylene
   glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with

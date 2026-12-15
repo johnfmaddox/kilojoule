@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.solid: the shipped data reproduce the transcribed
-NBS and NASA CR-71699 tables, NASA's fits, the Argonne fits for 316, the
+NBS and NASA CR-71699 tables (emissivities included), NASA's fits, the Argonne fits for 316, the
 NIST cryogenic fits as copied, and the NBS X-ray densities; lookups resolve names,
 aliases and formulas, and refuse ambiguous or unknown ones; results come in
 the unit system asked for; and temperatures outside the data, or properties
@@ -42,16 +42,24 @@ def mag(quantity, units):
 # Data against the sources
 
 
+EMISSIVITY_ONLY = {"beryllium", "silica, polycrystalline"}
+
+
 def test_every_material_has_conductivity_and_a_category():
-    assert len(solid.materials()) == len(DATA["materials"]) == 64
+    assert len(solid.materials()) == len(DATA["materials"]) == 66
     for r in DATA["materials"]:
         assert r["category"] in ("metal", "alloy", "ceramic", "glass", "polymer", "composite")
+        if r["name"] in EMISSIVITY_ONLY:
+            assert set(r) & {"conductivity", "specific_heat", "density"} == set()
+            assert "emissivity" in r
+            continue
         k = r["conductivity"]
         assert len(k["T"]) >= 3 if k["form"] == "table" else k["form"] in ("polynomial",
                                                                             "log10poly")
 
 
-TABLE_MATERIALS = [m for m in build.MATERIALS if not isinstance(m.k, (build.Poly, build.Nist))]
+TABLE_MATERIALS = [m for m in build.MATERIALS
+                   if m.k and not isinstance(m.k, (build.Poly, build.Nist))]
 CP_TABLE_MATERIALS = [m for m in build.MATERIALS if m.cp and isinstance(m.cp, tuple)
                       and m.cp[0] in build.CP_TABLES]
 
@@ -225,6 +233,111 @@ def test_flags_of_extrapolated_and_estimated_values_are_kept():
     assert "extrapolated at 1300" in solid.Properties("copper").source
 
 
+# Emissivity: NASA CR-71699, Chapter III
+
+
+EMISSIVITY_MATERIALS = [m for m in build.MATERIALS if m.emissivity]
+
+
+def test_every_emissivity_table_is_used():
+    assert {m.emissivity.column for m in EMISSIVITY_MATERIALS} == set(build.EMISSIVITY_TABLES)
+    assert set(build.read_emissivity()) == set(build.EMISSIVITY_TABLES)
+    assert len(EMISSIVITY_MATERIALS) == 18  # iron's curve serves Armco iron too
+
+
+@pytest.mark.parametrize("material", EMISSIVITY_MATERIALS, ids=lambda m: m.name)
+def test_emissivity_reproduces_the_transcribed_table(material):
+    """Every row comes back at its T, with the uncertainty carried down"""
+    rows = build.read_emissivity()[material.emissivity.column]
+    props = solid.Properties(material.name)
+    record = RECORDS[material.name]["emissivity"]
+    for (T, cell, u), stored in zip(rows, record["uncertainty"]):
+        value, _ = build.parse_cell(cell)
+        assert mag(props.emissivity(K(float(T))), "dimensionless") == float(value)
+        assert stored == float(u)
+    assert len(rows) == len(record["T"])
+
+
+# Recommended emissivities as printed in NASA CR-71699, Chapter III, read
+# again from the scan: (T in K, value)
+CR71699_EMISSIVITY = {
+    "aluminum": (300, 0.04), "beryllium": (300, 0.045), "chromium": (300, 0.09),
+    "copper": (300, 0.03), "iron": (300, 0.09), "nickel": (1000, 0.17),
+    "niobium": (2000, 0.21), "tin": (300, 0.06), "titanium": (1000, 0.255),
+    "aluminum 6061-T6": (300, 0.035), "aluminum 7075-T6": (300, 0.10),
+    "stainless steel 347": (700, 0.235), "Inconel X-750": (300, 0.13),
+    "aluminum oxide": (1000, 0.33), "beryllium oxide": (2000, 0.495),
+    "magnesium oxide": (1000, 0.41), "silica, polycrystalline": (1800, 0.315),
+}
+
+
+@pytest.mark.parametrize("name", sorted(CR71699_EMISSIVITY))
+def test_emissivity_matches_the_report(name):
+    T, value = CR71699_EMISSIVITY[name]
+    assert mag(solid.Properties(name).emissivity(K(T)), "dimensionless") == value
+
+
+def test_damaged_cells_keep_their_readings():
+    """Cells the scan damaged, read from context and the figures (see the CSV's header)"""
+    assert solid.Properties("aluminum").emissivity(K(600)).magnitude == 0.06
+    assert solid.Properties("nickel").emissivity(K(500)).magnitude == 0.07
+    mgo = RECORDS["magnesium oxide"]["emissivity"]
+    assert mgo["values"][mgo["T"].index(800)] == 0.52
+    assert mgo["T"][-1] == 1800
+
+
+def test_emissivity_is_a_straight_line_between_rows():
+    # titanium: 0.255 at 1000 K, 0.27 at 1200 K
+    assert solid.Properties("titanium").emissivity(K(1100)).magnitude == pytest.approx(0.2625)
+
+
+def test_emissivity_source_gives_uncertainty_and_less_certain_rows():
+    cu = solid.Properties("copper").correlations["emissivity"]
+    assert cu.uncertainty == "\u00b10.01 from 50 K to 800 K and \u00b10.02 from 900 K to 1200 K"
+    assert "Table III-4B, p. 145" in cu.citation and "ideal surface" in cu.note
+    be = solid.Properties("beryllium").source
+    assert "less certain (the dashed part of the source's curve) from 500 K to 1000 K" in be
+    assert "uncertainty \u00b10.02;" in be
+    assert "dashed" not in solid.Properties("aluminum").correlations["emissivity"].note
+
+
+def test_oxide_emissivity_says_it_is_normal_total():
+    for name in ("aluminum oxide", "magnesium oxide", "silica, polycrystalline"):
+        note = solid.Properties(name).correlations["emissivity"].note
+        assert "normal total emissivity" in note and "ideal surface" not in note
+    assert "not a recommended value" in solid.Properties("BeO").source
+
+
+def test_emissivity_outside_the_data_or_without_a_source_raises():
+    with pytest.raises(ValueError, match="from 50 K to 850 K"):
+        solid.Properties("aluminum").emissivity(K(900))
+    with pytest.raises(MissingPropertyError, match="emissivity of gold"):
+        solid.Properties("gold").emissivity(K(300))
+    be = solid.Properties("Be")
+    with pytest.raises(MissingPropertyError, match="thermal conductivity of beryllium"):
+        be.k(K(300))
+    assert "emissivity: no public source" in solid.Properties("gold").source
+
+
+def test_emissivity_names_and_units():
+    ni = solid.Properties("nickel")
+    T = K(700)
+    eps = ni.total_hemispherical_emissivity(T)
+    assert ni.emissivity(T) == ni.epsilon(T) == eps
+    assert eps.dimensionless and eps.magnitude == 0.10
+    assert ni.emissivity(T=T) == ni.emissivity(temperature=T) == eps
+    assert ni.emissivity(426.85) == eps  # plain numbers in degC under kSI_C
+    assert ni.emissivity(K(np.array([700.0, 1300.0]))).magnitude.tolist() == [0.10, 0.21]
+
+
+def test_a_transcription_without_a_first_uncertainty_is_refused(tmp_path, monkeypatch):
+    (tmp_path / build.EMISSIVITY_FILE).write_text("column,T,emissivity,uncertainty\n"
+                                                  "Tin,50,(0.01),\n", encoding="utf-8")
+    monkeypatch.setattr(build, "SOURCE_DIR", tmp_path)
+    with pytest.raises(ValueError, match="no uncertainty"):
+        build.read_emissivity()
+
+
 # c_p in J/(mol K) from the NIST-JANAF tables, at 298.15 K
 JANAF_298 = {"aluminum": 24.209, "copper": 24.442, "iron": 25.094, "tungsten": 24.295,
              "aluminum oxide": 79.015, "magnesium oxide": 37.106}
@@ -313,6 +426,9 @@ def test_aliases_and_formulas():
     assert solid.Properties("aluminium").name == "aluminum"
     assert solid.Properties("Quartz parallel").name == "quartz, parallel to c-axis"
     assert solid.Properties("fused silica").name == "fused quartz"
+    assert solid.Properties("sintered silica").name == "silica, polycrystalline"
+    assert solid.Properties("Be").name == "beryllium"
+    assert solid.Properties("beryllium alloy").name == "dilute beryllium alloy"
 
 
 def test_a_symbol_in_the_wrong_case_is_refused_with_the_right_one():
@@ -320,7 +436,7 @@ def test_a_symbol_in_the_wrong_case_is_refused_with_the_right_one():
         solid.Properties("al")
 
 
-@pytest.mark.parametrize("name", ["quartz", "diamond", "SiO2", "C", "stainless steel",
+@pytest.mark.parametrize("name", ["quartz", "diamond", "SiO2", "silica", "C", "stainless steel",
                                   "Stainless", "G-10", "G10", "nickel steel"])
 def test_ambiguous_names_list_the_choices(name):
     with pytest.raises(ValueError, match="could be any of"):
