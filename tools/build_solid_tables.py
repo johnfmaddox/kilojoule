@@ -30,6 +30,18 @@
       calculated from NBS lattice constants at 25-26 degC, except
       niobium's, from PubChem.
 
+    Engineering alloys take theirs from:
+
+    - Seven alloys (aluminum 2219-T852, 6061-T6 and 7075-T6, Inconel
+      X-750, stainless steels 304 and 347, Ti-5Al-2.5Sn): the recommended
+      conductivity, specific heat and density tables of NASA CR-71699
+      (Touloukian, 1966), transcribed as printed into
+      ``tools/solid_sources/touloukian1966_*.csv``. Specific heats the
+      report calculated from the Kopp-Neumann law are kept and flagged.
+      The density is the table's value at 300 K.
+    - Stainless steel 316: the straight-line fits for k and c_p of
+      Argonne report ANL-75-55 (Kim, 1975), and its density at 300 K.
+
     Materials without a public source for a property are kept, and that
     property is left out: kilojoule.solid raises an error that says so.
 """
@@ -38,6 +50,7 @@ import argparse
 import csv
 import json
 import logging
+import re
 import tempfile
 import urllib.request
 from dataclasses import dataclass
@@ -61,12 +74,35 @@ NASA = "McBride2002"  # NASA Glenn, as distributed with NASA CEA
 JANAF = "Chase1998"  # NIST-JANAF, used here only to check NASA's fits
 C539 = "Swanson1953"  # NBS Circular 539
 PUBCHEM = "PubChem"
+TPRC = "Touloukian1966"  # NASA CR-71699
+ANL = "Kim1975"  # ANL-75-55
 
-# The source tables, transcribed as printed: W cm^-1 K^-1 against T in K
+FORMULA = re.compile(r"^(?:[A-Z][a-z]?\d*)+$")  # as in kilojoule.solid
+CAL = Decimal("4.184")  # J per thermochemical calorie
+
+# NASA CR-71699's tables for each alloy: (conductivity, specific heat, density)
+TPRC_TABLES = {
+    "Aluminum alloy 2219-T852": ("Table I-14, p. 37", "Table V-14, p. 325", "Table VI-14, p. 461"),
+    "Aluminum alloy 6061-T6": ("Table I-15, p. 39", "Table V-15, p. 328", "Table VI-15, p. 463"),
+    "Aluminum alloy 7075-T6": ("Table I-16, p. 41", "Table V-16, p. 331", "Table VI-16, p. 465"),
+    "Inconel X-750": ("Table I-18, p. 46", "Table V-20, p. 343", "Table VI-20, p. 472"),
+    "Stainless steel 304A": ("Table I-19, p. 48", "Table V-18, p. 337", "Table VI-18, p. 468"),
+    "Stainless steel 347": ("Table I-20, p. 50", "Table V-19, p. 340", "Table VI-19, p. 470"),
+    "Titanium alloy A-110AT": ("Table I-21, p. 52", "Table V-21, p. 346", "Table VI-21, p. 474"),
+}
+
+# The source tables of conductivity, transcribed as printed: W cm^-1 K^-1
+# against T in K. The second item says where in the source: one place
+# for the whole table, or a place for each column.
 TABLES = {
     "NBS8 2b": (NBS8, "Table 2b, p. 16", "nbs8_table2b_metals.csv"),
     "NBS8 14": (NBS8, "Table 14, p. 72", "nbs8_table14_nonmetals.csv"),
     "NBS16 2b": (NBS16, "Table 2b, p. 20", "nbs16_table2b_metals.csv"),
+    "TPRC k": (TPRC, {c: t[0] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_k.csv"),
+}
+# The source tables of specific heat: cal g^-1 K^-1 against T in K
+CP_TABLES = {
+    "TPRC c_p": (TPRC, {c: t[1] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_cp.csv"),
 }
 
 # c_p in J/(mol K) at 200 K from the NIST-JANAF tables (file name, value),
@@ -84,19 +120,42 @@ T_LOW = 200.0  # K, the lowest temperature a checked fit is used at
 CHECK_TOLERANCE = 0.01
 
 
+@dataclass(frozen=True)
+class Poly:
+    """A property as a polynomial in T (K), as its source prints it:
+    value = c0 + c1 T + c2 T^2 + ..., times ``factor`` to SI units."""
+
+    source: str  # key in kilojoule/_bibliography.py
+    where: str
+    coefficients: tuple  # as printed, as strings, lowest power first
+    T_min: float
+    T_max: float
+    factor: Decimal = Decimal(1)
+    note: str = ""
+
+
 @dataclass
 class Material:
     """One material: its names, and where each property comes from."""
 
     name: str
     aliases: tuple
-    category: str  # metal, ceramic or glass
+    category: str  # metal, alloy, ceramic or glass
     description: str
-    k: tuple  # (TABLES key, column)
-    cp: tuple = ()  # NASA species, low temperature to high
+    k: object  # (TABLES key, column), or a Poly in W/(m K)
+    cp: object = ()  # NASA species low temperature to high, (CP_TABLES key, column), or a Poly
     density: tuple = ()  # (kg/m^3, source's key in kilojoule/_bibliography.py, where in it)
     formula: str = ""
     note: str = ""
+
+
+def tprc(column):
+    """The k and c_p tables of one alloy in NASA CR-71699, and its density at 300 K"""
+    return ("TPRC k", column), ("TPRC c_p", column)
+
+
+def tprc_density(value, column):
+    return (value, TPRC, TPRC_TABLES[column][2] + ", at 300 K")
 
 
 MATERIALS = [
@@ -144,6 +203,62 @@ MATERIALS = [
              ("NBS16 2b", "Zinc"), ("Zn(cr)",), (7134, C539, "vol. 1, p. 18"), "Zn"),
     Material("zirconium", ("Zr",), "metal", "polycrystalline zirconium, 99.95% pure",
              ("NBS16 2b", "Zirconium"), ("Zr(a)", "Zr(b)"), (6505, C539, "vol. 2, p. 12"), "Zr"),
+    # Engineering alloys
+    Material("aluminum 2219-T852", ("2219-T852 aluminum", "Al 2219-T852", "2219-T852"), "alloy",
+             "aluminum alloy 2219 (6.3% Cu) in the T852 temper",
+             *tprc("Aluminum alloy 2219-T852"),
+             tprc_density(2820, "Aluminum alloy 2219-T852"),
+             note="No conductivity data for the T852 temper: the report derives the values "
+                  "from 50 to 600 K from measurements on 2219-T81. Heating at moderately high "
+                  "temperatures destroys the temper and raises the conductivity."),
+    Material("aluminum 6061-T6", ("6061-T6 aluminum", "Al 6061-T6", "6061-T6"), "alloy",
+             "aluminum alloy 6061 (1% Mg, 0.6% Si) in the T6 temper",
+             *tprc("Aluminum alloy 6061-T6"),
+             tprc_density(2700, "Aluminum alloy 6061-T6"),
+             note="No conductivity measurements: the report estimates the curve from a "
+                  "handbook value of 155 W/(m K) at 298 K. Heating at moderately high "
+                  "temperatures destroys the temper and raises the conductivity."),
+    Material("aluminum 7075-T6", ("7075-T6 aluminum", "Al 7075-T6", "7075-T6"), "alloy",
+             "aluminum alloy 7075 (5.6% Zn, 2.5% Mg, 1.6% Cu) in the T6 temper",
+             *tprc("Aluminum alloy 7075-T6"),
+             tprc_density(2800, "Aluminum alloy 7075-T6"),
+             note="The conductivity is for the T6 temper; after heating at moderately high "
+                  "temperatures, which destroys the temper, the report gives higher values."),
+    Material("Inconel X-750", ("Inconel X", "alloy X-750", "X-750"), "alloy",
+             "nickel-chromium alloy Inconel X-750 (70% Ni, 15% Cr, 7% Fe)",
+             *tprc("Inconel X-750"),
+             tprc_density(8247, "Inconel X-750")),
+    Material("stainless steel 304", ("304 stainless steel", "AISI 304", "SS 304", "type 304",
+                                     "304 stainless"), "alloy",
+             "AISI type 304 stainless steel (18-20% Cr, 8-11% Ni)",
+             *tprc("Stainless steel 304A"),
+             tprc_density(7899, "Stainless steel 304A"),
+             note="The report calls it 304A; its composition is that of AISI 304."),
+    Material("stainless steel 316", ("316 stainless steel", "AISI 316", "SS 316", "type 316",
+                                     "316 stainless", "stainless steel 316L",
+                                     "316L stainless steel", "AISI 316L", "SS 316L"), "alloy",
+             "AISI type 316 stainless steel (16-18% Cr, 10-14% Ni, 2-3% Mo)",
+             Poly(ANL, "Eq. (30), solid region", ("9.248E-2", "1.571E-4"), 300, 1700,
+                  factor=Decimal(100),
+                  note="a straight line through measurements on type 316 up to 1200 K, "
+                       "extended to the melting range"),
+             Poly(ANL, "Eq. (7)", ("0.1097", "3.174E-5"), 300, 1700, factor=CAL * 1000,
+                  note="from enthalpy measurements on type 316 up to 1170 K, "
+                       "extended to the melting range"),
+             (7954, ANL, "Table 7, at 300 K"),
+             note="The report's fits are for 316L and recommended for 316 as well: the two "
+                  "differ only in carbon content."),
+    Material("stainless steel 347", ("347 stainless steel", "AISI 347", "SS 347", "type 347",
+                                     "347 stainless"), "alloy",
+             "AISI type 347 stainless steel (17-19% Cr, 9-13% Ni, stabilized with niobium)",
+             *tprc("Stainless steel 347"),
+             tprc_density(7899, "Stainless steel 347")),
+    Material("Ti-5Al-2.5Sn", ("titanium alloy A-110AT", "A-110AT"), "alloy",
+             "titanium alloy Ti-5Al-2.5Sn (A-110AT), extra-low-interstitial grade",
+             *tprc("Titanium alloy A-110AT"),
+             tprc_density(4430, "Titanium alloy A-110AT"),
+             note="One set of conductivity measurements, from 310 to 810 K; the report "
+                  "extrapolates the rest."),
     # Ceramics: polycrystalline, 99.5% pure and 98% dense in NSRDS-NBS 8.
     # The densities are of the full crystal.
     Material("aluminum oxide", ("alumina", "aluminium oxide", "Al2O3"), "ceramic",
@@ -198,6 +313,8 @@ AMBIGUOUS = {
     "diamond": ["diamond, type I", "diamond, type IIa", "diamond, type IIb"],
     "C": ["diamond, type I", "diamond, type IIa", "diamond, type IIb"],
     "SiO2": ["quartz, parallel to c-axis", "quartz, perpendicular to c-axis", "fused quartz"],
+    "stainless steel": ["stainless steel 304", "stainless steel 316", "stainless steel 347"],
+    "stainless": ["stainless steel 304", "stainless steel 316", "stainless steel 347"],
 }
 
 
@@ -215,10 +332,14 @@ def read_source_table(filename):
 
 
 def parse_cell(cell):
-    """'[(0.420)]' -> (Decimal('0.420'), {'liquid', 'extrapolated'})"""
+    """'[(0.420)]' -> (Decimal('0.420'), {'liquid', 'extrapolated'}); '1.19E-5*' ->
+    (Decimal('0.0000119'), {'calculated'})"""
     flags = set()
     if cell.endswith("!"):
         flags.add("estimated")
+        cell = cell[:-1]
+    if cell.endswith("*"):
+        flags.add("calculated")
         cell = cell[:-1]
     if cell.startswith("[") and cell.endswith("]"):
         flags.add("liquid")
@@ -229,32 +350,57 @@ def parse_cell(cell):
     return Decimal(cell), flags
 
 
-def conductivity(material, tables):
-    """Solid-state k in W/(m K) against T, from the material's source column."""
-    key, column = material.k
-    source, where, _ = TABLES[key]
+FLAGS = ("extrapolated", "estimated", "calculated")
+
+
+def table_record(material, prop, tables, spec, factor):
+    """One property in SI units against T, from a column of a transcribed
+    table: ``spec`` is (tables key, column) and ``tables`` the matching
+    TABLES or CP_TABLES. Liquid rows and the reports' 0 at 0 K are dropped."""
+    key, column = spec
+    source, where, _ = tables[key][:3]
+    where = where[column] if isinstance(where, dict) else f"{where}, column {column!r}"
     points = []
-    for T, cell in tables[key][column]:
+    for T, cell in read_source_table(tables[key][2])[column]:
         value, flags = parse_cell(cell)
         if "liquid" in flags:
-            log.debug("%s: dropping liquid k at %s K", material.name, T)
+            log.debug("%s: dropping liquid %s at %s K", material.name, prop, T)
             continue
-        if T == 0:  # the reports' k = 0 at 0 K anchors a curve, not a row to interpolate from
+        if T == 0:  # a value of 0 at 0 K anchors a curve, not a row to interpolate from
             continue
-        points.append((T, value * 100, flags))  # W/(cm K) -> W/(m K)
+        points.append((T, value * factor, flags))
     points.sort(key=lambda p: p[0])
     T = [p[0] for p in points]
     if any(b <= a for a, b in zip(T, T[1:])):
-        raise ValueError(f"{material.name}: conductivity temperatures are not increasing")
+        raise ValueError(f"{material.name}: {prop} temperatures are not increasing")
     record = {
-        "source": source, "where": f"{where}, column {column!r}",
-        "T": [float(t) for t in T], "k": [float(p[1]) for p in points],
+        "form": "table", "source": source, "where": where,
+        "T": [float(t) for t in T], "values": [float(p[1]) for p in points],
     }
-    for flag in ("extrapolated", "estimated"):
+    for flag in FLAGS:
         flagged = [float(p[0]) for p in points if flag in p[2]]
         if flagged:
             record[flag] = flagged
     return record
+
+
+def poly_record(poly):
+    """A polynomial in T, its coefficients converted to SI units"""
+    record = {
+        "form": "polynomial", "source": poly.source, "where": poly.where,
+        "T_min": float(poly.T_min), "T_max": float(poly.T_max),
+        "coefficients": [float(Decimal(c) * poly.factor) for c in poly.coefficients],
+    }
+    if poly.note:
+        record["note"] = poly.note
+    return record
+
+
+def conductivity(material):
+    """Solid-state k in W/(m K)"""
+    if isinstance(material.k, Poly):
+        return poly_record(material.k)
+    return table_record(material, "k", TABLES, material.k, 100)  # W/(cm K) -> W/(m K)
 
 
 def read_thermo(path):
@@ -292,7 +438,12 @@ def nasa_cp(a, T):
 
 
 def specific_heat(material, nasa):
-    """NASA's fits for the material's solid phases, joined end to end."""
+    """c_p from a polynomial, a transcribed table (in J/(kg K)), or NASA's
+    fits for the material's solid phases, joined end to end."""
+    if isinstance(material.cp, Poly):
+        return poly_record(material.cp)
+    if material.cp[0] in CP_TABLES:
+        return table_record(material, "c_p", CP_TABLES, material.cp, CAL * 1000)
     fits, molar_mass = [], None
     for name in material.cp:
         for M, entry in nasa[name]:
@@ -322,7 +473,7 @@ def specific_heat(material, nasa):
         T_low, check = lo - 10, f"no JANAF table to check against; used from {lo - 10:g} K"
         log.info("check %s: %s", material.name, check)
     record = {
-        "source": NASA, "species": list(material.cp), "M": molar_mass,
+        "form": "nasa9", "source": NASA, "species": list(material.cp), "M": molar_mass,
         "T_low": T_low, "T_high": fits[-1][1],
         "fits": [list(f) for f in fits],
     }
@@ -332,21 +483,21 @@ def specific_heat(material, nasa):
 
 
 def build(thermo, out):
-    tables = {key: read_source_table(filename) for key, (_, _, filename) in TABLES.items()}
     nasa = read_thermo(thermo)
-    names = set()
+    names = {}
     for m in MATERIALS:
         for n in (m.name, *m.aliases):
-            if n.lower() in names:
-                raise ValueError(f"{n!r} names two materials")
-            names.add(n.lower())
+            # as kilojoule.solid matches them: formulas exactly, words by letters and digits
+            key = n if FORMULA.match(n) else "".join(ch for ch in n.lower() if ch.isalnum())
+            if names.setdefault(key, m.name) != m.name:
+                raise ValueError(f"{n!r} names both {names[key]!r} and {m.name!r}")
     materials = []
     for m in MATERIALS:
         record = {"name": m.name, "aliases": list(m.aliases), "category": m.category,
                   "description": m.description}
         if m.formula:
             record["formula"] = m.formula
-        record["conductivity"] = conductivity(m, tables)
+        record["conductivity"] = conductivity(m)
         if m.cp:
             record["specific_heat"] = specific_heat(m, nasa)
         if m.density:
@@ -355,15 +506,18 @@ def build(thermo, out):
         if m.note:
             record["note"] = m.note
         materials.append(record)
-        k = record["conductivity"]
-        log.debug("%s: k from %g to %g K (%d rows)", m.name, k["T"][0], k["T"][-1], len(k["T"]))
+        log.debug("%s: k is a %s from %s", m.name, record["conductivity"]["form"],
+                  record["conductivity"]["source"])
     data = {
         "about": "Properties of solids for kilojoule.solid. Built by "
                  "tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) "
-                 "against T in K; specific heat from NASA 9-coefficient fits, c_p/R = "
+                 "and specific heat in J/(kg K), against T in K, in one of three forms: "
+                 "'table', values at the temperatures T, with straight lines between them; "
+                 "'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; and, for "
+                 "specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = "
                  "a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = "
-                 f"{R} J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]; "
-                 "density in kg/m^3 near 25 degC. Each source is a key in "
+                 f"{R} J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. "
+                 "Density in kg/m^3 near 25 degC. Each source is a key in "
                  "kilojoule/_bibliography.py.",
         "ambiguous": AMBIGUOUS,
         "materials": materials,

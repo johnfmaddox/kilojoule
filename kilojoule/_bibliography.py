@@ -59,6 +59,24 @@ REFERENCES = (
         url="https://pubchem.ncbi.nlm.nih.gov/periodic-table/", label="PubChem",
         access=_PUBLIC,
     ),
+    # ---- engineering alloys
+    Reference(
+        key="Touloukian1966", authors=("Y. S. Touloukian",), year=1966,
+        title="Recommended Values of the Thermophysical Properties of Eight Alloys, Major "
+              "Constituents and Their Oxides",
+        publication="Thermophysical Properties Research Center, Purdue University, "
+                    "Lafayette, IN",
+        volume="NASA CR-71699", url="https://ntrs.nasa.gov/citations/19660014513",
+        access="public (NASA NTRS: government public use permitted)",
+        note="Touloukian is the editor; prepared for NASA under NBS subcontract CST-7590",
+    ),
+    Reference(
+        key="Kim1975", authors=("C. S. Kim",), year=1975,
+        title="Thermophysical Properties of Stainless Steels",
+        publication="Argonne National Laboratory, Argonne, IL", volume="ANL-75-55",
+        doi="10.2172/4152287", url="https://www.osti.gov/servlets/purl/4152287",
+        access="public (US ERDA report, unlimited distribution)",
+    ),
     # ---- mercury
     Reference(
         key="Holman1994", authors=("G. J. F. Holman", "C. A. ten Seldam"), year=1994,

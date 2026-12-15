@@ -3,7 +3,7 @@
     ~~~~~
     Thermal properties of solids, from public data: thermal conductivity,
     specific heat, density and thermal diffusivity of pure metals,
-    ceramics and glasses. A companion to :mod:`kilojoule.realfluid` and
+    engineering alloys, ceramics and glasses. A companion to :mod:`kilojoule.realfluid` and
     :mod:`kilojoule.idealgas` for heat-transfer problems::
 
         from kilojoule import solid
@@ -16,11 +16,12 @@
         cu.rho()       # density near 25 degC
         cu.alpha(T)    # thermal diffusivity, k/(rho c_p)
         solid.materials()
+        solid.materials("alloy")
 
-    A material is named in words, case aside (``"copper"``,
-    ``"aluminum oxide"``, ``"alumina"``), or by its symbol or formula,
-    written exactly (``"Cu"``, ``"Al2O3"``). ``solid.materials()`` lists
-    the names.
+    A material is named in words, case, spaces and punctuation aside
+    (``"copper"``, ``"aluminum oxide"``, ``"alumina"``, ``"SS 304"``,
+    ``"6061-T6"``), or by its symbol or formula, written exactly (``"Cu"``,
+    ``"Al2O3"``). ``solid.materials()`` lists the names.
 
     Sources (``Properties(...).source`` gives a material's, and
     ``.references`` the :class:`~kilojoule.references.Reference` objects):
@@ -33,6 +34,14 @@
     - Density: X-ray densities from NBS Circular 539 (1953-55), at
       25-26 degC. Thermal expansion is neglected, as in textbook tables:
       the density is the same at every temperature.
+    - Alloys: the recommended tables of NASA CR-71699 (Touloukian, 1966)
+      for aluminum 2219-T852, 6061-T6 and 7075-T6, Inconel X-750,
+      stainless steels 304 and 347, and Ti-5Al-2.5Sn, from 0.1 K or 1 K
+      to the melting range, with their densities at 300 K; and for
+      stainless steel 316, the fits of Argonne report ANL-75-55 (Kim,
+      1975), from 300 K to 1700 K. Some of the report's values are
+      extrapolated, estimated, or (specific heats at low temperatures)
+      calculated from the Kopp-Neumann law; ``.source`` says which.
 
     Temperatures outside a property's data raise ValueError, and a
     property without a public source raises
@@ -112,8 +121,8 @@ def _find(material):
 def materials(category=None):
     """The names of the materials kilojoule.solid has
 
-    :param category: ``"metal"``, ``"ceramic"`` or ``"glass"`` to list
-        only those (Default value = None, for all)
+    :param category: ``"metal"``, ``"alloy"``, ``"ceramic"`` or ``"glass"``
+        to list only those (Default value = None, for all)
     :returns: a list of names, each accepted by :class:`Properties`
     """
     records = _data()["materials"]
@@ -162,17 +171,9 @@ class Properties(PropertyNames):
         property kiloJoule has for this material, keyed ``"k"``, ``"c_p"``
         and ``"rho"``"""
         r = self._record
-        k = r["conductivity"]
-        flagged = [f"{label} at {_temperatures(k[label])} K"
-                   for label in ("extrapolated", "estimated") if label in k]
-        found = {"k": Correlation(
-            "thermal conductivity", _ref(k["source"]), k["where"], k["T"][0], k["T"][-1],
-            note="; ".join(["straight lines between its rows", *flagged]))}
+        found = {"k": _correlation("thermal conductivity", r["conductivity"])}
         if "specific_heat" in r:
-            cp = r["specific_heat"]
-            found["c_p"] = Correlation("specific heat", _ref(cp["source"]),
-                                       ", ".join(cp["species"]), cp["T_low"], cp["T_high"],
-                                       note=cp.get("check", ""))
+            found["c_p"] = _correlation("specific heat", r["specific_heat"])
         if "density" in r:
             rho = r["density"]
             found["rho"] = Correlation("density", _ref(rho["source"]), rho["where"],
@@ -234,17 +235,22 @@ class Properties(PropertyNames):
         raise MissingPropertyError(
             f"kilojoule.solid has no public data for the {prop} of {self.name} yet")
 
+    def _property(self, prop, key, args, kwargs, units):
+        """A tabulated or fitted property at the temperature given"""
+        T = self._kelvin(args, kwargs)
+        data = self._record[key]
+        low, high = _limits(data)
+        self._check_range(prop, T, low, high, _ref(data["source"]).short)
+        return Quantity(_scalar(_evaluate(data, T), T), units)
+
     def thermal_conductivity(self, *args, **kwargs):
         """Thermal conductivity {also .k() and .conductivity()}
 
         :param T: temperature
         :returns: thermal conductivity as a dimensional quantity
         """
-        T = self._kelvin(args, kwargs)
-        data = self._record["conductivity"]
-        self._check_range("k", T, data["T"][0], data["T"][-1], _ref(data["source"]).short)
-        value = np.interp(T, data["T"], data["k"])
-        return Quantity(_scalar(value, T), "W/m/K").to(self._units("conductivity"))
+        k = self._property("k", "conductivity", args, kwargs, "W/m/K")
+        return k.to(self._units("conductivity"))
 
     def isobaric_specific_heat(self, *args, **kwargs):
         """Specific heat {also .c_p(), .cp() and .c()}
@@ -254,21 +260,8 @@ class Properties(PropertyNames):
         """
         if "specific_heat" not in self._record:
             self._missing("specific heat")
-        T = self._kelvin(args, kwargs)
-        data = self._record["specific_heat"]
-        self._check_range("c_p", T, data["T_low"], data["T_high"], _ref(data["source"]).short)
-        Ts = np.atleast_1d(T)
-        cp = np.full(Ts.shape, np.nan)
-        for i, (low, high, *a) in enumerate(data["fits"]):
-            if i == 0:
-                low = data["T_low"]
-            use = np.isnan(cp) & (Ts >= low - 1e-9) & (Ts <= high + 1e-9)
-            t = Ts[use]
-            cp[use] = (a[0] / t**2 + a[1] / t + a[2] + a[3] * t + a[4] * t**2
-                       + a[5] * t**3 + a[6] * t**4)
-        value = R * cp / data["M"]  # J/(g K)
-        value = value.reshape(T.shape) if T.ndim else value[0]
-        return Quantity(value, "kJ/kg/K").to(self._units("specific heat"))
+        cp = self._property("c_p", "specific_heat", args, kwargs, "J/kg/K")
+        return cp.to(self._units("specific heat"))
 
     def density(self, *args, **kwargs):
         """Density near 25 degC {also .rho()}
@@ -299,6 +292,70 @@ class Properties(PropertyNames):
 
 def _scalar(value, T):
     return float(value) if np.ndim(T) == 0 else value
+
+
+def _limits(data):
+    """The lowest and highest temperatures, in K, a property is known at"""
+    if data["form"] == "table":
+        return data["T"][0], data["T"][-1]
+    if data["form"] == "nasa9":
+        return data["T_low"], data["T_high"]
+    return data["T_min"], data["T_max"]
+
+
+def _evaluate(data, T):
+    """A property in SI units (W/(m K), J/(kg K)) at temperatures T in K"""
+    if data["form"] == "table":
+        return np.interp(T, data["T"], data["values"])
+    if data["form"] == "polynomial":
+        return np.polynomial.polynomial.polyval(T, data["coefficients"])
+    Ts = np.atleast_1d(T)
+    cp = np.full(Ts.shape, np.nan)
+    for i, (low, high, *a) in enumerate(data["fits"]):
+        if i == 0:
+            low = data["T_low"]
+        use = np.isnan(cp) & (Ts >= low - 1e-9) & (Ts <= high + 1e-9)
+        t = Ts[use]
+        cp[use] = (a[0] / t**2 + a[1] / t + a[2] + a[3] * t + a[4] * t**2
+                   + a[5] * t**3 + a[6] * t**4)
+    value = R * cp / data["M"] * 1000  # J/(kg K)
+    return value.reshape(T.shape) if T.ndim else value[0]
+
+
+# How each flag on a table's rows reads in .source
+_FLAGS = {"extrapolated": "extrapolated", "estimated": "estimated",
+          "calculated": "calculated by the Kopp-Neumann law"}
+
+
+def _correlation(quantity, data):
+    """The Correlation behind one tabulated or fitted property"""
+    low, high = _limits(data)
+    if data["form"] == "table":
+        notes = ["straight lines between its rows"]
+        notes += [f"{text} {_rows(data[flag], data['T'])}"
+                  for flag, text in _FLAGS.items() if flag in data]
+        return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
+                           note="; ".join(notes))
+    if data["form"] == "polynomial":
+        return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
+                           note=data.get("note", ""))
+    return Correlation(quantity, _ref(data["source"]), ", ".join(data["species"]), low, high,
+                       note=data.get("check", ""))
+
+
+def _rows(flagged, T):
+    """Flagged rows of a table as runs: 'from 1 K to 300 K', 'at 1300 K',
+    'from 1 K to 4 K and at 200 K'"""
+    flagged, runs = set(flagged), []
+    for t in T:
+        if t not in flagged:
+            continue
+        if runs and runs[-1][1] == T[T.index(t) - 1]:
+            runs[-1][1] = t
+        else:
+            runs.append([t, t])
+    parts = [f"at {a:g} K" if a == b else f"from {a:g} K to {b:g} K" for a, b in runs]
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
 def _temperatures(values):

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.solid: the shipped data reproduce the transcribed
-NBS tables, NASA's fits and the NBS X-ray densities; lookups resolve names,
+NBS and NASA CR-71699 tables, NASA's fits, the Argonne fits for 316 and
+the NBS X-ray densities; lookups resolve names,
 aliases and formulas, and refuse ambiguous or unknown ones; results come in
 the unit system asked for; and temperatures outside the data, or properties
 without a source, raise instead of returning a guess."""
@@ -40,13 +41,19 @@ def mag(quantity, units):
 
 
 def test_every_material_has_conductivity_and_a_category():
-    assert len(solid.materials()) == len(DATA["materials"]) == 33
+    assert len(solid.materials()) == len(DATA["materials"]) == 41
     for r in DATA["materials"]:
-        assert r["category"] in ("metal", "ceramic", "glass")
-        assert len(r["conductivity"]["T"]) >= 3
+        assert r["category"] in ("metal", "alloy", "ceramic", "glass")
+        k = r["conductivity"]
+        assert len(k["T"]) >= 3 if k["form"] == "table" else k["form"] == "polynomial"
 
 
-@pytest.mark.parametrize("material", build.MATERIALS, ids=lambda m: m.name)
+TABLE_MATERIALS = [m for m in build.MATERIALS if not isinstance(m.k, build.Poly)]
+CP_TABLE_MATERIALS = [m for m in build.MATERIALS
+                      if m.cp and not isinstance(m.cp, build.Poly) and m.cp[0] in build.CP_TABLES]
+
+
+@pytest.mark.parametrize("material", TABLE_MATERIALS, ids=lambda m: m.name)
 def test_conductivity_reproduces_the_transcribed_table(material):
     """Every solid row of the source column, in W/(cm K), comes back x100 at its T"""
     key, column = material.k
@@ -60,6 +67,70 @@ def test_conductivity_reproduces_the_transcribed_table(material):
         assert mag(props.k(K(float(T))), "W/m/K") == pytest.approx(float(value * 100), rel=1e-12)
         checked += 1
     assert checked == len(RECORDS[material.name]["conductivity"]["T"])
+
+
+@pytest.mark.parametrize("material", CP_TABLE_MATERIALS, ids=lambda m: m.name)
+def test_specific_heat_reproduces_the_transcribed_table(material):
+    """Every row of the source column, in cal/(g K), comes back x4184 J/(kg K) at its T"""
+    key, column = material.cp
+    rows = build.read_source_table(build.CP_TABLES[key][2])[column]
+    props = solid.Properties(material.name, unit_system="SI")
+    for T, cell in rows:
+        value, _ = build.parse_cell(cell)
+        assert mag(props.c_p(K(float(T))), "J/kg/K") == pytest.approx(float(value) * 4184,
+                                                                     rel=1e-12)
+    assert len(rows) == len(RECORDS[material.name]["specific_heat"]["T"])
+
+
+# Values as printed in NASA CR-71699 at 300 K: k in W/(cm K), c_p in cal/(g K),
+# density in g/cm^3 (Tables I, V and VI for each alloy)
+CR71699_300K = {
+    "aluminum 2219-T852": (1.23, 0.208, 2.82), "aluminum 6061-T6": (1.55, 0.215, 2.70),
+    "aluminum 7075-T6": (1.28, 0.200, 2.80), "Inconel X-750": (0.117, 0.104, 8.247),
+    "stainless steel 304": (0.152, 0.108, 7.899), "stainless steel 347": (0.148, 0.108, 7.899),
+    "Ti-5Al-2.5Sn": (0.077, 0.128, 4.430),
+}
+
+
+@pytest.mark.parametrize("name", sorted(CR71699_300K))
+def test_alloys_match_the_report_at_300K(name):
+    k, cp, rho = CR71699_300K[name]
+    alloy = solid.Properties(name, unit_system="SI")
+    assert mag(alloy.k(K(300)), "W/m/K") == pytest.approx(k * 100)
+    assert mag(alloy.c_p(K(300)), "J/kg/K") == pytest.approx(cp * 4184)
+    assert mag(alloy.rho(), "kg/m^3") == pytest.approx(rho * 1000)
+
+
+# ANL-75-55, Table 10 (k, W/(cm K)) and Table 2 (c_p, cal/(g K)) for type 316L.
+# The report computed its tables from unrounded coefficients, so its printed
+# Eqs. (30) and (7) reproduce them within one unit of the last digit.
+ANL_316 = {300: (0.1396, 0.1192), 600: (0.1868, 0.1287), 1000: (0.2496, 0.1414),
+           1300: (0.2967, 0.1510), 1700: (0.3596, 0.1637)}
+
+
+@pytest.mark.parametrize("T", sorted(ANL_316))
+def test_stainless_316_reproduces_the_argonne_tables(T):
+    k, cp = ANL_316[T]
+    ss = solid.Properties("stainless steel 316", unit_system="SI")
+    assert mag(ss.k(K(T)), "W/m/K") == pytest.approx(k * 100, abs=0.0001 * 100)
+    assert mag(ss.c_p(K(T)), "J/kg/K") == pytest.approx(cp * 4184, abs=0.0001 * 4184)
+
+
+def test_stainless_316_holds_from_300K_only():
+    ss = solid.Properties("stainless steel 316")
+    assert mag(ss.rho(), "kg/m^3") == 7954  # Table 7 at 300 K
+    with pytest.raises(ValueError, match="from 300 K to 1700 K"):
+        ss.k(K(250))
+    assert "Kim (1975), Eq. (30)" in ss.source
+
+
+def test_kopp_neumann_values_are_flagged():
+    text = solid.Properties("stainless steel 304").source
+    assert "calculated by the Kopp-Neumann law from 1 K to 300 K" in text
+    assert "extrapolated from 0.1 K to 10 K and from 1000 K to 1665 K" in text
+    assert "Touloukian (1966), Table I-19, p. 48" in text
+    ti = solid.Properties("Ti-5Al-2.5Sn").source
+    assert "from 80 K to 100 K and at 200 K" in ti
 
 
 def test_conductivity_is_a_straight_line_between_rows():
@@ -149,6 +220,17 @@ def test_names_ignore_case_but_symbols_do_not(name):
     assert solid.Properties(name).name == "copper"
 
 
+@pytest.mark.parametrize("name, material", [
+    ("SS 304", "stainless steel 304"), ("ss-304", "stainless steel 304"),
+    ("AISI 304", "stainless steel 304"), ("304 Stainless Steel", "stainless steel 304"),
+    ("AISI 316L", "stainless steel 316"), ("type 347", "stainless steel 347"),
+    ("6061-T6", "aluminum 6061-T6"), ("Al 7075-T6", "aluminum 7075-T6"),
+    ("inconel x-750", "Inconel X-750"), ("A-110AT", "Ti-5Al-2.5Sn"),
+    ("ti-5al-2.5sn", "Ti-5Al-2.5Sn")])
+def test_alloy_names_ignore_case_spaces_and_punctuation(name, material):
+    assert solid.Properties(name).name == material
+
+
 def test_aliases_and_formulas():
     assert solid.Properties("alumina").name == "aluminum oxide"
     assert solid.Properties("Al2O3").name == "aluminum oxide"
@@ -162,7 +244,8 @@ def test_a_symbol_in_the_wrong_case_is_refused_with_the_right_one():
         solid.Properties("al")
 
 
-@pytest.mark.parametrize("name", ["quartz", "diamond", "SiO2", "C"])
+@pytest.mark.parametrize("name", ["quartz", "diamond", "SiO2", "C", "stainless steel",
+                                  "Stainless"])
 def test_ambiguous_names_list_the_choices(name):
     with pytest.raises(ValueError, match="could be any of"):
         solid.Properties(name)
@@ -177,6 +260,8 @@ def test_unknown_names_suggest_close_ones():
 
 def test_materials_by_category():
     assert "copper" in solid.materials("metal")
+    assert "stainless steel 304" in solid.materials("alloy")
+    assert len(solid.materials("alloy")) == 8
     assert "fused quartz" in solid.materials("glass")
     assert set(solid.materials("metal")).isdisjoint(solid.materials("ceramic"))
     with pytest.raises(ValueError, match="category"):
@@ -257,3 +342,5 @@ def test_source_tables_parse_their_notation():
     assert build.parse_cell("[(0.420)]") == (Decimal("0.420"), {"liquid", "extrapolated"})
     assert build.parse_cell("[0.84]!") == (Decimal("0.84"), {"liquid", "estimated"})
     assert build.parse_cell("1.32") == (Decimal("1.32"), set())
+    assert build.parse_cell("1.19E-5*") == (Decimal("0.0000119"), {"calculated"})
+    assert build.parse_cell("(3.10E-1)") == (Decimal("0.310"), {"extrapolated"})

@@ -3,7 +3,7 @@
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
 - **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils.
-- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 33 pure metals, ceramics and glasses.
+- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 41 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, Inconel, a titanium alloy), ceramics and glasses.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
 
@@ -60,19 +60,21 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 
 ## Solids
 
-`solid.Properties` opens a material by name, whatever the case (`"copper"`, `"aluminum oxide"`, `"alumina"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
+`solid.Properties` opens a material by name, whatever the case, spaces and punctuation (`"copper"`, `"aluminum oxide"`, `"alumina"`, `"SS 304"`, `"6061-T6"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
 
 - **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
+- **Alloys**: stainless steels 304, 316 and 347; aluminum 2219-T852, 6061-T6 and 7075-T6; Inconel X-750; Ti-5Al-2.5Sn.
 - **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), diamond (types I, IIa and IIb).
 - **Glasses**: fused quartz, Corning 7740 glass, Pyroceram 9606.
 
-`solid.materials()` lists the names, and `solid.materials("metal")` (or `"ceramic"`, `"glass"`) one group. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density` and `thermal_diffusivity`.
+`solid.materials()` lists the names, and `solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`) one group. A bare `"stainless steel"` is an error that names the three grades. The methods are `k(T)`, `c_p(T)`, `rho()` and `alpha(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density` and `thermal_diffusivity`.
 
-- Thermal conductivity is interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, and `.source` says where.
+- Thermal conductivity, and the alloys' specific heat, are interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, or (the alloys' specific heats at low temperatures) calculated from the Kopp-Neumann law, and `.source` says where.
+- The alloys' tables run from 0.1 K or 1 K to the melting range, except stainless steel 316's fits, which hold from 300 K to 1700 K. Aluminum alloys lose their temper when heated, and their conductivity then rises; the tables are for the temper named.
 - Density is the same at every temperature, as in textbook tables: thermal expansion is neglected.
 - Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Asking for one raises `MissingPropertyError`, which names what is missing.
 
-Engineering alloys (stainless steels, aluminum alloys), building and insulation materials, and surface emissivities aren't in kiloJoule yet.
+Carbon steels, brasses and bronzes, building and insulation materials, and surface emissivities aren't in kiloJoule yet.
 
 ## Sources
 
@@ -95,12 +97,13 @@ references.all_references()                     # every source kiloJoule uses
 | Solids: thermal conductivity             | NSRDS-NBS 8 (1966) and NSRDS-NBS 16 (1968), National Bureau of Standards                                                                                     |
 | Solids: specific heat                    | NASA Glenn coefficients (NASA/TP-2002-211556, via NASA CEA), checked against the NIST-JANAF tables                                                         |
 | Solids: density                          | X-ray densities from NBS Circular 539 (1953–55), and PubChem                                                                                                 |
+| Alloys                                   | NASA CR-71699 (Touloukian, 1966), recommended tables of conductivity, specific heat and density; for stainless steel 316, Argonne report ANL-75-55 (Kim, 1975) |
 | Mercury                                  | Holman and ten Seldam (1994) for density, Assael et al. (2012) for viscosity, NSRDS-NBS 8 for conductivity, NASA Glenn for specific heat                     |
 | Ethylene glycol                          | Mebelli et al. (2021) for density, viscosity and conductivity; Zábranský et al. (2001) for specific heat                                                     |
 | Glycerin                                 | Volk and Kähler (2018) for density, Cheng (2008) for viscosity, Berger Bioucas et al. (2024) for conductivity, Zábranský et al. (2001) for specific heat |
 | Engine oils                              | NBS Circular 154 (1925) and NBS Miscellaneous Publication 97 (1929) for density, specific heat and conductivity; the Walther equation (ASTM D341) for viscosity, through the oils' specifications (Chybowski 2023) |
 
-The government reports are public domain, and the journal papers are open access or hosted by a government laboratory, except Cheng (2008), whose equation is also written out in Volk and Kähler's open code. ASTM D341 is a standard sold by ASTM; kiloJoule uses only the form of its equation.
+The government reports are public domain or released for unlimited public use, and the journal papers are open access or hosted by a government laboratory, except Cheng (2008), whose equation is also written out in Volk and Kähler's open code. ASTM D341 is a standard sold by ASTM; kiloJoule uses only the form of its equation.
 
 To add a correlation to kiloJoule, follow the steps in the `kilojoule.references` docstring: one `Reference` per source in `kilojoule/_bibliography.py`, one `Correlation` per property, and tests against values the source prints.
 

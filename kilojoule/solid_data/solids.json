@@ -1,5 +1,5 @@
 {
- "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) against T in K; specific heat from NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]; density in kg/m^3 near 25 degC. Each source is a key in kilojoule/_bibliography.py.",
+ "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Each source is a key in kilojoule/_bibliography.py.",
  "ambiguous": {
   "quartz": [
    "quartz, parallel to c-axis",
@@ -20,6 +20,16 @@
    "quartz, parallel to c-axis",
    "quartz, perpendicular to c-axis",
    "fused quartz"
+  ],
+  "stainless steel": [
+   "stainless steel 304",
+   "stainless steel 316",
+   "stainless steel 347"
+  ],
+  "stainless": [
+   "stainless steel 304",
+   "stainless steel 316",
+   "stainless steel 347"
   ]
  },
  "materials": [
@@ -33,6 +43,7 @@
    "description": "pure aluminum",
    "formula": "Al",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Aluminum'",
     "T": [
@@ -51,7 +62,7 @@
      900.0,
      930.0
     ],
-    "k": [
+    "values": [
      300.0,
      247.0,
      237.0,
@@ -69,6 +80,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "AL(cr)"
@@ -106,6 +118,7 @@
    "description": "pure copper",
    "formula": "Cu",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Copper'",
     "T": [
@@ -127,7 +140,7 @@
      1200.0,
      1300.0
     ],
-    "k": [
+    "values": [
      483.0,
      428.0,
      413.0,
@@ -151,6 +164,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Cu(cr)"
@@ -188,6 +202,7 @@
    "description": "pure gold",
    "formula": "Au",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Gold'",
     "T": [
@@ -209,7 +224,7 @@
      1200.0,
      1300.0
     ],
-    "k": [
+    "values": [
      345.0,
      335.0,
      327.0,
@@ -251,6 +266,7 @@
    "description": "pure iron",
    "formula": "Fe",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Iron'",
     "T": [
@@ -278,7 +294,7 @@
      1500.0,
      1600.0
     ],
-    "k": [
+    "values": [
      132.0,
      104.0,
      94.0,
@@ -308,6 +324,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Fe(a)",
@@ -401,6 +418,7 @@
    "category": "metal",
    "description": "Armco iron, a commercially pure iron; specific heat and density of pure iron",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Iron (Armco)'",
     "T": [
@@ -428,7 +446,7 @@
      1500.0,
      1600.0
     ],
-    "k": [
+    "values": [
      91.3,
      85.4,
      80.4,
@@ -458,6 +476,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Fe(a)",
@@ -552,6 +571,7 @@
    "description": "pure platinum",
    "formula": "Pt",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Platinum'",
     "T": [
@@ -580,7 +600,7 @@
      1900.0,
      2000.0
     ],
-    "k": [
+    "values": [
      79.0,
      76.2,
      74.8,
@@ -626,6 +646,7 @@
    "description": "pure silver",
    "formula": "Ag",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Silver'",
     "T": [
@@ -646,7 +667,7 @@
      1100.0,
      1200.0
     ],
-    "k": [
+    "values": [
      450.0,
      432.0,
      430.0,
@@ -671,6 +692,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Ag(cr)"
@@ -709,6 +731,7 @@
    "description": "pure tungsten",
    "formula": "W",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 2b, p. 16, column 'Tungsten'",
     "T": [
@@ -745,7 +768,7 @@
      3400.0,
      3600.0
     ],
-    "k": [
+    "values": [
      235.0,
      210.0,
      197.0,
@@ -784,6 +807,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "W(cr)"
@@ -854,6 +878,7 @@
    "description": "polycrystalline cadmium, 99.999+% pure",
    "formula": "Cd",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Cadmium'",
     "T": [
@@ -868,7 +893,7 @@
      500.0,
      594.1
     ],
-    "k": [
+    "values": [
      103.0,
      101.0,
      99.3,
@@ -885,6 +910,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Cd(cr)"
@@ -921,6 +947,7 @@
    "description": "chromium, 99.998% pure",
    "formula": "Cr",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Chromium'",
     "T": [
@@ -944,7 +971,7 @@
      1300.0,
      1400.0
     ],
-    "k": [
+    "values": [
      158.0,
      129.0,
      111.0,
@@ -971,6 +998,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Cr(cr)"
@@ -1030,6 +1058,7 @@
    "description": "lead, 99.99% pure",
    "formula": "Pb",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Lead'",
     "T": [
@@ -1045,7 +1074,7 @@
      600.0,
      600.6
     ],
-    "k": [
+    "values": [
      39.6,
      37.7,
      36.6,
@@ -1060,6 +1089,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Pb(cr)"
@@ -1097,6 +1127,7 @@
    "description": "magnesium, 99.98+% pure",
    "formula": "Mg",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Magnesium'",
     "T": [
@@ -1115,7 +1146,7 @@
      900.0,
      923.0
     ],
-    "k": [
+    "values": [
      169.0,
      161.0,
      159.0,
@@ -1138,6 +1169,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Mg(cr)"
@@ -1185,6 +1217,7 @@
    "description": "molybdenum, 99.95% pure",
    "formula": "Mo",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Molybdenum'",
     "T": [
@@ -1217,7 +1250,7 @@
      2600.0,
      2800.0
     ],
-    "k": [
+    "values": [
      179.0,
      149.0,
      143.0,
@@ -1249,6 +1282,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Mo(cr)"
@@ -1308,6 +1342,7 @@
    "description": "nickel, 99.99+% pure",
    "formula": "Ni",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Nickel'",
     "T": [
@@ -1332,7 +1367,7 @@
      1400.0,
      1500.0
     ],
-    "k": [
+    "values": [
      158.0,
      121.0,
      106.0,
@@ -1356,6 +1391,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Ni(cr)"
@@ -1427,6 +1463,7 @@
    "description": "niobium, 99.9+% pure",
    "formula": "Nb",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Niobium'",
     "T": [
@@ -1456,7 +1493,7 @@
      2000.0,
      2200.0
     ],
-    "k": [
+    "values": [
      55.2,
      53.0,
      52.6,
@@ -1485,6 +1522,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Nb(cr)"
@@ -1544,6 +1582,7 @@
    "description": "tantalum, 99.9% pure",
    "formula": "Ta",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Tantalum'",
     "T": [
@@ -1578,7 +1617,7 @@
      3000.0,
      3200.0
     ],
-    "k": [
+    "values": [
      59.2,
      58.0,
      57.5,
@@ -1615,6 +1654,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Ta(cr)"
@@ -1675,6 +1715,7 @@
    "description": "polycrystalline white tin, 99.999+% pure",
    "formula": "Sn",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Tin'",
     "T": [
@@ -1689,7 +1730,7 @@
      500.0,
      505.04
     ],
-    "k": [
+    "values": [
      85.0,
      77.9,
      73.3,
@@ -1703,6 +1744,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Sn(cr)"
@@ -1740,6 +1782,7 @@
    "description": "polycrystalline titanium, 99.99% pure",
    "formula": "Ti",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Titanium'",
     "T": [
@@ -1767,7 +1810,7 @@
      1800.0,
      1900.0
     ],
-    "k": [
+    "values": [
      31.2,
      27.0,
      24.5,
@@ -1806,6 +1849,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Ti(a)",
@@ -1866,6 +1910,7 @@
    "description": "polycrystalline zinc, 99.999+% pure",
    "formula": "Zn",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Zinc'",
     "T": [
@@ -1881,7 +1926,7 @@
      600.0,
      692.7
     ],
-    "k": [
+    "values": [
      132.0,
      128.0,
      126.0,
@@ -1896,6 +1941,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Zn(cr)"
@@ -1933,6 +1979,7 @@
    "description": "polycrystalline zirconium, 99.95% pure",
    "formula": "Zr",
    "conductivity": {
+    "form": "table",
     "source": "Ho1968",
     "where": "Table 2b, p. 20, column 'Zirconium'",
     "T": [
@@ -1961,7 +2008,7 @@
      1900.0,
      2000.0
     ],
-    "k": [
+    "values": [
      33.2,
      27.8,
      25.2,
@@ -1992,6 +2039,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "Zr(a)",
@@ -2033,6 +2081,1395 @@
    }
   },
   {
+   "name": "aluminum 2219-T852",
+   "aliases": [
+    "2219-T852 aluminum",
+    "Al 2219-T852",
+    "2219-T852"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 2219 (6.3% Cu) in the T852 temper",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-14, p. 37",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     550.0,
+     600.0,
+     650.0,
+     700.0,
+     750.0,
+     783.0
+    ],
+    "values": [
+     0.067,
+     0.8,
+     4.5,
+     9.3,
+     23.0,
+     43.0,
+     58.0,
+     70.0,
+     87.0,
+     101.0,
+     113.0,
+     118.0,
+     123.0,
+     131.0,
+     137.0,
+     141.0,
+     146.0,
+     152.0,
+     156.0,
+     159.0,
+     157.0,
+     154.0,
+     152.0
+    ],
+    "extrapolated": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     600.0,
+     650.0,
+     700.0,
+     750.0,
+     783.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-14, p. 325",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0
+    ],
+    "values": [
+     0.0497896,
+     0.1012528,
+     0.1661048,
+     0.2476928,
+     0.3794888,
+     0.514632,
+     0.694544,
+     0.924664,
+     1.163152,
+     1.476952,
+     3.7656,
+     8.28432,
+     31.00344,
+     75.7304,
+     138.072,
+     214.6392,
+     289.5328,
+     350.2008,
+     415.8896,
+     468.608,
+     669.44,
+     765.672,
+     870.272,
+     907.928,
+     953.952,
+     995.792,
+     1037.632,
+     1083.656,
+     1125.496
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0
+    ]
+   },
+   "density": {
+    "value": 2820.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-14, p. 461, at 300 K"
+   },
+   "note": "No conductivity data for the T852 temper: the report derives the values from 50 to 600 K from measurements on 2219-T81. Heating at moderately high temperatures destroys the temper and raises the conductivity."
+  },
+  {
+   "name": "aluminum 6061-T6",
+   "aliases": [
+    "6061-T6 aluminum",
+    "Al 6061-T6",
+    "6061-T6"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 6061 (1% Mg, 0.6% Si) in the T6 temper",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-15, p. 39",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     550.0,
+     600.0,
+     650.0,
+     700.0,
+     750.0,
+     800.0,
+     850.0
+    ],
+    "values": [
+     0.1,
+     1.2,
+     6.8,
+     14.2,
+     35.0,
+     62.0,
+     82.0,
+     98.0,
+     120.0,
+     136.0,
+     147.0,
+     151.0,
+     155.0,
+     162.0,
+     166.0,
+     169.0,
+     180.0,
+     184.0,
+     183.0,
+     181.0,
+     178.0,
+     175.0,
+     172.0,
+     168.0
+    ],
+    "estimated": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     550.0,
+     600.0,
+     650.0,
+     700.0,
+     750.0,
+     800.0,
+     850.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-15, p. 328",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0
+    ],
+    "values": [
+     0.0514632,
+     0.1041816,
+     0.1707072,
+     0.2539688,
+     0.3895304,
+     0.527184,
+     0.71128,
+     0.9414,
+     1.188256,
+     1.510424,
+     3.93296,
+     8.40984,
+     31.54736,
+     56.484,
+     141.4192,
+     215.0576,
+     291.6248,
+     361.916,
+     426.768,
+     481.16,
+     677.808,
+     794.96,
+     899.56,
+     941.4,
+     987.424,
+     1033.448,
+     1079.472,
+     1125.496,
+     1171.52
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0
+    ]
+   },
+   "density": {
+    "value": 2700.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-15, p. 463, at 300 K"
+   },
+   "note": "No conductivity measurements: the report estimates the curve from a handbook value of 155 W/(m K) at 298 K. Heating at moderately high temperatures destroys the temper and raises the conductivity."
+  },
+  {
+   "name": "aluminum 7075-T6",
+   "aliases": [
+    "7075-T6 aluminum",
+    "Al 7075-T6",
+    "7075-T6"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 7075 (5.6% Zn, 2.5% Mg, 1.6% Cu) in the T6 temper",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-16, p. 41",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     550.0,
+     600.0,
+     650.0,
+     700.0,
+     750.0
+    ],
+    "values": [
+     0.07,
+     0.84,
+     4.7,
+     9.9,
+     25.0,
+     45.0,
+     61.0,
+     73.0,
+     91.0,
+     106.0,
+     118.0,
+     123.0,
+     128.0,
+     136.0,
+     142.0,
+     165.0,
+     178.0,
+     180.0,
+     178.0,
+     176.0,
+     173.0,
+     170.0
+    ],
+    "extrapolated": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     650.0,
+     700.0,
+     750.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-16, p. 331",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0
+    ],
+    "values": [
+     0.0556472,
+     0.1133864,
+     0.1849328,
+     0.2736336,
+     0.4129608,
+     0.560656,
+     0.748936,
+     1.00416,
+     1.280304,
+     1.63176,
+     4.6024,
+     9.74872,
+     34.47616,
+     80.7512,
+     143.9296,
+     225.936,
+     297.064,
+     358.1504,
+     422.584,
+     472.792,
+     648.52,
+     732.2,
+     836.8,
+     916.296,
+     958.136,
+     1046.0,
+     1163.152,
+     1297.04
+    ],
+    "extrapolated": [
+     800.0
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ]
+   },
+   "density": {
+    "value": 2800.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-16, p. 465, at 300 K"
+   },
+   "note": "The conductivity is for the T6 temper; after heating at moderately high temperatures, which destroys the temper, the report gives higher values."
+  },
+  {
+   "name": "Inconel X-750",
+   "aliases": [
+    "Inconel X",
+    "alloy X-750",
+    "X-750"
+   ],
+   "category": "alloy",
+   "description": "nickel-chromium alloy Inconel X-750 (70% Ni, 15% Cr, 7% Fe)",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-18, p. 46",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1665.0
+    ],
+    "values": [
+     0.0006,
+     0.024,
+     0.33,
+     0.96,
+     3.4,
+     6.6,
+     8.0,
+     8.7,
+     9.6,
+     10.3,
+     11.0,
+     11.3,
+     11.7,
+     12.6,
+     13.5,
+     14.3,
+     15.2,
+     17.0,
+     18.8,
+     20.5,
+     22.3,
+     24.0,
+     25.8,
+     27.6,
+     29.3,
+     31.1,
+     32.8,
+     34.6,
+     35.8
+    ],
+    "extrapolated": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1665.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-20, p. 343",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0
+    ],
+    "values": [
+     0.1033448,
+     0.2054344,
+     0.3146368,
+     0.430952,
+     0.560656,
+     0.736384,
+     0.89956,
+     1.06692,
+     1.251016,
+     1.456032,
+     2.9288,
+     5.18816,
+     15.39712,
+     35.27112,
+     64.0152,
+     111.7128,
+     152.716,
+     196.648,
+     236.396,
+     274.052,
+     343.088,
+     380.744,
+     435.136,
+     468.608,
+     493.712,
+     502.08,
+     523.0,
+     543.92,
+     585.76,
+     623.416,
+     669.44,
+     753.12,
+     899.56
+    ],
+    "extrapolated": [
+     1300.0
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0
+    ]
+   },
+   "density": {
+    "value": 8247.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-20, p. 472, at 300 K"
+   }
+  },
+  {
+   "name": "stainless steel 304",
+   "aliases": [
+    "304 stainless steel",
+    "AISI 304",
+    "SS 304",
+    "type 304",
+    "304 stainless"
+   ],
+   "category": "alloy",
+   "description": "AISI type 304 stainless steel (18-20% Cr, 8-11% Ni)",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-19, p. 48",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1665.0
+    ],
+    "values": [
+     0.0017,
+     0.039,
+     0.34,
+     0.85,
+     2.7,
+     5.8,
+     8.0,
+     9.5,
+     11.5,
+     13.0,
+     14.2,
+     14.7,
+     15.2,
+     16.2,
+     17.0,
+     17.7,
+     18.4,
+     19.8,
+     21.2,
+     22.5,
+     23.9,
+     25.3,
+     26.7,
+     28.1,
+     29.5,
+     30.9,
+     32.3,
+     33.7,
+     34.7
+    ],
+    "extrapolated": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1665.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-18, p. 337",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0
+    ],
+    "values": [
+     0.0866088,
+     0.1711256,
+     0.2619184,
+     0.359824,
+     0.468608,
+     0.598312,
+     0.7322,
+     0.874456,
+     1.020896,
+     1.209176,
+     2.46856,
+     4.47688,
+     12.92856,
+     29.12064,
+     52.7184,
+     107.9472,
+     149.3688,
+     186.188,
+     216.3128,
+     244.764,
+     338.904,
+     389.112,
+     451.872,
+     489.528,
+     527.184,
+     556.472,
+     577.392,
+     594.128,
+     619.232,
+     627.6,
+     635.968,
+     644.336,
+     656.888,
+     669.44,
+     677.808
+    ],
+    "extrapolated": [
+     1500.0
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0
+    ]
+   },
+   "density": {
+    "value": 7899.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-18, p. 468, at 300 K"
+   },
+   "note": "The report calls it 304A; its composition is that of AISI 304."
+  },
+  {
+   "name": "stainless steel 316",
+   "aliases": [
+    "316 stainless steel",
+    "AISI 316",
+    "SS 316",
+    "type 316",
+    "316 stainless",
+    "stainless steel 316L",
+    "316L stainless steel",
+    "AISI 316L",
+    "SS 316L"
+   ],
+   "category": "alloy",
+   "description": "AISI type 316 stainless steel (16-18% Cr, 10-14% Ni, 2-3% Mo)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Kim1975",
+    "where": "Eq. (30), solid region",
+    "T_min": 300.0,
+    "T_max": 1700.0,
+    "coefficients": [
+     9.248,
+     0.01571
+    ],
+    "note": "a straight line through measurements on type 316 up to 1200 K, extended to the melting range"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Kim1975",
+    "where": "Eq. (7)",
+    "T_min": 300.0,
+    "T_max": 1700.0,
+    "coefficients": [
+     458.9848,
+     0.13280016
+    ],
+    "note": "from enthalpy measurements on type 316 up to 1170 K, extended to the melting range"
+   },
+   "density": {
+    "value": 7954.0,
+    "source": "Kim1975",
+    "where": "Table 7, at 300 K"
+   },
+   "note": "The report's fits are for 316L and recommended for 316 as well: the two differ only in carbon content."
+  },
+  {
+   "name": "stainless steel 347",
+   "aliases": [
+    "347 stainless steel",
+    "AISI 347",
+    "SS 347",
+    "type 347",
+    "347 stainless"
+   ],
+   "category": "alloy",
+   "description": "AISI type 347 stainless steel (17-19% Cr, 9-13% Ni, stabilized with niobium)",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-20, p. 50",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1665.0
+    ],
+    "values": [
+     0.0015,
+     0.035,
+     0.31,
+     0.78,
+     2.5,
+     5.4,
+     7.6,
+     9.1,
+     11.1,
+     12.6,
+     13.8,
+     14.3,
+     14.8,
+     15.7,
+     16.5,
+     17.2,
+     17.9,
+     19.2,
+     20.5,
+     21.9,
+     23.2,
+     24.6,
+     25.9,
+     27.3,
+     28.6,
+     30.0,
+     31.3,
+     32.7,
+     33.6
+    ],
+    "extrapolated": [
+     0.1,
+     1.0,
+     1600.0,
+     1665.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-19, p. 340",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0
+    ],
+    "values": [
+     0.0874456,
+     0.1727992,
+     0.2648472,
+     0.364008,
+     0.472792,
+     0.60668,
+     0.740568,
+     0.887008,
+     1.037632,
+     1.230096,
+     2.46856,
+     4.56056,
+     13.1796,
+     29.62272,
+     53.5552,
+     108.784,
+     150.2056,
+     186.6064,
+     225.936,
+     263.592,
+     364.008,
+     405.848,
+     451.872,
+     489.528,
+     514.632,
+     543.92,
+     564.84,
+     585.76,
+     606.68,
+     623.416,
+     635.968,
+     652.704,
+     669.44,
+     686.176,
+     702.912
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0
+    ]
+   },
+   "density": {
+    "value": 7899.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-19, p. 470, at 300 K"
+   }
+  },
+  {
+   "name": "Ti-5Al-2.5Sn",
+   "aliases": [
+    "titanium alloy A-110AT",
+    "A-110AT"
+   ],
+   "category": "alloy",
+   "description": "titanium alloy Ti-5Al-2.5Sn (A-110AT), extra-low-interstitial grade",
+   "conductivity": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table I-21, p. 52",
+    "T": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0,
+     1820.0
+    ],
+    "values": [
+     0.0015,
+     0.028,
+     0.21,
+     0.51,
+     1.5,
+     3.1,
+     4.1,
+     4.8,
+     5.8,
+     6.5,
+     7.1,
+     7.4,
+     7.7,
+     8.2,
+     8.7,
+     9.3,
+     9.8,
+     11.0,
+     12.2,
+     13.3,
+     14.5,
+     15.7,
+     16.9,
+     18.0,
+     19.2,
+     20.4,
+     21.6,
+     22.7,
+     23.9,
+     25.1,
+     25.3
+    ],
+    "extrapolated": [
+     0.1,
+     1.0,
+     5.0,
+     10.0,
+     25.0,
+     50.0,
+     75.0,
+     100.0,
+     150.0,
+     200.0,
+     273.0,
+     300.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0,
+     1820.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Touloukian1966",
+    "where": "Table V-21, p. 346",
+    "T": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     150.0,
+     200.0,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0
+    ],
+    "values": [
+     0.0715464,
+     0.14644,
+     0.2284464,
+     0.3217496,
+     0.435136,
+     0.577392,
+     0.748936,
+     0.958136,
+     1.21336,
+     1.50624,
+     3.68192,
+     8.03328,
+     26.27552,
+     58.576,
+     101.2528,
+     148.532,
+     194.1376,
+     236.8144,
+     278.236,
+     305.432,
+     418.4,
+     476.976,
+     535.552,
+     564.84,
+     585.76,
+     610.864,
+     631.784,
+     669.44,
+     702.912,
+     736.384,
+     761.488,
+     799.144
+    ],
+    "calculated": [
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     15.0,
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     80.0,
+     90.0,
+     100.0,
+     200.0
+    ]
+   },
+   "density": {
+    "value": 4430.0,
+    "source": "Touloukian1966",
+    "where": "Table VI-21, p. 474, at 300 K"
+   },
+   "note": "One set of conductivity measurements, from 310 to 810 K; the report extrapolates the rest."
+  },
+  {
    "name": "aluminum oxide",
    "aliases": [
     "alumina",
@@ -2043,6 +3480,7 @@
    "description": "polycrystalline aluminum oxide, 99.5% pure, 98% dense",
    "formula": "Al2O3",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Al2O3'",
     "T": [
@@ -2072,7 +3510,7 @@
      2000.0,
      2100.0
     ],
-    "k": [
+    "values": [
      133.0,
      77.0,
      55.0,
@@ -2104,6 +3542,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "AL2O3(a)"
@@ -2165,6 +3604,7 @@
    "description": "polycrystalline beryllium oxide, 99.5% pure, 98% dense",
    "formula": "BeO",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'BeO'",
     "T": [
@@ -2194,7 +3634,7 @@
      2200.0,
      2300.0
     ],
-    "k": [
+    "values": [
      424.0,
      334.0,
      302.0,
@@ -2223,6 +3663,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "BeO(a)"
@@ -2273,6 +3714,7 @@
    "description": "polycrystalline magnesium oxide, 99.5% pure, 98% dense",
    "formula": "MgO",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'MgO'",
     "T": [
@@ -2301,7 +3743,7 @@
      2200.0,
      2300.0
     ],
-    "k": [
+    "values": [
      58.0,
      53.1,
      48.4,
@@ -2333,6 +3775,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "MgO(cr)"
@@ -2384,6 +3827,7 @@
    "description": "polycrystalline titanium dioxide (rutile), 99.5% pure, 98% dense",
    "formula": "TiO2",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'TiO2'",
     "T": [
@@ -2403,7 +3847,7 @@
      1300.0,
      1400.0
     ],
-    "k": [
+    "values": [
      9.3,
      8.9,
      8.4,
@@ -2428,6 +3872,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "TiO2(cr)"
@@ -2479,6 +3924,7 @@
    "description": "polycrystalline thorium dioxide, 99.5% pure, 98% dense",
    "formula": "ThO2",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'ThO2'",
     "T": [
@@ -2503,7 +3949,7 @@
      1800.0,
      1900.0
     ],
-    "k": [
+    "values": [
      15.2,
      14.2,
      13.2,
@@ -2548,6 +3994,7 @@
    "description": "single-crystal quartz, heat flow parallel to the c-axis",
    "formula": "SiO2",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Quartz parallel to c-axis'",
     "T": [
@@ -2567,7 +4014,7 @@
      700.0,
      800.0
     ],
-    "k": [
+    "values": [
      179.0,
      85.0,
      54.0,
@@ -2589,6 +4036,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "SiO2(a-qz)",
@@ -2638,6 +4086,7 @@
    "description": "single-crystal quartz, heat flow perpendicular to the c-axis",
    "formula": "SiO2",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Quartz perpendicular to c-axis'",
     "T": [
@@ -2657,7 +4106,7 @@
      700.0,
      800.0
     ],
-    "k": [
+    "values": [
      89.0,
      42.9,
      27.9,
@@ -2679,6 +4128,7 @@
     ]
    },
    "specific_heat": {
+    "form": "nasa9",
     "source": "McBride2002",
     "species": [
      "SiO2(a-qz)",
@@ -2728,6 +4178,7 @@
    "description": "high-purity type I diamond",
    "formula": "C",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Diamond type I'",
     "T": [
@@ -2740,7 +4191,7 @@
      350.0,
      400.0
     ],
-    "k": [
+    "values": [
      3000.0,
      2000.0,
      1420.0,
@@ -2770,6 +4221,7 @@
    "description": "high-purity type IIa diamond",
    "formula": "C",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Diamond type IIa'",
     "T": [
@@ -2782,7 +4234,7 @@
      350.0,
      400.0
     ],
-    "k": [
+    "values": [
      10000.0,
      6050.0,
      4040.0,
@@ -2812,6 +4264,7 @@
    "description": "high-purity type IIb diamond",
    "formula": "C",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Diamond type IIb'",
     "T": [
@@ -2824,7 +4277,7 @@
      350.0,
      400.0
     ],
-    "k": [
+    "values": [
      5450.0,
      3170.0,
      2200.0,
@@ -2856,6 +4309,7 @@
    "category": "glass",
    "description": "clear fused quartz, high purity",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Quartz clear fused'",
     "T": [
@@ -2887,7 +4341,7 @@
      1300.0,
      1400.0
     ],
-    "k": [
+    "values": [
      0.024,
      0.054,
      0.08,
@@ -2931,6 +4385,7 @@
    "category": "glass",
    "description": "Corning code 7740 borosilicate glass",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Corning 7740 glass'",
     "T": [
@@ -2947,7 +4402,7 @@
      700.0,
      800.0
     ],
-    "k": [
+    "values": [
      0.58,
      0.76,
      0.9,
@@ -2974,6 +4429,7 @@
    "category": "glass",
    "description": "Pyroceram brand glass-ceramic, code 9606",
    "conductivity": {
+    "form": "table",
     "source": "Powell1966",
     "where": "Table 14, p. 72, column 'Pyroceram 9606'",
     "T": [
@@ -2996,7 +4452,7 @@
      1300.0,
      1400.0
     ],
-    "k": [
+    "values": [
      5.42,
      5.5,
      4.74,
