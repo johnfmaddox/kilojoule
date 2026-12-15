@@ -3,7 +3,7 @@
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
 - **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils.
-- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 41 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, Inconel, a titanium alloy), ceramics and glasses.
+- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 42 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, Inconel, a titanium alloy, a dilute beryllium alloy), ceramics and glasses.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
 
@@ -63,7 +63,7 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 `solid.Properties` opens a material by name, whatever the case, spaces and punctuation (`"copper"`, `"aluminum oxide"`, `"alumina"`, `"SS 304"`, `"6061-T6"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
 
 - **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
-- **Alloys**: stainless steels 304, 316 and 347; aluminum 2219-T852, 6061-T6 and 7075-T6; Inconel X-750; Ti-5Al-2.5Sn.
+- **Alloys**: stainless steels 304, 316 and 347; aluminum 2219-T852, 6061-T6 and 7075-T6; Inconel X-750; Ti-5Al-2.5Sn; dilute beryllium alloy (98% Be).
 - **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), diamond (types I, IIa and IIb).
 - **Glasses**: fused quartz, Corning 7740 glass, Pyroceram 9606.
 

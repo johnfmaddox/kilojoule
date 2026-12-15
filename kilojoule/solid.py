@@ -35,7 +35,8 @@
       25-26 degC. Thermal expansion is neglected, as in textbook tables:
       the density is the same at every temperature.
     - Alloys: the recommended tables of NASA CR-71699 (Touloukian, 1966)
-      for aluminum 2219-T852, 6061-T6 and 7075-T6, Inconel X-750,
+      for aluminum 2219-T852, 6061-T6 and 7075-T6, a dilute beryllium
+      alloy, Inconel X-750,
       stainless steels 304 and 347, and Ti-5Al-2.5Sn, from 0.1 K or 1 K
       to the melting range, with their densities at 300 K; and for
       stainless steel 316, the fits of Argonne report ANL-75-55 (Kim,

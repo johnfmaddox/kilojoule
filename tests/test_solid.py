@@ -41,7 +41,7 @@ def mag(quantity, units):
 
 
 def test_every_material_has_conductivity_and_a_category():
-    assert len(solid.materials()) == len(DATA["materials"]) == 41
+    assert len(solid.materials()) == len(DATA["materials"]) == 42
     for r in DATA["materials"]:
         assert r["category"] in ("metal", "alloy", "ceramic", "glass")
         k = r["conductivity"]
@@ -87,6 +87,7 @@ def test_specific_heat_reproduces_the_transcribed_table(material):
 CR71699_300K = {
     "aluminum 2219-T852": (1.23, 0.208, 2.82), "aluminum 6061-T6": (1.55, 0.215, 2.70),
     "aluminum 7075-T6": (1.28, 0.200, 2.80), "Inconel X-750": (0.117, 0.104, 8.247),
+    "dilute beryllium alloy": (1.74, 0.434, 1.842),
     "stainless steel 304": (0.152, 0.108, 7.899), "stainless steel 347": (0.148, 0.108, 7.899),
     "Ti-5Al-2.5Sn": (0.077, 0.128, 4.430),
 }
@@ -226,7 +227,7 @@ def test_names_ignore_case_but_symbols_do_not(name):
     ("AISI 316L", "stainless steel 316"), ("type 347", "stainless steel 347"),
     ("6061-T6", "aluminum 6061-T6"), ("Al 7075-T6", "aluminum 7075-T6"),
     ("inconel x-750", "Inconel X-750"), ("A-110AT", "Ti-5Al-2.5Sn"),
-    ("ti-5al-2.5sn", "Ti-5Al-2.5Sn")])
+    ("ti-5al-2.5sn", "Ti-5Al-2.5Sn"), ("Beryllium (dilute) alloy", "dilute beryllium alloy")])
 def test_alloy_names_ignore_case_spaces_and_punctuation(name, material):
     assert solid.Properties(name).name == material
 
@@ -261,7 +262,7 @@ def test_unknown_names_suggest_close_ones():
 def test_materials_by_category():
     assert "copper" in solid.materials("metal")
     assert "stainless steel 304" in solid.materials("alloy")
-    assert len(solid.materials("alloy")) == 8
+    assert len(solid.materials("alloy")) == 9
     assert "fused quartz" in solid.materials("glass")
     assert set(solid.materials("metal")).isdisjoint(solid.materials("ceramic"))
     with pytest.raises(ValueError, match="category"):

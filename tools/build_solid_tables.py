@@ -32,8 +32,9 @@
 
     Engineering alloys take theirs from:
 
-    - Seven alloys (aluminum 2219-T852, 6061-T6 and 7075-T6, Inconel
-      X-750, stainless steels 304 and 347, Ti-5Al-2.5Sn): the recommended
+    - Eight alloys (aluminum 2219-T852, 6061-T6 and 7075-T6, the dilute
+      beryllium alloy, Inconel X-750, stainless steels 304 and 347,
+      Ti-5Al-2.5Sn): the recommended
       conductivity, specific heat and density tables of NASA CR-71699
       (Touloukian, 1966), transcribed as printed into
       ``tools/solid_sources/touloukian1966_*.csv``. Specific heats the
@@ -85,6 +86,7 @@ TPRC_TABLES = {
     "Aluminum alloy 2219-T852": ("Table I-14, p. 37", "Table V-14, p. 325", "Table VI-14, p. 461"),
     "Aluminum alloy 6061-T6": ("Table I-15, p. 39", "Table V-15, p. 328", "Table VI-15, p. 463"),
     "Aluminum alloy 7075-T6": ("Table I-16, p. 41", "Table V-16, p. 331", "Table VI-16, p. 465"),
+    "Beryllium (dilute) alloy": ("Table I-17, p. 44", "Table V-17, p. 334", "Table VI-17, p. 467"),
     "Inconel X-750": ("Table I-18, p. 46", "Table V-20, p. 343", "Table VI-20, p. 472"),
     "Stainless steel 304A": ("Table I-19, p. 48", "Table V-18, p. 337", "Table VI-18, p. 468"),
     "Stainless steel 347": ("Table I-20, p. 50", "Table V-19, p. 340", "Table VI-19, p. 470"),
@@ -224,6 +226,11 @@ MATERIALS = [
              tprc_density(2800, "Aluminum alloy 7075-T6"),
              note="The conductivity is for the T6 temper; after heating at moderately high "
                   "temperatures, which destroys the temper, the report gives higher values."),
+    Material("dilute beryllium alloy", ("beryllium alloy", "beryllium (dilute) alloy"), "alloy",
+             "beryllium of 98% minimum purity with up to 2% beryllium oxide, the report's "
+             "dilute beryllium alloy",
+             *tprc("Beryllium (dilute) alloy"),
+             tprc_density(1842, "Beryllium (dilute) alloy")),
     Material("Inconel X-750", ("Inconel X", "alloy X-750", "X-750"), "alloy",
              "nickel-chromium alloy Inconel X-750 (70% Ni, 15% Cr, 7% Fe)",
              *tprc("Inconel X-750"),

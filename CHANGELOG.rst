@@ -526,9 +526,9 @@ Unreleased
   raises the new ``kilojoule.common.MissingPropertyError``. ``uv run
   tools/build_solid_tables.py`` rebuilds the data; see
   ``docs/heat-transfer-properties.md``.
-- ``kilojoule.solid`` has eight engineering alloys (``solid.materials("alloy")``):
+- ``kilojoule.solid`` has nine engineering alloys (``solid.materials("alloy")``):
   stainless steels 304, 316 and 347, aluminum 2219-T852, 6061-T6 and
-  7075-T6, Inconel X-750 and Ti-5Al-2.5Sn. All but 316 come from the
+  7075-T6, a dilute beryllium alloy, Inconel X-750 and Ti-5Al-2.5Sn. All but 316 come from the
   recommended tables of NASA CR-71699 (Touloukian, 1966), from 0.1 K or
   1 K to the melting range; 316 from the fits of Argonne report ANL-75-55
   (Kim, 1975), 300 K to 1700 K. Names ignore spaces and punctuation as
