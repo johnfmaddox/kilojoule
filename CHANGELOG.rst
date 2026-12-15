@@ -597,6 +597,13 @@ Unreleased
   (CoolProp), and importing either warns with how to move. The values
   differ slightly; air stops at 2000 K, where its equations do (the old
   table went to 3000 K), with a ``ValueError`` above it.
+- ``realfluid`` warns with the new ``OutOfRangeWarning`` when a state is
+  above the fluid's ``T_max`` or ``p_max``, where CoolProp extrapolates
+  its equations and the values may be far off (air at 3000 K is off by
+  up to 67%, for one). It warned nothing before. A state given by other
+  properties (``p`` and ``h``, say) is checked by its temperature, which
+  costs one more CoolProp call. Lower limits aren't checked, since
+  CoolProp's ``T_min`` is often the triple point.
 
 Version 0.6.0
 =============

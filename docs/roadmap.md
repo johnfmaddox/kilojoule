@@ -481,7 +481,7 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
   - surface emissivities: no public source found yet
 - c_p for gold, platinum and thorium dioxide (USBM Bulletin 584 wasn't found online), and graphite.
 - Gas transport properties CoolProp lacks, such as the viscosity and conductivity of carbon monoxide (the Bergman `co` table raises `MissingPropertyError` for them): NASA's transport fits (`trans.inp`, in NASA CEA).
-- Air above 2000 K at 1 atm, with dissociation, which realfluid's equations leave out (the old `tables.air` went to 3000 K): NBS Circular 564 (Hilsenrath et al., 1955), a lead, to be checked. realfluid itself also extrapolates past a fluid's `T_max` without saying so; it should at least log a warning.
+- Air above 2000 K at 1 atm, with dissociation, which realfluid's equations leave out (the old `tables.air` went to 3000 K): NBS Circular 564 (Hilsenrath et al., 1955), a lead, to be checked. realfluid warns with `OutOfRangeWarning` above a fluid's `T_max` or `p_max` (done 2026-12-15).
 - **On hold until asked:** keep searching government archives (DTIC, OSTI, HathiTrust, the NBS/NIST publications) for public tables that could replace the journal correlations the liquids use now, e.g. the Navy and AEC *Liquid-Metals Handbook* (NAVEXOS P-733) for mercury, and engine-oil viscosity tables.
 
 ### 12. Parameters and conventions

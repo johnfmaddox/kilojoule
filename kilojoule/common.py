@@ -40,8 +40,16 @@ class KilojouleDeprecationWarning(DeprecationWarning):
     """
 
 
+class OutOfRangeWarning(UserWarning):
+    """Warned when a state lies beyond the range a property model was
+    fitted to, e.g. above a real fluid's ``T_max``, where the model is
+    extrapolated and its values may be far off. The message names the
+    limit."""
+
+
 # Shown every time, not once per line, so a re-run cell warns again.
 warnings.filterwarnings("always", category=AmbiguousSubstanceWarning)
+warnings.filterwarnings("always", category=OutOfRangeWarning)
 warnings.filterwarnings("always", category=KilojouleDeprecationWarning)
 
 

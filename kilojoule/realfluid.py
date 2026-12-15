@@ -9,7 +9,10 @@
     atmospheric pressure; ``Properties("mercury")`` opens one and
     :func:`liquids` lists them (see :mod:`kilojoule._liquids`).
 """
+import functools
 import logging
+import os
+import warnings
 
 from .units import Quantity, ureg
 from .common import (
@@ -18,6 +21,7 @@ from .common import (
     preferred_units_from_type,
     preferred_units_from_symbol,
     AmbiguousUnitsError,
+    OutOfRangeWarning,
 )
 from .plotting import PropertyPlot
 from .aliases import PropertyNames, keywords
@@ -152,6 +156,61 @@ def fluids():
         liquids kiloJoule adds
     """
     return _CP.FluidsList()
+
+
+@functools.lru_cache(maxsize=None)
+def _upper_limits(fluid):
+    """CoolProp's ``(T_max, p_max)`` for `fluid`, in K and Pa, or None
+    where CoolProp gives none (some mixtures)"""
+    try:
+        return _CP.PropsSI("Tmax", fluid), _CP.PropsSI("pmax", fluid)
+    except ValueError:
+        return None
+
+
+# Point the warning at the notebook's line, past kilojoule's own frames.
+_PACKAGE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _check_range(CP_desired, PropsSI_args, result):
+    """Warn with :class:`OutOfRangeWarning` when the state a PropsSI
+    call evaluated lies above the fluid's ``T_max`` or ``p_max``, where
+    CoolProp extrapolates its equations and the values may be far off.
+
+    Only the upper limits are checked: CoolProp's ``T_min`` is often the
+    triple point, and liquid water at 0 degC is just below its own.
+    Two-phase states lie below the critical point, so aren't checked.
+    """
+    fluid = PropsSI_args[-1]
+    inputs = dict(zip(PropsSI_args[1:-1:2], PropsSI_args[2:-1:2]))
+    if len(inputs) != 2 or "Q" in inputs:
+        return  # a constant of the fluid, or a two-phase state
+    limits = _upper_limits(fluid)
+    if limits is None:
+        return
+    T = result if CP_desired == "T" else inputs.get("T")
+    if T is None:
+        args = [a for pair in inputs.items() for a in pair]
+        try:
+            T = _CP.PropsSI("T", *args, fluid)
+        except ValueError:
+            return
+    p = result if CP_desired == "P" else inputs.get("P")
+    for name, value, limit, unit in (("temperature", T, limits[0], "K"), ("pressure", p, limits[1], "Pa")):
+        if value is None:
+            continue
+        highest = np.nanmax(np.asarray(value, dtype=float))
+        if highest > limit * (1 + 1e-9):
+            shown = f"{highest:.6g} {unit}" if unit == "K" else f"{highest / 1e6:.6g} MPa"
+            top = f"{limit:.6g} K" if unit == "K" else f"{limit / 1e6:.6g} MPa"
+            symbol = "T_max" if unit == "K" else "p_max"
+            warnings.warn(
+                f"{fluid} at a {name} of {shown} is beyond {top}, the highest its "
+                f"equation of state covers ({symbol}). CoolProp extrapolates there, "
+                "so the values may be far off.",
+                OutOfRangeWarning,
+                skip_file_prefixes=(_PACKAGE,),
+            )
 
 
 @verbose_logging
@@ -297,6 +356,7 @@ def PropertyLookup(
                 result = _CP.PropsSI(*PropsSI_args)
             else:
                 raise
+        _check_range(CP_desired, PropsSI_args, result)
     # Determine the units of the value as returned from CoolProp
     CP_return_units = CP_symbUpper_to_units[CP_desired]
     CP_return_type = CP_symb_to_type[desired]
