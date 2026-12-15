@@ -59,7 +59,7 @@ include = ["kilojoule*"]
 
 [tool.setuptools.package-data]
 "kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
-"kilojoule" = ["solid_data/*.json"]  # built by tools/build_solid_tables.py
+"kilojoule" = ["solid_data/*.json", "gas_data/*.csv"]  # built by tools/build_solid_tables.py and tools/build_gas_transport.py
 
 [tool.setuptools_scm]
 write_to = "kilojoule/_version.py"

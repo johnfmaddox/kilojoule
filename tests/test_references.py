@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from kilojoule import _bibliography, _liquids, references, solid
+from kilojoule import _bibliography, _gas_transport, _liquids, realfluid, references, solid
 from kilojoule.references import Correlation, Reference
 
 
@@ -48,9 +48,11 @@ def test_every_source_cited_in_code_and_data_is_in_the_bibliography():
                 cited.add(material[prop]["source"])
     for liquid in _liquids._liquids():
         cited |= {c.reference.key for c in liquid.correlations.values()}
+    cited |= {r.key for r in realfluid.Properties("CarbonMonoxide").references}
+    cited.add(_gas_transport.correlation("Neon", "C").reference.key)
     assert cited <= known
     assert {"Powell1966", "McBride2002", "Swanson1953", "Assael2012", "Zabransky2001",
-            "Touloukian1966", "Kim1975", "NISTCryogenics"} <= cited
+            "Touloukian1966", "Kim1975", "NISTCryogenics", "Bell2014", "Svehla1995"} <= cited
 
 
 def test_objects_expose_their_references():

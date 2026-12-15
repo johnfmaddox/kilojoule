@@ -87,6 +87,28 @@ REFERENCES = (
         note="curve fits to measured data, one page per material; copied 2026-12-15 by "
              "tools/fetch_nist_cryogenic.py",
     ),
+    # ---- gases: equations of state, and transport where CoolProp has no model
+    Reference(
+        key="Bell2014", authors=("I. H. Bell", "J. Wronski", "S. Quoilin", "V. Lemort"),
+        year=2014,
+        title="Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the "
+              "Open-Source Thermophysical Property Library CoolProp",
+        publication="Ind. Eng. Chem. Res.", volume="53", pages="2498-2508",
+        doi="10.1021/ie4033999", url="https://coolprop.org",
+        access="CoolProp is open source (MIT License); the paper is free to read (ACS AuthorChoice)",
+        note="CoolProp implements the reference equations of state and transport models "
+             "its documentation cites for each fluid",
+    ),
+    Reference(
+        key="Svehla1995", authors=("R. A. Svehla",), year=1995,
+        title="Transport Coefficients for the NASA Lewis Chemical Equilibrium Program",
+        publication="NASA Lewis Research Center, Cleveland, OH", volume="NASA TM-4647",
+        url="https://ntrs.nasa.gov/citations/19950021761",
+        access="public (NASA NTRS: government public use permitted)",
+        note="the fits as distributed with NASA CEA (github.com/nasa/cea, commit 62ecfcc, "
+             "data/trans.inp, Apache License 2.0); ln(y) = A ln(T) + B/T + C/T^2 + D, "
+             "viscosity in micropoise and conductivity in microwatts/(cm K)",
+    ),
     # ---- mercury
     Reference(
         key="Holman1994", authors=("G. J. F. Holman", "C. A. ten Seldam"), year=1994,

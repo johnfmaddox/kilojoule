@@ -2,7 +2,7 @@
 
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
-- **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils.
+- **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
 - **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 64 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, nickel steels, Inconel, Invar, titanium alloys, brass, beryllium copper, a dilute beryllium alloy), ceramics, glasses, polymers and G-10CR.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
@@ -58,6 +58,30 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 > [!note] Gases in realfluid
 > realfluid's gases need a pressure as well as a temperature: `air.k(T=T, p=p)`. In every kiloJoule module `k` is the thermal conductivity and `gamma` the ratio of specific heats.
 
+## Gases CoolProp has no transport model for
+
+CoolProp has no viscosity or thermal conductivity model for some of its gases. For these, realfluid uses NASA's fits for the dilute gas (Svehla, NASA TM-4647, 1995, as distributed with NASA CEA):
+
+- **Viscosity and conductivity:** carbon monoxide, carbonyl sulfide, chlorine, deuterium, fluorine, hydrogen chloride, neon, nitrous oxide, sulfur dioxide, R21 and R40.
+- **Conductivity only:** hydrogen sulfide and krypton.
+
+Density, specific heat and every other property still come from CoolProp's equation of state, so `nu`, `alpha` and `Pr` combine the two.
+
+```python
+co = realfluid.Properties("CarbonMonoxide")
+co.mu(T=Quantity(300, "K"), p=Quantity(1, "atm"))   # 1.79e-5 Pa s
+print(co.source)                                     # names the NASA fit for mu and k
+```
+
+The fits give the low-density limit, so realfluid uses them only for a gas at no more than 5% of its critical density. For carbon monoxide that is 15.2 kg/m³, about 13 bar at room temperature. Up to that density, the viscosity of nitrogen, oxygen, argon and methane at room temperature stays within about 1% of the low-density value, and the conductivity within about 2%. A denser state, a liquid or a two-phase mixture raises `MissingPropertyError`, and a temperature outside the fit's range (200 K to 15 000 K for carbon monoxide) raises `ValueError`.
+
+NASA states no uncertainty for the fits. Where CoolProp has a reference model to compare with, at 1 atm:
+
+- Fits for simple gases (N₂, O₂, Ar, He, H₂, CH₄, Xe, CO₂) agree with it within about 1% for viscosity and 3% for conductivity.
+- Fits for polar and many-atom gases agree within 7% for viscosity and, at worst, 23% for conductivity (R23).
+
+`uv run tools/build_gas_transport.py --check` prints the comparison.
+
 ## Solids
 
 `solid.Properties` opens a material by name, whatever the case, spaces and punctuation (`"copper"`, `"aluminum oxide"`, `"alumina"`, `"SS 304"`, `"6061-T6"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
@@ -106,6 +130,7 @@ references.all_references()                     # every source kiloJoule uses
 | Mercury                                  | Holman and ten Seldam (1994) for density, Assael et al. (2012) for viscosity, NSRDS-NBS 8 for conductivity, NASA Glenn for specific heat                     |
 | Ethylene glycol                          | Mebelli et al. (2021) for density, viscosity and conductivity; Zábranský et al. (2001) for specific heat                                                     |
 | Glycerin                                 | Volk and Kähler (2018) for density, Cheng (2008) for viscosity, Berger Bioucas et al. (2024) for conductivity, Zábranský et al. (2001) for specific heat |
+| Gases CoolProp has no transport model for | NASA TM-4647 (Svehla, 1995), dilute-gas fits of viscosity and conductivity, as distributed with NASA CEA (`trans.inp`) |
 | Engine oils                              | NBS Circular 154 (1925) and NBS Miscellaneous Publication 97 (1929) for density, specific heat and conductivity; the Walther equation (ASTM D341) for viscosity, through the oils' specifications (Chybowski 2023) |
 
 The government reports are public domain or released for unlimited public use, and the journal papers are open access or hosted by a government laboratory, except Cheng (2008), whose equation is also written out in Volk and Kähler's open code. ASTM D341 is a standard sold by ASTM; kiloJoule uses only the form of its equation.
@@ -132,8 +157,7 @@ kiloJoule no longer ships the tables of Bergman, Lavine, Incropera and DeWitt, w
 
 Any other table raises `MissingDataFileError`. `Bergman.Properties(file=...)` still reads a copy of a table you have, for now.
 
-> [!warning] Carbon monoxide
-> CoolProp has no viscosity or thermal conductivity for carbon monoxide, so `mu`, `nu`, `k`, `alpha` and `Pr` of `"co"` raise `MissingPropertyError` for now.
+Carbon monoxide's viscosity and conductivity, which CoolProp lacks, come from NASA's dilute-gas fits (see "Gases CoolProp has no transport model for" above).
 
 To move a notebook, open the replacement directly:
 

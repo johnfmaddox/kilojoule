@@ -14,7 +14,6 @@ from kilojoule import _liquids, realfluid
 from kilojoule.common import (
     KilojouleDeprecationWarning,
     MissingDataFileError,
-    MissingPropertyError,
 )
 from kilojoule.units import Quantity
 
@@ -88,14 +87,15 @@ def test_refrigerant_tables_are_saturated_liquid(name, fluid):
     assert 0.001 < mag(table.beta(T), "1/K") < 0.01
 
 
-def test_carbon_monoxide_transport_says_what_is_missing():
+def test_carbon_monoxide_transport_comes_from_nasa():
+    # CoolProp has no transport model for CO; realfluid uses NASA's dilute-gas fits
+    T, atm = Quantity(300, "K"), Quantity(1, "atm")
     co = open_table("co")
-    with pytest.raises(MissingPropertyError, match="CoolProp has no viscosity model for CarbonMonoxide"):
-        co.mu(Quantity(300, "K"))
-    with pytest.raises(MissingPropertyError, match="thermal conductivity model"):
-        co.k(Quantity(300, "K"))
-    with pytest.raises(MissingPropertyError):
-        co.Pr(Quantity(300, "K"))
+    direct = realfluid.Properties("CarbonMonoxide", unit_system="kSI_K")
+    assert mag(co.mu(T), "Pa*s") == pytest.approx(mag(direct.mu(T=T, p=atm), "Pa*s"))
+    assert mag(co.k(T), "W/m/K") == pytest.approx(mag(direct.k(T=T, p=atm), "W/m/K"))
+    assert mag(co.Pr(T), "") == pytest.approx(0.714, abs=0.002)
+    assert "Svehla (1995)" in co.source
 
 
 def test_lookups_take_one_temperature():

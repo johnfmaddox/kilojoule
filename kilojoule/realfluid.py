@@ -8,6 +8,12 @@
     and mercury -- kiloJoule computes itself from cited correlations, at
     atmospheric pressure; ``Properties("mercury")`` opens one and
     :func:`liquids` lists them (see :mod:`kilojoule._liquids`).
+
+    Where CoolProp has no viscosity or thermal conductivity model for a
+    gas, such as carbon monoxide, kiloJoule uses NASA's fit for the dilute
+    gas, for states up to 5% of the critical density (see
+    :mod:`kilojoule._gas_transport`). ``Properties(...).source`` names
+    the source of each property.
 """
 import functools
 import logging
@@ -25,7 +31,7 @@ from .common import (
 )
 from .plotting import PropertyPlot
 from .aliases import PropertyNames, keywords
-from . import _liquids
+from . import _gas_transport, _liquids
 from ._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -337,7 +343,12 @@ def PropertyLookup(
         return result
     else:
         try:
-            result = _CP.PropsSI(*PropsSI_args)
+            if _gas_transport.needed(_CP, CP_desired, fluid):
+                # no viscosity or conductivity model in CoolProp: NASA's
+                # dilute-gas fit, or MissingPropertyError
+                result = _gas_transport.lookup(_CP, CP_desired, PropsSI_args)
+            else:
+                result = _CP.PropsSI(*PropsSI_args)
         except ValueError as e:
             # CoolProp's quality-based (QT_flash) lookups reject a
             # temperature that is even a few ULPs above its own internal
@@ -434,6 +445,39 @@ class Properties(PropertyNames):
             "mol/m^3": ["d_molar"],
             "": ["x"],
         }
+
+    @property
+    def correlations(self):
+        """The :class:`~kilojoule.references.Correlation` behind each
+        property kiloJoule doesn't take from CoolProp, keyed ``"mu"`` and
+        ``"k"``: NASA's dilute-gas fits where CoolProp has no transport
+        model (empty for most fluids)"""
+        return _gas_transport.correlations(_CP, self.fluid)
+
+    @property
+    def references(self):
+        """The sources of this fluid's properties, as
+        :class:`~kilojoule.references.Reference` objects"""
+        from .references import get
+
+        refs = [get("Bell2014")]
+        for corr in self.correlations.values():
+            if corr.reference not in refs:
+                refs.append(corr.reference)
+        return refs
+
+    @property
+    def source(self):
+        """Where this fluid's properties come from"""
+        from .references import get
+
+        lines = [f"{self.fluid}: CoolProp's reference equation of state and transport "
+                 f"models ({get('Bell2014').short}; coolprop.org cites each fluid's)"]
+        correlations = self.correlations
+        lines += [f"{p}: {c.citation}" for p, c in correlations.items()]
+        if correlations:
+            lines.append(_gas_transport.ACCURACY[0].upper() + _gas_transport.ACCURACY[1:] + ".")
+        return "\n".join(lines)
 
     def _lookup(self, desired, **kwargs):
         """

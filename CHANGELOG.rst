@@ -557,6 +557,18 @@ Unreleased
   temperature outside a property's source raises ``ValueError``. A bare
   ``"engine oil"`` raises ``ValueError`` naming both grades.
   ``realfluid.liquids()`` lists them.
+- ``realfluid`` gives viscosity and thermal conductivity for gases
+  CoolProp has no transport model for: carbon monoxide, carbonyl sulfide,
+  chlorine, deuterium, fluorine, hydrogen chloride, neon, nitrous oxide,
+  sulfur dioxide, R21 and R40, and the conductivity of hydrogen sulfide and
+  krypton. The values come from NASA's fits for dilute gases (Svehla,
+  NASA TM-4647, via NASA CEA's ``trans.inp``). They are used up to 5% of
+  the critical density; denser, liquid and two-phase states raise
+  ``MissingPropertyError``, as do gases with no fit (previously CoolProp's
+  ``ValueError``). ``realfluid.Properties(...).source`` and
+  ``.references`` name the sources. ``Bergman.Properties("co")`` now
+  answers ``mu``, ``k``, ``nu``, ``alpha`` and ``Pr``.
+  ``tools/build_gas_transport.py`` rebuilds the data.
 - New ``kilojoule.references``: one way to cite the source of every
   correlation and table in kiloJoule. Each source is a ``Reference`` in
   ``kilojoule/_bibliography.py``, keyed like ``"Assael2012"``;

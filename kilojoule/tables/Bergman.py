@@ -14,7 +14,7 @@
     ``"air"``                   ``realfluid.Properties("Air")`` at 1 atm
     ``"N2"``, ``"O2"``          ``"Nitrogen"``, ``"Oxygen"`` at 1 atm
     ``"H2"``, ``"He"``          ``"Hydrogen"``, ``"Helium"`` at 1 atm
-    ``"co"``, ``"co2"``         ``"CarbonMonoxide"``, ``"CarbonDioxide"`` at 1 atm (*)
+    ``"co"``, ``"co2"``         ``"CarbonMonoxide"``, ``"CarbonDioxide"`` at 1 atm
     ``"ammonia"``               ``"Ammonia"`` at 1 atm
     ``"Steam"``                 ``"Water"`` at 1 atm
     ``"r134a"``, ``"r22"``      ``"R134a"``, ``"R22"``, saturated liquid (x = 0)
@@ -24,13 +24,10 @@
     ``"mercury"``               ``realfluid.Properties("mercury")``
     ==========================  ==============================================
 
-    (*) CoolProp has no viscosity or thermal conductivity for carbon
-    monoxide, so ``mu``, ``nu``, ``k``, ``alpha`` and ``Pr`` of ``"co"``
-    raise :class:`~kilojoule.common.MissingPropertyError` for now.
-
     The gases and refrigerants come from CoolProp's reference equations of
-    state; the four liquids from cited correlations (``.source`` names
-    them). The values differ somewhat from the textbook's. Engine oils in
+    state, and carbon monoxide's viscosity and conductivity, which CoolProp
+    lacks, from NASA's fits for dilute gases; the four liquids from cited
+    correlations (``.source`` names them). The values differ somewhat from the textbook's. Engine oils in
     particular differ from one to another: the textbook's is more viscous
     than either the SAE 30 or the SAE 40 oil kiloJoule has. Each property
     holds over the range of temperature its source gives, which can be
@@ -59,7 +56,6 @@ from kilojoule.common import (
     AmbiguousUnitsError,  # noqa: F401 -- still importable from here
     KilojouleDeprecationWarning,
     MissingDataFileError,
-    MissingPropertyError,
 )
 from kilojoule.aliases import PropertyNames, keywords
 from kilojoule.units import Quantity
@@ -192,15 +188,13 @@ class _FixedState(PropertyNames):
     def isobaric_specific_heat(self, *args, **kwargs):
         return self._fluid.isobaric_specific_heat(**self._kwargs(args, kwargs))
 
+    @property
+    def source(self):
+        """Where this fluid's properties come from"""
+        return self._fluid.source
+
     def _transport(self, method, args, kwargs):
-        try:
-            return getattr(self._fluid, method)(**self._kwargs(args, kwargs))
-        except ValueError as e:
-            if "model is not available" not in str(e):
-                raise
-            raise MissingPropertyError(
-                f"CoolProp has no {str(e).split(' model')[0].lower()} model for {self.fluid}, "
-                "and kiloJoule has no other public source for it yet") from None
+        return getattr(self._fluid, method)(**self._kwargs(args, kwargs))
 
     def thermal_conductivity(self, *args, **kwargs):
         return self._transport("thermal_conductivity", args, kwargs)
