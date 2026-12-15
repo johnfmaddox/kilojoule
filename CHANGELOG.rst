@@ -558,11 +558,16 @@ Unreleased
   stainless steel 347, Inconel X-750, and the oxides of aluminum,
   beryllium, magnesium and silicon. ``.source`` gives the report's
   uncertainty and the temperatures where its curve is less certain. Real
-  surfaces, oxidized or rough, emit far more. Two materials are new, with
-  only an emissivity so far: ``"beryllium"`` and ``"silica,
-  polycrystalline"``; a bare ``"silica"`` raises ``ValueError`` naming
-  the four silica entries. ``emissivity`` and ``epsilon`` are new
-  adjustable shortcuts in ``kilojoule.aliases``.
+  surfaces, oxidized or rough, emit far more. ``"silica,
+  polycrystalline"`` is new, with only an emissivity so far; a bare
+  ``"silica"`` raises ``ValueError`` naming the four silica entries.
+  ``emissivity`` and ``epsilon`` are new adjustable shortcuts in
+  ``kilojoule.aliases``.
+- ``kilojoule.solid`` has pure beryllium (``"beryllium"``, ``"Be"``):
+  conductivity, specific heat and density from NASA CR-71699's
+  recommended tables (Tables I-2, V-2 and VI-2), from 0.1 K or 5 K to
+  the melting point, 1556 K, with the conductivity the report's errata
+  sheet corrects at 1 K.
 - ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
   by kiloJoule from cited correlations and government tables: ethylene
   glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with

@@ -30,6 +30,12 @@
       calculated from NBS lattice constants at 25-26 degC, except
       niobium's, from PubChem.
 
+    Beryllium takes all three from NASA CR-71699 (Touloukian, 1966):
+    conductivity, specific heat and density from its Tables I-2, V-2 and
+    VI-2, transcribed as printed into
+    ``tools/solid_sources/touloukian1966_elements_*.csv``, with the
+    correction on the report's errata sheet.
+
     Engineering alloys take theirs from:
 
     - Eight alloys (aluminum 2219-T852, 6061-T6 and 7075-T6, the dilute
@@ -122,10 +128,13 @@ TABLES = {
     "NBS8 14": (NBS8, "Table 14, p. 72", "nbs8_table14_nonmetals.csv"),
     "NBS16 2b": (NBS16, "Table 2b, p. 20", "nbs16_table2b_metals.csv"),
     "TPRC k": (TPRC, {c: t[0] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_k.csv"),
+    "TPRC elements k": (TPRC, {"Beryllium": "Table I-2, p. 10"}, "touloukian1966_elements_k.csv"),
 }
 # The source tables of specific heat: cal g^-1 K^-1 against T in K
 CP_TABLES = {
     "TPRC c_p": (TPRC, {c: t[1] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_cp.csv"),
+    "TPRC elements c_p": (TPRC, {"Beryllium": "Table V-2, p. 282"},
+                          "touloukian1966_elements_cp.csv"),
 }
 
 # NASA CR-71699, Chapter III: the transcribed emissivities, and each
@@ -288,10 +297,13 @@ MATERIALS = [
              ("NBS8 2b", "Silver"), ("Ag(cr)",), (10500, C539, "vol. 1, p. 24"), "Ag"),
     Material("tungsten", ("W", "wolfram"), "metal", "pure tungsten",
              ("NBS8 2b", "Tungsten"), ("W(cr)",), (19265, C539, "vol. 1, p. 29"), "W"),
-    Material("beryllium", ("Be",), "metal", "pure beryllium",
+    Material("beryllium", ("Be",), "metal", "beryllium, 99.99+% pure",
+             ("TPRC elements k", "Beryllium"), ("TPRC elements c_p", "Beryllium"),
+             (1846, TPRC, "Table VI-2, p. 437, at 300 K"), "Be",
+             "The conductivity from 310 K to 1240 K is derived from measurements on "
+             "less pure beryllium.",
              emissivity=emissivity_spec("Beryllium", "data were scarcer than for the "
-                                        "other metals"),
-             note="kiloJoule has only the emissivity of pure beryllium so far."),
+                                        "other metals")),
     Material("cadmium", ("Cd",), "metal", "polycrystalline cadmium, 99.999+% pure",
              ("NBS16 2b", "Cadmium"), ("Cd(cr)",), (8642, C539, "vol. 3, p. 11"), "Cd"),
     Material("chromium", ("Cr",), "metal", "chromium, 99.998% pure",

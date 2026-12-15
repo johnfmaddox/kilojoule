@@ -86,7 +86,7 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 
 `solid.Properties` opens a material by name, whatever the case, spaces and punctuation (`"copper"`, `"aluminum oxide"`, `"alumina"`, `"SS 304"`, `"6061-T6"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
 
-- **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, beryllium (emissivity only), cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
+- **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, beryllium, cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
 - **Alloys**: stainless steels 304, 316 and 347; aluminum 2219-T852, 6061-T6 and 7075-T6; Inconel X-750; Ti-5Al-2.5Sn; dilute beryllium alloy (98% Be).
 - **Alloys for low temperatures** (4 K to 300 K or so): aluminum 1100, 3003-F, 5083 and 6063-T5; stainless steel 310 and `"stainless steel 316, cryogenic"`; 2.25%, 3.25%, 5% and 9% nickel steels; Inconel 718; Invar; Ti-6Al-4V; Ti-15V-3Cr-3Sn-3Al (Ti 15-3-3-3); cartridge brass; beryllium copper.
 - **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), polycrystalline silica (emissivity only), diamond (types I, IIa and IIb).
@@ -104,7 +104,7 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 
 > [!warning] Real surfaces
 > An oxidized, rough, blasted or dirty surface emits far more than an ideal one: the report lists 0.40 for oxidized aluminum from 589 K to 811 K, where a clean surface gives 0.06 to 0.07, and 0.88 to 0.92 for oxidized 347 stainless steel from 589 K, where a clean surface gives 0.21 to 0.26 (up to 900 K). Use the ideal value only for a surface that is clean and polished.
-- Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Beryllium and polycrystalline silica have only an emissivity, and most materials have none. Of the low-temperature materials only `"stainless steel 316, cryogenic"` has a density yet, and Ti-6Al-4V, Ti 15-3-3-3, Inconel 718, aluminum 1100 and 6063-T5, brass, beryllium copper and PET have no specific heat; Invar's runs only from 4 K to 27 K, and the nickel steels' from 55 K. Asking for one raises `MissingPropertyError`, which names what is missing.
+- Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Polycrystalline silica has only an emissivity, and most materials have no emissivity. Of the low-temperature materials only `"stainless steel 316, cryogenic"` has a density yet, and Ti-6Al-4V, Ti 15-3-3-3, Inconel 718, aluminum 1100 and 6063-T5, brass, beryllium copper and PET have no specific heat; Invar's runs only from 4 K to 27 K, and the nickel steels' from 55 K. Asking for one raises `MissingPropertyError`, which names what is missing.
 
 Carbon steels, most brasses and bronzes, foams and woods, building and insulation materials, and the emissivities of real (oxidized, rough, painted) surfaces aren't in kiloJoule yet.
 
@@ -129,7 +129,7 @@ references.all_references()                     # every source kiloJoule uses
 | Solids: thermal conductivity             | NSRDS-NBS 8 (1966) and NSRDS-NBS 16 (1968), National Bureau of Standards                                                                                     |
 | Solids: specific heat                    | NASA Glenn coefficients (NASA/TP-2002-211556, via NASA CEA), checked against the NIST-JANAF tables                                                         |
 | Solids: density                          | X-ray densities from NBS Circular 539 (1953–55), and PubChem                                                                                                 |
-| Alloys                                   | NASA CR-71699 (Touloukian, 1966), recommended tables of conductivity, specific heat and density; for stainless steel 316, Argonne report ANL-75-55 (Kim, 1975) |
+| Alloys, and beryllium                    | NASA CR-71699 (Touloukian, 1966), recommended tables of conductivity, specific heat and density; for stainless steel 316, Argonne report ANL-75-55 (Kim, 1975) |
 | Solids: emissivity                       | NASA CR-71699 (Touloukian, 1966), Chapter III (DeWitt, Chua and Parrott), recommended total emissivities of ideal surfaces |
 | Solids at low temperatures               | NIST Cryogenic Technologies Group, Material Properties database (trc.nist.gov/cryogenics/materials), curve fits of conductivity and specific heat |
 | Mercury                                  | Holman and ten Seldam (1994) for density, Assael et al. (2012) for viscosity, NSRDS-NBS 8 for conductivity, NASA Glenn for specific heat                     |

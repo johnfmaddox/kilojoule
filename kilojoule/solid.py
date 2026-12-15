@@ -36,6 +36,9 @@
     - Density: X-ray densities from NBS Circular 539 (1953-55), at
       25-26 degC. Thermal expansion is neglected, as in textbook tables:
       the density is the same at every temperature.
+    - Beryllium: conductivity, specific heat and density from the
+      recommended tables of NASA CR-71699 (Touloukian, 1966), from
+      0.1 K or 5 K to the melting point, with the density at 300 K.
     - Alloys: the recommended tables of NASA CR-71699 (Touloukian, 1966)
       for aluminum 2219-T852, 6061-T6 and 7075-T6, a dilute beryllium
       alloy, Inconel X-750,

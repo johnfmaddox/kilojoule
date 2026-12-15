@@ -4,7 +4,7 @@
 # notation: (x) is a value on the dashed part of the report's curve, "less certain as a simple extrapolation or various theoretical techniques were used to estimate the recommended value" (p. 132).
 # Beryllium oxide has no recommended curve: its column is the report's "white, typical" curve.
 # Not used: the normal total tables of 7075-T6 and 347 (Tables III-14B and III-17B), from which the report computed the hemispherical values below; the measured curves of real (oxidized, blasted, coated) surfaces; and Table III-25's literature values for other oxides.
-# The errata sheets bound with the report (pp. 549-550 of the NTRS file) correct nothing in Chapter III's tables.
+# The errata sheets bound with the report (pp. 550-551 of the NTRS file) correct nothing in Chapter III's tables.
 # damaged cells, read from context and the report's figures:
 #   Aluminum (Table III-1B) at 600 K prints like "0.03": read 0.06, the only two-place value between 0.055 at 500 K and 0.06 at 700 K on a rising curve (Fig. III-1 rises steadily there). Its 400 K value, 0.045, has a damaged last digit.
 #   Nickel (Table III-8B) at 500 K: the second digit is damaged; read 0.07, between 0.055 and 0.08.

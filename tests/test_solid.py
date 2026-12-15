@@ -42,7 +42,7 @@ def mag(quantity, units):
 # Data against the sources
 
 
-EMISSIVITY_ONLY = {"beryllium", "silica, polycrystalline"}
+EMISSIVITY_ONLY = {"silica, polycrystalline"}
 
 
 def test_every_material_has_conductivity_and_a_category():
@@ -82,20 +82,25 @@ def test_conductivity_reproduces_the_transcribed_table(material):
 
 @pytest.mark.parametrize("material", CP_TABLE_MATERIALS, ids=lambda m: m.name)
 def test_specific_heat_reproduces_the_transcribed_table(material):
-    """Every row of the source column, in cal/(g K), comes back x4184 J/(kg K) at its T"""
+    """Every solid row of the source column, in cal/(g K), comes back x4184 J/(kg K) at its T"""
     key, column = material.cp
     rows = build.read_source_table(build.CP_TABLES[key][2])[column]
     props = solid.Properties(material.name, unit_system="SI")
+    checked = 0
     for T, cell in rows:
-        value, _ = build.parse_cell(cell)
+        value, flags = build.parse_cell(cell)
+        if "liquid" in flags:
+            continue
         assert mag(props.c_p(K(float(T))), "J/kg/K") == pytest.approx(float(value) * 4184,
                                                                      rel=1e-12)
-    assert len(rows) == len(RECORDS[material.name]["specific_heat"]["T"])
+        checked += 1
+    assert checked == len(RECORDS[material.name]["specific_heat"]["T"])
 
 
 # Values as printed in NASA CR-71699 at 300 K: k in W/(cm K), c_p in cal/(g K),
-# density in g/cm^3 (Tables I, V and VI for each alloy)
+# density in g/cm^3 (Tables I, V and VI for each alloy, and for beryllium)
 CR71699_300K = {
+    "beryllium": (2.0, 0.438, 1.846),
     "aluminum 2219-T852": (1.23, 0.208, 2.82), "aluminum 6061-T6": (1.55, 0.215, 2.70),
     "aluminum 7075-T6": (1.28, 0.200, 2.80), "Inconel X-750": (0.117, 0.104, 8.247),
     "dilute beryllium alloy": (1.74, 0.434, 1.842),
@@ -105,7 +110,7 @@ CR71699_300K = {
 
 
 @pytest.mark.parametrize("name", sorted(CR71699_300K))
-def test_alloys_match_the_report_at_300K(name):
+def test_report_values_at_300K(name):
     k, cp, rho = CR71699_300K[name]
     alloy = solid.Properties(name, unit_system="SI")
     assert mag(alloy.k(K(300)), "W/m/K") == pytest.approx(k * 100)
@@ -202,6 +207,21 @@ def test_a_step_between_two_nist_fits_is_stated():
     assert "its 2 'Specific Heat' fits" in text
     assert "the fits differ by 13% where they meet at 47 K" in text
     assert "differ by" not in solid.Properties("SS 316, cryogenic").correlations["c_p"].note
+
+
+def test_beryllium_follows_the_report_and_its_errata():
+    be = solid.Properties("beryllium", unit_system="SI")
+    assert mag(be.k(K(1)), "W/m/K") == 180  # errata: 1.8 W/(cm K), printed 1.18
+    assert mag(be.k(K(900)), "W/m/K") == 101  # a damaged cell, read 1.01
+    # the solid row at the melting point is kept, the liquid ones dropped
+    assert RECORDS["beryllium"]["specific_heat"]["T"][-1] == 1556
+    assert mag(be.c_p(K(1556)), "J/kg/K") == pytest.approx(0.857 * 4184)
+    with pytest.raises(ValueError, match="5 K to 1556 K"):
+        be.c_p(K(1600))
+    text = be.source
+    assert "Table I-2, p. 10" in text and "Table VI-2, p. 437" in text
+    assert "extrapolated from 0.1 K to 20 K and from 1300 K to 1556 K" in text
+    assert "less pure beryllium" in text
 
 
 def test_kopp_neumann_values_are_flagged():
@@ -313,9 +333,9 @@ def test_emissivity_outside_the_data_or_without_a_source_raises():
         solid.Properties("aluminum").emissivity(K(900))
     with pytest.raises(MissingPropertyError, match="emissivity of gold"):
         solid.Properties("gold").emissivity(K(300))
-    be = solid.Properties("Be")
-    with pytest.raises(MissingPropertyError, match="thermal conductivity of beryllium"):
-        be.k(K(300))
+    silica = solid.Properties("sintered silica")
+    with pytest.raises(MissingPropertyError, match="thermal conductivity of silica"):
+        silica.k(K(300))
     assert "emissivity: no public source" in solid.Properties("gold").source
 
 
