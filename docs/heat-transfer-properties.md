@@ -2,7 +2,7 @@
 
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
-- **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
+- **Fluids**: `kilojoule.realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
 - **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 103 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, nickel steels, Inconel, Invar, titanium alloys, brass, beryllium copper, a dilute beryllium alloy), ceramics, glasses, polymers, G-10CR, and insulation and building materials. For 18 of them it also gives the emissivity of an ideal surface.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
@@ -27,13 +27,13 @@ The `ht` template imports `realfluid`, `idealgas` and `solid`.
 
 `realfluid.Properties` opens these liquids by name, whatever the case and punctuation (`"Ethylene Glycol"`, `"ethylene_glycol"`), or by a synonym:
 
-| Name                  | Also accepted                                    | Temperatures      |
-| --------------------- | ------------------------------------------------ | ----------------- |
-| `"SAE 30 engine oil"` | `"SAE 30"`, `"SAE 30 oil"`, `"SAE 30 motor oil"` | 0 °C to 121 °C    |
-| `"SAE 40 engine oil"` | `"SAE 40"`, `"SAE 40 oil"`, `"SAE 40 motor oil"` | 0 °C to 121 °C    |
-| `"ethylene glycol"`   | `"ethane-1,2-diol"`, `"ethanediol"`, `"C2H6O2"`  | −8 °C to 177 °C   |
-| `"glycerin"`          | `"glycerol"`, `"glycerine"`, `"C3H8O3"`          | 20 °C to 100 °C   |
-| `"mercury"`           | `"Hg"`, `"liquid mercury"`                       | −20 °C to 300 °C  |
+| Name                  | Also accepted                                    | Temperatures     |
+| --------------------- | ------------------------------------------------ | ---------------- |
+| `"SAE 30 engine oil"` | `"SAE 30"`, `"SAE 30 oil"`, `"SAE 30 motor oil"` | 0 °C to 121 °C   |
+| `"SAE 40 engine oil"` | `"SAE 40"`, `"SAE 40 oil"`, `"SAE 40 motor oil"` | 0 °C to 121 °C   |
+| `"ethylene glycol"`   | `"ethane-1,2-diol"`, `"ethanediol"`, `"C2H6O2"`  | −8 °C to 177 °C  |
+| `"glycerin"`          | `"glycerol"`, `"glycerine"`, `"C3H8O3"`          | 20 °C to 100 °C  |
+| `"mercury"`           | `"Hg"`, `"liquid mercury"`                       | −20 °C to 300 °C |
 
 `realfluid.liquids()` lists the names. A formula has to be written exactly: `"Hg"` is mercury, `"hg"` isn't.
 
@@ -41,15 +41,15 @@ A bare `"engine oil"` (or `"motor oil"`, `"oil"`) is an error that names both gr
 
 Each liquid has the same methods, at a temperature. Each is named in full, with a short name (see [Property names](property-names.md)):
 
-| Short name   | Full name                        | Property                                                        |
-| ------------ | -------------------------------- | --------------------------------------------------------------- |
-| `rho`, `v`   | `density`, `specific_volume`     | density and specific volume                                     |
-| `c_p`        | `isobaric_specific_heat`         | specific heat                                                   |
-| `k`          | `thermal_conductivity`           | thermal conductivity                                            |
-| `mu`, `nu`   | `dynamic_viscosity`, `kinematic_viscosity` | dynamic and kinematic viscosity                       |
-| `alpha`      | `thermal_diffusivity`            | thermal diffusivity, $k/(\rho c_p)$                             |
-| `Pr`         | `prandtl_number`                 | Prandtl number, $\mu c_p/k$                                     |
-| `beta`       | `isobaric_expansion_coefficient` | volumetric thermal expansion coefficient, $-(1/\rho)(\partial\rho/\partial T)$ |
+| Short name | Full name                                  | Property                                                                       |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `rho`, `v` | `density`, `specific_volume`               | density and specific volume                                                    |
+| `c_p`      | `isobaric_specific_heat`                   | specific heat                                                                  |
+| `k`        | `thermal_conductivity`                     | thermal conductivity                                                           |
+| `mu`, `nu` | `dynamic_viscosity`, `kinematic_viscosity` | dynamic and kinematic viscosity                                                |
+| `alpha`    | `thermal_diffusivity`                      | thermal diffusivity, $k/(\rho c_p)$                                            |
+| `Pr`       | `prandtl_number`                           | Prandtl number, $\mu c_p/k$                                                    |
+| `beta`     | `isobaric_expansion_coefficient`           | volumetric thermal expansion coefficient, $-(1/\rho)(\partial\rho/\partial T)$ |
 
 A plain number is taken in the unit system's temperature unit, and arrays work.
 
@@ -60,7 +60,7 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 
 ## Gases CoolProp has no transport model for
 
-CoolProp has no viscosity or thermal conductivity model for some of its gases. For these, realfluid uses NASA's fits for the dilute gas (Svehla, NASA TM-4647, 1995, as distributed with NASA CEA):
+CoolProp has no viscosity or thermal conductivity model for some of its gases. For these, `kilojoule.realfluid` uses NASA's fits for the dilute gas (Svehla, NASA TM-4647, 1995, as distributed with NASA CEA):
 
 - **Viscosity and conductivity:** carbon monoxide, carbonyl sulfide, chlorine, deuterium, fluorine, hydrogen chloride, neon, nitrous oxide, sulfur dioxide, R21 and R40.
 - **Conductivity only:** hydrogen sulfide and krypton.

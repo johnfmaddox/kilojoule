@@ -202,7 +202,7 @@ A28.ln_Kf("CO2", T)
 
 Straight lines between its rows give $\ln K_p$ of the textbook's dissociation reactions within 0.02 above 1000 K, and within 0.35 below it, where $\ln K_p$ changes fastest. Compounds of carbon start at 298.15 K, where NASA's data for graphite starts.
 
-Both write a reaction with formulas or one-word names (`"Propylene"`, `"Cyclopropane"`), with `<->`, `<=>`, `->`, `=`, `⇌` or `→` for the arrow, and whole, fractional or decimal coefficients. A reaction reversed or multiplied through gives $\ln K_p$ negated or multiplied in turn. A reaction that doesn't balance, or names a gas with no data, raises `ValueError`.
+Both write a reaction with formulas or one-word names (`"Propylene"`, `"Cyclopropane"`), with `<->`, `<=>`, `->`, =, `⇌` or `→` for the arrow, and whole, fractional or decimal coefficients. A reaction reversed or multiplied through gives $\ln K_p$ negated or multiplied in turn. A reaction that doesn't balance, or names a gas with no data, raises `ValueError`.
 
 $K_p$ is for partial pressures relative to **1 bar**:
 
