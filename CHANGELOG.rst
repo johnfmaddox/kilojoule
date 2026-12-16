@@ -715,6 +715,17 @@ Unreleased
 - ``sec``, ``csc``, ``cot`` and ``ln`` are exported by ``from kilojoule
   import *``, and ``moody_friction_factor`` moved to
   ``kilojoule.friction`` (the ``ht`` template still has it).
+- ``python -m kilojoule.migrate`` has three new rules
+  (``docs/migrating.md``): ``template-imports`` turns a template import
+  into ``from kilojoule import *`` and ``setup(...)``, with lines for the
+  names the template gave that the notebook uses; ``gamma-column``
+  renames the thermo table's ``k[...]`` to ``gamma[...]``; and
+  ``humidair-object`` creates the humid-air object in the notebook
+  (``air = humidair.Properties()``) and uses it. ``gamma-column`` also
+  renames ``k[...]`` in strings, such as the names given to
+  ``store_solutions`` and ``check_solutions``, so regenerate the
+  solution hashes of a migrated notebook. Notebooks that import two
+  templates or assign ``k`` themselves are left alone, with a note.
 
 Version 0.6.0
 =============

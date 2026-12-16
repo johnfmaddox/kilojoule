@@ -35,3 +35,65 @@ for i in ['N2', 'O2', 'Ar', 'm']:
 ```
 
 `--repeat-n 3` becomes `for _ in range(3):`. The cell's other flags stay. The lines of a string written over several lines aren't indented, since that would change the string.
+
+### `template-imports`: a template import becomes `setup()`
+
+`from kilojoule.templates.<name> import *`, `from kilojoule.fluids import *`, `from kilojoule.thermo import *` and `from kilojoule.heat import *` each set up a notebook in their own way. They become one import line and a `setup()` call:
+
+```python
+from kilojoule.templates.kSI_C import *
+```
+
+becomes
+
+```python
+from kilojoule import *
+setup("thermo", units="kSI", T="degC")
+```
+
+| Old import                                          | `setup(...)`                                   |
+| --------------------------------------------------- | ---------------------------------------------- |
+| `templates.default`, `templates.kSI`, `templates.thermo`, `kilojoule.thermo`, `templates.colab` | `setup("thermo", units="kSI")` |
+| `templates.kSI_C`, `templates.kSI_K`                | `setup("thermo", units="kSI", T="degC")`, `T="K"` |
+| `templates.SI`, `templates.SI_C`                    | `setup("thermo", units="SI")`, plus `T="degC"` |
+| `templates.USCS_F`, `templates.USCS_R`              | `setup("thermo", units="USCS", T="degF")`, `T="degR"` |
+| `templates.humidair_default`                        | `setup("humid air", units="kSI", T="degC")`    |
+| `templates.humidair_USCS_F`                         | `setup("humid air", units="USCS", T="degF")`   |
+| `templates.ht`, `kilojoule.heat`                    | `setup("heat transfer")`                       |
+| `kilojoule.fluids`, `templates.fluids`              | `setup("fluids")`                              |
+
+- Only the first template import becomes `setup()`. A later import of the same template is removed: importing a template again changed nothing, but `setup()` empties the `states` table.
+- Lines are added for the names a template gave that the notebook uses: `import kilojoule` (for `kilojoule.schemdraw...` and the like), `from kilojoule.solution_hash import export_html` (`kilojoule.fluids`), and `import scipy` and `from scipy.optimize import bisect` (`templates.ht`).
+- A notebook that imports two different templates (a tutorial that switches unit systems, say) is left alone, with a note: choose its `setup()` by hand.
+
+**What changes when a migrated notebook runs.**
+
+- Property objects created after `setup()` answer in its units: `realfluid.Properties("Water")` in a `units="kSI"` thermo notebook gives specific heats per K, where the old default was per Δ°C. Adding such a value to a temperature in °C raises `OffsetUnitCalculusError`; convert the temperature (`T.to("K")`) or give the object `unit_system="kSI_C"`.
+- USCS tables have US units in every column (mdot in lb/s, Vdot in ft³/s, M in lb/lbmol, N in lbmol, R, c_p and c_v in Btu/(lb·°R)).
+- In heat-transfer notebooks, `Summary()` shows the `states` table, as it does in thermo notebooks; the `ht` template had none.
+
+### `gamma-column`: the column `k[...]` becomes `gamma[...]`
+
+In a notebook that used a thermo template, the table column for the ratio of specific heats is `gamma`, since `k` is the thermal conductivity everywhere in kiloJoule (D21). `k['mix'] = c_p['mix']/c_v['mix']` becomes `gamma['mix'] = c_p['mix']/c_v['mix']`. Names in strings are renamed too, as solution checks write them (`store_solutions("T[2] k['mix']".split())`), so regenerate the notebook's stored solution hashes after migrating it. A cell is left alone, with a note, if the notebook also assigns `k` itself.
+
+### `humidair-object`: the humid-air object is created in the notebook
+
+The humid-air templates created an object named `humidair`. `from kilojoule import *` exports the module of that name, so the notebook creates the object, as `air`, and uses it:
+
+```python
+from kilojoule.templates.humidair_USCS_F import *
+psych = humidair.psychrometric_chart()
+states.fix(1, humidair)
+```
+
+becomes
+
+```python
+from kilojoule import *
+setup("humid air", units="USCS", T="degF")
+air = humidair.Properties()
+psych = air.psychrometric_chart()
+states.fix(1, air)
+```
+
+The object is `humid_air` if the notebook already uses the name `air`. A notebook that used the template's `water` object gets `water = realfluid.Properties("Water")`. `humidair.Properties(...)` and comments are left as they are.

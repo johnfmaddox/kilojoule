@@ -17,6 +17,17 @@ The rules:
   ran the cell's code once for each value. The cell becomes a ``for``
   loop, which ``%%showcalc`` shows as each equation once, then a line
   per pass. ``--repeat-n N`` (``-n``) becomes ``for _ in range(N):``.
+- ``template-imports``: ``from kilojoule.templates.kSI_C import *`` (and
+  the other template imports) becomes ``from kilojoule import *`` and
+  ``setup("thermo", units="kSI", T="degC")``, plus the lines for names
+  the template gave and the notebook uses (``import kilojoule``,
+  ``water``, ``export_html``, ``scipy``, ``bisect``).
+- ``gamma-column``: in a notebook that used a thermo template, the
+  table column for the ratio of specific heats, ``k[...]``, is
+  ``gamma[...]``.
+- ``humidair-object``: in a notebook that used a humid-air template,
+  the ``humidair`` object is created in the notebook,
+  ``air = humidair.Properties()``, and used as ``air``.
 """
 
 import argparse
@@ -24,10 +35,11 @@ import ast
 import difflib
 import io
 import json
+import re
 import shlex
 import sys
 import tokenize
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -40,13 +52,40 @@ class Rule:
     """A rewrite of one old form
 
     :ivar name: what the rule is called in messages
-    :ivar apply: a code cell's source -> its new source, or ``None`` if
-        the rule doesn't apply. Raises :class:`ValueError` for a cell it
+    :ivar apply: a code cell's source and the notebook's
+        :class:`Context` -> the cell's new source, or ``None`` if the
+        rule doesn't apply. Raises :class:`ValueError` for a cell it
         applies to but can't rewrite, saying why.
     """
 
     name: str
-    apply: Callable[[str], Optional[str]]
+    apply: Callable[[str, "Context"], Optional[str]]
+
+
+@dataclass
+class Context:
+    """What the rules need to know about the whole notebook, read before
+    any cell changes
+
+    :ivar template: the template module it imported (``"templates.kSI_C"``,
+        ``"fluids"``), or ``None``
+    :ivar names: every name its code uses
+    :ivar assigned: the names its code assigns at the start of a line
+    :ivar attributes: whether its code uses ``kilojoule.<name>`` outside
+        an import
+    :ivar imports: the names its own import statements bind
+    :ivar air: the name the humid-air object gets
+    :ivar set_up: whether ``template-imports`` has written the
+        ``setup()`` line, in an earlier cell
+    """
+
+    template: Optional[str] = None
+    names: set = field(default_factory=set)
+    assigned: set = field(default_factory=set)
+    attributes: bool = False
+    imports: set = field(default_factory=set)
+    air: str = "air"
+    set_up: bool = False  # setup() written: a later import of the template goes
 
 
 @dataclass
@@ -165,7 +204,253 @@ def repeat_to_for(source: str) -> Optional[str]:
     return f"{line}\n{header}\n{indent_block(code)}{trailing}"
 
 
-RULES = [Rule("repeat-flags", repeat_to_for)]
+# --------------------------------------------------------- template imports
+
+#: each template import: (preset, units, T) for setup(); None leaves the
+#: preset's default
+TEMPLATES = {
+    "templates.default": ("thermo", "kSI", None),
+    "templates.kSI": ("thermo", "kSI", None),
+    "templates.thermo": ("thermo", "kSI", None),
+    "thermo": ("thermo", "kSI", None),
+    "templates.colab": ("thermo", "kSI", None),
+    "templates.kSI_C": ("thermo", "kSI", "degC"),
+    "templates.kSI_K": ("thermo", "kSI", "K"),
+    "templates.SI": ("thermo", "SI", None),
+    "templates.SI_C": ("thermo", "SI", "degC"),
+    "templates.USCS_F": ("thermo", "USCS", "degF"),
+    "templates.USCS_R": ("thermo", "USCS", "degR"),
+    "templates.humidair_default": ("humid air", "kSI", "degC"),
+    "templates.humidair_USCS_F": ("humid air", "USCS", "degF"),
+    "templates.ht": ("heat transfer", None, None),
+    "heat": ("heat transfer", None, None),
+    "fluids": ("fluids", None, None),
+    "templates.fluids": ("fluids", None, None),
+}
+
+_TEMPLATE_IMPORT = re.compile(
+    r"^(?P<indent>[ \t]*)from[ \t]+kilojoule\.(?P<module>[\w.]+)[ \t]+import[ \t]+\*"
+    r"[ \t]*(?P<comment>#.*)?$")
+_IMPORT_LINE = re.compile(r"^\s*(from\s+\S+\s+)?import\s")
+# a name bound at the start of a line (`k = 1.4`, not `k['mix'] = 1.4`)
+_ASSIGNED = re.compile(r"^[ \t]*([A-Za-z_]\w*)[ \t]*=(?!=)", re.M)
+
+
+def setup_call(template: str) -> str:
+    """The ``setup(...)`` line that replaces a template import"""
+    preset, units, T = TEMPLATES[template]
+    arguments = [repr(preset).replace("'", '"')]
+    if units:
+        arguments.append(f'units="{units}"')
+    if T:
+        arguments.append(f'T="{T}"')
+    return f"setup({', '.join(arguments)})"
+
+
+def _code_lines(source: str):
+    """The lines of a cell that are Python, without magics and shell lines"""
+    for line in source.splitlines():
+        if line.lstrip().startswith(("%", "!")):
+            continue
+        yield line
+
+
+def _names(code: str) -> set:
+    """The names `code` uses, from its tokens (not inside strings or
+    comments); falls back to a regex if it doesn't tokenize"""
+    try:
+        return {t.string for t in tokenize.generate_tokens(io.StringIO(code).readline)
+                if t.type == tokenize.NAME}
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        return set(re.findall(r"(?<![\w.])[A-Za-z_]\w*", code))
+
+
+def notebook_context(sources: list) -> Context:
+    """The :class:`Context` of a notebook's code cells
+
+    :raises ValueError: if it imports two templates that set up differently
+    """
+    context = Context()
+    templates = []
+    for source in sources:
+        code = "\n".join(_code_lines(source))
+        context.names |= _names(code)
+        context.assigned |= set(_ASSIGNED.findall(code))
+        for line in code.splitlines():
+            match = _TEMPLATE_IMPORT.match(line)
+            if match and match["module"] in TEMPLATES:
+                templates.append(match["module"])
+            elif _IMPORT_LINE.match(line):
+                imported = line.split(" import ", 1)[-1] if " import " in line else ""
+                context.imports |= set(re.findall(r"[A-Za-z_]\w*", imported.split("#")[0]))
+            elif re.search(r"(?<![\w.])kilojoule\.\w", line):
+                context.attributes = True
+    calls = {setup_call(t) for t in templates}
+    if len(calls) > 1:
+        raise ValueError(f"it imports {len(set(templates))} templates "
+                         f"({', '.join(sorted(set(templates)))}); choose one setup() by hand")
+    context.template = templates[0] if templates else None
+    if "air" in context.names:
+        context.air = "humid_air"
+    return context
+
+
+def template_imports(source: str, context: Context) -> Optional[str]:
+    """Rule ``template-imports``: a template's star import as
+    ``from kilojoule import *`` and ``setup(...)``, plus the lines for
+    the names the template gave that the notebook uses"""
+    lines = source.split("\n")
+    for index, line in enumerate(lines):
+        match = _TEMPLATE_IMPORT.match(line)
+        if match and match["module"] in TEMPLATES:
+            break
+    else:
+        return None
+    if context.set_up:
+        # setup() is in an earlier cell; running it again would empty the
+        # table, where importing the template again changed nothing
+        kept = [line for line in lines if not (_TEMPLATE_IMPORT.match(line)
+                                               and _TEMPLATE_IMPORT.match(line)["module"] in TEMPLATES)]
+        return "\n".join(kept)
+    context.set_up = True
+    template, indent = match["module"], match["indent"]
+    comment = f"  {match['comment']}" if match["comment"] else ""
+    new = [f"from kilojoule import *{comment}", setup_call(template)]
+    if context.attributes and "kilojoule" not in context.imports:
+        new.append("import kilojoule")
+    preset = TEMPLATES[template][0]
+    if preset == "humid air":
+        new.append(f"{context.air} = humidair.Properties()")
+        if "water" in context.names and "water" not in context.assigned:
+            new.append('water = realfluid.Properties("Water")')
+    if template == "fluids" and "export_html" in context.names and "export_html" not in context.imports:
+        new.append("from kilojoule.solution_hash import export_html")
+    if template == "templates.ht":
+        if "scipy" in context.names and "scipy" not in context.imports | context.assigned:
+            new.append("import scipy")
+        if "bisect" in context.names and "bisect" not in context.imports | context.assigned:
+            new.append("from scipy.optimize import bisect")
+    lines[index:index + 1] = [indent + text for text in new]
+    # a second import of the same template, in the same cell, goes
+    lines = [line for k, line in enumerate(lines)
+             if k < index + len(new) or not (_TEMPLATE_IMPORT.match(line)
+                                             and _TEMPLATE_IMPORT.match(line)["module"] in TEMPLATES)]
+    return "\n".join(lines)
+
+
+def _replace_names(source: str, wanted) -> Optional[str]:
+    """`source` with each NAME or STRING token for which ``wanted(tokens,
+    k)`` gives a replacement replaced, keeping everything else as written
+
+    :raises ValueError: if the cell's code doesn't tokenize
+    """
+    magic = []
+    body = source
+    if body.startswith("%%"):  # a cell magic's line isn't Python
+        first, newline, body = body.partition("\n")
+        magic.append(first + newline)
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(body).readline))
+    except (tokenize.TokenError, SyntaxError, IndentationError) as e:
+        raise ValueError(f"the cell's code doesn't tokenize ({e})") from None
+    edits = []
+    for k, token in enumerate(tokens):
+        if token.type not in (tokenize.NAME, tokenize.STRING):
+            continue
+        replacement = wanted(tokens, k)
+        if replacement is not None:
+            edits.append((token.start, token.end, replacement))
+    if not edits:
+        return None
+    # (row, column) -> offset in `body`; a string may span lines
+    starts = [0]
+    for line in body.split("\n"):
+        starts.append(starts[-1] + len(line) + 1)
+    for (row, col), (end_row, end_col), text in reversed(edits):
+        start, end = starts[row - 1] + col, starts[end_row - 1] + end_col
+        body = body[:start] + text + body[end:]
+    return "".join(magic) + body
+
+
+# `k[` as a name in text: not `.k[`, `mk[` or `k_1[`
+_K_IN_TEXT = re.compile(r"(?<![\w.])k(?=\s*\[)")
+
+
+def _neighbor(tokens, k, step):
+    """the next (or previous) token that isn't a line break or comment"""
+    k += step
+    while 0 <= k < len(tokens) and tokens[k].type in (
+            tokenize.NL, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT):
+        k += step
+    return tokens[k] if 0 <= k < len(tokens) else None
+
+
+def gamma_column(source: str, context: Context) -> Optional[str]:
+    """Rule ``gamma-column``: in a notebook that used a thermo template,
+    ``k[...]``, the column for the ratio of specific heats, as
+    ``gamma[...]``
+
+    :raises ValueError: if the notebook also assigns ``k`` itself, so
+        ``k[...]`` may not be the column
+    """
+    if context.template is None or TEMPLATES[context.template][0] != "thermo":
+        return None
+    if not re.search(r"(?<![\w.])k\s*\[", source):
+        return None
+
+    def wanted(tokens, k):
+        token = tokens[k]
+        if token.type == tokenize.STRING:
+            # names in a string, as solution checks write them
+            # ("T[2] k['mix']"); the stored hashes are regenerated anyway
+            if "k" in context.assigned:
+                return None
+            renamed = _K_IN_TEXT.sub("gamma", token.string)
+            return renamed if renamed != token.string else None
+        before, after = _neighbor(tokens, k, -1), _neighbor(tokens, k, 1)
+        if token.string != "k" or after is None or after.string != "[":
+            return None
+        if before is not None and before.string == ".":
+            return None
+        if "k" in context.assigned:
+            raise ValueError("the notebook assigns k as well as using the table column k[...] "
+                             "(now gamma[...]); rename by hand")
+        return "gamma"
+
+    return _replace_names(source, wanted)
+
+
+def humidair_object(source: str, context: Context) -> Optional[str]:
+    """Rule ``humidair-object``: in a notebook that used a humid-air
+    template, the ``humidair`` object (which the template created) as
+    ``air``, created in the import cell by ``template-imports``"""
+    if context.template is None or TEMPLATES[context.template][0] != "humid air":
+        return None
+    if "humidair" not in source:
+        return None
+
+    def wanted(tokens, k):
+        token = tokens[k]
+        if token.string != "humidair":
+            return None
+        before, after = _neighbor(tokens, k, -1), _neighbor(tokens, k, 1)
+        if before is not None and before.string in (".", "import"):
+            return None  # kilojoule.humidair, import humidair
+        if after is not None and after.string == ".":
+            attribute = _neighbor(tokens, k + 1, 1)
+            if attribute is not None and attribute.string == "Properties":
+                return None  # humidair.Properties(...): the module
+        return context.air
+
+    return _replace_names(source, wanted)
+
+
+RULES = [
+    Rule("repeat-flags", lambda source, context: repeat_to_for(source)),
+    Rule("template-imports", template_imports),
+    Rule("gamma-column", gamma_column),
+    Rule("humidair-object", humidair_object),
+]
 
 
 # ---------------------------------------------------------------- notebooks
@@ -183,13 +468,17 @@ def migrate_notebook(nb: dict) -> list:
     :returns: a :class:`Change` for each cell a rule rewrote or couldn't
     """
     changes = []
-    for index, cell in enumerate(nb.get("cells", [])):
-        if cell.get("cell_type") != "code":
-            continue
+    code_cells = [(i, c) for i, c in enumerate(nb.get("cells", [])) if c.get("cell_type") == "code"]
+    try:
+        context = notebook_context([_source(c) for _, c in code_cells])
+    except ValueError as e:
+        return [Change(code_cells[0][0] if code_cells else 0, "template-imports", "",
+                       problem=str(e))]
+    for index, cell in code_cells:
         for rule in RULES:
             before = _source(cell)
             try:
-                after = rule.apply(before)
+                after = rule.apply(before, context)
             except ValueError as e:
                 changes.append(Change(index, rule.name, before, problem=str(e)))
                 continue

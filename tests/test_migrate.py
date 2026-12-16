@@ -164,3 +164,128 @@ def test_main_shows_a_diff_and_counts(tmp_path, capsys):
     assert "-%%showcalc -r \"i in x\"\n" in out and "+for i in x:\n" in out and "+    y = i\n" in out
     assert "cell 2: not changed (repeat-flags): the cell's code doesn't parse" in out
     assert out.rstrip().endswith("would change 1 of 1 notebook(s); 1 cell(s) need rewriting by hand")
+
+
+# ---------------------------------------------------- template imports
+
+from kilojoule.migrate import notebook_context, template_imports, gamma_column, humidair_object
+
+
+def migrate_cells(*sources):
+    nb = {"cells": [{"cell_type": "code", "source": s} for s in sources]}
+    changes = migrate_notebook(nb)
+    return [cell["source"] for cell in nb["cells"]], changes
+
+
+@pytest.mark.parametrize("module, call", [
+    ("templates.default", 'setup("thermo", units="kSI")'),
+    ("templates.kSI_C", 'setup("thermo", units="kSI", T="degC")'),
+    ("templates.USCS_R", 'setup("thermo", units="USCS", T="degR")'),
+    ("templates.humidair_USCS_F", 'setup("humid air", units="USCS", T="degF")'),
+    ("templates.ht", 'setup("heat transfer")'),
+    ("fluids", 'setup("fluids")'),
+    ("thermo", 'setup("thermo", units="kSI")'),
+])
+def test_a_template_import_becomes_setup(module, call):
+    cells, _ = migrate_cells(f"from kilojoule.{module} import *  # Import library\nx = 1")
+    lines = cells[0].split("\n")
+    assert lines[0] == "from kilojoule import *  # Import library"
+    assert lines[1] == call
+    assert lines[-1] == "x = 1"
+
+
+def test_names_the_template_gave_are_added_when_used():
+    cells, _ = migrate_cells(
+        "from kilojoule.fluids import *",
+        "export_html()\nkilojoule.schemdraw.thermo.pipe.Pipe()",
+    )
+    assert cells[0].split("\n")[2:] == ["import kilojoule", "from kilojoule.solution_hash import export_html"]
+    cells, _ = migrate_cells("from kilojoule.fluids import *\nfrom kilojoule.solution_hash import export_html",
+                             "export_html()")
+    assert "from kilojoule.solution_hash import export_html" == cells[0].split("\n")[-1]  # not twice
+    cells, _ = migrate_cells("from kilojoule.templates.ht import *", "f = bisect(g, 0, 1)\nscipy.special.iv(0, 1)")
+    assert cells[0].split("\n")[2:] == ["import scipy", "from scipy.optimize import bisect"]
+
+
+def test_humid_air_object_is_created_and_used():
+    cells, _ = migrate_cells(
+        "from kilojoule.templates.humidair_USCS_F import *\npsych = humidair.psychrometric_chart()",
+        "states.fix(1, humidair)\nh[1] = humidair.h(T=T[1], rel_hum=phi[1])\n# humidair.p = p\nw = water.h(T=T[1], x=0)",
+    )
+    assert cells[0].split("\n") == [
+        "from kilojoule import *",
+        'setup("humid air", units="USCS", T="degF")',
+        "air = humidair.Properties()",
+        'water = realfluid.Properties("Water")',
+        "psych = air.psychrometric_chart()",
+    ]
+    assert cells[1] == ("states.fix(1, air)\nh[1] = air.h(T=T[1], rel_hum=phi[1])\n"
+                        "# humidair.p = p\nw = water.h(T=T[1], x=0)")
+
+
+def test_humid_air_object_gets_another_name_if_air_is_taken():
+    cells, _ = migrate_cells("from kilojoule.templates.humidair_default import *",
+                             "air = idealgas.Properties('Air')\nhumidair.T(rel_hum=1, omega=omega[1])")
+    assert "humid_air = humidair.Properties()" in cells[0]
+    assert cells[1].endswith("humid_air.T(rel_hum=1, omega=omega[1])")
+
+
+def test_gamma_column_in_thermo_notebooks_only():
+    cells, _ = migrate_cells("from kilojoule.templates.kSI import *",
+                             "%%showcalc\nk['mix'] = c_p['mix']/c_v['mix']\nx = obj.k[1]")
+    assert cells[1] == "%%showcalc\ngamma['mix'] = c_p['mix']/c_v['mix']\nx = obj.k[1]"
+    cells, _ = migrate_cells("from kilojoule.templates.humidair_default import *", "k[1] = 0.025")
+    assert cells[1] == "k[1] = 0.025"  # conductivity there
+
+
+def test_gamma_column_refuses_when_k_is_also_assigned():
+    cells, changes = migrate_cells("from kilojoule.templates.default import *", "k = {}", "k['a'] = 1")
+    assert cells[2] == "k['a'] = 1"
+    assert any(c.problem and "assigns k" in c.problem for c in changes)
+
+
+def test_two_templates_are_left_for_a_person():
+    cells, changes = migrate_cells("from kilojoule.templates.default import *",
+                                   "from kilojoule.templates.kSI_C import *")
+    assert cells[0] == "from kilojoule.templates.default import *"
+    assert changes[0].problem and "choose one setup()" in changes[0].problem
+
+
+def test_migrating_twice_changes_nothing_more():
+    cells, _ = migrate_cells("from kilojoule.templates.humidair_default import *", "states.fix(1, humidair)")
+    again, changes = migrate_cells(*cells)
+    assert again == cells and changes == []
+
+
+def test_a_migrated_notebook_runs():
+    cells, _ = migrate_cells("from kilojoule.templates.kSI_C import *",
+                             "T[1] = Quantity(25, 'degC')\nk[1] = 1.4")
+    namespace = {}
+    try:
+        for source in cells:
+            exec(source, namespace)
+        assert namespace["T"].units == "degC"
+        assert namespace["gamma"][1].magnitude == 1.4
+    finally:
+        import kilojoule
+
+        namespace["params"].reset(user_file=False)
+        kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
+
+
+def test_only_the_first_template_import_becomes_setup():
+    cells, _ = migrate_cells("from kilojoule.templates.default import *\nT[1] = Quantity(300, 'K')",
+                             "x = 2",
+                             "from kilojoule.templates.default import *\ny = T[1]")
+    assert cells[0].startswith('from kilojoule import *\nsetup("thermo", units="kSI")')
+    assert cells[2] == "y = T[1]"  # a second setup() would empty the table
+
+
+def test_gamma_column_renames_k_named_in_strings():
+    cells, changes = migrate_cells(
+        "from kilojoule.templates.default import *",
+        "check_solutions(\"T[2] k['mix'] mk[1]\".split(), prefix='HW6')",
+        '%%showcalc\n"""Ratio\nk[1] is c_p/c_v"""\nk[1] = c_p[1]/c_v[1]')
+    assert cells[1] == "check_solutions(\"T[2] gamma['mix'] mk[1]\".split(), prefix='HW6')"
+    assert cells[2] == '%%showcalc\n"""Ratio\ngamma[1] is c_p/c_v"""\ngamma[1] = c_p[1]/c_v[1]'
+    assert not [c for c in changes if c.problem]

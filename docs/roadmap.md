@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # kiloJoule roadmap to 1.0
@@ -380,6 +380,17 @@ Old import lines and their replacements (the migration script applies this):
 
 `kilojoule.schemdraw` is a drawing library rather than an environment, so it keeps its own import. The old template modules stay through the spring term as one-line shims that warn and show the replacement, so old notebooks still open. They're removed at 1.0.
 
+**Done (2026-12-16): `setup()`, the presets and the migration rule.** `kilojoule/_setup.py`.
+
+- `from kilojoule import *` exports a fixed list: `setup`, `params`, `realfluid`, `idealgas`, `humidair`, `solid`, `constants`, the math functions with `sec`, `csc`, `cot` and `ln`, `moody_friction_factor` (moved to `kilojoule.friction`), and `states` with a column for each of the 39 names any preset uses. `__init__.py` writes the column names out, so Pylance sees them, and a test checks them against `_setup.COLUMNS`. Import time is unchanged (0.85 s).
+- `setup(preset, units=, T=, profile=, config=, aliases=, display=, names=, matplotlib=)` checks everything first and changes nothing if any of it is wrong. It resets `params`, applies the preset's settings, then the profile's, then the arguments', empties `states`, shows the preset's columns in the chosen units, and prints one line ("kiloJoule set up for thermo: kSI units, T in °C, states table empty"), naming the profile, the user's file and any changed shortcuts.
+- Every column stays in the table; a column outside the preset appears once it gets a value. (Fixed on the way: `table[state, prop]` for a column the table held but didn't show replaced the column object, so a name bound to it no longer reached the table.)
+- Default units: thermo kSI, humid air kSI with °C (°F with USCS), fluids and heat transfer SI. T defaults to K (°R with USCS), except humid air. SI and kSI take K or °C, USCS °R or °F.
+- The fluids preset brings `kilojoule.fluids`' name rules (`Density` → ρ, `dudx` → du/dx).
+- Decided with the user (D22–D25): the humid-air object is created in the notebook; property objects follow `setup()`'s units; the thermo column for the ratio of specific heats is `gamma`; USCS columns all get US units.
+- Migration rules `template-imports`, `gamma-column` and `humidair-object` ([migrating.md](migrating.md)). A dry run over `Courses/` (nothing written) rewrites 502 notebooks. 9 import two or three templates and are left for a person (the two kilojoule Intro and the two Property Evaluation tutorials, Ex13.2, Ex13.3, and three Exam 1 Q2 notebooks). Replaying the 244 golden notebooks with their cells migrated: 133 give the same output. Of the rest, apart from 35 that already differ without migration, the differences are table columns (the `gamma` header, and `gamma` now filled for real fluids), USCS units, per-K instead of per-Δ°C values from property objects, an empty `states` table from `Summary()` in 17 heat-transfer notebooks, and 8 errors in 6 notebooks from adding per-K values to °C temperatures (`OffsetUnitCalculusError`), to fix by hand (D23). `gamma-column` renames `k[...]` in solution-check strings too; the user regenerates every notebook's solution hashes before the term anyway.
+- Still to do: run the migration on the course notebooks and re-record the golden corpus from them; then turn the template modules into shims that warn.
+
 **Import speed. Done (2026-12-09)** for the existing templates, ahead of `setup()`: `templates.default`, `templates.kSI_C` and `kilojoule.fluids` now import in about 0.9 s, down from 5.0–6.8 s. `templates.humidair_USCS_F` takes 2.5 s, because it creates its property objects at import, which loads CoolProp. Under `setup()` the notebook creates those objects itself. Of the remaining 0.9 s, pint's own import is about 0.7 s. The helpers are in `kilojoule/_lazy.py`. Each heavy package now loads the first time it's used:
 
 | Package       | Loads when                                         |
@@ -565,6 +576,15 @@ Consequences:
 - Files are TOML, read with the standard library's `tomllib` (guideline 4).
 - Precedence, later wins: the built-in defaults, then the display settings from the user's config file, then the profile named in `setup()`, then `setup()`'s other arguments, then `with kilojoule.params.context(…):` for one block. A profile the notebook names overrides personal preferences.
 - `setup()` resets the parameters to the built-in defaults plus the user's display settings before applying its arguments, so deleting an argument and re-running takes effect (guideline 3).
+
+**Done (2026-12-16): the parameter store.** `kilojoule/_params.py`, exported as `kilojoule.params`.
+
+- The settings stay where kiloJoule's code reads them (`organization.table_sig_figs`, `display.DEFAULT_PASSES`, the rubric's default display, `aliases`' session shortcuts); the store checks every write, resets, changes settings for one block, and reads files.
+- Keys now: `properties.aliases`; `units.system` and `units.T` (set by `setup()`); `display.significant_figures` (new: 5 was fixed), `table_significant_figures`, `table_max_decimals`, `table_caption`, `loop_passes`, `rubric`, `multiplication_symbol`, `upright_multichar_names`, `italic_multichar_exceptions`, `dimensionless_group_names`, `latex_pre_rules`, `latex_post_rules`; and two free sections, `names.*` (the table `set_latex()` writes, with kiloJoule's own names as its defaults) and `matplotlib.*` (checked against matplotlib's `RcParams`, applied when matplotlib loads, put back on reset).
+- `params.update()` merges dict settings (`None` removes an entry); `params[key] = …` replaces. `params.changed()`, `params.describe()`, and a `repr` listing what differs from the defaults.
+- The user's file is `%APPDATA%\kilojoule\kilojoule.toml` on Windows (`$KILOJOULE_CONFIG_DIR` overrides it; the tests point it at a temporary folder). Its `[display]`, `[names]` and `[matplotlib]` apply on import and on every reset; `[properties]` or `[units]` there is an error that says to use a profile.
+- Profiles are found in `kilojoule.toml` in the working folder and each folder above it, the user's file, and `setup(config=…)`; a name defined differently twice is an error. A profile can set `preset`, `units`, `display`, `names`, `matplotlib`, `aliases` and `properties`.
+- Not yet: conventions (a profile naming one is an error until the substance registry exists), `styles.*` (with styles by role), `properties.warn_ambiguous` (with the registry).
 
 ```toml
 # Courses/ME321/kilojoule.toml: definitions only.
@@ -764,7 +784,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); `setup()` and presets (9) on the parameter store (12); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
+| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); migrate notebooks and course templates; course `kilojoule.toml`; template shims; release 0.7 before classes | yes      |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
@@ -795,6 +815,10 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D19 | Substance units for mixtures (feature 5) | **Deferred:** draft rules in feature 5, for later review and decision |
 | D20 | Loops and branches in showcalc (feature 13) | **Decided:** a loop shows its equation once and a line per pass, shortened past 5 passes (`#[passes=…]` changes it); a branch shows only the branch that ran, introduced by "Since …:" with the condition's values; `--repeat-for` and `--repeat-n` removed |
 | D21 | Property names (features 11 and 12) | **Decided (2026-12-14):** every property method is named in full, the same in every module (`thermal_conductivity`, `heat_capacity_ratio`, `electrical_conductivity`, `specific_enthalpy`, …); fixed short names (`T`, `p`, `rho`, `h`, `heat_ratio`, …) always mean the same property; adjustable shortcuts default to `k` and `conductivity` → thermal conductivity and `gamma` → heat capacity ratio in every module, and a notebook can change or add them for the session or one object (`kilojoule.aliases`, docs/property-names.md) |
+| D22 | The humid-air object under `setup()` (feature 9) | **Decided (2026-12-16):** the notebook creates it, `air = humidair.Properties()`; the migration adds that line and renames the notebook's `humidair.` calls |
+| D23 | Units of property objects created after `setup()` (feature 9) | **Decided (2026-12-16):** they follow `setup()`'s units unless given `unit_system=`; before `setup()` each module keeps its default. Migrated notebooks that add per-K values to °C temperatures are fixed by hand |
+| D24 | The thermo table's ratio of specific heats (feature 9) | **Decided (2026-12-16):** the column is `gamma`; the migration renames `k[...]` in notebooks that used a thermo template |
+| D25 | USCS columns (feature 9) | **Decided (2026-12-16):** every column in US units (lb/s, ft³/s, lb/lbmol, lbmol, Btu/(lb·°R)), where the USCS templates left some in SI |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
