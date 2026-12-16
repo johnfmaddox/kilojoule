@@ -87,6 +87,19 @@ REFERENCES = (
         note="curve fits to measured data, one page per material; copied 2026-12-15 by "
              "tools/fetch_nist_cryogenic.py",
     ),
+    # ---- building and insulation materials
+    Reference(
+        key="NISTInsulation",
+        authors=("R. R. Zarr", "J. A. Chavez", "A. Y. Lee", "G. Dalton", "S. L. Young"),
+        year=2015, title="NIST Heat Transmission Properties of Insulating and Building Materials",
+        publication="NIST Standard Reference Database 81, Version 2.0, National Institute "
+                    "of Standards and Technology, Gaithersburg, MD",
+        doi="10.18434/T4RC7M", url="https://srdata.nist.gov/insulation/", label="NIST SRD 81",
+        access="free to read online; (c) U.S. Department of Commerce under the Standard "
+               "Reference Data Act, so kiloJoule copies only the measurements it uses",
+        note="guarded-hot-plate measurements by NBS and NIST, 1932-1983; the records used "
+             "were retrieved 2026-12-15 by tools/fetch_nist_srd81.py",
+    ),
     # ---- gases: equations of state, and transport where CoolProp has no model
     Reference(
         key="Bell2014", authors=("I. H. Bell", "J. Wronski", "S. Quoilin", "V. Lemort"),

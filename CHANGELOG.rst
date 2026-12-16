@@ -568,6 +568,24 @@ Unreleased
   recommended tables (Tables I-2, V-2 and VI-2), from 0.1 K or 5 K to
   the melting point, 1556 K, with the conductivity the report's errata
   sheet corrects at 1 K.
+- ``kilojoule.solid`` has 37 insulation, building and plastic materials
+  near room temperature, with conductivity and density from the
+  guarded-hot-plate measurements of NIST Standard Reference Database 81
+  (NBS and NIST, 1932-1983): glass fiber and mineral wool, EPS, XPS,
+  polyurethane foam, cellular glass, corkboard, loose-fill perlite,
+  vermiculite and cellulose, silica aerogel and more
+  (``solid.materials("insulation")``); plywood, gypsum board and plaster,
+  four concretes, concrete block, clay tile brick, sand, asphalt, white
+  pine and mahogany (``solid.materials("building")``); and acrylic,
+  polyethylene, epoxy, silicone rubber and natural rubber (category
+  ``"polymer"``). k is a straight line through each material's
+  measurements, or their mean, and holds only over the temperatures
+  measured (mostly 0 degC to 55 degC). ``.source`` names the records and
+  their scatter. There is no specific heat, so ``c_p`` and ``alpha``
+  raise ``MissingPropertyError``. A bare ``"concrete"``, ``"wood"``,
+  ``"rubber"`` or ``"fiberglass"`` raises ``ValueError`` naming the
+  choices. ``tools/fetch_nist_srd81.py`` copies only the records used,
+  since NIST holds copyright in the database.
 - ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
   by kiloJoule from cited correlations and government tables: ethylene
   glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with

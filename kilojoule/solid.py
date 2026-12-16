@@ -3,9 +3,10 @@
     ~~~~~
     Thermal properties of solids, from public data: thermal conductivity,
     specific heat, density, thermal diffusivity and emissivity of pure
-    metals, engineering alloys, ceramics, glasses, polymers and
-    composites. A companion to :mod:`kilojoule.realfluid` and
-    :mod:`kilojoule.idealgas` for heat-transfer problems::
+    metals, engineering alloys, ceramics, glasses, polymers, composites,
+    and building and insulation materials. A companion to
+    :mod:`kilojoule.realfluid` and :mod:`kilojoule.idealgas` for
+    heat-transfer problems::
 
         from kilojoule import solid
         from kilojoule.units import Quantity
@@ -19,6 +20,7 @@
         cu.emissivity(T)  # total hemispherical emissivity, ideal surface
         solid.materials()
         solid.materials("alloy")
+        solid.Properties("corkboard").k(T)  # insulation, near room temperature
 
     A material is named in words, case, spaces and punctuation aside
     (``"copper"``, ``"aluminum oxide"``, ``"alumina"``, ``"SS 304"``,
@@ -67,6 +69,19 @@
       more, often several times as much. ``.source`` gives the
       uncertainty, and the temperatures where the report's curve is
       less certain.
+
+    - Building and insulation materials, plastics and rubber: NIST
+      Standard Reference Database 81, the guarded-hot-plate measurements
+      NBS and NIST made from 1932 to 1983, mostly near 24 degC. For each
+      material, kiloJoule takes a set of the database's records (one
+      product type and range of density) and fits a straight line through
+      them, or takes their mean where they don't show how k changes with
+      temperature; the density is the specimens' mean. It holds only over
+      the temperatures measured, and ``.source`` gives the records, their
+      densities and their scatter about the fit. Real products vary more
+      than one fit shows, with density, moisture and age. The database
+      has no specific heats, so ``c_p`` and ``alpha`` raise
+      :class:`~kilojoule.common.MissingPropertyError`.
 
     Temperatures outside a property's data raise ValueError, and a
     property without a public source raises
@@ -147,7 +162,8 @@ def materials(category=None):
     """The names of the materials kilojoule.solid has
 
     :param category: ``"metal"``, ``"alloy"``, ``"ceramic"``, ``"glass"``,
-        ``"polymer"`` or ``"composite"`` to list only those (Default value = None, for all)
+        ``"polymer"``, ``"composite"``, ``"insulation"`` or ``"building"`` to list
+        only those (Default value = None, for all)
     :returns: a list of names, each accepted by :class:`Properties`
     """
     records = _data()["materials"]
@@ -403,7 +419,7 @@ def _correlation(quantity, data):
                            uncertainty=uncertainty, note="; ".join(notes))
     if data["form"] in ("polynomial", "log10poly"):
         return Correlation(quantity, _ref(data["source"]), data["where"], low, high,
-                           note=data.get("note", ""))
+                           uncertainty=data.get("uncertainty", ""), note=data.get("note", ""))
     return Correlation(quantity, _ref(data["source"]), ", ".join(data["species"]), low, high,
                        note=data.get("check", ""))
 

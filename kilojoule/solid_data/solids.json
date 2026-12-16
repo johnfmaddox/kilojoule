@@ -1,5 +1,5 @@
 {
- "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; 'log10poly', log10 y = a + b x + ... + i x^8 with x = log10(T/K), each segment [T_low, T_high, a, ..., i], the first that covers T used; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Emissivity: the total hemispherical emissivity of an ideal surface, a 'table' with the source's uncertainty (+/-, in emissivity units) at each row. Each source is a key in kilojoule/_bibliography.py.",
+ "about": "Properties of solids for kilojoule.solid. Built by tools/build_solid_tables.py; do not edit by hand. Conductivity in W/(m K) and specific heat in J/(kg K), against T in K, in one of three forms: 'table', values at the temperatures T, with straight lines between them; 'polynomial', c0 + c1 T + c2 T^2 + ... from T_min to T_max; 'log10poly', log10 y = a + b x + ... + i x^8 with x = log10(T/K), each segment [T_low, T_high, a, ..., i], the first that covers T used; and, for specific heat, 'nasa9', NASA 9-coefficient fits, c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4 with R = 8.314472 J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. Density in kg/m^3 near 25 degC. Emissivity: the total hemispherical emissivity of an ideal surface, a 'table' with the source's uncertainty (+/-, in emissivity units) at each row. A property from measurements lists them in 'records' and their scatter in 'uncertainty'. Each source is a key in kilojoule/_bibliography.py.",
  "ambiguous": {
   "quartz": [
    "quartz, parallel to c-axis",
@@ -71,6 +71,64 @@
    "3.25% nickel steel",
    "5% nickel steel",
    "9% nickel steel"
+  ],
+  "polystyrene": [
+   "expanded polystyrene",
+   "extruded polystyrene"
+  ],
+  "polystyrene foam": [
+   "expanded polystyrene",
+   "extruded polystyrene"
+  ],
+  "glass fiber": [
+   "glass fiber batt",
+   "glass fiber board"
+  ],
+  "fiberglass": [
+   "glass fiber batt",
+   "glass fiber board"
+  ],
+  "glass wool": [
+   "glass fiber batt",
+   "glass fiber board"
+  ],
+  "mineral wool": [
+   "mineral wool batt",
+   "mineral wool, loose fill"
+  ],
+  "rock wool": [
+   "mineral wool batt",
+   "mineral wool, loose fill"
+  ],
+  "concrete": [
+   "concrete, sand and gravel aggregate",
+   "concrete, expanded shale aggregate",
+   "concrete, perlite aggregate",
+   "concrete, vermiculite aggregate",
+   "concrete block"
+  ],
+  "plaster": [
+   "gypsum plaster, perlite aggregate",
+   "gypsum plaster, sand aggregate"
+  ],
+  "gypsum plaster": [
+   "gypsum plaster, perlite aggregate",
+   "gypsum plaster, sand aggregate"
+  ],
+  "gypsum": [
+   "gypsum board",
+   "gypsum plaster, perlite aggregate",
+   "gypsum plaster, sand aggregate"
+  ],
+  "rubber": [
+   "natural rubber",
+   "silicone rubber",
+   "sponge rubber"
+  ],
+  "wood": [
+   "white pine",
+   "mahogany",
+   "plywood"
   ]
  },
  "materials": [
@@ -6761,6 +6819,1699 @@
      ]
     ],
     "note": "fitted to data from 4 K to 300 K, within 2%"
+   }
+  },
+  {
+   "name": "glass fiber batt",
+   "aliases": [
+    "fiberglass batt",
+    "glass wool batt",
+    "glass fiber blanket",
+    "fiberglass blanket"
+   ],
+   "category": "insulation",
+   "description": "unfaced glass fiber building insulation, low density (11-16 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1870, 1877, 1878, 1879, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2040, 2041, 2042, 2043, 2044, 2045, 2046, 2047, 2048, 2049, 2050, 2051, 2052, 2057, 2058, 2059, 2060, 2061",
+    "T_min": 254.85,
+    "T_max": 327.14,
+    "coefficients": [
+     -0.0302947,
+     0.000244857
+    ],
+    "records": [
+     1870,
+     1877,
+     1878,
+     1879,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2040,
+     2041,
+     2042,
+     2043,
+     2044,
+     2045,
+     2046,
+     2047,
+     2048,
+     2049,
+     2050,
+     2051,
+     2052,
+     2057,
+     2058,
+     2059,
+     2060,
+     2061
+    ],
+    "note": "least-squares line through 31 measurements on specimens of 11 to 16 kg/m^3, measured 1974-1979",
+    "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 12.85,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "Most of the measurements are of NIST's low-density glass fiber blanket reference material, SRM 1451."
+  },
+  {
+   "name": "glass fiber board",
+   "aliases": [
+    "fiberglass board",
+    "rigid fiberglass",
+    "glass wool board"
+   ],
+   "category": "insulation",
+   "description": "resin-bonded glass fiber insulation board (67-159 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 593, 740, 743, 749, 802, 803, 804, 810, 811, 814, 815, 816, 817, 825, 826, 827, 841, 842, 864, 868, 920, 921, 922, 986, 987, 1022, 1026, 1029, 1030, 1043, 1044, 1046, 1067, 1071, 1072, 1073, 1074, 1078, 1079, 1148, 1149, 1433, 1480, 1481, 1482, 1483, 1484, 1588, 1589, 1645, 1646, 1647, 1649, 1650, 1651, 1652, 1653, 1654, 1655, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2113, 2114, 2117, 2172, 2173, 2175, 2176, 2177, 2178, 2179, 2181",
+    "T_min": 254.14,
+    "T_max": 328.23,
+    "coefficients": [
+     -0.00293746,
+     0.000119993
+    ],
+    "records": [
+     593,
+     740,
+     743,
+     749,
+     802,
+     803,
+     804,
+     810,
+     811,
+     814,
+     815,
+     816,
+     817,
+     825,
+     826,
+     827,
+     841,
+     842,
+     864,
+     868,
+     920,
+     921,
+     922,
+     986,
+     987,
+     1022,
+     1026,
+     1029,
+     1030,
+     1043,
+     1044,
+     1046,
+     1067,
+     1071,
+     1072,
+     1073,
+     1074,
+     1078,
+     1079,
+     1148,
+     1149,
+     1433,
+     1480,
+     1481,
+     1482,
+     1483,
+     1484,
+     1588,
+     1589,
+     1645,
+     1646,
+     1647,
+     1649,
+     1650,
+     1651,
+     1652,
+     1653,
+     1654,
+     1655,
+     2031,
+     2032,
+     2033,
+     2034,
+     2035,
+     2036,
+     2037,
+     2113,
+     2114,
+     2117,
+     2172,
+     2173,
+     2175,
+     2176,
+     2177,
+     2178,
+     2179,
+     2181
+    ],
+    "note": "least-squares line through 77 measurements on specimens of 67 to 159 kg/m^3, measured 1948-1983; measured from 254.1 K to 328.2 K, used 5 K either side",
+    "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 106.8,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "mineral wool batt",
+   "aliases": [
+    "rock wool batt",
+    "mineral wool blanket",
+    "rock wool blanket",
+    "slag wool batt"
+   ],
+   "category": "insulation",
+   "description": "mineral (rock or slag) wool batt or blanket (37-128 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 43, 46, 47, 48, 66, 114, 122, 248, 249, 264, 271, 272, 294, 302, 313, 314, 805, 812, 831, 832, 940, 992, 1014, 1024, 1050, 1051, 1053, 1117, 1363",
+    "T_min": 293.26,
+    "T_max": 310.78,
+    "coefficients": [
+     0.0379434
+    ],
+    "records": [
+     43,
+     46,
+     47,
+     48,
+     66,
+     114,
+     122,
+     248,
+     249,
+     264,
+     271,
+     272,
+     294,
+     302,
+     313,
+     314,
+     805,
+     812,
+     831,
+     832,
+     940,
+     992,
+     1014,
+     1024,
+     1050,
+     1051,
+     1053,
+     1117,
+     1363
+    ],
+    "note": "mean of 29 measurements on specimens of 37 to 128 kg/m^3, measured 1936-1962; measured from 293.3 K to 310.8 K, used 5 K either side",
+    "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 70.07,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "mineral wool, loose fill",
+   "aliases": [
+    "loose-fill mineral wool",
+    "rock wool, loose fill",
+    "loose-fill rock wool"
+   ],
+   "category": "insulation",
+   "description": "loose-fill mineral (rock) wool (84-230 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 61, 325, 326, 850, 916, 981, 984, 1048",
+    "T_min": 294.03,
+    "T_max": 310.85,
+    "coefficients": [
+     0.0395257
+    ],
+    "records": [
+     61,
+     325,
+     326,
+     850,
+     916,
+     981,
+     984,
+     1048
+    ],
+    "note": "mean of 8 measurements on specimens of 84 to 230 kg/m^3, measured 1937-1956",
+    "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 130.7,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "expanded polystyrene",
+   "aliases": [
+    "EPS",
+    "expanded polystyrene foam",
+    "bead board",
+    "polystyrene bead board"
+   ],
+   "category": "insulation",
+   "description": "expanded (bead) polystyrene foam board (13-30 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1208, 1209, 1503, 1526, 1725, 1726, 1764, 1765, 1926",
+    "T_min": 277.56,
+    "T_max": 328.34,
+    "coefficients": [
+     0.0156056,
+     6.9686e-05
+    ],
+    "records": [
+     1208,
+     1209,
+     1503,
+     1526,
+     1725,
+     1726,
+     1764,
+     1765,
+     1926
+    ],
+    "note": "least-squares line through 9 measurements on specimens of 13 to 30 kg/m^3, measured 1960-1975",
+    "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 22.38,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "extruded polystyrene",
+   "aliases": [
+    "XPS",
+    "extruded polystyrene foam"
+   ],
+   "category": "insulation",
+   "description": "extruded polystyrene foam board (29-35 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1675, 1712, 1797, 1798, 1808, 1809, 1810, 1811, 1908, 1909",
+    "T_min": 283.83,
+    "T_max": 306.67,
+    "coefficients": [
+     -0.00997775,
+     0.00014065
+    ],
+    "records": [
+     1675,
+     1712,
+     1797,
+     1798,
+     1808,
+     1809,
+     1810,
+     1811,
+     1908,
+     1909
+    ],
+    "note": "least-squares line through 10 measurements on specimens of 29 to 35 kg/m^3, measured 1966-1975",
+    "uncertainty": "±10% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 33.54,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "Measured 1966-1975, with the blowing agents of the time; today's boards use other gases."
+  },
+  {
+   "name": "polyurethane foam",
+   "aliases": [
+    "rigid polyurethane foam",
+    "polyurethane foam board",
+    "PUR foam",
+    "urethane foam"
+   ],
+   "category": "insulation",
+   "description": "rigid closed-cell polyurethane foam board (23-42 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1591, 1661, 1662, 1663, 1664, 1665, 1666, 1667, 1668, 1669, 1670, 1671, 1672, 1766, 1770, 1783, 1803, 1804, 1814, 1819, 1827, 1852",
+    "T_min": 277.07,
+    "T_max": 297.02,
+    "coefficients": [
+     0.0188768
+    ],
+    "records": [
+     1591,
+     1661,
+     1662,
+     1663,
+     1664,
+     1665,
+     1666,
+     1667,
+     1668,
+     1669,
+     1670,
+     1671,
+     1672,
+     1766,
+     1770,
+     1783,
+     1803,
+     1804,
+     1814,
+     1819,
+     1827,
+     1852
+    ],
+    "note": "mean of 22 measurements on specimens of 23 to 42 kg/m^3, measured 1965-1973",
+    "uncertainty": "±12% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 32.26,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "Measured 1963-1975, when rigid polyurethane foams were blown with fluorocarbon gases. Their conductivity rises with age as air diffuses into the cells, and today's foams use other gases, so an aged or modern board conducts more."
+  },
+  {
+   "name": "cellular glass",
+   "aliases": [
+    "foam glass",
+    "foamed glass"
+   ],
+   "category": "insulation",
+   "description": "cellular (foamed) glass block (129-187 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 304, 305, 379, 380, 581, 662, 663, 664, 684, 685, 795, 796, 797, 798, 799, 800, 801, 988, 1066, 1196, 1922, 1923, 1924, 1925",
+    "T_min": 277.58,
+    "T_max": 327.39,
+    "coefficients": [
+     -0.0332944,
+     0.000324717
+    ],
+    "records": [
+     304,
+     305,
+     379,
+     380,
+     581,
+     662,
+     663,
+     664,
+     684,
+     685,
+     795,
+     796,
+     797,
+     798,
+     799,
+     800,
+     801,
+     988,
+     1066,
+     1196,
+     1922,
+     1923,
+     1924,
+     1925
+    ],
+    "note": "least-squares line through 24 measurements on specimens of 129 to 187 kg/m^3, measured 1942-1975",
+    "uncertainty": "±10% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 150.4,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "corkboard",
+   "aliases": [
+    "cork board",
+    "cork"
+   ],
+   "category": "insulation",
+   "description": "expanded corkboard (86-130 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 56, 132, 133, 145, 146, 234, 241, 246, 319, 474, 475, 494, 495, 501, 502, 503, 504, 505, 506, 508, 509, 513, 514, 516, 517, 518, 520, 521, 523, 524, 525, 526, 528, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 543, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560, 563, 564, 565, 566, 567, 568, 569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 583, 595, 597, 614, 615, 616, 653, 654, 655, 670, 672, 673, 674, 693, 694, 695, 729, 730, 737, 758, 763, 766, 847, 1085",
+    "T_min": 266.88,
+    "T_max": 327.42,
+    "coefficients": [
+     0.0101398,
+     0.000102991
+    ],
+    "records": [
+     56,
+     132,
+     133,
+     145,
+     146,
+     234,
+     241,
+     246,
+     319,
+     474,
+     475,
+     494,
+     495,
+     501,
+     502,
+     503,
+     504,
+     505,
+     506,
+     508,
+     509,
+     513,
+     514,
+     516,
+     517,
+     518,
+     520,
+     521,
+     523,
+     524,
+     525,
+     526,
+     528,
+     529,
+     530,
+     531,
+     532,
+     533,
+     534,
+     535,
+     536,
+     537,
+     538,
+     539,
+     540,
+     541,
+     543,
+     545,
+     546,
+     547,
+     548,
+     549,
+     550,
+     551,
+     552,
+     553,
+     554,
+     555,
+     556,
+     557,
+     558,
+     559,
+     560,
+     563,
+     564,
+     565,
+     566,
+     567,
+     568,
+     569,
+     570,
+     571,
+     572,
+     573,
+     574,
+     575,
+     576,
+     577,
+     578,
+     579,
+     580,
+     583,
+     595,
+     597,
+     614,
+     615,
+     616,
+     653,
+     654,
+     655,
+     670,
+     672,
+     673,
+     674,
+     693,
+     694,
+     695,
+     729,
+     730,
+     737,
+     758,
+     763,
+     766,
+     847,
+     1085
+    ],
+    "note": "least-squares line through 105 measurements on specimens of 86 to 130 kg/m^3, measured 1936-1957; measured from 266.9 K to 327.4 K, used 5 K either side",
+    "uncertainty": "±2% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 116.6,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "Most of the measurements are of the ASHVE cork calibration specimens of 1947-1949."
+  },
+  {
+   "name": "perlite, loose fill",
+   "aliases": [
+    "expanded perlite",
+    "loose-fill perlite",
+    "perlite"
+   ],
+   "category": "insulation",
+   "description": "expanded perlite, loose fill (87-150 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 328, 527, 631, 870, 1042",
+    "T_min": 294.67,
+    "T_max": 326.52,
+    "coefficients": [
+     0.0562806
+    ],
+    "records": [
+     328,
+     527,
+     631,
+     870,
+     1042
+    ],
+    "note": "mean of 5 measurements on specimens of 87 to 150 kg/m^3, measured 1943-1956, held constant: the specimens differ more than their temperatures do",
+    "uncertainty": "±7% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 123.4,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "vermiculite, loose fill",
+   "aliases": [
+    "expanded vermiculite",
+    "loose-fill vermiculite",
+    "vermiculite"
+   ],
+   "category": "insulation",
+   "description": "expanded vermiculite, loose fill (82-145 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 50, 55, 155, 157, 158, 212, 629, 630, 651, 745, 997, 1009, 1017, 1038",
+    "T_min": 294.53,
+    "T_max": 311.65,
+    "coefficients": [
+     0.0702709
+    ],
+    "records": [
+     50,
+     55,
+     155,
+     157,
+     158,
+     212,
+     629,
+     630,
+     651,
+     745,
+     997,
+     1009,
+     1017,
+     1038
+    ],
+    "note": "mean of 14 measurements on specimens of 82 to 145 kg/m^3, measured 1936-1956; measured from 294.5 K to 311.6 K, used 5 K either side",
+    "uncertainty": "±9% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 115.8,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "cellulose, loose fill",
+   "aliases": [
+    "cellulose insulation",
+    "loose-fill cellulose"
+   ],
+   "category": "insulation",
+   "description": "loose-fill cellulose insulation of ground or shredded paper (24-60 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 129, 428, 443, 982, 991, 1748, 1749, 1905",
+    "T_min": 295.57,
+    "T_max": 312.09,
+    "coefficients": [
+     0.041132
+    ],
+    "records": [
+     129,
+     428,
+     443,
+     982,
+     991,
+     1748,
+     1749,
+     1905
+    ],
+    "note": "mean of 8 measurements on specimens of 24 to 60 kg/m^3, measured 1939-1975",
+    "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 48.25,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "silica aerogel",
+   "aliases": [
+    "aerogel"
+   ],
+   "category": "insulation",
+   "description": "silica aerogel powder and granules, plain and opacified (73-146 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 340, 341, 342, 607, 608, 609, 610",
+    "T_min": 295.03,
+    "T_max": 331.58,
+    "coefficients": [
+     -0.00786389,
+     0.000107984
+    ],
+    "records": [
+     340,
+     341,
+     342,
+     607,
+     608,
+     609,
+     610
+    ],
+    "note": "least-squares line through 7 measurements on specimens of 73 to 146 kg/m^3, measured 1943-1948",
+    "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 103.7,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "ceramic fiber board",
+   "aliases": [
+    "ceramic fibre board",
+    "ceramic fiber"
+   ],
+   "category": "insulation",
+   "description": "ceramic fiber insulation board (146 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1960, 1961, 1962, 1963",
+    "T_min": 255.73,
+    "T_max": 325.87,
+    "coefficients": [
+     -0.00189563,
+     0.000121062
+    ],
+    "records": [
+     1960,
+     1961,
+     1962,
+     1963
+    ],
+    "note": "least-squares line through 4 measurements on specimens of 146 kg/m^3, measured 1977; measured from 255.7 K to 325.9 K, used 5 K either side",
+    "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 146.1,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "One set of specimens, from an Oak Ridge National Laboratory round robin (1977)."
+  },
+  {
+   "name": "diatomaceous earth, powder",
+   "aliases": [
+    "diatomite powder",
+    "diatomaceous earth"
+   ],
+   "category": "insulation",
+   "description": "loose diatomaceous earth (diatomite) powder (154-166 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 764, 1260, 1261",
+    "T_min": 296.23,
+    "T_max": 327.37,
+    "coefficients": [
+     0.0256223,
+     6.26713e-05
+    ],
+    "records": [
+     764,
+     1260,
+     1261
+    ],
+    "note": "least-squares line through 3 measurements on specimens of 154 to 166 kg/m^3, measured 1950-1961",
+    "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 158.2,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "urea-formaldehyde foam",
+   "aliases": [
+    "UF foam",
+    "UFFI"
+   ],
+   "category": "insulation",
+   "description": "urea-formaldehyde foam (9-16 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1899, 1900, 1901, 1902, 1903, 1904, 1907, 1927",
+    "T_min": 271.41,
+    "T_max": 297.44,
+    "coefficients": [
+     -0.00798254,
+     0.00014194
+    ],
+    "records": [
+     1899,
+     1900,
+     1901,
+     1902,
+     1903,
+     1904,
+     1907,
+     1927
+    ],
+    "note": "least-squares line through 8 measurements on specimens of 9 to 16 kg/m^3, measured 1974-1976",
+    "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 10.99,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "sponge rubber",
+   "aliases": [
+    "sponge rubber board"
+   ],
+   "category": "insulation",
+   "description": "hard sponge rubber board (70-81 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 427, 446, 470, 471, 657, 667, 908, 909, 910, 911, 995",
+    "T_min": 293.13,
+    "T_max": 326.48,
+    "coefficients": [
+     0.0109204,
+     8.0648e-05
+    ],
+    "records": [
+     427,
+     446,
+     470,
+     471,
+     657,
+     667,
+     908,
+     909,
+     910,
+     911,
+     995
+    ],
+    "note": "least-squares line through 11 measurements on specimens of 70 to 81 kg/m^3, measured 1945-1955",
+    "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 76.4,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "insulating fiberboard",
+   "aliases": [
+    "insulation board",
+    "fiberboard",
+    "softboard",
+    "wood fiberboard",
+    "cane fiberboard"
+   ],
+   "category": "insulation",
+   "description": "low-density insulating fiberboard of felted wood or sugar-cane fiber (203-298 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 8, 16, 18, 19, 25, 27, 28, 29, 31, 32, 33, 35, 37, 64, 65, 67, 81, 82, 159, 173, 175, 179, 180, 182, 186, 188, 189, 190, 191, 192, 193, 194, 195, 197, 200, 201, 203, 204, 205, 207, 210, 211, 213, 215, 216, 217, 218, 219, 223, 228, 233, 235, 237, 244, 245, 252, 253, 260, 262, 265, 276, 279, 280, 285, 286, 287, 288, 289, 290, 291, 292, 293, 295, 296, 322, 323, 477, 478, 490, 491, 751, 752, 753, 754, 772, 773, 807, 821, 833, 835, 836, 840, 877, 878, 879, 880, 881, 889, 932, 950, 959, 960, 961, 968, 973, 974, 998, 1033, 1047, 1083, 1120, 1121, 1195, 1212, 1221",
+    "T_min": 278.17,
+    "T_max": 331.71,
+    "coefficients": [
+     0.05194
+    ],
+    "records": [
+     8,
+     16,
+     18,
+     19,
+     25,
+     27,
+     28,
+     29,
+     31,
+     32,
+     33,
+     35,
+     37,
+     64,
+     65,
+     67,
+     81,
+     82,
+     159,
+     173,
+     175,
+     179,
+     180,
+     182,
+     186,
+     188,
+     189,
+     190,
+     191,
+     192,
+     193,
+     194,
+     195,
+     197,
+     200,
+     201,
+     203,
+     204,
+     205,
+     207,
+     210,
+     211,
+     213,
+     215,
+     216,
+     217,
+     218,
+     219,
+     223,
+     228,
+     233,
+     235,
+     237,
+     244,
+     245,
+     252,
+     253,
+     260,
+     262,
+     265,
+     276,
+     279,
+     280,
+     285,
+     286,
+     287,
+     288,
+     289,
+     290,
+     291,
+     292,
+     293,
+     295,
+     296,
+     322,
+     323,
+     477,
+     478,
+     490,
+     491,
+     751,
+     752,
+     753,
+     754,
+     772,
+     773,
+     807,
+     821,
+     833,
+     835,
+     836,
+     840,
+     877,
+     878,
+     879,
+     880,
+     881,
+     889,
+     932,
+     950,
+     959,
+     960,
+     961,
+     968,
+     973,
+     974,
+     998,
+     1033,
+     1047,
+     1083,
+     1120,
+     1121,
+     1195,
+     1212,
+     1221
+    ],
+    "note": "mean of 115 measurements on specimens of 203 to 298 kg/m^3, measured 1932-1960, held constant: the specimens differ more than their temperatures do",
+    "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 255.7,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "plywood",
+   "aliases": [],
+   "category": "building",
+   "description": "plywood (529-558 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 561, 586, 620, 621, 1253, 1254, 1255, 1256, 1257",
+    "T_min": 277.61,
+    "T_max": 320.48,
+    "coefficients": [
+     0.0608304,
+     0.00016296
+    ],
+    "records": [
+     561,
+     586,
+     620,
+     621,
+     1253,
+     1254,
+     1255,
+     1256,
+     1257
+    ],
+    "note": "least-squares line through 9 measurements on specimens of 529 to 558 kg/m^3, measured 1948-1960",
+    "uncertainty": "±2% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 545.7,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "gypsum board",
+   "aliases": [
+    "drywall",
+    "plasterboard",
+    "gypsum wallboard"
+   ],
+   "category": "building",
+   "description": "paper-faced gypsum board, two layers (815 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 704, 705",
+    "T_min": 287.58,
+    "T_max": 297.58,
+    "coefficients": [
+     0.174768
+    ],
+    "records": [
+     704,
+     705
+    ],
+    "note": "mean of 2 measurements on specimens of 815 kg/m^3, measured 1949; measured from 292.2 K to 293.0 K, used 5 K either side",
+    "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 815.3,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "One specimen, measured twice at 19-20 degC; the two measurements differ by 9%."
+  },
+  {
+   "name": "gypsum plaster, perlite aggregate",
+   "aliases": [
+    "perlite plaster"
+   ],
+   "category": "building",
+   "description": "gypsum plaster with perlite aggregate, mixes from 2:1 to 3:1 by volume (682-830 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 675, 676, 726, 732, 1076",
+    "T_min": 291.14,
+    "T_max": 324.36,
+    "coefficients": [
+     0.223646
+    ],
+    "records": [
+     675,
+     676,
+     726,
+     732,
+     1076
+    ],
+    "note": "mean of 5 measurements on specimens of 682 to 830 kg/m^3, measured 1949-1957, held constant: the specimens differ more than their temperatures do; measured from 291.1 K to 324.4 K, used 5 K either side",
+    "uncertainty": "±9% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 749.1,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "gypsum plaster, sand aggregate",
+   "aliases": [
+    "sand plaster"
+   ],
+   "category": "building",
+   "description": "gypsum plaster with sand aggregate, 2:1 and 3:1 by volume (1668-1720 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 727, 733",
+    "T_min": 279.55,
+    "T_max": 289.55,
+    "coefficients": [
+     0.816611
+    ],
+    "records": [
+     727,
+     733
+    ],
+    "note": "mean of 2 measurements on specimens of 1668 to 1720 kg/m^3, measured 1950; measured from 284.2 K to 284.9 K, used 5 K either side",
+    "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1694.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "concrete, sand and gravel aggregate",
+   "aliases": [
+    "normal-weight concrete",
+    "gravel concrete",
+    "stone concrete"
+   ],
+   "category": "building",
+   "description": "normal-weight concrete with sand and gravel aggregate (2243-2331 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 2170, 2171",
+    "T_min": 290.64,
+    "T_max": 300.64,
+    "coefficients": [
+     1.40709
+    ],
+    "records": [
+     2170,
+     2171
+    ],
+    "note": "mean of 2 measurements on specimens of 2243 to 2331 kg/m^3, measured 1982; measured from 295.6 K to 295.7 K, used 5 K either side",
+    "uncertainty": "±4% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 2287.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "concrete, expanded shale aggregate",
+   "aliases": [
+    "expanded shale concrete"
+   ],
+   "category": "building",
+   "description": "structural lightweight concrete with expanded shale aggregate (1572-1588 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1216, 1217, 1218",
+    "T_min": 287.57,
+    "T_max": 297.57,
+    "coefficients": [
+     0.6158
+    ],
+    "records": [
+     1216,
+     1217,
+     1218
+    ],
+    "note": "mean of 3 measurements on specimens of 1572 to 1588 kg/m^3, measured 1960; measured from 292.5 K to 292.7 K, used 5 K either side",
+    "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1580.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "concrete, perlite aggregate",
+   "aliases": [
+    "perlite concrete"
+   ],
+   "category": "building",
+   "description": "insulating concrete with perlite aggregate (448-636 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 970, 976, 999, 1064, 1240, 1302, 1419, 1420, 1478, 1479, 1492, 1493, 1494, 1495, 1506, 1507",
+    "T_min": 295.28,
+    "T_max": 327.51,
+    "coefficients": [
+     0.130528
+    ],
+    "records": [
+     970,
+     976,
+     999,
+     1064,
+     1240,
+     1302,
+     1419,
+     1420,
+     1478,
+     1479,
+     1492,
+     1493,
+     1494,
+     1495,
+     1506,
+     1507
+    ],
+    "note": "mean of 16 measurements on specimens of 448 to 636 kg/m^3, measured 1955-1964, held constant: the specimens differ more than their temperatures do; measured from 295.3 K to 327.5 K, used 5 K either side",
+    "uncertainty": "±10% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 547.2,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "concrete, vermiculite aggregate",
+   "aliases": [
+    "vermiculite concrete"
+   ],
+   "category": "building",
+   "description": "insulating concrete with vermiculite aggregate (401-506 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 169, 181, 202, 214, 227, 969, 996, 1034, 1041",
+    "T_min": 293.35,
+    "T_max": 326.51,
+    "coefficients": [
+     0.128207
+    ],
+    "records": [
+     169,
+     181,
+     202,
+     214,
+     227,
+     969,
+     996,
+     1034,
+     1041
+    ],
+    "note": "mean of 9 measurements on specimens of 401 to 506 kg/m^3, measured 1940-1956, held constant: the specimens differ more than their temperatures do; measured from 293.3 K to 326.5 K, used 5 K either side",
+    "uncertainty": "±9% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 460.9,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "concrete block",
+   "aliases": [
+    "concrete masonry unit",
+    "CMU",
+    "cinder block"
+   ],
+   "category": "building",
+   "description": "the material of concrete masonry units, CMU and cinder block (1452-1522 kg/m^3), not a hollow block",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1799, 1800, 1801, 2168",
+    "T_min": 282.52,
+    "T_max": 305.13,
+    "coefficients": [
+     0.502941
+    ],
+    "records": [
+     1799,
+     1800,
+     1801,
+     2168
+    ],
+    "note": "mean of 4 measurements on specimens of 1452 to 1522 kg/m^3, measured 1969-1982, held constant: the specimens differ more than their temperatures do",
+    "uncertainty": "±12% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1480.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "The specimens were slabs cut from blocks, 0.8 to 1 in. thick."
+  },
+  {
+   "name": "clay tile brick",
+   "aliases": [],
+   "category": "building",
+   "description": "lightweight clay tile brick (644-785 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 71, 72, 73",
+    "T_min": 298.15,
+    "T_max": 308.15,
+    "coefficients": [
+     0.180573
+    ],
+    "records": [
+     71,
+     72,
+     73
+    ],
+    "note": "mean of 3 measurements on specimens of 644 to 785 kg/m^3, measured 1937; measured from 299.8 K to 306.5 K, used 5 K either side",
+    "uncertainty": "±14% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 708.6,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "Ottawa sand",
+   "aliases": [
+    "silica sand",
+    "dry sand",
+    "sand"
+   ],
+   "category": "building",
+   "description": "dry Ottawa silica sand, the NBS standard sample, 20 to 30 mesh (1583-1616 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 650, 862, 1021, 1023, 1680",
+    "T_min": 290.22,
+    "T_max": 323.17,
+    "coefficients": [
+     0.00785386,
+     0.000879631
+    ],
+    "records": [
+     650,
+     862,
+     1021,
+     1023,
+     1680
+    ],
+    "note": "least-squares line through 5 measurements on specimens of 1583 to 1616 kg/m^3, measured 1948-1966",
+    "uncertainty": "±4% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1598.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "asphalt",
+   "aliases": [
+    "bitumen"
+   ],
+   "category": "building",
+   "description": "pure asphalt (972-985 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 270, 273",
+    "T_min": 294.27,
+    "T_max": 304.27,
+    "coefficients": [
+     0.155456
+    ],
+    "records": [
+     270,
+     273
+    ],
+    "note": "mean of 2 measurements on specimens of 972 to 985 kg/m^3, measured 1942; measured from 299.3 K to 299.3 K, used 5 K either side",
+    "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 978.7,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "white pine",
+   "aliases": [],
+   "category": "building",
+   "description": "white pine board, heat flow through its thickness (346 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 856, 860",
+    "T_min": 295.67,
+    "T_max": 327.02,
+    "coefficients": [
+     0.0889886
+    ],
+    "records": [
+     856,
+     860
+    ],
+    "note": "mean of 2 measurements on specimens of 346 kg/m^3, measured 1952, held constant: two measurements are too few for a line",
+    "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 346.2,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "mahogany",
+   "aliases": [],
+   "category": "building",
+   "description": "mahogany board, heat flow through its thickness (499 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 858, 861",
+    "T_min": 293.88,
+    "T_max": 325.47,
+    "coefficients": [
+     0.116262
+    ],
+    "records": [
+     858,
+     861
+    ],
+    "note": "mean of 2 measurements on specimens of 498 to 499 kg/m^3, measured 1952, held constant: two measurements are too few for a line; measured from 293.9 K to 325.5 K, used 5 K either side",
+    "uncertainty": "±4% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 498.8,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "acrylic",
+   "aliases": [
+    "PMMA",
+    "poly(methyl methacrylate)",
+    "polymethyl methacrylate",
+    "acrylic plastic",
+    "Plexiglas"
+   ],
+   "category": "polymer",
+   "description": "acrylic, poly(methyl methacrylate) (1175-1191 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 738, 747, 762, 822, 823, 824, 1986",
+    "T_min": 272.68,
+    "T_max": 328.43,
+    "coefficients": [
+     0.10166,
+     0.000218248
+    ],
+    "records": [
+     738,
+     747,
+     762,
+     822,
+     823,
+     824,
+     1986
+    ],
+    "note": "least-squares line through 7 measurements on specimens of 1175 to 1191 kg/m^3, measured 1950-1978",
+    "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1182.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "polyethylene",
+   "aliases": [
+    "PE"
+   ],
+   "category": "polymer",
+   "description": "solid polyethylene (927-937 kg/m^3, between the low- and high-density grades)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1404, 1405, 1406",
+    "T_min": 269.87,
+    "T_max": 326.55,
+    "coefficients": [
+     0.485557,
+     -0.000489242
+    ],
+    "records": [
+     1404,
+     1405,
+     1406
+    ],
+    "note": "least-squares line through 3 measurements on specimens of 927 to 937 kg/m^3, measured 1962",
+    "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 932.5,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   },
+   "note": "One specimen."
+  },
+  {
+   "name": "epoxy",
+   "aliases": [
+    "epoxy resin"
+   ],
+   "category": "polymer",
+   "description": "unfilled bisphenol-A epoxy resin cured with diethanolamine (1195 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1553, 1718",
+    "T_min": 296.89,
+    "T_max": 328.15,
+    "coefficients": [
+     0.217438
+    ],
+    "records": [
+     1553,
+     1718
+    ],
+    "note": "mean of 2 measurements on specimens of 1194 to 1196 kg/m^3, measured 1964-1967, held constant: two measurements are too few for a line",
+    "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1195.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "silicone rubber",
+   "aliases": [
+    "silicone elastomer"
+   ],
+   "category": "polymer",
+   "description": "solid silicone rubber, commercial grades (1092-1234 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 1232, 1233, 1234, 1235, 1401, 1402, 1403, 1544, 1545, 1742, 1750, 1751, 1752",
+    "T_min": 270.86,
+    "T_max": 327.48,
+    "coefficients": [
+     0.269339,
+     -0.000116515
+    ],
+    "records": [
+     1232,
+     1233,
+     1234,
+     1235,
+     1401,
+     1402,
+     1403,
+     1544,
+     1545,
+     1742,
+     1750,
+     1751,
+     1752
+    ],
+    "note": "least-squares line through 13 measurements on specimens of 1092 to 1234 kg/m^3, measured 1960-1968",
+    "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 1169.0,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "natural rubber",
+   "aliases": [
+    "gum rubber",
+    "pure gum rubber"
+   ],
+   "category": "polymer",
+   "description": "pure gum natural rubber (948-1005 kg/m^3)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "NISTInsulation",
+    "where": "records 876, 1028, 1130, 1140, 1141, 1142, 1143, 1160, 1164, 1285, 1286, 1287, 1291, 1330, 1331, 1524, 1528, 1529, 1530, 1538, 1539, 1540, 1571, 1598, 1599, 1600, 1601, 1602, 1603, 1637, 1648, 1674, 1685, 1687, 1688, 1689, 1693, 1694, 1703, 1713, 1731, 1732, 1776, 1806, 1828, 1829, 1836, 2027, 2164, 2165, 2166, 2167",
+    "T_min": 255.25,
+    "T_max": 328.24,
+    "coefficients": [
+     0.168018,
+     -4.85693e-05
+    ],
+    "records": [
+     876,
+     1028,
+     1130,
+     1140,
+     1141,
+     1142,
+     1143,
+     1160,
+     1164,
+     1285,
+     1286,
+     1287,
+     1291,
+     1330,
+     1331,
+     1524,
+     1528,
+     1529,
+     1530,
+     1538,
+     1539,
+     1540,
+     1571,
+     1598,
+     1599,
+     1600,
+     1601,
+     1602,
+     1603,
+     1637,
+     1648,
+     1674,
+     1685,
+     1687,
+     1688,
+     1689,
+     1693,
+     1694,
+     1703,
+     1713,
+     1731,
+     1732,
+     1776,
+     1806,
+     1828,
+     1829,
+     1836,
+     2027,
+     2164,
+     2165,
+     2166,
+     2167
+    ],
+    "note": "least-squares line through 52 measurements on specimens of 948 to 1005 kg/m^3, measured 1953-1982",
+    "uncertainty": "±2% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "density": {
+    "value": 979.7,
+    "source": "NISTInsulation",
+    "where": "the mean bulk density of the specimens behind k"
    }
   }
  ]

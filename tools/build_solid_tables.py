@@ -68,6 +68,17 @@
     report's curves are kept and flagged. The oxides' values are normal
     total emissivities, which the report treats as hemispherical.
 
+    Building and insulation materials, and plastics and rubber near room
+    temperature, take k and density from NIST Standard Reference Database
+    81: the guarded-hot-plate measurements that
+    ``tools/fetch_nist_srd81.py`` selects for each material and copies into
+    ``tools/solid_sources/nist_srd81_selected.csv``. k is a least-squares
+    line through a material's measurements (``srd81_fit``), or their mean
+    where they span under 20 K or ``SRD81_FIT`` says the specimens differ
+    more than their temperatures; it holds over the temperatures measured.
+    The density is the specimens' mean bulk density. The database has no
+    specific heats.
+
     Materials without a public source for a property are kept, and that
     property is left out: kilojoule.solid raises an error that says so.
 """
@@ -104,6 +115,7 @@ PUBCHEM = "PubChem"
 TPRC = "Touloukian1966"  # NASA CR-71699
 ANL = "Kim1975"  # ANL-75-55
 CRYO = "NISTCryogenics"  # NIST's cryogenic material properties pages
+SRD81 = "NISTInsulation"  # NIST SRD 81, building and insulation materials
 
 FORMULA = re.compile(r"^(?:[A-Z][a-z]?\d*)+$")  # as in kilojoule.solid
 CAL = Decimal("4.184")  # J per thermochemical calorie
@@ -204,6 +216,124 @@ NIST_PAGES = {
     "Polyethylene Terephthalate": "/cryogenics/materials/PET/PET_rev.htm",
 }
 
+# NIST SRD 81's measurements, as tools/fetch_nist_srd81.py selects them
+SRD81_FILE = "nist_srd81_selected.csv"
+SRD81_K = Decimal("1055.05585262") * Decimal("0.0254") / (
+    3600 * Decimal("0.3048") ** 2 * Decimal(5) / 9)  # W/(m K) per Btu in/(h ft^2 degF)
+SRD81_RHO = Decimal("0.45359237") / Decimal("0.3048") ** 3  # kg/m^3 per lb/ft^3
+SRD81_LINE_SPAN = 20.0  # K: records spanning less than this give a constant
+SRD81_BAND = 5.0  # K: a constant from records spanning under 10 K holds this far either side
+T_REF = 297.15  # K, where the database's measurements cluster
+# Materials whose records don't give a temperature dependence: their
+# specimens differ more than their temperatures do
+SRD81_FIT = {
+    "insulating fiberboard": "constant",  # wood and cane boards, most at 21-35 degC
+    "perlite, loose fill": "constant",  # different products, 22-54 degC
+    "gypsum plaster, perlite aggregate": "constant",  # different mixes
+    "concrete, perlite aggregate": "constant",  # different mixes
+    "concrete, vermiculite aggregate": "constant",  # different mixes
+    "concrete block": "constant",  # a CMU block and a cinder block
+}
+
+
+@dataclass(frozen=True)
+class Srd81:
+    """k (and density, if a Material gives none) from the NIST SRD 81
+    records that fetch_nist_srd81.py selected for the material"""
+
+
+SRD = Srd81()
+
+
+def read_srd81():
+    """nist_srd81_selected.csv as {material: [row, ...]}"""
+    with open(SOURCE_DIR / SRD81_FILE, encoding="utf-8") as f:
+        rows = csv.DictReader(line for line in f if not line.startswith("#"))
+        found = {}
+        for r in rows:
+            found.setdefault(r["material"], []).append(r)
+    return found
+
+
+def srd81_fit(material, rows, fit="line"):
+    """A least-squares line k = a + b T through a material's records (T in
+    K), or their mean if ``fit`` is "constant", the records span under
+    SRD81_LINE_SPAN, or there are fewer than three. The range is the
+    records' span, widened to SRD81_BAND either side of its middle when the
+    span is under twice that."""
+    T = [(float(Decimal(str(r["mean temperature F"])) - 32) / 1.8 + 273.15) for r in rows]
+    k = [float(Decimal(str(r["k Btu in/(h ft2 F)"])) * SRD81_K) for r in rows]
+    rho = [float(Decimal(str(r["density lb/ft3"])) * SRD81_RHO) for r in rows]
+    n, span = len(rows), max(T) - min(T)
+    T_mean, k_mean = sum(T) / n, sum(k) / n
+    if fit not in ("line", "constant"):
+        raise ValueError(f"{material}: fit is 'line' or 'constant', not {fit!r}")
+    if fit == "line" and span >= SRD81_LINE_SPAN and n >= 3:
+        b = (sum((t - T_mean) * (y - k_mean) for t, y in zip(T, k))
+             / sum((t - T_mean) ** 2 for t in T))
+        coefficients = [k_mean - b * T_mean, b]
+    else:
+        coefficients = [k_mean]
+    predicted = [sum(c * t**i for i, c in enumerate(coefficients)) for t in T]
+    dof = n - len(coefficients)
+    scatter = ""
+    if dof > 0:
+        s = math.sqrt(sum((y - p) ** 2 for y, p in zip(k, predicted)) / dof) / k_mean
+        scatter = f"±{max(s, 0.01):.0%}"
+    if span < 2 * SRD81_BAND:
+        middle = (max(T) + min(T)) / 2
+        T_min, T_max = middle - SRD81_BAND, middle + SRD81_BAND
+    else:
+        T_min, T_max = min(T), max(T)
+    return {
+        "T": T, "k": k, "coefficients": coefficients, "scatter": scatter,
+        "T_min": round(T_min, 2), "T_max": round(T_max, 2),
+        "rho": sum(rho) / n, "rho_low": min(rho), "rho_high": max(rho),
+        "k_ref": sum(c * T_REF**i for i, c in enumerate(coefficients)),
+        "years": sorted({int(r["date"].split("/")[-1]) for r in rows}),
+    }
+
+
+def srd81_records(material):
+    """The k and density records of a material from NIST SRD 81"""
+    rows = read_srd81().get(material.name)
+    if not rows:
+        raise ValueError(f"{material.name}: no records in {SRD81_FILE}; "
+                         "add a selection to tools/fetch_nist_srd81.py and run it")
+    fit = srd81_fit(material.name, rows, SRD81_FIT.get(material.name, "line"))
+    n, years = len(rows), fit["years"]
+    measured = f"{years[0]}" if len(years) == 1 else f"{years[0]}-{years[-1]}"
+    density = (f"{fit['rho_low']:.0f} to {fit['rho_high']:.0f} kg/m^3"
+               if round(fit["rho_low"]) != round(fit["rho_high"]) else f"{fit['rho']:.0f} kg/m^3")
+    if n == 1:
+        how = f"one measurement, on a specimen of {density}, measured {measured}"
+    else:
+        kind = "least-squares line through" if len(fit["coefficients"]) > 1 else "mean of"
+        how = f"{kind} {n} measurements on specimens of {density}, measured {measured}"
+        if len(fit["coefficients"]) == 1 and max(fit["T"]) - min(fit["T"]) >= SRD81_LINE_SPAN:
+            how += (", held constant: the specimens differ more than their temperatures do"
+                    if material.name in SRD81_FIT else
+                    ", held constant: two measurements are too few for a line")
+    if fit["T_max"] - fit["T_min"] > max(fit["T"]) - min(fit["T"]) + 1e-6:
+        how += (f"; measured from {min(fit['T']):.1f} K to {max(fit['T']):.1f} K, used "
+                f"{SRD81_BAND:g} K either side")
+    ids = ", ".join(r["id"] for r in rows)
+    k = {
+        "form": "polynomial", "source": SRD81,
+        "where": f"record{'s' if n > 1 else ''} {ids}",
+        "T_min": fit["T_min"], "T_max": fit["T_max"],
+        "coefficients": [float(f"{c:.6g}") for c in fit["coefficients"]],
+        "records": [int(r["id"]) for r in rows],
+        "note": how,
+    }
+    if fit["scatter"]:
+        k["uncertainty"] = f"{fit['scatter']} (the measurements' scatter about the fit, one standard deviation)"
+    rho = {"value": float(f"{fit['rho']:.4g}"), "source": SRD81,
+           "where": "the mean bulk density of the specimens behind k" if n > 1
+           else "the bulk density of the specimen behind k"}
+    return k, rho
+
+
 # c_p in J/(mol K) at 200 K from the NIST-JANAF tables (file name, value),
 # to check NASA's fits below the 300 K where most of them start
 JANAF_CP_200K = {
@@ -253,9 +383,9 @@ class Material:
 
     name: str
     aliases: tuple
-    category: str  # metal, alloy, ceramic, glass, polymer or composite
+    category: str  # metal, alloy, ceramic, glass, polymer, composite, insulation or building
     description: str
-    k: object = None  # (TABLES key, column), a Poly in W/(m K), or a Nist
+    k: object = None  # (TABLES key, column), a Poly in W/(m K), a Nist, or SRD (NIST SRD 81)
     cp: object = ()  # NASA species low temperature to high, (CP_TABLES key, column), a Poly,
     # or a Nist
     density: tuple = ()  # (kg/m^3, source's key in kilojoule/_bibliography.py, where in it)
@@ -549,6 +679,114 @@ MATERIALS = [
              "composite",
              "G-10CR glass-fabric/epoxy laminate, heat flow along the fabric's warp",
              nist("G-10 CR (Fiberglass Epoxy)", 2), nist("G-10 CR (Fiberglass Epoxy)", 3)),
+    # Insulation, from NIST SRD 81's measurements near room temperature
+    # (records chosen by tools/fetch_nist_srd81.py); k and density only
+    Material("glass fiber batt", ("fiberglass batt", "glass wool batt", "glass fiber blanket",
+                                  "fiberglass blanket"), "insulation",
+             "unfaced glass fiber building insulation, low density (11-16 kg/m^3)", SRD,
+             note="Most of the measurements are of NIST's low-density glass fiber blanket "
+                  "reference material, SRM 1451."),
+    Material("glass fiber board", ("fiberglass board", "rigid fiberglass", "glass wool board"),
+             "insulation", "resin-bonded glass fiber insulation board (67-159 kg/m^3)", SRD),
+    Material("mineral wool batt", ("rock wool batt", "mineral wool blanket", "rock wool blanket",
+                                   "slag wool batt"), "insulation",
+             "mineral (rock or slag) wool batt or blanket (37-128 kg/m^3)", SRD),
+    Material("mineral wool, loose fill", ("loose-fill mineral wool", "rock wool, loose fill",
+                                          "loose-fill rock wool"), "insulation",
+             "loose-fill mineral (rock) wool (84-230 kg/m^3)", SRD),
+    Material("expanded polystyrene", ("EPS", "expanded polystyrene foam", "bead board",
+                                      "polystyrene bead board"), "insulation",
+             "expanded (bead) polystyrene foam board (13-30 kg/m^3)", SRD),
+    Material("extruded polystyrene", ("XPS", "extruded polystyrene foam"), "insulation",
+             "extruded polystyrene foam board (29-35 kg/m^3)", SRD,
+             note="Measured 1966-1975, with the blowing agents of the time; today's boards "
+                  "use other gases."),
+    Material("polyurethane foam", ("rigid polyurethane foam", "polyurethane foam board",
+                                   "PUR foam", "urethane foam"), "insulation",
+             "rigid closed-cell polyurethane foam board (23-42 kg/m^3)", SRD,
+             note="Measured 1963-1975, when rigid polyurethane foams were blown with "
+                  "fluorocarbon gases. Their conductivity rises with age as air diffuses into "
+                  "the cells, and today's foams use other gases, so an aged or modern board "
+                  "conducts more."),
+    Material("cellular glass", ("foam glass", "foamed glass"), "insulation",
+             "cellular (foamed) glass block (129-187 kg/m^3)", SRD),
+    Material("corkboard", ("cork board", "cork"), "insulation",
+             "expanded corkboard (86-130 kg/m^3)", SRD,
+             note="Most of the measurements are of the ASHVE cork calibration specimens of "
+                  "1947-1949."),
+    Material("perlite, loose fill", ("expanded perlite", "loose-fill perlite", "perlite"),
+             "insulation", "expanded perlite, loose fill (87-150 kg/m^3)", SRD),
+    Material("vermiculite, loose fill", ("expanded vermiculite", "loose-fill vermiculite",
+                                         "vermiculite"), "insulation",
+             "expanded vermiculite, loose fill (82-145 kg/m^3)", SRD),
+    Material("cellulose, loose fill", ("cellulose insulation", "loose-fill cellulose"),
+             "insulation",
+             "loose-fill cellulose insulation of ground or shredded paper (24-60 kg/m^3)", SRD),
+    Material("silica aerogel", ("aerogel",), "insulation",
+             "silica aerogel powder and granules, plain and opacified (73-146 kg/m^3)", SRD),
+    Material("ceramic fiber board", ("ceramic fibre board", "ceramic fiber"), "insulation",
+             "ceramic fiber insulation board (146 kg/m^3)", SRD,
+             note="One set of specimens, from an Oak Ridge National Laboratory round robin "
+                  "(1977)."),
+    Material("diatomaceous earth, powder", ("diatomite powder", "diatomaceous earth"),
+             "insulation", "loose diatomaceous earth (diatomite) powder (154-166 kg/m^3)", SRD),
+    Material("urea-formaldehyde foam", ("UF foam", "UFFI"), "insulation",
+             "urea-formaldehyde foam (9-16 kg/m^3)", SRD),
+    Material("sponge rubber", ("sponge rubber board",), "insulation",
+             "hard sponge rubber board (70-81 kg/m^3)", SRD),
+    Material("insulating fiberboard", ("insulation board", "fiberboard", "softboard",
+                                       "wood fiberboard", "cane fiberboard"), "insulation",
+             "low-density insulating fiberboard of felted wood or sugar-cane fiber "
+             "(203-298 kg/m^3)", SRD),
+    # Building materials, from NIST SRD 81
+    Material("plywood", (), "building", "plywood (529-558 kg/m^3)", SRD),
+    Material("gypsum board", ("drywall", "plasterboard", "gypsum wallboard"), "building",
+             "paper-faced gypsum board, two layers (815 kg/m^3)", SRD,
+             note="One specimen, measured twice at 19-20 degC; the two measurements differ "
+                  "by 9%."),
+    Material("gypsum plaster, perlite aggregate", ("perlite plaster",), "building",
+             "gypsum plaster with perlite aggregate, mixes from 2:1 to 3:1 by volume "
+             "(682-830 kg/m^3)", SRD),
+    Material("gypsum plaster, sand aggregate", ("sand plaster",), "building",
+             "gypsum plaster with sand aggregate, 2:1 and 3:1 by volume (1668-1720 kg/m^3)",
+             SRD),
+    Material("concrete, sand and gravel aggregate", ("normal-weight concrete", "gravel concrete",
+                                                     "stone concrete"), "building",
+             "normal-weight concrete with sand and gravel aggregate (2243-2331 kg/m^3)", SRD),
+    Material("concrete, expanded shale aggregate", ("expanded shale concrete",), "building",
+             "structural lightweight concrete with expanded shale aggregate (1572-1588 kg/m^3)",
+             SRD),
+    Material("concrete, perlite aggregate", ("perlite concrete",), "building",
+             "insulating concrete with perlite aggregate (448-636 kg/m^3)", SRD),
+    Material("concrete, vermiculite aggregate", ("vermiculite concrete",), "building",
+             "insulating concrete with vermiculite aggregate (401-506 kg/m^3)", SRD),
+    Material("concrete block", ("concrete masonry unit", "CMU", "cinder block"), "building",
+             "the material of concrete masonry units, CMU and cinder block (1452-1522 kg/m^3), "
+             "not a hollow block", SRD,
+             note="The specimens were slabs cut from blocks, 0.8 to 1 in. thick."),
+    Material("clay tile brick", (), "building", "lightweight clay tile brick (644-785 kg/m^3)",
+             SRD),
+    Material("Ottawa sand", ("silica sand", "dry sand", "sand"), "building",
+             "dry Ottawa silica sand, the NBS standard sample, 20 to 30 mesh (1583-1616 kg/m^3)",
+             SRD),
+    Material("asphalt", ("bitumen",), "building", "pure asphalt (972-985 kg/m^3)", SRD),
+    Material("white pine", (), "building",
+             "white pine board, heat flow through its thickness (346 kg/m^3)", SRD),
+    Material("mahogany", (), "building",
+             "mahogany board, heat flow through its thickness (499 kg/m^3)", SRD),
+    # Plastics and rubber, from NIST SRD 81
+    Material("acrylic", ("PMMA", "poly(methyl methacrylate)", "polymethyl methacrylate",
+                         "acrylic plastic", "Plexiglas"), "polymer",
+             "acrylic, poly(methyl methacrylate) (1175-1191 kg/m^3)", SRD),
+    Material("polyethylene", ("PE",), "polymer",
+             "solid polyethylene (927-937 kg/m^3, between the low- and high-density grades)",
+             SRD, note="One specimen."),
+    Material("epoxy", ("epoxy resin",), "polymer",
+             "unfilled bisphenol-A epoxy resin cured with diethanolamine (1195 kg/m^3)", SRD),
+    Material("silicone rubber", ("silicone elastomer",), "polymer",
+             "solid silicone rubber, commercial grades (1092-1234 kg/m^3)", SRD),
+    Material("natural rubber", ("gum rubber", "pure gum rubber"), "polymer",
+             "pure gum natural rubber (948-1005 kg/m^3)", SRD),
 ]
 
 # Names that cover several materials: an error lists the choices
@@ -569,6 +807,21 @@ for _name in ("g-10", "g10", "g-10cr", "g-10 cr", "g10cr", "g10 cr"):
 for _name in ("nickel steel",):
     AMBIGUOUS[_name] = ["2.25% nickel steel", "3.25% nickel steel", "5% nickel steel",
                         "9% nickel steel"]
+for _name in ("polystyrene", "polystyrene foam"):
+    AMBIGUOUS[_name] = ["expanded polystyrene", "extruded polystyrene"]
+for _name in ("glass fiber", "fiberglass", "glass wool"):
+    AMBIGUOUS[_name] = ["glass fiber batt", "glass fiber board"]
+for _name in ("mineral wool", "rock wool"):
+    AMBIGUOUS[_name] = ["mineral wool batt", "mineral wool, loose fill"]
+AMBIGUOUS["concrete"] = ["concrete, sand and gravel aggregate", "concrete, expanded shale aggregate",
+                         "concrete, perlite aggregate", "concrete, vermiculite aggregate",
+                         "concrete block"]
+for _name in ("plaster", "gypsum plaster"):
+    AMBIGUOUS[_name] = ["gypsum plaster, perlite aggregate", "gypsum plaster, sand aggregate"]
+AMBIGUOUS["gypsum"] = ["gypsum board", "gypsum plaster, perlite aggregate",
+                       "gypsum plaster, sand aggregate"]
+AMBIGUOUS["rubber"] = ["natural rubber", "silicone rubber", "sponge rubber"]
+AMBIGUOUS["wood"] = ["white pine", "mahogany", "plywood"]
 
 
 def read_source_table(filename):
@@ -857,13 +1110,18 @@ def build(thermo, out):
                   "description": m.description}
         if m.formula:
             record["formula"] = m.formula
-        if m.k:
+        srd_density = None
+        if isinstance(m.k, Srd81):
+            record["conductivity"], srd_density = srd81_records(m)
+        elif m.k:
             record["conductivity"] = conductivity(m)
         if m.cp:
             record["specific_heat"] = specific_heat(m, nasa)
         if m.density:
             value, source, where = m.density
             record["density"] = {"value": float(value), "source": source, "where": where}
+        elif srd_density:
+            record["density"] = srd_density
         if m.emissivity:
             record["emissivity"] = emissivity(m)
         if m.note:
@@ -882,8 +1140,9 @@ def build(thermo, out):
                  f"{R} J/(mol K) and M in g/mol, each row [T_low, T_high, a1, ..., a7]. "
                  "Density in kg/m^3 near 25 degC. Emissivity: the total hemispherical "
                  "emissivity of an ideal surface, a 'table' with the source's uncertainty "
-                 "(+/-, in emissivity units) at each row. Each source is a key in "
-                 "kilojoule/_bibliography.py.",
+                 "(+/-, in emissivity units) at each row. A property from measurements "
+                 "lists them in 'records' and their scatter in 'uncertainty'. Each source "
+                 "is a key in kilojoule/_bibliography.py.",
         "ambiguous": AMBIGUOUS,
         "materials": materials,
     }

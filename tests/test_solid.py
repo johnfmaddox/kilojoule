@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.solid: the shipped data reproduce the transcribed
 NBS and NASA CR-71699 tables (emissivities included), NASA's fits, the Argonne fits for 316, the
-NIST cryogenic fits as copied, and the NBS X-ray densities; lookups resolve names,
+NIST cryogenic fits as copied, the NIST SRD 81 measurements as fitted, and the NBS X-ray densities; lookups resolve names,
 aliases and formulas, and refuse ambiguous or unknown ones; results come in
 the unit system asked for; and temperatures outside the data, or properties
 without a source, raise instead of returning a guess."""
@@ -46,9 +46,10 @@ EMISSIVITY_ONLY = {"silica, polycrystalline"}
 
 
 def test_every_material_has_conductivity_and_a_category():
-    assert len(solid.materials()) == len(DATA["materials"]) == 66
+    assert len(solid.materials()) == len(DATA["materials"]) == 103
     for r in DATA["materials"]:
-        assert r["category"] in ("metal", "alloy", "ceramic", "glass", "polymer", "composite")
+        assert r["category"] in ("metal", "alloy", "ceramic", "glass", "polymer", "composite",
+                                 "insulation", "building")
         if r["name"] in EMISSIVITY_ONLY:
             assert set(r) & {"conductivity", "specific_heat", "density"} == set()
             assert "emissivity" in r
@@ -59,7 +60,7 @@ def test_every_material_has_conductivity_and_a_category():
 
 
 TABLE_MATERIALS = [m for m in build.MATERIALS
-                   if m.k and not isinstance(m.k, (build.Poly, build.Nist))]
+                   if m.k and not isinstance(m.k, (build.Poly, build.Nist, build.Srd81))]
 CP_TABLE_MATERIALS = [m for m in build.MATERIALS if m.cp and isinstance(m.cp, tuple)
                       and m.cp[0] in build.CP_TABLES]
 
@@ -251,6 +252,142 @@ def test_flags_of_extrapolated_and_estimated_values_are_kept():
     assert RECORDS["copper"]["conductivity"]["extrapolated"] == [1300.0]
     assert RECORDS["titanium"]["conductivity"]["extrapolated"][0] == 1000.0
     assert "extrapolated at 1300" in solid.Properties("copper").source
+
+
+# Building and insulation materials: NIST SRD 81's measurements, as
+# tools/fetch_nist_srd81.py selected them
+
+_fetch_spec = importlib.util.spec_from_file_location("fetch_nist_srd81",
+                                                     ROOT / "tools" / "fetch_nist_srd81.py")
+fetch_srd81 = importlib.util.module_from_spec(_fetch_spec)
+_fetch_spec.loader.exec_module(fetch_srd81)
+
+SRD81_ROWS = build.read_srd81()
+SRD81_MATERIALS = [m for m in build.MATERIALS if isinstance(m.k, build.Srd81)]
+
+
+def srd81_measurements(name):
+    """(T in K, k in W/(m K), rho in kg/m^3) of a material's copied records,
+    converted here with the exact definitions of the inch-pound units"""
+    btu_it, inch, foot, lb = 1055.05585262, 0.0254, 0.3048, 0.45359237
+    to_si = btu_it * inch / (3600 * foot**2 * 5 / 9)
+    rows = SRD81_ROWS[name]
+    T = np.array([(float(r["mean temperature F"]) - 32) * 5 / 9 + 273.15 for r in rows])
+    k = np.array([float(r["k Btu in/(h ft2 F)"]) for r in rows]) * to_si
+    rho = np.array([float(r["density lb/ft3"]) for r in rows]) * lb / foot**3
+    return T, k, rho
+
+
+def test_srd81_materials_are_the_fetched_selections():
+    """Every material the build fits has records, and the copy holds no
+    records that no material uses"""
+    names = [m.name for m in SRD81_MATERIALS]
+    assert len(names) == 37
+    assert [s.material for s in fetch_srd81.SELECTIONS] == names
+    assert set(SRD81_ROWS) == set(names)
+    for m in SRD81_MATERIALS:
+        record = RECORDS[m.name]["conductivity"]
+        assert record["records"] == [int(r["id"]) for r in SRD81_ROWS[m.name]]
+        assert record["source"] == RECORDS[m.name]["density"]["source"] == "NISTInsulation"
+
+
+def test_srd81_unit_conversions():
+    assert float(build.SRD81_K) == pytest.approx(0.144227889, rel=1e-9)
+    assert float(build.SRD81_RHO) == pytest.approx(16.01846337, rel=1e-9)
+
+
+@pytest.mark.parametrize("material", SRD81_MATERIALS, ids=lambda m: m.name)
+def test_srd81_conductivity_is_the_fit_through_the_records(material):
+    """A least-squares line where three or more records span 20 K and the
+    specimens allow it, otherwise their mean; the range is the records' span,
+    at least 10 K wide; the density is the specimens' mean"""
+    T, k, rho = srd81_measurements(material.name)
+    line = (len(T) >= 3 and np.ptp(T) >= 20 and material.name not in build.SRD81_FIT)
+    fit = np.polynomial.Polynomial.fit(T, k, 1).convert() if line else None
+    props = solid.Properties(material.name, unit_system="SI")
+    corr = props.correlations["k"]
+    if np.ptp(T) >= 10:
+        assert (corr.T_min, corr.T_max) == pytest.approx((T.min(), T.max()), abs=0.01)
+    else:
+        middle = (T.min() + T.max()) / 2
+        assert (corr.T_min, corr.T_max) == pytest.approx((middle - 5, middle + 5), abs=0.01)
+    for t in (corr.T_min, (corr.T_min + corr.T_max) / 2, corr.T_max):
+        expected = fit(t) if line else k.mean()
+        assert mag(props.k(K(t)), "W/m/K") == pytest.approx(expected, rel=1e-5)
+    assert mag(props.rho(K(300)), "kg/m^3") == pytest.approx(rho.mean(), rel=5e-4)
+    assert (corr.T_min, corr.T_max) == (RECORDS[material.name]["conductivity"]["T_min"],
+                                        RECORDS[material.name]["conductivity"]["T_max"])
+
+
+def test_srd81_copy_matches_the_database_as_read_by_hand():
+    """A guard against a changed database or parser: record 2014, SRM 1451"""
+    row = next(r for r in SRD81_ROWS["glass fiber batt"] if r["id"] == "2014")
+    assert (row["density lb/ft3"], row["mean temperature F"],
+            row["k Btu in/(h ft2 F)"]) == ("0.86", "74.18", "0.2886")
+    batt = solid.Properties("glass fiber batt", unit_system="SI")
+    assert mag(batt.k(Quantity(74.18, "degF")), "W/m/K") == pytest.approx(0.2886 * 0.144228,
+                                                                           rel=0.03)
+
+
+def test_srd81_values_near_room_temperature():
+    """Within the scatter of handbook values for these materials at 24 degC"""
+    T = Quantity(24, "degC")
+    for name, low, high in [("glass fiber batt", 0.040, 0.045), ("corkboard", 0.038, 0.043),
+                            ("expanded polystyrene", 0.033, 0.040),
+                            ("concrete, sand and gravel aggregate", 1.2, 1.8),
+                            ("plywood", 0.10, 0.13), ("acrylic", 0.15, 0.20)]:
+        assert low < mag(solid.Properties(name).k(T), "W/m/K") < high, name
+
+
+def test_srd81_source_names_the_records_and_how_they_were_fitted():
+    batt = solid.Properties("glass fiber batt").source
+    assert "NIST SRD 81" in batt and "records 1870, 1877," in batt
+    assert "least-squares line through 31 measurements" in batt
+    assert "the measurements' scatter about the fit" in batt
+    assert "SRM 1451" in batt
+    fiberboard = solid.Properties("insulating fiberboard").source
+    assert "held constant: the specimens differ more than their temperatures do" in fiberboard
+    pine = solid.Properties("white pine").source
+    assert "held constant: two measurements are too few for a line" in pine
+    board = solid.Properties("gypsum board").source
+    assert "used 5 K either side" in board
+
+
+def test_srd81_materials_have_no_specific_heat_and_stay_in_range():
+    cork = solid.Properties("corkboard")
+    for prop in ("c_p", "alpha", "emissivity"):
+        with pytest.raises(MissingPropertyError, match="corkboard"):
+            getattr(cork, prop)(K(300))
+    with pytest.raises(ValueError, match="NIST SRD 81"):
+        cork.k(K(400))
+    with pytest.raises(ValueError, match="from 287.58 K to 297.58 K"):
+        solid.Properties("gypsum board").k(Quantity(25, "degC"))
+
+
+def test_srd81_fit_rules():
+    def rows(*points):
+        return [{"mean temperature F": str((T - 273.15) * 1.8 + 32),
+                 "k Btu in/(h ft2 F)": str(k / float(build.SRD81_K)),
+                 "density lb/ft3": "1", "date": "1/1/1970"} for T, k in points]
+
+    line = build.srd81_fit("x", rows((280, 0.030), (300, 0.032), (320, 0.034)))
+    assert line["coefficients"] == pytest.approx([0.002, 1e-4])
+    assert (line["T_min"], line["T_max"]) == pytest.approx((280, 320))
+    assert line["scatter"] == "±1%"  # exact points: the floor
+    held = build.srd81_fit("x", rows((280, 0.030), (300, 0.032), (320, 0.034)), "constant")
+    assert held["coefficients"] == pytest.approx([0.032])
+    narrow = build.srd81_fit("x", rows((296, 0.030), (300, 0.032), (304, 0.034)))
+    assert len(narrow["coefficients"]) == 1
+    assert (narrow["T_min"], narrow["T_max"]) == pytest.approx((295, 305))
+    with pytest.raises(ValueError, match="'line' or 'constant'"):
+        build.srd81_fit("x", rows((280, 0.03), (300, 0.03), (320, 0.03)), "cubic")
+
+
+def test_srd81_copy_says_it_holds_only_the_records_used():
+    head = (ROOT / "tools" / "solid_sources" / "nist_srd81_selected.csv").read_text(
+        "utf-8").splitlines()[:4]
+    assert any("Only the records kilojoule.solid uses are copied here" in line for line in head)
+    assert any("Standard Reference Data Act" in line for line in head)
 
 
 # Emissivity: NASA CR-71699, Chapter III
@@ -457,7 +594,9 @@ def test_a_symbol_in_the_wrong_case_is_refused_with_the_right_one():
 
 
 @pytest.mark.parametrize("name", ["quartz", "diamond", "SiO2", "silica", "C", "stainless steel",
-                                  "Stainless", "G-10", "G10", "nickel steel"])
+                                  "Stainless", "G-10", "G10", "nickel steel", "concrete",
+                                  "polystyrene", "fiberglass", "mineral wool", "gypsum",
+                                  "plaster", "rubber", "wood"])
 def test_ambiguous_names_list_the_choices(name):
     with pytest.raises(ValueError, match="could be any of"):
         solid.Properties(name)
@@ -476,8 +615,14 @@ def test_materials_by_category():
     assert len(solid.materials("alloy")) == 25
     assert "fused quartz" in solid.materials("glass")
     assert solid.materials("polymer") == ["nylon", "Kapton", "Teflon",
-                                          "polyethylene terephthalate"]
+                                          "polyethylene terephthalate", "acrylic",
+                                          "polyethylene", "epoxy", "silicone rubber",
+                                          "natural rubber"]
     assert len(solid.materials("composite")) == 2
+    assert len(solid.materials("insulation")) == 18
+    assert len(solid.materials("building")) == 14
+    assert "corkboard" in solid.materials("insulation")
+    assert "plywood" in solid.materials("building")
     assert set(solid.materials("metal")).isdisjoint(solid.materials("ceramic"))
     with pytest.raises(ValueError, match="category"):
         solid.materials("wood")

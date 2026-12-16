@@ -3,7 +3,7 @@
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
 - **Fluids**: `realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
-- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 66 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, nickel steels, Inconel, Invar, titanium alloys, brass, beryllium copper, a dilute beryllium alloy), ceramics, glasses, polymers and G-10CR. For 18 of them it also gives the emissivity of an ideal surface.
+- **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 103 materials: pure metals, engineering alloys (stainless steels, aluminum alloys, nickel steels, Inconel, Invar, titanium alloys, brass, beryllium copper, a dilute beryllium alloy), ceramics, glasses, polymers, G-10CR, and insulation and building materials. For 18 of them it also gives the emissivity of an ideal surface.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
 
@@ -91,10 +91,11 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 - **Alloys for low temperatures** (4 K to 300 K or so): aluminum 1100, 3003-F, 5083 and 6063-T5; stainless steel 310 and `"stainless steel 316, cryogenic"`; 2.25%, 3.25%, 5% and 9% nickel steels; Inconel 718; Invar; Ti-6Al-4V; Ti-15V-3Cr-3Sn-3Al (Ti 15-3-3-3); cartridge brass; beryllium copper.
 - **Ceramics**: aluminum oxide, beryllium oxide, magnesium oxide, titanium dioxide, thorium dioxide, quartz (parallel and perpendicular to the c-axis), polycrystalline silica (emissivity only), diamond (types I, IIa and IIb).
 - **Glasses**: fused quartz, Corning 7740 glass, Pyroceram 9606.
-- **Polymers** (4 K to 300 K or so): nylon, Kapton, Teflon, polyethylene terephthalate (PET, Mylar).
+- **Polymers** (4 K to 300 K or so): nylon, Kapton, Teflon, polyethylene terephthalate (PET, Mylar). Near room temperature: acrylic (PMMA), polyethylene, epoxy, silicone rubber, natural rubber.
 - **Composites** (4 K to 300 K or so): G-10CR, normal direction and warp direction.
+- **Insulation and building materials** (near room temperature): see "Insulation and building materials" below.
 
-`solid.materials()` lists the names, and `solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`, `"polymer"`, `"composite"`) one group. A bare `"stainless steel"`, `"nickel steel"`, `"G-10"` or `"silica"` is an error that names the choices. The methods are `k(T)`, `c_p(T)`, `rho()`, `alpha(T)` and `emissivity(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density`, `thermal_diffusivity` and `total_hemispherical_emissivity`.
+`solid.materials()` lists the names, and `solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`, `"polymer"`, `"composite"`, `"insulation"`, `"building"`) one group. A bare `"stainless steel"`, `"nickel steel"`, `"G-10"` or `"silica"` is an error that names the choices. The methods are `k(T)`, `c_p(T)`, `rho()`, `alpha(T)` and `emissivity(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density`, `thermal_diffusivity` and `total_hemispherical_emissivity`.
 
 - Thermal conductivity, and the alloys' specific heat, are interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, or (the alloys' specific heats at low temperatures) calculated from the Kopp-Neumann law, and `.source` says where.
 - The alloys' tables run from 0.1 K or 1 K to the melting range, except stainless steel 316's fits, which hold from 300 K to 1700 K. Aluminum alloys lose their temper when heated, and their conductivity then rises; the tables are for the temper named.
@@ -104,9 +105,36 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 
 > [!warning] Real surfaces
 > An oxidized, rough, blasted or dirty surface emits far more than an ideal one: the report lists 0.40 for oxidized aluminum from 589 K to 811 K, where a clean surface gives 0.06 to 0.07, and 0.88 to 0.92 for oxidized 347 stainless steel from 589 K, where a clean surface gives 0.21 to 0.26 (up to 900 K). Use the ideal value only for a surface that is clean and polished.
+
 - Gold, platinum, thorium dioxide and the diamonds have no public specific heat in kiloJoule yet, and the glasses no specific heat or density. Polycrystalline silica has only an emissivity, and most materials have no emissivity. Of the low-temperature materials only `"stainless steel 316, cryogenic"` has a density yet, and Ti-6Al-4V, Ti 15-3-3-3, Inconel 718, aluminum 1100 and 6063-T5, brass, beryllium copper and PET have no specific heat; Invar's runs only from 4 K to 27 K, and the nickel steels' from 55 K. Asking for one raises `MissingPropertyError`, which names what is missing.
 
-Carbon steels, most brasses and bronzes, foams and woods, building and insulation materials, and the emissivities of real (oxidized, rough, painted) surfaces aren't in kiloJoule yet.
+Carbon steels, most brasses and bronzes, the foams and woods of NIST's cryogenic fits, specific heats of insulation and building materials, and the emissivities of real (oxidized, rough, painted) surfaces aren't in kiloJoule yet.
+
+### Insulation and building materials
+
+These come from NIST Standard Reference Database 81, the guarded-hot-plate measurements NBS and NIST made from 1932 to 1983, most of them near 24 °C. Each material is one kind of product over one range of density:
+
+- **Insulation** (`"insulation"`): glass fiber batt, glass fiber board, mineral wool batt, mineral wool (loose fill), expanded polystyrene (EPS), extruded polystyrene (XPS), polyurethane foam, cellular glass, corkboard, perlite (loose fill), vermiculite (loose fill), cellulose (loose fill), silica aerogel, ceramic fiber board, diatomaceous earth (powder), urea-formaldehyde foam, sponge rubber, insulating fiberboard.
+- **Building materials** (`"building"`): plywood, gypsum board (drywall), gypsum plaster with perlite or sand aggregate, concrete with sand and gravel, expanded shale, perlite or vermiculite aggregate, concrete block, clay tile brick, Ottawa sand, asphalt, white pine, mahogany.
+- **Plastics and rubber** (`"polymer"`): acrylic, polyethylene, epoxy, silicone rubber, natural rubber.
+
+A name with a comma is written in full, as `solid.materials()` lists it: `solid.Properties("concrete, sand and gravel aggregate")`. Common names work too (`"drywall"`, `"EPS"`, `"XPS"`, `"cork"`, `"PMMA"`). A bare `"concrete"`, `"wood"`, `"rubber"`, `"fiberglass"`, `"mineral wool"`, `"polystyrene"`, `"gypsum"` or `"plaster"` is an error that names the choices.
+
+```python
+cork = solid.Properties("corkboard")
+cork.k(Quantity(24, "degC")), cork.rho()   # 0.0407 W/(m K), 117 kg/m^3
+print(cork.source)                         # the database's records behind k, and their scatter
+```
+
+- **k** is a straight line through the material's measurements where they span 20 K or more, and their mean otherwise. A few materials are held at their mean over a wider span: those whose specimens differ more than their temperatures do (insulating fiberboard, loose-fill perlite, perlite and vermiculite concretes, perlite plaster, concrete block), and those with only two measurements. `.source` says which, and gives the record numbers, the specimens' densities and the measurements' scatter about the fit (±1% to ±14%).
+- **Temperatures**: k holds only over the temperatures measured, typically about 0 °C to 55 °C, and outside them raises `ValueError`. A material measured at one temperature, or within 10 K, is given 5 K either side of the middle. Gypsum board, for instance, was measured at 19 °C and 20 °C, so it is known from 14.4 °C to 24.4 °C, and 25 °C raises an error.
+- **Density** is the mean bulk density of the specimens behind k.
+- **No specific heat**: the database has none, so `c_p` and `alpha` raise `MissingPropertyError`.
+
+> [!warning] Real products vary
+> Conductivity depends on density, moisture and age more than one fit shows. The foams were measured in the 1960s and 1970s, when polyurethane and extruded polystyrene were blown with fluorocarbon gases. Today's boards use other gases, and an aged foam conducts more as air diffuses into its cells. For a product in hand, use the manufacturer's rated value.
+
+NIST holds copyright in SRD 81 under the Standard Reference Data Act. kiloJoule doesn't ship the database: `tools/fetch_nist_srd81.py` downloads it and keeps only the records each material uses, in `tools/solid_sources/nist_srd81_selected.csv`, which `tools/build_solid_tables.py` fits.
 
 ## Sources
 
@@ -132,6 +160,7 @@ references.all_references()                     # every source kiloJoule uses
 | Alloys, and beryllium                    | NASA CR-71699 (Touloukian, 1966), recommended tables of conductivity, specific heat and density; for stainless steel 316, Argonne report ANL-75-55 (Kim, 1975) |
 | Solids: emissivity                       | NASA CR-71699 (Touloukian, 1966), Chapter III (DeWitt, Chua and Parrott), recommended total emissivities of ideal surfaces |
 | Solids at low temperatures               | NIST Cryogenic Technologies Group, Material Properties database (trc.nist.gov/cryogenics/materials), curve fits of conductivity and specific heat |
+| Insulation and building materials        | NIST Standard Reference Database 81, Heat Transmission Properties of Insulating and Building Materials (Zarr et al.), guarded-hot-plate measurements of conductivity and density |
 | Mercury                                  | Holman and ten Seldam (1994) for density, Assael et al. (2012) for viscosity, NSRDS-NBS 8 for conductivity, NASA Glenn for specific heat                     |
 | Ethylene glycol                          | Mebelli et al. (2021) for density, viscosity and conductivity; Zábranský et al. (2001) for specific heat                                                     |
 | Glycerin                                 | Volk and Kähler (2018) for density, Cheng (2008) for viscosity, Berger Bioucas et al. (2024) for conductivity, Zábranský et al. (2001) for specific heat |
