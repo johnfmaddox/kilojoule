@@ -83,7 +83,28 @@ post_latex_substitutions = {}
 pre_sympy_latex_substitutions = pre_latex_substitutions
 post_sympy_latex_substitutions = post_latex_substitutions
 
-# Exact names and their LaTeX, checked before anything else
+# Names a notebook gives its own LaTeX, with set_latex({...}) or
+# kilojoule.params["names.<name>"]: checked before anything else.
+# kilojoule.params.reset() (and setup()) returns it to these defaults.
+DEFAULT_NAME_LATEX = {
+    "dTdx": r"{\frac{dT}{dx}}",
+    "dTdy": r"{\frac{dT}{dy}}",
+    "dTdz": r"{\frac{dT}{dz}}",
+    "dTdr": r"{\frac{dT}{dr}}",
+    "dTdtheta": r"{\frac{dT}{d\theta}}",
+    "Nu_D_h": r"{Nu_{D_h}}",
+    "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
+    "Re_D_h": r"{Re_{D_h}}",
+    "effectiveness": r"{\varepsilon}",
+}
+name_latex = dict(DEFAULT_NAME_LATEX)
+
+# significant figures of values in showcalc output and Summary
+# (kilojoule.params["display.significant_figures"])
+significant_figures = 5
+
+# Exact names of functions and constants and their LaTeX, checked after
+# name_latex
 variable_name_latex_subs = {
     "np.log": r"\ln ",
     "math.log": r"\ln ",
@@ -269,16 +290,19 @@ def set_latex(sub_dict, pre=False, post=False):
     :param post: add to `post_latex_substitutions` (regex, applied to
         the LaTeX string for the symbol) (Default value = False)
 
-    If neither `pre` nor `post` is set, adds to `variable_name_latex_subs`
-    (exact variable-name -> LaTeX string substitutions, checked before
-    anything else).
+    If neither `pre` nor `post` is set, adds to `name_latex` (exact
+    variable-name -> LaTeX string substitutions, checked before anything
+    else), the same table as ``kilojoule.params["names"]``.
+
+    ``kilojoule.params.reset()`` and ``setup()`` remove the rules added
+    here, so a notebook sets them after its ``setup()`` line.
     """
     if pre:
         dest_dict = pre_latex_substitutions
     elif post:
         dest_dict = post_latex_substitutions
     else:
-        dest_dict = variable_name_latex_subs
+        dest_dict = name_latex
     for key, value in sub_dict.items():
         dest_dict[key] = value
 
@@ -343,8 +367,9 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
 
 
 def numeric_to_string(numeric):
-    """Format a value for display: 5 significant figures with LaTeX units if
-    it's a Quantity, else 5 significant figures (or `str()` as a fallback)
+    """Format a value for display: `significant_figures` significant
+    figures (5 unless changed), with LaTeX units if it's a Quantity (or
+    `str()` as a fallback)
 
     A value with an uncertainty (from ``x.plus_minus(u)``, or a result
     calculated from one) is ``(value ± uncertainty)``, rounded to two
@@ -379,7 +404,7 @@ def numeric_to_string(numeric):
         return f"{text}\\ {units}"
     if isinstance(numeric, Quantity):
         try:
-            numeric = f"{numeric:.5~L}"
+            numeric = f"{numeric:.{significant_figures}~L}"
         except (ValueError, TypeError):
             numeric = f"{numeric:~L}"
         # pint puts `\ ` (a LaTeX space) between the number and the units.
@@ -389,7 +414,7 @@ def numeric_to_string(numeric):
         numeric = re.sub(r"\\\s*$", "", numeric)
     else:
         try:
-            numeric = f" {numeric:.5} "
+            numeric = f" {numeric:.{significant_figures}} "
         except (ValueError, TypeError):
             numeric = f" {numeric} "
     return numeric
@@ -457,7 +482,9 @@ def name_to_latex(code, check_italics=None):
     iter_max = 5
     if check_italics is None:
         check_italics = upright_multichar_names
-    if code in variable_name_latex_subs.keys():
+    if code in name_latex:
+        return name_latex[code]
+    if code in variable_name_latex_subs:
         return variable_name_latex_subs[code]
     code = str(code)
     if _QUOTED_RE.fullmatch(code):

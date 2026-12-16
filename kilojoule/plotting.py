@@ -45,6 +45,10 @@ def _configure_matplotlib(matplotlib):
 
     matplotlib.style.use("seaborn-v0_8-white")
     ureg.setup_matplotlib(True)
+    # then the notebook's own settings, kilojoule.params["matplotlib"]
+    from kilojoule._params import _apply_matplotlib
+
+    _apply_matplotlib(matplotlib)
 
 
 call_after_import("matplotlib", _configure_matplotlib)

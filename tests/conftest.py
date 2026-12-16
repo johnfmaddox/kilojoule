@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""
-    Dummy conftest.py for kilojoule.
+"""Shared test set-up for kilojoule."""
 
-    If you don't know what this is for, just leave it empty.
-    Read more about conftest.py under:
-    - https://docs.pytest.org/en/stable/fixture.html
-    - https://docs.pytest.org/en/stable/writing_plugins.html
-"""
+import os
+import tempfile
 
-# import pytest
+# Keep the tests away from the user's own kilojoule.toml: its display
+# settings would otherwise apply when kilojoule is imported. Set before
+# any test module imports kilojoule.
+os.environ["KILOJOULE_CONFIG_DIR"] = tempfile.mkdtemp(prefix="kilojoule-config-")

@@ -676,6 +676,20 @@ Unreleased
   properties (``p`` and ``h``, say) is checked by its temperature, which
   costs one more CoolProp call. Lower limits aren't checked, since
   CoolProp's ``T_min`` is often the triple point.
+- New: ``kilojoule.params``, one checked store for kiloJoule's
+  settings, with dotted keys (``params["display.significant_figures"] =
+  4``). It covers the significant figures of ``%%showcalc`` values (new:
+  5 was fixed) and of tables, a loop's passes shown, the rubric display,
+  the italic-name lists, the property shortcuts (``properties.aliases``),
+  variable names' LaTeX (``params["names.mdot"]``, the same table as
+  ``set_latex``) and matplotlib's ``rcParams``. A misspelled key or a
+  value it can't take is an error that names the choices.
+  ``params.context(...)`` changes settings for one block and
+  ``params.reset()`` restores the defaults. The display sections of the
+  user's own ``kilojoule.toml`` (``%APPDATA%\kilojoule`` on Windows,
+  ``~/.config/kilojoule`` elsewhere) apply to every notebook; settings
+  that change values only apply through a profile the notebook names,
+  which ``setup()`` will take.
 
 Version 0.6.0
 =============

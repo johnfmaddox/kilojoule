@@ -29,6 +29,7 @@ import kilojoule.idealgas as idealgas
 from kilojoule.organization import QuantityTable
 from kilojoule.display import Calculations, Summary, set_latex
 from kilojoule._logging import debug_logging
+from kilojoule._params import params, ParameterError
 from kilojoule.units import ureg, Quantity
 import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date
@@ -73,20 +74,8 @@ K_1 = lambda x: scipy.special.kv(1, x.to("").magnitude)
 J_0 = lambda x: scipy.special.jv(0, x.to("").magnitude)
 J_1 = lambda x: scipy.special.jv(1, x.to("").magnitude)
 
-# Common Variable Name Formatting
-set_latex(
-    {
-        "dTdx": r"{\frac{dT}{dx}}",
-        "dTdy": r"{\frac{dT}{dy}}",
-        "dTdz": r"{\frac{dT}{dz}}",
-        "dTdr": r"{\frac{dT}{dr}}",
-        "dTdtheta": r"{\frac{dT}{d\theta}}",
-        "Nu_D_h": r"{Nu_{D_h}}",
-        "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
-        "Re_D_h": r"{Re_{D_h}}",
-        "effectiveness": r"{\varepsilon}",
-    }
-)
+# Variable names with their own LaTeX (dTdx, Re_D_h, ...) are
+# display.DEFAULT_NAME_LATEX, restored by params.reset() and setup()
 
 #     r"\bd([uvw])d([xyz])_":r"{\\left.\\frac{d\g<1>}{d\g<2>}\\right|}_",
 #     r"\bd([uvw])d([xyz])":r"{\\frac{d\g<1>}{d\g<2>}}"
@@ -123,7 +112,12 @@ properties_dict = {
 
 states = QuantityTable(properties_dict, unit_system="kSI", add_to_namespace=True)
 
+# the settings' defaults, then the display settings of the user's own
+# kilojoule.toml, if there is one
+params.reset()
+
 __all__ = [
+    "params",
     "realfluid",
     "idealgas",
     "QuantityTable",
