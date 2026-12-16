@@ -690,6 +690,31 @@ Unreleased
   ``~/.config/kilojoule`` elsewhere) apply to every notebook; settings
   that change values only apply through a profile the notebook names,
   which ``setup()`` will take.
+- New: ``from kilojoule import *`` followed by ``setup("thermo",
+  units="kSI", T="degC")`` replaces the template imports. The import
+  gives every notebook the same names (property modules, math
+  functions, ``states`` and a column for every name a preset uses);
+  ``setup()`` resets the settings, empties ``states`` and shows the
+  preset's columns in the chosen units, and prints one line saying what
+  it set up, so re-running the cell starts clean. Presets: ``"thermo"``,
+  ``"humid air"``, ``"fluids"`` and ``"heat transfer"``; units ``"SI"``,
+  ``"kSI"`` or ``"USCS"``, with ``T`` in K or degC (degR or degF for
+  USCS). ``setup(profile="me321")`` applies a profile from a
+  ``kilojoule.toml``. A misspelled preset, unit or setting is an error
+  that changes nothing. The old template imports keep working.
+- Property objects created after ``setup()`` answer in its units unless
+  given ``unit_system=``; before it, each module keeps its own default.
+- The thermo preset names the ratio-of-specific-heats column ``gamma``
+  (the templates' ``k``), and its USCS table has US units for every
+  column: mdot in lb/s, Vdot in ft^3/s, M in lb/lbmol, N in lbmol and R,
+  c_p and c_v in Btu/(lb degR), which the USCS templates left in SI.
+- A column of ``states`` that the table doesn't show appears once it
+  gets a value. Setting ``table[state, prop]`` for a column the table
+  held but didn't show replaced the column object, so a name bound to
+  it no longer reached the table.
+- ``sec``, ``csc``, ``cot`` and ``ln`` are exported by ``from kilojoule
+  import *``, and ``moody_friction_factor`` moved to
+  ``kilojoule.friction`` (the ``ht`` template still has it).
 
 Version 0.6.0
 =============

@@ -97,6 +97,7 @@ from importlib import resources
 import numpy as np
 
 from .aliases import PropertyNames, keywords
+from ._setup import session_unit_system
 from .common import MissingPropertyError, preferred_units_from_type
 from .references import Correlation, get as _ref
 from .units import Quantity
@@ -193,8 +194,9 @@ class Properties(PropertyNames):
 
     _label = "solid.Properties"
 
-    def __init__(self, material, unit_system="kSI_C", aliases=None):
+    def __init__(self, material, unit_system=None, aliases=None):
         self._set_aliases(aliases)
+        unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         record = _find(material)
         self._record = record
         self.material = self.name = record["name"]

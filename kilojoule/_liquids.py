@@ -404,7 +404,7 @@ class LiquidProperties(PropertyNames):
 
     _label = "realfluid.Properties"
 
-    def __init__(self, liquid, unit_system="kSI_C", aliases=None):
+    def __init__(self, liquid, unit_system=None, aliases=None):
         self._set_aliases(aliases)
         spec = liquid if isinstance(liquid, _Liquid) else find(liquid)
         if spec is None:
@@ -413,8 +413,10 @@ class LiquidProperties(PropertyNames):
         self._spec = spec
         self.fluid = self.name = spec.name
         self.description = spec.description
-        self.unit_system = unit_system
-        preferred_units_from_type("temperature", unit_system)  # an unknown system fails here
+        from ._setup import session_unit_system
+
+        self.unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
+        preferred_units_from_type("temperature", self.unit_system)  # an unknown system fails here
 
     def __repr__(self):
         return f"realfluid.Properties({self.name!r}, unit_system={self.unit_system!r})"

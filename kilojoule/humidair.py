@@ -20,6 +20,7 @@ from .realfluid import Properties as rfprop
 from .plotting import PropertyPlot, plt
 from ._lazy import LazyModule
 from ._logging import verbose_logging
+from ._setup import session_unit_system
 import numpy as np
 import re
 from numpy import floor, ceil, log10
@@ -354,14 +355,15 @@ class Properties(PropertyNames):
 
     _label = "humidair.Properties"
 
-    def __init__(self, p=None, unit_system="kSI_C", aliases=None):
+    def __init__(self, p=None, unit_system=None, aliases=None):
         """
         :param p: pressure the air is at, used as a default for `p` in
             property lookups that don't specify it (Default value = None, 1 atm)
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_C")
+        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
         :param aliases: shortcuts for this object only (Default value = None)
         """
         self._set_aliases(aliases)
+        unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self.fluid = "humidair"
         if p is None:
             self.__p = Quantity(1.0, "atm")

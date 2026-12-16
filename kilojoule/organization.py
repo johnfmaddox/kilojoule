@@ -126,6 +126,9 @@ class PropertyDict:
         self.dict = {}
         self.property_symbol = property_symbol
         self.unit_system = unit_system
+        self.table = None
+        """The :class:`QuantityTable` this column belongs to, if any: a
+        column the table doesn't show appears once it gets a value"""
         self.decimals = None
         """Decimal places to show for this column when its table is
         displayed, or `None` to choose them from the values (see
@@ -178,6 +181,8 @@ class PropertyDict:
                 result = value
                 result.property_symbol = self.property_symbol
         self.dict[str(item)] = result
+        if self.table is not None:
+            self.table._show(self.property_symbol)
 
     def __delitem__(self, item):
         """Remove the value for a state, by ID"""
@@ -222,6 +227,7 @@ class QuantityTable:
         """
         self.columns = []
         self.dict = {}
+        self._removed = set()  # columns remove_property() took out
         self.unit_system = unit_system
         self.property_source = property_source
         self.properties = self.columns
@@ -262,6 +268,12 @@ class QuantityTable:
         :returns: the new column's `PropertyDict`
         """
         property = str(property)
+        if property in self.dict:
+            # a column the table has but doesn't show: show it, keeping the
+            # same column object, which notebooks hold as a name
+            self._removed.discard(property)
+            self._show(property)
+            return self.dict[property]
         self.columns.append(property)
         if units is not None:
             self.dict[property] = PropertyDict(property, units=units)
@@ -269,6 +281,7 @@ class QuantityTable:
             self.dict[property] = PropertyDict(property, unit_system=unit_system)
         else:
             self.dict[property] = PropertyDict(property, unit_system=self.unit_system)
+        self.dict[property].table = self
         if add_to_namespace is not None:
             if add_to_namespace is True:
                 namespace = get_caller_namespace()
@@ -276,6 +289,12 @@ class QuantityTable:
                 namespace = add_to_namespace
             namespace[property] = self.dict[property]
         return self.dict[property]
+
+    def _show(self, property):
+        """Add a column the table holds to the columns it shows (and
+        :meth:`fix` fills), unless :meth:`remove_property` removed it"""
+        if property not in self.columns and property not in self._removed:
+            self.columns.append(property)
 
     def remove_property(self, property):
         """Remove a column from `self.columns` (silently a no-op if not present)
@@ -289,8 +308,10 @@ class QuantityTable:
         property = str(property)
         try:
             self.columns.remove(property)
-        except:
+        except ValueError:
             pass
+        else:
+            self._removed.add(property)
 
     def _list_like(self, value):
         """Try to detect a list-like structure excluding strings

@@ -12,6 +12,7 @@ from .units import ureg, Quantity
 from .plotting import PropertyPlot
 from ._lazy import LazyModule
 from ._logging import verbose_logging
+from ._setup import session_unit_system
 
 logger = logging.getLogger(__name__)
 
@@ -76,11 +77,11 @@ class Properties(PropertyNames):
 
     _label = "idealgas.Properties"
 
-    def __init__(self, fluid, unit_system="kSI_K", verbose=False, aliases=None):
+    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None):
         """
         :param fluid: PYroMat ideal-gas species name, e.g. 'N2', 'CO2' (looked
             up as `ig.{fluid}`; 'air'/'Air' is special-cased to PYroMat's `ig.air`)
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
+        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_K" before ``setup()``)
         :param verbose: show debug messages from this object's property
             lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
         :param aliases: shortcuts for this object only, e.g.
@@ -88,7 +89,7 @@ class Properties(PropertyNames):
         """
         self._set_aliases(aliases)
         self.verbose = verbose
-        self.unit_system = unit_system
+        self.unit_system = session_unit_system("kSI_K") if unit_system is None else unit_system
         self.fluid = fluid
         if fluid.lower() == "air":
             fluid = "air"

@@ -35,6 +35,7 @@ from . import _gas_transport, _liquids
 from ._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
+from ._setup import session_unit_system
 import numpy as np
 
 logger = logging.getLogger(__name__)
@@ -411,16 +412,16 @@ class Properties(PropertyNames):
 
     _label = "realfluid.Properties"
 
-    def __new__(cls, fluid=None, unit_system="kSI_C", aliases=None):
+    def __new__(cls, fluid=None, unit_system=None, aliases=None):
         liquid = _liquids.find(fluid)
         if liquid is not None:
             return LiquidProperties(liquid, unit_system=unit_system, aliases=aliases)
         return super().__new__(cls)
 
-    def __init__(self, fluid, unit_system="kSI_C", aliases=None):
+    def __init__(self, fluid, unit_system=None, aliases=None):
         """
         :param fluid: CoolProp fluid name, e.g. 'Water', 'R134a', 'Air' (see :func:`fluids`)
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_C")
+        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
         :param aliases: shortcuts for this object only (Default value = None)
         """
         self._set_aliases(aliases)
@@ -432,7 +433,7 @@ class Properties(PropertyNames):
             self.BICU.update(CoolProp.PT_INPUTS, 101325, 300)
         except Exception as e:
             pass
-        self.unit_system = unit_system
+        self.unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self._units_to_independent_property = {
             "K": ["T"],
             "Pa": ["p"],
