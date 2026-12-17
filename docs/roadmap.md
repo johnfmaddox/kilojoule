@@ -8,7 +8,9 @@ updated: 2026-12-17
 
 The working plan for the syntax and features to settle before the Spring 2027 term. Each section restates the goal, describes what exists today, and gives a **Proposal** to accept, change, or reject. Choices that block work are collected under [Decisions](#decisions).
 
-Breaking changes are welcome until 1.0. They land in the December 2026 – early January 2027 window, each with a rule in a migration script for existing notebooks, so the spring term starts on syntax that then stays fixed.
+Breaking changes are welcome until 1.0. They land in the December 2026 – early January 2027 window, so the spring term starts on syntax that then stays fixed.
+
+**Course notebooks are not kept in step (decided 2026-12-17).** A clean, working library comes first. Features don't need migration rules, compatibility shims or per-change notebook updates. Once the features are in place, the course notebooks are updated or rewritten in one pass, which may also replace examples and homework problems. A breaking change notes what it breaks, and golden-output entries it breaks are updated or dropped, not fixed in the notebooks.
 
 ## Goals
 
@@ -51,7 +53,7 @@ Dependencies:
 - Feature 5 (substance units) and Refactor C (QuantityTable) interact: a combined-cycle `states` table holds air and water states in the same `h` column.
 - Feature 5 builds on feature 11's substance registry, which resolves `kg_H2O` and `kg_water` to one substance through its InChIKey and provides the molar masses for mass-to-mole conversions.
 - Feature 12 (parameters) is where `setup()` (feature 9) stores its settings, and where feature 10's display unit, feature 8's table format and feature 2's styles are configured.
-- Feature 12's `"standard"` default (D15) moves idealgas's water and air, and realfluid's air, to one zero per substance. That changes their values by a constant, so it lands together with the `"legacy"` convention and a migration rule. Feature 11's shared core is where the zeros are applied.
+- Feature 12's `"standard"` default (D15) moves idealgas's water and air, and realfluid's air, to one zero per substance. That changes their values by a constant, so it lands together with the `"legacy"` convention (whether `"legacy"` is still wanted, now that notebooks are rewritten rather than migrated, is open). Feature 11's shared core is where the zeros are applied.
 
 ## Planned features
 
@@ -690,7 +692,7 @@ The rewrite and hooks are an evaluate-stage change and the layout a render-stage
    - Recorded from `Courses/`: 250 of 488 notebooks that use showcalc replay cleanly. Together they hold 3,845 showcalc statements in 1,320 cells, and every one gave the same output on two runs. One of the 250, `ME321 HW1 8.40 Unrestrained Expansion.ipynb`, couldn't be read at first: its file was missing a comma (invalid JSON), and it was repaired. Of the rest, 181 have fewer than 3 statements and about 54 raise an error inside a showcalc cell; the reasons are in the corpus's `survey.json`.
    - Routine test runs replay a core set of 58 notebooks (1,220 statements, about a minute). It's chosen greedily to cover all 155 features found in the full set: statement and node types, operators, called functions and methods, showcalc flags, and kilojoule imports. `KILOJOULE_GOLDEN=all` replays all 250, which takes about 4 minutes.
    - The recorded set stays outside the repository, in `golden-outputs` next to it (or `$KILOJOULE_GOLDEN_DIR`), because it contains worked course solutions. Without it the test is skipped, so CI doesn't run it.
-   - After a change that is meant to alter the output, `python tools/golden_outputs.py update NAME …` re-records those notebooks. The migration script (see [Sequencing](#sequencing)) should also rewrite the recorded code, so that after a syntax change the test still replays the same calculations.
+   - After a change that is meant to alter the output, `python tools/golden_outputs.py update NAME …` re-records those notebooks. After a syntax change, an entry whose code no longer runs is updated by hand or dropped; the course notebooks aren't migrated to keep the corpus running (2026-12-17).
 2. **Split into parse → evaluate → render** (diagram above).
    - The evaluate stage compiles sub-expressions from AST nodes (`compile(ast.Expression(node), …)`) instead of slicing strings.
    - Each statement's value still comes from running the original statement, so displaying intermediate values can never change a result.
@@ -797,10 +799,11 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
-| Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); ~~migrate notebooks~~ (done; 9 multi-template notebooks left) and course templates; course `kilojoule.toml`; ~~template shims~~ (done); release 0.7 before classes | yes      |
+| Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); ~~template shims~~ (done); release 0.7 before classes | yes      |
+| Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass; course `kilojoule.toml` | —        |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
-Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and shows a diff first (first version 2026-12-14, `docs/migrating.md`). It works on each cell's text, so comments and formatting survive. Every breaking change ships with a rule in it.
+Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and shows a diff first (first version 2026-12-14, `docs/migrating.md`). It works on each cell's text, so comments and formatting survive. Its rules so far cover `--repeat-for`/`--repeat-n` and the template imports. New breaking changes don't need a rule (2026-12-17); one may be added where it saves time in the notebook rewrite.
 
 ## Decisions
 
