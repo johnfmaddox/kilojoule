@@ -66,6 +66,16 @@ setup("thermo", units="kSI", T="degC")
 - Lines are added for the names a template gave that the notebook uses: `import kilojoule` (for `kilojoule.schemdraw...` and the like), `from kilojoule.solution_hash import export_html` (`kilojoule.fluids`), and `import scipy` and `from scipy.optimize import bisect` (`templates.ht`).
 - A notebook that imports two different templates (a tutorial that switches unit systems, say) is left alone, with a note: choose its `setup()` by hand.
 
+**Until 1.0, old imports still run.** Each template module is now a shim. Importing it raises a `KilojouleDeprecationWarning`, shown every time, that gives the two lines replacing it. The shim then runs that `setup()` (which prints its usual line) and gives the names `from kilojoule import *` gives, plus the template's own extras:
+
+- `kilojoule` (the module)
+- the humid-air templates' `humidair` and `water` property objects, in the units they had
+- `bisect` and `scipy` (`templates.ht`, `templates.fluids`)
+- `sine`, `cosine` and the other spelled-out trigonometric names (`templates.fluids`)
+- `export_html` (`kilojoule.fluids`)
+
+In the thermo and fluids templates the `k` column is dimensionless again, as the ratio of specific heats. Running a later `setup()` puts it back. A notebook that imports two templates runs both `setup()`s, so the second one empties the `states` table. Removing the shims at 1.0 is in [roadmap.md](roadmap.md#9-imports-and-setup).
+
 **What changes when a migrated notebook runs.**
 
 - Property objects created after `setup()` answer in its units: `realfluid.Properties("Water")` in a `units="kSI"` thermo notebook gives specific heats per K, where the old default was per Δ°C. Adding such a value to a temperature in °C raises `OffsetUnitCalculusError`; convert the temperature (`T.to("K")`) or give the object `unit_system="kSI_C"`. Notebooks that used the `ht` template had property objects in `kSI_C`; for one that works in °C, `setup("heat transfer", units="kSI", T="degC")` gives them back. (`T="degC"` alone isn't enough: the `SI_C` system gives specific heats and conductivities per K.)

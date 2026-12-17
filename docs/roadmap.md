@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 # kiloJoule roadmap to 1.0
@@ -389,7 +389,14 @@ Old import lines and their replacements (the migration script applies this):
 - The fluids preset brings `kilojoule.fluids`' name rules (`Density` → ρ, `dudx` → du/dx).
 - Decided with the user (D22–D25): the humid-air object is created in the notebook; property objects follow `setup()`'s units; the thermo column for the ratio of specific heats is `gamma`; USCS columns all get US units.
 - Migration rules `template-imports`, `gamma-column` and `humidair-object` ([migrating.md](migrating.md)). A dry run over `Courses/` (nothing written) rewrites 502 notebooks. 9 import two or three templates and are left for a person (the two kilojoule Intro and the two Property Evaluation tutorials, Ex13.2, Ex13.3, and three Exam 1 Q2 notebooks). Replaying the 244 golden notebooks with their cells migrated: 133 give the same output. Of the rest, apart from 35 that already differ without migration, the differences are table columns (the `gamma` header, and `gamma` now filled for real fluids), USCS units, per-K instead of per-Δ°C values from property objects, an empty `states` table from `Summary()` in 17 heat-transfer notebooks, and 8 errors in 6 notebooks from adding per-K values to °C temperatures (`OffsetUnitCalculusError`), to fix by hand (D23). `gamma-column` renames `k[...]` in solution-check strings too; the user regenerates every notebook's solution hashes before the term anyway.
-- Still to do: run the migration on the course notebooks and re-record the golden corpus from them; then turn the template modules into shims that warn.
+- The course notebooks were migrated and the golden corpus re-recorded from them on 2026-12-16. The 9 notebooks that import more than one template are still to be done by hand.
+- **Template shims, done 2026-12-17.** Each old template module, including `kilojoule.fluids` and `kilojoule.thermo` (now single-file modules, no longer packages), has two lines that call `kilojoule/templates/_shim.py`. The shim:
+  - raises a `KilojouleDeprecationWarning`, shown every time and pointing at the notebook's import line, that gives the `from kilojoule import *` and `setup(...)` lines replacing it, and the migration command
+  - runs that `setup()`, using the table in `migrate.TEMPLATES`, so the shims and the migration can't disagree
+  - gives `__all__`'s names plus the extras the template had: `kilojoule`, the humid-air templates' `humidair` and `water` objects in their old units, `bisect` and `scipy`, the fluids template's spelled-out trigonometric names, and `export_html`
+  - makes `k` dimensionless again in the thermo and fluids templates
+
+  The import sweep in `tests/test_imports.py` skips the shims, because importing one changes the session's settings. `tests/test_templates.py` imports each shim in turn. Replayed through the shims: Ex13.2 runs clean. The Property Evaluation tutorial and the kilojoule Intro fail in 3 cells each, just as they did before the shims. In both, `water.x(...)` for a superheated state gives `"N/A"`, which pint reads as newtons per ampere.
 
 **Import speed. Done (2026-12-09)** for the existing templates, ahead of `setup()`: `templates.default`, `templates.kSI_C` and `kilojoule.fluids` now import in about 0.9 s, down from 5.0–6.8 s. `templates.humidair_USCS_F` takes 2.5 s, because it creates its property objects at import, which loads CoolProp. Under `setup()` the notebook creates those objects itself. Of the remaining 0.9 s, pint's own import is about 0.7 s. The helpers are in `kilojoule/_lazy.py`. Each heavy package now loads the first time it's used:
 
@@ -790,7 +797,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`); feature 2 (`#=`, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); temperature display units (10); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
-| Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); migrate notebooks and course templates; course `kilojoule.toml`; template shims; release 0.7 before classes | yes      |
+| Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); ~~migrate notebooks~~ (done; 9 multi-template notebooks left) and course templates; course `kilojoule.toml`; ~~template shims~~ (done); release 0.7 before classes | yes      |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
 Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and shows a diff first (first version 2026-12-14, `docs/migrating.md`). It works on each cell's text, so comments and formatting survive. Every breaking change ships with a rule in it.

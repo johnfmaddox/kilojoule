@@ -1038,9 +1038,10 @@ def test_debug_logging_nests_without_repeating_messages(capsys):
 
 
 def test_builtin_substitution_patterns_compile_with_re():
-    import kilojoule.fluids  # noqa: F401  (adds its patterns)
+    from kilojoule._setup import PRESETS
 
-    for table in (display.pre_latex_substitutions, display.post_latex_substitutions):
+    fluids = PRESETS["fluids"].settings["display.latex_post_rules"]
+    for table in (display.pre_latex_substitutions, display.post_latex_substitutions, fluids):
         for pattern in table:
             re.compile(pattern)
 

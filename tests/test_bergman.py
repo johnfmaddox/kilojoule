@@ -123,8 +123,8 @@ def test_an_own_copy_of_a_table_can_still_be_read(tmp_path):
         table.k(T=Quantity(500, "K"))
 
 
-def test_the_heat_transfer_template_no_longer_imports_bergman():
-    import kilojoule.templates.ht as ht
+def test_kilojoule_no_longer_exports_bergman():
+    import kilojoule
 
-    assert not hasattr(ht, "Bergman")
-    assert ht.solid.Properties("copper").name == "copper"
+    assert "Bergman" not in kilojoule.__all__
+    assert kilojoule.solid.Properties("copper").name == "copper"

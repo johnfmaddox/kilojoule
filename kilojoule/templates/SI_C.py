@@ -1,9 +1,14 @@
 """
     SI_C
     ~~~~
-    :mod:`kilojoule.templates.SI`, with temperature displayed in degC
-    instead of K.
-"""
-from kilojoule.templates.SI import *
+    Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.SI_C import *``
+    warns and does what these two lines do::
 
-T.set_units("degC")
+        from kilojoule import *
+        setup("thermo", units="SI", T="degC")
+
+    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
+"""
+from kilojoule.templates._shim import load
+
+__all__ = load(globals())

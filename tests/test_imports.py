@@ -24,11 +24,23 @@ def test_import_top_level():
     assert kilojoule.__version__ != "unknown"
 
 
+# the old notebook set-ups, now shims that warn and run setup()
+DEPRECATED_SET_UPS = {
+    "kilojoule.thermo",
+    "kilojoule.fluids",
+    *(f"kilojoule.templates.{name}" for name in (
+        "SI", "SI_C", "USCS_F", "USCS_R", "colab", "default", "fluids", "ht",
+        "humidair_USCS_F", "humidair_default", "kSI", "kSI_C", "kSI_K", "thermo")),
+}
+
+
 def _iter_submodule_names():
     import kilojoule
 
     prefix = kilojoule.__name__ + "."
     for _finder, name, _ispkg in pkgutil.walk_packages(kilojoule.__path__, prefix):
+        if name in DEPRECATED_SET_UPS:
+            continue  # each runs setup(); tests/test_templates.py imports them
         yield name
 
 

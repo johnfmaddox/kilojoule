@@ -1,10 +1,14 @@
 """
     default
     ~~~~~~~
-    Alias of :mod:`kilojoule.templates.kSI`. Used directly by course
-    notebooks (`from kilojoule.templates.default import *`) as the
-    default unit-system template -- despite looking unreferenced from
-    within this package alone, do not remove without checking notebook
-    usage outside this repo.
+    Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.default import *``
+    warns and does what these two lines do::
+
+        from kilojoule import *
+        setup("thermo", units="kSI")
+
+    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
 """
-from kilojoule.templates.kSI import *
+from kilojoule.templates._shim import load
+
+__all__ = load(globals())

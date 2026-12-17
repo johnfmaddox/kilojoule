@@ -1,9 +1,14 @@
 """
     USCS_F
     ~~~~~~
-    :mod:`kilojoule.templates.USCS_R`, with temperature displayed in
-    degF instead of degR.
-"""
-from kilojoule.templates.USCS_R import *
+    Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.USCS_F import *``
+    warns and does what these two lines do::
 
-T.set_units("degF")
+        from kilojoule import *
+        setup("thermo", units="USCS", T="degF")
+
+    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
+"""
+from kilojoule.templates._shim import load
+
+__all__ = load(globals())
