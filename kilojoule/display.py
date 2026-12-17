@@ -1,28 +1,56 @@
-"""kiloJoule display module
+r"""kiloJoule display module
 
 This module provides classes for parsing python code as text and
 formatting for display using \LaTeX. The primary use case is coverting
 Jupyter notebook cells into MathJax output by showing a progression of
 caculations from symbolic to final numeric solution in a multiline
-equation. It makes use of sympy formula formatting and the \LaTeX code
-can be stored as a string for writing to a file or copying to an
-external document.
+equation. The \LaTeX code can be stored as a string for writing to a
+file or copying to an external document.
 """
 
-from string import ascii_lowercase
+import ast
+import collections.abc
+import inspect
+import logging
+import re
+import sys
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+
+import numpy as np
 from IPython import get_ipython
 from IPython.display import display, HTML, Math, Latex, Markdown
 
-from sympy import sympify, latex
-import regex as re
-import inspect
-from .organization import QuantityTable
+from ._showcalc import (
+    CommentBlock,
+    Evaluator,
+    Renderer,
+    Statement,
+    assemble_equation,
+    debug_logging,
+    parse_cell,
+)
+from ._showcalc.flow import HOOK, breaks_out, instrument
+from ._showcalc.parse import get_node_source
+from ._showcalc.render import (
+    _code_latex,
+    as_assignment,
+    loop_blocks,
+    pass_row,
+    since_text,
+    with_index_values,
+    without_conversion,
+)
 from .common import get_caller_namespace
-import ast
+from .organization import QuantityTable
+from .rubric import _markers as _rubric_markers
+from .units import ureg, Quantity, Measurement, display_units, is_offset_temperature
 
-from rich import inspect
+logger = logging.getLogger(__name__)
 
-from .units import ureg, Quantity, Measurement
+# True while a %%showcalc cell runs, so Summary() inside one returns its
+# LaTeX for the cell's output instead of displaying it separately
+_in_calculations = ContextVar("kilojoule_in_calculations", default=False)
 
 IN_COLAB = "google.colab" in str(get_ipython())
 
@@ -41,55 +69,215 @@ def enable_mathjax_colab():
 math_delim_begin = ""
 math_delim_end = ""
 math_latex_environment = r"align"
-multiplication_symbol = " \cdot "
+multiplication_symbol = r" \cdot "
 
-pre_sympy_latex_substitutions = {
-    "Delta_(?!_)": "Delta*",
-    "delta_(?!_)": "delta*",
-    "Delta__": "Delta_",
-    "delta__": "delta_",
-    "math.log": "log",
-    "np.pi": "pi",
-    "math.pi": "pi",
-    "Nu": "Nuplchldr",
-    "_bar": "bar",
-    "_ddot": "ddot",
-    "_dot": "dot",
-    "_ppprime|_tripleprime": "_tripprmplchldr",
-    "_pprime|_doubleprime": "_doubprmplchldr",
-    "_prime": "_prmplchldr",
+# Rules added with set_latex(pre=True) and set_latex(post=True): regex
+# patterns and re.sub templates (a literal backslash is written `\\`).
+# name_to_latex applies the pre rules once each, in order, to the name before
+# it's written as a symbol, and the post rules to the LaTeX after it, the
+# whole table again until a pass changes nothing (at most 6 passes).
+# kilojoule's own rules are in the symbol step below; kilojoule.fluids adds
+# post rules (Density -> \rho, dudx -> du/dx, ...).
+pre_latex_substitutions = {}
+post_latex_substitutions = {}
+# The tables' names from when sympy did the symbol step, kept for old code
+pre_sympy_latex_substitutions = pre_latex_substitutions
+post_sympy_latex_substitutions = post_latex_substitutions
+
+# Names a notebook gives its own LaTeX, with set_latex({...}) or
+# kilojoule.params["names.<name>"]: checked before anything else.
+# kilojoule.params.reset() (and setup()) returns it to these defaults.
+DEFAULT_NAME_LATEX = {
+    "dTdx": r"{\frac{dT}{dx}}",
+    "dTdy": r"{\frac{dT}{dy}}",
+    "dTdz": r"{\frac{dT}{dz}}",
+    "dTdr": r"{\frac{dT}{dr}}",
+    "dTdtheta": r"{\frac{dT}{d\theta}}",
+    "Nu_D_h": r"{Nu_{D_h}}",
+    "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
+    "Re_D_h": r"{Re_{D_h}}",
+    "effectiveness": r"{\varepsilon}",
 }
+name_latex = dict(DEFAULT_NAME_LATEX)
 
-post_sympy_latex_substitutions = {
-    " to ": r"\\to{}",
-    r"\\Delta ": r"\\Delta{}",
-    r"\\delta ": r"\\delta{}",
-    r"(?<!\(|\\cdot|,|\\to) (?!\\right|\\cdot|,|\\to)": r",",
-    r"Nuplchldr": r"Nu",
-    r"\\hbar": r"\\bar{h}",
-    r"\\bar{": r"\\overline{",
-    r"(infty|infinity)": r"\infty",
-    r"inf(,|})": r"\infty\1",
-    r"^inf$": r"\infty",
-    r"_\{tripprmplchldr\}|,tripprmplchldr": r"'''",
-    r"_\{tripprmplchldr,": r"'''_\{",
-    r"_\{doubprmplchldr\}|,doubprmplchldr": r"''",
-    r"_\{doubprmplchldr,": r"''_{",
-    r"_\{prmplchldr\}|,prmplchldr": r"'",
-    r"_\{prmplchldr,": r"'_\{",
-    r",to,": r"\\to{}",
-    r",equals,": r"=",
-    r",equal,": r"=",
-    r"dimensionless": "",
-    r"(^[A-Za-z]+)o_{(.*)molar(,{0,1})(.*)}": r"\\overline{\1}^{\\circ}_{\2\4}",
-    r"(^[A-Za-z]+)_{(.*)molar(,{0,1})(.*)}": r"\\overline{\1}_{\2\4}",
-}
+# significant figures of values in showcalc output and Summary
+# (kilojoule.params["display.significant_figures"])
+significant_figures = 5
 
+# Exact names of functions and constants and their LaTeX, checked after
+# name_latex
 variable_name_latex_subs = {
     "np.log": r"\ln ",
     "math.log": r"\ln ",
     "log": r"\ln ",
+    "np.pi": r"\pi",
+    "math.pi": r"\pi",
 }
+
+# ------------------------------------------------------------ name as a symbol
+#
+# How name_to_latex writes a variable name, between the two rule tables. The
+# name is split into parts at its underscores, and each part is looked up on
+# its own: `c_p_air` -> `c_{p,air}`, `mdot_in` -> `\dot{m}_{in}`, `Delta_T`
+# -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. sympy's printer did a version of
+# this until 2026-12, but sympy read each name as its own code first, so
+# names such as `beta`, `E`, `Q` and `Delta_S` came out as sympy's functions
+# and objects.
+
+_GREEK_LETTERS = (
+    "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi "
+    "pi rho sigma tau upsilon phi chi psi omega "
+    # capitals with their own glyph; Alpha, Beta, Eta, Nu, ... look like
+    # Latin letters and stay as written, so Nu (Nusselt) stays Nu
+    "Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega "
+    "varepsilon varkappa varphi varpi varrho varsigma vartheta"
+).split()
+# Parts written as a LaTeX command: Greek letters and infinity
+_SYMBOL_PARTS = {letter: "\\" + letter for letter in _GREEK_LETTERS}
+_SYMBOL_PARTS.update(lamda="\\lambda", Lamda="\\Lambda")  # `lambda` is a keyword
+_SYMBOL_PARTS.update(inf="\\infty", infty="\\infty", infinity="\\infty")
+
+# A part ending in one of these is the rest of the part with an accent or a
+# prime: `mdot` -> `\dot{m}`, `hbar` -> `\overline{h}`. `\overline` spans the
+# whole symbol, as in `\overline{Nu}`; `\bar` is sized for one letter.
+# Longest first.
+_ACCENT_SUFFIXES = {
+    "ddot": "\\ddot{%s}",
+    "dot": "\\dot{%s}",
+    "bar": "\\overline{%s}",
+    "prime": "{%s}'",
+}
+
+# A whole part that changes the part before it, the base or a subscript:
+# `x_bar` -> `\overline{x}`, `T_prime_1` -> `T'_{1}`, `T_1_prime` -> `T_{1'}`
+_MODIFIER_PARTS = {
+    "ddot": "\\ddot{%s}",
+    "dot": "\\dot{%s}",
+    "bar": "\\overline{%s}",
+    "prime": "%s'",
+    "pprime": "%s''",
+    "doubleprime": "%s''",
+    "ppprime": "%s'''",
+    "tripleprime": "%s'''",
+}
+
+# A whole part between two others, which it joins in place of a comma:
+# `Q_1_to_2` -> `Q_{1\to{}2}`, `T_x_equals_0` -> `T_{x=0}`. The `{}` ends
+# the command name, so `\to` can't run into the next letter.
+_JOINING_PARTS = {"to": "\\to{}", "equals": "=", "equal": "="}
+
+# Parts that are left out: `theta_dimensionless` -> `\theta`
+_DROPPED_PARTS = {"dimensionless"}
+
+# A first part that makes the name a difference, when a part that starts
+# with a letter follows: `Delta_T` -> `\Delta{}T`, `delta_x` -> `\delta{}x`.
+# The `{}` ends the command name without adding a space. `Delta__x` is the
+# escape, Δ with a subscript: `\Delta_{x}`.
+_DIFFERENCES = {"Delta": "\\Delta{}", "delta": "\\delta{}"}
+
+# Leading parts that stand for another name: `rel_hum_in` -> `\phi_{in}`
+_ALIASES = {"rel_hum": "phi"}
+
+# The patterns below are used with fullmatch, so each must match the whole
+# text. `[^\W\d_]` is a word character that isn't a digit or `_`: a letter,
+# in any alphabet.
+
+# The first part of a name: letters, then digits that become its first
+# subscript. Group 1 is the letters, group 2 the digits: CO2 -> `CO_{2}`,
+# T1 -> `T_{1}`. H2O doesn't match (a letter after the digits) and stays.
+_NAME_WITH_DIGITS_RE = re.compile(r"([^\W\d_]+)(\d+)")
+# A number, kept as written (the 1 of T[1]): an optional minus sign,
+# digits, an optional decimal part and an optional exponent. 1, -1, 2.5 and
+# 1e-3 match; .5 doesn't.
+_NUMBER_RE = re.compile(r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?")
+# A string literal in single or double quotes, with no quote of the same
+# kind inside it (escapes aren't handled): the '2s' of s['2s'].
+_QUOTED_RE = re.compile(r"'[^']*'|\"[^\"]*\"")
+
+
+def _symbol_part(text):
+    """One part of a name: a Greek letter or infinity as its command, a part
+    with an accent suffix as the accented rest, anything else as written"""
+    if text in _SYMBOL_PARTS:
+        return _SYMBOL_PARTS[text]
+    for suffix, accented in _ACCENT_SUFFIXES.items():
+        if text.endswith(suffix) and len(text) > len(suffix):
+            return accented % _symbol_part(text[: -len(suffix)])
+    return text
+
+
+def _join_parts(parts):
+    """Subscript (or superscript) parts, as `(name, latex)` pairs, joined by
+    commas, or by an arrow or equals sign where a joining part stands
+    between two others"""
+    text, glue = "", ""
+    for i, (name, latex) in enumerate(parts):
+        if name in _JOINING_PARTS and 0 < i < len(parts) - 1:
+            glue = _JOINING_PARTS[name]
+        else:
+            text += glue + latex
+            glue = ","
+    return text
+
+
+def _symbol(name):
+    r"""One name as a symbol. `_` starts a subscript part and `__` a
+    superscript part; digits ending the first part are its first subscript
+    (`CO2` -> `CO_{2}`). Parts are looked up in the tables above. A `molar`
+    subscript puts a bar over a plain base, and a base ending in `o` gets a
+    degree circle: `ho_f_molar` -> `\overline{h}^{\circ}_{f}`."""
+    for alias, replacement in _ALIASES.items():
+        if name == alias or name.startswith(alias + "_"):
+            name = replacement + name[len(alias):]
+    first, _, rest = name.partition("_")
+    if first in _DIFFERENCES:
+        if rest.startswith("_"):
+            name = first + rest  # the escape: Delta__x -> Delta_x
+        elif rest[:1].isalpha():
+            return _DIFFERENCES[first] + _symbol(rest)
+
+    # Split at underscores. The group in the pattern keeps each separator in
+    # the result, so the pieces alternate: x__2_a -> ['x', '__', '2', '_', 'a'].
+    # `__` is listed first so that a double underscore is one separator, not
+    # two.
+    pieces = re.split(r"(__|_)", name)
+    raw = [(None, pieces[0])] + list(zip(pieces[1::2], pieces[2::2]))
+    if m := _NAME_WITH_DIGITS_RE.fullmatch(raw[0][1]):
+        raw[0:1] = [(None, m.group(1)), ("_", m.group(2))]
+    parts = []  # [separator, name, latex], the base first
+    for separator, part in raw:
+        if parts and part in _MODIFIER_PARTS:
+            parts[-1][2] = _MODIFIER_PARTS[part] % parts[-1][2]
+        elif not parts or part not in _DROPPED_PARTS:
+            parts.append([separator, part, _symbol_part(part)])
+
+    (_, base, symbol), rest = parts[0], parts[1:]
+    molar = next((p for p in rest if p[:2] == ["_", "molar"]), None)
+    if molar and symbol == base and base.isascii() and base.isalpha():
+        rest.remove(molar)
+        if len(base) > 1 and base.endswith("o"):
+            symbol = f"\\overline{{{base[:-1]}}}^{{\\circ}}"
+        else:
+            symbol = f"\\overline{{{base}}}"
+    supers = [(part, latex) for separator, part, latex in rest if separator == "__"]
+    subs = [(part, latex) for separator, part, latex in rest if separator == "_"]
+    if supers:
+        symbol += "^{%s}" % _join_parts(supers)
+    if subs:
+        symbol += "_{%s}" % _join_parts(subs)
+    return symbol
+
+
+def symbol_to_latex(name):
+    r"""A variable name as a LaTeX symbol: `c_p_air` -> `c_{p,air}`,
+    `Delta_T` -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. This is the step of
+    :func:`name_to_latex` between the `set_latex` rule tables, without
+    `adjust_italics`.
+
+    :param name: a Python name
+    :returns: the LaTeX string
+    """
+    return _symbol(name)
 
 
 def set_latex(sub_dict, pre=False, post=False):
@@ -97,63 +285,48 @@ def set_latex(sub_dict, pre=False, post=False):
     three module-level substitution dictionaries
 
     :param sub_dict: mapping of pattern -> replacement to add
-    :param pre: add to `pre_sympy_latex_substitutions` (regex, applied to the
-        code string before it's passed to `sympy.sympify`) (Default value = False)
-    :param post: add to `post_sympy_latex_substitutions` (regex, applied to
-        the LaTeX string sympy produces) (Default value = False)
+    :param pre: add to `pre_latex_substitutions` (regex, applied to the
+        name before it's written as a symbol by :func:`symbol_to_latex`)
+        (Default value = False)
+    :param post: add to `post_latex_substitutions` (regex, applied to
+        the LaTeX string for the symbol) (Default value = False)
 
-    If neither `pre` nor `post` is set, adds to `variable_name_latex_subs`
-    (exact variable-name -> LaTeX string substitutions, checked before
-    falling back to sympy).
+    If neither `pre` nor `post` is set, adds to `name_latex` (exact
+    variable-name -> LaTeX string substitutions, checked before anything
+    else), the same table as ``kilojoule.params["names"]``.
+
+    ``kilojoule.params.reset()`` and ``setup()`` remove the rules added
+    here, so a notebook sets them after its ``setup()`` line.
     """
     if pre:
-        dest_dict = pre_sympy_latex_substitutions
+        dest_dict = pre_latex_substitutions
     elif post:
-        dest_dict = post_sympy_latex_substitutions
+        dest_dict = post_latex_substitutions
     else:
-        dest_dict = variable_name_latex_subs
+        dest_dict = name_latex
     for key, value in sub_dict.items():
         dest_dict[key] = value
 
 
-#     if post or pre:
-#         print(f"{dest_dict}")
+# A bare identifier with two or more unbraced subscripts (e.g. `eta_II_DL`),
+# which LaTeX rejects outright with "! Double subscript." inside math mode
+# (MathJax only shows the error inline in red, so it's easy to miss until
+# a PDF export fails). Not preceded by a backslash or word character, so
+# macros like `\dot_...` and the middle of longer words are left alone.
+# The pattern: a letter and any letters or digits (`eta`), then two or more
+# `_part` groups (`_II_DL`), and no word character after it, so the whole
+# name is matched. Group 1 is the name.
+_MULTI_SUBSCRIPT_NAME_RE = re.compile(r"(?<![\\\w])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})(?!\w)")
 
 
-def _ast_to_string(ast_node, line_indent=""):
-    """Pretty-print an AST node (recursively) for debugging, e.g. when
-    `verbose=True`
-
-    :param ast_node: an `ast.AST` node, list of nodes, or leaf value
-    :param line_indent: current indentation prefix, extended for nested nodes (Default value = "")
-    :returns: an indented, multi-line string representation of the node
-    """
-    next_line_indent = line_indent + "  "
-    if isinstance(ast_node, ast.AST):
-        return (
-            ast_node.__class__.__name__
-            + "("
-            + ",".join(
-                "\n"
-                + next_line_indent
-                + field_name
-                + " = "
-                + _ast_to_string(child_node, next_line_indent)
-                for field_name, child_node in ast.iter_fields(ast_node)
-            )
-            + ")"
-        )
-    elif isinstance(ast_node, list):
-        return (
-            "["
-            + ",".join(
-                "\n" + next_line_indent + _ast_to_string(child_node, next_line_indent)
-                for child_node in ast_node
-            )
-            + "]"
-        )
-    else:
-        return repr(ast_node)
+def escape_multi_subscript_names(text):
+    r"""Render every bare multi-subscript identifier in `text` (e.g.
+    `eta_II_DL`) as literal code, `\mathtt{eta\_II\_DL}`, so it can't
+    trigger LaTeX's "Double subscript" error. Identifiers with at most one
+    underscore (e.g. `T_1`) are valid LaTeX and are left unchanged."""
+    return _MULTI_SUBSCRIPT_NAME_RE.sub(
+        lambda m: r"\mathtt{" + m.group(1).replace("_", r"\_") + "}", text
+    )
 
 
 def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=None):
@@ -162,34 +335,30 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
 
     :param code: source code to `eval`, or an already-evaluated value (e.g. a Quantity)
     :param namespace: namespace to evaluate `code` in (Default value = None, uses the caller's namespace)
-    :param verbose: print debug information, including on handled exceptions (Default value = False)
-    :param line_indent: indentation prefix used in verbose debug output (Default value = "")
+    :param verbose: re-raise an evaluation error instead of showing ``??`` (Default value = False)
+    :param line_indent: unused (Default value = "")
     :param to_units: convert the evaluated Quantity to these units before formatting (Default value = None)
     :returns: formatted numeric string (via :func:`numeric_to_string`), or the
         original `code` unchanged if evaluation raises `NameError`/`SyntaxError`,
-        or `"??"` on any other evaluation error (unless `verbose`, which re-raises)
+        or `"??"` on any other evaluation error (unless `verbose`, which re-raises).
+        In the unchanged-`code` case, multi-subscript names such as an
+        undefined `eta_II_DL` are made LaTeX-safe via
+        :func:`escape_multi_subscript_names`.
     """
-    namespace = namespace or get_caller_namespace()
+    namespace = get_caller_namespace() if namespace is None else namespace
     if isinstance(code, str):
-        if verbose:
-            print(f"{line_indent}to_numeric: {code}")
         try:
             numeric_num = eval(code, namespace)
             if to_units is not None:
                 numeric_num = numeric_num.to(to_units)
             numeric = numeric_to_string(numeric_num)
-        except NameError:
-            if verbose:
-                print(f"Handling NameError")
-            numeric = code
-        except SyntaxError:
-            if verbose:
-                print(f"Handling SyntaxError")
-            numeric = code
+        except (NameError, SyntaxError) as e:
+            logger.debug("to_numeric(%r): %s, shown as code", code, type(e).__name__)
+            numeric = escape_multi_subscript_names(code)
         except Exception as e:
+            logger.debug("to_numeric(%r): %s: %s", code, type(e).__name__, e)
             if verbose:
-                print(f"{line_indent}Error in to_numeric: {e}")
-                raise (e)
+                raise
             numeric = "??"
     else:
         if to_units is not None:
@@ -198,78 +367,174 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
     return numeric
 
 
-def numeric_to_string(numeric):
-    """Format a value for display: 5 significant figures with LaTeX units if
-    it's a Quantity, else 5 significant figures (or `str()` as a fallback)
+def numeric_to_string(numeric, absolute=False):
+    """Format a value for display: `significant_figures` significant
+    figures (5 unless changed), with LaTeX units if it's a Quantity (or
+    `str()` as a fallback)
+
+    An absolute temperature that kiloJoule knows is one (from a table or
+    a property object) is shown in its display unit, 303.15 K as 30 °C,
+    unless `absolute`: a substituted step shows the value it calculates
+    with.
+
+    A value with an uncertainty (from ``x.plus_minus(u)``, or a result
+    calculated from one) is ``(value ± uncertainty)``, rounded to two
+    significant figures of the uncertainty. ``True``, ``False`` and
+    ``None`` are upright, and a string is shown whole.
 
     :param numeric: value to format (a Quantity, or anything supporting the `.5` format spec)
     :returns: the formatted string
     """
-    if isinstance(numeric, Quantity):# or isinstance(numeric, Measurement):
+    if isinstance(numeric, bool) or numeric is None:
+        return f" \\mathrm{{{numeric}}} "
+    if isinstance(numeric, str):
+        # `.5` would cut a string to its first 5 characters
+        return f" {numeric} "
+    if type(numeric) in (tuple, dict, set, frozenset):
+        # only these exact types: a named tuple or a dict subclass (scipy's
+        # results, ...) shows its own text, with its field names
+        return _collection_to_string(numeric, absolute)
+    if not absolute and (shown := display_units(numeric)):
+        numeric = numeric.to(shown)
+    magnitude = getattr(numeric, "magnitude", numeric)
+    if hasattr(magnitude, "std_dev"):
+        # an uncertainties number, alone or as the magnitude of a quantity
+        # (pint's Measurement, or a quantity calculated from one)
         try:
-            numeric = f"{numeric:.5~L}"
+            text = f"{magnitude:.2uL}"
+            units = f"{numeric.units:~L}" if magnitude is not numeric else ""
         except (ValueError, TypeError):
-            numeric = f"{numeric:~L}"
+            return f" {numeric} "
+        if not units:
+            return f" {text} "
+        if not text.startswith("\\left("):
+            text = f"\\left({text}\\right)"
+        return f"{text}\\ {units}"
+    if isinstance(numeric, Quantity) and np.ndim(magnitude) and isinstance(magnitude, np.ndarray):
+        # pint 0.26 formats each element of an array as the format spec
+        # itself ((.5 & .5)), so the elements are formatted here
+        from pint.delegates.formatter.latex import ndarray_to_latex
+
+        text = ndarray_to_latex(magnitude, f"{{:.{significant_figures}}}".format)
+        units = f"{numeric.units:~L}"
+        return f"{text}\\ {units}" if units else text
+    if isinstance(numeric, Quantity):
+        try:
+            numeric = f"{numeric:.{significant_figures}~L}"
+        except (ValueError, TypeError):
+            # an int: `.5` is for floats; pint warns about a spec without
+            # a magnitude format
+            try:
+                numeric = f"{numeric:d~L}"
+            except (ValueError, TypeError):
+                numeric = f"{numeric:~L}"
+        # pint puts `\ ` (a LaTeX space) between the number and the units.
+        # A backslash left at the end, with no units after it, would escape
+        # whatever follows in the equation, so remove it and any space
+        # after it.
         numeric = re.sub(r"\\\s*$", "", numeric)
     else:
         try:
-            numeric = f" {numeric:.5} "
+            numeric = f" {numeric:.{significant_figures}} "
         except (ValueError, TypeError):
             numeric = f" {numeric} "
     return numeric
 
 
-def to_latex(code, namespace=None, verbose=False, check_italics=False):
+def _collection_to_string(collection, absolute=False):
+    """A tuple, dict or set as LaTeX, each item formatted by
+    :func:`numeric_to_string` (a string key in quotes, as written)"""
+    if isinstance(collection, dict):
+        items = []
+        for key, value in collection.items():
+            key = _code_latex(repr(key)) if isinstance(key, str) else numeric_to_string(key).strip()
+            items.append(f"{key}: {numeric_to_string(value, absolute).strip()}")
+        return "\\left\\{ " + ", ".join(items) + " \\right\\}"
+    items = [numeric_to_string(item, absolute).strip() for item in collection]
+    if isinstance(collection, tuple):
+        # a tuple of one is (a,)
+        return "\\left( " + ", ".join(items) + (", " if len(items) == 1 else " ") + "\\right)"
+    return "\\left\\{ " + ", ".join(items) + " \\right\\}"
+
+
+def to_latex(code, namespace=None, verbose=False, check_italics=None):
     """Render a variable name (or arbitrary expression string) as LaTeX
 
     Resolution order: if `code` evaluates to an object with a `.latex`
     attribute, use that directly; else check `variable_name_latex_subs` for
     an exact match; else dispatch to :func:`index_to_latex`/
     :func:`over_to_latex` for indexed (`x[...]`) or fraction-named
-    (`x_over_y`) variables; otherwise apply `pre_sympy_latex_substitutions`,
-    run the result through `sympy.latex(sympy.sympify(...))`, then
-    repeatedly apply `post_sympy_latex_substitutions` until the string
-    stops changing (or `iter_max` iterations are reached).
+    (`x_over_y`) variables; otherwise apply `pre_latex_substitutions`,
+    write the result as a symbol with :func:`symbol_to_latex`, then
+    repeatedly apply `post_latex_substitutions` until the string stops
+    changing (or `iter_max` iterations are reached). A quoted string (an
+    index such as the ``'2s'`` in ``s['2s']``) is shown as its text, and
+    anything that is neither a name nor a number as code.
 
     :param code: variable name or expression to render
     :param namespace: namespace to evaluate `code` in, to check for a `.latex` attribute (Default value = None, uses the caller's namespace)
-    :param verbose: print debug information (Default value = False)
-    :param check_italics: run the result through :func:`adjust_italics` (Default value = False)
+    :param verbose: unused (Default value = False)
+    :param check_italics: run the result through :func:`adjust_italics` to
+        set multi-character sequences upright (Default value = None, uses the
+        module-level `upright_multichar_names` setting)
     :returns: the LaTeX string
     """
-    iter_max = 5
-    namespace = namespace or get_caller_namespace()
+    namespace = get_caller_namespace() if namespace is None else namespace
     try:
-        #         print(f'<=== {code=} -> ... ===>')
         obj = eval(code, namespace)
-        #         print(f'<=== {code=} -> {obj=} ===>')
         if hasattr(obj, "latex"):
             return obj.latex
     except Exception as e:
-        if verbose: print(e)
-    if code in variable_name_latex_subs.keys():
+        logger.debug("to_latex(%r): %s: %s", code, type(e).__name__, e)
+    return name_to_latex(code, check_italics=check_italics)
+
+
+_reported_patterns = set()
+
+
+def name_to_latex(code, check_italics=None):
+    """Render a variable name (or expression string) as LaTeX from its text
+    alone: the part of :func:`to_latex` after the `.latex` attribute check
+
+    :param code: variable name or expression to render
+    :param check_italics: as for :func:`to_latex`
+    :returns: the LaTeX string
+    """
+    iter_max = 5
+    if check_italics is None:
+        check_italics = upright_multichar_names
+    if code in name_latex:
+        return name_latex[code]
+    if code in variable_name_latex_subs:
         return variable_name_latex_subs[code]
-    # print(code)
     code = str(code)
+    if _QUOTED_RE.fullmatch(code):
+        # a quoted index, the '2s' of s['2s']: its text, as %%showcalc shows it
+        return "\\,".join(code[1:-1].split())
     if "[" in code:
         return index_to_latex(code, check_italics=check_italics)
     if "_over_" in code:
         return over_to_latex(code, check_italics=check_italics)
     else:
-        for k, v in pre_sympy_latex_substitutions.items():
+        written = code
+        for k, v in pre_latex_substitutions.items():
             code = re.sub(k, v, code)
-        try:
-            code = latex(sympify(code))
-        except Exception as e:
-            pass
+        if code.isidentifier():
+            code = symbol_to_latex(code)
+        elif code == written and code and not _NUMBER_RE.fullmatch(code):
+            # neither a name nor a number, and no set_latex rule made it LaTeX
+            logger.debug("%r isn't a name, shown as code", code)
+            return _code_latex(code)
         iter = 0
         while iter <= iter_max:
             pre_code = code
-            for key, value in post_sympy_latex_substitutions.items():
+            for key, value in post_latex_substitutions.items():
                 try:
                     code = re.sub(key, value, code)
-                except:
-                    pass
+                except re.error as e:
+                    if key not in _reported_patterns:
+                        _reported_patterns.add(key)
+                        logger.warning("LaTeX substitution %r is skipped: %s", key, e)
             if code == pre_code:
                 break
             iter += 1
@@ -278,164 +543,242 @@ def to_latex(code, namespace=None, verbose=False, check_italics=False):
         return code
 
 
-def over_to_latex(code, check_italics=False):
+def over_to_latex(code, check_italics=None):
     """Format a variable name as a fraction if it has '_over_' in it's name"""
     num, denom = code.split("_over_")
     try:
-        num_sym = to_latex(num, check_italics)
+        num_sym = to_latex(num, check_italics=check_italics)
     except Exception as e:
         num_sym = num
     try:
-        denom_sym = to_latex(denom, check_italics)
+        denom_sym = to_latex(denom, check_italics=check_italics)
     except Exception as e:
         denom_sym = denom
     symbolic = f"{{ \\frac{{ {num_sym} }}{{ {denom_sym} }} }}"
     return symbolic
 
 
-def index_to_latex(code, check_italics=False):
+def subscript_base(symbol):
+    r"""LaTeX for `symbol` as the base of an index subscript, e.g. the
+    ``\dot{m}_{a}`` in ``mdot_a[10]``
+
+    A base that has its own subscript gets an empty group appended:
+    ``{\dot{m}_{a}{}}_{10}``. Without it, real LaTeX (unlike MathJax)
+    stops with "! Double subscript." when the base is a math accent such as
+    ``\dot`` -- TeX unwraps the braces around a lone accented atom, so the
+    index lands on ``\dot{m}_{a}`` itself. Bases without a subscript are
+    returned unchanged.
+    """
+    return symbol + "{}" if "_" in symbol else symbol
+
+
+def index_to_latex(code, check_italics=None):
     """Format a variable name with the index in the subscript"""
     var, slc = code.split("[", 1)
-    var_sym = to_latex(var)
+    if check_italics is None:
+        check_italics = upright_multichar_names
+    var_sym = to_latex(var, check_italics=check_italics)
     slc = slc[:-1]
     try:
-        slc_sym = to_latex(slc)
+        # rendered on its own, so apply the subscript italics rules here
+        slc_sym = to_latex(slc, check_italics=False)
+        if check_italics:
+            slc_sym = adjust_italics(slc_sym, in_subscript=True)
     except Exception as e:
         slc_sym = slc
-    symbolic = f"{{ {var_sym} }}_{{ {slc_sym} }}"
+    symbolic = f"{{ {subscript_base(var_sym)} }}_{{ {slc_sym} }}"
     return symbolic
 
 
-def adjust_italics(code):
-    """Wrap multi-character variable/subscript names in `\\mathrm{}` so they
-    render upright instead of italicized, e.g. `T_in` -> `\\mathrm{T}_\\mathrm{in}`
+# Matches, in order of preference:
+#   1. a font/text command and its (unnested) argument, e.g. `\mathrm{kJ}`,
+#      which is already set the way it should be and is passed through;
+#   2. any other LaTeX command name, e.g. `\eta`, `\dot`, `\overline`, so the
+#      letters of the command itself are never wrapped;
+#   3. (captured) a run of letters/digits containing at least two letters,
+#      e.g. `air`, `compressor`, `CO2`, `II` -- but not `p`, `1`, or `2s`.
+#      `[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*` is how "at
+#      least two letters" is written, and the lookbehind makes the run start
+#      at the beginning of a word, not partway through one.
+# Because the alternatives are tried in order at each position, `\eta` is
+# taken as a command (2) before its letters could match as a word (3).
+_UPRIGHT_SKIP_COMMANDS = (
+    "mathrm|mathit|mathtt|mathbf|mathsf|mathcal|text|textrm|textit|operatorname"
+)
+_MULTICHAR_TOKEN_RE = re.compile(
+    r"\\(?:" + _UPRIGHT_SKIP_COMMANDS + r")\{[^{}]*\}"
+    r"|\\[A-Za-z]+"
+    r"|(?<![A-Za-z0-9])([A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*)"
+)
 
-    .. note:: currently disabled -- returns `code` unchanged; the rest of
-       the function is unreachable.
+# Global switch for :func:`adjust_italics` in :func:`to_latex`. Set to False
+# (e.g. `kilojoule.display.upright_multichar_names = False`) to restore the
+# old all-italic rendering, e.g. `c_{p,air}` instead of `c_{p,\mathrm{air}}`.
+upright_multichar_names = True
 
-    :param code: a LaTeX variable name, optionally with a `_subscript`
-    :returns: `code` unchanged
+# Multi-character sequences that :func:`adjust_italics` leaves italic
+# everywhere, because each letter is its own symbol rather than part of a
+# word. Case-sensitive. Add your own with e.g.
+# `kilojoule.display.italic_multichar_exceptions.add("ab")`.
+italic_multichar_exceptions = {
+    # phase-change differences: liquid-vapor (h_fg), solid-liquid (h_if),
+    # solid-vapor (h_ig)
+    "fg", "if", "ig",
+    # tensor/stress components (tau_xy, sigma_xx, ...) and index notation
+    "xx", "yy", "zz", "xy", "yx", "xz", "zx", "yz", "zy",
+    "rr", "ij",
+}
+
+# Named dimensionless groups, conventionally set in italics (Re_L, Nu_D, ...).
+# :func:`adjust_italics` leaves these italic only OUTSIDE a subscript; inside
+# a subscript they're usually something else (a chemical element, x_Co, or a
+# label) and are set upright like any other word. Case-sensitive.
+dimensionless_group_names = {
+    # -- heat and mass transfer
+    "Bi",   # Biot
+    "Br",   # Brinkman
+    "Ec",   # Eckert
+    "Fo",   # Fourier
+    "Ge",   # Gebhart
+    "Gr",   # Grashof
+    "Gz",   # Graetz
+    "Le",   # Lewis
+    "Nu",   # Nusselt
+    "Pe",   # Peclet (also cell Peclet number in CFD)
+    "Pr",   # Prandtl
+    "Ra",   # Rayleigh
+    "Ri",   # Richardson
+    "Sc",   # Schmidt
+    "Sh",   # Sherwood
+    "St",   # Stanton
+    # -- thermodynamics, phase change, and combustion
+    "Da",   # Damkohler
+    "Ja",   # Jakob
+    "Ka",   # Karlovitz
+    "Ste",  # Stefan
+    "Ze",   # Zeldovich
+    # -- radiation
+    "Bo",   # Boltzmann (also Bond, below)
+    "Pl",   # Planck (conduction-radiation parameter)
+    "Sk",   # Stark
+    # -- fluid mechanics
+    "Ar",   # Archimedes
+    "Bn",   # Bingham
+    "Ca",   # capillary / cavitation
+    "De",   # Deborah
+    "Dn",   # Dean
+    "Ek",   # Ekman
+    "Eo",   # Eotvos
+    "Eu",   # Euler
+    "Fr",   # Froude
+    "Ga",   # Galilei
+    "KC",   # Keulegan-Carpenter
+    "Kn",   # Knudsen
+    "Ma",   # Mach
+    "Mo",   # Morton
+    "Ne",   # Newton
+    "Np",   # power number
+    "Oh",   # Ohnesorge
+    "Re",   # Reynolds
+    "Ro",   # Rossby
+    "Sr",   # Strouhal
+    "Stk",  # Stokes
+    "Su",   # Suratman
+    "Ta",   # Taylor
+    "We",   # Weber
+    "Wi",   # Weissenberg
+    "Wo",   # Womersley
+    # -- CFD
+    "Co",   # Courant
+    "CFL",  # Courant-Friedrichs-Lewy
+}
+
+
+def _subscript_mask(code):
+    """Return a list of booleans, one per character of `code`, that is True
+    where the character is inside a subscript: a `{...}` group opened right
+    after `_` (spaces allowed between), anything nested in one, or the single
+    unbraced character right after `_`"""
+    mask = [False] * len(code)
+    stack = []  # one entry per open brace: is that group (in) a subscript?
+    for i, ch in enumerate(code):
+        if ch == "{":
+            j = i - 1
+            while j >= 0 and code[j] == " ":
+                j -= 1
+            stack.append((j >= 0 and code[j] == "_") or (bool(stack) and stack[-1]))
+        elif ch == "}" and stack:
+            stack.pop()
+        mask[i] = bool(stack) and stack[-1]
+    return mask
+
+
+def adjust_italics(code, in_subscript=False):
+    r"""Wrap multi-character sequences in a LaTeX variable name in
+    `\mathrm{}` so they render upright instead of as a product of italic
+    single-letter variables, e.g. `c_{p,air}` -> `c_{p,\mathrm{air}}` and
+    `\eta_{compressor}` -> `\eta_{\mathrm{compressor}}`
+
+    Only sequences that did not become a symbol are affected: LaTeX commands
+    (`\eta`, `\dot{m}`, `\Delta`, ...) and anything already inside a font
+    command (`\mathrm{...}`, `\operatorname{...}`, ...) are left alone, as
+    are single letters, letter+digit runs with only one letter (`p`, `1`,
+    `2s`), and sequences in `italic_multichar_exceptions` (`fg`, `xy`, ...).
+    Names in `dimensionless_group_names` stay italic outside a subscript
+    (`Re_{L}`) but are set upright inside one (`x_{\mathrm{Co}}`).
+
+    :param code: LaTeX string produced for a variable name
+    :param in_subscript: treat all of `code` as subscript text, e.g. when it
+        is a subscript rendered on its own (Default value = False)
+    :returns: the LaTeX string with multi-character sequences set upright
     """
-    return code
-    split_code = code.split("_", 1)
-    var = split_code[0]
-    var_sympify = latex(sympify(var))
-    if len(var) > 1 and "\\" not in var and "\\" not in var_sympify:
-        var = f"\\mathrm{{{var}}}"
-    else:
-        var = var_sympify
-    if len(split_code) > 1:
-        sub = split_code[1]
-        if sub[0] in "{([<":
-            sub_delims = [sub[0], sub[-1]]
-            subs = sub[1:-1].split(",")
-        else:
-            sub_delims = ["", ""]
-            subs = sub.split(",")
-        for i, s in enumerate(subs):
-            s_sympify = latex(sympify(s))
-            if len(s.strip()) > 1 and "\\" not in s and "\\" not in s_sympify:
-                subs[i] = f"\\mathrm{{{s}}}"
-            else:
-                subs[i] = s_sympify
-        sub = sub_delims[0] + ",".join(subs) + sub_delims[1]
-        return f"{var}_{sub}"
-    else:
-        return f"{var}"
+    mask = None if in_subscript else _subscript_mask(code)
 
-
-def get_node_source(node: ast.AST, input_lines: list) -> str:
-    """Extract original input string between starting and ending locations
-
-    Returns the original source code that was parsed to produce the node
-    and any text that follows the first # sybmol on the same line"""
-    if isinstance(node, ast.Index):
-        if hasattr(node.value, "value"):
-            source = node.value.value
-        elif hasattr(node.value, "id"):
-            source = node.value.id
-        trailing_comment = None
-    else:
-        # NOTE: lineno starts from 1 not 0, so you need to subtract 1 when indexing input lines
-        if node.lineno == node.end_lineno:  # single line
-            source = input_lines[node.lineno - 1][node.col_offset : node.end_col_offset]
-        else:  # multi-line
-            source = [input_lines[node.lineno - 1][node.col_offset :]]
-            for line in range(node.lineno, node.end_lineno - 1):
-                source.append(input_lines[line][node.col_offset :])
-            source.append(
-                input_lines[node.end_lineno - 1][node.col_offset : node.end_col_offset]
+    def _wrap(m):
+        token = m.group(1)
+        if token is None or token in italic_multichar_exceptions:
+            return m.group(0)
+        if token in dimensionless_group_names:
+            start = m.start(1)
+            subscripted = (
+                in_subscript or mask[start] or (start > 0 and code[start - 1] == "_")
             )
-            source = "\n".join(source)
-        final_line = input_lines[node.end_lineno - 1]
-        if len(final_line) > node.end_col_offset:
-            trailing_source = final_line[node.end_col_offset :]
-            trailing_comment = "#".join(trailing_source.split("#")[1:]).strip()
-        else:
-            trailing_comment = None
-    return source, trailing_comment
+            if not subscripted:
+                return m.group(0)
+        return r"\mathrm{" + token + "}"
+
+    return _MULTICHAR_TOKEN_RE.sub(_wrap, code)
 
 
-def source_between_nodes(node1: ast.AST, node2: ast.AST, input_lines: list) -> str:
-    """Extract original input string (including comments) between two nodes"""
-    line_start = node1.end_lineno
-    line_end = node2.lineno
-    col_start = node1.end_col_offset
-    col_end = node2.col_offset
-    if line_start == line_end:  # single line
-        line = input_lines[line_start - 1]
-        line_len = len(line)
-        if col_end > line_len:
-            result = input_lines[line_start - 1][col_start:col_end]
-    else:  # multi-line
-        result = [input_lines[line_start - 1][col_start:]]
-        for i in range(line_start, line_end - 1):
-            result.append(input_lines[i])
-        result.append(input_lines[line_end - 1][:col_end])
-        result = "\n".join(result)
-    return result
+def _source_note(node, source):
+    """Exception note pointing at a failing statement, numbered as cell
+    lines (the ``%%showcalc`` line is line 1)"""
+    numbered = "\n".join(
+        f"{node.lineno + i + 1}\t{line}" for i, line in enumerate(source.split("\n"))
+    )
+    return f"in this %%showcalc statement:\n{numbered}"
 
 
-def source_before_node(node: ast.AST, input_lines: list) -> str:
-    """Extract all text from original source code before the start of a node"""
-    if node.lineno == 1:  # single line
-        print(f"in source_before_node() -> single-line")
-        result = input_lines[0][: node.col_offset]
-    else:  # multi-line
-        result = [input_lines[0]]
-        for i in range(1, node.lineno - 1):
-            result.append(input_lines[i])
-        result.append(input_lines[node.lineno - 1][: node.col_offset])
-        result = "\n".join(result)
-    return result
+def _typed_value(evaluator, node):
+    """The value of `node` if it is a temperature written out in °C or °F
+    (``Quantity(20, 'degC')``, ``20*ureg.degC``), else ``None``"""
+    match node:
+        case ast.Call(func=ast.Name(id="Quantity")) | ast.BinOp(op=ast.Mult()):
+            outcome = evaluator.outcome(node)
+            if outcome.ok and is_offset_temperature(outcome.value):
+                return outcome.value
+    return None
 
 
-def source_after_node(node: ast.AST, input_lines: list) -> str:
-    """Extract all text from original source code after the end of a node"""
-    if node.end_lineno == len(input_lines):  # single line
-        result = input_lines[-1][node.end_col_offset]
-    else:  # multi-line
-        result = [input_lines[node.end_lineno][node.end_col_offset :]]
-        for i in range(node.end_lineno, len(input_lines)):
-            result.append(input_lines[i])
-        result = "\n".join(result)
-    return result
-
-
-def strip_leading_hash(code: str) -> str:
-    """Strip a leading `#` (and surrounding whitespace) from each line, so
-    comment text can be re-displayed as Markdown
-
-    :param code: source text, possibly containing `#`-prefixed comment lines
-    :returns: the text with each line's leading `#` removed
-    """
-    stripped_lines = []
-    for line in code.split("\n"):
-        line = line.strip()
-        if line.startswith("#"):
-            line = line[1:]
-        stripped_lines.append(line)
-    return "\n".join(stripped_lines)
+def _same_temperature(typed, value) -> bool:
+    """Whether `typed`, in °C (°F), is `value`, an absolute temperature
+    shown in that unit"""
+    if typed.units != ureg.Unit(display_units(value)):
+        return False
+    try:
+        return bool(np.allclose(typed.to(value.units).magnitude, value.magnitude))
+    except Exception:
+        return False
 
 
 class FormatCalculation:
@@ -443,10 +786,9 @@ class FormatCalculation:
     LaTeX equation progression: symbolic form, then (optionally) the
     substituted-numbers form, then the final numeric result.
 
-    Does the actual work for a single statement within a
-    :class:`Calculations` cell -- walking the assignment's AST and building
-    up LaTeX for each side via the recursive, node-type-dispatched
-    :meth:`_process_node`.
+    Runs the :mod:`kilojoule._showcalc` stages for one statement: the right
+    side is evaluated and rendered, the statement runs, then the target is
+    rendered with its new value.
     """
 
     def __init__(
@@ -458,29 +800,47 @@ class FormatCalculation:
         execute=False,
         source_code=None,
         input_lines=None,
+        show=None,
+        box=False,
+        raise_errors=True,
         **kwargs,
     ):
         """
-        :param input_node: the `ast.Assign` node to format (Default value = None)
+        :param input_node: the `ast.Assign` node to format; for ``x += y``,
+            the assignment it is shown as (Default value = None)
         :param namespace: namespace used to evaluate/look up variables (Default value = None, uses the caller's namespace)
         :param progression: show the full symbolic -> substituted -> numeric
             progression rather than just the final numeric result (Default value = None)
-        :param verbose: print debug information while walking the AST (Default value = False)
-        :param execute: currently unused (the assignment is always executed via `_execute_code`) (Default value = False)
-        :param source_code: original source text of the statement, used to recover
-            exact spans via :func:`get_node_source` (Default value = None)
-        :param input_lines: the full cell's source, split into lines, for the same purpose (Default value = None)
-        :param **kwargs:
+        :param verbose: log debug messages while formatting (see
+            :func:`kilojoule.debug_logging`) (Default value = False)
+        :param execute: unused (the statement always runs) (Default value = False)
+        :param source_code: source text of the statement; this is what runs (Default value = None)
+        :param input_lines: the full cell's source, split into lines (Default value = None)
+        :param show: the stages to show, a combination of the letters s
+            (symbolic), n (numbers substituted) and r (result), from a
+            ``#[show=sr]`` marker; overrides `progression` (Default value =
+            None)
+        :param box: box the last stage shown, from a ``#[box]`` marker
+            (Default value = False)
+        :param raise_errors: if running the statement raises, display the
+            equation so far and raise the error; with ``False``, keep it in
+            `self.error` for the caller (Default value = True)
+        :param **kwargs: unused
         """
-        self.namespace = namespace or get_caller_namespace()
+        self.namespace = get_caller_namespace() if namespace is None else namespace
         self.input_node = input_node
         self.progression = progression
         self.verbose = verbose
         self.iscomplex = False
         self.source = source_code
         self.input_lines = input_lines
+        self.show = show
+        self.box = box
+        self.raise_errors = raise_errors
+        self.error = None
         self.kwargs = kwargs
-        self._process_assignment_node()
+        with debug_logging(verbose):
+            self._process_assignment_node()
 
     def display(self):
         """Render `self.output_string` as LaTeX in the notebook output"""
@@ -488,538 +848,87 @@ class FormatCalculation:
             enable_mathjax_colab()
         display(Latex(self.output_string))
 
-    def _execute_code(self, code, namespace=None):
-        """Execute a code string in `namespace`, capturing (rather than
-        raising) any exception
+    def _result_text(self, outcome, numeric, rhs, typed=None):
+        """The result: a known absolute temperature in its display unit,
+        after its value in K (degR) if the substituted step calculates in
+        K and is shown (``549.12 K = 275.97 °C``)
 
-        :param code: source code to `exec`
-        :param namespace: namespace to execute in (Default value = None, uses `self.namespace`)
-        :returns: the raised exception, or `None` if execution succeeded
+        :param rhs: the rendered right side
+        :param typed: the right side's value, if it is a value written out
+            (``Quantity(20, 'degC')``): one in the display unit is the
+            result as written, rather than converted back from K
         """
-        namespace = namespace or self.namespace
-        try:
-            exec(code, namespace)
-            return None
-        except Exception as e:
-            return e
+        if not (outcome.ok and display_units(outcome.value)):
+            return numeric
+        value = outcome.value
+        if typed is not None and _same_temperature(typed, value):
+            return rhs.numeric
+        shown = numeric_to_string(value)
+        stages = self.show or ("snr" if self.progression else "sr")
+        if not (self._shows_absolute and "n" in stages) or np.ndim(value.magnitude):
+            # an array isn't repeated in K
+            return shown
+        absolute = numeric_to_string(value, absolute=True)
+        if absolute.replace(" ", "") == rhs.numeric.replace(" ", ""):
+            return shown  # the substituted step already reads 250 K
+        return f"{absolute} = {shown}"
 
     def _process_assignment_node(self):
-        """Build `self.output_string`, the full LaTeX equation progression for
+        """Build `self.output_string` and `self.rubric_parts` for
         `self.input_node`
 
-        Executes the statement (so the LHS has a value to format
-        numerically), formats both sides via :meth:`_process_node`, and
-        assembles a `math_latex_environment` block showing as much of the
-        symbolic -> substituted -> numeric progression as differs at each
-        stage (or just the final numeric result if `self.progression` is
-        false). If executing the statement raised, displays what was
-        formatted so far, prints the statement's source with line numbers,
-        and re-raises.
+        If running the statement raises, the error gets a note giving the
+        statement's cell lines, and is raised after the equation so far is
+        displayed, or kept in `self.error` (see `raise_errors`).
         """
         node = self.input_node
-        RHS_Symbolic = ""
-        if self.verbose:
-            print("\n*** Processing RHS ***")
-        RHS = self._process_node(node.value, self.namespace, self.verbose)
-        RHS_Symbolic = RHS["symbolic"]
-        RHS_Numeric = RHS["numeric"]
-        if self.verbose:
-            print("\n*** Processing LHS ***")
-        LHS_execution_error = self._execute_code(self.source)
-        LHS = self._process_node(node.targets[0], self.namespace, self.verbose)
-        LHS_Symbolic = LHS["symbolic"]
-        if LHS_execution_error:
-            LHS["numeric"] = "??"
-        LHS_Numeric = LHS["numeric"]
-        MID_Symbolic = ""
-        if len(node.targets) > 1:
-            for target in node.targets[1:]:
-                targ = self._process_node(target)
-                MID_Symbolic += targ["symbolic"] + " = "
-        if self.verbose:
-            print(
-                f"LHS_Symbolic: {LHS_Symbolic}\nRHS_Symbolic: {RHS_Symbolic}\nRHS_Numeric: {RHS_Numeric}\nLHS_Numeric: {LHS_Numeric}"
-            )
-        result = f"{math_delim_begin}\\begin{{{math_latex_environment}}}\n  {LHS_Symbolic} &= {MID_Symbolic} {RHS_Symbolic} "
-        RSymComp = RHS_Symbolic.replace(" ", "")
-        RNumComp = RHS_Numeric.replace(" ", "")
-        LNumComp = LHS_Numeric.replace(" ", "")
-        if self.progression:
-            if RSymComp != RNumComp != LNumComp:
-                if self.iscomplex:
-                    result += f"\\\\\n    &= {RHS_Numeric}\\\\\n    &= {LHS_Numeric}"
-                else:
-                    result += f" = {RHS_Numeric} = {LHS_Numeric}"
-            elif RSymComp != RNumComp:
-                result += f" = {RHS_Numeric} "
-            elif RNumComp != LNumComp:
-                result += f" = {LHS_Numeric} "
-        else:
-            result += f" = {LHS_Numeric}"
-        result += f"\n\\end{{{math_latex_environment}}}{math_delim_end}\n"
-        self.output_string = result
-        if LHS_execution_error:
-            if IN_COLAB:
-                enable_mathjax_colab()
-            display(Markdown(self.output_string))
-            print(f"{LHS_execution_error}")
-            for i, line in enumerate(self.source.split("\n")):
-                print(f"{node.lineno+i+1}\t{line}")
-            raise LHS_execution_error
-
-    def _process_node(
-        self,
-        node,
-        namespace=None,
-        symbolic=True,
-        numeric=True,
-        verbose=None,
-        level=1,
-        to_units=None,
-        **kwargs,
-    ):
-        """Recursively render one AST node's symbolic and numeric LaTeX forms
-
-        Dispatches on `node`'s type (constant, name, subscript, binary/unary
-        op, function call, attribute, list, list comprehension, ...),
-        recursing into child nodes as needed and combining their `symbolic`/
-        `numeric` results (e.g. wrapping a `BinOp` in `\\frac{}{}`,
-        `\\left(...\\right)`, etc. as appropriate for its operator and
-        operand precedence). Node types without specific handling fall
-        through to evaluating their source text directly.
-
-        :param node: the `ast.AST` node to render
-        :param namespace: namespace for evaluating sub-expressions (Default value = None, uses `self.namespace`)
-        :param symbolic: compute the symbolic form; if falsy, `output["symbolic"]` is left as `" "` (Default value = True)
-        :param numeric: compute the numeric form; if falsy, `output["numeric"]` is left as `" "` (Default value = True)
-        :param verbose: print debug information (Default value = None, uses `self.verbose`)
-        :param level: recursion depth, used only to indent verbose debug output (Default value = 1)
-        :param to_units: convert a Quantity result to these units before formatting numerically (Default value = None)
-        :param **kwargs: internal flags used in recursive calls (`nested_attr`, `in_fn_call`, `join_symb`, `list_delim`)
-        :returns: `{"symbolic": ..., "numeric": ..., "code": ..., "list": ..., "dict": ...}`
-        """
-        namespace = namespace or self.namespace
-        verbose = verbose or self.verbose
-        if symbolic:
-            symbolic = " "
-        if numeric:
-            numeric = " "
-        code, trailing_comment = get_node_source(node, input_lines=self.input_lines)
-        lst = []
-        dct = {}
-        line_indent = "  " * level
-        next_level = level + 1
-        if self.verbose:
-            print(_ast_to_string(node, line_indent=line_indent))
-            print(f"{line_indent}{numeric=}")
-
-        # Number or String
-        if isinstance(node, ast.Constant):
-            symbolic = f"{node.value}"
-            if numeric:
-                numeric = symbolic
-
-        # Name (Simple variable)
-        elif isinstance(node, ast.Name):
-            if numeric:
-                numeric = to_numeric(
-                    code,
-                    namespace=namespace,
-                    verbose=self.verbose,
-                    line_indent=line_indent,
-                    to_units=to_units,
-                )
-            symbolic = to_latex(code, namespace=namespace, verbose=self.verbose)
-            # symbolic = adjust_italics(code)
+        evaluator = Evaluator(self.namespace)
+        renderer = Renderer(evaluator, self.input_lines)
+        # a conversion ending the right side (x.to('kPa')) shows in the
+        # result, so the substituted form has the value before it
+        value_node = without_conversion(node.value)
+        # a temperature on its own (T[2] = T[1]) reads the same in any unit
+        rhs = renderer.displayed(value_node, renderer.render(value_node))
+        self._shows_absolute = renderer.shows_absolute
+        typed = _typed_value(evaluator, value_node)
+        error = evaluator.execute(self.source)
+        lhs = renderer.render(node.targets[0])
+        lhs_numeric = "??" if error else self._result_text(
+            evaluator.outcome(node.targets[0]), lhs.numeric, rhs, typed)
+        mid_symbolic = "".join(renderer.render(t).symbolic + " = " for t in node.targets[1:])
+        self.iscomplex = renderer.iscomplex
+        self.output_string = assemble_equation(
+            lhs.symbolic,
+            mid_symbolic,
+            rhs,
+            lhs_numeric,
+            self.progression,
+            self.iscomplex,
+            stages=self.show,
+            box=self.box,
+        )
+        # each stage separately, so a rubric can show any subset of them
+        # (see kilojoule.rubric)
+        self.rubric_parts = {
+            "lhs": lhs.symbolic,
+            "mid": mid_symbolic,
+            "symbolic": rhs.symbolic,
+            "numeric": rhs.numeric,
+            "result": lhs_numeric,
+            "complex": bool(self.iscomplex),
+        }
+        if error:
+            error.add_note(_source_note(node, self.source))
+            self.error = error
+            if self.raise_errors:
+                if IN_COLAB:
+                    enable_mathjax_colab()
+                display(Markdown(self.output_string))
+                raise error
 
 
-        # Subscript
-        elif isinstance(node, ast.Subscript):
-            val = self._process_node(node.value, level=next_level)
-            slc = self._process_node(node.slice, level=next_level)
-            subscript = slc["symbolic"]
-            if self.verbose:
-                print(f"{line_indent}  {subscript}")
-            split_subscript = subscript.split()
-            subscript_list = []
-            for i in split_subscript:
-                if "\\" not in i and len(i) > 1:
-                    # subscript_list.append(f"\\mathrm{{{i}}}")
-                    subscript_list.append(f"{{{i}}}")
-                else:
-                    subscript_list.append(i)
-            subscript = "\\,".join(subscript_list)
-            # symbolic = f"{{{val['symbolic']}}}_{{ {slc['numeric']} }}"
-            symbolic = f"{{{val['symbolic']}}}_{{ {subscript} }}"
-            if numeric:
-                numeric = to_numeric(
-                    code, namespace, verbose=self.verbose, line_indent=line_indent
-                )
-
-        # Index
-        elif isinstance(node, ast.Index):
-            if self.verbose:
-                print(f"{line_indent}processing index: {code}")
-            source = node
-            result = self._process_node(node.value, level=next_level)
-            # symbolic = f'\\mathrm{{{result["symbolic"]}}}'
-            if isinstance(node.value, ast.Name):
-                symbolic = f"{{{to_latex(result['numeric'])}}}"
-            else:
-                # symbolic = f"\\mathrm{{{to_latex(code)}}}"
-                symbolic = f"{{{to_latex(code)}}}"
-            if self.verbose:
-                print(f"{line_indent}symbolic: {symbolic}")
-            if numeric:
-                numeric = to_numeric(
-                    code, namespace, verbose=self.verbose, line_indent=line_indent
-                )
-
-        # Simple Math Operation
-        elif isinstance(node, ast.BinOp):
-            self.iscomplex = True
-            left = self._process_node(node.left, level=next_level)
-            right = self._process_node(node.right, level=next_level)
-
-            # Addition
-            if isinstance(node.op, ast.Add):
-                code = f"{left['code']} + {right['code']}"
-                symbolic = f"{left['symbolic']} + {right['symbolic']}"
-                if numeric:
-                    numeric = f"{left['numeric']} + {right['numeric']}"
-
-            # Subtraction
-            elif isinstance(node.op, ast.Sub):
-                code = f"{left['code']} - ({right['code']})"
-                if isinstance(node.right, ast.BinOp):
-                    if isinstance(node.right.op, ast.Add) or isinstance(
-                        node.right.op, ast.Sub
-                    ):
-                        right["symbolic"] = f" \\left( {right['symbolic']} \\right)"
-                        right["numeric"] = f"\\left( {right['numeric']} \\right)"
-                if right["numeric"].startswith("-"):
-                    right["numeric"] = f"\\left( {right['numeric']} \\right)"
-                symbolic = f" {left['symbolic']} - {right['symbolic']} "
-                if numeric:
-                    numeric = f" {left['numeric']} - {right['numeric']} "
-
-            # Multiplication
-            elif isinstance(node.op, ast.Mult):
-                code = f"({left['code']})*({right['code']})"
-                if isinstance(node.left, ast.BinOp):
-                    if isinstance(node.left.op, ast.Add) or isinstance(
-                        node.left.op, ast.Sub
-                    ):
-                        left["symbolic"] = f"\\left( {left['symbolic']} \\right)"
-                        left["numeric"] = f"\\left( {left['numeric']} \\right)"
-                if isinstance(node.right, ast.BinOp):
-                    if isinstance(node.right.op, ast.Add) or isinstance(
-                        node.right.op, ast.Sub
-                    ):
-                        right["symbolic"] = f"\\left( {right['symbolic']} \\right)"
-                        right["numeric"] = f"\\left( {right['numeric']} \\right)"
-                symbolic = (
-                    f" {left['symbolic']} {multiplication_symbol} {right['symbolic']} "
-                )
-                if numeric:
-                    numeric = f" {left['numeric']} {multiplication_symbol} {right['numeric']} "
-
-            # Division
-            elif isinstance(node.op, ast.Div):
-                # code = f"({left['code']})/({right['code']})"
-                symbolic = f"\\frac{{ {left['symbolic']} }}{{ {right['symbolic']} }}"
-                if numeric:
-                    numeric = f"\\frac{{ {left['numeric']} }}{{ {right['numeric']} }}"
-
-            # Exponent
-            elif isinstance(node.op, ast.Pow):
-                # code = f"({left['code']})**({right['code']})"
-                if isinstance(node.left, ast.BinOp):
-                    left["symbolic"] = f"\\left({left['symbolic']}\\right)"
-                    left["numeric"] = f"\\left({left['numeric']}\\right)"
-                elif "\ " in left["numeric"] or "^" in left["numeric"]:
-                    left["numeric"] = f"\\left({left['numeric']} \\right)"
-                if isinstance(node.right, ast.BinOp):
-                    if not isinstance(node.right.op, ast.Div):
-                        right["symbolic"] = f"\\left({right['symbolic']}\\right)"
-                        right["numeric"] = f"\\left({right['numeric']}\\right)"
-
-                symbolic = f"{{{left['symbolic']}}}^{{{right['symbolic']}}}"
-                if numeric:
-                    numeric = f"{{{left['numeric']}}}^{{{right['numeric']}}}"
-
-            else:
-                print(f"BinOp not implemented for {node.op.__class__.__name__}")
-                print(_ast_to_string(node))
-
-        # Unary Operation
-        elif isinstance(node, ast.UnaryOp):
-            if self.verbose:
-                print(f"{line_indent}Processing UnaryOp: {node.operand}")
-            if isinstance(node.op, ast.USub):
-                operand = self._process_node(node.operand, level=next_level)
-                symbolic = f"-{operand['symbolic']}"
-                # code = symbolic
-                if numeric:
-                    numeric = f"-\\left( {operand['numeric']} \\right)"
-            else:
-                print(
-                    f"{line_indent}UnaryOp not implemented for {node.op.__class__.__name__}"
-                )
-                _ast_to_string(node, line_indent=line_indent)
-
-        # Function call
-        elif isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Attribute):
-                attr = self._process_node(node.func, in_fn_call=True, level=next_level)
-                fn_name_sym = attr["symbolic"]
-                fn_name_code = attr["code"]
-            else:
-                fn_name_sym = fn_name_code = node.func.id
-            fn_base_name = fn_name_code.split(".")[-1]
-            # absolute value
-            if fn_base_name == "abs":
-                symbolic = " \\left| "
-                if numeric:
-                    numeric = symbolic
-                symbolic_close = numeric_close = " \\right|"
-            # square root
-            elif fn_base_name == "sqrt":
-                symbolic = numeric = "\\sqrt{"
-                symbolic_close = numeric_close = "}"
-            else:
-                if not isinstance(node.func, ast.Attribute):
-                    # If node.func was an ast.Attribute, fn_name_sym came
-                    # from attr["symbolic"] above, which the Attribute
-                    # branch below (see its own re.sub("_", r"\_", ...))
-                    # already escaped -- escaping it again here would
-                    # double the backslash on any underscore (e.g.
-                    # `air.c_v(...)` -> `c\_v` -> `c\\_v`, which breaks
-                    # the LaTeX compile).
-                    fn_name_sym = re.sub("_", r"\_", fn_name_sym)
-                symbolic = numeric = f"\\mathrm{{ {fn_name_sym} }}\\left( "
-                symbolic_close = numeric_close = " \\right)"
-            code = f"{fn_name_code}("
-            arg_idx = 0
-            for idx, arg in enumerate(node.args):
-                if idx > 0:
-                    code += ", "
-                    symbolic += ", "
-                    if numeric:
-                        numeric += ", "
-                if verbose:
-                    print(f"{line_indent}Processing Arg: {arg}")
-                parg = self._process_node(arg, level=next_level)
-                if verbose:
-                    inspect(parg)
-                code += parg["code"]
-                symbolic += parg["symbolic"]
-                if numeric is not None:
-                    numeric += parg["numeric"]
-                arg_idx += 1
-            for kw in node.keywords:
-                val = self._process_node(kw.value, level=next_level)
-                if arg_idx > 0:
-                    code += ", "
-                    symbolic += ", "
-                    if numeric is not None:
-                        numeric += ", "
-                code += f"{kw.arg} = {val['code']}"
-                kw_sym = re.sub("_", r"\_", kw.arg)
-                symbolic += f"\\mathrm{{ {kw_sym} }} = {val['symbolic']}"
-                if numeric is not None:
-                    numeric += f"\\mathrm{{ {kw_sym} }} = {val['numeric']}"
-                arg_idx += 1
-            code += ")"
-            symbolic += symbolic_close
-            if numeric is not None:
-                numeric += symbolic_close
-
-            # Quantity
-            if fn_base_name == "Quantity":
-                if verbose:
-                    print(
-                        f"{line_indent}Processing Quantity: {code}\n{line_indent}  node.args={node.args}"
-                    )
-                symbolic = to_numeric(
-                    code,
-                    namespace=self.namespace,
-                    verbose=self.verbose,
-                    line_indent=line_indent,
-                )
-                numeric = symbolic
-            # .plus_minus()
-            elif fn_base_name == "plus_minus":
-                #                 try:
-                uncertainty = node.args[0].value
-                relative = False
-                for kw in node.keywords:
-                    if kw.arg == "relative":
-                        relative = kw.value.value
-                if relative:
-                    unc_str = f"{100*uncertainty}\\%"
-                else:
-                    unc_str = f"{uncertainty}"
-                if verbose:
-                    print(
-                        f"{line_indent}Processing plus_minus: {code}\n{line_indent}  node.args={node.args}\n{line_indent}  node.keywords={node.keywords}"
-                    )
-                    for kw in node.keywords:
-                        print(
-                            f"{line_indent}kw.arg={kw.arg}; {self._process_node(kw.value, level=next_level)}"
-                        )
-                        print(f"{line_indent}{kw.value.value}")
-                val = self._process_node(node.func.value, level=next_level)
-                symbolic = val["symbolic"]
-                code = val["code"]
-                if numeric is not None:
-                    numeric = val["numeric"]
-                quantity = eval(code)
-                symbolic = f"\\left( {quantity.magnitude} \\pm {unc_str} \\right)\\ {quantity.units:~L}"
-                if numeric is not None:
-                    numeric = symbolic
-            # .to()
-            elif fn_base_name == "to":
-                if verbose:
-                    print("<=== .to() ")
-                    print(f"{node=}")
-                    print(f"{parg=}")
-                    inspect(node)
-                    print(f".to() units -> {code}")
-                    print(f".to() units -> {node}")
-                val = self._process_node(
-                    node.func.value, level=next_level, to_units=parg["symbolic"]
-                )
-                symbolic = val["symbolic"]
-                code = val["code"]
-                if numeric is not None:
-                    numeric = val["numeric"]
-                if verbose:
-                    print(".to() ===>")
-            # sum()
-            if fn_base_name == "sum":
-                symbolic = numeric = ""
-                if isinstance(node.args[0], ast.ListComp):
-                    listcomp = self._process_node(
-                        node.args[0],
-                        join_symb="+",
-                        list_delim=["", ""],
-                        level=next_level,
-                    )
-                    elt = self._process_node(node.args[0].elt, level=next_level)
-                    for comprehension in node.args[0].generators:
-                        symbolic += r"\sum"
-                        # numeric += r"\sum"
-                        target = self._process_node(
-                            comprehension.target,
-                            level=next_level,
-                        )
-                        comp_iter = self._process_node(
-                            comprehension.iter, level=next_level
-                        )
-                        symbolic += f"_{{{target['symbolic']}={comp_iter['symbolic']}}}"
-                        # numeric += f"_{{{target['numeric']}}}"
-                    symbolic += f"{{ {elt['symbolic']} }}"
-                    if numeric is not None:
-                        numeric += f"{{ {listcomp['numeric']} }}"
-
-        # Attribute
-        elif isinstance(node, ast.Attribute):
-            val = self._process_node(node.value, nested_attr=True, level=next_level)
-            code = f"{val['code']}.{node.attr}"
-            symbolic = code
-            if numeric is not None:
-                numeric = symbolic
-            if "nested_attr" not in kwargs:
-                *paren, attr = code.split(".")
-                symbolic = f"\\underset{{ {'.'.join(paren)} }}{{ {attr} }}"
-                symbolic = re.sub("_", r"\_", symbolic)
-                if "in_fn_call" in kwargs:
-                    if numeric is not None:
-                        numeric = symbolic
-                else:
-                    if self.verbose:
-                        print(f"code: {code}")
-                    if numeric is not None:
-                        numeric = to_numeric(
-                            code,
-                            namespace=self.namespace,
-                            verbose=self.verbose,
-                            line_indent=line_indent,
-                        )
-
-        # List
-        elif isinstance(node, ast.List):
-            lst = []
-            for i in node.elts:
-                if self.verbose:
-                    print(f"{line_indent}{i}")
-                lst.append(self._process_node(i, level=next_level))
-                if self.verbose:
-                    print(f"{line_indent}{lst[-1]}")
-            if self.verbose:
-                print(f"{line_indent}{lst}")
-            code = "[" + ",".join([i["code"] for i in lst]) + "]"
-            if len(lst) <= 3:
-                symbolic = "[" + ",".join([i["symbolic"] for i in lst]) + "]"
-                if numeric is not None:
-                    numeric = "[" + ",".join([i["numeric"] for i in lst]) + "]"
-            else:
-                symbolic = f"[{lst[0]['symbolic']}, \ldots, {lst[-1]['symbolic']}]"
-                if numeric is not None:
-                    numeric = f"[{lst[0]['numeric']}, \ldots, {lst[-1]['numeric']}]"
-
-        # List Comprehension
-        elif isinstance(node, ast.ListComp):
-            if "join_symb" in kwargs:
-                join_symb = kwargs["join_symb"]
-            else:
-                join_symb = ", "
-            if "list_delim" in kwargs:
-                list_delim = kwargs["list_delim"]
-            else:
-                list_delim = ["\\left[", "\\right]"]
-            lst = eval(get_node_source(node, self.input_lines)[0], self.namespace)
-            elt = self._process_node(node.elt, level=next_level)
-            symbolic = f"{{\\left[ {elt['symbolic']} \\right]}}"
-            for comprehension in node.generators:
-                target = self._process_node(comprehension.target, level=next_level)
-                comp_iter = self._process_node(comprehension.iter, level=next_level)
-                symbolic += f"_{{{target['symbolic']}={comp_iter['symbolic']}}}"
-            if numeric is not None:
-                if len(lst) <= 3:
-                    numeric = (
-                        list_delim[0]
-                        + join_symb.join(
-                            [
-                                to_numeric(
-                                    i,
-                                    self.namespace,
-                                    self.verbose,
-                                    line_indent=line_indent,
-                                )
-                                for i in lst
-                            ]
-                        )
-                        + list_delim[1]
-                    )
-                else:
-                    numeric = f"[{to_numeric(lst[0],self.namespace, line_indent=line_indent)}{join_symb}\ldots{join_symb}{to_numeric(lst[-1],self.namespace, line_indent=line_indent)}]"
-
-        # Not Implemented
-        else:
-            if self.verbose:
-                print(f"{line_indent}not implemented for {node.__class__.__name__}")
-                _ast_to_string(node, line_indent=line_indent)
-            code = get_node_source(node, self.input_lines)[0]
-            symbolic = code
-            if numeric is not None:
-                numeric = f"{eval(code, self.namespace)}"
-
-        output = dict(symbolic=symbolic, numeric=numeric, code=code, list=lst, dict=dct)
-        if self.verbose:
-            print(f"{line_indent}{type(node)} output: {output}")
-        return output
+# how many passes of a for loop %%showcalc shows, unless told otherwise
+DEFAULT_PASSES = 5
 
 
 class Calculations:
@@ -1044,8 +953,8 @@ class Calculations:
         execute=False,
         symbolic=True,
         numeric=True,
-        repeat_for=False,
-        repeat_n=False,
+        rubric=None,
+        passes=None,
         **kwargs,
     ):
         """
@@ -1054,16 +963,37 @@ class Calculations:
         :param comments: re-display `#`-prefixed lines as Markdown instead of code (Default value = True)
         :param progression: show the full symbolic -> substituted -> numeric progression rather than just the final result (Default value = True)
         :param return_latex: currently unused (Default value = False)
-        :param verbose: print debug information while processing (Default value = False)
+        :param verbose: log debug messages while processing, shown under the
+            cell (see :func:`kilojoule.debug_logging`) (Default value = False)
         :param execute: currently unused (statements are always executed) (Default value = False)
         :param symbolic: compute the symbolic form of each statement (Default value = True)
         :param numeric: compute the numeric form of each statement (Default value = True)
-        :param repeat_for: a `"for <var> in <iterable>"` string; re-run the
-            cell body once per value, setting `<var>` in the namespace each time (Default value = False)
-        :param repeat_n: re-run the cell body this many times (Default value = False)
+        :param rubric: how calculations with a rubric marker (``#[3]``, see
+            :mod:`kilojoule.rubric`) appear in the rubric by default -- any
+            of the letters s (symbolic), n (numbers substituted), r (result).
+            A marker's own letters (``#[3 r]``) still win. (Default value =
+            None: the notebook-wide setting from
+            :func:`kilojoule.rubric.set_rubric_display` if there is one,
+            else match the cell's display: a statement's ``show=`` letters
+            (``#[show=sr]``), else ``"snr"`` with `progression` or ``"sr"``
+            without)
+        :param passes: how many passes of a ``for`` loop to show, a
+            number or ``"all"``; a longer loop shows the first ones, a
+            :math:`\\vdots` and the last. A loop's ``#[passes=8]`` marker
+            still wins. (Default value = None: 5, and for a ``while`` loop
+            1, its last pass)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
+        :raises TypeError: for `repeat_for` or `repeat_n`, which were
+            removed: a ``for`` loop in the cell does what they did
         """
-        self.namespace = namespace or get_caller_namespace()
+        for name in ("repeat_for", "repeat_n"):
+            if kwargs.get(name):
+                raise TypeError(
+                    f"`{name}` was removed: write a for loop in the cell instead "
+                    "(python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells)"
+                )
+            kwargs.pop(name, None)
+        self.namespace = get_caller_namespace() if namespace is None else namespace
         self.cell_string = input_string or self.namespace["_ih"][-1]
         self.input_lines = self.cell_string.split("\n")
         self.output = ""
@@ -1075,101 +1005,563 @@ class Calculations:
         self.symbolic = symbolic
         self.numeric = numeric
         self.cell_output = ""
-        globals()["__inside_kj_display_Calculations__"] = True
-
-        if repeat_for:
-            gen_var, gen_expr = repeat_for.split(" in ", 1)
-            gen_var = gen_var.strip()
-            gen_range = eval(gen_expr.strip(), self.namespace)
-            if verbose:
-                print(f"{gen_range}")
-            for gen_val in gen_range:
-                if verbose:
-                    print(f"{gen_var=}; {gen_val=}")
-                self.namespace[gen_var] = gen_val
-                self.process_body()
-        elif repeat_n:
-            for i in range(repeat_n):
-                self.process_body()
+        if rubric:
+            self.rubric_display = _rubric_markers.normalize_display(rubric)
         else:
-            self.process_body()
-        globals()["__inside_kj_display_Calculations__"] = False
+            # None: each item matches how its statement is displayed
+            self.rubric_display = _rubric_markers.default_display
+        # None: 5 for a for loop, 1 (the last) for a while loop
+        self.passes = _rubric_markers.normalize_passes(passes) if passes else None
+
+        token = _in_calculations.set(True)
+        try:
+            with debug_logging(verbose):
+                self.process_body()
+        finally:
+            _in_calculations.reset(token)
 
     def process_body(self):
         """Process `self.cell_string` top to bottom and display the accumulated
         result as a single Markdown block
 
-        Parses the source into an AST, and for each top-level statement
-        interleaves any preceding comment text (via
-        :func:`source_before_node`/:func:`source_between_nodes`, re-shown as
-        Markdown if `self.comments`) with that statement's formatted output
-        from :meth:`process_node`.
+        Parses the source (:func:`~kilojoule._showcalc.parse_cell`), and
+        adds each statement's output from :meth:`process_node`, in order.
+        With `self.comments`, the comment text before, between and after
+        the statements is shown as Markdown in its place.
+
+        Markers are never shown in the notebook, even with `self.comments`.
+        Rubric markers (``#[3] label``, see :mod:`kilojoule.rubric`) define
+        rubric items -- including each marked calculation's LaTeX stages
+        -- stored in the displayed output's metadata, where
+        :func:`kilojoule.rubric.export_rubric` reads them from the saved
+        notebook. A marker's display options (``#[hide]``, ``#[box]``,
+        ``#[show=sr]``) apply to its statement. A comment that starts like
+        a marker but isn't one, or options that apply to no statement, are
+        logged as warnings.
+
+        If a statement raises, the output so far is displayed, including
+        the failing statement's equation as far as it got, and the error
+        is raised with a note giving the statement's cell lines.
         """
         self.cell_output = ""
-        self.tree = ast.parse(self.cell_string)
-        for i, node in enumerate(self.tree.body):
-            # print comments if enabled
-            if self.comments:
-                if i == 0:
-                    leading_source = source_before_node(node, self.input_lines)
-                else:
-                    leading_source = source_between_nodes(
-                        self.tree.body[i - 1], node, self.input_lines
-                    )
-                self.cell_output += strip_leading_hash(leading_source)
-            self.process_node(node)
-        if self.comments:
-            trailing_source_code = source_after_node(
-                self.tree.body[-1], self.input_lines
-            )
-            self.cell_output += strip_leading_hash(trailing_source_code)
+        cell = parse_cell(self.cell_string)
+        self.tree = cell.tree
+        for row, message in cell.marker_problems:
+            # the cell's first line is the %%showcalc line
+            logger.warning("%%%%showcalc cell, line %d: %s", row + 1, message)
+        rubric_markers = cell.rubric_markers
+        options = cell.display_options
+        marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
+        captured = {}
+        try:
+            for part in cell.parts:
+                match part:
+                    case Statement(index=index, node=node):
+                        result = self.process_node(node, options.get(index))
+                        if index in marked_stmts:
+                            captured[index] = result
+                    case CommentBlock(text=text) if self.comments:
+                        self._add_markdown(text)
+        except Exception:
+            # the output so far, ending with what the failing statement
+            # showed (an equation's stages up to the error)
+            if IN_COLAB:
+                enable_mathjax_colab()
+            display(Markdown(self.cell_output))
+            raise
         if IN_COLAB:
             enable_mathjax_colab()
-        display(Markdown(self.cell_output))
+        rubric = self._rubric_payload(rubric_markers, captured, options)
+        if rubric:
+            display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
+        else:
+            display(Markdown(self.cell_output))
 
-    def process_node(self, node):
-        """Process a single top-level statement, appending to `self.cell_output`
+    def _add_markdown(self, text):
+        """Add `text` to `self.cell_output` as a Markdown block of its own
+
+        The blank lines around it are dropped, and a blank line ends it, so
+        it never runs into the next block: two strings stay two
+        paragraphs, and a heading after a state table (HTML) is still a
+        heading. Text that is only whitespace adds nothing.
+        """
+        lines = text.split("\n")
+        while lines and not lines[0].strip():
+            del lines[0]
+        while lines and not lines[-1].strip():
+            del lines[-1]
+        if lines:
+            self.cell_output += "\n".join(lines) + "\n\n"
+
+    def _rubric_payload(self, rubric_markers, captured, options=None):
+        """Build the rubric items for this run of the cell (``None`` if the
+        cell has no markers) and record them for :func:`export_rubric`
+
+        :param rubric_markers: :class:`~kilojoule.rubric._markers.CodeMarker`
+            list from :func:`~kilojoule.rubric._markers.scan_code`
+        :param captured: statement index -> what :meth:`process_node`
+            returned for it (a :class:`FormatCalculation`, or an
+            expression's value)
+        :param options: statement index ->
+            :class:`~kilojoule.rubric._markers.DisplayOptions`; a
+            statement's ``show=`` letters stand in for the cell's display
+        :returns: a JSON-serializable dict, or ``None``
+        """
+        if not rubric_markers:
+            return None
+        options = options or {}
+        items = []
+        for cm in rubric_markers:
+            mk = cm.marker
+            shown = getattr(options.get(cm.stmt), "show", None)
+            cell_display = shown or ("snr" if self.progression else "sr")
+            item = {
+                "kind": mk.kind,
+                "points": mk.points,
+                "part": mk.part,
+                "label": mk.text,
+                "display": mk.display or self.rubric_display or cell_display,
+                "line": cm.line,
+            }
+            if cm.stmt is not None:
+                value = captured.get(cm.stmt)
+                if isinstance(value, FormatCalculation):
+                    item["latex"] = value.rubric_parts
+                elif isinstance(value, str):
+                    item["text"] = value
+                elif isinstance(value, _Shown):
+                    # an if statement: its "Since" line, then its branch's
+                    # calculations and strings
+                    item["steps"] = value.steps
+                elif isinstance(value, (Summary, Quantities)):
+                    item["math"] = value.rubric_math()
+                    if not item["math"]:
+                        item["warning"] = f"line {cm.line}: the marked summary has no quantities to show"
+                    elif getattr(value, "state_tables", None) and str(value.state_tables).strip():
+                        item["warning"] = (
+                            f"line {cm.line}: the rubric gets this summary's quantities "
+                            "but not its state tables"
+                        )
+                else:
+                    item["warning"] = (
+                        f"line {cm.line}: the marked statement isn't a calculation, a "
+                        "string, or a Summary, so only the marker's text is used"
+                    )
+            items.append(item)
+        payload = {
+            "version": 1,
+            "source_sha1": _rubric_markers.cell_hash(self.cell_string),
+            "items": items,
+        }
+        # the cell's latest run, kept for export_rubric() in this kernel session
+        _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = [payload]
+        return payload
+
+    def process_node(self, node, options=None):
+        """Process a single top-level statement, adding its output to
+        `self.cell_output`
 
         Assignments are formatted as an equation progression via
-        :class:`FormatCalculation`; bare expressions are evaluated and their
-        `str()` appended; anything else (imports, function defs, control
-        flow, ...) is executed directly. If executing a non-assignment,
-        non-expression statement raises, displays what's been accumulated
-        so far, prints the statement's source with line numbers, and
-        re-raises.
+        :class:`FormatCalculation`, an augmented one (``x += y``) as
+        ``x = x + y`` (see :func:`~kilojoule._showcalc.render.as_assignment`);
+        bare expressions are evaluated and their `str()` added (nothing for
+        ``None``, as in IPython; a string written in the cell is indented
+        like a docstring, see :func:`inspect.cleandoc`). An ``if``
+        statement shows the branch that ran, introduced by its condition
+        ("Since ...:"), and a ``for`` loop each assignment once and then
+        a line per pass (see :meth:`_process_compound`). Anything else
+        (imports, function defs, ``while`` loops, ...) is executed directly. An error raised
+        gets a note giving the statement's cell lines.
 
         :param node: the `ast.stmt` node to process
+        :param options: the statement's
+            :class:`~kilojoule.rubric._markers.DisplayOptions`, from its
+            markers: `hide` runs it without adding its output (it is still
+            formatted, for the rubric), and `box` and `show` apply to an
+            assignment's equation, and `passes` to a loop
+        :returns: the :class:`FormatCalculation` for an assignment, the
+            value of a bare expression, what an ``if`` or ``for`` showed, or ``None``
+            for anything else
         """
-        source_code, trailing_comment = get_node_source(node, self.input_lines)
-        if isinstance(node, ast.Assign):
-            formatted_calc = FormatCalculation(
-                node,
-                namespace=self.namespace,
-                progression=self.progression,
-                verbose=self.verbose,
-                symbolic=self.symbolic,
-                numeric=self.numeric,
-                source_code=source_code,
-                trailing_comment=trailing_comment,
-                input_lines=self.input_lines,
-                **self.kwargs,
+        source_code = get_node_source(node, self.input_lines)
+        hide = options is not None and options.hide
+        if options is not None and (options.box or options.show) and not isinstance(node, (ast.Assign, ast.AugAssign)):
+            logger.warning(
+                "%%%%showcalc cell, line %d: `box` and `show=` apply only to a calculation (`x = ...`)",
+                node.lineno + 1,
             )
-            self.cell_output += formatted_calc.output_string + "\n"
-        elif isinstance(node, ast.Expr):
-            result = eval(source_code, self.namespace)
-            self.cell_output += str(result) + "\n"
-        else:
+        if options is not None and options.passes and not isinstance(node, (ast.For, ast.While)):
+            logger.warning(
+                "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
+                node.lineno + 1,
+            )
+        match node:
+            case ast.Assign() | ast.AugAssign() | ast.Expr():
+                markdown, value = self._format_statement(node, source_code, options)
+                if not hide:
+                    self._add_markdown(markdown)
+                if isinstance(value, FormatCalculation) and value.error:
+                    raise value.error
+                return value
+            case ast.If() | ast.For() | ast.While():
+                return self._process_compound(node, source_code, options)
+            case _:
+                try:
+                    exec(source_code, self.namespace)
+                except Exception as e:
+                    e.add_note(_source_note(node, source_code))
+                    raise
+
+    def _format_statement(self, node, source_code, options=None):
+        """Run an assignment or expression statement and format it
+
+        :returns: ``(markdown, value)``: its output (``""`` for none) and
+            the :class:`FormatCalculation` for an assignment (whose `error`
+            is set if running it raised) or the expression's value
+        """
+        if isinstance(node, ast.Expr):
             try:
-                exec(source_code, self.namespace)
+                result = eval(source_code, self.namespace)
             except Exception as e:
-                if IN_COLAB:
-                    enable_mathjax_colab()
-                display(Markdown(self.cell_output))
-                print(f"{e}")
-                split_lines = source_code.split("\n")
-                for i, line in enumerate(split_lines):
-                    print(f"{node.lineno+i+1}\t{line}")
-                raise (e)
+                e.add_note(_source_note(node, source_code))
+                raise
+            if result is None:
+                return "", result
+            if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
+                return inspect.cleandoc(result), result
+            return str(result), result
+        formatted_calc = FormatCalculation(
+            as_assignment(node) if isinstance(node, ast.AugAssign) else node,
+            namespace=self.namespace,
+            progression=self.progression,
+            verbose=self.verbose,
+            symbolic=self.symbolic,
+            numeric=self.numeric,
+            source_code=source_code,
+            input_lines=self.input_lines,
+            show=options.show if options is not None else None,
+            box=options is not None and options.box,
+            raise_errors=False,
+            **self.kwargs,
+        )
+        return formatted_calc.output_string, formatted_calc
+
+    def _process_compound(self, node, source_code, options=None):
+        """Run an ``if`` statement or a ``for`` loop once, as Python runs
+        it, and show what ran
+
+        An ``if`` shows the branch that ran: its condition with the values
+        it had ("Since $Re = 27483 \\ge 2300$:", see
+        :func:`~kilojoule._showcalc.render.since_text`), then its
+        assignments and expressions as at the top level. The branches that
+        didn't run aren't shown; nor is the "Since" line of a branch that
+        shows nothing.
+
+        A ``for`` loop shows each assignment in its body once, with the
+        values the loop variable takes, then a line per pass with the
+        values substituted (see :func:`~kilojoule._showcalc.render.loop_blocks`).
+        Up to `passes` passes are shown; past that, the first ones, a
+        :math:`\\vdots` and the last. Anything else in the body (a string,
+        an ``if``) is shown in its place in each pass shown. A loop inside
+        a loop runs without being shown.
+
+        A ``while`` loop is shown the same way, but by default only its
+        last pass, with the number of passes ("after 12 passes"): how
+        many it takes isn't known until it ends, and the last is the one
+        that matters, as in an iteration that converges. A `passes` given
+        for the statement or the cell shows the first ones as well.
+
+        The statement is rewritten with calls to display hooks
+        (:func:`~kilojoule._showcalc.flow.instrument`), which reach the
+        hooks through a name added to the namespace while it runs. An
+        error raised in a loop gets a note naming the pass.
+
+        :param options: the statement's display options: `hide`, and
+            `passes` for its loops (the cell's `passes` otherwise, and 1
+            for a ``while`` loop if the cell gave none)
+        :returns: a :class:`_Shown` with what it showed, for the rubric
+        """
+        hide = options is not None and options.hide
+        if options is not None and options.passes:
+            passes = while_passes = options.passes
+        else:
+            passes = self.passes or DEFAULT_PASSES
+            while_passes = self.passes or 1
+        module, sites = instrument(node)
+        hooks = _Hooks(self, sites, passes, while_passes)
+        missing = object()
+        before = self.namespace.get(HOOK, missing)
+        self.namespace[HOOK] = hooks
+        try:
+            exec(compile(module, "<showcalc>", "exec"), self.namespace)
+        except Exception as e:
+            notes = getattr(e, "__notes__", [])
+            if not any(note.startswith("in this %%showcalc statement") for note in notes):
+                e.add_note(_source_note(node, source_code))
+            if hooks.interrupted:
+                e.add_note(hooks.interrupted)
+            raise
+        finally:
+            if before is missing:
+                del self.namespace[HOOK]
+            else:
+                self.namespace[HOOK] = before
+            if not hide:
+                for markdown in hooks.shown.markdown:
+                    self._add_markdown(markdown)
+        return hooks.shown
+
+    def _run_statement(self, node, source_code):
+        """Run an assignment or expression without formatting it (in a
+        pass of a loop that isn't shown)"""
+        try:
+            if isinstance(node, ast.Expr):
+                eval(source_code, self.namespace)
+            else:
+                exec(source_code, self.namespace)
+        except Exception as e:
+            e.add_note(_source_note(node, source_code))
+            raise
+
+
+@dataclass
+class _Shown:
+    """What a statement holding others showed: Markdown blocks for the
+    notebook, and the same as rubric steps (``{"text": ...}``,
+    ``{"latex": FormatCalculation.rubric_parts}`` or ``{"math": ...}``,
+    the aligned lines of a loop)"""
+
+    markdown: list = field(default_factory=list)
+    steps: list = field(default_factory=list)
+
+
+class _Loop:
+    """The passes of a ``for`` or ``while`` loop being shown
+
+    Which passes are shown is decided as they start. If the loop's length
+    is known (a list, a ``range``, ...) and no ``break`` can end it early,
+    only those passes are formatted; the others just run. Otherwise every
+    pass is formatted, and only the first ones and the latest are kept.
+
+    :param iterable: a ``for`` loop's iterable, or ``None`` for a
+        ``while`` loop
+    """
+
+    def __init__(self, index, site, iterable, limit, renderer):
+        node = site.node
+        self.index = index
+        self.site = site
+        self.limit = None if limit == "all" else limit
+        self.is_while = isinstance(node, ast.While)
+        if self.is_while:
+            self.names, self.count, self.range_text = [], None, ""
+        else:
+            self.names = list(dict.fromkeys(n.id for n in ast.walk(node.target) if isinstance(n, ast.Name)))
+            known = isinstance(iterable, collections.abc.Sized) and not breaks_out(node)
+            self.count = len(iterable) if known else None
+            self.range_text = renderer.loop_range(node.target, node.iter)
+        self.header = {}  # site index -> "lhs &= symbolic"
+        self.kept = []  # [(pass number, items)] formatted and shown
+        self.pending = []  # [(branch, text)] for "Since" lines in this pass
+        self.current = None
+        self.rendering = False
+        self.total = 0
+
+    def start(self, number):
+        """Pass `number` (from 0) begins"""
+        self.total = number + 1
+        self.pending = []
+        limit, count = self.limit, self.count
+        if limit is None or count is None:
+            self.rendering = True
+        else:
+            self.rendering = count <= limit or number < limit - 1 or number == count - 1
+        if limit is not None and count is None and number >= limit:
+            # more passes than are shown: keep the first ones, and this
+            # one as the latest
+            self.kept = [(n, items) for n, items in self.kept if n < limit - 1]
+        self.current = [] if self.rendering else None
+        if self.rendering:
+            self.kept.append((number, self.current))
+
+    def add(self, kind, content, step, site):
+        """An item of the current pass, after the "Since" lines of the
+        branches it is in"""
+        for branch, text in self.pending:
+            if branch in site.branches:
+                self.current.append(("block", text, {"text": text}))
+        self.pending = []
+        self.current.append((kind, content, step))
+
+    def describe(self, namespace) -> str:
+        """The current pass, for an error's note: ``in the pass where i =
+        'N2'``, or ``in pass 3`` of a ``while`` loop"""
+        if not self.names:
+            return f"in pass {self.total}"
+        values = ", ".join(f"{name} = {namespace.get(name)!r}" for name in self.names)
+        return f"in the pass where {values}"
+
+    def blocks(self, complete=True) -> list:
+        """``[(markdown, step)]``: the loop's display, or nothing if no
+        pass showed anything
+
+        :param complete: whether the loop ended without an error; a
+            ``while`` loop's last line then gives the number of passes
+        """
+        header = [self.header[i] for i in sorted(self.header)]
+        if not header and not any(items for _, items in self.kept):
+            return []
+        if self.is_while and complete and self.kept:
+            count = f"\\text{{after {self.total} pass{'' if self.total == 1 else 'es'}}}"
+            items = self.kept[-1][1]
+            rows = [k for k, (kind, _, _) in enumerate(items) if kind == "row"]
+            if rows:
+                kind, content, step = items[rows[-1]]
+                items[rows[-1]] = (kind, f"{content} \\qquad {count}", step)
+            else:
+                text = f"after {self.total} pass{'' if self.total == 1 else 'es'}"
+                items.append(("block", text, {"text": text}))
+        passes, previous = [], -1
+        for number, items in self.kept:
+            if number != previous + 1:
+                passes.append(None)  # passes left out before this one
+            passes.append(items)
+            previous = number
+        if previous < self.total - 1:
+            passes.append(None)  # passes ran after the last one shown (an error)
+        return loop_blocks(header, self.range_text if header else "", passes)
+
+
+class _Hooks:
+    """The calls a statement rewritten by
+    :func:`~kilojoule._showcalc.flow.instrument` makes as it runs
+
+    A branch's "Since" line waits until the branch shows something, so a
+    branch that shows nothing (``pass``) leaves no line behind.
+    """
+
+    def __init__(self, calculations, sites, passes, while_passes):
+        self.calculations = calculations
+        self.sites = sites
+        self.passes_shown = passes
+        self.while_passes_shown = while_passes
+        self.shown = _Shown()
+        self.pending = []  # [(branch, text)] for "Since" lines not yet shown
+        self.loop = None  # the loop whose passes are running
+        self.interrupted = None  # the note naming the pass an error ended a loop in
+
+    def _renderer(self):
+        calc = self.calculations
+        return Renderer(Evaluator(calc.namespace), calc.input_lines)
+
+    def _loop_of(self, site):
+        """The running loop `site` is in, or ``None``"""
+        if self.loop is not None and site.loop == self.loop.index:
+            return self.loop
+        return None
+
+    def _emit(self, site, markdown, step):
+        """Output that isn't part of a loop's passes, after the "Since"
+        lines of the branches `site` is in"""
+        for branch, text in self.pending:
+            if branch in site.branches:
+                self.shown.markdown.append(text)
+                self.shown.steps.append({"text": text})
+        self.pending = []
+        self.shown.markdown.append(markdown)
+        if step:
+            self.shown.steps.append(step)
+
+    def since(self, index, holds):
+        site = self.sites[index]
+        loop = self._loop_of(site)
+        if loop is not None and not loop.rendering:
+            return
+        renderer = self._renderer()
+        test = site.node.test
+        if loop is not None:
+            test = with_index_values(test, set(loop.names), renderer.evaluator)
+        text = since_text(renderer, test, holds)
+        pending = loop.pending if loop is not None else self.pending
+        # a branch this one isn't inside has ended
+        pending[:] = [(b, t) for b, t in pending if b in site.branches]
+        pending.append(((index, holds), text))
+
+    def statement(self, index):
+        site = self.sites[index]
+        calc = self.calculations
+        loop = self._loop_of(site)
+        source_code = get_node_source(site.node, calc.input_lines)
+        calculation = isinstance(site.node, (ast.Assign, ast.AugAssign))
+        if loop is not None and not loop.rendering:
+            if not (site.header and calculation and index not in loop.header):
+                calc._run_statement(site.node, source_code)
+                return
+        node = site.node
+        if loop is not None and not site.header:
+            # in an if in the loop: subscripts show this pass's index
+            # values, as the pass's lines do
+            node = with_index_values(node, set(loop.names), self._renderer().evaluator)
+        markdown, value = calc._format_statement(node, source_code)
+        step = None
+        if isinstance(value, FormatCalculation):
+            step = {"latex": value.rubric_parts}
+        elif isinstance(value, str) and markdown:
+            step = {"text": value}
+        if loop is None:
+            if markdown.strip():
+                self._emit(site, markdown, step)
+        elif site.header and isinstance(value, FormatCalculation):
+            parts = value.rubric_parts
+            loop.header.setdefault(index, f"{parts['lhs']} &= {parts['mid']}{parts['symbolic']}")
+            if loop.rendering:
+                renderer = self._renderer()
+                target = with_index_values(value.input_node.targets[0], set(loop.names), renderer.evaluator)
+                lhs = renderer.render(target).symbolic
+                row = pass_row(lhs, parts["symbolic"], parts["numeric"], parts["result"], calc.progression)
+                loop.add("row", row, None, site)
+        elif markdown.strip():
+            loop.add("block", markdown, step, site)
+        if isinstance(value, FormatCalculation) and value.error:
+            raise value.error
+
+    def passes(self, index, iterable):
+        """The loop's iterable, marking the start of each pass"""
+        loop = _Loop(index, self.sites[index], iterable, self.passes_shown, self._renderer())
+        self.loop = loop
+        for number, item in enumerate(iterable):
+            loop.start(number)
+            yield item
+        # all passes ran: show them now, before the loop's else runs
+        self._finish(loop)
+
+    def test(self, index, value):
+        """A ``while`` loop's condition, `value`, marking the start of
+        each pass while it holds"""
+        loop = self.loop
+        if loop is None or loop.index != index:
+            loop = self.loop = _Loop(index, self.sites[index], None, self.while_passes_shown, self._renderer())
+        if value:
+            loop.start(loop.total)
+        else:
+            # the passes are over: show them now, before the loop's else runs
+            self._finish(loop)
+        return value
+
+    def end(self, index):
+        """After the loop, however it ended"""
+        loop = self.loop
+        if loop is not None and loop.index == index:
+            # a break or an error ended it
+            error = sys.exception() is not None
+            if error:
+                self.interrupted = loop.describe(self.calculations.namespace)
+            self._finish(loop, complete=not error)
+
+    def _finish(self, loop, complete=True):
+        self.loop = None
+        for markdown, step in loop.blocks(complete):
+            self._emit(loop.site, markdown, step)
 
 
 class QuantityTables:
@@ -1181,7 +1573,7 @@ class QuantityTables:
         :param show: display each table immediately, rather than only building `self.output_string` (Default value = False)
         :param **kwargs:
         """
-        self.namespace = namespace or get_caller_namespace()
+        self.namespace = get_caller_namespace() if namespace is None else namespace
 
         self.output_string = ""
         for k, v in sorted(self.namespace.items()):
@@ -1220,11 +1612,12 @@ class Quantities:
         :param verbose: print debug information (Default value = False)
         :param **kwargs: passed through to :meth:`add_variable` for each variable
         """
-        self.namespace = namespace or get_caller_namespace()
+        self.namespace = get_caller_namespace() if namespace is None else namespace
         self.verbose = verbose
         self.style = style
         self.n = 1
         self.n_col = n_col
+        self.entries = []  # (symbol, value) LaTeX pairs, for the rubric
         self.latex_string = f"{math_delim_begin}\\begin{{{math_latex_environment}}}{{ "
         if variables is not None:
             for variable in variables:
@@ -1238,7 +1631,10 @@ class Quantities:
                     except TypeError:
                         pass
         self.latex_string += f" }}\\end{{{math_latex_environment}}}{math_delim_end}"
-        # use regex to remove empty line from end of align environment if it exists
+        # Remove an empty last row: a row break `\\`, then an empty group
+        # `{ }` (spaces allowed around and inside it), right before
+        # `\end{align}`. It's left when the entries fill the last row
+        # exactly. In the pattern, `\\\\` is the two backslashes of `\\`.
         self.latex_string = re.sub(
             r"\\\\\s*{\s*}\s*\\end{" + math_latex_environment + r"}",
             r"\\end{" + math_latex_environment + r"}",
@@ -1261,6 +1657,7 @@ class Quantities:
             variable, namespace=self.namespace, verbose=self.verbose, check_italics=True
         )
         value = to_numeric(variable, self.namespace)
+        self.entries.append((symbol, value))
         boxed_styles = ["box", "boxed", "sol", "solution"]
         if self.style in boxed_styles:
             self.latex_string += r"\Aboxed{ "
@@ -1277,6 +1674,19 @@ class Quantities:
     def __str__(self):
         """The assembled LaTeX `align` block source"""
         return self.latex_string
+
+    def rubric_math(self):
+        """The entries as the body of an ``aligned`` block for a rubric, in
+        the same `n_col` layout but without boxes (``\\Aboxed`` needs
+        mathtools, which the rubric template doesn't load)
+
+        :returns: rows of ``symbol &= value`` pairs, or ``""`` if empty
+        """
+        rows = []
+        for start in range(0, len(self.entries), self.n_col):
+            chunk = self.entries[start : start + self.n_col]
+            rows.append(" & ".join(f"{symbol} &= {value}" for symbol, value in chunk))
+        return " \\\\ ".join(rows)
 
 
 class Summary:
@@ -1306,14 +1716,8 @@ class Summary:
         :param **kwargs: passed through to :class:`Quantities`/:class:`QuantityTables` (only when `variables` is not given)
         """
         if show is None:
-            if "__inside_kj_display_Calculations__" in globals():
-                if globals()["__inside_kj_display_Calculations__"]:
-                    show = False
-                else:
-                    show = True
-            else:
-                show = True
-        self.namespace = namespace or get_caller_namespace()
+            show = not _in_calculations.get()
+        self.namespace = get_caller_namespace() if namespace is None else namespace
         self.verbose = verbose
         if variables is not None:
             if n_col is None:
@@ -1340,3 +1744,8 @@ class Summary:
         if self.state_tables:
             output_string += "\n" + str(self.state_tables)
         return output_string
+
+    def rubric_math(self):
+        """The quantities as the body of an ``aligned`` block for a rubric
+        (see :meth:`Quantities.rubric_math`); state tables aren't included"""
+        return self.quantities.rubric_math() if self.quantities else ""

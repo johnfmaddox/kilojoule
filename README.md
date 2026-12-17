@@ -1,4 +1,9 @@
-# kilojoule
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/logo/kilojoule-logo-dark.png">
+    <img alt="kiloJoule" src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/logo/kilojoule-logo.png" width="300">
+  </picture>
+</h1>
 
 ![PyPI - Version](https://img.shields.io/pypi/v/kilojoule)
 ![PyPI - License](https://img.shields.io/pypi/l/kilojoule)
@@ -10,7 +15,9 @@ Convenience functions for solving thermodynamic and heat transfer problems
 Installation
 ------------
 
-   pip install kilojoule
+```bash
+pip install kilojoule
+```
 
 Description
 ===========

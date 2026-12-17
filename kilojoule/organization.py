@@ -5,19 +5,94 @@
     :class:`QuantityTable` for the main entry point, backed by a
     :class:`PropertyDict` per property column.
 """
-from .units import ureg, Quantity
+from .units import ureg, Quantity, units_text, mark_temperature, ABSOLUTE_UNITS
 import pint
-from .common import get_caller_namespace, preferred_units_from_symbol, AmbiguousUnitsError
-import pandas as pd
+from .common import (
+    get_caller_namespace,
+    preferred_units_from_symbol,
+    display_temperature,
+    AmbiguousUnitsError,
+)
+from ._lazy import LazyModule
+from ._logging import verbose_logging
 from IPython.display import display, HTML, Math, Latex, Markdown
 import re
 import html
+import logging
+import math
+import numbers
+
+logger = logging.getLogger(__name__)
+
+pd = LazyModule("pandas")  # loads when a table is first displayed
 
 default_table_caption = "State Properties"
 """Caption shown above a :meth:`QuantityTable.display` table, in both the
 notebook's own HTML output and (via
 :func:`kilojoule._pdf_export.html_table_to_latex`, which reads it back out
 of the ``<caption>`` tag added here) the PDF export."""
+
+table_sig_figs = 4
+"""Significant figures shown for the smallest nonzero value in each column
+of a displayed :class:`QuantityTable`. Every value in a column gets the
+same number of decimal places, so the column lines up the way a printed
+property table does (e.g. h: 125.7, 3399.5; s: 0.4368, 6.7266)."""
+
+table_max_decimals = 6
+"""Most decimal places a displayed :class:`QuantityTable` column uses. A
+column whose smallest nonzero value would need more (e.g. a viscosity of
+1.8e-05) is shown in scientific notation with `table_sig_figs` significant
+figures instead."""
+
+
+def column_decimals(values, sig_figs=None, max_decimals=None):
+    """Decimal places for a table column: enough to show the column's
+    smallest nonzero magnitude with `sig_figs` significant figures
+
+    :param values: the column's numbers (NaN and non-numbers are ignored)
+    :param sig_figs: significant figures for the smallest nonzero value
+        (Default value = None, uses `table_sig_figs`)
+    :param max_decimals: largest number of decimal places to use
+        (Default value = None, uses `table_max_decimals`)
+    :returns: the number of decimal places, or `None` if more than
+        `max_decimals` would be needed (use scientific notation instead)
+    """
+    sig_figs = table_sig_figs if sig_figs is None else sig_figs
+    max_decimals = table_max_decimals if max_decimals is None else max_decimals
+    magnitudes = [
+        abs(v)
+        for v in values
+        if _is_number(v) and math.isfinite(v) and v != 0
+    ]
+    if not magnitudes:
+        return 0
+    decimals = sig_figs - 1 - math.floor(math.log10(min(magnitudes)))
+    if decimals > max_decimals:
+        return None
+    return max(decimals, 0)
+
+
+def _is_number(value):
+    """Whether `value` is a real number (bools excluded)"""
+    return isinstance(value, numbers.Real) and not isinstance(value, bool)
+
+
+def _format_number(value, decimals, sig_figs):
+    """Format one table value with a fixed number of decimal places
+    (`decimals`), or in scientific notation if `decimals` is `None`;
+    missing values become ``-`` and anything that isn't a number (e.g. a
+    phase name) is passed through unchanged"""
+    if value is None or (_is_number(value) and math.isnan(value)):
+        return "-"
+    if not _is_number(value):
+        return value
+    if decimals is None:
+        text = f"{value:.{max(sig_figs - 1, 0)}e}"
+    else:
+        text = f"{value:.{decimals}f}"
+    if text.startswith("-") and float(text) == 0:
+        text = text[1:]  # no "-0.000" for values that round to zero
+    return text
 
 default_property_dict = {
     "T": "degC",  # Temperature: unit options ('K','degC','degF','degR')
@@ -45,6 +120,11 @@ class PropertyDict:
 
     Values are coerced to `self.units` on assignment, and re-converted in
     bulk if `self.units` is changed via :meth:`set_units`.
+
+    A temperature column holds absolute temperatures (K or degR) and can be
+    shown in degC or degF (`self.display_units`): ``T[1]`` is then 303.15 K,
+    shown as 30 degC in the table, ``Summary`` and results, and
+    ``T[1]*(p[2]/p[1])**0.2857`` needs no ``.to('K')`` (feature 10).
     """
 
     def __init__(self, property_symbol=None, units=None, unit_system="SI_C"):
@@ -56,32 +136,68 @@ class PropertyDict:
         self.dict = {}
         self.property_symbol = property_symbol
         self.unit_system = unit_system
+        self.table = None
+        """The :class:`QuantityTable` this column belongs to, if any: a
+        column the table doesn't show appears once it gets a value"""
+        self.decimals = None
+        """Decimal places to show for this column when its table is
+        displayed, or `None` to choose them from the values (see
+        :func:`column_decimals`)"""
+        self.display_units = None
+        """The unit a temperature column is shown in (``"degC"``,
+        ``"degF"``), or `None` to show values in `self.units`"""
         self.set_units(units)
 
-    def set_units(self, units=None):
+    def set_units(self, units=None, display=None):
         """Set (or infer) `self.units` and convert any existing values to it
+
+        A temperature column always holds absolute temperatures: units of
+        ``"degC"`` (``"degF"``) store K (degR) and show degC (degF).
 
         :param units: units to use (Default value = None, inferred from
             `self.property_symbol`/`self.unit_system`; falls back to `None`
             -- unconverted, unit-agnostic storage -- if inference fails)
+        :param display: the unit to show an absolute temperature column in,
+            ``"degC"`` or ``"degF"`` (Default value = None: as `units` says)
         """
         if units is None:
             try:
-                result = preferred_units_from_symbol(
-                    self.property_symbol, self.unit_system
-                )
-                self.units = result
-            except:
-                self.units = units
-        else:
-            self.units = units
+                units = preferred_units_from_symbol(self.property_symbol, self.unit_system)
+            except Exception:
+                units = None
+            else:
+                if display is None and _is_temperature_unit(units):
+                    display = display_temperature(self.unit_system)
+        if units is not None and str(units) in ABSOLUTE_UNITS:
+            # an offset unit: store absolute, show offset
+            display = display or str(units)
+            units = ABSOLUTE_UNITS[str(units)]
+        if display is not None and display not in ABSOLUTE_UNITS:
+            raise ValueError(f"display={display!r}: a column can be shown in "
+                             + " or ".join(repr(u) for u in ABSOLUTE_UNITS))
+        self.units = units
+        self.display_units = display if units is not None and _is_temperature_unit(units) else None
         self._update_units()
+
+    @property
+    def shown_units(self):
+        """The units the column is shown in: `display_units`, or `units`"""
+        return self.display_units or self.units
+
+    def _store(self, value):
+        """`value` in `self.units`, marked as shown in `self.display_units`"""
+        if isinstance(value, Quantity):
+            result = value.to(self.units)
+        else:
+            # a plain number is in the units the column is shown in
+            result = Quantity(value, self.shown_units).to(self.units)
+        return mark_temperature(result, self.display_units)
 
     def _update_units(self):
         """Convert every stored value to `self.units` (a no-op if `self.units` is `None`)"""
         if self.units is not None:
             for k, v in self.dict.items():
-                self.dict[k] = v.to(self.units)
+                self.dict[k] = self._store(v)
 
     def __repr__(self):
         """`<kilojoule.PropertyDict for {property_symbol}>`"""
@@ -96,14 +212,13 @@ class PropertyDict:
         to `self.units` if a Quantity, or wraps it as one, if `self.units` is set"""
         if value is not None:
             if self.units is not None:
-                if isinstance(value, Quantity):
-                    result = value.to(self.units)
-                else:
-                    result = Quantity(value, self.units)
+                result = self._store(value)
             else:
                 result = value
                 result.property_symbol = self.property_symbol
         self.dict[str(item)] = result
+        if self.table is not None:
+            self.table._show(self.property_symbol)
 
     def __delitem__(self, item):
         """Remove the value for a state, by ID"""
@@ -111,6 +226,16 @@ class PropertyDict:
 
 
 QuantityDict = PropertyDict
+
+
+def _is_temperature_unit(units) -> bool:
+    """Whether `units` (text or a pint unit) are a temperature, absolute or
+    offset (not a difference)"""
+    try:
+        quantity = Quantity(1, units)
+    except Exception:
+        return False
+    return quantity.dimensionality == {"[temperature]": 1} and "delta" not in str(quantity.units)
 
 
 class QuantityTable:
@@ -148,6 +273,7 @@ class QuantityTable:
         """
         self.columns = []
         self.dict = {}
+        self._removed = set()  # columns remove_property() took out
         self.unit_system = unit_system
         self.property_source = property_source
         self.properties = self.columns
@@ -188,6 +314,12 @@ class QuantityTable:
         :returns: the new column's `PropertyDict`
         """
         property = str(property)
+        if property in self.dict:
+            # a column the table has but doesn't show: show it, keeping the
+            # same column object, which notebooks hold as a name
+            self._removed.discard(property)
+            self._show(property)
+            return self.dict[property]
         self.columns.append(property)
         if units is not None:
             self.dict[property] = PropertyDict(property, units=units)
@@ -195,6 +327,7 @@ class QuantityTable:
             self.dict[property] = PropertyDict(property, unit_system=unit_system)
         else:
             self.dict[property] = PropertyDict(property, unit_system=self.unit_system)
+        self.dict[property].table = self
         if add_to_namespace is not None:
             if add_to_namespace is True:
                 namespace = get_caller_namespace()
@@ -202,6 +335,12 @@ class QuantityTable:
                 namespace = add_to_namespace
             namespace[property] = self.dict[property]
         return self.dict[property]
+
+    def _show(self, property):
+        """Add a column the table holds to the columns it shows (and
+        :meth:`fix` fills), unless :meth:`remove_property` removed it"""
+        if property not in self.columns and property not in self._removed:
+            self.columns.append(property)
 
     def remove_property(self, property):
         """Remove a column from `self.columns` (silently a no-op if not present)
@@ -215,8 +354,10 @@ class QuantityTable:
         property = str(property)
         try:
             self.columns.remove(property)
-        except:
+        except ValueError:
             pass
+        else:
+            self._removed.add(property)
 
     def _list_like(self, value):
         """Try to detect a list-like structure excluding strings
@@ -238,6 +379,7 @@ class QuantityTable:
         show=True,
         transpose=False,
         caption=None,
+        decimals=None,
         **kwargs,
     ):
         """Render the table (or one state's row) as HTML
@@ -254,13 +396,21 @@ class QuantityTable:
             out to caption the same table in the PDF export, so the two
             stay in sync automatically (Default value = None, uses
             `default_table_caption`; pass `False`/`""` for no caption)
+        :param decimals: decimal places per column -- an int for every
+            column, or a dict such as ``{"T": 1}`` for some (Default value =
+            None: each column's own `decimals` setting, else chosen from its
+            values by :func:`column_decimals`). Columns are formatted from
+            the whole table even when `row` is given, so a single state
+            matches the full table.
         :param **kwargs: passed through to :meth:`to_pandas`, `DataFrame.transpose`, and `DataFrame.to_html`
         :returns: the rendered HTML string
         """
-        df = self.to_pandas(*args, dropna=dropna, **kwargs)
+        df = self.to_pandas(
+            *args, dropna=dropna, formatted=True, decimals=decimals, **kwargs
+        )
 
         if row is not None:
-            df = pd.DataFrame(df.loc[row])
+            df = pd.DataFrame(df.loc[str(row)])
 
         if transpose:
             df = df.transpose(**kwargs)
@@ -291,9 +441,11 @@ class QuantityTable:
     def _natural_keys(self, text):
         """Sort key that splits `text` on runs of digits so numeric state IDs
         sort in numeric rather than lexical order (e.g. "2" before "10")"""
-        return [self._atoi(c) for c in re.split("(\d+)", text)]
+        return [self._atoi(c) for c in re.split(r"(\d+)", text)]
 
-    def to_pandas(self, *args, dropna=True, plainstr=False, **kwargs):
+    def to_pandas(
+        self, *args, dropna=True, plainstr=False, formatted=False, decimals=None, **kwargs
+    ):
         """Render the table as a pandas DataFrame, magnitudes only (units moved
         into the column headers) and rows sorted by natural state-ID order
 
@@ -301,6 +453,12 @@ class QuantityTable:
         :param dropna: drop columns that are entirely empty (Default value = True)
         :param plainstr: use plain `"symbol [units]"` column headers instead of
             LaTeX-rendered `"$symbol$ [units]"` (Default value = False)
+        :param formatted: return display strings instead of numbers: each
+            column with a fixed number of decimal places, missing values as
+            ``-`` (Default value = False)
+        :param decimals: with `formatted`, decimal places per column -- an
+            int, or a dict such as ``{"T": 1}`` (Default value = None, see
+            :meth:`display`)
         :param **kwargs: currently unused
         :returns: the resulting DataFrame
         """
@@ -312,44 +470,63 @@ class QuantityTable:
 
         for prop in df.keys():
             if self.dict[prop].units is not None:
+                shown = self.dict[prop].shown_units
                 df[prop] = df[prop].apply(
-                    lambda x: (
-                        x.to(self.dict[prop].units).m if isinstance(x, Quantity) else x
-                    )
+                    lambda x, shown=shown: (x.to(shown).m if isinstance(x, Quantity) else x)
                 )
         if dropna:
-            df.dropna(axis="columns", how="all", inplace=True)
+            df = df.dropna(axis="columns", how="all")
         # df.fillna("-", inplace=True) # <- removed to avoid incompatible type warning in newer versions of pandas
+        if formatted:
+            df = self._format_columns(df, decimals)
         df.index = df.index.map(str)
+        headers = {}
         for prop in df.keys():
-            if not plainstr:
-                if self.dict[prop].units is not None:
-                    df.rename(
-                        {
-                            prop: f"${to_latex(prop)}$ [{Quantity(1,self.dict[prop].units).units:~P}]"
-                        },
-                        axis=1,
-                        inplace=True,
-                    )
-                elif self.dict[prop].units is not None:
-                    df.rename(
-                        {
-                            prop: f"{prop} [{Quantity(1,self.dict[prop].units).units:~P}]"
-                        },
-                        axis=1,
-                        inplace=True,
-                    )
+            shown = self.dict[prop].shown_units
+            if shown is None:
+                continue
+            if plainstr:
+                headers[prop] = f"{prop} [{Quantity(1, shown).units:~P}]"
+            else:
+                headers[prop] = f"${to_latex(prop)}$ [{units_text(shown)}]"
+        df = df.rename(headers, axis=1)
 
         def atoi(text):
             return int(text) if text.isdigit() else text
 
         def natural_keys(text):
-            return [atoi(c) for c in re.split("(\d+)", text)]
+            return [atoi(c) for c in re.split(r"(\d+)", text)]
 
         a = df.index.tolist()
         a.sort(key=self._natural_keys)
         df = df.reindex(a)
         return df
+
+    def _format_columns(self, df, decimals=None):
+        """Turn each column of a magnitudes-only DataFrame (keyed by property
+        symbol, as built inside :meth:`to_pandas`) into display strings with
+        a fixed number of decimal places per column
+
+        :param df: DataFrame of magnitudes, one column per property
+        :param decimals: an int for every column, a dict of per-column ints,
+            or `None` (see :meth:`display`)
+        :returns: a new DataFrame of strings
+        """
+        formatted = {}
+        for prop in df.columns:
+            values = df[prop].tolist()
+            if isinstance(decimals, dict):
+                places = decimals.get(prop, self.dict[prop].decimals)
+            elif decimals is not None:
+                places = decimals
+            else:
+                places = self.dict[prop].decimals
+            if places is None:
+                places = column_decimals(values)
+            formatted[prop] = [
+                _format_number(v, places, table_sig_figs) for v in values
+            ]
+        return pd.DataFrame(formatted, index=df.index, dtype=object)
 
     def _identify_symbol(self, quant, property_source):
         """Returns the corresponding symbol associated with a quantity for the property data
@@ -369,6 +546,7 @@ class QuantityTable:
         else:
             raise ValueError
 
+    @verbose_logging
     def fix(self, *args, **kwargs):
         """Fix a state based on known properties
 
@@ -416,7 +594,6 @@ class QuantityTable:
         for prop_dict in prop_dicts:
             kwarg_props[prop_dict.property_symbol] = prop_dict.dict[str(state)]
 
-        verbose = kwargs.get("verbose", False)
         property_source = property_source or self.property_source
         known_props = list(self[state].keys())
 
@@ -458,43 +635,38 @@ class QuantityTable:
                     )
                 except:
                     pass
-            if verbose:
-                print(f"property_source: {property_source}")
-                print(f"known_props: {known_props}")
-                print(f"unknown_props: {unknown_props}")
+            logger.debug(
+                "property_source: %s; known_props: %s; unknown_props: %s",
+                property_source,
+                known_props,
+                unknown_props,
+            )
             for up in unknown_props:
                 exit_loop = False
-                if verbose:
-                    print(f"trying to fix {up}")
+                logger.debug("trying to fix %s", up)
                 for ipc in indep_props_comb:
                     if exit_loop:
 
                         break
                     if "ID" not in ipc:
-                        if verbose:
-                            print(ipc)
                         try:
                             indep_dict = {
                                 ipc[0]: self[state][ipc[0]],
                                 ipc[1]: self[state][ipc[1]],
                             }
-                            if verbose:
-                                print(f"using: {indep_dict}")
+                            logger.debug("using: %s", indep_dict)
                             value = getattr(property_source, up)(**indep_dict)
                             # if 'unknown' in value:
                             #     raise
                             self.__setitem__([state, up], value)
-                            if verbose:
-                                print(f"{up} for {state}: {value}")
+                            logger.debug("%s for %s: %s", up, state, value)
                             exit_loop = True
                             break
                         except Exception as e:
-                            if verbose:
-                                print(e)
+                            logger.debug("%s from %s failed: %s", up, ipc, e)
 
                 else:
-                    if verbose:
-                        print(f"unable to fix {up} for state {state}")
+                    logger.debug("unable to fix %s for state %s", up, state)
         result += self.display(row=state, show=False, transpose=True)
         result += "\n"
         result += r"<br />"
@@ -631,5 +803,7 @@ class QuantityTable:
                 del self.dict[column][item]
 
     def __str__(self, *args, **kwargs):
-        """Plain-text table via `to_pandas(plainstr=True).to_string()`"""
-        return self.to_pandas(self, *args, plainstr=True, **kwargs).to_string()
+        """Plain-text table via `to_pandas(plainstr=True, formatted=True).to_string()`"""
+        return self.to_pandas(
+            *args, plainstr=True, formatted=True, **kwargs
+        ).to_string()

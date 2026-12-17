@@ -4,6 +4,768 @@ Changelog
 
 Unreleased
 ==========
+- kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
+  coming syntax work uses newer Python features: ``match`` statements,
+  exception notes and template strings (``t"..."``).
+- Fixed: ``%%showcalc`` could show a wrong substituted value inside an
+  expression that converts units. It rebuilt the expression's code as
+  text and dropped the ``.to(...)``: for ``Quantity(omega.to('').magnitude,
+  'kg_water/kg_dry_air')`` it showed the magnitude before the conversion
+  (2.0354 instead of 0.020088), and ``(L + dx).to('mm').magnitude``
+  became ``L + dx.magnitude`` and showed ``??``. Values now come from the
+  expression as written. Results were never affected.
+- Fixed: the ``%showcalc x = 1`` line magic raised ``IndexError``, and a
+  ``%%showcalc`` cell with two statements on one line (``a = 1; b = 2``)
+  raised ``UnboundLocalError``.
+- Fixed: ``%%showcalc`` misread a statement that came after non-ASCII
+  text (``"Δp"``, ``°``) on the same line, because Python's parser counts
+  those positions in bytes: ``label = "Δp"; dp = p_1 - p_2`` assigned
+  ``p``. A statement after a semicolon that continued onto the next line
+  raised ``SyntaxError``, and an expression spanning lines was shown with
+  text missing.
+- Fixed: in ``%%showcalc``, each output (a string, an equation, an
+  expression's value, a comment) is a Markdown block of its own, with a
+  blank line after it. Outputs were joined by a single newline, so
+  without ``--comments`` two strings ran together into one paragraph,
+  text ran into the equation after it, and a heading after a state table
+  (``states.fix(...)``, which is HTML) showed as ``#### State 2`` text.
+  Strings no longer need a ``\n`` at either end, and ``""`` is no longer
+  needed as a spacer; both still work and change nothing.
+- In ``%%showcalc``, a multi-line string is indented like a docstring
+  (``inspect.cleandoc``): the indentation its lines share is removed, so
+  indenting the text inside ``"""..."""`` doesn't turn it into a code
+  block. Blank lines at its start and end are dropped.
+- Fixed: in ``%%showcalc``, a call that returns ``None``
+  (``mdot.ito('kg/s')``, ``store_solutions(...)``) showed a line saying
+  ``None``. It now shows nothing, as in an ordinary cell.
+- Fixed: ``%%showcalc --comments`` showed the first line after the cell's
+  last statement twice, the first time with its beginning cut off, and
+  dropped a comment at the end of the cell's last line. Comments are now
+  found with Python's tokenizer. A comment at the end of a statement's
+  line is shown right after it, as a paragraph of its own; a decorator
+  line (``@...``) is no longer shown as a comment; and a cell of only
+  comments shows them. ``kilojoule.display`` no longer has
+  ``source_before_node``, ``source_between_nodes``, ``source_after_node``
+  and ``strip_leading_hash``, and ``get_node_source`` returns only the
+  source.
+- Fixed: in ``%%showcalc``, a value converted inside an expression is
+  shown in the new units. ``T[0].to('K') * S_gen`` showed 20 °C in place
+  of 293.15 K: only a plain name was converted, with the units read from
+  the code of the ``.to()`` argument, so units in a variable
+  (``.to(units)``, ``.to(ureg.kPa)``) showed ``??``. A conversion that
+  ends the right side shows the value before it and then the result, for
+  a plain name as already for ``T[2]``: ``T_5 = T_2 = 20 °C = 293.15 K``.
+  ``.to_base_units()`` and pint's other conversion methods are shown like
+  ``.to()``, not as a function.
+- Fixed: ``%%showcalc`` showed nothing for ``sum(x)`` unless ``x`` was a
+  list comprehension: a generator (``sum(y[i] for i in comps)``), a
+  name, a list written out, ``np.sum(x)`` and ``x.sum()`` all came out
+  empty. Sums and products are now shown with their terms:
+  ``\sum_{i \in comps} y_i = 0.55 + 0.3 + 0.15``, ``\sum_{i=1}^{n}`` for a
+  ``range``, ``a + b + c`` for ``sum([a, b, c])``, and ``\prod`` for
+  ``math.prod``, ``np.prod`` and ``x.prod()``, which were shown as a
+  function. More than three terms show the first and last, without the
+  brackets they had, and a sum multiplied by something is in
+  parentheses. A list comprehension's string values are shown as text;
+  they were evaluated as code.
+- Fixed: a variable name that sympy also uses was shown as sympy's
+  object: ``beta`` as B, ``E`` and ``I`` as e and i, ``max`` as Max, and
+  ``Q``, ``N``, ``S`` and ``Lambda`` as code text. A difference written
+  ``Delta_X`` could come out in the wrong order (A Δ for ``Delta_A``,
+  T δ for ``delta_T``) or as text (``Delta*S``). Capital Greek letters
+  that look like Latin ones (``Eta``, ``Rho``) became H and P, and a name
+  ending in ``hat``, ``abs`` or ``mag`` got an accent or absolute-value
+  bars (``what`` as ŵ, ``Pabs`` as \|P\|). kilojoule now writes names as
+  symbols itself and no longer imports sympy. Every name in the course
+  notebooks renders as before. kilojoule's own ``set_latex`` entries for
+  ``gamma``, ``Gamma``, ``N`` and ``Q``, which worked around this, are
+  removed. sympy is still installed with kilojoule, for notebooks that
+  use it.
+- Fixed: ``T_prime_1`` gave broken LaTeX (``T'_\{1}``), and a ``molar``
+  name with a subscript before ``molar`` kept a stray comma
+  (``h_f_molar`` as ``\overline{h}_{f,}``).
+- A quoted index in ``Summary`` and ``check_solutions`` (``s['2s']``,
+  ``T['exit']``) is shown as its text, as in ``%%showcalc``, instead of
+  in typewriter type. Anything else that isn't a name, such as an
+  expression index (``A[n, n - 1]``) or a ``check_solution`` key with a
+  prefix (``'Exam 1 S_gen'``), is shown as code; it came out as broken
+  LaTeX.
+- kilojoule's own rules for variable names (``Delta_`` differences,
+  primes, ``_bar`` and ``_dot``, ``inf``, ``to``, ``equals``,
+  ``dimensionless`` and ``rel_hum``) match whole parts of the name
+  between underscores, instead of text anywhere in it. Every name in the
+  course notebooks renders as before. Fixed: ``x_barrier`` became
+  ``xbarrier``, ``T_primed`` showed a placeholder word, ``T_prime_prime``
+  showed one prime, ``T_Delta_x`` had a stray comma, ``Delta_1`` showed
+  as code, ``inf_x`` wasn't ∞, and ``theta_dimensionless`` left an empty
+  subscript.
+- The ``set_latex`` rule tables are now ``pre_latex_substitutions`` and
+  ``post_latex_substitutions``, and hold only rules added with
+  ``set_latex``. The old names, ``pre_sympy_latex_substitutions`` and
+  ``post_sympy_latex_substitutions``, refer to the same tables.
+- Fixed: ``%%showcalc`` dropped the parentheses after a minus sign, so
+  ``w_in = -(w_12 + w_34)`` was shown as ``-w_12 + w_34``. A negative
+  number written in the code is substituted as ``-2``, not ``-(2)``.
+- ``%%showcalc`` shows every kind of expression as math. ``//``, ``%``,
+  ``@``, ``not``, and unary ``+`` and ``~`` showed as a blank space; they
+  are now ⌊a/b⌋, ``a mod b``, ``A x`` (the factors side by side),
+  ``not a``, ``+a`` and ``~a``, and ``&``, ``|``, ``^``, ``<<`` and ``>>``
+  have symbols too. Comparisons, ``and`` and ``or``, conditional
+  expressions, tuples, sets and dicts were shown as their code (a dict
+  lost its braces):
+
+  - A comparison is in parentheses, with ``==`` as =? so it isn't read as
+    one more step of the equation: ``laminar = (Re < 2300) = (1500 <
+    2300) = True``.
+  - A conditional expression (``a if test else b``, and a chain of
+    ``else ... if``) is shown as cases, one per row, and each form of the
+    equation on its own line.
+  - A tuple is ``(a, b)``, also as an assignment target (``p, q = ...``),
+    and ``A[i, j]`` has the subscript ``i,j``. A dict's string keys are
+    in quotes.
+  - ``True``, ``False`` and ``None`` are upright, and a tuple, dict or set
+    value is shown with its items formatted like other values.
+  - What is still shown as written (a lambda, an f-string, a set or dict
+    comprehension) is shown as code that can't break the LaTeX.
+
+- Fixed: ``x.plus_minus(u)`` showed numbers in place of the symbols, and
+  raised an error unless ``u`` was a number written in the code. It now
+  shows ``x ± u`` and then the values, ``(300 ± 0.5) K``. ``u`` can be any
+  expression, a quantity in other units, or ``error=u``. A relative
+  uncertainty (``relative=True``) is ``x ± 2.5%`` for a number, else
+  ``x (1 ± u)``. A value with an uncertainty, and a result calculated from
+  one, was shown as text, ``(30.100 +/- 0.753) foot``; it is now LaTeX,
+  rounded to two significant figures of the uncertainty: (30.10 ± 0.75) ft.
+- Fixed: in ``%%showcalc``, a string result was cut to its first five
+  characters: ``ignition = 'compression'`` showed ``compression =
+  compr``, and ``Summary`` showed ``compr``.
+- Fixed: ``str()``, ``print()`` and an f-string of a value with an
+  uncertainty (``x.plus_minus(u)``) raised ``ValueError``: pint passed
+  the ``~`` of kilojoule's default format to the uncertainties package,
+  which rejects it. They now give ``(20.000 ± 2.500) mph``.
+- Markers in ``%%showcalc`` cells take display options, which change the
+  notebook as well as the rubric (see ``docs/rubrics.md``): ``#[hide]``
+  runs a line without showing it, ``#[box]`` boxes its result, and
+  ``#[show=sr]`` picks the stages it shows (``s`` symbolic, ``n`` numbers
+  substituted, ``r`` result), with or without ``--no-progression``. A
+  marker at the end of a line applies to it, and one on its own line to
+  the line below. Display options combine with a rubric item's:
+  ``#[3 show=r box] Compressor power``. A line's ``show=`` letters are
+  also its rubric display, unless the marker has its own letters, the
+  cell has ``--rubric``, or ``set_rubric_display()`` is set.
+- Fixed: a comment that starts like a marker but has a word kilojoule
+  doesn't know (``#[3 bxo]``) was silently an ordinary comment, so its
+  item was missing from the rubric. kilojoule now warns about it when the
+  cell runs and when the rubric is exported. It also warns about display
+  options that can't apply: with no line to attach to, ``box`` on a line
+  that isn't a calculation, or in Markdown or a cell without
+  ``%%showcalc``.
+- Fixed: ``%%showcalc --no-progression`` showed a value written in the
+  code twice, ``x = 5 = 5``. Like the default display, it now skips a
+  step that repeats the one before.
+- ``%%showcalc`` shows an augmented assignment, ``x += y``, as
+  ``x = x + y``, with the value ``x`` had before it, then the result.
+  It showed nothing. ``-=``, ``*=``, ``/=``, ``//=``, ``**=``, ``%=`` and
+  the others likewise. The statement still runs as written, so
+  ``L += [2]`` extends a list in place.
+- ``%%showcalc`` shows an ``if`` statement: the branch that ran, introduced
+  by its condition with the values it had, "Since Re = 27483 ≥ 2300:".
+  It showed nothing. The statement runs once, as Python runs it, and the
+  branches that didn't run aren't shown. An ``else`` reverses the last
+  condition (``<`` to ≥, ``==`` to ≠, ``in`` to ∉); a condition that
+  doesn't reverse simply is shown as "Since (…) is false". A marker on
+  the ``if`` line makes one rubric item of what it showed, and
+  ``#[hide]`` runs it without showing it.
+- ``%%showcalc`` shows a ``for`` loop: each assignment in its body once,
+  with the values the loop variable takes (``i ∈ comps``,
+  ``state = 1, …, 11``), then a line per pass with those values in the
+  subscripts (``ψ_1``, ``A_2,1``), the numbers substituted and the
+  result. It showed nothing. A loop of more than 5 passes shows the
+  first 4, ⋮ and the last; ``#[passes=8]`` or ``#[passes=all]`` on the
+  ``for`` line, or ``%%showcalc --passes 8`` for the cell, changes that.
+  Strings and ``if`` statements in the body are shown in their place in
+  each pass shown. The loop runs once, as Python runs it, so ``break``,
+  ``continue`` and the loop's ``else`` work as usual. A loop inside the
+  loop runs without being shown. An error names the pass it happened in
+  (``in the pass where i = 'propane'``), after the lines so far. A
+  marker on the ``for`` line makes one rubric item of the loop's lines.
+- ``%%showcalc`` shows a ``while`` loop: each assignment in its body
+  once, then ⋮ and the last pass's lines, with the number of passes
+  ("after 5 passes"), as for an iteration that converges. It showed
+  nothing. ``#[passes=3]`` on the ``while`` line, or ``--passes`` for the
+  cell, shows the first passes as well. An error names the pass
+  (``in pass 4``).
+- Breaking: ``%%showcalc --repeat-for "i in comps"`` and ``--repeat-n N``
+  (``-r``, ``-n``) are removed. Write the loop in the cell instead
+  (``for i in comps:``), which ``%%showcalc`` now shows as each equation
+  once and a line per pass, with the values of ``i``. The old flags
+  raise an error that says so, and so do ``Calculations``' ``repeat_for``
+  and ``repeat_n`` arguments.
+- New: ``python -m kilojoule.migrate NOTEBOOK.ipynb`` rewrites notebooks
+  written for an older kilojoule, starting with the rule for the repeat
+  flags. It shows the changes as a diff, and makes them with
+  ``--write``, keeping the notebook's JSON formatting. Each later
+  breaking change adds a rule. See ``docs/migrating.md``. The ME321
+  example Ex13.1 is migrated.
+- Fixed: when a ``%%showcalc`` calculation raised an error, only its own
+  equation was shown, not the output of the statements before it. The
+  output so far is now shown, ending with the failing equation, for
+  every kind of statement, and an error in an expression (``"text"``,
+  ``x``) also names its cell lines.
+- Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
+  later ordinary cells displayed nothing.
+- Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
+  the other display functions ignored an explicitly empty namespace
+  (``namespace={}``) and used the caller's instead.
+- An error in a ``%%showcalc`` statement now carries the statement's cell
+  lines as a note in the traceback, instead of printing them above it.
+- Debugging output goes through Python's ``logging`` instead of
+  ``print``, each module to its own logger (``kilojoule.idealgas``,
+  ``kilojoule._showcalc.render``, ...), and nothing is shown unless asked
+  for:
+
+  - ``%%showcalc -v`` shows kilojoule's debug messages for that cell.
+  - ``verbose=True`` shows the function's own module's messages for that
+    call. This works on property lookups (ideal gas, real fluid, humid
+    air, property tables), the plotting methods, ``hashq``,
+    ``check_solution``, ``store_solution`` and ``QuantityTable.fix``. An
+    ideal-gas or table ``Properties(..., verbose=True)`` shows them for
+    all of that object's lookups.
+  - ``with kilojoule.debug_logging(): ...`` shows them for a block of code.
+
+  A stray debugging line, ``in source_before_node() -> single-line``, no
+  longer appears under some cells.
+- Fixed: ``verbose=True`` on ``plot_isobar``, ``plot_isotherm`` and the
+  other ``plot_iso...`` methods showed nothing.
+- Fixed: ``label_line`` (and the ``label=`` of the plotting methods)
+  placed the label of a line drawn right to left slightly off the line:
+  it took the x of one point and the y of the next. The label now sits
+  on the line, turned to the line's direction on screen.
+- Fixed: on a plot with a log axis (a p-h or p-v diagram), the arrow or
+  label of a process drawn from two points could land well off the line,
+  or outside the plot. The check for a log y-axis read the x-axis, and the
+  log case spread points over both axes as if both were logarithmic.
+  Positions along a line are now measured as the line appears on screen,
+  so ``pos=0.5`` is halfway across the decades a line spans on a log
+  axis. ``xcoor`` and ``ycoor`` now work for a two-point line too (they
+  were ignored). On linear axes the only change is that a two-point
+  line's arrow or label sits at its midpoint, not 0.5% of the line's
+  length past it.
+- An arrow or label on a line with no points (none of its points could be
+  calculated) raises a ``ValueError`` that says so, instead of an
+  ``IndexError``.
+- Fixed: ideal-gas lookups work with PYroMat 3, now the minimum version
+  (``pyromat>=3``). PYroMat 3 removed the ``T_s`` and ``T_h`` functions
+  kilojoule called, so for every ideal gas a temperature from pressure
+  and entropy, from enthalpy or from internal energy failed with
+  ``AttributeError``, as did any property looked up through one, such as
+  ``air.h(p=p2, s=s2)`` after an isentropic process. Isobars and isobaric
+  processes on T-s diagrams came out empty, and the diagram failed.
+- Ideal-gas lookups use PYroMat's own inverse functions (``T(s=...,
+  p=...)``, ``p(T=..., s=...)``, ...) in place of kilojoule's solver for
+  a temperature from entropy and density, its ``fsolve`` for a
+  temperature from internal energy and its ideal-gas-law fallbacks.
+  Those were less precise, so some values change in the fifth
+  significant figure (a ``u`` of 260.10 kJ/kg is now 260.11); the new
+  ones reproduce the given properties to within 1e-12. Solution checks
+  round to three significant figures, so they aren't affected.
+- An ideal-gas lookup whose properties don't fix the state, such as
+  ``air.h(s=s1)`` or ``air.cp(p=p1)``, raises ``ValueError`` saying what
+  it needs. It used to return ``nan``. Values that aren't properties of
+  the gas (a mass flow rate that ``fix`` passes along) are still ignored.
+- A positional argument whose units match no property now raises
+  ``ValueError``, saying to pass it by keyword. Ideal-gas lookups used to
+  print "Unable to determine property type" and go on, and humid-air
+  lookups ignored the argument (also a dimensionless value outside 0 to
+  1, which is read as relative humidity).
+- ``plot_iso_line`` with an ``x_range``, ``y_range`` or ``alt_range``
+  that doesn't have two values raises ``ValueError``. It used to print a
+  message and then fail with ``UnboundLocalError``.
+- The one-line message ``solution_hash`` shows for a failed check outside
+  IPython goes to stderr, like other errors, instead of stdout.
+- ``store_solutions`` skips a name that isn't defined (a variable that
+  doesn't exist, or a state a property table doesn't have, such as the
+  quality ``x[2]`` of a compressed liquid), stores the rest, and then
+  warns with the names it skipped. It used to stop at the first one, so
+  nothing after it was stored, and checking those answers showed no mark.
+- Fixed: ``store_solution`` and ``check_solution`` given a temperature in
+  degC or degF as ``value=`` raised "Boolean value of PlainQuantity with
+  offset unit is ambiguous".
+- ``set_latex(..., pre=True/post=True)`` patterns are now Python ``re``
+  patterns (kilojoule no longer uses the third-party ``regex``). A
+  pattern ``re`` can't compile is skipped with a logged warning instead
+  of silently. ``re`` doesn't accept a look-behind with alternatives of
+  different lengths, or a flag such as ``(?i)`` in the middle of a
+  pattern: write ``(?<!a)(?<!bc)`` and ``(?i:...)`` instead. The
+  built-in patterns, including the fluids ones, are converted and give
+  the same LaTeX.
+- Removed dependencies: ``regex``, ``rich``, ``icecream``, ``seaborn``
+  (the plot style is matplotlib's own) and ``emoji``.
+- Internal: ``%%showcalc`` is split into parse, evaluate and render stages
+  (``kilojoule._showcalc``), checked against the displays of 250 course
+  notebooks (``tools/golden_outputs.py``).
+- Fixed: on Python 3.13 and later, kilojoule functions that look up
+  variables in the calling code (``to_numeric``, ``Summary``,
+  ``Quantities``, ``check_solutions``, ...) showed ``??`` or failed when
+  called from inside a function instead of at a notebook cell's top
+  level. Python 3.13 changed a function's ``frame.f_locals`` to a proxy
+  that ``eval`` won't accept (PEP 667).
+- Removed ``inplace=True`` from pandas calls, which pandas 3.1
+  deprecates.
+- Fixed: with pint 0.26 or later, ``humidair.psychrometric_chart()`` and
+  any ``plot_iso_line`` sweep along a °C or °F axis failed with
+  ``OffsetUnitCalculusError``. pint 0.26 no longer allows multiplying an
+  array by a temperature unit with an offset, so the swept values are now
+  built with ``Quantity(array, units)``.
+- Fixed: ``export_pdf`` scrambled multi-column equation blocks, such as
+  ``Summary``/``Quantities`` with ``n_col=3`` or a hand-written
+  ``a &= 1 & b &= 2`` row. It treated each column's ``=`` as another step
+  of one equation and moved the values onto new lines under the wrong
+  symbols. A block like this that is too wide for the page now wraps
+  between columns instead: it uses the most ``symbol = value`` pairs per
+  row that fit (leaving room for equation numbers), the same for every
+  row so the columns stay aligned, and keeps the block's own row breaks.
+  ``Summary`` blocks (LaTeX output) are now wrapped too; before, only
+  Markdown cells and ``%%showcalc`` output were. The standalone
+  ``tools/pdf_export`` script has the same changes.
+- Fixed: ``export_pdf`` failed with ``! Missing $ inserted.`` on any
+  notebook with a humid-air state table. The units in its column headers
+  (``kJ/kg_water``, ``kg_water/kg_a``) contain ``_``, which was passed to
+  LaTeX unescaped. Header text outside the ``$...$`` symbol is now escaped.
+  The standalone ``tools/pdf_export`` script has the same fix.
+- ``export_pdf(output=...)`` writes the PDF to a file path, or into an
+  existing folder as ``<notebook name>.pdf``; missing folders are created.
+  ``filename`` and ``output`` are now the first two parameters, ahead of
+  ``show_code``.
+- ``export_pdf(filename=...)`` now works for a notebook outside the
+  working folder: the PDF is built in the notebook's own folder, so its
+  relative image paths resolve, and written next to it unless ``output``
+  says otherwise. An existing PDF with the notebook's name is no longer
+  overwritten mid-build, a failed export leaves the previous output in
+  place, and nbconvert's ``_files`` image folder is removed afterwards.
+- Grading a class with ``kilojoule.rubric`` (see ``docs/rubrics.md``):
+
+  - ``build_grading_packets`` makes one PDF per problem with every
+    student's paper pages and notebook PDF for it, each page stamped with
+    the student's name, for grading a problem at a time. Each packet
+    starts with a linked contents page (a section per student, with Paper
+    and Code under it), and its bookmarks have the same sections.
+    ``split_grading_packets`` splits the marked packets back into one PDF
+    per student, with their scored rubric and title pages added. These need
+    ``pypdf`` (``pip install kilojoule[grading]``).
+  - ``write_score_sheet`` makes a formatted Excel workbook with a row per
+    rubric item and a column per student (names turned 90°). Problems and
+    parts are shaded bold bands, and only the cells to fill in are white.
+    Item text is the rubric's in plain text (``T₁ = T₀+V²/(2·c_p) = 308.13
+    K``), each further line of an item on its own row below it. ``key=``
+    renders a PDF of the rubric with each row's id. Needs ``openpyxl``
+    (``pip install kilojoule[grading]``).
+  - ``fill_rubrics`` writes each student's scored rubric (and PDF) from the
+    sheet, plus a totals CSV. A score can be entered for an item, a part or
+    a whole problem; one with nothing entered under it stands for
+    everything under it, which gets ``-`` in the rubric. In a problem with
+    anything entered, every item must have a score from one of these, or
+    from a mistake code that takes points off it; blanks and scores that
+    don't add up are errors, all listed at once, and nothing is written. A
+    problem with nothing entered is left ungraded. Codes are defined in a
+    codes CSV, and their comments appear under the item in the rubric.
+- Rubrics: ``-`` as a score (``[- / 4]``, ``( - / 20 )``) marks an item or
+  part whose score is given above it; it renders as a dash and counts for
+  nothing itself. A file with no problem headings can have a problem score
+  line (``( 83 / 90 )``) at the top, before its parts.
+  - Command line: ``python -m kilojoule.rubric sheet`` and ``fill``.
+- ``export_pdf`` can put text in the page header and footer:
+  ``header_left``, ``header_center``, ``header_right``, ``footer_left``,
+  ``footer_center``, and ``footer_right`` (LaTeX ``fancyhdr``). The text
+  is printed as written; ``{page}`` becomes the page number and
+  ``{pages}`` the page count, e.g. ``footer_right="Page {page} of
+  {pages}"``. All are empty by default except ``footer_center="{page}"``,
+  which keeps the page number where it was; pass ``""`` to remove it.
+- Relative humidity ``rel_hum`` displays as :math:`\phi`: ``rel_hum[9]``
+  as :math:`\phi_9`, ``rel_hum_in`` as :math:`\phi_\mathrm{in}`, in
+  calculations, summaries, state-table headers and rubrics.
+- Substance-specific units show the substance as a subscript instead of a
+  literal underscore: ``kJ/kg_water`` displays as kJ/kg with subscript w,
+  ``kg_a`` and ``kg_dry_air`` as kg with subscript a, in ``%%showcalc``,
+  ``Summary``, rubrics, PDF exports, state-table headers and plot axis
+  labels. Plain text (``str()``, ``print``) still reads ``kJ/kg_water``.
+  The humid-air mass unit's short name is now ``kg_ha`` (was ``kgha``,
+  which still works as input).
+- A rubric marker on a ``Summary(...)`` or ``Quantities(...)`` line in a
+  ``%%showcalc`` cell (``Summary(['T_1', 'p_1'])  #[-]``) puts its
+  ``symbol = value`` block in the rubric, in the same columns. Before, the
+  rubric got only the marker's text, with a warning.
+- ``combine_rubrics(..., author="Last, First")`` (``combine --author`` on
+  the command line) writes the student's name in place of the manifest's
+  ``author: student_name``, for making each student's grading copy.
+- ``kilojoule.rubric.set_rubric_display("sr")`` sets how marked
+  calculations appear in the rubric for the whole notebook. A cell's
+  ``--rubric`` flag and a marker's own letters still take precedence.
+- Importing kilojoule is about 6x faster: ``from
+  kilojoule.templates.default import *`` takes ~0.9 s instead of 5-7 s.
+  CoolProp, pyromat, sympy, pandas, matplotlib and scipy now load the
+  first time they're used (e.g. CoolProp at the first
+  ``realfluid.Properties(...)``), and pint caches its parsed unit
+  definitions on disk. ``plt`` and ``scipy`` in the templates are
+  stand-ins that import the real module on first use. kilojoule's plot
+  defaults and pint's matplotlib support are applied whenever matplotlib
+  is first imported, including by a notebook's own ``import
+  matplotlib.pyplot``. ``realfluid.PropsSI``/``PhaseSI``/``FluidsList``
+  and ``humidair.HAPropsSI`` still work. Templates that create property
+  objects at import (``humidair_default``, ``humidair_USCS_F``) still
+  load CoolProp right away.
+- Displayed state tables (``states.display()``, ``fix()``, ``str(states)``,
+  and the PDF export) now show each column with one number of decimal
+  places, enough for 4 significant figures on its smallest value
+  (``125.7``, ``3399.5``; ``0.4368``, ``6.7266``) instead of pandas' fixed
+  6 (``125.733973``). Very small values switch to scientific notation.
+  Override with ``display(decimals=...)`` (an int, or a dict such as
+  ``{"T": 1}``) or per column with ``T.decimals = 1``; defaults are
+  ``organization.table_sig_figs`` and ``table_max_decimals``.
+  ``to_pandas()`` still returns numbers.
+- ``QuantityTable.display(row=...)`` accepts an int state ID as well as a
+  string.
+- New ``kilojoule.rubric``: write a problem's grading rubric into its
+  solution notebook with markers in comments (``#[3] label`` at the end of
+  a ``%%showcalc`` line, ``#[2] note`` on its own line, ``<!--[2] note-->``
+  in Markdown), then ``export_rubric(pdf=True)`` writes
+  ``<notebook>-Rubric.md`` (and a PDF) next to the notebook. Problem
+  rubrics render on their own and combine into one assignment rubric
+  (``combine_rubrics()``/``render_rubric()``, or ``python -m
+  kilojoule.rubric``). The pandoc filter and LaTeX template ship with
+  kilojoule. See ``docs/rubrics.md``.
+- ``%%showcalc --rubric LETTERS`` sets how the cell's marked calculations
+  appear in the rubric: any of ``s`` (symbolic), ``n`` (numbers
+  substituted), ``r`` (result). Markers never appear in the notebook, even
+  with ``--comments``.
+- Multi-character parts of variable names are now set upright
+  (``c_p_air`` -> ``c_{p,\mathrm{air}}``), except named dimensionless
+  groups (``Re``, ``Nu``, ...) outside subscripts and letter pairs like
+  ``fg`` or ``xy``; see ``display.italic_multichar_exceptions`` and
+  ``display.dimensionless_group_names``. ``T_inf`` now renders as
+  ``T_{\infty}``.
+- Fix ``export_pdf()`` stopping with ``! Double subscript.`` on an indexed
+  variable whose name has its own subscript under a math accent (e.g.
+  ``mdot_a[10]`` -> ``{\dot{m}_{a}}_{10}``, which MathJax accepts but
+  LaTeX doesn't).
+- kiloJoule has a logo: an element tile (``kJ``, with ``10³`` for kilo)
+  beside a wordmark. It heads the README and the docs sidebar, and the
+  docs have a favicon. The files are in ``docs/_static/logo``;
+  ``uv run tools/build_logo.py`` rebuilds them from the Space Grotesk
+  typeface.
+- The Sphinx docs build again, ready for Read the Docs
+  (``.readthedocs.yaml``). The module reference is generated from the
+  docstrings again (the apidoc step failed on a missing ``pkg_resources``),
+  the front page describes kiloJoule in place of the template text, and
+  the Markdown guides (``docs/rubrics.md``, ``docs/roadmap.md``) are pages,
+  with their callouts and Mermaid diagrams. The ``docs`` extra now installs
+  ``myst-parser`` and ``sphinxcontrib-mermaid`` in place of the unused
+  ``sphinx-rtd-theme``.
+- New ``kilojoule.tables.combustion``, with tables shipped with
+  kiloJoule and built from public data. ``Table("formation")`` has
+  enthalpies and Gibbs functions of formation, absolute entropies and
+  molar masses at 25 °C and 1 bar (94 substances). ``Table("fuels")`` has
+  molar mass, density, enthalpy of vaporization, specific heat and heating
+  values of 81 fuels: alkanes to n-dodecane and their common isomers,
+  cycloalkanes, alkenes, alkynes, aromatics, alcohols, ethers, biodiesel
+  esters, gasoline, diesel No. 1 and No. 2, natural gas, jet and rocket
+  fuels, ammonia and hydrazines. ``Table("N2")``, ``Table("CO2")`` and so
+  on give ideal-gas enthalpy (zero at 0 K), internal energy, absolute
+  entropy and specific heat up to 6000 K for 37 gases: combustion
+  products and their dissociation products, and the gaseous fuels.
+  ``Table("air")`` gives the same per kg of air, with the relative
+  pressure and volume. ``Table("Kp")`` gives ln Kf of each of those gases,
+  and from it ln Kp of any balanced reaction among them
+  (``A28.ln_Kp("CO + H2O <-> CO2 + H2", T=T)``). The data come from the
+  NASA Glenn thermodynamic database (via NASA CEA), the NIST WebBook,
+  CoolProp, and for gasoline, diesel and natural gas, US EPA defaults
+  (40 CFR 1065 and 98) and GREET. Columns are named as in the textbook's
+  Tables A-17 to A-28, so the tables replace them without a copy of the
+  textbook's data. A formula matches however it is written (``CH4O``
+  finds methanol). A formula isomers share (``C8H18``) gives the first
+  listed (the isomer the textbook table lists, else the straight-chain
+  one), and a substance listed in two phases (``H2O``) gives the gas;
+  both warn with the new ``kilojoule.common.AmbiguousSubstanceWarning``,
+  which repeats on every lookup. ``uv run
+  tools/build_combustion_tables.py`` rebuilds the tables; see
+  ``docs/combustion-tables.md``.
+- New ``kilojoule.reactions``: ``Kp``, ``ln_Kp``, and the standard
+  enthalpy, Gibbs function and entropy changes of any balanced reaction
+  among the ideal gases above, from NASA's fits rather than a table, at
+  any temperature they cover (arrays too).
+  ``reactions.T("CO2 <-> CO + 1/2 O2", Kp=0.1)`` (or the ``T`` method of a
+  ``reactions.Reaction``) finds the temperature for a given Kp, and
+  ``p0=Quantity(1, "atm")`` gives Kp for pressures in atm. This is the
+  recommended way to get Kp.
+- Deprecated: ``kilojoule.tables.Cengel``. kiloJoule no longer includes
+  Çengel and Boles's tables (they were never distributed, and the
+  ``Cengel Data`` folder is no longer read). Importing the module warns
+  with the new ``kilojoule.common.KilojouleDeprecationWarning``, which is
+  always shown, and explains how to move to the combustion tables, and
+  why realfluid is the recommended method. ``Cengel.Table("A17")`` to
+  ``("A28")`` open their public replacements with a warning that names
+  them, and ``Cengel.Table("A1")`` answers ``M``, ``R`` and critical-point
+  lookups from realfluid. Other tables raise ``MissingDataFileError``.
+  ``Cengel.Table(file=...)`` still reads a copy of a table. The values
+  differ slightly from the textbook's: entropies are for 1 bar, not
+  1 atm, and they come from NASA's data rather than the JANAF tables.
+- Fixed: exact-match table lookups (``Cengel.Table`` tables with
+  ``interpolate: False``, and the combustion tables) ignored an argument
+  that matched no row. ``A26.ho_f_molar('C12H26', 'l')`` returned the
+  gas row, and a fuel missing from the table returned ``None``. Such an
+  argument now raises ``ValueError``, and a lookup with no arguments
+  raises ``TypeError``. Keyword lookups (``ho_f_molar(formula='CO2')``),
+  which raised ``KeyError: False``, work. A positional value matches a
+  row if it equals any of the row's text columns.
+- New ``kilojoule.solid``: thermal conductivity, specific heat, density
+  and thermal diffusivity of 33 pure metals, ceramics and glasses
+  (``solid.Properties("copper").k(T)``), from public data: conductivity
+  from NSRDS-NBS 8 and 16, specific heat from NASA's fits for the solid
+  phases, density from the X-ray densities of NBS Circular 539. A
+  property with no public source yet (the specific heat of gold, say)
+  raises the new ``kilojoule.common.MissingPropertyError``. ``uv run
+  tools/build_solid_tables.py`` rebuilds the data; see
+  ``docs/heat-transfer-properties.md``.
+- ``kilojoule.solid`` has nine engineering alloys (``solid.materials("alloy")``):
+  stainless steels 304, 316 and 347, aluminum 2219-T852, 6061-T6 and
+  7075-T6, a dilute beryllium alloy, Inconel X-750 and Ti-5Al-2.5Sn. All but 316 come from the
+  recommended tables of NASA CR-71699 (Touloukian, 1966), from 0.1 K or
+  1 K to the melting range; 316 from the fits of Argonne report ANL-75-55
+  (Kim, 1975), 300 K to 1700 K. Names ignore spaces and punctuation as
+  well as case (``"SS 304"``, ``"AISI 316L"``, ``"6061-T6"``), and a bare
+  ``"stainless steel"`` raises ``ValueError`` naming the three grades.
+  ``.source`` says which rows the report extrapolated, estimated, or
+  calculated from the Kopp-Neumann law.
+- ``kilojoule.solid`` has 22 materials for low temperatures, from the
+  curve fits of NIST's cryogenic material properties database (about 4 K
+  to 300 K): aluminum 1100, 3003-F, 5083 and 6063-T5, stainless steel
+  310, four nickel steels, Inconel 718, Invar, Ti-6Al-4V, Ti 15-3-3-3,
+  cartridge brass, beryllium copper, nylon, Kapton, Teflon, PET, and
+  G-10CR (normal and warp directions). There are two new categories,
+  ``"polymer"`` and ``"composite"``. ``"stainless steel 316,
+  cryogenic"`` uses NIST's fits for 316 below 300 K; ``"stainless steel
+  316"`` keeps the Argonne fits from 300 K. The two differ by 9% in k at
+  300 K, so a problem should use one of them throughout. Most of the new
+  materials have no density yet, and some have no specific heat; asking
+  for one raises ``MissingPropertyError``. ``tools/fetch_nist_cryogenic.py``
+  copies the fits.
+- ``kilojoule.solid`` gives the total hemispherical emissivity of ideal
+  (clean, optically smooth) surfaces, ``solid.Properties("copper").emissivity(T)``
+  (in full ``total_hemispherical_emissivity``; ``epsilon`` also works),
+  from the recommended values of NASA CR-71699, Chapter III (DeWitt, Chua
+  and Parrott, 1966): aluminum, beryllium, chromium, copper, iron, Armco
+  iron, nickel, niobium, tin, titanium, aluminum 6061-T6 and 7075-T6,
+  stainless steel 347, Inconel X-750, and the oxides of aluminum,
+  beryllium, magnesium and silicon. ``.source`` gives the report's
+  uncertainty and the temperatures where its curve is less certain. Real
+  surfaces, oxidized or rough, emit far more. ``"silica,
+  polycrystalline"`` is new, with only an emissivity so far; a bare
+  ``"silica"`` raises ``ValueError`` naming the four silica entries.
+  ``emissivity`` and ``epsilon`` are new adjustable shortcuts in
+  ``kilojoule.aliases``.
+- ``kilojoule.solid`` has pure beryllium (``"beryllium"``, ``"Be"``):
+  conductivity, specific heat and density from NASA CR-71699's
+  recommended tables (Tables I-2, V-2 and VI-2), from 0.1 K or 5 K to
+  the melting point, 1556 K, with the conductivity the report's errata
+  sheet corrects at 1 K.
+- ``kilojoule.solid`` has 37 insulation, building and plastic materials
+  near room temperature, with conductivity and density from the
+  guarded-hot-plate measurements of NIST Standard Reference Database 81
+  (NBS and NIST, 1932-1983): glass fiber and mineral wool, EPS, XPS,
+  polyurethane foam, cellular glass, corkboard, loose-fill perlite,
+  vermiculite and cellulose, silica aerogel and more
+  (``solid.materials("insulation")``); plywood, gypsum board and plaster,
+  four concretes, concrete block, clay tile brick, sand, asphalt, white
+  pine and mahogany (``solid.materials("building")``); and acrylic,
+  polyethylene, epoxy, silicone rubber and natural rubber (category
+  ``"polymer"``). k is a straight line through each material's
+  measurements, or their mean, and holds only over the temperatures
+  measured (mostly 0 degC to 55 degC). ``.source`` names the records and
+  their scatter. There is no specific heat, so ``c_p`` and ``alpha``
+  raise ``MissingPropertyError``. A bare ``"concrete"``, ``"wood"``,
+  ``"rubber"`` or ``"fiberglass"`` raises ``ValueError`` naming the
+  choices. ``tools/fetch_nist_srd81.py`` copies only the records used,
+  since NIST holds copyright in the database.
+- ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
+  by kiloJoule from cited correlations and government tables: ethylene
+  glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with
+  ``rho``, ``c_p``, ``k``, ``mu``, ``nu``, ``alpha``, ``Pr`` and
+  ``beta`` at a temperature. They are taken as incompressible, and a
+  temperature outside a property's source raises ``ValueError``. A bare
+  ``"engine oil"`` raises ``ValueError`` naming both grades.
+  ``realfluid.liquids()`` lists them.
+- ``realfluid`` gives viscosity and thermal conductivity for gases
+  CoolProp has no transport model for: carbon monoxide, carbonyl sulfide,
+  chlorine, deuterium, fluorine, hydrogen chloride, neon, nitrous oxide,
+  sulfur dioxide, R21 and R40, and the conductivity of hydrogen sulfide and
+  krypton. The values come from NASA's fits for dilute gases (Svehla,
+  NASA TM-4647, via NASA CEA's ``trans.inp``). They are used up to 5% of
+  the critical density; denser, liquid and two-phase states raise
+  ``MissingPropertyError``, as do gases with no fit (previously CoolProp's
+  ``ValueError``). ``realfluid.Properties(...).source`` and
+  ``.references`` name the sources. ``Bergman.Properties("co")`` now
+  answers ``mu``, ``k``, ``nu``, ``alpha`` and ``Pr``.
+  ``tools/build_gas_transport.py`` rebuilds the data.
+- New ``kilojoule.references``: one way to cite the source of every
+  correlation and table in kiloJoule. Each source is a ``Reference`` in
+  ``kilojoule/_bibliography.py``, keyed like ``"Assael2012"``;
+  ``hg.source`` names each property's source, equation, range and
+  uncertainty, ``hg.references`` gives the sources, and
+  ``references.cite(key, style="bibtex")`` formats one.
+- Deprecated: ``kilojoule.tables.Bergman``. kiloJoule no longer includes
+  the tables of Bergman, Lavine, Incropera and DeWitt (the ``Bergman
+  Data`` folder is no longer read). Importing the module warns with the
+  instructions to move, and ``Bergman.Properties`` opens the public
+  replacement of each table, with the same lookups and a warning that
+  names it: the gases at 1 atm in realfluid, R-134a and R-22 as saturated
+  liquids, and the four liquids as realfluid's (``"engine_oil_unused"``
+  is SAE 40 oil). Carbon monoxide's viscosity and conductivity raise
+  ``MissingPropertyError``, since CoolProp has no model of them. Other
+  tables raise ``MissingDataFileError``, and
+  ``Bergman.Properties(file=...)`` still reads a copy of a table. The
+  values differ from the textbook's, the engine oil's viscosity most.
+- The ``ht`` template imports ``solid`` and no longer imports
+  ``Bergman``, which would warn in every notebook. A notebook that used
+  ``Bergman`` from the template needs ``from kilojoule.tables import
+  Bergman``, or better, the replacement it names.
+- Property names: every property in ``realfluid``, ``idealgas``,
+  ``humidair``, ``solid`` and realfluid's liquids is a method named in
+  full, the same in every module (``specific_enthalpy``,
+  ``thermal_conductivity``, ``heat_capacity_ratio``,
+  ``isobaric_specific_heat``, ``dynamic_viscosity``, ...). The short
+  names still work and always mean the same property (``h``, ``T``,
+  ``p``, ``rho``, ``c_p``, ``mu``, ``Pr``, ``heat_ratio``, ...), and
+  keyword arguments take either (``temperature=T``). The new
+  ``kilojoule.aliases`` lists them all (``aliases.NAMES``). See
+  ``docs/property-names.md``.
+- Shortcuts: ``k`` and ``conductivity`` are the thermal conductivity and
+  ``gamma`` the ratio of specific heats in every module, by default. A
+  notebook can change, add or remove shortcuts for the session
+  (``aliases.set(conductivity="electrical_conductivity")``,
+  ``aliases.reset()``) or for one object
+  (``realfluid.Properties("Air", aliases={"k": "heat_capacity_ratio"})``).
+  ``electrical_conductivity`` is named but has no data yet.
+- Breaking: in ``idealgas``, ``k`` was the ratio of specific heats. Use
+  ``gamma`` (or ``heat_capacity_ratio``); ``air.k(T)`` raises an error
+  that says so, since the ideal-gas model has no thermal conductivity.
+  The ME321 notebooks were moved. ``states.fix`` with an ideal gas no
+  longer fills the thermo templates' ``k`` column. Also removed: the
+  ``e`` alias of idealgas's internal energy. The combustion ``air``
+  table's ``k`` column is now ``gamma``, and a liquid's ``T_min`` and
+  ``T_max`` are values, as in realfluid, not methods.
+- New: ``heat_capacity_ratio`` (``gamma``) in ``realfluid`` and
+  ``humidair``; ``k`` in ``realfluid`` and ``humidair``.
+- Fixed: ``humidair``'s ``kinematic_viscosity`` divided the viscosity by
+  the specific volume, giving wrong units; it is now mu times the
+  specific volume of the humid air (1.56e-5 m^2/s at 25 degC).
+  ``humidair``'s ``cv``, ``cp_ha`` and ``cv_ha`` raised errors.
+  ``realfluid``'s ``thermal_diffusivity`` came out in m^2 W/kJ and is now
+  in m^2/s. The docstrings of idealgas's ``X`` and ``Y`` had mole and mass
+  fractions swapped.
+- Deprecated: ``kilojoule.tables.air`` and ``kilojoule.tables.water``.
+  They held a heat-transfer textbook's tables of air at 1 atm and of
+  saturated water, which are under copyright and no longer ship. Their
+  functions keep their names and units and now answer from realfluid
+  (CoolProp), and importing either warns with how to move. The values
+  differ slightly; air stops at 2000 K, where its equations do (the old
+  table went to 3000 K), with a ``ValueError`` above it.
+- ``realfluid`` warns with the new ``OutOfRangeWarning`` when a state is
+  above the fluid's ``T_max`` or ``p_max``, where CoolProp extrapolates
+  its equations and the values may be far off (air at 3000 K is off by
+  up to 67%, for one). It warned nothing before. A state given by other
+  properties (``p`` and ``h``, say) is checked by its temperature, which
+  costs one more CoolProp call. Lower limits aren't checked, since
+  CoolProp's ``T_min`` is often the triple point.
+- New: ``kilojoule.params``, one checked store for kiloJoule's
+  settings, with dotted keys (``params["display.significant_figures"] =
+  4``). It covers the significant figures of ``%%showcalc`` values (new:
+  5 was fixed) and of tables, a loop's passes shown, the rubric display,
+  the italic-name lists, the property shortcuts (``properties.aliases``),
+  variable names' LaTeX (``params["names.mdot"]``, the same table as
+  ``set_latex``) and matplotlib's ``rcParams``. A misspelled key or a
+  value it can't take is an error that names the choices.
+  ``params.context(...)`` changes settings for one block and
+  ``params.reset()`` restores the defaults. The display sections of the
+  user's own ``kilojoule.toml`` (``%APPDATA%\kilojoule`` on Windows,
+  ``~/.config/kilojoule`` elsewhere) apply to every notebook; settings
+  that change values only apply through a profile the notebook names,
+  which ``setup()`` will take.
+- New: ``from kilojoule import *`` followed by ``setup("thermo",
+  units="kSI", T="degC")`` replaces the template imports. The import
+  gives every notebook the same names (property modules, math
+  functions, ``states`` and a column for every name a preset uses);
+  ``setup()`` resets the settings, empties ``states`` and shows the
+  preset's columns in the chosen units, and prints one line saying what
+  it set up, so re-running the cell starts clean. Presets: ``"thermo"``,
+  ``"humid air"``, ``"fluids"`` and ``"heat transfer"``; units ``"SI"``,
+  ``"kSI"`` or ``"USCS"``, with ``T`` in K or degC (degR or degF for
+  USCS). ``setup(profile="me321")`` applies a profile from a
+  ``kilojoule.toml``. A misspelled preset, unit or setting is an error
+  that changes nothing. The old template imports keep working.
+- Property objects created after ``setup()`` answer in its units unless
+  given ``unit_system=``; before it, each module keeps its own default.
+- The thermo preset names the ratio-of-specific-heats column ``gamma``
+  (the templates' ``k``), and its USCS table has US units for every
+  column: mdot in lb/s, Vdot in ft^3/s, M in lb/lbmol, N in lbmol and R,
+  c_p and c_v in Btu/(lb degR), which the USCS templates left in SI.
+- A column of ``states`` that the table doesn't show appears once it
+  gets a value. Setting ``table[state, prop]`` for a column the table
+  held but didn't show replaced the column object, so a name bound to
+  it no longer reached the table.
+- ``sec``, ``csc``, ``cot`` and ``ln`` are exported by ``from kilojoule
+  import *``, and ``moody_friction_factor`` moved to
+  ``kilojoule.friction`` (the ``ht`` template still has it).
+- ``python -m kilojoule.migrate`` has three new rules
+  (``docs/migrating.md``): ``template-imports`` turns a template import
+  into ``from kilojoule import *`` and ``setup(...)``, with lines for the
+  names the template gave that the notebook uses; ``gamma-column``
+  renames the thermo table's ``k[...]`` to ``gamma[...]``; and
+  ``humidair-object`` creates the humid-air object in the notebook
+  (``air = humidair.Properties()``) and uses it. ``gamma-column`` also
+  renames ``k[...]`` in strings, such as the names given to
+  ``store_solutions`` and ``check_solutions``, so regenerate the
+  solution hashes of a migrated notebook. Notebooks that import two
+  templates or assign ``k`` themselves are left alone, with a note.
+- ``python -m kilojoule.migrate --write`` rewrites only the sources of
+  the cells it changed, so the rest of a notebook stays byte for byte
+  as it was, whatever JSON style it was saved in (one line, ASCII
+  escapes, hand-edited indentation). A file that isn't a notebook is
+  reported instead of stopping the run.
+
+Version 0.6.0
+=============
+- ``export_pdf()`` (and ``tools/pdf_export/export_notebook_to_pdf.py``)
+  now loads ``\usepackage[version=4]{mhchem}`` so ``\ce{...}`` chemical
+  formulas/reactions -- common in combustion problems -- compile instead
+  of failing with ``! Undefined control sequence.``
+- Fix ``export_pdf()`` (and ``tools/pdf_export/export_notebook_to_pdf.py``)
+  aborting with ``! Double subscript.`` when a calculation display
+  references an undefined variable with two or more underscores (e.g.
+  ``eta_II_DL``): the display falls back to the raw name, which MathJax
+  only flags in red but LaTeX rejects outright. ``to_numeric()`` now
+  renders such names as escaped literal code (``\mathtt{eta\_II\_DL}``),
+  and the PDF export applies the same rewrite to math in already-saved
+  notebooks via the new ``fix_double_subscripts()``. Single-subscript
+  names like ``T_1`` are unchanged.
+- Fix the default ``Quantity`` print format raising ``ValueError:
+  Precision not allowed in integer format specifier`` for integer
+  magnitudes (e.g. ``Quantity(3, "m")`` or a NumPy integer). The default
+  format is now ``.5g~P`` instead of ``.5~P``; the only visible difference
+  is that whole-number floats print without a trailing ``.0`` (``3 m``
+  rather than ``3.0 m``). The format is now set via
+  ``ureg.formatter.default_format`` on pint >= 0.24 (falling back to
+  ``ureg.default_format`` on older pint), silencing pint's deprecation
+  warning.
+- Fix ``export_html()``/``export_pdf()`` invoking a bare ``jupyter`` looked
+  up on ``PATH`` to run ``nbconvert``, which could silently resolve to an
+  unrelated Python environment's ``jupyter`` launcher (e.g. a different
+  venv earlier on ``PATH``) that doesn't have ``nbconvert`` installed at
+  all -- even though the environment actually running kilojoule does. Both
+  now invoke ``sys.executable -m nbconvert`` instead, guaranteeing
+  ``nbconvert`` runs in the same environment kilojoule itself is running
+  in. Also add ``nbconvert``, previously an undeclared dependency, to
+  kilojoule's own dependency list so ``pip install kilojoule`` is
+  sufficient on its own.
 - ``export_html()``/``export_pdf()`` now repair a notebook whose saved cell
   outputs are invalid per the nbformat schema before handing it to
   ``nbconvert`` -- specifically a mimetype (e.g. ``image/png``) duplicated

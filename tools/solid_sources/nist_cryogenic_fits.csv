@@ -1,0 +1,64 @@
+# source: NIST Cryogenic Technologies Group, Material Properties database, https://trc.nist.gov/cryogenics/materials/materialproperties.htm (a US Government work)
+# copied by tools/fetch_nist_cryogenic.py on 2026-12-15; do not edit by hand
+# fit: the fit's number on its page, in page order; column: its heading on the page
+# form: log10 y = a + b x + c x^2 + ... + i x^8, x = log10(T/K); ranges in K; error is the fit's percent error relative to the data
+page,fit,column,units,a,b,c,d,e,f,g,h,i,data range,equation range,error
+/cryogenics/materials/1100 Aluminum/1100 Aluminum_rev.htm,1,Thermal Conductivity,W/(m-K),23.39172,-148.5733,422.1917,-653.6664,607.0402,-346.152,118.4276,-22.2781,1.770187,4-300,4-300,2
+/cryogenics/materials/3003F Aluminum/3003FAluminum_rev.htm,1,Thermal Conductivity,W/(m-K),0.63736,-1.1437,7.4624,-12.6905,11.9165,-6.18721,1.63939,-0.172667,0,4-300,1-300,2
+/cryogenics/materials/3003F Aluminum/3003FAluminum_rev.htm,2,Specific Heat,J/(kg-K),46.6467,-314.292,866.662,-1298.3,1162.27,-637.795,210.351,-38.3094,2.96344,4-300,4-300,5
+/cryogenics/materials/5083 Aluminum/5083Aluminum_rev.htm,1,Thermal Conductivity,W/(m-K),-0.90933,5.751,-11.112,13.612,-9.3977,3.6873,-0.77295,0.067336,0,4-300,1-300,1
+/cryogenics/materials/5083 Aluminum/5083Aluminum_rev.htm,2,Specific Heat,J/(kg-K),46.6467,-314.292,866.662,-1298.3,1162.27,-637.795,210.351,-38.3094,2.96344,4-300,4-300,5
+/cryogenics/materials/6063_T5 Alulminum/6063-T5Aluminum_rev.htm,1,Thermal Conductivity,W/(m-K),22.401433,-141.13433,394.95461,-601.15377,547.83202,-305.99691,102.38656,-18.810237,1.4576882,4-296,4-295,2
+/cryogenics/materials/Balsa/Balsa_rev.htm,1,Thermal Conductivity (density = 6 lb/ft3),W/(m-K),4172.447,-11309.97,12745.09,-7647.584,2577.309,-462.538,34.5351,0,0,88-300,70-300,1.5
+/cryogenics/materials/Balsa/Balsa_rev.htm,2,Thermal Conductivity (density = 11 lb/ft3),W/(m-K),4815.4,-12969.63,14520.76,-8654.164,2895.712,-515.7272,38.19218,0,0,88-300,75-300,3
+/cryogenics/materials/Beechwood_Phenolic/beechwood_rev.htm,1,"Thermal Conductivity (cross-laminate [0/90], grain direction)",W/(m-K),-1375.11,3740.69,-4238.465,2559.333,-868.6067,157.1018,-11.82957,0,0,92-300,80-300,1
+/cryogenics/materials/Beechwood_Phenolic/beechwood_rev.htm,2,"Thermal Conductivity (cross-laminate [0/90], flatwise)",W/(m-K),1035.33,-2191.85,1470.505,39.845,-541.9035,289.844,-65.2253,5.59956,0,92-300,75-300,1.5
+/cryogenics/materials/Beryllium/Beryllium_rev.htm,1,Specific Heat,J/(kg•K),-526.84477,2755.4105,-6209.8985,7859.2257,-6106.2095,2982.9958,-894.99967,150.85256,-10.943615,10-284,14-284,< 3
+/cryogenics/materials/Beryllium Copper/BerylliumCopper_rev.htm,1,Thermal Conductivity,W/(m•K),-0.50015,1.93190,-1.69540,0.71218,1.27880,-1.61450,0.68722,-0.10501,0,2-80,1-120,2
+/cryogenics/materials/Brass/Brass_rev.htm,1,Thermal Conductivity,W/(m•K),0.021035,-1.01835,4.54083,-5.03374,3.20536,-1.12933,0.174057,-0.0038151,0,5-116,5-110,1.5
+/cryogenics/materials/G-10 CR Fiberglass Epoxy/G10CRFiberglassEpoxy_rev.htm,1,Thermal Conductivity (Normal Direction),W/(m-K),-4.1236,13.788,-26.068,26.272,-14.663,4.4954,-0.6905,0.0397,0,4-300,10-300,5
+/cryogenics/materials/G-10 CR Fiberglass Epoxy/G10CRFiberglassEpoxy_rev.htm,2,Thermal Conductivity (Warp Direction),W/(m-K),-2.64827,8.80228,-24.8998,41.1625,-39.8754,23.1778,-7.95635,1.48806,-0.11701,4-300,12-300,5
+/cryogenics/materials/G-10 CR Fiberglass Epoxy/G10CRFiberglassEpoxy_rev.htm,3,Specific Heat,J/(kg•K),-2.4083,7.6006,-8.2982,7.3301,-4.2386,1.4294,-0.24396,0.015236,0,4-300,4-300,2
+/cryogenics/materials/Iconel 718/Inconel718_rev.htm,1,Thermal Conductivity,W/(m-K),-8.28921,39.4470,-83.4353,98.1690,-67.2088,26.7082,-5.7205,0.51115,0,6-275,4-300,2
+/cryogenics/materials/Indium/Indium_rev.htm,1,Specific Heat,J/(kg•K),-2.4259351,12.613611,-46.472893,104.64717,-127.18630,88.805612,-35.915625,7.8307989,-.71218931,1-300,4-295,3
+/cryogenics/materials/Invar(Fe-36Ni)/Invar_rev.htm,1,Thermal Conductivity,W/(m-K),-2.7064,8.5191,-15.923,18.276,-11.9116,4.40318,-0.86018,0.068508,0,4-300,4-300,2
+/cryogenics/materials/Invar(Fe-36Ni)/Invar_rev.htm,2,Specific Heat,J/(kg-K),28.08,-228.23,777.587,-1448.423,1596.567,-1040.294,371.2125,-56.004,0,4-20,4-27,2
+/cryogenics/materials/NickelSteel/NickelSteel_Fe2.25Ni)_rev.htm,1,Thermal Conductivity,W/(m-K),-3.5785,20.804,-55.826,87.812,-83.5016,49.08,-17.4348,3.4277,-0.28622,4-300,4-300,2
+/cryogenics/materials/NickelSteel/NickelSteel_Fe2.25Ni)_rev.htm,2,Specific Heat,J/(kg-K),15503.108,-37280.377,26788.417,7010.0877,-22731.651,15386.526,-5175.7968,896.97274,-64.055866,60-300,55-300,1.5
+/cryogenics/materials/NickelSteel/NickelSteel_Fe3.25Ni)_rev.htm,1,Thermal Conductivity,W/(m-K),0.89481,-8.1998,22.096,-27.645,19.7524,-8.1113,1.77866,-0.16172,0,4-300,4-300,2
+/cryogenics/materials/NickelSteel/NickelSteel_Fe3.25Ni)_rev.htm,2,Specific Heat,J/(kg-K),15503.108,-37280.377,26788.417,7010.0877,-22731.651,15386.526,-5175.7968,896.97274,-64.055866,60-300,55-300,1.5
+/cryogenics/materials/NickelSteel/NickelSteel_Fe5.0Ni)_rev.htm,1,Thermal Conductivity,W/(m-K),-0.57245,-0.33593,3.9379,-5.4589,4.2337,-1.8653,0.43223,-0.041207,0,4-300,4-300,2
+/cryogenics/materials/NickelSteel/NickelSteel_Fe5.0Ni)_rev.htm,2,Specific Heat,J/(kg-K),15503.108,-37280.377,26788.417,7010.0877,-22731.651,15386.526,-5175.7968,896.97274,-64.055866,60-300,55-300,1.5
+/cryogenics/materials/NickelSteel/NickelSteel_Fe9.0Ni)_rev.htm,1,Thermal Conductivity,W/(m-K),-0.0712785,-3.48735,10.6547,-12.9153,8.89066,-3.51482,0.743643,-0.0657884,0,4-300,4-300,2
+/cryogenics/materials/NickelSteel/NickelSteel_Fe9.0Ni)_rev.htm,2,Specific Heat,J/(kg-K),15503.108,-37280.377,26788.417,7010.0877,-22731.651,15386.526,-5175.7968,896.97274,-64.055866,60-300,55-300,1.5
+/cryogenics/materials/Polyamide (Nylon)/PolyamideNylon_rev.htm,1,Thermal Conductivity,W/(m-K),-2.6135,2.3239,-4.7586,7.1602,-4.9155,1.6324,-0.2507,0.0131,0,4-300,1-300,2
+/cryogenics/materials/Polyamide (Nylon)/PolyamideNylon_rev.htm,2,Specific Heat,J/(kg-K),-5.2929,25.301,-54.874,71.061,-52.236,21.648,-4.7317,0.42518,0,4-300,4-300,4
+/cryogenics/materials/PET/PET_rev.htm,1,Thermal Conductivity,W/(m•K),-1.37737,-3.40668,20.5842,-53.1244,73.2476,-57.6546,26.1192,-6.34790,0.640331,1-83,2-80,1
+/cryogenics/materials/Polyimide Kapton/PolyimideKapton_rev.htm,1,Thermal Conductivity,W/(m-K),5.73101,-39.5199,79.9313,-83.8572,50.9157,-17.9835,3.42413,-0.27133,0,4-300,4-300,2
+/cryogenics/materials/Polyimide Kapton/PolyimideKapton_rev.htm,2,Specific Heat,J/(kg-K),-1.3684,0.65892,2.8719,0.42651,-3.0088,1.9558,-0.51998,0.051574,0,4-300,4-300,3
+/cryogenics/materials/Polystyrene/polystyrenerev.html,1,Thermal Conductivity density: 31.88 kg/m3 (=1.99 lb/ft3 Freon filled ),W/(m-K),-1557.5,3984.7,-3940.245,1649.668,12.80097,-294.2616,119.5898,-20.6301,1.36067,90-300,90-300,2
+/cryogenics/materials/Polystyrene/polystyrenerev.html,2,Thermal Conductivity density: 32.04 kg/m3 (=2.0 lb/ft3),W/(m-K),-1145.45,4086.02,-6234.293,5260.106,-2649.914,797.0372,-132.5244,9.3968,0,33-300,25-300,2
+/cryogenics/materials/Polystyrene/polystyrenerev.html,3,Thermal Conductivity density: 49.98 kg/m3 (=3.12 lb/ft3),W/(m-K),-1.5194,-4.6449,11.643,-15.969,12.722,-5.821,1.4174,-0.14128,0,7-300,4-300,2
+/cryogenics/materials/Polystyrene/polystyrenerev.html,4,Thermal Conductivity density: 99.96 kg/m3 (=6.24 lb/ft3),W/(m-K),7.39582,-59.6737,160.58,-240.33,218.817,-124.155,42.9088,-8.26683,0.68082,4-300,4-300,3
+/cryogenics/materials/Polystyrene/polystyrenerev.html,5,Specific Heat density: 99.96 kg/m3 (=6.24 lb/ft3),J/(kg-K),-5911.474,14991.16,-15513.753,8232.5666,-2237.3586,225.423,20.33505,-4.6169,0,100-300,90-300,1
+/cryogenics/materials/Polystyrene/polystyrenerev.html,6,Specific Heat density: 9.93 kg/m3 (=.062 lb/ft3),J/(kg-K),-734.172,1163.613,-135.157,-878.514,791.787,-308.6236,58.6764,-4.4494,0,100-300,90-300,1.5
+/cryogenics/materials/Polystyrene/polystyrenerev.html,7,Specific Heat density: 60.07 kg/m3 (=3.75 lb/ft3),J/(kg-K),2139.33,-6518.015,9650.919,-9229.889,6104.0571,-2739.14,784.878,-128.40103,9.08405,100-300,80-300,1
+/cryogenics/materials/Polyurethane/polyurethanerev.html,1,Thermal Conductivity density: 31.88 kg/m3 (=1.99 lb/ft3 Freon filled ),W/(m-K),-3218.679,9201.61,-10956.66,6950.102,-2476.94,470.284,-37.1669,0,0,76-300,60-300,2
+/cryogenics/materials/Polyurethane/polyurethanerev.html,2,Thermal Conductivity density: 32.04 kg/m3 (=2.0 lb/ft3 CO2 Filled),W/(m-K),3788.48,-7642.66,4592.448,778.8423,-2214.434,1090.293,-235.6349,19.66088,0,100-300,85-300,1
+/cryogenics/materials/Polyurethane/polyurethanerev.html,3,Thermal Conductivity density: 49.02 kg/m3 (=3.06 lb/ft3 He Filled ),W/(m-K),-33.898,117.81,-178.376,142.038,-63.034,14.958,-1.5468,0.020625,0,30-300,20-300,1
+/cryogenics/materials/Polyurethane/polyurethanerev.html,4,Thermal Conductivity density: 64.08 kg/m3 (=4.00 lb/ft3 Freon filled),W/(m-K)),789.79,-2347.94,3024.61,-2206.78,989.238,-273.18,43.065,-2.9863,0,88-300,55-300,2
+/cryogenics/materials/Polyurethane/polyurethanerev.html,5,Specific Heat density: 49.02 kg/m3 (=3.06 lb/ft3 He filled),J/(kg-K),89.69,-269.32,333.276,-214.635,76.2052,-14.1137,1.061,0,0,23-300,16-300,1
+/cryogenics/materials/Polyurethane/polyurethanerev.html,6,Specific Heat density: 389.25 kg/m3 (=24.3 lb/ft3 air filled ),J/(kg-K),4894.36,-11608.63,10463.31,-3895.8,-40.0053,497.4517,-147.7555,14.19365,0,100-300,80-300,2
+/cryogenics/materials/PVC/PVCrev.htm,1,Thermal Conductivity density: 20.02 kg/m3 (=1.25 lb/ft3 air fill gas),W/(m-K),11314.56,-30824.32,34964.24,-21141.43,7187.43,-1302.708,98.35252,0,0,100-300,90-300,1.5
+/cryogenics/materials/PVC/PVCrev.htm,2,Thermal Conductivity density: 56.06 kg/m3 (=3.5 lb/ft3 CO2 blown),W/(m-K),-4123.51,9690.59,-7920.09,1572.897,1459.993,-1028.329,255.773,-23.31925,0,125-300,100-300,2
+/cryogenics/materials/PVC/PVCrev.htm,3,Specific Heat density: 48.05 kg/m3 (=3.00 lb/ft3 ),J/(kg-K),190.776,-991.521,2200.811,-2726.414,2069.971,-988.4221,290.405,-48.0737,3.437928,10-300,10-300,2
+/cryogenics/materials/310 Stainless/310Stainless_rev.htm,1,Thermal Conductivity,W/(m-K),-0.81907,-2.1967,9.1059,-13.078,10.853,-5.1269,1.2583,-0.12395,0,4-300,1-300,2
+/cryogenics/materials/310 Stainless/310Stainless_rev.htm,2,Specific Heat,J/(kg-K),20.694,-171.007,600.6256,-1162.748,1361.931,-986.2934,430.093,-102.85,10.275,4-300,4-47,2.5
+/cryogenics/materials/310 Stainless/310Stainless_rev.htm,3,Specific Heat,J/(kg-K),-2755.63,9704.831,-14618.36,12202.74,-6092.339,1818.555,-300.458,21.1942,0,4-300,47-300,2.5
+/cryogenics/materials/316Stainless/316Stainless_rev.htm,1,Thermal Conductivity,W/(m-K),-1.4087,1.3982,0.2543,-0.6260,0.2334,0.4256,-0.4658,0.1650,-0.0199,4-300,1-300,2
+/cryogenics/materials/316Stainless/316Stainless_rev.htm,2,Specific Heat 1,J/(kg-K),12.2486,-80.6422,218.743,-308.854,239.5296,-89.9982,3.15315,8.44996,-1.91368,4-300,4-50,2
+/cryogenics/materials/316Stainless/316Stainless_rev.htm,3,Specific Heat 2,J/(kg-K),-1879.464,3643.198,76.70125,-6176.028,7437.6247,-4305.7217,1382.4627,-237.22704,17.05262,4-300,50-300,2
+/cryogenics/materials/Teflon/Teflon_rev.htm,1,Thermal Conductivity,W/(m-K),2.7380,-30.677,89.430,-136.99,124.69,-69.556,23.320,-4.3135,0.33829,4-300,4-300,5
+/cryogenics/materials/Teflon/Teflon_rev.htm,2,Specific Heat,J/(kg-K),31.88256,-166.51949,352.01879,-393.44232,259.98072,-104.61429,24.99276,-3.20792,0.16503,4-300,4-300,1.5
+/cryogenics/materials/Ti6Al4V/Ti6Al4V_rev.htm,1,Thermal Conductivity,units:W/(m•K),-5107.8774,19240.422,-30789.064,27134.756,-14226.379,4438.2154,-763.07767,55.796592,0,23-300,20-300,2
+/cryogenics/materials/Titanium/Titanium.htm,1,Thermal Conductivity,W/(m-K),-2.398794842,8.970743802,-29.19286973,54.87139779,-59.67137228,38.89321714,-14.94175848,3.111616089,-0.270452768,1.4-300,1.4-300,3

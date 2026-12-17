@@ -1,19 +1,24 @@
 """
-    export
-    ~~~~~~
-    Export the current Jupyter notebook to HTML or PDF, in CoCalc or a
-    local/other Jupyter session, with an optional collapsible in-notebook
-    preview (CoCalc only). See :func:`export_html` and :func:`export_pdf`
-    for the main entry points. Both transparently repair a notebook whose
-    saved outputs are invalid per the nbformat schema (see
-    :func:`sanitize_notebook_outputs`) before handing it to nbconvert.
+export
+~~~~~~
+Export the current Jupyter notebook to HTML or PDF, in CoCalc or a
+local/other Jupyter session, with an optional collapsible in-notebook
+preview (CoCalc only). See :func:`export_html` and :func:`export_pdf`
+for the main entry points. Both transparently repair a notebook whose
+saved outputs are invalid per the nbformat schema (see
+:func:`sanitize_notebook_outputs`) before handing it to nbconvert.
 """
+
 import subprocess
+import sys
 import os
 import json
 import re
 import base64
 from pathlib import Path
+
+# so a notebook can `from kilojoule.export import export_pdf, export_rubric`
+from .rubric import export_rubric  # noqa: F401
 
 IN_COCALC = "COCALC_JUPYTER_FILENAME" in os.environ
 """Whether this process is running inside a CoCalc-hosted Jupyter kernel."""
@@ -72,7 +77,7 @@ def _looks_like_valid_asset(mimetype, value):
         return False
     sig = _MAGIC_SIGNATURES.get(mimetype)
     if sig is not None:
-        return raw[:len(sig)] == sig
+        return raw[: len(sig)] == sig
     if mimetype == "image/gif":
         return raw[:6] in (b"GIF87a", b"GIF89a")
     return True  # unverifiable mimetype -- assume plausible
@@ -114,8 +119,9 @@ def sanitize_notebook_outputs(nb):
                     nested_ok = _looks_like_valid_asset(key, nested_value)
                     if stray_ok and not nested_ok:
                         data[key] = stray_value
-                    elif (stray_ok == nested_ok
-                          and _decoded_len(stray_value) > _decoded_len(nested_value)):
+                    elif stray_ok == nested_ok and _decoded_len(
+                        stray_value
+                    ) > _decoded_len(nested_value):
                         data[key] = stray_value
                     # else: nested_value already the better (or equal) copy
                 del output[key]
@@ -172,7 +178,9 @@ def resolve_cell_attachments(nb):
 
         new_text = _ATTACHMENT_IMG_RE.sub(_replace, text)
         if new_text != text:
-            cell["source"] = new_text.splitlines(keepends=True) if was_list else new_text
+            cell["source"] = (
+                new_text.splitlines(keepends=True) if was_list else new_text
+            )
     return n_fixed
 
 
@@ -229,7 +237,7 @@ def get_notebook_path(filename=None):
         ) from e
 
 
-def find_kj_dir(name='kilojoule'):
+def find_kj_dir(name="kilojoule"):
     """Walk up this file's parent directories to find the one named `name`
 
     :param name: directory name to look for (Default value = 'kilojoule')
@@ -241,6 +249,7 @@ def find_kj_dir(name='kilojoule'):
             return parent
     return None
 
+
 def preview_in_iframe(url, collapsed=True, **kwargs):
     """Display a collapsible, click-to-expand iframe preview of `url` in the
     notebook output
@@ -251,13 +260,14 @@ def preview_in_iframe(url, collapsed=True, **kwargs):
     """
     from IPython.display import display, HTML
     import uuid
+
     uid = "iframe_" + uuid.uuid4().hex
     if collapsed:
-        initial_display_value = 'none'
-        initial_button_text = 'Expand'
+        initial_display_value = "none"
+        initial_button_text = "Expand"
     else:
-        initial_display_value = 'block'
-        initial_button_text = 'Collapse'
+        initial_display_value = "block"
+        initial_button_text = "Collapse"
 
     html = f"""
 <style>
@@ -319,8 +329,15 @@ def preview_in_iframe(url, collapsed=True, **kwargs):
 """
     display(HTML(html))
 
-def export_html(show_code = False, capture_output=True, preview=False, filename=None,
-                 verbose=False, **kwargs):
+
+def export_html(
+    show_code=False,
+    capture_output=True,
+    preview=False,
+    filename=None,
+    verbose=False,
+    **kwargs,
+):
     """Export the current Jupyter notebook to HTML via `jupyter nbconvert`
 
     Works in CoCalc, in a local Jupyter Notebook/JupyterLab session, or
@@ -353,8 +370,13 @@ def export_html(show_code = False, capture_output=True, preview=False, filename=
     nb_file_relative = get_notebook_path(filename)
     nb_file = nb_file_relative.name
     stem = nb_file_relative.stem
-    html_file = nb_file_relative.with_suffix('.html')
-    jupyter_path = "jupyter"
+    html_file = nb_file_relative.with_suffix(".html")
+    # Invoke nbconvert as `sys.executable -m nbconvert` rather than a bare
+    # `jupyter` looked up on PATH -- the latter can silently resolve to an
+    # unrelated Python environment's `jupyter` launcher (e.g. a different
+    # venv earlier on PATH) that doesn't have `nbconvert` installed at all,
+    # even though the environment actually running this code does.
+    nbconvert_cmd = [sys.executable, "-m", "nbconvert"]
 
     # Repair invalid output JSON (see sanitize_notebook_outputs) and
     # resolve attachment: refs inside raw <img> tags that nbconvert's HTML
@@ -382,7 +404,7 @@ def export_html(show_code = False, capture_output=True, preview=False, filename=
         if verbose and n_attachments_fixed:
             warnings.warn(
                 f"export_html(): {nb_file!r} has {n_attachments_fixed} "
-                "markdown <img src=\"attachment:...\"> tag(s) that "
+                'markdown <img src="attachment:..."> tag(s) that '
                 "nbconvert's HTML exporter doesn't resolve on its own. "
                 "Exporting from a copy with those rewritten to inline "
                 "data: URIs so the images actually show up."
@@ -392,24 +414,34 @@ def export_html(show_code = False, capture_output=True, preview=False, filename=
     try:
         if show_code:
             result = subprocess.run(
-                [jupyter_path, 'nbconvert',
-                 '--no-input',
-                 '--to', 'html',
-                 '--ClearMetadataPreprocessor.enabled=True',
-                 '--output', stem,
-                 nbconvert_input],
-                capture_output=capture_output, **kwargs
+                [
+                    *nbconvert_cmd,
+                    "--no-input",
+                    "--to",
+                    "html",
+                    "--ClearMetadataPreprocessor.enabled=True",
+                    "--output",
+                    stem,
+                    nbconvert_input,
+                ],
+                capture_output=capture_output,
+                **kwargs,
             )
         else:
             result = subprocess.run(
-                [jupyter_path, 'nbconvert',
-                 '--no-input',
-                 '--no-prompt',
-                 '--to', 'html',
-                 '--ClearMetadataPreprocessor.enabled=True',
-                 '--output', stem,
-                 nbconvert_input],
-                capture_output=capture_output, **kwargs
+                [
+                    *nbconvert_cmd,
+                    "--no-input",
+                    "--no-prompt",
+                    "--to",
+                    "html",
+                    "--ClearMetadataPreprocessor.enabled=True",
+                    "--output",
+                    stem,
+                    nbconvert_input,
+                ],
+                capture_output=capture_output,
+                **kwargs,
             )
     finally:
         if n_fixed or n_attachments_fixed:
@@ -423,21 +455,38 @@ def export_html(show_code = False, capture_output=True, preview=False, filename=
                 "itself still ran; open the resulting .html file directly."
             )
         if isinstance(preview, str):
-            if 'expand' in preview.lower():
-                collapsed=False
-            elif 'collapse' in preview.lower():
-                collapsed=True
+            if "expand" in preview.lower():
+                collapsed = False
+            elif "collapse" in preview.lower():
+                collapsed = True
             else:
-                collapsed=False
+                collapsed = False
         else:
-            collapsed=False 
+            collapsed = False
         html_url = f'https://cocalc.com/{os.environ["COCALC_PROJECT_ID"]}/files/{html.escape(str(html_file))}'
         preview_in_iframe(html_url, collapsed=collapsed, **kwargs)
 
 
-def export_pdf(show_code=False, capture_output=True, preview=False, filename=None,
-                title=None, engine=None, passes=2, keep_intermediate=False,
-                margin="0.75in", verbose=False, **kwargs):
+def export_pdf(
+    filename=None,
+    output=None,
+    show_code=False,
+    capture_output=True,
+    preview=False,
+    title=None,
+    engine=None,
+    passes=2,
+    keep_intermediate=False,
+    margin="0.75in",
+    header_left="",
+    header_center="",
+    header_right="",
+    footer_left="",
+    footer_center="{page}",
+    footer_right="",
+    verbose=False,
+    **kwargs,
+):
     """Export the current Jupyter notebook to a PDF via `jupyter nbconvert
     --to latex` + a LaTeX engine.
 
@@ -462,7 +511,10 @@ def export_pdf(show_code=False, capture_output=True, preview=False, filename=Non
        drops raw HTML `<img>` tags as unsupported when converting to
        LaTeX.
     4. A long equation runs off the edge of the page instead of wrapping
-       -- plain `align` only breaks where a literal `\\\\` says to.
+       -- plain `align` only breaks where a literal `\\\\` says to. A
+       single equation is broken at its `=` steps, then at `+`/`-`; a row
+       of side-by-side `symbol = value` columns (`Summary`, or a
+       hand-typed `a &= 1 & b &= 2`) is broken between columns instead.
     5. A Markdown list immediately following a paragraph (no blank line
        between them) collapses into run-on text instead of becoming a
        proper list -- pandoc's own markdown dialect (unlike the more
@@ -493,6 +545,19 @@ def export_pdf(show_code=False, capture_output=True, preview=False, filename=Non
     script instead for headless, from-scratch batch conversion (e.g. CI,
     or a whole directory of notebooks).
 
+    The PDF is built in the notebook's own folder, so files the notebook
+    refers to by relative path are found, then moved to `output`. The
+    intermediate files use names of their own, so an existing PDF next to
+    the notebook is left alone, and a failed export leaves the previous
+    `output` file in place.
+
+    :param filename: notebook filename/path to export, overriding
+        auto-detection (Default value = None)
+    :param output: where to write the PDF -- a file path, or an existing
+        folder to write `<notebook name>.pdf` into. A relative path is
+        relative to the current working folder, and missing folders are
+        created (Default value = None, `<notebook name>.pdf` next to the
+        notebook)
     :param show_code: include cell source code in the export (Default value = False, code hidden)
     :param capture_output: capture `nbconvert`'s subprocess output rather
         than letting it print directly (Default value = True)
@@ -500,8 +565,6 @@ def export_pdf(show_code=False, capture_output=True, preview=False, filename=Non
         PDF, via :func:`preview_in_iframe`; pass a string containing
         "expand"/"collapse" to control its initial state. Only supported
         in CoCalc (Default value = False)
-    :param filename: notebook filename/path to export, overriding
-        auto-detection (Default value = None)
     :param title: override the PDF's title (default: whatever nbconvert
         derives, usually the notebook's filename)
     :param engine: LaTeX engine to compile with -- `"xelatex"`,
@@ -513,12 +576,28 @@ def export_pdf(show_code=False, capture_output=True, preview=False, filename=Non
     :param passes: number of LaTeX passes (Default value = 2, needed
         to resolve cross-references)
     :param keep_intermediate: keep the table-fixed intermediate `.ipynb`,
-        any extracted attachment image files, and the
-        `.tex`/`.aux`/`.log`/`.out`/`.toc` build files alongside the PDF
-        instead of deleting them (Default value = False; useful for
+        any extracted attachment image files, nbconvert's `_files` folder
+        of output images, and the
+        `.tex`/`.aux`/`.log`/`.out`/`.toc` build files in the notebook's
+        folder instead of deleting them (Default value = False; useful for
         debugging a failed/broken compile)
     :param margin: page margin on every side, as a LaTeX length (Default
         value = `"0.75in"`; nbconvert's own default is `1in`)
+    :param header_left: text at the left of every page's header. The six
+        `header_*`/`footer_*` options are plain text (LaTeX special
+        characters such as `&`, `%`, and `_` print as themselves), except
+        that `{page}` becomes the page number and `{pages}` the number of
+        pages, e.g. `footer_right="Page {page} of {pages}"`. In an
+        f-string, double the braces: `f"{name}, page {{page}}"`. Leaving
+        all six at their defaults leaves the page as nbconvert sets it
+        up (Default value = "")
+    :param header_center: text at the center of the header (Default value = "")
+    :param header_right: text at the right of the header (Default value = "")
+    :param footer_left: text at the left of the footer (Default value = "")
+    :param footer_center: text at the center of the footer (Default value =
+        `"{page}"`, the page number, as in nbconvert's own layout; pass
+        `""` for no page number)
+    :param footer_right: text at the right of the footer (Default value = "")
     :param verbose: warn about notebook issues this function already
         repairs automatically (corrupted cell output JSON, attachment:
         image references pandoc would otherwise drop, lists missing a
@@ -534,63 +613,113 @@ def export_pdf(show_code=False, capture_output=True, preview=False, filename=Non
     """
     import os
     import html
+    import shutil
     import warnings
     from . import _pdf_export as _pdf
 
-    nb_file_relative = get_notebook_path(filename)
-    nb_file = nb_file_relative.name
-    stem = nb_file_relative.stem
+    nb_path = get_notebook_path(filename)
+    if filename is None:
+        # An auto-detected path isn't always relative to the working folder
+        # (CoCalc's is relative to the home folder), but the kernel runs in
+        # the notebook's own folder.
+        nb_path = Path(nb_path.name)
+    nb_path = nb_path.absolute()
+    nb_name = nb_path.name
+    stem = nb_path.stem
+    build_dir = nb_path.parent
+
+    if output is None:
+        pdf_out = build_dir / f"{stem}.pdf"
+    else:
+        pdf_out = Path(output).absolute()
+        if pdf_out.is_dir():
+            pdf_out = pdf_out / f"{stem}.pdf"
+
+    # Build under a name of its own and move the PDF into place at the end,
+    # so an existing `<stem>.pdf` beside the notebook is never overwritten,
+    # and a failed export leaves the previous output alone.
+    build_name = f"{stem}-pdf-export"
     fixed_ipynb = f"{stem}.pdf-export-fixed.ipynb"
 
     engine = _pdf.pick_latex_engine(engine)
 
-    (n_tables_fixed, n_sanitized, n_attachments, n_figures, attachment_paths,
-     n_rows_split, n_lists_fixed) = _pdf.fix_notebook_tables(
-        nb_file, fixed_ipynb, split_long_rows=True, engine=engine, margin=margin
-    )
-    if verbose and n_sanitized:
-        warnings.warn(
-            f"export_pdf(): {nb_file!r} has {n_sanitized} corrupted cell "
-            "output(s) (a mimetype, e.g. `image/png`, duplicated as a "
-            "stray top-level key alongside `data`) that would otherwise "
-            "fail nbconvert's notebook schema validation. Exporting from "
-            "a repaired copy -- re-running and re-saving the affected "
-            "cell(s) will fix this at the source."
+    # Build in the notebook's folder: the notebook's own relative image
+    # paths, and the files the steps below write, are all resolved against
+    # the working folder.
+    caller_dir = os.getcwd()
+    os.chdir(build_dir)
+    try:
+        (
+            n_tables_fixed,
+            n_sanitized,
+            n_attachments,
+            n_figures,
+            attachment_paths,
+            n_rows_split,
+            n_lists_fixed,
+        ) = _pdf.fix_notebook_tables(
+            nb_name, fixed_ipynb, split_long_rows=True, engine=engine, margin=margin
         )
-    if verbose and n_attachments:
-        warnings.warn(
-            f"export_pdf(): {nb_file!r} has {n_attachments} markdown "
-            "<img src=\"attachment:...\"> tag(s) that pandoc silently "
-            "drops as unsupported raw HTML when converting to LaTeX. "
-            "Exporting from a copy with those extracted to real image "
-            "files and rewritten as Markdown image syntax so they "
-            "actually appear in the PDF."
+        if verbose and n_sanitized:
+            warnings.warn(
+                f"export_pdf(): {nb_name!r} has {n_sanitized} corrupted cell "
+                "output(s) (a mimetype, e.g. `image/png`, duplicated as a "
+                "stray top-level key alongside `data`) that would otherwise "
+                "fail nbconvert's notebook schema validation. Exporting from "
+                "a repaired copy -- re-running and re-saving the affected "
+                "cell(s) will fix this at the source."
+            )
+        if verbose and n_attachments:
+            warnings.warn(
+                f"export_pdf(): {nb_name!r} has {n_attachments} markdown "
+                '<img src="attachment:..."> tag(s) that pandoc silently '
+                "drops as unsupported raw HTML when converting to LaTeX. "
+                "Exporting from a copy with those extracted to real image "
+                "files and rewritten as Markdown image syntax so they "
+                "actually appear in the PDF."
+            )
+        if verbose and n_lists_fixed:
+            warnings.warn(
+                f"export_pdf(): {nb_name!r} has {n_lists_fixed} Markdown "
+                "list(s) immediately following a paragraph with no blank "
+                "line in between, which pandoc's markdown dialect requires "
+                "to recognize a list as a list (unlike nbconvert's HTML "
+                "exporter, which is more lenient about this). Exporting from "
+                "a copy with the blank line(s) inserted -- adding one in the "
+                "source will fix this at the source."
+            )
+        tex_path = _pdf.convert_to_latex(
+            # `sys.executable -m nbconvert`, not a bare `jupyter` from PATH --
+            # see the matching comment in export_html() above for why.
+            [sys.executable, "-m"],
+            fixed_ipynb,
+            build_name,
+            show_code=show_code,
+            capture_output=capture_output,
+            **kwargs,
         )
-    if verbose and n_lists_fixed:
-        warnings.warn(
-            f"export_pdf(): {nb_file!r} has {n_lists_fixed} Markdown "
-            "list(s) immediately following a paragraph with no blank "
-            "line in between, which pandoc's markdown dialect requires "
-            "to recognize a list as a list (unlike nbconvert's HTML "
-            "exporter, which is more lenient about this). Exporting from "
-            "a copy with the blank line(s) inserted -- adding one in the "
-            "source will fix this at the source."
-        )
-    tex_path = _pdf.convert_to_latex(
-        ["jupyter"], fixed_ipynb, stem,
-        show_code=show_code, capture_output=capture_output, **kwargs
-    )
-    _pdf.patch_cancel_package(tex_path)
-    _pdf.patch_table_captions(tex_path)
-    _pdf.patch_margins(tex_path, margin=margin)
-    _pdf.remove_title_block(tex_path)
-    _pdf.convert_lettered_lists(tex_path)
-    if title:
-        _pdf.patch_title(tex_path, title)
-    pdf_path = _pdf.compile_latex(tex_path, engine=engine, passes=passes)
+        _pdf.patch_cancel_package(tex_path)
+        _pdf.patch_table_captions(tex_path)
+        _pdf.patch_margins(tex_path, margin=margin)
+        _pdf.remove_title_block(tex_path)
+        _pdf.convert_lettered_lists(tex_path)
+        if title:
+            _pdf.patch_title(tex_path, title)
+        header = (header_left, header_center, header_right)
+        footer = (footer_left, footer_center, footer_right)
+        if header != ("", "", "") or footer != ("", "{page}", ""):
+            _pdf.patch_header_footer(tex_path, header=header, footer=footer)
+        pdf_path = build_dir / _pdf.compile_latex(tex_path, engine=engine, passes=passes)
 
-    if not keep_intermediate:
-        _pdf.cleanup_files(tex_path, fixed_ipynb, *attachment_paths)
+        if not keep_intermediate:
+            _pdf.cleanup_files(tex_path, fixed_ipynb, *attachment_paths)
+            # nbconvert's extracted output images (plots etc.)
+            shutil.rmtree(f"{build_name}_files", ignore_errors=True)
+    finally:
+        os.chdir(caller_dir)
+
+    pdf_out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(pdf_path), str(pdf_out))
 
     if preview:
         if not IN_COCALC:
@@ -601,15 +730,17 @@ def export_pdf(show_code=False, capture_output=True, preview=False, filename=Non
                 "itself still ran; open the resulting .pdf file directly."
             )
         if isinstance(preview, str):
-            if 'expand' in preview.lower():
+            if "expand" in preview.lower():
                 collapsed = False
-            elif 'collapse' in preview.lower():
+            elif "collapse" in preview.lower():
                 collapsed = True
             else:
                 collapsed = False
         else:
             collapsed = False
-        pdf_url = f'https://cocalc.com/{os.environ["COCALC_PROJECT_ID"]}/files/{html.escape(str(pdf_path))}'
+        # CoCalc file URLs are relative to the project's home folder.
+        pdf_rel = Path(os.path.relpath(pdf_out, Path.home())).as_posix()
+        pdf_url = f'https://cocalc.com/{os.environ["COCALC_PROJECT_ID"]}/files/{html.escape(pdf_rel)}'
         preview_in_iframe(pdf_url, collapsed=collapsed, **kwargs)
 
 

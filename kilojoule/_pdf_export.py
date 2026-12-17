@@ -35,6 +35,10 @@
        :func:`convert_lettered_lists`.
     7. The PDF opens with nbconvert's generic title page. See
        :func:`remove_title_block`.
+    8. A bare multi-subscript name such as ``eta_II_DL`` in math (usually
+       an undefined variable echoed by a calculation display) aborts the
+       whole compile with ``! Double subscript.``. See
+       :func:`fix_double_subscripts`.
 
     Full details for each of the above are in
     :func:`~kilojoule.export.export_pdf`'s docstring, which this module's
@@ -98,8 +102,8 @@ TBODY_RE = re.compile(r"<tbody\b[^>]*>(.*?)</tbody>", re.DOTALL | re.IGNORECASE)
 ROW_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.DOTALL | re.IGNORECASE)
 CELL_RE = re.compile(r"<(th|td)\b[^>]*>(.*?)</\1>", re.DOTALL | re.IGNORECASE)
 
-# Minimal LaTeX escaping for plain-text data cells (kilojoule's own math/units
-# headers already come pre-formatted with $...$ and are left untouched).
+# Minimal LaTeX escaping for plain-text data cells. Headers are escaped only
+# outside their $...$ symbol (see escape_latex_outside_math).
 _LATEX_SPECIAL_RE = re.compile(r"([\\&%$#_{}~^])")
 _LATEX_SPECIAL_MAP = {
     "\\": r"\textbackslash{}",
@@ -121,6 +125,25 @@ def escape_latex(text):
     if not text:
         return ""
     return _LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(1)], text)
+
+
+_MATH_SPAN_RE = re.compile(r"(\$[^$]*\$)")
+
+
+def escape_latex_outside_math(text):
+    """LaTeX-escape `text` everywhere except its ``$...$`` math spans.
+
+    For a table header like ``$h_{w}$ [kJ/kg_water]``: the symbol is
+    already LaTeX, but the units come from pint as plain text, and a bare
+    ``_`` there (humid-air units such as ``kg_water``) stops the compile
+    with "Missing $ inserted".
+    """
+    text = _html_stdlib.unescape(text.strip())
+    parts = _MATH_SPAN_RE.split(text)
+    return "".join(
+        part if i % 2 else _LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(1)], part)
+        for i, part in enumerate(parts)
+    )
 
 
 def captioned_block(*parts):
@@ -212,7 +235,8 @@ def html_table_to_latex(html):
     lines = [r"\begin{tabular}{%s}" % colspec, r"\toprule"]
 
     if header_cells:
-        padded = header_cells + [""] * (ncols - len(header_cells))
+        padded = [escape_latex_outside_math(c) for c in header_cells]
+        padded += [""] * (ncols - len(header_cells))
         lines.append(" & ".join(padded) + r" \\")
         lines.append(r"\midrule")
 
@@ -445,6 +469,10 @@ def extract_cell_attachments(nb, stem):
 # ---------------------------------------------------------------------------
 _ALIGN_ENV_RE = re.compile(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", re.DOTALL)
 
+# Code-cell outputs that can hold an `align` block: `%%showcalc` displays
+# Markdown, `Summary`/`Quantities` display LaTeX.
+_ALIGN_OUTPUT_MIMETYPES = ("text/markdown", "text/latex")
+
 
 def _top_level_equals_positions(s):
     """Indices of every ``=`` in `s` that sits outside any ``{...}`` *or*
@@ -476,6 +504,155 @@ def _top_level_equals_positions(s):
     return positions
 
 
+def _alignment_tab_positions(s):
+    """Indices of the ``&`` column separators in `s` that belong to the
+    enclosing ``align`` row itself -- not an escaped ``\\&``, and not one
+    inside a ``{...}`` group or a nested ``\\begin...\\end`` environment
+    (e.g. a ``bmatrix``)."""
+    depth = 0
+    positions = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s.startswith("\\begin{", i):
+            depth += 1
+            i += len("\\begin")
+            continue
+        if s.startswith("\\end{", i):
+            depth -= 1
+            i += len("\\end")
+            continue
+        c = s[i]
+        if c == "\\" and i + 1 < n and not s[i + 1].isalpha():
+            i += 2  # control symbol: \&, \{, \}, \\, \, ...
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        elif c == "&" and depth == 0:
+            positions.append(i)
+        i += 1
+    return positions
+
+
+def _alignment_tab_count(s):
+    """Number of ``&`` column separators in `s` (see
+    :func:`_alignment_tab_positions`)."""
+    return len(_alignment_tab_positions(s))
+
+
+def _alignment_cells(row):
+    """`row` split at its own ``&`` column separators (see
+    :func:`_alignment_tab_positions`), so ``"&".join(cells) == row``."""
+    cells = []
+    start = 0
+    for pos in _alignment_tab_positions(row):
+        cells.append(row[start:pos])
+        start = pos + 1
+    cells.append(row[start:])
+    return cells
+
+
+def _is_multicolumn_row(row):
+    """True for an ``align`` row laid out as several side-by-side
+    ``symbol &= value`` columns (e.g. :class:`~kilojoule.display.Quantities`
+    with ``n_col > 1``, or a hand-written ``a &= 1 & b &= 2`` row) rather
+    than one equation. Its extra ``=`` signs are separate equations, not
+    steps of one progression, so it's never split at ``=`` or ``+``/``-``;
+    a too-wide one is instead wrapped between its column pairs (see
+    :func:`wrap_multicolumn_block`)."""
+    return _alignment_tab_count(row) > 1
+
+
+def _pair_count(row):
+    """Number of ``lhs & rhs`` column pairs in one ``align`` row."""
+    return (_alignment_tab_count(row) + 2) // 2
+
+
+def _is_blank_cell(cell):
+    """True for an empty ``align`` cell, e.g. the ``{  }`` that
+    :class:`~kilojoule.display.Quantities` leaves after a short last row."""
+    return not cell.replace("{", "").replace("}", "").strip()
+
+
+def _grid_rows(raw_rows, cols):
+    """`raw_rows` rewrapped to at most `cols` column pairs per row,
+    breaking only at the ``&`` between one pair and the next (never at an
+    ``=`` inside a pair), and keeping every original row break -- so
+    entries from different rows are never merged onto one line. Blank
+    trailing cells are dropped, so they can't become an empty row."""
+    out = []
+    for raw_row in raw_rows:
+        cells = _alignment_cells(raw_row.strip())
+        pairs = [cells[i:i + 2] for i in range(0, len(cells), 2)]
+        while len(pairs) > 1 and all(_is_blank_cell(c) for c in pairs[-1]):
+            pairs.pop()
+        for start in range(0, len(pairs), cols):
+            chunk = pairs[start:start + cols]
+            out.append("&".join(cell for pair in chunk for cell in pair).strip())
+    return out
+
+
+def _grid_candidates(raw_rows):
+    """Every layout :func:`wrap_multicolumn_block` considers for a
+    multi-column block, widest first: ``[(cols, rows), ...]`` for `cols`
+    from the block's widest row's pair count down to 1 -- the first one
+    being the block exactly as written."""
+    max_pairs = max(_pair_count(r) for r in raw_rows)
+    return [(cols, _grid_rows(raw_rows, cols)) for cols in range(max_pairs, 0, -1)]
+
+
+def _aligned_snippet(rows):
+    """A layout's rows as one ``aligned`` environment -- the snippet
+    :func:`measure_latex_widths` measures for it. ``aligned`` sets its
+    columns exactly like ``align`` does, with ``\\minalignsep`` (the
+    minimum ``align`` ever uses) between column pairs, so its width is the
+    narrowest the real ``align`` block can be."""
+    return "\\begin{aligned}" + " \\\\ ".join(rows) + "\\end{aligned}"
+
+
+def _is_multicolumn_block(raw_rows):
+    """True if any row of an ``align`` block is multi-column (see
+    :func:`_is_multicolumn_row`) -- its columns are shared by every row,
+    so the whole block is wrapped as one grid."""
+    return any(_is_multicolumn_row(r) for r in raw_rows)
+
+
+def wrap_multicolumn_block(raw_rows, widths, row_width, numbered=True):
+    """Wrap a multi-column ``align`` block (see :func:`_is_multicolumn_row`)
+    that's too wide for the page by moving whole ``symbol = value`` column
+    pairs onto the next row -- never breaking an equation at its ``=``.
+    Uses the most pairs per row whose real measured width (see
+    :func:`_aligned_snippet`) fits, the same for every row so the columns
+    stay aligned, and keeps every original row break.
+
+    Leaves the rows as written if they already fit or a width wasn't
+    measured; falls back to one pair per row if even that is too wide.
+
+    :param raw_rows: the block's ``\\\\``-split rows
+    :param widths: `{snippet: width_pt}`, from :func:`measure_latex_widths`
+    :param row_width: usable page width, in points, from
+        :func:`measure_latex_widths`
+    :param numbered: leave room for an equation number on each row --
+        ``align``, not ``align*`` (Default value = True)
+    :returns: the block's rows after wrapping
+    """
+    candidates = _grid_candidates(raw_rows)
+    if row_width is None:
+        return candidates[0][1]
+    safe_width = row_width - _WIDTH_SAFETY_MARGIN_PT
+    if numbered:
+        safe_width -= _TAG_RESERVE_PT
+    for _, rows in candidates:
+        width = widths.get(_aligned_snippet(rows))
+        if width is None:
+            return candidates[0][1]  # can't tell -- leave it as written
+        if width <= safe_width:
+            return rows
+    return candidates[-1][1]
+
+
 def split_progression_row(row):
     """Split one ``align`` row at each top-level ``=`` beyond the first
     into multiple ``&=``-prefixed rows -- turning a single-line
@@ -483,12 +660,16 @@ def split_progression_row(row):
     single-row format) into one row per step, exactly the same way
     kilojoule's own multi-step derivations are already written by hand.
     Only ever splits at a step boundary, so it can't cut off midway
-    through a fraction or other braced group.
+    through a fraction or other braced group. A multi-column row (see
+    :func:`_is_multicolumn_row`) is left as is.
 
     :returns: a list of row fragments (a 1-element list, i.e. `[row]`
-        unchanged, if there's nothing to split -- 0 or 1 top-level `=`)
+        unchanged, if there's nothing to split -- 0 or 1 top-level `=`,
+        or a multi-column row)
     """
     stripped = row.strip()
+    if _is_multicolumn_row(stripped):
+        return [stripped]
     positions = _top_level_equals_positions(stripped)
     if len(positions) <= 1:
         return [stripped]
@@ -644,7 +825,7 @@ def _block_lhs(raw_rows):
 def _iter_align_blocks(nb):
     """Yield ``(lhs, raw_rows)`` for every ``align`` block in `nb` --
     every markdown cell's source and every code cell's ``text/markdown``
-    output -- where `raw_rows` are the block's ``\\\\``-split rows (before
+    or ``text/latex`` output -- where `raw_rows` are the block's ``\\\\``-split rows (before
     :func:`split_progression_row`) and `lhs` is its shared column-1
     content (see :func:`_block_lhs`)."""
     for cell in nb.get("cells", []):
@@ -652,9 +833,10 @@ def _iter_align_blocks(nb):
             texts = [cell.get("source", "")]
         elif cell.get("cell_type") == "code":
             texts = [
-                out["data"]["text/markdown"]
+                out["data"][key]
                 for out in (cell.get("outputs", []) or [])
-                if out.get("data", {}).get("text/markdown") is not None
+                for key in _ALIGN_OUTPUT_MIMETYPES
+                if out.get("data", {}).get(key) is not None
             ]
         else:
             continue
@@ -688,12 +870,19 @@ def collect_width_measurement_requests(nb):
     individually-measured pieces -- plus, for a term with no +/- of its
     own (so it can't be split any other way), every contiguous
     concatenation of its own top-level ``\\cdot`` sub-pieces, the fallback
-    split point for a single, very wide product chain.
+    split point for a single, very wide product chain. A multi-column
+    block (see :func:`_is_multicolumn_block`) instead gets one ``aligned``
+    snippet per layout :func:`wrap_multicolumn_block` might pick.
 
     :returns: a list of distinct snippets, in first-seen order
     """
     seen = {}
     for lhs, raw_rows in _iter_align_blocks(nb):
+        if _is_multicolumn_block(raw_rows):
+            # every layout wrap_multicolumn_block might pick
+            for _, rows in _grid_candidates(raw_rows):
+                seen.setdefault(_aligned_snippet(rows), None)
+            continue
         if lhs:
             seen.setdefault(lhs, None)
         for raw_row in raw_rows:
@@ -788,8 +977,11 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
         # part of the content's own visual width), just drop it before
         # measuring -- while still storing the result under the
         # snippet's original (unstripped) text below, so callers'
-        # lookups by the original text still find it.
-        measured_snippet = snippet.replace("&", "")
+        # lookups by the original text still find it. Only the row's own
+        # "&" are dropped: one inside a nested environment (the
+        # `aligned` of a multi-column layout, a matrix) or an escaped
+        # "\&" is real content.
+        measured_snippet = "".join(_alignment_cells(snippet))
         lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % measured_snippet)
         lines.append(r"\typeout{KJ-WIDTH-%d=\the\kjmeasuredlen}" % i)
     lines.append(r"\end{document}")
@@ -839,6 +1031,12 @@ _WIDTH_SAFETY_MARGIN_PT = 5.0
 # it's approximated with this constant rather than measured.
 _INTERCOLUMN_GAP_PT = 10.0
 
+# Room a multi-column row of a numbered `align` needs for its equation
+# number: a 3-digit "(000)" (~25pt at 11pt) plus amsmath's \mintagsep
+# (0.5em). Without it, a row that just fits the page has its number moved
+# onto a line of its own.
+_TAG_RESERVE_PT = 30.0
+
 
 def _pack_greedy(pieces, widths, safe_width):
     """Greedily accumulate `pieces` onto as few lines as possible without
@@ -883,13 +1081,15 @@ def wrap_row_using_widths(row, widths, row_width):
 
     Leaves `row` unchanged if its width (or `row_width`) wasn't
     successfully measured, if it already fits within `row_width` (less
-    :data:`_WIDTH_SAFETY_MARGIN_PT`), or if it has no split point at any
-    level.
+    :data:`_WIDTH_SAFETY_MARGIN_PT`), if it has no split point at any
+    level, or if it's a multi-column row (see :func:`_is_multicolumn_row`).
 
     :param row_width: usable width of one numbered ``align`` row, in
         points, from :func:`measure_latex_widths`
     :returns: a list of row fragments (`[row]` unchanged if no wrap is needed)
     """
+    if _is_multicolumn_row(row):
+        return [row]
     full_width = widths.get(row.strip())
     if full_width is None or row_width is None:
         return [row]
@@ -926,7 +1126,9 @@ def convert_long_rows_to_multiline(text, widths, row_width):
     :func:`wrap_row_using_widths`) -- so what was one very wide line
     becomes several narrower ones either way, whether it was wide from
     chaining several `=` steps or from one expression with many
-    added/subtracted terms.
+    added/subtracted terms. A block of side-by-side ``symbol = value``
+    columns is instead wrapped between column pairs (see
+    :func:`wrap_multicolumn_block`).
 
     Safe to call on any text containing raw embedded LaTeX (a markdown
     cell's source, or a ``text/markdown`` cell output) -- pandoc passes a
@@ -946,6 +1148,13 @@ def convert_long_rows_to_multiline(text, widths, row_width):
         raw_rows = [r for r in m.group(1).split("\\\\") if r.strip()]
         if not raw_rows:
             return m.group(0)
+        env = "align*" if "*}" in m.group(0)[:14] else "align"
+        if _is_multicolumn_block(raw_rows):
+            out_rows = wrap_multicolumn_block(raw_rows, widths, row_width, numbered=env == "align")
+            if len(out_rows) == len(raw_rows):
+                return m.group(0)  # fits as written
+            n_split += len(out_rows) - len(raw_rows)
+            return f"\\begin{{{env}}}\n  " + " \\\\\n  ".join(out_rows) + f"\n\\end{{{env}}}"
         # Every row in this block -- even a continuation row with nothing
         # of its own before "&" -- loses this same amount of width to the
         # block's shared column-1 content once amsmath lays out the
@@ -972,7 +1181,6 @@ def convert_long_rows_to_multiline(text, widths, row_width):
                 if len(wrapped_rows) > 1:
                     n_split += 1
                 out_rows.extend(wrapped_rows)
-        env = "align*" if "*}" in m.group(0)[:14] else "align"
         return f"\\begin{{{env}}}\n  " + " \\\\\n  ".join(out_rows) + f"\n\\end{{{env}}}"
 
     new_text = _ALIGN_ENV_RE.sub(_replace, text)
@@ -981,8 +1189,8 @@ def convert_long_rows_to_multiline(text, widths, row_width):
 
 def convert_notebook_long_rows(nb, widths, row_width):
     """Apply :func:`convert_long_rows_to_multiline` to every markdown
-    cell's source and every code cell's ``text/markdown`` output in `nb`
-    (mutates `nb` in place).
+    cell's source and every code cell's ``text/markdown`` or ``text/latex``
+    output in `nb` (mutates `nb` in place).
 
     :returns: total number of rows split
     """
@@ -1000,20 +1208,19 @@ def convert_notebook_long_rows(nb, widths, row_width):
                 cell["source"] = new_text.splitlines(keepends=True) if was_list else new_text
         elif cell.get("cell_type") == "code":
             for output in cell.get("outputs", []) or []:
-                data = output.get("data")
-                if not data or "text/markdown" not in data:
-                    continue
-                src = data["text/markdown"]
-                was_list = isinstance(src, list)
-                joined = "".join(src) if was_list else src
-                if "\\begin{align" not in joined:
-                    continue
-                new_text, n = convert_long_rows_to_multiline(joined, widths, row_width)
-                if n:
-                    n_split += n
-                    data["text/markdown"] = (
-                        new_text.splitlines(keepends=True) if was_list else new_text
-                    )
+                data = output.get("data") or {}
+                for key in _ALIGN_OUTPUT_MIMETYPES:
+                    if key not in data:
+                        continue
+                    src = data[key]
+                    was_list = isinstance(src, list)
+                    joined = "".join(src) if was_list else src
+                    if "\\begin{align" not in joined:
+                        continue
+                    new_text, n = convert_long_rows_to_multiline(joined, widths, row_width)
+                    if n:
+                        n_split += n
+                        data[key] = new_text.splitlines(keepends=True) if was_list else new_text
     return n_split
 
 
@@ -1067,6 +1274,62 @@ def ensure_blank_lines_before_lists(nb):
     return n_fixed
 
 
+# Math regions in Markdown/LaTeX text: $$...$$, $...$, \[...\], and
+# align/equation/gather/multline environments.
+_MATH_REGION_RE = re.compile(
+    r"\$\$.*?\$\$"
+    r"|(?<!\\)\$[^$]*?(?<!\\)\$"
+    r"|\\\[.*?\\\]"
+    r"|\\begin\{(align|equation|gather|multline)\*?\}.*?\\end\{\1\*?\}",
+    re.DOTALL,
+)
+# Kept identical to kilojoule.display._MULTI_SUBSCRIPT_NAME_RE.
+_MULTI_SUBSCRIPT_NAME_RE = re.compile(r"(?<![\\\w])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})(?!\w)")
+
+
+def fix_double_subscripts(nb):
+    r"""Inside math regions of every markdown cell's source and every code
+    cell's ``text/markdown``/``text/latex`` output, rewrite each bare
+    identifier with two or more unbraced subscripts (e.g. ``eta_II_DL``) as
+    ``\mathtt{eta\_II\_DL}`` (mutates `nb` in place).
+
+    Such an identifier always fails to compile with ``! Double
+    subscript.``, so this only ever touches content that would otherwise
+    abort the export. The usual source is a kilojoule calculation display
+    that referenced an undefined variable: the display falls back to the
+    raw variable name as the "numeric" value, which MathJax flags only in
+    red in the notebook, but which stops LaTeX outright.
+
+    :returns: number of identifiers rewritten
+    """
+    count = 0
+
+    def fix_name(m):
+        nonlocal count
+        count += 1
+        return r"\mathtt{" + m.group(1).replace("_", r"\_") + "}"
+
+    def fix_region(m):
+        return _MULTI_SUBSCRIPT_NAME_RE.sub(fix_name, m.group(0))
+
+    def fix_text(src):
+        was_list = isinstance(src, list)
+        text = "".join(src) if was_list else src
+        new = _MATH_REGION_RE.sub(fix_region, text)
+        return new.splitlines(keepends=True) if was_list else new
+
+    for cell in nb.get("cells", []):
+        if cell.get("cell_type") == "markdown":
+            cell["source"] = fix_text(cell.get("source", ""))
+        elif cell.get("cell_type") == "code":
+            for out in cell.get("outputs", []) or []:
+                data = out.get("data") or {}
+                for key in ("text/markdown", "text/latex"):
+                    if data.get(key) is not None:
+                        data[key] = fix_text(data[key])
+    return count
+
+
 def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, margin="0.75in"):
     """Read the notebook at `in_path`, rewrite every ``text/markdown``/
     ``text/html`` cell output containing an HTML ``<table>`` into a LaTeX
@@ -1084,8 +1347,9 @@ def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, m
     (see :func:`measure_latex_widths` and
     :func:`convert_notebook_long_rows`), insert blank lines before
     Markdown lists that need one for pandoc to recognize them (see
-    :func:`ensure_blank_lines_before_lists`), and write the result to
-    `out_path`.
+    :func:`ensure_blank_lines_before_lists`), make multi-subscript names
+    like ``eta_II_DL`` in math LaTeX-safe (see
+    :func:`fix_double_subscripts`), and write the result to `out_path`.
 
     :param split_long_rows: also measure and apply
         :func:`convert_notebook_long_rows` (Default value = False);
@@ -1143,6 +1407,8 @@ def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, m
     n_attachments, attachment_paths = extract_cell_attachments(nb, Path(in_path).stem)
     n_figures, figure_paths = extract_cell_figures(nb, Path(in_path).stem)
     attachment_paths = attachment_paths + figure_paths
+    # Before width measurement, which compiles these same equations.
+    fix_double_subscripts(nb)
     if split_long_rows:
         requests = collect_width_measurement_requests(nb)
         row_width, widths = measure_latex_widths(requests, engine, margin=margin)
@@ -1193,23 +1459,27 @@ def convert_to_latex(nbconvert_cmd, ipynb_name, out_basename, show_code=False,
 
 def patch_cancel_package(tex_path):
     """Add ``\\usepackage{cancel}`` (so kilojoule's ``\\cancel{}`` terms
-    compile) and ``\\usepackage{capt-of}`` (so :func:`html_table_to_latex`
+    compile), ``\\usepackage{capt-of}`` (so :func:`html_table_to_latex`
     can caption a state table via ``\\captionof`` without it being a
-    floating ``table`` environment) to a generated `.tex` file."""
+    floating ``table`` environment), and ``\\usepackage[version=4]{mhchem}``
+    (so ``\\ce{...}`` chemical-formula/reaction macros -- common in
+    combustion problems -- compile) to a generated `.tex` file."""
     content = tex_path.read_text(encoding="utf-8")
     anchor = r"\usepackage{amsmath} % Equations"
     if anchor not in content:
         warnings.warn(
             "export_pdf(): could not find the expected amsmath line to "
-            "patch \\usepackage{cancel}/\\usepackage{capt-of} after -- "
-            "nbconvert's LaTeX template may have changed. \\cancel{} "
-            "terms (if any) will fail to compile, and state table "
-            "captions will fail to compile too."
+            "patch \\usepackage{cancel}/\\usepackage{capt-of}/"
+            "\\usepackage{mhchem} after -- nbconvert's LaTeX template may "
+            "have changed. \\cancel{} terms (if any) will fail to "
+            "compile, state table captions will fail to compile too, and "
+            "so will any \\ce{...} chemical formulas."
         )
         return
     replacement = (
         anchor + "\n    " + r"\usepackage{cancel} % Strikethrough cancellation in equations"
         + "\n    " + r"\usepackage{capt-of} % \captionof{table/figure}{...} outside a float"
+        + "\n    " + r"\usepackage[version=4]{mhchem} % \ce{...} chemical formulas/reactions"
     )
     tex_path.write_text(content.replace(anchor, replacement, 1), encoding="utf-8")
 
@@ -1296,6 +1566,67 @@ def patch_margins(tex_path, margin="0.75in"):
         )
         return
     tex_path.write_text(new_content, encoding="utf-8")
+
+
+# Fields allowed in header/footer text. `{}` keeps the space after
+# `\thepage`; `\pageref*` is hyperref's unlinked form (nbconvert's template
+# colors links, which would color the page count).
+_PAGE_FIELD_RE = re.compile(r"(\{page\}|\{pages\})")
+_PAGE_FIELDS = {"{page}": r"\thepage{}", "{pages}": r"\pageref*{LastPage}"}
+
+
+def header_footer_text_to_latex(text):
+    """LaTeX for one header/footer slot: `text` escaped as plain text, except
+    ``{page}`` becomes the page number and ``{pages}`` the number of pages."""
+    parts = _PAGE_FIELD_RE.split(str(text))
+    return "".join(
+        _PAGE_FIELDS[part]
+        if i % 2
+        else _LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(1)], part)
+        for i, part in enumerate(parts)
+    )
+
+
+def patch_header_footer(tex_path, header=("", "", ""), footer=("", "", "")):
+    """Put text in the page header and footer of a generated `.tex` file,
+    using the ``fancyhdr`` package.
+
+    `header` and `footer` are each ``(left, center, right)`` plain text (see
+    :func:`header_footer_text_to_latex`). Empty slots stay blank, and no
+    rule is drawn under the header or over the footer. The header goes in
+    the top margin, 12pt above the text, so it fits in a 0.75in margin.
+    """
+    content = tex_path.read_text(encoding="utf-8")
+    anchor = r"\begin{document}"
+    if anchor not in content:
+        warnings.warn(
+            "export_pdf(): could not find \\begin{document} to add the "
+            "header/footer before -- nbconvert's LaTeX template may have "
+            "changed. The PDF will have no header or footer text."
+        )
+        return
+    texts = [str(t or "") for t in (*header, *footer)]
+    lines = [
+        "% Page header and footer (export_pdf header_*/footer_* options)",
+        r"\usepackage{fancyhdr}",
+    ]
+    if any("{pages}" in t for t in texts):
+        lines.append(r"\usepackage{lastpage}")
+    lines += [
+        r"\geometry{headheight=14pt,headsep=12pt}",
+        r"\pagestyle{fancy}",
+        r"\fancyhf{}",
+    ]
+    for command, slots in (("fancyhead", texts[:3]), ("fancyfoot", texts[3:])):
+        for position, text in zip("LCR", slots):
+            if text:
+                lines.append(
+                    "\\%s[%s]{%s}" % (command, position, header_footer_text_to_latex(text))
+                )
+    lines += [r"\renewcommand{\headrulewidth}{0pt}", r"\renewcommand{\footrulewidth}{0pt}"]
+    block = "\n".join("    " + line for line in lines)
+    content = content.replace(anchor, block + "\n\n" + anchor, 1)
+    tex_path.write_text(content, encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------

@@ -208,10 +208,16 @@ def _patch_export_pdf_internals(monkeypatch, tmp_path, n_sanitized, n_attachment
         Path(out_path).write_text("{}", encoding="utf-8")
         return (0, n_sanitized, n_attachments, 0, [], 0, n_lists_fixed)
 
-    def fake_convert_to_latex(*a, **k):
-        tex_path = tmp_path / "nb.tex"
+    # Like the real ones: paths relative to the working folder.
+    def fake_convert_to_latex(cmd, ipynb_name, out_basename, **k):
+        tex_path = Path(ipynb_name).parent / f"{out_basename}.tex"
         tex_path.write_text("dummy", encoding="utf-8")
         return tex_path
+
+    def fake_compile_latex(tex_path, **k):
+        pdf_path = tex_path.with_suffix(".pdf")
+        pdf_path.write_text(f"PDF built in {Path.cwd()}", encoding="utf-8")
+        return pdf_path
 
     monkeypatch.setattr(pdfx, "pick_latex_engine", lambda engine=None: "xelatex")
     monkeypatch.setattr(pdfx, "fix_notebook_tables", fake_fix_notebook_tables)
@@ -221,7 +227,7 @@ def _patch_export_pdf_internals(monkeypatch, tmp_path, n_sanitized, n_attachment
         "remove_title_block", "convert_lettered_lists",
     ):
         monkeypatch.setattr(pdfx, name, lambda *a, **k: None)
-    monkeypatch.setattr(pdfx, "compile_latex", lambda tex_path, **k: tex_path.with_suffix(".pdf"))
+    monkeypatch.setattr(pdfx, "compile_latex", fake_compile_latex)
     monkeypatch.setattr(pdfx, "cleanup_files", lambda *a, **k: None)
 
 
@@ -257,3 +263,134 @@ def test_export_pdf_no_warnings_at_all_when_nothing_needed_fixing(tmp_path, monk
         warnings.simplefilter("always")
         export_mod.export_pdf(filename=str(nb_path), verbose=True)
     assert len(rec) == 0
+
+
+# ---------------------------------------------------------------------------
+# export_pdf(): which notebook, where it is built, and where the PDF goes
+# ---------------------------------------------------------------------------
+def _notebook_in(folder, name="nb.ipynb"):
+    folder.mkdir(parents=True, exist_ok=True)
+    nb_path = folder / name
+    nb_path.write_text("{}", encoding="utf-8")
+    return nb_path
+
+
+def _export_pdf_quietly(monkeypatch, tmp_path, **kwargs):
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    export_mod.export_pdf(**kwargs)
+
+
+def _record_header_footer(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        pdfx, "patch_header_footer", lambda tex, header, footer: calls.append((header, footer))
+    )
+    return calls
+
+
+def test_export_pdf_default_header_footer_leaves_page_style_alone(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    calls = _record_header_footer(monkeypatch)
+    export_mod.export_pdf(filename=str(nb_path))
+    assert calls == []
+
+
+def test_export_pdf_passes_header_footer_text_through(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    calls = _record_header_footer(monkeypatch)
+    export_mod.export_pdf(
+        filename=str(nb_path),
+        header_left="Jane Doe",
+        header_right="ME 321 Final Exam",
+        footer_right="Page {page} of {pages}",
+    )
+    assert calls == [
+        (("Jane Doe", "", "ME 321 Final Exam"), ("", "{page}", "Page {page} of {pages}"))
+    ]
+
+
+def test_export_pdf_empty_footer_center_removes_page_number(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    calls = _record_header_footer(monkeypatch)
+    export_mod.export_pdf(filename=str(nb_path), footer_center="")
+    assert calls == [(("", "", ""), ("", "", ""))]
+
+
+def test_export_pdf_without_filename_exports_detected_notebook(tmp_path, monkeypatch):
+    # CoCalc's detected path is relative to the home folder, not the working
+    # folder; the kernel runs in the notebook's folder, so only the name counts.
+    _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        export_mod, "get_notebook_path", lambda filename=None: Path("course/hw/nb.ipynb")
+    )
+    _export_pdf_quietly(monkeypatch, tmp_path)
+    assert (tmp_path / "nb.pdf").exists()
+
+
+def test_export_pdf_filename_elsewhere_builds_there_and_writes_pdf_beside_it(
+    tmp_path, monkeypatch
+):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(monkeypatch, tmp_path, filename=str(nb_path))
+    pdf = tmp_path / "submissions" / "nb.pdf"
+    assert pdf.read_text(encoding="utf-8") == f"PDF built in {tmp_path / 'submissions'}"
+    assert Path.cwd() == tmp_path
+
+
+def test_export_pdf_output_file_path_creates_missing_folders(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(
+        monkeypatch, tmp_path, filename=nb_path, output="Graded/Doe, Jane.pdf"
+    )
+    assert (tmp_path / "Graded" / "Doe, Jane.pdf").exists()
+    assert not (tmp_path / "submissions" / "nb.pdf").exists()
+
+
+def test_export_pdf_output_existing_folder_uses_notebook_name(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    (tmp_path / "To_Grade").mkdir()
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(monkeypatch, tmp_path, filename=nb_path, output=tmp_path / "To_Grade")
+    assert (tmp_path / "To_Grade" / "nb.pdf").exists()
+
+
+def test_export_pdf_leaves_existing_pdf_beside_notebook_alone(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    own_pdf = tmp_path / "submissions" / "nb.pdf"
+    own_pdf.write_text("submitted by the student", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(monkeypatch, tmp_path, filename=nb_path, output="Graded/nb.pdf")
+    assert own_pdf.read_text(encoding="utf-8") == "submitted by the student"
+    assert (tmp_path / "Graded" / "nb.pdf").exists()
+
+
+def test_export_pdf_failed_compile_restores_folder_and_keeps_old_output(
+    tmp_path, monkeypatch
+):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    old_output = tmp_path / "nb.pdf"
+    old_output.write_text("previous export", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+
+    def failing_compile(tex_path, **k):
+        raise RuntimeError("xelatex pass 1 reported errors")
+
+    monkeypatch.setattr(pdfx, "compile_latex", failing_compile)
+    try:
+        export_mod.export_pdf(filename=nb_path, output=old_output)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("expected the compile error to propagate")
+    assert Path.cwd() == tmp_path
+    assert old_output.read_text(encoding="utf-8") == "previous export"

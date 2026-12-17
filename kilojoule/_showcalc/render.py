@@ -1,0 +1,1266 @@
+"""Render stage of ``%%showcalc``: turn an expression's AST, with values
+from the evaluate stage, into LaTeX.
+
+Each expression gets a *symbolic* form (variable names as symbols) and a
+*numeric* form (values substituted). The renderer never runs code itself:
+it asks the :class:`~kilojoule._showcalc.evaluate.Evaluator` for the
+values it shows. See :mod:`kilojoule._showcalc` for how the stages fit
+together.
+"""
+
+import ast
+import copy
+import logging
+import numbers
+from dataclasses import dataclass
+
+from .parse import get_node_source
+from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
+
+logger = logging.getLogger(__name__)
+
+# the nodes whose numeric form is one value, which can be shown in another unit
+_LEAVES = (ast.Name, ast.Subscript, ast.Attribute)
+# functions whose result doesn't depend on the unit a temperature is shown
+# in, as a property lookup's doesn't
+_SELECTIONS = frozenset({"min", "max"})
+_MATH_MODULES = frozenset({"np", "numpy", "math", "scipy", "sp", "sympy"})
+
+# pint's methods that give a quantity in other units
+_CONVERSIONS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact"})
+
+
+def _is_conversion(node: ast.AST) -> bool:
+    """Whether `node` is a call such as ``x.to('kPa')`` or ``x.to_base_units()``"""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in _CONVERSIONS
+    )
+
+
+def without_conversion(node: ast.AST) -> ast.AST:
+    """The value a conversion is applied to: `x` for ``x.to('kPa')`` (and
+    for ``x.to('K').to('degC')``), or `node` itself if it isn't one
+
+    A conversion that ends the right side of an assignment is shown by the
+    result, so the substituted form shows the value before it.
+    """
+    while _is_conversion(node):
+        node = node.func.value
+    return node
+
+
+def as_assignment(node: ast.AugAssign) -> ast.Assign:
+    """``x += y`` as the assignment it is shown as, ``x = x + y``
+
+    The ``x`` on the right is a copy of the target, so it shows the value
+    the target had before the statement ran, and the target the value
+    after. Only the display changes: the statement still runs as written,
+    which for a list or an array changes it in place. The new nodes take
+    the statement's position, so they compile.
+    """
+    current = copy.deepcopy(node.target)
+    for child in ast.walk(current):
+        if isinstance(getattr(child, "ctx", None), ast.Store):
+            child.ctx = ast.Load()
+    value = ast.copy_location(ast.BinOp(left=current, op=node.op, right=node.value), node)
+    return ast.copy_location(ast.Assign(targets=[node.target], value=value), node)
+
+
+# functions that add or multiply a sequence's terms, and the operator shown
+_REDUCTIONS = {"sum": "\\sum", "fsum": "\\sum", "prod": "\\prod"}
+# modules whose reductions take the sequence as an argument: np.sum(x)
+_REDUCTION_MODULES = frozenset({"math", "np", "numpy"})
+
+
+def _reduction(node: ast.AST) -> tuple | None:
+    """``(operator, sequence)`` if `node` adds or multiplies a sequence's
+    terms: ``sum(x)``, ``math.fsum(x)``, ``math.prod(x)``, ``np.sum(x)``,
+    ``x.sum()``. ``None`` for anything else, including a call with more
+    arguments (``sum(x, start)``, ``np.sum(x, axis=0)``)."""
+    if not isinstance(node, ast.Call) or node.keywords:
+        return None
+    match node.func:
+        case ast.Name(id=name) if name in _REDUCTIONS and len(node.args) == 1:
+            return _REDUCTIONS[name], node.args[0]
+        case ast.Attribute(value=ast.Name(id=module), attr=name) if (
+            name in _REDUCTIONS and module in _REDUCTION_MODULES and len(node.args) == 1
+        ):
+            return _REDUCTIONS[name], node.args[0]
+        case ast.Attribute(value=sequence, attr=name) if name in _REDUCTIONS and not node.args:
+            return _REDUCTIONS[name], sequence
+    return None
+
+
+def _is_sum(node: ast.AST) -> bool:
+    """Whether `node` is shown as terms added together, so it needs
+    parentheses as a factor"""
+    match node:
+        case ast.BinOp(op=ast.Add() | ast.Sub()):
+            return True
+        case ast.Call():
+            reduction = _reduction(node)
+            return reduction is not None and reduction[0] == "\\sum"
+    return False
+
+
+def _code_latex(source: str) -> str:
+    """Code as upright LaTeX text, for what is shown as written"""
+    for char in "\\{}_%#&$":
+        source = source.replace(char, "\\" + char if char != "\\" else "\\backslash ")
+    return "\\mathtt{" + source.replace(" ", "\\ ") + "}"
+
+
+# comparison operators: `==` gets a question mark, since a plain `=` would
+# read as one more step of the equation
+_COMPARISONS = {
+    ast.Lt: "<",
+    ast.LtE: "\\le",
+    ast.Gt: ">",
+    ast.GtE: "\\ge",
+    ast.Eq: "\\overset{?}{=}",
+    ast.NotEq: "\\ne",
+    ast.In: "\\in",
+    ast.NotIn: "\\notin",
+    ast.Is: "\\ \\mathrm{is}\\ ",
+    ast.IsNot: "\\ \\mathrm{is\\ not}\\ ",
+}
+
+# operators on bits (or on numpy arrays of booleans: `(T > a) & (T < b)`)
+_BIT_OPERATORS = {
+    ast.BitAnd: "\\mathbin{\\&}",
+    ast.BitOr: "\\mathbin{|}",
+    ast.BitXor: "\\oplus",
+    ast.LShift: "\\ll",
+    ast.RShift: "\\gg",
+}
+
+_BOOL_OPERATORS = {ast.And: "\\ \\mathrm{and}\\ ", ast.Or: "\\ \\mathrm{or}\\ "}
+
+
+def _is_operation(node: ast.AST) -> bool:
+    """Whether `node` is a binary operation other than a power (which is
+    shown as a superscript, so never needs parentheses)"""
+    return isinstance(node, ast.BinOp) and not isinstance(node.op, ast.Pow)
+
+
+def _parenthesized(rendered: "Rendered") -> "Rendered":
+    return Rendered(f"\\left( {rendered.symbolic} \\right)", f"\\left( {rendered.numeric} \\right)")
+
+
+def _is_plus_minus(node: ast.AST) -> bool:
+    """Whether `node` is pint's ``x.plus_minus(u)`` with an uncertainty"""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "plus_minus"
+        and _plus_minus_arguments(node) is not None
+    )
+
+
+def _plus_minus_arguments(node: ast.Call) -> tuple | None:
+    """``(error, relative)`` for ``x.plus_minus(error, relative=...)``, as
+    pint takes them (positional or keyword; `relative` is ``None`` if not
+    given), or ``None`` if the call has no `error` or other arguments"""
+    arguments = dict(zip(("error", "relative"), node.args))
+    for kw in node.keywords:
+        if kw.arg not in ("error", "relative") or kw.arg in arguments:
+            return None
+        arguments[kw.arg] = kw.value
+    if len(node.args) > 2 or "error" not in arguments:
+        return None
+    return arguments["error"], arguments.get("relative")
+
+
+def _shown_as_value(node: ast.AST) -> bool:
+    """Whether :meth:`Renderer.render` shows `node`'s numeric form as its
+    value (a name, ``T[2]``, ``obj.x``, ``Quantity(...)``), not as an
+    expression with values substituted"""
+    match node:
+        case ast.Name() | ast.Subscript() | ast.Attribute() | ast.Constant():
+            return True
+        case ast.Call(func=ast.Name(id="Quantity")):
+            return True
+        case ast.Call() if _is_conversion(node):
+            return _shown_as_value(node.func.value)
+        case _:
+            return False
+
+
+@dataclass(frozen=True, slots=True)
+class Rendered:
+    """An expression's two LaTeX forms"""
+
+    symbolic: str
+    numeric: str
+
+
+def _renders_binop(node: ast.AST) -> bool:
+    """Whether rendering `node` makes the equation multi-line: it reaches
+    a binary operation or a conditional expression, following the same
+    children :meth:`Renderer.render` does. It doesn't look inside syntax
+    shown as written (lambdas, f-strings, set and dict comprehensions,
+    ...)."""
+    match node:
+        case ast.BinOp() | ast.IfExp():
+            return True
+        case ast.Subscript():
+            return _renders_binop(node.value) or _renders_binop(node.slice)
+        case ast.UnaryOp():
+            return _renders_binop(node.operand)
+        case ast.Call():
+            parts = [*node.args, *(kw.value for kw in node.keywords)]
+            if isinstance(node.func, ast.Attribute):
+                parts.append(node.func)
+            return any(_renders_binop(part) for part in parts)
+        case ast.Attribute():
+            return _renders_binop(node.value)
+        case ast.List() | ast.Tuple() | ast.Set():
+            return any(_renders_binop(e) for e in node.elts)
+        case ast.Dict():
+            return any(_renders_binop(part) for part in [*node.keys, *node.values] if part is not None)
+        case ast.Compare():
+            return any(_renders_binop(part) for part in [node.left, *node.comparators])
+        case ast.BoolOp():
+            return any(_renders_binop(value) for value in node.values)
+        case ast.Slice():
+            return any(_renders_binop(part) for part in (node.lower, node.upper, node.step) if part is not None)
+        case ast.ListComp() | ast.GeneratorExp():
+            parts = [node.elt]
+            for generator in node.generators:
+                parts += [generator.target, generator.iter]
+            return any(_renders_binop(part) for part in parts)
+        case _:
+            return False
+
+
+class Renderer:
+    """Renders the expressions of one statement
+
+    :param evaluator: gives the values of expressions
+    :param lines: the cell's source, split into lines, for the source text
+        that is shown as written (unsupported syntax, function names)
+    """
+
+    def __init__(self, evaluator, lines: list):
+        # the display settings (multiplication_symbol, upright_multichar_names,
+        # ...) and naming helpers live in kilojoule.display and are read at
+        # render time, so changing them there takes effect
+        from .. import display
+
+        self._display = display
+        self.evaluator = evaluator
+        self.lines = lines
+        self.iscomplex = False  # set once any binary operation is rendered
+        # the leaves whose numeric form shows an absolute temperature in K
+        # (degR), and whether anything else does
+        self._absolute_leaves = set()
+        self._absolute_other = False
+
+    @property
+    def shows_absolute(self) -> bool:
+        """Whether a numeric form rendered so far shows an absolute
+        temperature in K (degR): the result is then shown in K too, before
+        its display unit"""
+        return bool(self._absolute_leaves) or self._absolute_other
+
+    # -------------------------------------------------------------- source text
+
+    def source(self, node: ast.AST) -> str:
+        """The node's source text as written"""
+        return get_node_source(node, self.lines)
+
+    def _function_code(self, call: ast.Call) -> str:
+        if isinstance(call.func, ast.Attribute):
+            return self.code(call.func)
+        return call.func.id
+
+    def code(self, node: ast.AST) -> str:
+        """The node as code text: the source as written, except that sums,
+        differences, products, calls, attributes and lists are rebuilt from
+        their parts"""
+        match node:
+            case ast.BinOp(left=left, op=ast.Add(), right=right):
+                return f"{self.code(left)} + {self.code(right)}"
+            case ast.BinOp(left=left, op=ast.Sub(), right=right):
+                return f"{self.code(left)} - ({self.code(right)})"
+            case ast.BinOp(left=left, op=ast.Mult(), right=right):
+                return f"({self.code(left)})*({self.code(right)})"
+            case ast.Call():
+                if _is_conversion(node) or _is_plus_minus(node):
+                    return self.code(node.func.value)
+                function = self._function_code(node)
+                parts = [self.code(arg) for arg in node.args]
+                parts += [f"{kw.arg} = {self.code(kw.value)}" for kw in node.keywords]
+                return f"{function}(" + ", ".join(parts) + ")"
+            case ast.Attribute():
+                return f"{self.code(node.value)}.{node.attr}"
+            case ast.List():
+                return "[" + ",".join(self.code(e) for e in node.elts) + "]"
+            case _:
+                return self.source(node)
+
+    # ------------------------------------------------------------------ values
+
+    def numeric_text(self, outcome, code: str, node=None, shown=False) -> str:
+        """A value as LaTeX: an expression that refers to an undefined name
+        shows as its code, any other error as ``??``
+
+        An absolute temperature is shown as it is calculated with, in K
+        (degR), unless `shown`: in its display unit (degC, degF), where
+        that can't change what the step reads as (see :meth:`displayed`).
+
+        :param node: the leaf being shown, if it is one
+        """
+        display = self._display
+        if not outcome.ok:
+            if isinstance(outcome.error, (NameError, SyntaxError)):
+                return display.escape_multi_subscript_names(code)
+            return "??"
+        try:
+            text = display.numeric_to_string(outcome.value, absolute=not shown)
+        except (NameError, SyntaxError):
+            return display.escape_multi_subscript_names(code)
+        except Exception:
+            return "??"
+        if not shown and is_absolute_temperature(outcome.value):
+            if node is None:
+                self._absolute_other = True
+            else:
+                self._absolute_leaves.add(id(node))
+        return text
+
+    def displayed(self, node: ast.AST, rendered: "Rendered") -> "Rendered":
+        """`rendered`, with a leaf that is a known absolute temperature
+        shown in its display unit (30 °C rather than 303.15 K)
+
+        Used where the unit can't change what the step reads as: a
+        difference of two temperatures, a temperature plus or minus a
+        difference, a comparison, a property lookup's argument, or the
+        whole right side. A product or quotient shows K.
+        """
+        if not isinstance(node, _LEAVES):
+            return rendered
+        outcome = self.evaluator.outcome(node)
+        if not (outcome.ok and known_temperature(outcome.value)):
+            return rendered
+        self._absolute_leaves.discard(id(node))
+        return Rendered(rendered.symbolic, self.numeric_text(outcome, self.source(node), shown=True))
+
+    def _value_of(self, node):
+        outcome = self.evaluator.outcome(node)
+        return outcome.value if outcome.ok else None
+
+    def name_latex(self, code: str, outcome) -> str:
+        """A variable as a symbol: the value's own ``.latex`` if it has one
+        (constants such as ``gravity``), else built from the name"""
+        if outcome.ok:
+            try:
+                if hasattr(outcome.value, "latex"):
+                    return outcome.value.latex
+            except Exception:
+                pass
+        return self._display.name_to_latex(code)
+
+    # ------------------------------------------------------------------ render
+
+    def render(
+        self,
+        node: ast.AST,
+        *,
+        nested_attr=False,
+        in_fn_call=False,
+    ) -> Rendered:
+        """Render an expression
+
+        :param nested_attr: the node is the object of an attribute
+        :param in_fn_call: the node is the function of a call
+        """
+        match node:
+            case ast.Constant(value=bool() | None):
+                text = f"\\mathrm{{{node.value}}}"
+                result = Rendered(text, text)
+            case ast.Constant():
+                text = f"{node.value}"
+                result = Rendered(text, text)
+            case ast.Name():
+                result = self._render_name(node)
+            case ast.Subscript():
+                result = self._render_subscript(node)
+            case ast.BinOp():
+                result = self._render_binop(node)
+            case ast.UnaryOp():
+                result = self._render_unaryop(node)
+            case ast.Compare():
+                result = _parenthesized(self._render_compare(node))
+            case ast.BoolOp():
+                result = _parenthesized(self._render_boolop(node))
+            case ast.IfExp():
+                result = self._render_ifexp(node)
+            case ast.Call():
+                result = self._render_call(node)
+            case ast.Attribute():
+                result = self._render_attribute(node, nested_attr, in_fn_call)
+            case ast.List():
+                result = self._render_list(node)
+            case ast.Tuple() | ast.Set():
+                result = self._render_items(node)
+            case ast.Dict():
+                result = self._render_dict(node)
+            case ast.Slice():
+                result = self._render_slice(node)
+            case ast.ListComp():
+                result = self._render_listcomp(node)
+            case _:
+                # shown as written (lambdas, f-strings, set and dict
+                # comprehensions, ...), with its value
+                code = self.source(node)
+                result = Rendered(_code_latex(code), self.numeric_text(self.evaluator.outcome(node), code))
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "render %s %s -> symbolic %r, numeric %r",
+                type(node).__name__,
+                ast.unparse(node),
+                result.symbolic,
+                result.numeric,
+            )
+        return result
+
+    def _render_name(self, node):
+        code = self.source(node)
+        outcome = self.evaluator.outcome(node)
+        return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code, node))
+
+    def _render_subscript(self, node):
+        """``T[2]``: the base with the index as a subscript; ``A[i, j]``
+        has the indices separated by commas"""
+        display = self._display
+        base = self.render(node.value)
+        indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        subscript = ",".join(self._index_latex(index) for index in indices)
+        symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
+        numeric = self.numeric_text(self.evaluator.outcome(node), self.source(node), node)
+        return Rendered(symbolic, numeric)
+
+    def _index_latex(self, node) -> str:
+        """One index of a subscript: each word of it that is more than one
+        character (``T['exit']``) in a group of its own, and upright if
+        `upright_multichar_names` is set; a slice as rendered"""
+        display = self._display
+        index = self.render(node)
+        if isinstance(node, ast.Slice):
+            return index.symbolic
+        parts = []
+        for part in index.symbolic.split():
+            if "\\" not in part and len(part) > 1:
+                if display.upright_multichar_names:
+                    part = display.adjust_italics(part, in_subscript=True)
+                parts.append(f"{{{part}}}")
+            else:
+                parts.append(part)
+        return "\\,".join(parts)
+
+    def _render_binop(self, node):
+        self.iscomplex = True
+        left = self.render(node.left)
+        right = self.render(node.right)
+        if isinstance(node.op, (ast.Add, ast.Sub)):
+            left, right = self._temperatures_shown(node, left, right)
+        ls, ln, rs, rn = left.symbolic, left.numeric, right.symbolic, right.numeric
+
+        match node.op:
+            case ast.Add():
+                return Rendered(f"{ls} + {rs}", f"{ln} + {rn}")
+            case ast.Sub():
+                if _is_sum(node.right):
+                    rs = f" \\left( {rs} \\right)"
+                    rn = f"\\left( {rn} \\right)"
+                if rn.startswith("-"):
+                    rn = f"\\left( {rn} \\right)"
+                return Rendered(f" {ls} - {rs} ", f" {ln} - {rn} ")
+            case ast.Mult():
+                if _is_sum(node.left):
+                    ls = f"\\left( {ls} \\right)"
+                    ln = f"\\left( {ln} \\right)"
+                if _is_sum(node.right):
+                    rs = f"\\left( {rs} \\right)"
+                    rn = f"\\left( {rn} \\right)"
+                times = self._display.multiplication_symbol
+                return Rendered(f" {ls} {times} {rs} ", f" {ln} {times} {rn} ")
+            case ast.Div():
+                return Rendered(f"\\frac{{ {ls} }}{{ {rs} }}", f"\\frac{{ {ln} }}{{ {rn} }}")
+            case ast.Pow():
+                if isinstance(node.left, ast.BinOp):
+                    ls = f"\\left({ls}\\right)"
+                    ln = f"\\left({ln}\\right)"
+                elif "\\ " in ln or "^" in ln:
+                    ln = f"\\left({ln} \\right)"
+                if isinstance(node.right, ast.BinOp) and not isinstance(node.right.op, ast.Div):
+                    rs = f"\\left({rs}\\right)"
+                    rn = f"\\left({rn}\\right)"
+                return Rendered(f"{{{ls}}}^{{{rs}}}", f"{{{ln}}}^{{{rn}}}")
+            case ast.FloorDiv():
+                return Rendered(
+                    f"\\left\\lfloor \\frac{{ {ls} }}{{ {rs} }} \\right\\rfloor",
+                    f"\\left\\lfloor \\frac{{ {ln} }}{{ {rn} }} \\right\\rfloor",
+                )
+            case ast.Mod() | ast.MatMult():
+                # an operand that is a sum or any binary operation but a
+                # power is in parentheses: `a*b % c` would read as
+                # a*(b % c) without them
+                if _is_sum(node.left) or _is_operation(node.left):
+                    ls, ln = f"\\left( {ls} \\right)", f"\\left( {ln} \\right)"
+                if _is_sum(node.right) or _is_operation(node.right):
+                    rs, rn = f"\\left( {rs} \\right)", f"\\left( {rn} \\right)"
+                if rn.strip().startswith("-"):
+                    rn = f"\\left( {rn} \\right)"
+                # the matrix product is written as the factors side by side
+                operator = "\\bmod" if isinstance(node.op, ast.Mod) else "\\,"
+                return Rendered(f" {ls} {operator} {rs} ", f" {ln} {operator} {rn} ")
+            case op if type(op) in _BIT_OPERATORS:
+                # these bind less tightly than arithmetic, so an arithmetic
+                # operand is in parentheses (as a comparison already is)
+                if _is_operation(node.left):
+                    ls, ln = f"\\left( {ls} \\right)", f"\\left( {ln} \\right)"
+                if _is_operation(node.right):
+                    rs, rn = f"\\left( {rs} \\right)", f"\\left( {rn} \\right)"
+                operator = _BIT_OPERATORS[type(op)]
+                return Rendered(f" {ls} {operator} {rs} ", f" {ln} {operator} {rn} ")
+            case _:
+                # every operator Python has is above; one added later is
+                # shown as written
+                logger.warning(
+                    "%%showcalc can't show the %s operator yet: %s",
+                    type(node.op).__name__,
+                    ast.unparse(node),
+                )
+                code = _code_latex(self.source(node))
+                return Rendered(code, code)
+
+    def _temperatures_shown(self, node, left, right):
+        """The operands of a sum or difference, with temperatures in their
+        display unit where that reads right: both of a difference of two
+        temperatures (80 °C − 30 °C = 50 Δ°C), and the temperature of a
+        temperature plus or minus a difference (30 °C + 10 Δ°C)"""
+        a, b = self._value_of(node.left), self._value_of(node.right)
+        if isinstance(node.op, ast.Sub) and known_temperature(a) and known_temperature(b):
+            return self.displayed(node.left, left), self.displayed(node.right, right)
+        if known_temperature(a) and is_temperature_difference(b):
+            return self.displayed(node.left, left), right
+        if isinstance(node.op, ast.Add) and is_temperature_difference(a) and known_temperature(b):
+            return left, self.displayed(node.right, right)
+        return left, right
+
+    def _render_unaryop(self, node):
+        operand = self.render(node.operand)
+        if isinstance(node.op, (ast.USub, ast.UAdd)):
+            sign = "-" if isinstance(node.op, ast.USub) else "+"
+            symbolic = operand.symbolic
+            # -(a + b), not -a + b; and -(-a), not --a
+            if _is_sum(node.operand) or isinstance(node.operand, ast.UnaryOp):
+                symbolic = f"\\left( {symbolic} \\right)"
+            numeric = operand.numeric
+            # a value could be negative itself, so it's in parentheses: a
+            # number written in the code (-1) can't be
+            if not isinstance(node.operand, ast.Constant):
+                numeric = f"\\left( {numeric} \\right)"
+            return Rendered(f"{sign}{symbolic}", f"{sign}{numeric}")
+        # `not` and `~` (bitwise, or logical on a numpy array of booleans)
+        if _is_operation(node.operand):
+            operand = _parenthesized(operand)
+        sign = "\\mathrm{not}\\ " if isinstance(node.op, ast.Not) else "\\sim "
+        return Rendered(sign + operand.symbolic, sign + operand.numeric)
+
+    def _render_compare(self, node):
+        """``a < b``, ``a <= b < c``, ``x == y``, ``s in names``, ...
+        without the parentheses :meth:`render` puts around it"""
+        operands = [node.left, *node.comparators]
+        # temperatures compare the same in any unit
+        temperatures = all(known_temperature(self._value_of(o)) for o in operands)
+        first = self.render(node.left)
+        if temperatures:
+            first = self.displayed(node.left, first)
+        symbolic, numeric = first.symbolic, first.numeric
+        for op, comparator in zip(node.ops, node.comparators):
+            operator = _COMPARISONS[type(op)]
+            value = self.render(comparator)
+            if temperatures:
+                value = self.displayed(comparator, value)
+            symbolic += f" {operator} {value.symbolic}"
+            numeric += f" {operator} {value.numeric}"
+        return Rendered(symbolic, numeric)
+
+    def _render_boolop(self, node):
+        """``a and b``, ``a or b or c`` without the parentheses
+        :meth:`render` puts around it (a comparison or another ``and`` or
+        ``or`` among the operands has its own)"""
+        operator = _BOOL_OPERATORS[type(node.op)]
+        values = [self.render(value) for value in node.values]
+        return Rendered(
+            operator.join(v.symbolic for v in values), operator.join(v.numeric for v in values)
+        )
+
+    def _render_condition(self, node):
+        """The test of a conditional expression: a comparison, ``and`` or
+        ``or`` without parentheses"""
+        match node:
+            case ast.Compare():
+                return self._render_compare(node)
+            case ast.BoolOp():
+                return self._render_boolop(node)
+        return self.render(node)
+
+    def _render_ifexp(self, node):
+        """``a if test else b`` as cases, each value with its condition;
+        an ``else`` that is itself a conditional (``a if s else b if t
+        else c``) adds its cases
+
+        Every value is evaluated for the substituted form, also the ones
+        the condition doesn't choose: one that can't be is shown as ``??``
+        (or its code, for a name that isn't defined).
+        """
+        self.iscomplex = True  # a block of cases is too tall to follow on one line
+        rows = []
+        while isinstance(node, ast.IfExp):
+            rows.append((self.render(node.body), self._render_condition(node.test)))
+            node = node.orelse
+        rows.append((self.render(node), None))
+
+        def cases(form):
+            lines = []
+            for value, condition in rows:
+                when = f"\\mathrm{{if}}\\ {getattr(condition, form)}" if condition else "\\mathrm{otherwise}"
+                lines.append(f"{getattr(value, form)} & {when}")
+            return "\\begin{cases} " + " \\\\ ".join(lines) + " \\end{cases}"
+
+        return Rendered(cases("symbolic"), cases("numeric"))
+
+    def _render_items(self, node):
+        """A tuple, ``(a, b)``, or a set, ``{a, b}``: every element (a
+        list, which can hold many values, is shortened)"""
+        items = [self.render(e) for e in node.elts]
+        if isinstance(node, ast.Set):
+            opening, closing = "\\left\\{ ", " \\right\\}"
+        else:
+            opening, closing = "\\left( ", (", " if len(items) == 1 else " ") + "\\right)"
+        return Rendered(
+            opening + ", ".join(i.symbolic for i in items) + closing,
+            opening + ", ".join(i.numeric.strip() for i in items) + closing,
+        )
+
+    def _render_dict(self, node):
+        """``{k: v, ...}``: each key with its value; a key that is a
+        string is shown as written, in quotes, so it can't be mistaken for
+        a variable"""
+        symbolic, numeric = [], []
+        for key, value in zip(node.keys, node.values):
+            if key is None:
+                # {**other}: shown as written
+                text = _code_latex("**" + self.source(value))
+                symbolic.append(text)
+                numeric.append(text)
+                continue
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                text = _code_latex(self.source(key))
+                key = Rendered(text, text)
+            else:
+                key = self.render(key)
+            value = self.render(value)
+            symbolic.append(f"{key.symbolic}: {value.symbolic}")
+            numeric.append(f"{key.numeric.strip()}: {value.numeric.strip()}")
+        return Rendered(
+            "\\left\\{ " + ", ".join(symbolic) + " \\right\\}",
+            "\\left\\{ " + ", ".join(numeric) + " \\right\\}",
+        )
+
+    def _render_slice(self, node):
+        """``1:n`` (in ``T[1:n]``), with its parts rendered; a part left
+        out is left out"""
+        parts = [
+            self.render(part) if part is not None else Rendered("", "")
+            for part in (node.lower, node.upper)
+        ]
+        if node.step is not None:
+            parts.append(self.render(node.step))
+        # `{:}` so the colon isn't spaced as a relation
+        return Rendered("{:}".join(p.symbolic for p in parts), "{:}".join(p.numeric for p in parts))
+
+    def _render_call(self, node):
+        if _is_conversion(node):
+            return self._render_conversion(node)
+        if (reduction := _reduction(node)) is not None:
+            return self._render_reduction(*reduction)
+        if _is_plus_minus(node):
+            return self._render_plus_minus(node)
+        if isinstance(node.func, ast.Attribute):
+            function_symbol = self.render(node.func, in_fn_call=True).symbolic
+        else:
+            function_symbol = node.func.id
+        name = self._function_code(node).split(".")[-1]
+        if name == "abs":
+            opening, closing = " \\left| ", " \\right|"
+        elif name == "sqrt":
+            opening, closing = "\\sqrt{", "}"
+        else:
+            if not isinstance(node.func, ast.Attribute):
+                # an attribute's symbol is already escaped
+                function_symbol = function_symbol.replace("_", "\\_")
+            opening, closing = f"\\mathrm{{ {function_symbol} }}\\left( ", " \\right)"
+
+        # a property lookup (water.h(T=T[1], ...)) or min/max takes a
+        # temperature in any unit, so it's shown in its display unit
+        owner = self._function_code(node).split(".")[0]
+        lookup = (isinstance(node.func, ast.Attribute) and owner not in _MATH_MODULES) or name in _SELECTIONS
+        symbolic_parts, numeric_parts = [], []
+        for arg in node.args:
+            rendered = self.render(arg)
+            if lookup:
+                rendered = self.displayed(arg, rendered)
+            symbolic_parts.append(rendered.symbolic)
+            numeric_parts.append(rendered.numeric)
+        for kw in node.keywords:
+            value = self.render(kw.value)
+            if lookup:
+                value = self.displayed(kw.value, value)
+            keyword = kw.arg.replace("_", "\\_")
+            symbolic_parts.append(f"\\mathrm{{ {keyword} }} = {value.symbolic}")
+            numeric_parts.append(f"\\mathrm{{ {keyword} }} = {value.numeric}")
+        symbolic = opening + ", ".join(symbolic_parts) + closing
+        numeric = opening + ", ".join(numeric_parts) + closing
+
+        if name == "Quantity":
+            symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
+        return Rendered(symbolic, numeric)
+
+    def _render_conversion(self, node):
+        """``x.to(units)``: `x`'s symbol, and its value in the new units
+
+        An expression (``(P*t).to('kJ')``) is shown with its values
+        substituted as written, which is right in any units; the result
+        shows the conversion.
+        """
+        receiver = node.func.value
+        shown = self.render(receiver)
+        if _shown_as_value(receiver):
+            return Rendered(shown.symbolic, self.numeric_text(self.evaluator.outcome(node), self.code(node)))
+        return shown
+
+    def _render_plus_minus(self, node):
+        """pint's ``x.plus_minus(u)``: `x` plus or minus `u`, and the
+        values as a measurement, ``(20.0 ± 2.5) mph``
+
+        A relative uncertainty (``relative=True``) is a fraction of `x`: a
+        number is shown as a percentage, ``x ± 2.5%``, and anything else as
+        ``x (1 ± u)``. If `x` and `u` are both written as values
+        (``Quantity(20.0, 'mph').plus_minus(2.5)``), the symbolic form is
+        the measurement too.
+        """
+        receiver = node.func.value
+        error_node, relative_node = _plus_minus_arguments(node)
+        x = self.render(receiver)
+        u = self.render(error_node)
+        relative = False
+        if relative_node is not None:
+            outcome = self.evaluator.outcome(relative_node)
+            try:
+                relative = outcome.ok and bool(outcome.value)
+            except Exception:  # an array, ...
+                pass
+
+        def written(value, error):
+            if not relative:
+                return f"{value} \\pm {error}"
+            if isinstance(error_node, ast.Constant) and isinstance(error_node.value, (int, float)):
+                return f"{value} \\pm {self._percent(error_node.value)}"
+            return f"{value} \\left( 1 \\pm {error} \\right)"
+
+        symbolic = written(x.symbolic, u.symbolic)
+        # values pint can't take are substituted as written
+        numeric = self._measurement(receiver, error_node, relative) or written(x.numeric, u.numeric)
+        if x.symbolic == x.numeric and u.symbolic == u.numeric:
+            symbolic = numeric
+        return Rendered(symbolic, numeric)
+
+    def _percent(self, fraction) -> str:
+        return f"{self._display.numeric_to_string(100 * fraction).strip()}\\%"
+
+    def _measurement(self, receiver, error_node, relative) -> str | None:
+        """``(x ± u) units`` with the values of `receiver` and the
+        uncertainty, as pint takes them (`u` in the units of `x`, or a
+        fraction of `x` if `relative`), or ``None`` if either has no value
+        or they aren't a quantity and a number or quantity"""
+        x_outcome = self.evaluator.outcome(receiver)
+        u_outcome = self.evaluator.outcome(error_node)
+        if not (x_outcome.ok and u_outcome.ok):
+            return None
+        quantity, error = x_outcome.value, u_outcome.value
+        number = self._display.numeric_to_string
+        try:
+            if relative:
+                error_text = self._percent(error)
+            else:
+                if hasattr(error, "units"):
+                    error = error.to(quantity.units).magnitude
+                error_text = number(error).strip()
+            text = f"\\left( {number(quantity.magnitude).strip()} \\pm {error_text} \\right)"
+            units = f"{quantity.units:~L}"
+        except Exception:
+            return None
+        return text + (f"\\ {units}" if units else "")
+
+    def _render_attribute(self, node, nested_attr, in_fn_call):
+        # the object's own display isn't shown, only its code
+        if _renders_binop(node.value):
+            self.iscomplex = True
+        code = self.code(node)
+        if nested_attr:
+            return Rendered(code, code)
+        *owner, attribute = code.split(".")
+        symbolic = f"\\underset{{ {'.'.join(owner)} }}{{ {attribute} }}".replace("_", "\\_")
+        if in_fn_call:
+            return Rendered(symbolic, symbolic)
+        return Rendered(symbolic, self.numeric_text(self.evaluator.outcome(node), code, node))
+
+    def _render_list(self, node):
+        items = [self.render(e) for e in node.elts]
+        if len(items) <= 3:
+            return Rendered(
+                "[" + ",".join(i.symbolic for i in items) + "]",
+                "[" + ",".join(i.numeric for i in items) + "]",
+            )
+        return Rendered(
+            f"[{items[0].symbolic}, \\ldots, {items[-1].symbolic}]",
+            f"[{items[0].numeric}, \\ldots, {items[-1].numeric}]",
+        )
+
+    # -------------------------------------------------------------- sequences
+
+    def _render_listcomp(self, node):
+        """``[f(i) for i in x]``: the element with its index, and the values"""
+        values, error = self._sequence_values(node)
+        if error is not None:
+            raise error
+        indices = [self._index(generator) for generator in node.generators]
+        lower = ",\\ ".join(
+            f"{start},\\ldots,{end}" if end is not None else start for start, end in indices
+        )
+        texts = [self._value_text(value) for value in values]
+        if len(texts) > 3:
+            texts = [texts[0], "\\ldots", texts[-1]]
+        return Rendered(
+            f"{{\\left[ {self._element(node.elt)} \\right]}}_{{{lower}}}",
+            "\\left[ " + ", ".join(texts) + " \\right]",
+        )
+
+    def _render_reduction(self, operator, sequence):
+        """``sum(x)``, ``math.prod(x)``, ``x.sum()``, ...: the operator
+        applied to the sequence, and its terms' values joined by ``+`` or
+        the multiplication symbol (the first, ``\\ldots`` and the last for
+        more than three)
+
+        A list written out (``sum([a, b, c])``) is shown as its terms:
+        ``a + b + c``.
+        """
+        join = " + " if operator == "\\sum" else f" {self._display.multiplication_symbol.strip()} "
+        if isinstance(sequence, (ast.List, ast.Tuple)):
+            terms = []
+            for element in sequence.elts:
+                term = self.render(element)
+                if operator == "\\prod" and _is_sum(element):
+                    term = Rendered(f"\\left( {term.symbolic} \\right)", f"\\left( {term.numeric} \\right)")
+                terms.append(term)
+            if not terms:
+                return Rendered("0" if operator == "\\sum" else "1", "0" if operator == "\\sum" else "1")
+            numeric = [terms[0].numeric] + [_parenthesize_negative(t.numeric) for t in terms[1:]]
+            return Rendered(join.join(t.symbolic for t in terms), join.join(numeric))
+        if isinstance(sequence, (ast.ListComp, ast.GeneratorExp)):
+            symbolic = ""
+            for generator in sequence.generators:
+                start, end = self._index(generator)
+                symbolic += f"{operator}_{{{start}}}" + (f"^{{{end}}}" if end is not None else "")
+            element = self._element(sequence.elt)
+            if _is_sum(sequence.elt):
+                element = f"\\left( {element} \\right)"
+            symbolic += f" {element}"
+        else:
+            symbolic = f"{operator} {self.render(sequence).symbolic}"
+        return Rendered(symbolic, self._joined_values(sequence, operator, join))
+
+    def _index(self, generator) -> tuple:
+        """``(lower, upper)`` for a comprehension's ``for i in x``: see
+        :meth:`_index_range`"""
+        return self._index_range(generator.target, generator.iter, generator.ifs)
+
+    def loop_range(self, target, iterable) -> str:
+        """The values a ``for`` loop's variable takes, as a sum writes
+        its index: ``i = 1, \\ldots, 11`` for ``range(1, 12)``, else
+        ``i \\in \\mathrm{comps}``"""
+        lower, upper = self._index_range(target, iterable)
+        return lower if upper is None else f"{lower}, \\ldots, {upper}"
+
+    def _index_range(self, target, iterable, conditions=()) -> tuple:
+        """``(lower, upper)`` for ``for i in x``: ``("i \\in x", None)``; for
+        ``range``, ``("i=1", "3")``. A condition (``if i != 'Ar'``) is
+        added to `lower` as written."""
+        if isinstance(target, ast.Name):
+            name = self.render(target).symbolic
+        else:
+            name = _code_latex(self.source(target))
+        upper = None
+        match iterable:
+            case ast.Call(func=ast.Name(id="range"), args=[*bounds], keywords=[]) if len(bounds) in (1, 2):
+                first = self.render(bounds[0]).symbolic if len(bounds) == 2 else "0"
+                lower = f"{name}={first}"
+                upper = self._range_last(bounds[-1])
+            case _:
+                lower = f"{name} \\in {self.render(iterable).symbolic}"
+        for condition in conditions:
+            lower += f",\\ {_code_latex(self.source(condition))}"
+        return lower, upper
+
+    def _range_last(self, stop) -> str:
+        """The last value of ``range(..., stop)``: one less than `stop`"""
+        match stop:
+            case ast.Constant(value=int(value)):
+                return str(value - 1)
+            case ast.BinOp(left=left, op=ast.Add(), right=ast.Constant(value=1)):
+                return self.render(left).symbolic
+            case ast.BinOp(left=left, op=ast.Add(), right=ast.Constant(value=int(value))):
+                return f"{self.render(left).symbolic}+{value - 1}"
+            case ast.BinOp(left=left, op=ast.Sub(), right=ast.Constant(value=int(value))):
+                return f"{self.render(left).symbolic}-{value + 1}"
+        return f"{self.render(stop).symbolic}-1"
+
+    def _element(self, node) -> str:
+        """The symbol of a comprehension's element, which uses the loop
+        variable, so it can't always be evaluated: shown as written if it
+        can't be rendered"""
+        try:
+            return self.render(node).symbolic
+        except Exception:
+            return _code_latex(self.source(node))
+
+    def _sequence_values(self, node) -> tuple:
+        """``(values, error)``: the items of the sequence `node` gives, as a
+        list, or the exception raised"""
+        if isinstance(node, ast.GeneratorExp):
+            # evaluated as a list, so its items can be read
+            node = ast.fix_missing_locations(
+                ast.copy_location(ast.ListComp(elt=node.elt, generators=node.generators), node)
+            )
+        outcome = self.evaluator.outcome(node)
+        if not outcome.ok:
+            return None, outcome.error
+        try:
+            return list(outcome.value), None
+        except Exception as error:
+            return None, error
+
+    def _joined_values(self, sequence, operator, join) -> str:
+        values, error = self._sequence_values(sequence)
+        if error is not None:
+            if isinstance(error, (NameError, SyntaxError)):
+                return self._display.escape_multi_subscript_names(self.code(sequence))
+            return "??"
+        if not values:
+            return "0" if operator == "\\sum" else "1"
+        texts = [self._value_text(value) for value in values]
+        texts = [texts[0]] + [_parenthesize_negative(text) for text in texts[1:]]
+        if len(texts) > 3:
+            texts = [texts[0], "\\ldots", texts[-1]]
+        return join.join(text.strip() for text in texts)
+
+    def _value_text(self, value) -> str:
+        """An item of a sequence as LaTeX; a string is shown as upright
+        text, not evaluated as code"""
+        if isinstance(value, str):
+            return _code_latex(value).replace("\\mathtt", "\\mathrm", 1)
+        if is_absolute_temperature(value):
+            self._absolute_other = True
+        return self._display.numeric_to_string(value, absolute=True).strip()
+
+
+def _parenthesize_negative(text: str) -> str:
+    """A term after an operator, in parentheses if it's negative"""
+    return f"\\left( {text.strip()} \\right)" if text.strip().startswith("-") else text
+
+
+# a condition's comparisons in a "Since ..." line, where == is an equation
+_SINCE_OPERATORS = {
+    ast.Lt: "<",
+    ast.LtE: "\\le",
+    ast.Gt: ">",
+    ast.GtE: "\\ge",
+    ast.Eq: "=",
+    ast.NotEq: "\\ne",
+    ast.In: "\\in",
+    ast.NotIn: "\\notin",
+    ast.Is: "=",
+    ast.IsNot: "\\ne",
+}
+# the comparison that holds when one doesn't
+_REVERSED = {
+    ast.Lt: ast.GtE,
+    ast.LtE: ast.Gt,
+    ast.Gt: ast.LtE,
+    ast.GtE: ast.Lt,
+    ast.Eq: ast.NotEq,
+    ast.NotEq: ast.Eq,
+    ast.In: ast.NotIn,
+    ast.NotIn: ast.In,
+    ast.Is: ast.IsNot,
+    ast.IsNot: ast.Is,
+}
+
+
+def _has_variables(node: ast.AST) -> bool:
+    """Whether an expression reads a variable (a called function's name
+    doesn't count: ``Quantity(0, 'kW')`` has none)"""
+    called = {id(n.func) for n in ast.walk(node) if isinstance(n, ast.Call)}
+    return any(isinstance(n, ast.Name) and id(n) not in called for n in ast.walk(node))
+
+
+def _text_latex(text: str) -> str:
+    """A string as upright text in math"""
+    for char, escaped in (("\\", "\\textbackslash{}"), ("{", "\\{"), ("}", "\\}")):
+        text = text.replace(char, escaped)
+    for char in "_%&#$":
+        text = text.replace(char, "\\" + char)
+    return f"\\text{{{text}}}"
+
+
+def _symbol(renderer, node: ast.AST) -> str:
+    """An operand's symbolic form; a string written in the code as text"""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return _text_latex(node.value)
+    return renderer.render(node).symbolic.strip()
+
+
+def _with_value(renderer, node: ast.AST) -> str:
+    """An operand as its symbol and value, ``\\mathrm{Re} = 27483``, or
+    once if it has no variables (``2300``) or they look the same"""
+    symbolic = _symbol(renderer, node)
+    if not _has_variables(node):
+        return symbolic
+    outcome = renderer.evaluator.outcome(node)
+    if outcome.ok and isinstance(outcome.value, str):
+        value = _text_latex(outcome.value)
+    else:
+        # a condition's value is shown on its own, a temperature in its
+        # display unit
+        value = renderer.numeric_text(outcome, renderer.source(node), shown=True).strip()
+    if symbolic.replace(" ", "") == value.replace(" ", ""):
+        return value
+    return f"{symbolic} = {value}"
+
+
+def _condition_latex(renderer, node: ast.AST, operators=None) -> str:
+    """A condition with its operands' values: each comparison's operands
+    as :func:`_with_value` shows them (with `operators` in place of the
+    comparison's own, if given), ``and``/``or`` between conditions"""
+    match node:
+        case ast.Compare(left=left, ops=ops, comparators=comparators):
+            operators = operators or ops
+            if len(ops) == 1 and isinstance(operators[0], (ast.Eq, ast.Is)):
+                # x == 3 holds: "x = 3", not "x = 3 = 3"
+                terms = [_symbol(renderer, left)]
+                if _has_variables(comparators[0]):
+                    terms.append(_symbol(renderer, comparators[0]))
+                terms.append(_with_value(renderer, comparators[0]).rpartition(" = ")[2])
+                shown = []
+                for term in terms:
+                    if not shown or shown[-1].replace(" ", "") != term.replace(" ", ""):
+                        shown.append(term)
+                return " = ".join(shown)
+            text = _with_value(renderer, left)
+            for op, comparator in zip(operators, comparators):
+                text += f" {_SINCE_OPERATORS[type(op)]} {_with_value(renderer, comparator)}"
+            return text
+        case ast.BoolOp(op=op, values=values):
+            word = "and" if isinstance(op, ast.And) else "or"
+            parts = []
+            for value in values:
+                part = _condition_latex(renderer, value)
+                if isinstance(value, ast.BoolOp):
+                    part = f"\\left( {part} \\right)"
+                parts.append(part)
+            return f"\\ \\mathrm{{{word}}}\\ ".join(parts)
+        case ast.UnaryOp(op=ast.Not(), operand=operand):
+            return f"\\mathrm{{not}}\\ \\left( {_condition_latex(renderer, operand)} \\right)"
+        case _:
+            return _with_value(renderer, node)
+
+
+def since_text(renderer, test: ast.AST, holds: bool) -> str:
+    """The Markdown line that introduces a branch: ``Since $Re = 27483 \\ge
+    2300$:``
+
+    :param test: the ``if``'s condition
+    :param holds: whether the branch is the ``if``'s body (the condition
+        held) or its ``else`` (it didn't). An ``else`` reverses a single
+        comparison (``<`` to ``\\ge``, ``==`` to ``\\ne``, ``in`` to
+        ``\\notin``) and a ``not``; any other condition is shown as
+        "Since (...) is false"
+    """
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        return since_text(renderer, test.operand, not holds)
+    if holds:
+        return f"Since ${_condition_latex(renderer, test)}$:"
+    if isinstance(test, ast.Compare) and len(test.ops) == 1:
+        reversed_op = _REVERSED[type(test.ops[0])]()
+        return f"Since ${_condition_latex(renderer, test, [reversed_op])}$:"
+    if isinstance(test, (ast.Compare, ast.BoolOp)):
+        return f"Since $\\left( {_condition_latex(renderer, test)} \\right)$ is false:"
+    return f"Since ${_with_value(renderer, test)}$:"
+
+
+def with_index_values(target: ast.AST, names: set, evaluator) -> ast.AST:
+    """A copy of an assignment target in which each subscript index that
+    reads one of the variables `names` (a loop's) is its value, so that
+    ``psi[state]`` shows as :math:`\\psi_1` in the pass where `state` is 1,
+    and ``A[n, n-1]`` as :math:`A_{2,1}` where `n` is 2. An index whose
+    value isn't a number or a string is left as written."""
+    target = copy.deepcopy(target)
+    for subscript in [n for n in ast.walk(target) if isinstance(n, ast.Subscript)]:
+        indices = subscript.slice.elts if isinstance(subscript.slice, ast.Tuple) else [subscript.slice]
+        values = []
+        for index in indices:
+            if any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(index)):
+                outcome = evaluator.outcome(index)
+                value = outcome.value if outcome.ok else None
+                if isinstance(value, numbers.Integral) and not isinstance(value, bool):
+                    index = ast.copy_location(ast.Constant(value=int(value)), index)
+                elif isinstance(value, (str, float)):
+                    index = ast.copy_location(ast.Constant(value=value), index)
+            values.append(index)
+        if isinstance(subscript.slice, ast.Tuple):
+            subscript.slice.elts = values
+        else:
+            subscript.slice = values[0]
+    return target
+
+
+def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bool) -> str:
+    """One assignment's line in a pass of a loop: the target with the
+    pass's index values, then the numbers substituted (with
+    `progression`) and the result, each skipped if it's the same as the
+    one before; the numbers substituted are skipped too if they're the
+    same as the `symbolic` form (the loop's first line), as
+    :func:`assemble_equation` does"""
+    forms, previous = [], symbolic.replace(" ", "")
+    for text in ([numeric] if progression else []) + [result]:
+        squeezed = text.replace(" ", "")
+        if squeezed and squeezed != previous:
+            forms.append(text.strip())
+            previous = squeezed
+    return f"{lhs} &= " + " = ".join(forms or [result.strip()])
+
+
+def loop_blocks(header: list, range_text: str, passes: list) -> list:
+    """A loop's display: each assignment's equation once, with the range
+    of the loop's variable after the first, then the lines of each pass
+    shown
+
+    :param header: ``"lhs &= symbolic"`` for each assignment in the body
+    :param range_text: the loop variable's values, from
+        :meth:`Renderer.loop_range`
+    :param passes: for each pass shown, its items in order, ``("row",
+        line, None)`` for a line of the equations (:func:`pass_row`) or
+        ``("block", markdown, step)`` for anything else (a string, an
+        ``if``'s "Since" line or equation); ``None`` where passes are
+        left out (shown as :math:`\\vdots`)
+    :returns: ``[(markdown, step)]``, consecutive lines joined into one
+        aligned block (step ``{"math": ...}`` for the rubric)
+    """
+    from .. import display
+
+    segments = []  # ["rows", [[line, gap after]]] or ["block", markdown, step]
+
+    def add_row(line):
+        if segments and segments[-1][0] == "rows":
+            segments[-1][1].append([line, False])
+        else:
+            segments.append(["rows", [[line, False]]])
+
+    for i, line in enumerate(header):
+        add_row(f"{line} \\qquad {range_text}" if i == 0 and range_text else line)
+    # a body with several equations: a little space after the header and
+    # between passes, so each pass's lines read as a group
+    grouped = any(sum(kind == "row" for kind, _, _ in items) > 1 for items in passes if items)
+    if grouped and segments:
+        segments[-1][1][-1][1] = True
+    for items in passes:
+        if items is None:
+            add_row("\\vdots &")
+            continue
+        for kind, content, step in items:
+            if kind == "row":
+                add_row(content)
+            else:
+                segments.append(["block", content, step])
+        if grouped and segments and segments[-1][0] == "rows":
+            segments[-1][1][-1][1] = True
+    environment = display.math_latex_environment
+    blocks = []
+    for segment in segments:
+        if segment[0] == "block":
+            blocks.append((segment[1], segment[2]))
+            continue
+        rows = segment[1]
+        text = ""
+        for j, (line, gap) in enumerate(rows):
+            text += line
+            if j < len(rows) - 1:
+                text += " \\\\[1ex]\n  " if gap else " \\\\\n  "
+        markdown = (
+            f"{display.math_delim_begin}\\begin{{{environment}}}\n  {text}\n"
+            f"\\end{{{environment}}}{display.math_delim_end}\n"
+        )
+        blocks.append((markdown, {"math": " \\\\ ".join(line for line, _ in rows)}))
+    return blocks
+
+
+def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False):
+    """The LaTeX block for an assignment: the target, then the stages
+    shown, each skipped if it's the same as the one before (the rule the
+    rubric uses, :func:`kilojoule.rubric._notebook.equation`)
+
+    With three stages for an expression with a binary operation
+    (`iscomplex`), each is on a line of its own.
+
+    :param rhs: the :class:`Rendered` right side
+    :param lhs_numeric: the target's value after the assignment ran
+    :param progression: without `stages`, show the symbolic form,
+        substituted form and result (``"snr"``), or else only the symbolic
+        form and result (``"sr"``)
+    :param stages: the stages to show, a combination of ``"snr"``
+    :param box: box the last stage shown
+    """
+    from .. import display
+
+    if not stages:
+        stages = "snr" if progression else "sr"
+    forms, previous = [], None
+    for letter, text in (("s", rhs.symbolic), ("n", rhs.numeric), ("r", lhs_numeric)):
+        squeezed = text.replace(" ", "")
+        if letter in stages and squeezed and squeezed != previous:
+            forms.append(text)
+            previous = squeezed
+    if not forms:
+        forms = [rhs.symbolic]
+    if box:
+        forms[-1] = f"\\boxed{{ {forms[-1].strip()} }}"
+    first, rest = forms[0], forms[1:]
+    environment = display.math_latex_environment
+    result = (
+        f"{display.math_delim_begin}\\begin{{{environment}}}\n"
+        f"  {lhs_symbolic} &= {mid_symbolic} {first} "
+    )
+    if len(rest) == 2 and iscomplex:
+        result += f"\\\\\n    &= {rest[0]}\\\\\n    &= {rest[1]}"
+    elif len(rest) == 2:
+        result += f" = {rest[0]} = {rest[1]}"
+    elif rest:
+        result += f" = {rest[0]} "
+    return result + f"\n\\end{{{environment}}}{display.math_delim_end}\n"

@@ -1,0 +1,57 @@
+# source: Y. S. Touloukian (ed.), "Recommended Values of the Thermophysical Properties of Eight Alloys, Major Constituents and Their Oxides", NASA CR-71699, Thermophysical Properties Research Center, Purdue University (February 1966), Chapter I, Tables I-14 to I-21, pp. 37-52. https://ntrs.nasa.gov/citations/19660014513 (NTRS: distribution public, "government public use permitted")
+# units: thermal conductivity in W cm^-1 K^-1, T in K
+# notation, normalized from the report's footnotes: [x] liquid state, the rows the report marks (l); (x) extrapolated; x! estimated. The report marks extrapolated values with one asterisk and estimated values with two, except Table I-15 (6061-T6), whose single asterisk means estimated. The rows at the solidus, marked (s), are solid.
+# Table I-16 has two columns for 7075: in condition T6, and after heating at moderately high temperature (heating destroys the T6 temper).
+# Table I-19 (304A) prints its 50 K row as "59": a damaged 0, read as 50 like the other tables.
+# Table I-17 (dilute beryllium alloy) at 400 K: the second decimal is damaged in the scan and read as 1.48, the value that keeps the column's steps (1.74, 1.60, 1.48, 1.38, 1.30). Its values at 90 K and 100 K, 2.18 and 2.45, are printed clearly.
+# transcribed by hand from the scanned pages (NTRS copy) and checked against the scan's text layer
+T,Aluminum alloy 2219-T852,Aluminum alloy 6061-T6,Aluminum alloy 7075-T6,"Aluminum alloy 7075-T6, after heating",Beryllium (dilute) alloy,Inconel X-750,Stainless steel 304A,Stainless steel 347,Titanium alloy A-110AT
+0,0,0,0,0,0,0,0,0,0
+0.1,(0.00067),0.001!,(0.0007),(0.0012),(0.0026),(0.000006),(0.000017),(0.000015),(0.000015)
+1,(0.008),0.012!,(0.0084),(0.014),(0.026),(0.00024),(0.00039),(0.00035),(0.00028)
+5,(0.045),0.068!,(0.047),(0.078),0.13,(0.0033),(0.0034),0.0031,(0.0021)
+10,(0.093),0.142!,(0.099),(0.162),0.26,(0.0096),(0.0085),0.0078,(0.0051)
+15,,,,,0.39,,,,
+20,,,,,0.52,,,,
+25,0.23,0.35!,(0.25),(0.40),0.65,(0.034),0.027,0.025,(0.015)
+30,,,,,0.78,,,,
+35,,,,,0.91,,,,
+40,,,,,1.04,,,,
+45,,,,,1.17,,,,
+50,0.43,0.62!,0.45,(0.70),1.30,(0.066),0.058,0.054,(0.031)
+60,,,,,1.56,,,,
+70,,,,,1.82,,,,
+75,0.58,0.82!,0.61,(0.92),,(0.080),0.080,0.076,(0.041)
+80,,,,,2.06,,,,
+90,,,,,2.18,,,,
+100,0.70,0.98!,0.73,(1.09),2.45,(0.087),0.095,0.091,(0.048)
+150,0.87,1.20!,0.91,1.32,2.39,0.096,0.115,0.111,(0.058)
+200,1.01,1.36!,1.06,1.47,2.11,0.103,0.130,0.126,(0.065)
+250,1.13,1.47!,1.18,1.59,1.91,0.110,0.142,0.138,0.071
+273,1.18,1.51!,1.23,1.63,1.83,0.113,0.147,0.143,(0.074)
+300,1.23,1.55,1.28,1.68,1.74,0.117,0.152,0.148,(0.077)
+350,1.31,1.62!,1.36,1.74,1.60,0.126,0.162,0.157,0.082
+400,1.37,1.66!,1.42,1.78,1.48,0.135,0.170,0.165,0.087
+450,1.41,1.69!,1.65,1.80,1.38,0.143,0.177,0.172,0.093
+500,1.46,1.80!,1.78,1.81,1.30,0.152,0.184,0.179,0.098
+550,1.52,1.84!,1.80,1.80,,,,,
+600,(1.56),1.83!,1.78,1.78,1.16,0.170,0.198,0.192,0.110
+650,(1.59),1.81!,(1.76),1.76,,,,,
+700,(1.57),1.78!,(1.73),1.73,1.06,0.188,0.212,0.205,0.122
+750,(1.54),1.75!,(1.70),(1.70),,,,,
+783,(1.52),,,,,,,,
+800,,1.72!,,,0.98,0.205,0.225,0.219,0.133
+850,,1.68!,,,,,,,
+900,,,,,0.90,0.223,0.239,0.232,(0.145)
+925,[0.86]!,[0.86]!,[0.83]!,[0.83]!,,,,,
+1000,[0.88]!,[0.88]!,[0.85]!,[0.85]!,0.84,0.240,(0.253),0.246,(0.157)
+1100,,,,,0.79,0.258,(0.267),0.259,(0.169)
+1200,,,,,0.75,0.276,(0.281),0.273,(0.180)
+1300,,,,,0.71,(0.293),(0.295),0.286,(0.192)
+1400,,,,,0.68,(0.311),(0.309),0.300,(0.204)
+1500,,,,,(0.65),(0.328),(0.323),0.313,(0.216)
+1600,,,,,[0.32]!,(0.346),(0.337),(0.327),(0.227)
+1665,,,,,,(0.358),(0.347),(0.336),
+1700,,,,,,,,,(0.239)
+1800,,,,,,[0.33]!,[0.22]!,[0.22]!,(0.251)
+1820,,,,,,,,,(0.253)

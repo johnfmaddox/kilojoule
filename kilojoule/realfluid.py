@@ -3,19 +3,58 @@
     ~~~~~~~~~
     Real-fluid thermodynamic properties, backed by CoolProp. See
     :class:`Properties` for the main entry point.
+
+    A few liquids CoolProp lacks -- engine oils, ethylene glycol, glycerin
+    and mercury -- kiloJoule computes itself from cited correlations, at
+    atmospheric pressure; ``Properties("mercury")`` opens one and
+    :func:`liquids` lists them (see :mod:`kilojoule._liquids`).
+
+    Where CoolProp has no viscosity or thermal conductivity model for a
+    gas, such as carbon monoxide, kiloJoule uses NASA's fit for the dilute
+    gas, for states up to 5% of the critical density (see
+    :mod:`kilojoule._gas_transport`). ``Properties(...).source`` names
+    the source of each property.
 """
+import functools
+import logging
+import os
+import warnings
+
 from .units import Quantity, ureg
 from .common import (
     invert_dict,
     CP_symbUpper_to_units,
     preferred_units_from_type,
     preferred_units_from_symbol,
+    input_units_from_type,
+    to_preferred,
     AmbiguousUnitsError,
+    OutOfRangeWarning,
 )
 from .plotting import PropertyPlot
-import CoolProp
-from CoolProp.CoolProp import PropsSI, PhaseSI, FluidsList
+from .aliases import PropertyNames, keywords
+from . import _gas_transport, _liquids
+from ._liquids import LiquidProperties, liquids
+from ._lazy import LazyModule
+from ._logging import verbose_logging
+from ._setup import session_unit_system
 import numpy as np
+
+logger = logging.getLogger(__name__)
+
+# CoolProp takes over a second to import, so it loads when the first
+# property is looked up rather than with kilojoule
+CoolProp = LazyModule("CoolProp")
+_CP = LazyModule("CoolProp.CoolProp")
+
+
+def __getattr__(name):
+    """CoolProp's `PropsSI`, `PhaseSI` and `FluidsList`, still reachable as
+    ``realfluid.PropsSI`` etc. but loaded on first use"""
+    if name in ("PropsSI", "PhaseSI", "FluidsList"):
+        return getattr(_CP, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 # Default CoolProps units for symbols
 CP_units_to_symb = {
@@ -122,11 +161,68 @@ CP_kw_to_AS_desired = {
 def fluids():
     """List every fluid name CoolProp supports
 
-    :returns: CoolProp's `FluidsList()`
+    :returns: CoolProp's `FluidsList()`; :func:`liquids` lists the
+        liquids kiloJoule adds
     """
-    return FluidsList()
+    return _CP.FluidsList()
 
 
+@functools.lru_cache(maxsize=None)
+def _upper_limits(fluid):
+    """CoolProp's ``(T_max, p_max)`` for `fluid`, in K and Pa, or None
+    where CoolProp gives none (some mixtures)"""
+    try:
+        return _CP.PropsSI("Tmax", fluid), _CP.PropsSI("pmax", fluid)
+    except ValueError:
+        return None
+
+
+# Point the warning at the notebook's line, past kilojoule's own frames.
+_PACKAGE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _check_range(CP_desired, PropsSI_args, result):
+    """Warn with :class:`OutOfRangeWarning` when the state a PropsSI
+    call evaluated lies above the fluid's ``T_max`` or ``p_max``, where
+    CoolProp extrapolates its equations and the values may be far off.
+
+    Only the upper limits are checked: CoolProp's ``T_min`` is often the
+    triple point, and liquid water at 0 degC is just below its own.
+    Two-phase states lie below the critical point, so aren't checked.
+    """
+    fluid = PropsSI_args[-1]
+    inputs = dict(zip(PropsSI_args[1:-1:2], PropsSI_args[2:-1:2]))
+    if len(inputs) != 2 or "Q" in inputs:
+        return  # a constant of the fluid, or a two-phase state
+    limits = _upper_limits(fluid)
+    if limits is None:
+        return
+    T = result if CP_desired == "T" else inputs.get("T")
+    if T is None:
+        args = [a for pair in inputs.items() for a in pair]
+        try:
+            T = _CP.PropsSI("T", *args, fluid)
+        except ValueError:
+            return
+    p = result if CP_desired == "P" else inputs.get("P")
+    for name, value, limit, unit in (("temperature", T, limits[0], "K"), ("pressure", p, limits[1], "Pa")):
+        if value is None:
+            continue
+        highest = np.nanmax(np.asarray(value, dtype=float))
+        if highest > limit * (1 + 1e-9):
+            shown = f"{highest:.6g} {unit}" if unit == "K" else f"{highest / 1e6:.6g} MPa"
+            top = f"{limit:.6g} K" if unit == "K" else f"{limit / 1e6:.6g} MPa"
+            symbol = "T_max" if unit == "K" else "p_max"
+            warnings.warn(
+                f"{fluid} at a {name} of {shown} is beyond {top}, the highest its "
+                f"equation of state covers ({symbol}). CoolProp extrapolates there, "
+                "so the values may be far off.",
+                OutOfRangeWarning,
+                skip_file_prefixes=(_PACKAGE,),
+            )
+
+
+@verbose_logging
 def PropertyLookup(
     desired,
     T=None,
@@ -219,7 +315,7 @@ def PropertyLookup(
                 # Add independent parameter value to argument list with appropriate magnitude and units stripped (invert specific volume to get density if needed)
                 if not isinstance(arg, Quantity):
                     arg_type = CP_symb_to_type[PropsSI_args[-1]]
-                    arg_units = preferred_units_from_type(arg_type, unit_system)
+                    arg_units = input_units_from_type(arg_type, unit_system or ureg.preferred_units)
                     arg = Quantity(arg, arg_units)
                 value = (arg.to(CP_symbUpper_to_units[CPSymb]).magnitude) ** exponent
             else:
@@ -243,19 +339,19 @@ def PropertyLookup(
 
     # Add the fluid name as the last parameter to the argument list
     PropsSI_args.append(fluid)
-    if verbose:
-        print(
-            "Calling: CoolProps.CoolProps.PropsSI({})".format(
-                ",".join([str(i) for i in PropsSI_args])
-            )
-        )
+    logger.debug("calling CoolProp PropsSI(%s)", ", ".join(str(i) for i in PropsSI_args))
     # Make call to PropsSI or PhaseSI
     if "phase" in desired.lower():
-        result = PhaseSI(*PropsSI_args)
+        result = _CP.PhaseSI(*PropsSI_args)
         return result
     else:
         try:
-            result = PropsSI(*PropsSI_args)
+            if _gas_transport.needed(_CP, CP_desired, fluid):
+                # no viscosity or conductivity model in CoolProp: NASA's
+                # dilute-gas fit, or MissingPropertyError
+                result = _gas_transport.lookup(_CP, CP_desired, PropsSI_args)
+            else:
+                result = _CP.PropsSI(*PropsSI_args)
         except ValueError as e:
             # CoolProp's quality-based (QT_flash) lookups reject a
             # temperature that is even a few ULPs above its own internal
@@ -271,41 +367,63 @@ def PropertyLookup(
             if "numerical critical point" in str(e) and "T" in PropsSI_args:
                 t_idx = PropsSI_args.index("T") + 1
                 PropsSI_args[t_idx] *= 1 - 1e-9
-                result = PropsSI(*PropsSI_args)
+                result = _CP.PropsSI(*PropsSI_args)
             else:
                 raise
+        _check_range(CP_desired, PropsSI_args, result)
     # Determine the units of the value as returned from CoolProp
     CP_return_units = CP_symbUpper_to_units[CP_desired]
     CP_return_type = CP_symb_to_type[desired]
-    # Determine the preferred units for the value
-    if unit_system is None:
-        result_units = preferred_units_from_type(CP_return_type, ureg.preferred_units)
-    else:
-        result_units = preferred_units_from_type(CP_return_type, unit_system)
-    # Convert the returned value to the preferred units
-    if result_units is not None:
+    # Convert the returned value to the preferred units; a temperature is
+    # absolute, marked with the unit the system shows it in
+    unit_system = unit_system or ureg.preferred_units
+    if preferred_units_from_type(CP_return_type, unit_system) is not None:
         if invert_result:
             result = Quantity(result, CP_return_units) ** -1
-            result = result.to(result_units)
         else:
-            result = Quantity(result, CP_return_units).to(result_units)
+            result = Quantity(result, CP_return_units)
+        result = to_preferred(result, CP_return_type, unit_system)
     return result
 
 
-class Properties:
+class Properties(PropertyNames):
     """
     A class to return thermodynamic properties for a real fluid
 
+    Each property is a method named in full (``specific_enthalpy``,
+    ``thermal_conductivity``, ``heat_capacity_ratio``), with short names
+    for it (``h``; ``k`` and ``conductivity``; ``gamma`` and
+    ``heat_ratio``). :mod:`kilojoule.aliases` lists them, and keyword
+    arguments take either: ``water.h(T=T, x=0)`` is
+    ``water.specific_enthalpy(temperature=T, quality=0)``.
+
+    For the liquids kiloJoule computes itself (:func:`liquids`, e.g.
+    ``"mercury"``), this opens a
+    :class:`~kilojoule._liquids.LiquidProperties` instead: its properties
+    depend on temperature alone.
+
     :param fluid: fluid name (Default value = None)
     :param unit_system: units for return values - one of 'SI_C','SI_K','English_F','English_R' (Default = 'SI_C')
+    :param aliases: shortcuts for this object only, e.g.
+        ``{"k": "heat_capacity_ratio"}`` (see :func:`kilojoule.aliases.set`)
     :returns: an object with methods to evaluate real fluid properties
     """
 
-    def __init__(self, fluid, unit_system="kSI_C"):
+    _label = "realfluid.Properties"
+
+    def __new__(cls, fluid=None, unit_system=None, aliases=None):
+        liquid = _liquids.find(fluid)
+        if liquid is not None:
+            return LiquidProperties(liquid, unit_system=unit_system, aliases=aliases)
+        return super().__new__(cls)
+
+    def __init__(self, fluid, unit_system=None, aliases=None):
         """
         :param fluid: CoolProp fluid name, e.g. 'Water', 'R134a', 'Air' (see :func:`fluids`)
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_C")
+        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
+        :param aliases: shortcuts for this object only (Default value = None)
         """
+        self._set_aliases(aliases)
         self.fluid = fluid
         self.HEOS = CoolProp.AbstractState("HEOS", self.fluid)
         self.HEOS.update(CoolProp.PT_INPUTS, 101325, 300)
@@ -314,13 +432,7 @@ class Properties:
             self.BICU.update(CoolProp.PT_INPUTS, 101325, 300)
         except Exception as e:
             pass
-        self.unit_system = unit_system
-        # legacy definitions/aliases
-        self.Cp = self.c_p = self.cp
-        self.Cv = self.c_v = self.cv
-        self.mu = self.dynamic_viscosity = self.viscosity
-        self.nu = self.kinematic_viscosity
-        self.rho = self.density = self.d
+        self.unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self._units_to_independent_property = {
             "K": ["T"],
             "Pa": ["p"],
@@ -333,6 +445,39 @@ class Properties:
             "mol/m^3": ["d_molar"],
             "": ["x"],
         }
+
+    @property
+    def correlations(self):
+        """The :class:`~kilojoule.references.Correlation` behind each
+        property kiloJoule doesn't take from CoolProp, keyed ``"mu"`` and
+        ``"k"``: NASA's dilute-gas fits where CoolProp has no transport
+        model (empty for most fluids)"""
+        return _gas_transport.correlations(_CP, self.fluid)
+
+    @property
+    def references(self):
+        """The sources of this fluid's properties, as
+        :class:`~kilojoule.references.Reference` objects"""
+        from .references import get
+
+        refs = [get("Bell2014")]
+        for corr in self.correlations.values():
+            if corr.reference not in refs:
+                refs.append(corr.reference)
+        return refs
+
+    @property
+    def source(self):
+        """Where this fluid's properties come from"""
+        from .references import get
+
+        lines = [f"{self.fluid}: CoolProp's reference equation of state and transport "
+                 f"models ({get('Bell2014').short}; coolprop.org cites each fluid's)"]
+        correlations = self.correlations
+        lines += [f"{p}: {c.citation}" for p, c in correlations.items()]
+        if correlations:
+            lines.append(_gas_transport.ACCURACY[0].upper() + _gas_transport.ACCURACY[1:] + ".")
+        return "\n".join(lines)
 
     def _lookup(self, desired, **kwargs):
         """
@@ -370,6 +515,7 @@ class Properties:
 
     def _update_kwargs(self, args, kwargs):
         """use argument unit to identify appropriate keyword"""
+        kwargs = keywords(kwargs)
         enthalpy_check = False
         for arg in args:
             if isinstance(arg, Quantity):
@@ -395,7 +541,7 @@ class Properties:
                             pass
         return kwargs
 
-    def T(self, *args, **kwargs):
+    def temperature(self, *args, **kwargs):
         """
         Temperature from two independent intensive properties
 
@@ -408,7 +554,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T", **kwargs)
 
-    def p(self, *args, **kwargs):
+    def pressure(self, *args, **kwargs):
         """
         pressure from two independent intensive properties
 
@@ -421,7 +567,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("p", **kwargs)
 
-    def d(self, *args, **kwargs):
+    def density(self, *args, **kwargs):
         """
         density from two independent intensive properties
 
@@ -434,7 +580,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("D", **kwargs)
 
-    def v(self, *args, **kwargs):
+    def specific_volume(self, *args, **kwargs):
         """
         specific volume from two independent intensive properties
 
@@ -447,7 +593,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("v", **kwargs)
 
-    def h(self, *args, **kwargs):
+    def specific_enthalpy(self, *args, **kwargs):
         """
         enthalpy from two independent intensive properties
 
@@ -460,7 +606,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("h", **kwargs)
 
-    def u(self, *args, **kwargs):
+    def specific_internal_energy(self, *args, **kwargs):
         """
         internal energy from two independent intensive properties
 
@@ -473,7 +619,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("u", **kwargs)
 
-    def s(self, *args, **kwargs):
+    def specific_entropy(self, *args, **kwargs):
         """
         entropy from two independent intensive properties
 
@@ -486,7 +632,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("s", **kwargs)
 
-    def x(self, *args, **kwargs):
+    def quality(self, *args, **kwargs):
         """
         vapor quality from two independent intensive properties
 
@@ -516,20 +662,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("phase", **kwargs)
 
-    def c(self, *args, **kwargs):
-        """
-        specific heat from two independent intensive properties
-
-        example:
-        >> fluid.c(T=T1, p=p1)
-
-        :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,u_molar,h_molar,s_molar,d_molar
-        :returns: specific heat as a dimensional quantity
-        """
-        # kwargs = self._update_kwargs(args,kwargs)
-        return self._lookup("CpMass", **kwargs)
-
-    def cp(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args, **kwargs):
         """
         constant pressure specific heat from two independent intensive properties
 
@@ -542,9 +675,9 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CpMass", **kwargs)
 
-    def cv(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args, **kwargs):
         """
-        constant pressure specific heat from two independent intensive properties
+        constant volume specific heat from two independent intensive properties
 
         example:
         >> fluid.cv(T=T1, p=p1)
@@ -555,8 +688,22 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CvMass", **kwargs)
 
+    def heat_capacity_ratio(self, *args, **kwargs):
+        """
+        ratio of specific heats, c_p/c_v, from two independent intensive properties
+        {also accessible as .gamma() and .heat_ratio()}
+
+        example:
+        >> fluid.gamma(T=T1, p=p1)
+
+        :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,rho,u_molar,h_molar,s_molar,d_molar
+        :returns: the ratio of specific heats as a dimensionless quantity
+        """
+        kwargs = self._update_kwargs(args, kwargs)
+        return (self._lookup("CpMass", **kwargs) / self._lookup("CvMass", **kwargs)).to("")
+
     @property
-    def M(self, *args, **kwargs):
+    def molar_mass(self, *args, **kwargs):
         """
         molar mass
 
@@ -570,21 +717,21 @@ class Properties:
         return self._lookup_trivial("MOLARMASS", **kwargs)
 
     @property
-    def R(self, *args, **kwargs):
+    def specific_gas_constant(self, *args, **kwargs):
         """
-        gas constant
+        specific gas constant, R_u/M
 
         example:
         >> fluid.R
 
         :param **kwargs: ignored
-        :returns: constant volume specific heat as a dimensional quantity
+        :returns: the specific gas constant as a dimensional quantity
         """
         # kwargs = self._update_kwargs(args,kwargs)
-        return self._lookup_trivial("gas_constant", **kwargs) / self.M
+        return self._lookup_trivial("gas_constant", **kwargs) / self.molar_mass
 
     @property
-    def T_critical(self, *args, **kwargs):
+    def critical_temperature(self, *args, **kwargs):
         """
         Critical point temperature
 
@@ -597,7 +744,7 @@ class Properties:
         return self._lookup_trivial("T_critical", **kwargs)
 
     @property
-    def T_triple(self, *args, **kwargs):
+    def triple_point_temperature(self, *args, **kwargs):
         """
         Triple point temperature
 
@@ -610,12 +757,12 @@ class Properties:
         return self._lookup_trivial("T_triple", **kwargs)
 
     @property
-    def T_max(self, *args, **kwargs):
+    def maximum_temperature(self, *args, **kwargs):
         """
         Maximum temperature of validity
 
         example:
-        >> fluid.T_max()
+        >> fluid.T_max
 
         :param **kwargs: ignored
         :returns: maximum valid Temperature as a dimensional quantity
@@ -623,12 +770,12 @@ class Properties:
         return self._lookup_trivial("T_max", **kwargs)
 
     @property
-    def T_min(self, *args, **kwargs):
+    def minimum_temperature(self, *args, **kwargs):
         """
         Minimum temperature of validity
 
         example:
-        >> fluid.T_min()
+        >> fluid.T_min
 
         :param **kwargs: ignored
         :returns: minimum valid Temperature as a dimensional quantity
@@ -636,12 +783,12 @@ class Properties:
         return self._lookup_trivial("T_min", **kwargs)
 
     @property
-    def p_critical(self, *args, **kwargs):
+    def critical_pressure(self, *args, **kwargs):
         """
         Critical point pressure
 
         example:
-        >> fluid.p_critical()
+        >> fluid.p_critical
 
         :param **kwargs: ignored
         :returns: pressure at the critical point as a dimensional quantity
@@ -649,12 +796,12 @@ class Properties:
         return self._lookup_trivial("p_critical", **kwargs)
 
     @property
-    def p_triple(self, *args, **kwargs):
+    def triple_point_pressure(self, *args, **kwargs):
         """
         Triple point pressure
 
         example:
-        >> fluid.p_triple()
+        >> fluid.p_triple
 
         :param **kwargs: ignored
         :returns: pressure at the triple point as a dimensional quantity
@@ -662,12 +809,12 @@ class Properties:
         return self._lookup_trivial("p_triple", **kwargs)
 
     @property
-    def p_max(self, *args, **kwargs):
+    def maximum_pressure(self, *args, **kwargs):
         """
         Maximum pressure of validity
 
         example:
-        >> fluid.p_max()
+        >> fluid.p_max
 
         :param **kwargs: ignored
         :returns: maximum valid pressure as a dimensional quantity
@@ -675,19 +822,19 @@ class Properties:
         return self._lookup_trivial("p_max", **kwargs)
 
     @property
-    def p_min(self, **kwargs):
+    def minimum_pressure(self, **kwargs):
         """
         Minimum pressure of validity
 
         example:
-        >> fluid.p_min()
+        >> fluid.p_min
 
         :param **kwargs: ignored
         :returns: minimum valid pressure as a dimensional quantity
         """
         return self._lookup_trivial("p_min", **kwargs)
 
-    def d_molar(self, *args, **kwargs):
+    def molar_density(self, *args, **kwargs):
         """
         molar density from two independent intensive properties
 
@@ -700,7 +847,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("Dmolar", **kwargs)
 
-    def v_molar(self, *args, **kwargs):
+    def molar_volume(self, *args, **kwargs):
         """
         molar specific volume from two independent intensive properties
 
@@ -713,7 +860,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("vmolar", **kwargs)
 
-    def h_molar(self, *args, **kwargs):
+    def molar_enthalpy(self, *args, **kwargs):
         """
         molar enthalpy from two independent intensive properties
 
@@ -726,7 +873,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("hmolar", **kwargs)
 
-    def u_molar(self, *args, **kwargs):
+    def molar_internal_energy(self, *args, **kwargs):
         """
         molar internal energy from two independent intensive properties
 
@@ -739,7 +886,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("umolar", **kwargs)
 
-    def s_molar(self, *args, **kwargs):
+    def molar_entropy(self, *args, **kwargs):
         """
         molar entropy from two independent intensive properties
 
@@ -752,7 +899,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("smolar", **kwargs)
 
-    def cp_molar(self, *args, **kwargs):
+    def molar_isobaric_heat_capacity(self, *args, **kwargs):
         """
         molar constant pressure specific heat from two independent intensive properties
 
@@ -765,7 +912,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CpMolar", **kwargs)
 
-    def cv_molar(self, *args, **kwargs):
+    def molar_isochoric_heat_capacity(self, *args, **kwargs):
         """
         molar constant volume specific heat from two independent intensive properties
 
@@ -778,7 +925,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CvMolar", **kwargs)
 
-    def a(self, *args, **kwargs):
+    def speed_of_sound(self, *args, **kwargs):
         """
         speed of sound from two independent intensive properties
 
@@ -791,12 +938,13 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("speed_of_sound", **kwargs)
 
-    def conductivity(self, *args, **kwargs):
+    def thermal_conductivity(self, *args, **kwargs):
         """
         thermal conductivity from two independent intensive properties
+        {also accessible as .k() and .conductivity()}
 
         example:
-        >> fluid.conductivity(T=T1, p=p1)
+        >> fluid.k(T=T1, p=p1)
 
         :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,u_molar,h_molar,s_molar,d_molar
         :returns: thermal conductivity as a dimensional quantity
@@ -804,7 +952,7 @@ class Properties:
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("conductivity", **kwargs)
 
-    def viscosity(self, *args, **kwargs):
+    def dynamic_viscosity(self, *args, **kwargs):
         """
         dynamic viscosity from two independent intensive properties
 
@@ -819,7 +967,7 @@ class Properties:
 
     def kinematic_viscosity(self, *args, **kwargs):
         """
-        dynamic viscosity from two independent intensive properties
+        kinematic viscosity from two independent intensive properties
 
         example:
         >> fluid.kinematic_viscosity(T=T1, p=p1)
@@ -843,11 +991,11 @@ class Properties:
         :returns: thermal diffusivity as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs)
-        return self._lookup("conductivity", **kwargs) / (
+        return (self._lookup("conductivity", **kwargs) / (
             self._lookup("D", **kwargs) * self._lookup("CpMass", **kwargs)
-        )
+        )).to("m^2/s")
 
-    def Pr(self, *args, **kwargs):
+    def prandtl_number(self, *args, **kwargs):
         """
         Prandtl number from two independent intensive properties
 

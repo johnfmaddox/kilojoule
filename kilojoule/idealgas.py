@@ -4,11 +4,26 @@
     Ideal-gas thermodynamic properties, backed by PYroMat. See
     :class:`Properties` for the main entry point.
 """
-from .common import preferred_units_from_type, preferred_units_from_symbol, invert_dict
+import logging
+
+from .aliases import PropertyNames, keywords
+from .common import (
+    preferred_units_from_type,
+    preferred_units_from_symbol,
+    predefined_unit_types,
+    input_units_from_type,
+    to_preferred,
+    invert_dict,
+)
 from .units import ureg, Quantity
 from .plotting import PropertyPlot
-import pyromat as pm
-import numpy as np
+from ._lazy import LazyModule
+from ._logging import verbose_logging
+from ._setup import session_unit_system
+
+logger = logging.getLogger(__name__)
+
+pm = LazyModule("pyromat")  # loads when the first ideal gas is created
 
 # universal gas constant
 R_u = R_bar = Quantity(8.31446261815324, "kJ/kmol/K")
@@ -27,6 +42,23 @@ pm_units_to_symb = {
 }
 pm_symb_to_units = invert_dict(pm_units_to_symb)
 
+# kilojoule's ideal-gas property symbols -> PYroMat's keyword and units
+_PM_KEYWORDS = {
+    "T": ("T", "K"),
+    "h": ("h", "kJ/kg"),
+    "u": ("e", "kJ/kg"),
+    "p": ("p", "bar"),
+    "d": ("d", "kg/m^3"),
+    "v": ("v", "m^3/kg"),
+    "s": ("s", "kJ/kg/K"),
+}
+
+
+def _given(kwargs):
+    """The properties in `kwargs`, for an error message"""
+    names = [symb for symb, value in kwargs.items() if value is not None]
+    return ", ".join(names) or "none"
+
 # class Mixture:
 #     """ """
 #     def __init__(self, formula=None, y=None, mf=None, unit_system="SI_K", verbose=False):
@@ -40,29 +72,36 @@ pm_symb_to_units = invert_dict(pm_units_to_symb)
 #         super().__init__(value, units)
 
 
-class Properties:
-    """A class to return thermodynamic properties for an ideal gas, backed by PYroMat"""
+class Properties(PropertyNames):
+    """A class to return thermodynamic properties for an ideal gas, backed by PYroMat
 
-    def __init__(self, fluid, unit_system="kSI_K", verbose=False):
+    Each property is a method named in full (``specific_enthalpy``,
+    ``heat_capacity_ratio``), with the short names of
+    :mod:`kilojoule.aliases` (``h``; ``gamma`` and ``heat_ratio``).
+    ``k`` is the thermal conductivity in every kiloJoule module, which
+    the ideal-gas model doesn't give.
+    """
+
+    _label = "idealgas.Properties"
+
+    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None):
         """
         :param fluid: PYroMat ideal-gas species name, e.g. 'N2', 'CO2' (looked
             up as `ig.{fluid}`; 'air'/'Air' is special-cased to PYroMat's `ig.air`)
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
-        :param verbose: show debug information (Default value = False)
+        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_K" before ``setup()``)
+        :param verbose: show debug messages from this object's property
+            lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
+        :param aliases: shortcuts for this object only, e.g.
+            ``{"k": "heat_capacity_ratio"}`` (Default value = None)
         """
+        self._set_aliases(aliases)
         self.verbose = verbose
-        self.unit_system = unit_system
+        self.unit_system = session_unit_system("kSI_K") if unit_system is None else unit_system
         self.fluid = fluid
         if fluid.lower() == "air":
             fluid = "air"
         self._pm = pm.get(f"ig.{fluid}")
         self._pm.config = pm.config
-        # legacy definitions/aliases
-        self.Cp = self.c_p = self.cp
-        self.Cv = self.c_v = self.cv
-        self.mw = self.mm
-        self.e = self.u
-        self.gamma = self.k
         self._units_to_independent_property = {
             "K": ["T"],
             "Pa": ["p"],
@@ -86,11 +125,11 @@ class Properties:
         :param min_length: minimum number of independent properties required after merging (Default value = 2)
         :returns: the merged, unit-coerced kwargs dict
         """
+        kwargs = keywords(kwargs)
         enthalpy_check = False
         for arg in args:
             try:
                 arg_symb = arg.property_symbol
-                # print(arg_symb)
                 arg_dict = {arg_symb: arg}
                 kwargs = dict(**arg_dict, **kwargs)
             except:
@@ -118,9 +157,10 @@ class Properties:
                                         arg.to("kJ/kg")  # internal energy or enthalpy
                                         enthalpy_check = True
                                     except:
-                                        print(
-                                            f"Unable to determine property type for {arg} based on units"
-                                        )
+                                        raise ValueError(
+                                            f"Unable to determine property type for {arg} based on units:"
+                                            " pass it as a keyword argument, e.g. T=..., p=..., s=..."
+                                        ) from None
         if enthalpy_check:
             raise ValueError(
                 """
@@ -131,7 +171,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             )
         for k, v in kwargs.items():
             if not isinstance(v, Quantity):
-                arg_units = preferred_units_from_symbol(k, unit_system=self.unit_system)
+                arg_units = input_units_from_type(predefined_unit_types[k], self.unit_system)
                 kwargs[k] = Quantity(v, arg_units)
         # If two dependent variables are used, drop one
         keys = kwargs.keys()
@@ -157,256 +197,78 @@ Use the long-form `(keyword = argument)` notation, i.e.
         """
         try:
             pm_result = pm_result[0]
-        except Exception as e:
-            if self.verbose:
-                print(e)
-        preferred_units = preferred_units_from_type(pm_result_type, self.unit_system)
+        except Exception:
+            pass  # PYroMat returned a scalar
         result_units = pm_symb_to_units[pm_symb]
-        return Quantity(pm_result, result_units).to(preferred_units)
+        return to_preferred(Quantity(pm_result, result_units), pm_result_type, self.unit_system)
 
-    def _get_p_from_others(
-        self, T=None, p=None, d=None, v=None, s=None, h=None, **kwargs
-    ):
+    def _pm_state(self, kwargs):
+        """PYroMat keywords, in its units, for the state that `kwargs` gives
+
+        The first given of T, h and u (any one of them fixes an ideal gas's
+        temperature), then the first given of p, d, v and s, or two of them
+        if none of T, h and u was given. Keys that aren't properties of the
+        gas (a mass flow rate, ...) are left out.
+
+        :param kwargs: kilojoule property symbols and Quantities
+        :returns: dict of PYroMat keywords and floats
         """
-        Determines the pressure based on two independent, intensive properties
+        given = [symb for symb in _PM_KEYWORDS if kwargs.get(symb) is not None]
+        thermal = [symb for symb in given if symb in ("T", "h", "u")][:1]
+        others = [symb for symb in given if symb in ("p", "d", "v", "s")]
+        if "d" in others and "v" in others:
+            others.remove("v")  # the same property
+        state = {}
+        for symb in thermal + others[: 2 - len(thermal)]:
+            pm_symb, units = _PM_KEYWORDS[symb]
+            state[pm_symb] = kwargs[symb].to(units).magnitude
+        return state
 
-        :param T: temperature as a dimensional quantity (Default value = None)
-        :param p: pressure as a dimensional quantity (Default value = None)
-        :param d: density as a dimensional quantity (Default value = None)
-        :param v: specific volume as a dimensional quantity (Default value = None)
-        :param s: specific entropy as a dimensional quantity (Default value = None)
-        :param **kwargs:
+    @verbose_logging
+    def _get_p_from_others(self, verbose=False, **kwargs):
+        """Pressure, as a float in bar, from `p` itself or two other
+        properties: one of T, h and u with one of v (or d) and s, or v (or
+        d) with s
+
+        :param verbose: show debug messages for this call (Default value = False)
+        :param **kwargs: kilojoule property symbols and Quantities
         :returns: pressure as a float in the default PYroMat units
+        :raises ValueError: if the properties don't fix the pressure
         """
-        if p is not None:
-            return p.to("bar").magnitude
-        if h is not None:
-            T = self._get_T_from_others(h=h)
-        if (d or v) and T:
-            if v:
-                d = 1 / v.to("m^3/kg")
-            try:
-                p = self._pm.p_d(T=T.to("K").magnitude, d=d.to("kg/m^3").magnitude)[0]
-            except Exception as e:
-                if self.verbose:
-                    print(e)
-                p = (
-                    (R_u_si / self._pm.mw())
-                    * T.to("K").magnitude
-                    * d.to("kg/m^3").magnitude
-                ) * 0.01
-        elif s and T:
-            try:
-                T = T.to("K").magnitude
-            except:
-                pass
-            try:
-                s = s.to("kJ/kg/K").magnitude
-            except:
-                pass
-            try:
-                p = self._pm.p_s(T=T, s=s)[0]
-            except Exception as e:
-                if self.verbose:
-                    print(e)
-                p = self._p_s(T=T, s=s)[0]
-        elif (d or v) and s:
-            if v:
-                d = 1 / v.to("m^3/kg")
-            T, p = self._invTp_sd(
-                s=s.to("kJ/kg/K").magnitude, d=d.to("kg/m^3").magnitude
+        if kwargs.get("p") is not None:
+            return kwargs["p"].to("bar").magnitude
+        state = self._pm_state(kwargs)
+        if len(state) < 2:
+            raise ValueError(
+                f"The pressure of an ideal gas needs two properties, not both of "
+                f"them from T, h and u; got {_given(kwargs)}"
             )
-        return p
+        logger.debug("calling PYroMat p(%s)", state)
+        return self._pm.p(**state)[0]
 
-    def _get_T_from_others(
-        self,
-        T=None,
-        p=None,
-        d=None,
-        v=None,
-        u=None,
-        h=None,
-        s=None,
-        verbose=False,
-        **kwargs,
-    ):
-        """
-        Determines the temperature based on two independent, intensive properties
+    @verbose_logging
+    def _get_T_from_others(self, verbose=False, **kwargs):
+        """Temperature, as a float in K, from `T` itself, from h or u alone,
+        or from two of p, v (or d) and s
 
-        :param T: temperature as a dimensional quanity (Default value = None)
-        :param p: pressure as a dimensional quantity (Default value = None)
-        :param d: density as a dimensional quantity (Default value = None)
-        :param v: specific volume as a dimensional quantity (Default value = None)
-        :param u: specific internal energy as a dimensional quantity (Default value = None)
-        :param h: specific enthalpy as a dimensional quantity (Default value = None)
-        :param s: specific entropy as a dimensional quantity (Default value = None)
-        :param **kwargs:
+        :param verbose: show debug messages for this call (Default value = False)
+        :param **kwargs: kilojoule property symbols and Quantities
         :returns: temperature as a float in the default PYroMat units
+        :raises ValueError: if the properties don't fix the temperature
         """
-        if T is not None:
-            return T.to("K").magnitude
-        elif h is not None:
-            if verbose:
-                print(f"Attempting to get T from {h=}")
-            T = self._pm.T_h(h=h.to("kJ/kg").magnitude)
-            try:
-                T = T[0]
-            except Exception as e:
-                pass
-        elif u is not None:
-            if verbose:
-                print(f"Attempting to get T from {u=}")
-            from scipy.optimize import fsolve
-
-            def f(T_guess):
-                """Residual between target `u` and `u` at `T_guess`, for `fsolve`"""
-                T_guess_K = Quantity(T_guess, "K")
-                h_guess = self.h(T=T_guess_K, verbose=verbose)
-                u_guess = h_guess - self.R * T_guess_K
-                error = (u - u_guess).magnitude
-                return error
-
-            T_initial_guess = self.T(h=u, verbose=verbose)
-            if verbose:
-                print(f"initial guess {T_initial_guess=}")
-            T = fsolve(f, T_initial_guess.to("K").magnitude)
-            if verbose:
-                print(f"{T=}")
-            # T = self._pm.T(u=u.to("kJ/kg").magnitude)
-            try:
-                T = T[0]
-            except Exception as e:
-                pass
-        elif (d or v) and p:
-            if v:
-                if verbose:
-                    print(f"Attempting to get d from {v=}")
-                d = 1 / v.to("m^3/kg")
-            if verbose:
-                print(f"Attempting to get T from {p=} and {d=}")
-            try:
-                T = self._pm.T_d(p=p.to("bar").magnitude, d=d.to("kg/m^3").magnitude)[0]
-            except Exception as e:
-                if self.verbose:
-                    print(e)
-                T = p.to("kPa").magnitude / (
-                    (R_u_si / self._pm.mw()) * d.to("kg/m^3").magnitude
-                )
-        elif s and p:
-            if verbose:
-                print(f"Attempting to get T from {p=} and {s=}")
-            T_tmp = self._pm.T_s(p=p.to("bar").magnitude, s=s.to("kJ/kg/K").magnitude)
-            try:
-                T = T_tmp[0]
-            except IndexError as e:
-                if self.verbose:
-                    print(e)
-                T = T_tmp
-        elif (d or v) and s:
-            if v:
-                if verbose:
-                    print(f"Attempting to get d from {v=}")
-                d = 1 / v.to("m^3/kg")
-            if verbose:
-                print(f"Attempting to get T from {d=} and {s=}")
-            T, p = self._invTp_sd(
-                s=s.to("kJ/kg/K").magnitude, d=d.to("kg/m^3").magnitude
+        if kwargs.get("T") is not None:
+            return kwargs["T"].to("K").magnitude
+        state = self._pm_state(kwargs)
+        if not ("h" in state or "e" in state or len(state) == 2):
+            raise ValueError(
+                f"The temperature of an ideal gas needs T, h or u, or two of p, "
+                f"v (or d) and s; got {_given(kwargs)}"
             )
-        return T
+        logger.debug("calling PYroMat T(%s)", state)
+        return self._pm.T(**state)[0]
 
-    def _invTp_sd(self, s, d):
-        """Inverse solution for temperature from entropy and density
-
-        :param s: specific entropy as a float in default PYroMat units
-        :param d: density as a float in default PYroMat units
-        :returns:
-        """
-        # Generic iteration parameters
-        N = 500  # Maximum iterations
-        small = 1e-8  # A "small" number
-        epsilon = 1e-6  # Iteration precision
-
-        scale_factor = 0.01 * d * R_u_si / self._pm.mw()
-
-        def p_from_T(T):
-            """use the ideal gas law to get the pressure from temperature (known density)
-            :param T:
-            :returns: pressure as a float in default PYroMat units
-            """
-            return scale_factor * T
-
-        Tmin, Tmax = self._pm.Tlim()
-
-        it = np.nditer(
-            (None, s),
-            op_flags=[["readwrite", "allocate"], ["readonly", "copy"]],
-            op_dtypes="float",
-        )
-        for T_, s_ in it:
-            # Use Tk as the iteration parameter.  We will write to T_ later.
-            # Initialize it to be in the center of the species' legal range.
-            Tk = 0.5 * (Tmin + Tmax)
-            Tk1 = Tk
-            # Initialize dT - the change in T
-            dT = 0.0
-            # Calculate an error threshold
-            thresh = max(small, abs(epsilon * s_))
-            # Initialize absek1 - the absolute error from the last iteration
-            #    Using +infty will force the error reduction criterion to be met
-            abs_ek1 = float("inf")
-            fail = True
-            for count in range(N):
-                ## CALL THE PROPERTY FUNCTION ##
-                p_ = p_from_T(Tk)
-                sk = self._pm.s(T=Tk, p=p_)
-                # Calculate error
-                ek = sk - s_
-                abs_ek = abs(ek)
-                # Test for convergence
-                # print(f'T: {Tk}, p: {p_}, s: {sk}, abs(error): {abs_ek}')
-                if abs_ek < thresh:
-                    T_[...] = Tk
-                    fail = False
-                    break
-                # If the error did not reduce from the last iteration
-                elif abs_ek > abs_ek1:
-                    dT /= 2.0
-                    Tk = Tk1 + dT
-                # Continue normal iteration
-                else:
-                    # Shift out the old values
-                    abs_ek1 = abs_ek
-                    Tk1 = Tk
-                    ## ESTIMATE THE DERIVATIVE ##
-                    dT = max(small, epsilon * Tk)  # Make a small perturbation
-                    dsdx = (self._pm.s(T=Tk + dT, p=p_from_T(Tk + dT)) - sk) / dT
-                    # Calculate the next step size
-                    dT = -ek / dsdx
-                    # Produce a tentative next value
-                    Tk = Tk1 + dT
-                    # Test the guess for containment in the temperature limits
-                    # Shrink the increment until Tk is contained
-                    while Tk < Tmin or Tk > Tmax:
-                        dT /= 2.0
-                        Tk = Tk1 + dT
-            if fail:
-                print(f"Tk = {Tk}")
-                raise pm.utility.PMAnalysisError("_invT() failed to converge!")
-        return Tk[0], p_[0]
-
-    def _p_s(self, s, T):
-        """Pressure as a function of entropy:
-        overload of the PYroMat implementation to enable this functionality for mixtures
-
-        :param s: specific entropy as a float in PYroMat units
-        :param T: temperature as a float in PYroMat units
-        :returns: pressure as a float in PYroMat units
-        """
-        def_p = pm.config["def_p"]
-        s0 = self._pm.s(T=T, p=def_p)
-        return def_p * np.exp((s0 - s) / self.R.to("kJ/kg/K").magnitude)
-
-    def T(self, *args, verbose=False, **kwargs):
+    @verbose_logging
+    def temperature(self, *args, verbose=False, **kwargs):
         """
         Temperature from one or two independent, intensive properties
 
@@ -416,16 +278,16 @@ Use the long-form `(keyword = argument)` notation, i.e.
         >>> air.T(u=u1)
         >>> air.T(d=d1, s=s1)
 
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: one or two dimensional quantities of p,d,v,u,h,s
         :returns: Temperature as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if verbose:
-            print(kwargs)
+        logger.debug("T from %s", kwargs)
         pm_result = self._get_T_from_others(verbose=verbose, **kwargs)
         return self._to_quantity("T", pm_result, "temperature")
 
-    def p(self, *args, **kwargs):
+    def pressure(self, *args, **kwargs):
         """
         pressure from two independent, intensive properties
 
@@ -441,7 +303,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         pm_result = self._get_p_from_others(**kwargs)
         return self._to_quantity("p", pm_result, "pressure")
 
-    def cp(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args, **kwargs):
         """
         constant pressure specific heat from one or two independent, intensive properties
 
@@ -455,15 +317,11 @@ Use the long-form `(keyword = argument)` notation, i.e.
         :returns: constant pressure specific as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if "T" not in kwargs.keys():
-            T = self._get_T_from_others(**kwargs)
-        else:
-            T = kwargs["T"]
-            T = T.to("K").magnitude
-        pm_result = self._pm.cp(T)[0]
+        T_pm = self._get_T_from_others(**kwargs)
+        pm_result = self._pm.cp(T=T_pm)[0]
         return self._to_quantity("Cp", pm_result, "specific heat")
 
-    def cv(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args, **kwargs):
         """
         constant volume specific heat from one or two independent, intensive properties
 
@@ -477,38 +335,30 @@ Use the long-form `(keyword = argument)` notation, i.e.
         :returns: constant pressure specific as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if "T" not in kwargs.keys():
-            T_pm = self._get_T_from_others(**kwargs)
-        else:
-            T = kwargs["T"]
-            T_pm = T.to("K").magnitude
+        T_pm = self._get_T_from_others(**kwargs)
         pm_result = self._pm.cv(T=T_pm)[0]
         return self._to_quantity("Cv", pm_result, "specific heat")
 
-    def k(self, *args, **kwargs):
+    def heat_capacity_ratio(self, *args, **kwargs):
         """
-        specific heat ratio from one or two independent, intensive properties
-        {also accessibe as .gamma()}
+        ratio of specific heats, c_p/c_v, from one or two independent, intensive properties
+        {also accessible as .gamma() and .heat_ratio()}
 
         example:
-        >>> air.k(T=T1)
-        >>> air.k(h=h1)
-        >>> air.k(d=d1, s=s1)
+        >>> air.gamma(T=T1)
+        >>> air.gamma(h=h1)
+        >>> air.gamma(d=d1, s=s1)
 
         :param T: temperature as a dimensional quantity (Default value = None)
         :param **kwargs: zero, one, or two dimensional quantities of d,v,u,h,s
-        :returns: constant pressure specific as a dimensional quantity
+        :returns: the ratio of specific heats as a dimensionless quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if "T" not in kwargs.keys():
-            T_pm = self._get_T_from_others(**kwargs)
-        else:
-            T = kwargs["T"]
-            T_pm = T.to("K").magnitude
+        T_pm = self._get_T_from_others(**kwargs)
         pm_result = self._pm.gam(T=T_pm)
         return self._to_quantity("k", pm_result, "dimensionless")
 
-    def d(self, *args, **kwargs):
+    def density(self, *args, **kwargs):
         """
         density from two independent, intensive properties
 
@@ -523,20 +373,12 @@ Use the long-form `(keyword = argument)` notation, i.e.
         :returns: density as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs)
-        if "T" not in kwargs.keys():
-            T_pm = self._get_T_from_others(**kwargs)
-            kwargw = dict(T=T_pm, **kwargs)
-        else:
-            T = kwargs["T"]
-            T_pm = T.to("K").magnitude
-        if "p" not in kwargs.keys():
-            p_pm = self._get_p_from_others(**kwargs)
-        else:
-            p_pm = kwargs["p"].to("bar").magnitude
+        T_pm = self._get_T_from_others(**kwargs)
+        p_pm = self._get_p_from_others(**kwargs)
         pm_result = self._pm.d(T=T_pm, p=p_pm)[0]
         return self._to_quantity("d", pm_result, "density")
 
-    def v(self, *args, **kwargs):
+    def specific_volume(self, *args, **kwargs):
         """
         specific volume from two independent, intensive properties
 
@@ -554,10 +396,9 @@ Use the long-form `(keyword = argument)` notation, i.e.
         d = self.d(**kwargs)
         return 1 / d
 
-    def u(self, *args, **kwargs):
+    def specific_internal_energy(self, *args, **kwargs):
         """
         specific internal energy from one or two independent, intensive properties
-        {also accessible as .e()}
 
         example:
         >>> air.u(T=T1)
@@ -569,15 +410,12 @@ Use the long-form `(keyword = argument)` notation, i.e.
         :returns: specific internal energy as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if "T" not in kwargs.keys():
-            T_pm = self._get_T_from_others(**kwargs)
-        else:
-            T = kwargs["T"]
-            T_pm = T.to("K").magnitude
+        T_pm = self._get_T_from_others(**kwargs)
         pm_result = self._pm.e(T=T_pm)[0]
         return self._to_quantity("e", pm_result, "specific energy")
 
-    def h(self, *args, verbose=False, **kwargs):
+    @verbose_logging
+    def specific_enthalpy(self, *args, verbose=False, **kwargs):
         """
         specific enthalpy from one or two independent, intensive properties
 
@@ -587,19 +425,16 @@ Use the long-form `(keyword = argument)` notation, i.e.
         >>> air.h(d=d1, s=s1)
 
         :param T: temperature as a dimensional quantity (Default value = None)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: zero, one, or two dimensional quantities of p,d,v,u,s
         :returns: specific enthalpy as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs, min_length=1)
-        if "T" not in kwargs.keys():
-            T_pm = self._get_T_from_others(**kwargs)
-        else:
-            T = kwargs["T"]
-            T_pm = T.to("K").magnitude
+        T_pm = self._get_T_from_others(**kwargs)
         pm_result = self._pm.h(T=T_pm)[0]
         return self._to_quantity("h", pm_result, "specific energy")
 
-    def s(self, *args, **kwargs):
+    def specific_entropy(self, *args, **kwargs):
         """
         specific entropy from two independent, intensive properties
 
@@ -619,21 +454,14 @@ Use the long-form `(keyword = argument)` notation, i.e.
         :returns: specific entropy as a dimensional quantity
         """
         kwargs = self._update_kwargs(args, kwargs)
-        if "T" not in kwargs.keys():
-            T_pm = self._get_T_from_others(**kwargs)
-        else:
-            T = kwargs["T"]
-            T_pm = T.to("K").magnitude
-        if "p" not in kwargs.keys():
-            p_pm = self._get_p_from_others(**kwargs)
-        else:
-            p = kwargs["p"]
-            p_pm = p.to("bar").magnitude
+        T_pm = self._get_T_from_others(**kwargs)
+        p_pm = self._get_p_from_others(**kwargs)
         pm_result = self._pm.s(T=T_pm, p=p_pm)[0]
         return self._to_quantity("s", pm_result, "specific entropy")
 
     @property
-    def R(self, *args, **kwargs):
+    @verbose_logging
+    def specific_gas_constant(self, *args, **kwargs):
         """
         specific gas constant (independent of state)
 
@@ -646,16 +474,14 @@ Use the long-form `(keyword = argument)` notation, i.e.
             if not isinstance(pm_result, float):
                 pm_result = self._pm.R()
         except Exception as e:
-            if self.verbose:
-                print(e)
-                print("Calculation from universal gas constant and molecular weight")
+            logger.debug("PYroMat has no R for %s (%s); using R_u/M", self.fluid, e)
             pm_result = R_u_si / self._pm.mw()
         return self._to_quantity("R", pm_result, "specific heat")
 
     @property
-    def mm(self, *args, **kwargs):
+    def molar_mass(self, *args, **kwargs):
         """molar mass (independent of state)
-        {also accessible as: .mw}
+        {also accessible as .M, .mm and .mw}
 
         example:
         >>> air.mm
@@ -666,8 +492,9 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._to_quantity("mw", pm_result, "molar mass")
 
     @property
-    def X(self, *args, **kwargs):
-        """mixture composition as mass fractions(independent of state)
+    @verbose_logging
+    def mole_fractions(self, *args, **kwargs):
+        """mixture composition as mole fractions (independent of state)
 
         example:
         >>> air.X
@@ -679,14 +506,14 @@ Use the long-form `(keyword = argument)` notation, i.e.
         try:
             pm_result = self._pm.X()
         except AttributeError as e:
-            if self.verbose:
-                print(e)
+            logger.debug("PYroMat has no X() for %s (%s); a pure substance", self.fluid, e)
             pm_result = {self._pm.data["id"]: 1.0}
         return pm_result
 
     @property
-    def Y(self, *args, **kwargs):
-        """mixture composition as mole fractions(independent of state)
+    @verbose_logging
+    def mass_fractions(self, *args, **kwargs):
+        """mixture composition as mass fractions (independent of state)
 
         example:
         >>> air.Y
@@ -698,8 +525,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         try:
             pm_result = self._pm.Y()
         except AttributeError as e:
-            if self.verbose:
-                print(e)
+            logger.debug("PYroMat has no Y() for %s (%s); a pure substance", self.fluid, e)
             pm_result = {self._pm.data["id"]: 1.0}
         return pm_result
 

@@ -1,6 +1,6 @@
 """
     kilojoule
-    ~~~~
+    ~~~~~~~~~
     kilojoule is a Python module/package to provide convenience functions
     for performing thermodynamic and heat transfer calculations.  The
     primary use case for these functions is in scripts written to solve
@@ -24,19 +24,34 @@ except ImportError:
     # checkout that hasn't been installed (e.g. `pip install -e .`).
     __version__ = "unknown"
 
+# ``from kilojoule import *`` gives every notebook the same names, listed in
+# __all__ below; ``setup(...)`` then configures them (see kilojoule._setup).
 import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
+import kilojoule.humidair as humidair
+import kilojoule.solid as solid
+import kilojoule.constants as constants
+from kilojoule import aliases
 from kilojoule.organization import QuantityTable
 from kilojoule.display import Calculations, Summary, set_latex
+from kilojoule._logging import debug_logging
+from kilojoule._params import params, ParameterError
+from kilojoule._setup import setup
 from kilojoule.units import ureg, Quantity
 import kilojoule.magics
-from kilojoule.solution_hash import check_solutions, name_and_date
+from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
+from kilojoule.friction import moody_friction_factor
 from IPython.display import Image
 import numpy as np
-import matplotlib.pyplot as plt
 
-ureg.setup_matplotlib(True)
-# Math imports
+# matplotlib and scipy load on first use; kilojoule's plot defaults and
+# pint's unit support are applied whenever matplotlib is first imported
+# (see kilojoule.plotting._configure_matplotlib)
+from kilojoule._lazy import pyplot as plt, scipy
+
+# Math imports. numpy's trigonometric functions take angles as
+# Quantities (np.sin(Quantity(30, "deg")) is 0.5), so every preset
+# shares them.
 from numpy import (
     pi,
     log,
@@ -60,9 +75,23 @@ from math import e
 
 ln = log
 
-# Bessel Functions
-import scipy.special
 
+def sec(angle):
+    """Secant, 1/cos(angle)"""
+    return 1 / np.cos(angle)
+
+
+def csc(angle):
+    """Cosecant, 1/sin(angle)"""
+    return 1 / np.sin(angle)
+
+
+def cot(angle):
+    """Cotangent, 1/tan(angle)"""
+    return 1 / np.tan(angle)
+
+
+# Bessel Functions (scipy.special loads at the first call)
 I_0 = lambda x: scipy.special.iv(0, x.to("").magnitude)
 I_1 = lambda x: scipy.special.iv(1, x.to("").magnitude)
 I_2 = lambda x: scipy.special.iv(2, x.to("").magnitude)
@@ -71,79 +100,71 @@ K_1 = lambda x: scipy.special.kv(1, x.to("").magnitude)
 J_0 = lambda x: scipy.special.jv(0, x.to("").magnitude)
 J_1 = lambda x: scipy.special.jv(1, x.to("").magnitude)
 
-# Common Variable Name Formatting
-set_latex(
-    {
-        "dTdx": r"{\frac{dT}{dx}}",
-        "dTdy": r"{\frac{dT}{dy}}",
-        "dTdz": r"{\frac{dT}{dz}}",
-        "dTdr": r"{\frac{dT}{dr}}",
-        "dTdtheta": r"{\frac{dT}{d\theta}}",
-        "Nu_D_h": r"{Nu_{D_h}}",
-        "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
-        "Re_D_h": r"{Re_{D_h}}",
-        "effectiveness": r"{\varepsilon}",
-        "gamma": r"{\gamma}",
-        "Gamma": r"{\Gamma}",
-    }
-)
+# Variable names with their own LaTeX (dTdx, Re_D_h, ...) are
+# display.DEFAULT_NAME_LATEX, restored by params.reset() and setup()
 
-#     r"\bd([uvw])d([xyz])_":r"{\\left.\\frac{d\g<1>}{d\g<2>}\\right|}_",
-#     r"\bd([uvw])d([xyz])":r"{\\frac{d\g<1>}{d\g<2>}}"
+# The states table, with a column for every name any preset uses; setup()
+# chooses the columns shown and their units. Before setup() it's the thermo
+# table in kSI units with T in K, as kilojoule.templates.default had.
+from kilojoule._setup import make_states as _make_states
 
-properties_dict = {
-    "T": "K",  # Temperature
-    "p": "Pa",  # pressure
-    "v": "m^3/kg",  # specific volume
-    "density": "kg/m^3", # density
-    "u": "J/kg",  # specific internal energy
-    "h": "J/kg",  # specific enthalpy
-    "s": "J/kg/K",  # specific entropy
-    "x": "",  # quality
-    "phase": "",  # phase
-    "m": "kg",  # mass
-    "mdot": "kg/s",  # mass flow rate
-    "Vol": "m^3",  # volume
-    "volume": "m^3", # volume
-    "Vdot": "m^3/s",  # volumetric flow rate
-    "Vel": "m/s",  # velocity
-    "X": "J",  # exergy
-    "Xdot": "W",  # exergy flow rate
-    "phi": "J/kg",  # specific exergy
-    "psi": "J/kg",  # specific flow exergy
-    "y": "",  # mole fraction
-    "mf": "",  # mass fraction
-    "M": "g/mol",  # molar mass
-    "N": "mol",  # quantity
-    "R": "J/kg/K",  # quantity
-    "c_v": "J/kg/K",  # constant volume specific heat
-    "c_p": "J/kg/K",  # constant pressure specific heat
-    "k": "",  # specific heat ratio
-}
+states = _make_states()
+# written out so editors (Pylance) see each name; tests check the list
+# against kilojoule._setup.COLUMNS
+(
+    T, p, v, u, h, s, x, phase, m, mdot, Vol, Vdot, Vel, X, Xdot, phi, psi, y, mf, M, N, R,
+    c_v, c_p, gamma, h_w, s_w, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
+    density, volume,
+) = (states.dict[_name] for _name in (
+    "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
+    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "h_w", "s_w", "m_a", "m_w",
+    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
+))
 
-states = QuantityTable(properties_dict, unit_system="kSI", add_to_namespace=True)
+# kept for old code; the columns' units live in states
+properties_dict = {name: column.units for name, column in states.dict.items()}
+
+# the settings' defaults, then the display settings of the user's own
+# kilojoule.toml, if there is one
+params.reset()
 
 __all__ = [
+    # setting up
+    "setup",
+    "params",
+    # property sources
     "realfluid",
     "idealgas",
-    "QuantityTable",
-    "Calculations",
-    "Summary",
-    "set_latex",
-    "ureg",
+    "humidair",
+    "solid",
+    "constants",
+    # quantities and display
     "Quantity",
-    "check_solutions",
-    "name_and_date",
+    "ureg",
+    "Summary",
+    "Calculations",
+    "set_latex",
+    "QuantityTable",
     "Image",
+    "check_solutions",
+    "store_solutions",
+    "name_and_date",
+    # numbers and plots
     "np",
     "plt",
     "pi",
+    "e",
     "log",
+    "ln",
     "log10",
     "sqrt",
+    "exp",
     "sin",
     "cos",
     "tan",
+    "sec",
+    "csc",
+    "cot",
     "arcsin",
     "arccos",
     "arctan",
@@ -153,8 +174,6 @@ __all__ = [
     "arcsinh",
     "arccosh",
     "arctanh",
-    "exp",
-    "e",
     "I_0",
     "I_1",
     "I_2",
@@ -162,7 +181,11 @@ __all__ = [
     "K_1",
     "J_0",
     "J_1",
-    "log",
-    "properties_dict",
+    "moody_friction_factor",
+    # the states table and its columns
     "states",
+    "properties_dict",
+    "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
+    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "h_w", "s_w", "m_a", "m_w",
+    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
 ]

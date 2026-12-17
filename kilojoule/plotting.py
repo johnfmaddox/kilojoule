@@ -7,33 +7,52 @@
 from .common import (
     preferred_units_from_type,
     preferred_units_from_symbol,
+    input_units_from_type,
     invert_dict,
     predefined_unit_types,
 )
-from .units import ureg, Quantity
-import matplotlib.pyplot as plt
+from .units import ureg, Quantity, units_text
+from ._lazy import pyplot as plt, call_after_import
+from ._logging import verbose_logging
 from IPython.display import display as mpldisplay
 from IPython.display import clear_output, HTML
 import numpy as np
 import base64
 import io
 import html as _html
+import logging
 
-# Set matplotlib figure size/font defaults
-plt.rcParams["figure.figsize"] = [6 * 2, 4 * 2]
-plt.rcParams["figure.dpi"] = 100  # 200 e.g. is really fine, but slower
-# matplotlib's own default (10pt) reads small on a figure this large once
-# it's shrunk to fit a PDF page -- axis labels, tick labels, legends, and
-# titles all scale off this (via the 'medium'/'large'/etc. relative sizes
-# their own rcParams default to), so bumping it here raises all of them
-# consistently rather than needing a fontsize= kwarg at every call site.
-plt.rcParams["font.size"] = 14
-import sys
+logger = logging.getLogger(__name__)
 
-if sys.version_info < (3, 8, 0):
-    plt.style.use("seaborn-white")
-else:
-    plt.style.use("seaborn-v0_8-white")
+
+def _configure_matplotlib(matplotlib):
+    """kilojoule's matplotlib defaults, plus pint's unit support for plotting
+    Quantities. Runs once, when matplotlib is first imported (by kilojoule's
+    lazy `plt` or by the user's own import), so importing kilojoule doesn't
+    load matplotlib.
+
+    :param matplotlib: the just-imported `matplotlib` package
+    """
+    rc = matplotlib.rcParams
+    rc["figure.figsize"] = [6 * 2, 4 * 2]
+    rc["figure.dpi"] = 100  # 200 e.g. is really fine, but slower
+    # matplotlib's own default (10pt) reads small on a figure this large once
+    # it's shrunk to fit a PDF page -- axis labels, tick labels, legends, and
+    # titles all scale off this (via the 'medium'/'large'/etc. relative sizes
+    # their own rcParams default to), so bumping it here raises all of them
+    # consistently rather than needing a fontsize= kwarg at every call site.
+    rc["font.size"] = 14
+    import matplotlib.style
+
+    matplotlib.style.use("seaborn-v0_8-white")
+    ureg.setup_matplotlib(True)
+    # then the notebook's own settings, kilojoule.params["matplotlib"]
+    from kilojoule._params import _apply_matplotlib
+
+    _apply_matplotlib(matplotlib)
+
+
+call_after_import("matplotlib", _configure_matplotlib)
 
 n_points_default = 100
 
@@ -145,18 +164,19 @@ class PropertyPlot:
         self.x_symb = x
         self.y_symb = y
         self.caption = caption
-        self.x_units = x_units or preferred_units_from_symbol(
-            self.x_symb, self.unit_system
+        # a temperature axis is in the unit temperatures are shown in
+        self.x_units = x_units or input_units_from_type(
+            predefined_unit_types[self.x_symb], self.unit_system
         )
-        self.y_units = y_units or preferred_units_from_symbol(
-            self.y_symb, self.unit_system
+        self.y_units = y_units or input_units_from_type(
+            predefined_unit_types[self.y_symb], self.unit_system
         )
         if x == "T" and y == "omega":
             self.psychrometric = True
         else:
             self.psychrometric = False
-        # Set up matplotlib
-        ureg.setup_matplotlib()
+        # matplotlib (and pint's unit support for it) is set up by
+        # _configure_matplotlib when it is first imported, by plt.figure() here
         if fig is None:
             self.fig = plt.figure()
         else:
@@ -177,7 +197,7 @@ class PropertyPlot:
         self.ax.set_ylabel(
             f"${self.y_symb}$ [$\\mathrm{{{Quantity(1,self.y_units).units:~L}}}$]"
         )
-        self.ax.set_xlabel(f"${self.x_symb}$ [{Quantity(1,self.x_units).units:~P}]")
+        self.ax.set_xlabel(f"${self.x_symb}$ [{units_text(self.x_units)}]")
         if log_x:
             self.ax.set_xscale("log")
         if log_y:
@@ -268,9 +288,15 @@ class PropertyPlot:
         """Locate a point (and its immediate neighbor) along a line, used to
         anchor and orient arrows/labels
 
+        Positions are measured as the line appears on screen, so on a log
+        axis `pos` = 0.5 falls halfway across the decades the line spans, and
+        a two-point line (which matplotlib draws straight on screen, whatever
+        the axis scales) is located along that straight segment.
+
         :param line: a `Line2D` (or list of `Line2D`, merged via :meth:`_merge_line2D_list`)
-        :param pos: fractional position along the line's dominant axis (0-1);
-            used when `xcoor`/`ycoor` are not given (Default value = None, treated as 0.5)
+        :param pos: fractional position (0-1) across the axis the line spans
+            more of on screen; used when `xcoor`/`ycoor` are not given
+            (Default value = None, treated as 0.5)
         :param xcoor: locate the nearest point to this x data coordinate instead of `pos` (Default value = None)
         :param ycoor: locate the nearest point to this y data coordinate instead of `pos` (Default value = None)
         :param **kwargs:
@@ -284,58 +310,41 @@ class PropertyPlot:
         xdata = line.get_xdata()
         if isinstance(xdata, Quantity):
             xdata = xdata.magnitude
-        xA, xB = xdata[0], xdata[-1]
-        Delta_x = xB - xA
-        xlim = ax.get_xlim()
-        Delta_xlim = xlim[-1] - xlim[0]
-        Delta_x_ax = abs(Delta_x / Delta_xlim)
         ydata = line.get_ydata()
         if isinstance(ydata, Quantity):
             ydata = ydata.magnitude
-        yA, yB = ydata[0], ydata[-1]
-        Delta_y = yB - yA
-        ylim = ax.get_ylim()
-        Delta_ylim = ylim[-1] - ylim[0]
-        Delta_y_ax = abs(Delta_y / Delta_ylim)
-        xlog = ax.get_xscale() == "log"
-        ylog = ax.get_xscale() == "log"
-        if len(xdata) == 2:
-            if xlog or ylog:
-                if Delta_x_ax > Delta_y_ax:
-                    xdata = np.geomspace(xA, xB, 100)
-                    ydata = yA + (yB - yA) / (xB - xA) * xdata
-                else:
-                    ydata = np.geomspace(yA, yB, 100)
-                    xdata = xA + (xB - xA) / (yB - yA) * ydata
-            else:
-                xdata = np.linspace(xA, xB, 100)
-                ydata = np.linspace(yA, yB, 100)
-            start_ind = int(np.ceil(pos * len(xdata)))
-        elif xcoor is not None:
+        points = np.column_stack([xdata, ydata]).astype(float)
+        if len(points) < 2:
+            raise ValueError(
+                f"an arrow or label needs a line of at least two points, and this "
+                f"one has {len(points)}; if no points along it could be calculated, "
+                f"plot it again with verbose=True to see why"
+            )
+        # data -> fraction of the way across each axis (0 to 1), through the
+        # axis scales, so a log axis counts decades
+        ax.get_xlim()  # applies any autoscaling matplotlib has put off, on both axes
+        to_axes = ax.transScale + ax.transLimits
+        if len(points) == 2:
+            # fill in the straight segment matplotlib draws between the two points
+            ends = to_axes.transform(points)
+            points = to_axes.inverted().transform(np.linspace(ends[0], ends[1], 101))
+        xdata, ydata = points.T
+        if xcoor is not None:
             start_ind = np.argmin(np.absolute(xdata - xcoor))
         elif ycoor is not None:
             start_ind = np.argmin(np.absolute(ydata - ycoor))
-        elif Delta_x_ax > Delta_y_ax:
-            if xlog or ylog:
-                xcoor = np.geomspace(xA, xB, 101)[int(pos * 100)]
-            else:
-                xcoor = xdata[0] + pos * Delta_x
-            start_ind = np.argmin(np.absolute(xdata - xcoor))
         else:
-            if xlog or ylog:
-                ycoor = np.geomspace(yA, yB, 101)[int(pos * 100)]
+            across_x, across_y = to_axes.transform(points).T
+            if abs(across_x[-1] - across_x[0]) > abs(across_y[-1] - across_y[0]):
+                across = across_x
             else:
-                ycoor = ydata[0] + pos * Delta_y
-            start_ind = np.argmin(np.absolute(ydata - ycoor))
+                across = across_y
+            target = across[0] + pos * (across[-1] - across[0])
+            start_ind = np.argmin(np.absolute(across - target))
         end_ind = start_ind + 1
-        if start_ind >= len(xdata) or end_ind >= len(xdata):
-            start_ind = -2
-            end_ind = -1
-        x1 = xdata[start_ind]
-        y1 = ydata[start_ind]
-        x2 = xdata[end_ind]
-        y2 = ydata[end_ind]
-        return ax, x1, y1, x2, y2
+        if end_ind >= len(xdata):
+            start_ind, end_ind = -2, -1
+        return ax, xdata[start_ind], ydata[start_ind], xdata[end_ind], ydata[end_ind]
 
     def _plot_straight_line(self, **kwargs):
         """Plot a straight line between two points given as Quantities
@@ -516,6 +525,7 @@ class PropertyPlot:
             for i in key:
                 self.plot_state(i, *args, **kwargs)
 
+    @verbose_logging
     def plot_iso_line(
         self,
         iso_symb=None,
@@ -553,7 +563,8 @@ class PropertyPlot:
         :param alt_symb: symbol of a third property to sweep instead of x/y, used with `alt_range` (Default value = None)
         :param alt_range: `[v1, v2]` to sweep `alt_symb` over, looking up both x and y (Default value = None)
         :param n_points: number of points to sample along the swept range (Default value = 100)
-        :param verbose: print/skip-silently info about failed property lookups instead of raising (Default value = False)
+        :param verbose: show debug messages for this call, including the
+            property lookups that failed and were skipped (Default value = False)
         :param pos: fractional position along the line to place `arrow`/`label` (Default value = None)
         :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
@@ -569,9 +580,9 @@ class PropertyPlot:
                 x1 = x_range[0].to(self.x_units).magnitude
                 x2 = x_range[1].to(self.x_units).magnitude
                 if self.ax.get_xscale() == "log":
-                    x_try = np.geomspace(x1, x2, num=n_points) * ureg(self.x_units)
+                    x_try = Quantity(np.geomspace(x1, x2, num=n_points), self.x_units)
                 else:
-                    x_try = np.linspace(x1, x2, n_points) * ureg(self.x_units)
+                    x_try = Quantity(np.linspace(x1, x2, n_points), self.x_units)
                 x = np.array([])
                 y = np.array([])
                 for i in x_try:
@@ -585,19 +596,17 @@ class PropertyPlot:
                         )
                         x = np.append(x, i)
                     except Exception as e:
-                        if verbose:
-                            print(f"Failed to plot {prop_lookup_dict}")
-                            print(f"Exception: {e}")
+                        logger.debug("skipped point %s: %s", prop_lookup_dict, e)
             else:
-                print("Expected a list with two values for x_range")
+                raise ValueError(f"x_range must have two values, not {len(x_range)}")
         elif y_range is not None:
             if len(y_range) == 2:
                 y1 = y_range[0].to(self.y_units).magnitude
                 y2 = y_range[1].to(self.y_units).magnitude
                 if self.ax.get_yscale() == "log":
-                    y_try = np.geomspace(y1, y2, num=n_points) * ureg(self.y_units)
+                    y_try = Quantity(np.geomspace(y1, y2, num=n_points), self.y_units)
                 else:
-                    y_try = np.linspace(y1, y2, n_points) * ureg(self.y_units)
+                    y_try = Quantity(np.linspace(y1, y2, n_points), self.y_units)
                 x = np.array([])
                 y = np.array([])
                 for i in y_try:
@@ -611,17 +620,15 @@ class PropertyPlot:
                         )
                         y = np.append(y, i)
                     except Exception as e:
-                        if verbose:
-                            print(f"Failed to plot: {prop_lookup_dict}")
-                            print(f"Exception: {e}")
+                        logger.debug("skipped point %s: %s", prop_lookup_dict, e)
             else:
-                print("Expected a list with two values for y_range")
+                raise ValueError(f"y_range must have two values, not {len(y_range)}")
         elif alt_range is not None:
             if len(alt_range) == 2:
                 alt_units = alt_range[0].units
                 alt1 = alt_range[0].to(alt_units).magnitude
                 alt2 = alt_range[1].to(alt_units).magnitude
-                alt = np.linspace(alt1, alt2, n_points) * alt_units
+                alt = Quantity(np.linspace(alt1, alt2, n_points), alt_units)
                 x = np.array([])
                 y = np.array([])
                 for i in alt:
@@ -639,7 +646,7 @@ class PropertyPlot:
                         .magnitude,
                     )
             else:
-                print("Expected a list with two values for alt_range")
+                raise ValueError(f"alt_range must have two values, not {len(alt_range)}")
         isoline = self.ax.plot(x, y, **kwargs)
         if arrow:
             self.add_arrow(
@@ -662,6 +669,7 @@ class PropertyPlot:
             )
         return isoline
 
+    @verbose_logging
     def plot_isentropic_efficiency(
         self,
         begin_state=None,
@@ -685,7 +693,7 @@ class PropertyPlot:
         :param color: line color (Default value = "black")
         :param n_points: number of points to sample along the path (Default value = 100)
         :param show_reference: currently unused (Default value = True)
-        :param verbose: print debug information (Default value = False)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: passed through to `Axes.plot`
         :returns: the list of `Line2D` returned by `Axes.plot`
         """
@@ -701,9 +709,7 @@ class PropertyPlot:
         po = end_state["p"]
         hs = getattr(self.props, "h")(p=po, s=si)
         wact = hi - ho
-        if verbose:
-            print(po)
-            print(si)
+        logger.debug("isentropic efficiency: p_o=%s, s_i=%s", po, si)
         ws = hi - hs
         eta_s = wact / ws
         h_p = lambda p: hi - eta_s * (hi - self.props.h(p=p, s=si))
@@ -994,6 +1000,7 @@ class PropertyPlot:
         )
         return arrow
 
+    @verbose_logging
     def label_line(
         self,
         line,
@@ -1037,23 +1044,12 @@ class PropertyPlot:
             x2 = x2.magnitude
         if isinstance(y2, Quantity):
             y2 = y2.magnitude
-        Delta_x = x2 - x1
-        Delta_y = y2 - y1
-        if x1 > x2:
-            x1, y1, x2, y1 = x2, y2, x1, y1
-            swap = True
-        else:
-            swap = False
-        slp1 = ax.transData.transform_point((x1, y1))
-        slp2 = ax.transData.transform_point((x2, y2))
-        rise = slp2[1] - slp1[1]
-        if isinstance(rise, Quantity):
-            rise = rise.magnitude
-        run = slp2[0] - slp1[0]
-        if swap:
-            rise = -rise
-        if isinstance(run, Quantity):
-            run = run.magnitude
+        # the line's direction on screen, from the labeled point to the next
+        run, rise = ax.transData.transform_point((x2, y2)) - ax.transData.transform_point(
+            (x1, y1)
+        )
+        if run < 0:  # point it rightward, so the text reads left to right
+            run, rise = -run, -rise
         slope_degrees = np.degrees(np.arctan2(rise, run))
         if "offset" in labelprops.keys():
             offset = labelprops["offset"]
@@ -1075,10 +1071,10 @@ class PropertyPlot:
             offset_angle = slope_degrees
         xytext[0] = offset * np.cos(np.deg2rad(offset_angle))
         xytext[1] = offset * np.sin(np.deg2rad(offset_angle))
-        if verbose:
-            print(
-                f"label: {label}\n  coord: ({x1},{y1}),(x2,y2)\n  angle: {slope_degrees}\n   offset angle: {offset_angle}\n  offset={xytext}"
-            )
+        logger.debug(
+            "label %r at (%s, %s)-(%s, %s): angle %s, offset angle %s, offset %s",
+            label, x1, y1, x2, y2, slope_degrees, offset_angle, xytext,
+        )
         if not rotate:
             slope_degrees = 0
         text = ax.annotate(
@@ -1091,6 +1087,7 @@ class PropertyPlot:
         )
         return text
 
+    @verbose_logging
     def plot_saturation_lines(
         self,
         color=[0.4, 0.4, 0.4, 0.4],
@@ -1112,7 +1109,7 @@ class PropertyPlot:
         :param color: line color (Default value = [0.4, 0.4, 0.4, 0.4])
         :param linewidth: line width (Default value = 0.5)
         :param n_points: number of points to sample along each line (Default value = 500)
-        :param verbose: print debug information (Default value = False)
+        :param verbose: show debug messages for this call (Default value = False)
         :param **kwargs: passed through to :meth:`plot_iso_line`
         """
         if self.y_symb in ["p", "P"]:
@@ -1184,6 +1181,7 @@ class PropertyPlot:
         if self.x_symb in ["V", "v"]:
             self.ax.set_xscale("log")
 
+    @verbose_logging
     def _plot_iso_wrapper(
         self,
         iso_symb=None,
@@ -1227,7 +1225,8 @@ class PropertyPlot:
         :param linewidth: line width (Default value = 0.5)
         :param linestyle: line style (Default value = dashed)
         :param color: line color (Default value = "gray")
-        :param verbose: print debug information about fallback attempts (Default value = False)
+        :param verbose: show debug messages for this call, including the
+            fallbacks tried (Default value = False)
         :param pos: fractional position along the line to place `arrow`/`label` (Default value = 0.9)
         :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
@@ -1238,7 +1237,6 @@ class PropertyPlot:
         :param **kwargs: passed through to the underlying plotting call
         :returns: the constant-property line (`Line2D` or list of `Line2D`)
         """
-        verbose = kwargs.pop("verbose", False)
         if label is None:
             try:
                 label = f"${iso_value}$"
@@ -1269,8 +1267,7 @@ class PropertyPlot:
             )
         else:
             try:
-                if verbose:
-                    print("Checking for phase change along iso line")
+                logger.debug("checking for a phase change along the %s line", iso_symb)
                 prop_dict = {iso_symb: iso_value}
                 x_f = getattr(self.props, self.x_symb)(**prop_dict, x=0).to(
                     self.x_units
@@ -1310,11 +1307,8 @@ class PropertyPlot:
                         )[0]
                     )
             except Exception as e:
-                if verbose:
-                    print("Error: {e}")
+                logger.debug("%s; plotting across the x-axis instead", e)
                 try:
-                    if verbose:
-                        print("Attempting to plot across x-axis")
                     isoline = self.plot_iso_line(
                         iso_symb,
                         iso_value,
@@ -1322,9 +1316,7 @@ class PropertyPlot:
                         **kwargs,
                     )
                 except Exception as e:
-                    if verbose:
-                        print("Error: {e}")
-                        print("Attempting to plot across y-axis")
+                    logger.debug("%s; plotting across the y-axis instead", e)
                     isoline = self.plot_iso_line(
                         iso_symb,
                         iso_value,
@@ -1334,7 +1326,18 @@ class PropertyPlot:
         if preserve_limits:
             self.ax.set_xlim(orig_xlim)
             self.ax.set_ylim(orig_ylim)
+            computed = len(self._merge_line2D_list(isoline).get_xdata())
             isoline = self._trim_line2D_data(isoline, [xmin, xmax, ymin, ymax])
+            if (arrow or label) and computed >= 2 and len(isoline.get_xdata()) < 2:
+                def show(q):
+                    return f"{q:.5g~P}" if isinstance(q, Quantity) else f"{q}"
+                raise ValueError(
+                    f"the {iso_symb} = {show(iso_value)} line is outside the diagram "
+                    f"({self.x_symb} from {show(xmin)} to {show(xmax)}, {self.y_symb} from "
+                    f"{show(ymin)} to {show(ymax)}), so its {'arrow' if arrow else 'label'} "
+                    f"has nowhere to go; limits set with ax.set_xlim or ax.set_ylim "
+                    f"are in the diagram's units"
+                )
         if arrow:
             self.add_arrow(
                 isoline,

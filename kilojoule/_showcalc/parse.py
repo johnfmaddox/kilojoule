@@ -1,0 +1,178 @@
+"""Parse stage of ``%%showcalc``: split a cell's source into statements,
+with the comment text around them and the cell's rubric markers.
+
+Nothing here runs the code. See :mod:`kilojoule._showcalc` for how the
+stages fit together.
+"""
+
+import ast
+from dataclasses import dataclass
+from functools import cached_property
+
+from ..rubric import _markers as _rubric_markers
+
+
+def get_node_source(node: ast.AST, input_lines: list) -> str:
+    """The source text a node was parsed from
+
+    This is :func:`ast.get_source_segment`'s: the node's lines in full,
+    except the first starts at the node and the last ends with it.
+
+    :param node: a node with position information
+    :param input_lines: the source the node was parsed from, split into lines
+    """
+    return ast.get_source_segment("\n".join(input_lines), node)
+
+
+def _first_row(node: ast.stmt) -> int:
+    """The row a statement starts on, counting a decorator above it"""
+    return min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+
+
+def _has_body(node: ast.stmt) -> bool:
+    """Whether a statement holds others (``for``, ``if``, ``def``, ``match``, ...)"""
+    return hasattr(node, "body") or hasattr(node, "cases")
+
+
+@dataclass(frozen=True)
+class Statement:
+    """One top-level statement of a cell
+
+    :ivar trailing_comment: the comment ending the statement's last line,
+        without the ``#``, or ``None``. A statement with another one after
+        it on that line, or with a body (``for``, ``if``, ``def``, ...),
+        has none.
+    """
+
+    index: int
+    node: ast.stmt
+    source: str
+    trailing_comment: str | None
+
+    @property
+    def kind(self) -> str:
+        """``"assign"`` for ``x = ...``, ``"expr"`` for a bare expression
+        (a string is Markdown), ``"other"`` for anything else"""
+        match self.node:
+            case ast.Assign():
+                return "assign"
+            case ast.Expr():
+                return "expr"
+            case _:
+                return "other"
+
+
+@dataclass(frozen=True)
+class CommentBlock:
+    """Comment text that ``%%showcalc --comments`` shows as Markdown
+
+    :ivar text: the comment lines without their ``#``. A blank line in the
+        code, or an empty ``#`` line, is a blank line here, so it separates
+        paragraphs.
+    """
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Cell:
+    """A parsed ``%%showcalc`` cell"""
+
+    source: str
+    lines: list
+    tree: ast.Module
+
+    @cached_property
+    def _comments(self) -> dict:
+        """Row -> ``(text, own_line)`` for every comment, found with
+        :mod:`tokenize`, so a ``#`` in a string is never read as one"""
+        return {row: (text, own_line) for row, text, own_line in _rubric_markers.find_comments(self.source)}
+
+    @cached_property
+    def statements(self) -> list:
+        """The cell's top-level statements, in order"""
+        body = self.tree.body
+        statements = []
+        for index, node in enumerate(body):
+            comment = None
+            row = node.end_lineno
+            later = body[index + 1] if index + 1 < len(body) else None
+            if not _has_body(node) and (later is None or _first_row(later) > row):
+                text, own_line = self._comments.get(row, (None, True))
+                if not own_line:
+                    comment = text.strip()
+            statements.append(Statement(index, node, get_node_source(node, self.lines), comment))
+        return statements
+
+    @cached_property
+    def parts(self) -> list:
+        """The cell in order: each :class:`Statement`, and a
+        :class:`CommentBlock` for the comment text before, between and
+        after them
+
+        A statement's trailing comment is a block of its own, right after
+        it. Comments inside a statement (one spanning lines, or a ``for``
+        loop's body) aren't shown, and neither are markers (``#[3]
+        label``, ``#[hide]``), which belong in the rubric or set how a
+        statement is displayed.
+        """
+        parts = []
+        row = 1
+        for statement in self.statements:
+            parts.append(CommentBlock(self._comment_text(row, _first_row(statement.node) - 1)))
+            parts.append(statement)
+            if statement.trailing_comment is not None and not _is_marker(statement.trailing_comment):
+                parts.append(CommentBlock(statement.trailing_comment))
+            row = statement.node.end_lineno + 1
+        parts.append(CommentBlock(self._comment_text(row, len(self.lines))))
+        return [p for p in parts if not isinstance(p, CommentBlock) or p.text.strip()]
+
+    def _comment_text(self, first_row: int, last_row: int) -> str:
+        """The comment lines in rows `first_row` to `last_row`, without
+        their ``#``; a blank row is a blank line"""
+        lines = []
+        for row in range(first_row, last_row + 1):
+            text, own_line = self._comments.get(row, (None, False))
+            if own_line:
+                if not _is_marker(text):
+                    lines.append(text.rstrip())
+            elif not self.lines[row - 1].strip():
+                lines.append("")
+        return "\n".join(lines)
+
+    @cached_property
+    def rubric_markers(self) -> list:
+        """:class:`~kilojoule.rubric._markers.CodeMarker` list for the cell"""
+        _, markers = _rubric_markers.scan_code(self.source)
+        return markers
+
+    @cached_property
+    def _options(self) -> tuple:
+        return _rubric_markers.scan_options(self.source)
+
+    @property
+    def display_options(self) -> dict:
+        """Statement index -> :class:`~kilojoule.rubric._markers.DisplayOptions`
+        for the statements with markers that set them (``#[hide]``,
+        ``#[3 box]``)"""
+        return self._options[0]
+
+    @cached_property
+    def marker_problems(self) -> list:
+        """``(row, message)`` for each comment that starts like a marker but
+        isn't one, and each marker whose display options apply to no
+        statement or contradict another's, in row order"""
+        return sorted(_rubric_markers.comment_problems(self.source) + self._options[1])
+
+
+def _is_marker(comment_text: str) -> bool:
+    """Whether a comment (without its ``#``) is a marker"""
+    return _rubric_markers.parse_marker(comment_text) is not None
+
+
+def parse_cell(source: str) -> Cell:
+    """Parse a cell's source (without the ``%%showcalc`` line)
+
+    :raises SyntaxError: if the source isn't valid Python
+    """
+    return Cell(source=source, lines=source.split("\n"), tree=ast.parse(source))

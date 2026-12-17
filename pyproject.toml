@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kilojoule"
 dynamic = ["version"]
-description = "A convenience package for engineering calculations with a focus on fluids mechanics, thermodynamics, and heat transfer"
+description = "A convenience package for engineering calculations with a focus on fluid mechanics, thermodynamics, and heat transfer"
 readme = "README.md"
 license = { file = "LICENSE.txt" }
 authors = [
     { name = "Jack Maddox", email = "jackmaddox@gmail.com" },
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.14"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Education",
@@ -22,11 +22,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
@@ -39,16 +34,12 @@ dependencies = [
     "pint-pandas",
     "uncertainties",
     "coolprop",
-    "pyromat",
-    "regex",
-    "rich",
+    "pyromat>=3",  # PYroMat 3 removed T_s/T_h; kilojoule uses T(s=..., p=...)
     "schemdraw",   # required to use the drawing library
     "sigfig",      # required to check solutions
-    "emoji",       # optional for "prettier" solution checking
-    "icecream",
-    "seaborn",
     "ipython",
     "ipynbname",   # used by kilojoule.export to find the notebook path outside CoCalc
+    "nbconvert",   # used by kilojoule.export.export_html()/export_pdf()
     "pytz",
 ]
 
@@ -59,11 +50,16 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
-test = ["pytest"]
-docs = ["sphinx", "sphinx-rtd-theme"]
+test = ["pytest", "pypdf", "openpyxl"]
+grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
+docs = ["sphinx", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the Docs; see .readthedocs.yaml
 
 [tool.setuptools.packages.find]
 include = ["kilojoule*"]
+
+[tool.setuptools.package-data]
+"kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
+"kilojoule" = ["solid_data/*.json", "gas_data/*.csv"]  # built by tools/build_solid_tables.py and tools/build_gas_transport.py
 
 [tool.setuptools_scm]
 write_to = "kilojoule/_version.py"

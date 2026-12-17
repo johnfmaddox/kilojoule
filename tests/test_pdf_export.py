@@ -107,6 +107,30 @@ def test_html_table_to_latex_escapes_and_unescapes_caption_html_entities():
     assert r"Air \& Water\_1" in result
 
 
+def test_escape_latex_outside_math_keeps_symbol_and_escapes_units():
+    # Humid-air units (kg_water, kg_a) used to reach LaTeX with a bare `_`
+    # outside math mode -- "Missing $ inserted" on every state table.
+    assert pdfx.escape_latex_outside_math(
+        r"$h_{w}$ [kJ/kg_water]"
+    ) == r"$h_{w}$ [kJ/kg\_water]"
+    assert pdfx.escape_latex_outside_math(
+        r"$\omega$ [kg_water/kg_a]"
+    ) == r"$\omega$ [kg\_water/kg\_a]"
+    assert pdfx.escape_latex_outside_math("x [%] &amp; y") == r"x [\%] \& y"
+    assert pdfx.escape_latex_outside_math(r"$T$ [K]") == r"$T$ [K]"
+    assert pdfx.escape_latex_outside_math("") == ""
+
+
+def test_html_table_to_latex_escapes_header_units_outside_math():
+    html = (
+        "<table><thead><tr><th></th><th>$h_{w}$ [kJ/kg_water]</th>"
+        "<th>$\\dot{m}$ [kg/s]</th></tr></thead>"
+        "<tbody><tr><th>1</th><td>146.6</td><td>20.0</td></tr></tbody></table>"
+    )
+    result = pdfx.html_table_to_latex(html)
+    assert r" & $h_{w}$ [kJ/kg\_water] & $\dot{m}$ [kg/s] \\" in result
+
+
 def test_html_table_to_latex_leaves_unrecognizable_html_untouched():
     assert pdfx.html_table_to_latex("<table></table>") == "<table></table>"
 
@@ -261,6 +285,138 @@ def test_split_progression_row_leaves_single_step_row_unchanged():
     assert pdfx.split_progression_row(row) == ["x &= a + b"]
 
 
+# A row of side-by-side `symbol = value` columns, as Quantities/Summary
+# (n_col=3) writes it
+_MULTICOLUMN_ROW = (
+    r"{ c_{p,air} }&={ 1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{kg} \cdot \mathrm{K}\right)} }"
+    r"&{ c_{p,cp} }&={ 1.15\ \frac{\mathrm{kJ}}{\left(\mathrm{kg} \cdot \mathrm{K}\right)} }"
+    r"&{ LHV }&={ 44000\ \frac{\mathrm{kJ}}{\mathrm{kg}} }"
+)
+
+
+def test_alignment_tab_count_ignores_escaped_and_nested_ampersands():
+    assert pdfx._alignment_tab_count("x &= a = b") == 1
+    assert pdfx._alignment_tab_count(_MULTICOLUMN_ROW) == 5
+    assert pdfx._alignment_tab_count(r"x &= \text{R\&D} = 2") == 1
+    assert pdfx._alignment_tab_count(r"A &= \begin{bmatrix} 1 & 2 \end{bmatrix} = B") == 1
+    assert pdfx._alignment_tab_count(r"S &= \{1, 2\} & T &= 3") == 3
+
+
+def test_alignment_cells_round_trip():
+    cells = pdfx._alignment_cells(_MULTICOLUMN_ROW)
+    assert len(cells) == 6
+    assert "&".join(cells) == _MULTICOLUMN_ROW
+
+
+def test_grid_rows_breaks_between_pairs_and_keeps_row_breaks():
+    rows = ["a &= 1 & b &= 2 & c &= 3", "d &= 4 & e &= 5 & f &= 6"]
+    assert pdfx._grid_rows(rows, 3) == rows
+    assert pdfx._grid_rows(rows, 2) == ["a &= 1 & b &= 2", "c &= 3", "d &= 4 & e &= 5", "f &= 6"]
+    assert pdfx._grid_rows(rows, 1) == ["a &= 1", "b &= 2", "c &= 3", "d &= 4", "e &= 5", "f &= 6"]
+    # a short last row (Summary with 5 entries) and an "&&" comment column
+    assert pdfx._grid_rows(["a &= 1 & b &= 2", "c &= 3"], 1) == ["a &= 1", "b &= 2", "c &= 3"]
+    assert pdfx._grid_rows([r"x &= 1 && \text{(given)}"], 1) == ["x &= 1", r"& \text{(given)}"]
+
+
+def _grid_widths(rows, by_cols):
+    """Fake measured widths for each layout of `rows`, keyed like
+    collect_width_measurement_requests keys them."""
+    return {
+        pdfx._aligned_snippet(pdfx._grid_rows(rows, cols)): width
+        for cols, width in by_cols.items()
+    }
+
+
+def test_wrap_multicolumn_block_uses_most_columns_that_fit():
+    rows = ["a &= 1 & b &= 2 & c &= 3", "d &= 4 & e &= 5 & f &= 6"]
+    widths = _grid_widths(rows, {3: 600.0, 2: 400.0, 1: 200.0})
+    assert pdfx.wrap_multicolumn_block(rows, widths, row_width=500.0) == pdfx._grid_rows(rows, 2)
+    assert pdfx.wrap_multicolumn_block(rows, widths, row_width=700.0) == rows
+    # nothing fits: one pair per row is as narrow as it gets
+    assert pdfx.wrap_multicolumn_block(rows, widths, row_width=100.0) == pdfx._grid_rows(rows, 1)
+    # unmeasured: leave it as written
+    assert pdfx.wrap_multicolumn_block(rows, {}, row_width=500.0) == rows
+
+
+def test_wrap_multicolumn_block_leaves_room_for_equation_numbers():
+    """A row that only just fits the page would have its "(8)" moved
+    onto a line of its own, so numbered align needs extra room."""
+    rows = ["a &= 1 & b &= 2 & c &= 3"]
+    widths = _grid_widths(rows, {3: 490.0, 2: 330.0, 1: 160.0})
+    assert pdfx.wrap_multicolumn_block(rows, widths, 506.0, numbered=False) == rows
+    assert pdfx.wrap_multicolumn_block(rows, widths, 506.0) == pdfx._grid_rows(rows, 2)
+
+    text = r"\begin{align*} a &= 1 & b &= 2 & c &= 3 \end{align*}"
+    assert pdfx.convert_long_rows_to_multiline(text, widths, 506.0) == (text, 0)
+    new_text, n_split = pdfx.convert_long_rows_to_multiline(text.replace("*", ""), widths, 506.0)
+    assert n_split == 1
+
+
+def test_grid_rows_drops_blank_trailing_cells():
+    # Quantities' short last row ends in "&{  }"
+    rows = ["{ a }&={ 1 }&{ b }&={ 2 }&{ c }&={ 3 }", "{ d }&={ 4 }&{ e }&={ 5 }&{  }"]
+    assert pdfx._grid_rows(rows, 2) == [
+        "{ a }&={ 1 }&{ b }&={ 2 }", "{ c }&={ 3 }", "{ d }&={ 4 }&{ e }&={ 5 }",
+    ]
+
+
+def test_split_progression_row_leaves_multicolumn_row_alone():
+    """Regression: export_pdf split a Quantities row at its 2nd and 3rd
+    "=" as if they were steps of one equation, pushing each column's value
+    onto the next line under the wrong symbol."""
+    assert pdfx.split_progression_row(_MULTICOLUMN_ROW) == [_MULTICOLUMN_ROW]
+    assert pdfx.split_progression_row("a &= 1 & b &= 2") == ["a &= 1 & b &= 2"]
+
+
+def test_wrap_row_using_widths_leaves_multicolumn_row_alone():
+    row = "a &= x + y & b &= z + w"
+    widths = {row: 500.0, "a &= x": 10.0, "+ y & b &= z": 10.0, "+ w": 10.0}
+    assert pdfx.wrap_row_using_widths(row, widths, row_width=50.0) == [row]
+
+
+def test_convert_long_rows_keeps_quantities_block_columns():
+    from kilojoule.display import Quantities
+    from kilojoule.units import Quantity
+
+    ns = {
+        "c_p_air": Quantity(1.005, "kJ/kg/K"),
+        "c_p_cp": Quantity(1.15, "kJ/kg/K"),
+        "LHV": Quantity(44000, "kJ/kg"),
+        "k_air": Quantity(1.4, ""),
+        "k_cp": Quantity(1.33, ""),
+        "HHV": Quantity(47500, "kJ/kg"),
+    }
+    text = Quantities(list(ns), n_col=3, namespace=ns).latex_string
+    block = pdfx._ALIGN_ENV_RE.search(text).group(1)
+    rows_before = [r.strip() for r in block.split("\\\\") if r.strip()]
+    assert len(rows_before) == 2
+
+    nb = {"cells": [{"cell_type": "markdown", "source": text}]}
+    requests = pdfx.collect_width_measurement_requests(nb)
+    # one aligned snippet per layout: 3, 2, and 1 pairs per row
+    assert requests == [
+        pdfx._aligned_snippet(pdfx._grid_rows(rows_before, cols)) for cols in (3, 2, 1)
+    ]
+
+    def rows_of(new_text):
+        body = pdfx._ALIGN_ENV_RE.search(new_text).group(1)
+        return [r.strip() for r in body.split("\\\\") if r.strip()]
+
+    # fits: untouched
+    widths = dict(zip(requests, [400.0, 300.0, 150.0]))
+    new_text, n_split = pdfx.convert_long_rows_to_multiline(text, widths, row_width=500.0)
+    assert (new_text, n_split) == (text, 0)
+
+    # too wide for 3 columns: 2 + 1 per row, every "symbol = value" kept whole
+    new_text, n_split = pdfx.convert_long_rows_to_multiline(text, widths, row_width=350.0)
+    rows_after = rows_of(new_text)
+    assert rows_after == pdfx._grid_rows(rows_before, 2)
+    assert n_split == 2
+    assert [pdfx._pair_count(r) for r in rows_after] == [2, 1, 2, 1]
+    assert rows_after[1].startswith(r"{ \mathrm{LHV}") and rows_after[1].count("&") == 1
+    assert "\\begin{align}" in new_text and "\\end{align}" in new_text
+
+
 def test_top_level_term_positions_binary_minus_after_right_paren():
     """Regression: a binary "-"/"+" immediately following "\\right)" (very
     common in kilojoule's energy-balance derivations, e.g. "...\\right) -
@@ -394,6 +550,26 @@ def test_measure_latex_widths_strips_ampersand_before_measuring(tmp_path, monkey
     assert widths["x &= y"] == 50.0
 
 
+def test_measure_latex_widths_keeps_ampersands_inside_aligned(tmp_path, monkeypatch):
+    captured = {}
+
+    def fake_run(cmd, cwd=None, **kwargs):
+        captured["content"] = (tmp_path / cmd[-1]).read_text(encoding="utf-8")
+
+        class FakeResult:
+            stdout = "KJ-TEXTWIDTH=300.0pt\n"
+            stderr = ""
+
+        return FakeResult()
+
+    monkeypatch.setattr(pdfx.subprocess, "run", fake_run)
+    snippet = pdfx._aligned_snippet(["a &= 1 & b &= 2", "c &= 3"])
+    pdfx.measure_latex_widths([snippet, r"x &= \text{R\&D}"], engine="xelatex", cwd=tmp_path)
+    settowidth = [l for l in captured["content"].splitlines() if l.startswith(r"\settowidth")]
+    assert "a &= 1 & b &= 2 \\\\ c &= 3" in settowidth[0]
+    assert r"x = \text{R\&D}" in settowidth[1]
+
+
 def test_measure_latex_widths_missing_snippet_omitted_from_result(tmp_path, monkeypatch):
     def fake_run(cmd, cwd=None, **kwargs):
         class FakeResult:
@@ -450,6 +626,41 @@ def test_ensure_blank_lines_before_lists_ignores_code_cells():
 
 
 # ---------------------------------------------------------------------------
+# fix_double_subscripts
+# ---------------------------------------------------------------------------
+def test_fix_double_subscripts_rewrites_undefined_name_in_align_output():
+    # Shape of a real failing export: an undefined variable echoed raw as
+    # the right-hand side of a calculation display.
+    src = (
+        r"\begin{align}{ \eta_{II,DL} }&={ eta_II_DL }\\"
+        r"{ { \frac{ \dot{m}_{R} }{ \dot{m}_{P} } } }&={ mdot_R_over_mdot_P }\end{align}"
+    )
+    nb = {"cells": [{"cell_type": "code", "outputs": [{"data": {"text/markdown": src}}]}]}
+    assert pdfx.fix_double_subscripts(nb) == 2
+    out = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
+    assert r"\mathtt{eta\_II\_DL}" in out
+    assert r"\mathtt{mdot\_R\_over\_mdot\_P}" in out
+    # valid LaTeX around it is untouched
+    assert r"\eta_{II,DL}" in out and r"\dot{m}_{R}" in out
+
+
+def test_fix_double_subscripts_only_touches_math_and_leaves_valid_names():
+    source = ["Plain text eta_II_DL stays.\n", "$T_1 + x_a_b$ and $$h_f$$\n"]
+    nb = {"cells": [{"cell_type": "markdown", "source": source}]}
+    assert pdfx.fix_double_subscripts(nb) == 1
+    assert nb["cells"][0]["source"] == [
+        "Plain text eta_II_DL stays.\n",
+        "$T_1 + \\mathtt{x\\_a\\_b}$ and $$h_f$$\n",
+    ]
+
+
+def test_fix_double_subscripts_ignores_code_cell_source():
+    nb = {"cells": [{"cell_type": "code", "source": "$eta_II_DL$", "outputs": []}]}
+    assert pdfx.fix_double_subscripts(nb) == 0
+    assert nb["cells"][0]["source"] == "$eta_II_DL$"
+
+
+# ---------------------------------------------------------------------------
 # patch_cancel_package / patch_table_captions / patch_margins /
 # remove_title_block
 # ---------------------------------------------------------------------------
@@ -465,6 +676,7 @@ def test_patch_cancel_package_adds_both_packages(tmp_path):
     content = tex.read_text(encoding="utf-8")
     assert r"\usepackage{cancel}" in content
     assert r"\usepackage{capt-of}" in content
+    assert r"\usepackage[version=4]{mhchem}" in content
 
 
 def test_patch_cancel_package_warns_when_anchor_missing(tmp_path):
@@ -498,6 +710,54 @@ def test_remove_title_block_strips_maketitle(tmp_path):
     content = tex.read_text(encoding="utf-8")
     assert r"\maketitle" not in content
     assert "before" in content and "after" in content
+
+
+@pytest.mark.parametrize(
+    "text, latex",
+    [
+        ("ME 321 Final Exam", "ME 321 Final Exam"),
+        ("Q&A 100% {x}_1", r"Q\&A 100\% \{x\}\_1"),
+        ("{page}", r"\thepage{}"),
+        # {} after \thepage keeps the space before "of"
+        ("Page {page} of {pages}", r"Page \thepage{} of \pageref*{LastPage}"),
+    ],
+)
+def test_header_footer_text_to_latex(text, latex):
+    assert pdfx.header_footer_text_to_latex(text) == latex
+
+
+def test_patch_header_footer_fills_slots_before_begin_document(tmp_path):
+    tex = _write_tex(tmp_path, "\\usepackage{hyperref}\n\\begin{document}\nbody\n\\end{document}\n")
+    pdfx.patch_header_footer(
+        tex, header=("Jane Doe", "", "Final Exam"), footer=("", "{page}", "")
+    )
+    content = tex.read_text(encoding="utf-8")
+    preamble, body = content.split(r"\begin{document}")
+    assert r"\usepackage{fancyhdr}" in preamble
+    assert r"\pagestyle{fancy}" in preamble
+    assert r"\fancyhf{}" in preamble
+    assert r"\fancyhead[L]{Jane Doe}" in preamble
+    assert r"\fancyhead[R]{Final Exam}" in preamble
+    assert r"\fancyfoot[C]{\thepage{}}" in preamble
+    assert r"\fancyhead[C]" not in preamble  # empty slots are left out
+    assert r"\renewcommand{\headrulewidth}{0pt}" in preamble
+    assert r"\usepackage{lastpage}" not in preamble
+    assert "body" in body and r"\fancyhead" not in body
+
+
+def test_patch_header_footer_loads_lastpage_for_page_count(tmp_path):
+    tex = _write_tex(tmp_path, "\\begin{document}\n")
+    pdfx.patch_header_footer(tex, footer=("", "", "Page {page} of {pages}"))
+    content = tex.read_text(encoding="utf-8")
+    assert r"\usepackage{lastpage}" in content
+    assert r"\pageref*{LastPage}" in content
+
+
+def test_patch_header_footer_warns_when_anchor_missing(tmp_path):
+    tex = _write_tex(tmp_path, "no document\n")
+    with pytest.warns(UserWarning):
+        pdfx.patch_header_footer(tex, header=("a", "", ""))
+    assert tex.read_text(encoding="utf-8") == "no document\n"
 
 
 def test_remove_title_block_warns_when_absent(tmp_path):
