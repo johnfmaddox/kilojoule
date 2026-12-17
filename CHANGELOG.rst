@@ -726,6 +726,11 @@ Unreleased
   ``store_solutions`` and ``check_solutions``, so regenerate the
   solution hashes of a migrated notebook. Notebooks that import two
   templates or assign ``k`` themselves are left alone, with a note.
+- ``python -m kilojoule.migrate --write`` rewrites only the sources of
+  the cells it changed, so the rest of a notebook stays byte for byte
+  as it was, whatever JSON style it was saved in (one line, ASCII
+  escapes, hand-edited indentation). A file that isn't a notebook is
+  reported instead of stopping the run.
 
 Version 0.6.0
 =============

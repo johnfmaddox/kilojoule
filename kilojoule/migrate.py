@@ -8,7 +8,8 @@ form into the new one::
     python -m kilojoule.migrate --write NOTEBOOK.ipynb ...   # make them
 
 Without ``--write`` nothing is changed: the changes are shown as a diff of
-each cell. With it, each notebook is saved in the JSON formatting it had.
+each cell. With it, only the sources of the changed cells are rewritten;
+the rest of each file stays as it was.
 Outputs are left as they are, so re-run a notebook after migrating it.
 
 The rules:
@@ -523,8 +524,89 @@ def _style(raw: str) -> tuple:
     return False, 1, "\n"
 
 
+_WHITESPACE = re.compile(r"[ \t\n\r]*")
+_SCALAR = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null")
+
+
+@dataclass
+class _Span:
+    """Where a JSON value is in the text: ``text[start:end]``, and its
+    members' spans (a dict for an object, a list for an array)"""
+
+    start: int
+    end: int
+    members: object = None
+
+
+def _locate(text: str, pos: int = 0) -> _Span:
+    """The span of the JSON value at `pos` in `text`, and its members'"""
+    pos = _WHITESPACE.match(text, pos).end()
+    if text[pos] == '"':
+        return _Span(pos, json.decoder.scanstring(text, pos + 1)[1])
+    if text[pos] not in "{[":
+        return _Span(pos, _SCALAR.match(text, pos).end())
+    is_object, close = text[pos] == "{", "}" if text[pos] == "{" else "]"
+    members = {} if is_object else []
+    i = _WHITESPACE.match(text, pos + 1).end()
+    while text[i] != close:
+        if is_object:
+            key, i = json.decoder.scanstring(text, i + 1)
+            i = _WHITESPACE.match(text, i).end() + 1  # past the colon
+            members[key] = span = _locate(text, i)
+        else:
+            span = _locate(text, i)
+            members.append(span)
+        i = _WHITESPACE.match(text, span.end).end()
+        if text[i] == ",":
+            i = _WHITESPACE.match(text, i + 1).end()
+    return _Span(pos, i + 1, members)
+
+
+def _source_like(source, span: _Span, text: str, ascii_only: bool) -> Optional[str]:
+    """`source` (a cell's) as JSON written the way `span`'s value is in
+    `text`, or ``None`` if that can't be told"""
+    if isinstance(source, str):
+        return json.dumps(source, ensure_ascii=ascii_only)
+    items = span.members
+    if not items or not source:
+        return None
+    first = text[span.start + 1:items[0].start]
+    between = text[items[0].end:items[1].start] if len(items) > 1 else "," + first
+    last = text[items[-1].end:span.end - 1]
+    return "[" + first + between.join(json.dumps(s, ensure_ascii=ascii_only) for s in source) + last + "]"
+
+
+def _patch_sources(text: str, nb: dict, cells) -> Optional[str]:
+    """`text`, the notebook's JSON, with the source of each of `cells`
+    (indices) replaced by its source in `nb`, and nothing else changed;
+    ``None`` if that can't be done exactly"""
+    try:
+        spans = _locate(text).members["cells"].members
+        ascii_only = text.isascii()
+        edits = []
+        for index in sorted(set(cells)):
+            span = spans[index].members["source"]
+            old = text[span.start:span.end]
+            if _source_like(json.loads(old), span, text, ascii_only) != old:
+                return None
+            new = _source_like(nb["cells"][index]["source"], span, text, ascii_only)
+            if new is None:
+                return None
+            edits.append((span.start, span.end, new))
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return None
+    for start, end, new in reversed(edits):
+        text = text[:start] + new + text[end:]
+    return text if json.loads(text) == nb else None
+
+
 def migrate_file(path: Path, write: bool = False) -> list:
     """Migrate one notebook file, saving it only if `write`
+
+    Only the sources of the cells that changed are rewritten, so the rest
+    of the file stays as it was, byte for byte. If that can't be done, the
+    notebook is written in the JSON style it had (Jupyter's, if it isn't
+    one :func:`_style` knows).
 
     :returns: its :class:`Change` list
     """
@@ -533,9 +615,12 @@ def migrate_file(path: Path, write: bool = False) -> list:
     text = raw.replace("\r\n", "\n")
     nb = json.loads(text)
     changes = migrate_notebook(nb)
-    if write and any(c.after is not None for c in changes):
-        split, step, trailing = _style(text)
-        out = _dumps(nb, split, step=step) + trailing
+    changed = [c.cell for c in changes if c.after is not None]
+    if write and changed:
+        out = _patch_sources(text, nb, changed)
+        if out is None:
+            split, step, trailing = _style(text)
+            out = _dumps(nb, split, step=step) + trailing
         if crlf:
             out = out.replace("\n", "\r\n")
         path.write_bytes(out.encode("utf-8"))
@@ -570,7 +655,12 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     changed = problems = 0
     for path in args.notebooks:
-        changes = migrate_file(path, write=args.write)
+        try:
+            changes = migrate_file(path, write=args.write)
+        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            print(f"{path}: not a notebook ({e})")
+            problems += 1
+            continue
         sys.stdout.write(describe(path, changes))
         changed += any(c.after is not None for c in changes)
         problems += sum(c.problem is not None for c in changes)

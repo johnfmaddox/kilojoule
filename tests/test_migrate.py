@@ -156,6 +156,22 @@ def test_a_notebook_is_saved_as_it_was_written(tmp_path, split, step, trailing, 
     assert json.loads(path.read_bytes()) == expected
 
 
+@pytest.mark.parametrize("dump", [
+    lambda nb: json.dumps(nb),  # one line, non-ASCII escaped
+    lambda nb: json.dumps(nb, indent=1).replace('\n   "metadata"', '\n"metadata"'),  # hand-edited lines
+])
+def test_only_the_changed_sources_are_rewritten(tmp_path, dump):
+    """A notebook in a JSON style _style doesn't know keeps it"""
+    nb = _notebook('%%showcalc -n 2\nx = 1', "y = 2")
+    nb["cells"][0]["source"] = ["T in °C"]
+    path = tmp_path / "nb.ipynb"
+    path.write_text(dump(nb), encoding="utf-8")
+    migrate_file(path, write=True)
+    expected = _notebook("%%showcalc\nfor _ in range(2):\n    x = 1", "y = 2")
+    expected["cells"][0]["source"] = ["T in °C"]
+    assert path.read_text(encoding="utf-8") == dump(expected)
+
+
 def test_main_shows_a_diff_and_counts(tmp_path, capsys):
     path = tmp_path / "nb.ipynb"
     path.write_text(json.dumps(_notebook('%%showcalc -r "i in x"\ny = i\n', "%%showcalc -n 2\nx = (")), encoding="utf-8")
