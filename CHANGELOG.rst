@@ -731,6 +731,27 @@ Unreleased
   as it was, whatever JSON style it was saved in (one line, ASCII
   escapes, hand-edited indentation). A file that isn't a notebook is
   reported instead of stopping the run.
+- New: a ``%%showcalc`` cell no longer stops at a name that isn't
+  defined yet. The name is an *unknown*, shown in red and underlined, and
+  a line that uses it makes its target an unknown too: with ``T_2``
+  undefined, ``h = c_p*(T_2 - T_1)`` shows its equation and makes ``h``
+  an unknown that depends on ``T_2``. Such a line shows only its symbolic
+  form; ``#[show=snr]`` adds the substituted form and the result worked
+  out with the unknowns as symbols, and the ``display.unknown_show``
+  setting changes the default. The cell ends with a list of its unknowns,
+  what they depend on and their units, with a suggestion for a likely
+  typo (``h_l``: did you mean ``h_1``?). A statement that uses an unknown
+  isn't run, and unknowns never become values in the notebook, so a plain
+  cell that uses one gets ``NameError``; a name that held a value and is
+  now unknown is removed, with a note. ``Unknown("degC")`` declares an
+  unknown. ``%%showcalc --strict`` stops at the first undefined name, as
+  before. ``setup()`` forgets the notebook's unknowns.
+- A table entry works the same way: ``T[2] = T[1] + dT`` with ``dT``
+  undefined makes ``T[2]`` an unknown in the column's units, and nothing
+  is added to the table (a value it held from an earlier run is removed,
+  with a note). Reading an entry the table doesn't have (``T[5]``) in a
+  ``%%showcalc`` cell gives an unknown too. Every unknown remembers the
+  right side of the line that made it, for the solver.
 
 Version 0.6.0
 =============

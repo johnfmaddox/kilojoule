@@ -275,6 +275,16 @@ def _parameters():
             5, _int_between(1, 10_000),
             "passes of a for loop %%showcalc shows, unless the cell or loop says otherwise",
             _attribute("kilojoule.display", "DEFAULT_PASSES")),
+        "display.unknown_show": _Parameter(
+            "s", _rubric_letters,
+            "how a %%showcalc line that uses an unknown is shown (s, n, r letters), unless its "
+            "#[show=...] says otherwise; None shows it as the cell's other lines",
+            _attribute("kilojoule.display", "unknown_stages")),
+        "display.unknown_color": _Parameter(
+            "red", _text,
+            "color of unknowns in %%showcalc output (they're underlined too); a color name "
+            "LaTeX, MathJax and KaTeX all know, such as red or blue",
+            _attribute("kilojoule._showcalc.unknowns", "color")),
         "display.rubric": _Parameter(
             None, _rubric_letters,
             "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell",

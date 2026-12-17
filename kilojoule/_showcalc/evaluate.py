@@ -48,9 +48,25 @@ class Evaluator:
     on the left after.
     """
 
-    def __init__(self, namespace: dict):
+    def __init__(self, namespace: dict, lenient=None):
+        """
+        :param lenient: a :class:`~kilojoule._showcalc.unknowns.Session`
+            to give undefined names unknowns, or ``None`` for plain Python
+        """
         self.namespace = namespace
+        self.lenient = lenient
         self._outcomes = {}
+
+    def _eval(self, code):
+        if self.lenient is None:
+            return eval(code, self.namespace)
+        return self.lenient.run(lambda local: eval(code, self.namespace, local), code)
+
+    def _exec(self, source):
+        if self.lenient is None:
+            exec(source, self.namespace)
+        else:
+            self.lenient.run(lambda local: exec(source, self.namespace, local))
 
     def outcome(self, node: ast.expr) -> Outcome:
         """The value of expression `node` in the namespace, or the error"""
@@ -61,7 +77,7 @@ class Evaluator:
             expr = _AsLoad().visit(copy.deepcopy(node))
         try:
             code = compile(ast.Expression(expr), "<showcalc>", "eval")
-            result = Outcome(value=eval(code, self.namespace))
+            result = Outcome(value=self._eval(code))
         except Exception as error:
             result = Outcome(error=error)
         if logger.isEnabledFor(logging.DEBUG):
@@ -79,7 +95,7 @@ class Evaluator:
         :returns: the exception it raised, or ``None``
         """
         try:
-            exec(source, self.namespace)
+            self._exec(source)
         except Exception as error:
             logger.debug("execute %r -> %s: %s", source, type(error).__name__, error)
             return error

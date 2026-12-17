@@ -1,0 +1,380 @@
+"""Tests for unknowns in %%showcalc (roadmap feature 3): an undefined
+name is an unknown, a line that uses one makes its target an unknown,
+and the cell ends with a list of them. A table entry works the same
+way, and the table isn't changed."""
+
+import pytest
+
+import kilojoule
+import kilojoule.display as display
+from kilojoule import Unknown
+from kilojoule._showcalc import unknowns
+from kilojoule.display import Calculations
+from kilojoule.units import Quantity, ureg
+
+
+@pytest.fixture(autouse=True)
+def _fresh():
+    unknowns.reset()
+    yield
+    unknowns.reset()
+
+
+def _calc(source, namespace, **kwargs):
+    return Calculations(namespace=namespace, input_string=source, **kwargs)
+
+
+def _namespace(**values):
+    namespace = {"Quantity": Quantity, "Unknown": Unknown}
+    namespace.update(values)
+    return namespace
+
+
+def _squeezed(text):
+    return text.replace("\\ ", "").replace(" ", "")
+
+
+UNKNOWN = r"{\color{red}\underline{"
+
+
+def test_an_undefined_name_is_an_unknown_and_the_cell_carries_on():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    calc = _calc("h = c_p*(T_2 - T_1)\nq = 5\n", namespace)
+    assert namespace["q"] == 5
+    # unknowns never enter the namespace (guideline 3)
+    assert "h" not in namespace and "T_2" not in namespace
+    output = calc.cell_output
+    assert UNKNOWN + "h}}" in output and UNKNOWN + "T_{2}}}" in output
+    assert "**Unknowns**" in output
+
+
+def test_a_line_with_an_unknown_shows_its_symbolic_form_only():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    output = _squeezed(_calc("h = c_p*(T_2 - T_1)\n", namespace).cell_output)
+    assert "300\\mathrm{K}" not in output  # no substituted form
+    assert "1.005" not in output
+
+
+def test_show_adds_the_substituted_form_and_the_result_with_unknowns_as_symbols():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    output = _squeezed(_calc("h = c_p*(T_2 - T_1)  #[show=snr]\n", namespace).cell_output)
+    assert "300\\mathrm{K}" in output
+    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}-301.5" in output
+
+
+def test_the_notebook_default_for_lines_with_unknowns_is_a_setting(monkeypatch):
+    monkeypatch.setattr(display, "unknown_stages", "sn")
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    output = _squeezed(_calc("h = c_p*(T_2 - T_1)\n", namespace).cell_output)
+    assert "300\\mathrm{K}" in output and "-301.5" not in output
+
+
+def test_the_setting_is_in_params():
+    from kilojoule import params
+
+    saved = params["display.unknown_show"]
+    try:
+        params["display.unknown_show"] = "snr"
+        assert display.unknown_stages == "snr"
+    finally:
+        params["display.unknown_show"] = saved
+
+
+def test_later_lines_see_the_target_as_an_unknown_with_its_dependencies():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"), mdot=Quantity(2, "kg/s"))
+    calc = _calc("h = c_p*(T_2 - T_1)\nQdot = mdot*h\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["h"].depends == ("T_2",)
+    assert entries["Qdot"].depends == ("h",)
+    # a name that gives units (Qdot: power) keeps them, rather than kJ/s
+    assert entries["Qdot"].value.units == kilojoule.ureg.kW
+    assert UNKNOWN + "\\dot{Q}}}" in calc.cell_output
+
+
+def test_an_unknown_from_an_earlier_cell_is_still_unknown():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    _calc("h = c_p*(T_2 - T_1)\n", namespace)
+    calc = _calc("u = 2*h\n", namespace)
+    assert "u" not in namespace
+    assert "from an earlier cell" in calc.cell_output
+
+
+def test_units_come_from_the_name():
+    value = unknowns.units_from_name("T_s")
+    assert value == (kilojoule.states.dict["T"].units, kilojoule.states.dict["T"].display_units)
+    assert unknowns.units_from_name("h_2")[0] == kilojoule.states.dict["h"].units
+    assert unknowns.units_from_name("T2")[0] == kilojoule.states.dict["T"].units
+    assert unknowns.units_from_name("Wdot_net")[0] == kilojoule.states.dict["Xdot"].units
+    assert unknowns.units_from_name("zeta") == (None, None)
+
+
+def test_a_line_that_needs_numbers_makes_its_target_unknown():
+    """np.sqrt and property lookups can't take a symbol: the line isn't
+    worked out, and its target is an unknown in the units its name gives"""
+    import numpy as np
+
+    namespace = _namespace(np=np)
+    calc = _calc("h_3 = np.sqrt(T_2)\nq = 1\n", namespace)
+    entry = unknowns.registry(namespace).entries["h_3"]
+    assert entry.depends == ("T_2",) and entry.units_from == "name"
+    assert namespace["q"] == 1 and "h_3" not in namespace
+    assert UNKNOWN + "h_{3}}}" in calc.cell_output
+
+
+def test_a_name_that_held_a_value_is_removed_with_a_note():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"), h=Quantity(5, "kJ/kg"))
+    calc = _calc("h = c_p*(T_2 - T_1)\n", namespace)
+    assert "h" not in namespace
+    assert "It held $5" in calc.cell_output and "removed" in calc.cell_output
+
+
+def test_a_name_gets_its_value_back_once_its_line_is_known():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    _calc("h = c_p*(T_2 - T_1)\n", namespace)
+    namespace["T_2"] = Quantity(400, "K")
+    calc = _calc("h = c_p*(T_2 - T_1)\n", namespace)
+    assert namespace["h"].to("kJ/kg").magnitude == pytest.approx(100.5)
+    assert "h" not in unknowns.registry(namespace).entries
+    assert "**Unknowns**" not in calc.cell_output
+
+
+def test_a_declared_unknown():
+    namespace = _namespace()
+    calc = _calc('T_s = Unknown("degC")\ny = 2*T_s\n', namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["T_s"].kind == "declared"
+    assert entries["y"].depends == ("T_s",)
+    output = calc.cell_output
+    assert "\\text{unknown}" in output and "is declared unknown on line 2" in output
+
+
+def test_unknown_works_in_plain_python():
+    T = Unknown("degC")
+    assert unknowns.is_unknown(T)
+    assert T.units == kilojoule.ureg.K
+    assert str(Unknown("kJ/kg", name="h_2").magnitude) == "h_2"
+    assert unknowns.is_unknown(Unknown())  # no units: a plain symbol
+
+
+def test_a_comprehension_index_isnt_an_unknown():
+    namespace = _namespace(c_p=Quantity(1, "kJ/kg/K"))
+    calc = _calc("w = sum(c_p*T_3 for i in range(2))\nv = [c_p*T_4 for j in range(2)]\n", namespace)
+    used = set(calc.lenient.used)
+    assert used == {"T_3", "T_4"}
+    assert unknowns.registry(namespace).entries["w"].depends == ("T_3",)
+
+
+def test_a_lambda_argument_isnt_an_unknown():
+    namespace = _namespace()
+    calc = _calc("f = lambda t: t*a\ny = f(2)\n", namespace)
+    assert set(calc.lenient.used) == {"a"}
+    assert unknowns.registry(namespace).entries["y"].depends == ("a",)
+
+
+def test_close_matches_are_suggested_only_for_likely_typos():
+    namespace = _namespace(h_1=Quantity(5, "kJ/kg"), T_1=Quantity(300, "K"), mdot_air=Quantity(1, "kg/s"))
+    calc = _calc("a = h_l\nb = T_2\nc = mdot_iar\n", namespace)
+    output = calc.cell_output
+    assert "did you mean `h_1`?" in output
+    assert "did you mean `mdot_air`?" in output
+    assert "did you mean `T_1`" not in output
+
+
+def test_an_expression_with_an_unknown_isnt_run():
+    namespace = _namespace(log=[])
+    calc = _calc("log.append(x + 1)\n'after'\n", namespace)
+    # not run, so no unknown ends up in the list
+    assert namespace["log"] == []
+    assert "Line 2 wasn't run" in calc.cell_output and "after" in calc.cell_output
+
+
+def test_a_loop_that_uses_an_unknown_is_skipped_and_its_targets_are_unknowns():
+    namespace = _namespace()
+    calc = _calc("for i in range(3):\n    total = i*rate\nq = 1\n", namespace)
+    assert namespace["q"] == 1
+    entries = unknowns.registry(namespace).entries
+    assert entries["total"].depends == ("rate",)
+    assert "Line 2 wasn't run" in calc.cell_output
+
+
+def test_strict_stops_at_the_first_undefined_name():
+    namespace = _namespace()
+    with pytest.raises(NameError):
+        _calc("x = y + 1\nq = 1\n", namespace, strict=True)
+    assert "q" not in namespace
+
+
+def test_a_function_that_finds_its_callers_namespace_sees_the_notebooks():
+    """Summary() looks up names in its caller's namespace: with unknowns
+    the caller's local namespace is the lenient one, which stands in for
+    the notebook's"""
+    from kilojoule.common import get_caller_namespace
+
+    namespace = _namespace(seen=[], get_caller_namespace=get_caller_namespace)
+    namespace["probe"] = lambda: namespace["seen"].append(get_caller_namespace(2))
+    _calc("a = x\nprobe()\n", namespace)
+    (seen,) = namespace["seen"]
+    assert seen is namespace
+
+
+def test_setup_forgets_the_unknowns():
+    namespace = _namespace()
+    _calc("a = x\n", namespace)
+    assert unknowns.registry(namespace).entries
+    kilojoule.setup("thermo", quiet=True)
+    assert not unknowns.registry(namespace).entries
+
+
+def test_a_known_cell_is_unchanged():
+    namespace = _namespace(a=2)
+    calc = _calc("b = 3*a\n", namespace)
+    assert namespace["b"] == 6
+    assert "\\color" not in calc.cell_output and "Unknowns" not in calc.cell_output
+
+
+def test_a_line_that_calls_a_function_with_an_unknown_doesnt_run_it():
+    """A function could keep the unknown (a list, a table's fix()): the
+    line's result isn't worked out, and its target is an unknown"""
+    kept = []
+    namespace = _namespace(keep=lambda value: kept.append(value) or value)
+    calc = _calc("h_2 = keep(T_2)\n", namespace)
+    assert kept == []
+    entry = unknowns.registry(namespace).entries["h_2"]
+    assert entry.depends == ("T_2",) and entry.units_from == "name"
+    assert UNKNOWN + "h_{2}}}" in calc.cell_output
+
+
+def test_arithmetic_and_numpy_calls_are_worked_out():
+    import numpy as np
+
+    namespace = _namespace(np=np, c=Quantity(2, "m/s"))
+    _calc("v = abs(c*t) + np.cos(0)*c*t  #[show=r]\n", namespace)
+    entry = unknowns.registry(namespace).entries["v"]
+    assert entry.units_from == "equation"
+
+
+def test_a_notebooks_own_sympy_symbols_arent_unknowns():
+    """Guideline 1: code that runs in plain Python gives the same values.
+    A course notebook that works with sympy itself (ME330 Exam 2) must
+    not have its symbols taken for kiloJoule's unknowns."""
+    import sympy
+
+    namespace = _namespace(symbols=sympy.symbols)
+    calc = _calc("x, y = symbols('x y')\nu = x + y\n", namespace)
+    assert namespace["u"] == sympy.Symbol("x") + sympy.Symbol("y")
+    assert "\\color" not in calc.cell_output and "Unknowns" not in calc.cell_output
+    assert not unknowns.is_unknown(namespace["u"])
+    # mixed with an unknown, it is one
+    _calc("w = u*T_2\n", namespace)
+    assert unknowns.registry(namespace).entries["w"].depends == ("T_2",)
+
+
+# ---------------------------------------------------------------- tables
+
+
+def _table(**values):
+    """A states table with T, p and h columns, and its columns as names"""
+    states = kilojoule.QuantityTable(["T", "p", "h"], unit_system="kSI_C")
+    for state, value in values.items():
+        states.dict["T"][state.lstrip("T")] = value
+    columns = {name: states.dict[name] for name in ("T", "p", "h")}
+    return states, _namespace(states=states, c_p=Quantity(1.005, "kJ/kg/K"), **columns)
+
+
+def test_an_unknown_keeps_its_right_side_for_the_solver():
+    namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
+    _calc("h = c_p*(T_2 - T_1)\n", namespace)
+    entry = unknowns.registry(namespace).entries["h"]
+    assert entry.source == "c_p * (T_2 - T_1)"
+    assert unknowns.unknown_names(entry.expression) == {"T_2"}
+
+
+def test_a_table_entry_with_unknowns_is_remembered_and_not_stored():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    calc = _calc("T[2] = T[1] + dT\n", namespace)
+    assert "2" not in states.dict["T"].dict  # nothing added to the table
+    entry = unknowns.registry(namespace).entries["T[2]"]
+    assert (entry.kind, entry.source, entry.depends) == ("depends", "T[1] + dT", ("dT",))
+    assert entry.column is states.dict["T"] and entry.state == "2"
+    assert entry.value.units == ureg.K
+    assert UNKNOWN + "{T}_{ 2 }}}" in calc.cell_output
+
+
+def test_a_table_entry_written_as_a_table_cell_is_remembered_too():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    _calc("states[2, 'T'] = T[1] + dT\n", namespace)
+    assert "2" not in states.dict["T"].dict
+    assert "T[2]" in unknowns.registry(namespace).entries
+
+
+def test_later_lines_use_the_remembered_table_entry():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    calc = _calc("T[2] = T[1] + dT\nh[2] = c_p*T[2]\n", namespace)
+    assert states.dict["h"].dict == {}
+    entry = unknowns.registry(namespace).entries["h[2]"]
+    assert entry.depends == ("T[2]",) and entry.value.units == ureg.kJ / ureg.kg
+    assert "c_{p}  \\cdot  " + UNKNOWN + "{T}_{ 2 }}}" in calc.cell_output
+
+
+def test_a_table_value_from_an_earlier_run_is_removed_with_a_note():
+    states, namespace = _table(T1=Quantity(300, "K"), T2=Quantity(400, "K"))
+    calc = _calc("T[2] = T[1] + dT\n", namespace)
+    assert "2" not in states.dict["T"].dict
+    assert "The table held" in calc.cell_output and "that's removed" in calc.cell_output
+
+
+def test_a_table_entry_gets_its_value_once_its_line_is_known():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    source = "T[2] = T[1] + dT\n"
+    _calc(source, namespace)
+    namespace["dT"] = Quantity(20, "delta_degC")
+    _calc(source, namespace)
+    assert states.dict["T"][2] == Quantity(320, "K")
+    assert "T[2]" not in unknowns.registry(namespace).entries
+
+
+def test_an_entry_the_table_doesnt_have_is_an_unknown_in_its_columns_units():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    calc = _calc("x = T[5]*2\ny = states[6, 'T']\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["x"].depends == ("T[5]",) and entries["y"].depends == ("T[6]",)
+    assert entries["T[5]"].kind == "undefined" and entries["T[5]"].value.units == ureg.K
+    assert "isn't in the table" in calc.cell_output and "from its column" in calc.cell_output
+    assert set(states.dict["T"].dict) == {"1"}
+
+
+def test_code_outside_the_cell_still_gets_KeyError_for_a_missing_entry():
+    # states.fix looks for a state's properties this way
+    states, namespace = _table(T1=Quantity(300, "K"))
+    library = {}
+    exec("def peek(column):\n    return column[5]\n", library)
+    namespace["peek"] = library["peek"]
+    with pytest.raises(KeyError):
+        _calc("x = peek(T)\n", namespace)
+
+
+def test_a_notebook_function_cant_put_an_unknown_in_the_table():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    exec("def fill():\n    T[4] = T[1]*r\n", namespace)
+    _calc("fill()\n", namespace)
+    assert "4" not in states.dict["T"].dict
+    assert unknowns.registry(namespace).entries["T[4]"].depends == ("r",)
+
+
+def test_a_table_entry_outside_showcalc_is_unchanged():
+    states, namespace = _table(T1=Quantity(300, "K"))
+    with pytest.raises(KeyError):
+        states.dict["T"][5]
+
+
+def test_a_comprehension_index_left_in_the_namespace_isnt_a_table_unknown():
+    # Ex13.1 Mass Fractions: i is 'm' from an earlier loop, and M['m'] is
+    # what the line is working out
+    states = kilojoule.QuantityTable({"M": "kg/kmol", "y": ""}, unit_system="kSI_C")
+    M, y = states.dict["M"], states.dict["y"]
+    for gas, mass, fraction in (("N2", 28.013, 0.79), ("O2", 31.999, 0.21)):
+        M[gas], y[gas] = Quantity(mass, "kg/kmol"), fraction
+    namespace = _namespace(states=states, M=M, y=y, i="m")
+    calc = _calc("M['m'] = sum(y[i]*M[i] for i in ['N2', 'O2'])\n", namespace)
+    assert "**Unknowns**" not in calc.cell_output
+    assert M["m"].to("kg/kmol").magnitude == pytest.approx(0.79*28.013 + 0.21*31.999)

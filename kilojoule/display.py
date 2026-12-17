@@ -24,12 +24,14 @@ from IPython.display import display, HTML, Math, Latex, Markdown
 from ._showcalc import (
     CommentBlock,
     Evaluator,
+    Rendered,
     Renderer,
     Statement,
     assemble_equation,
     debug_logging,
     parse_cell,
 )
+from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
 from ._showcalc.render import (
@@ -380,13 +382,17 @@ def numeric_to_string(numeric, absolute=False):
     A value with an uncertainty (from ``x.plus_minus(u)``, or a result
     calculated from one) is ``(value ± uncertainty)``, rounded to two
     significant figures of the uncertainty. ``True``, ``False`` and
-    ``None`` are upright, and a string is shown whole.
+    ``None`` are upright, and a string is shown whole. An unknown (see
+    :mod:`kilojoule._showcalc.unknowns`) is its symbol, highlighted, or an
+    expression of unknowns with its units.
 
     :param numeric: value to format (a Quantity, or anything supporting the `.5` format spec)
     :returns: the formatted string
     """
     if isinstance(numeric, bool) or numeric is None:
         return f" \\mathrm{{{numeric}}} "
+    if _unknowns.is_unknown(numeric):
+        return _unknowns.value_latex(numeric, significant_figures)
     if isinstance(numeric, str):
         # `.5` would cut a string to its first 5 characters
         return f" {numeric} "
@@ -803,6 +809,7 @@ class FormatCalculation:
         show=None,
         box=False,
         raise_errors=True,
+        lenient=None,
         **kwargs,
     ):
         """
@@ -825,9 +832,18 @@ class FormatCalculation:
         :param raise_errors: if running the statement raises, display the
             equation so far and raise the error; with ``False``, keep it in
             `self.error` for the caller (Default value = True)
+        :param lenient: the cell's
+            :class:`~kilojoule._showcalc.unknowns.Session`, which gives an
+            undefined name an unknown, or ``None`` to stop at it as Python
+            does. A line whose right side uses an unknown makes its target
+            an unknown (`self.unknown`), shown by default with its symbolic
+            form only (`unknown_stages`). (Default value = None)
         :param **kwargs: unused
         """
         self.namespace = get_caller_namespace() if namespace is None else namespace
+        self.lenient = lenient
+        self.unknown = False
+        self.skipped = False
         self.input_node = input_node
         self.progression = progression
         self.verbose = verbose
@@ -882,8 +898,27 @@ class FormatCalculation:
         displayed, or kept in `self.error` (see `raise_errors`).
         """
         node = self.input_node
-        evaluator = Evaluator(self.namespace)
+        lenient = self.lenient
+        evaluator = Evaluator(self.namespace, lenient)
         renderer = Renderer(evaluator, self.input_lines)
+        if lenient is not None:
+            lenient.begin(node.lineno + 1, node)
+            missing = lenient.missing(node.value)
+            if missing:
+                for name in sorted(missing):
+                    lenient.supply(name)
+                # worked out with the unknowns as symbols, for the result,
+                # only if that can't change anything (no list.append(...))
+                calculates = _unknowns.only_calculates(node.value, self.namespace)
+                self._unknown_assignment(evaluator, renderer, evaluator.outcome(node.value) if calculates else None)
+                return
+            outcome = evaluator.outcome(node.value)
+            if (outcome.ok and _unknowns.contains_unknown(outcome.value)) or (
+                not outcome.ok and lenient.supplied
+            ):
+                # an unknown found as it ran: a function's body used one
+                self._unknown_assignment(evaluator, renderer, outcome)
+                return
         # a conversion ending the right side (x.to('kPa')) shows in the
         # result, so the substituted form has the value before it
         value_node = without_conversion(node.value)
@@ -892,6 +927,23 @@ class FormatCalculation:
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(self.source)
+        if error and lenient is not None and lenient.supplied:
+            # the target uses an undefined name (cp[3] = ... with no cp)
+            lenient.skip(lenient.supplied)
+            self.skipped = True
+            error = None
+            lhs = renderer.render(node.targets[0])
+            self.output_string = assemble_equation(
+                _unknowns.style(lhs.symbolic), "", rhs, "", self.progression, renderer.iscomplex,
+                stages=self.show, box=self.box)
+            self.rubric_parts = {"lhs": lhs.symbolic, "mid": "", "symbolic": rhs.symbolic,
+                                 "numeric": rhs.numeric, "result": "", "complex": bool(renderer.iscomplex)}
+            return
+        if lenient is not None and not error:
+            # a table entry that has a value now isn't an unknown
+            for target in node.targets:
+                if isinstance(target, ast.Subscript) and (cell := self._target_cell(evaluator, target)) is not None:
+                    lenient.forget(cell)
         lhs = renderer.render(node.targets[0])
         lhs_numeric = "??" if error else self._result_text(
             evaluator.outcome(node.targets[0]), lhs.numeric, rhs, typed)
@@ -926,6 +978,108 @@ class FormatCalculation:
                 display(Markdown(self.output_string))
                 raise error
 
+    def _unknown_assignment(self, evaluator, renderer, outcome):
+        """A line whose right side uses an unknown: it doesn't run, and
+        each target becomes an unknown that depends on the unknowns it
+        used, in the units of the right side's value if it has one, else
+        in those its name gives. The unknown keeps the right side, for
+        the solver. A table entry (``T[2]``) is an unknown in its column's
+        units, and the table isn't changed.
+
+        Shown by default with its symbolic form only (`unknown_stages`);
+        a ``#[show=snr]`` marker adds the substituted form, with unknowns
+        left as symbols, and the result, worked out with the unknowns as
+        symbols where the arithmetic allows (not through a property
+        lookup or ``np.sqrt``).
+        """
+        node = self.input_node
+        lenient = self.lenient
+        value = outcome.value if outcome is not None and outcome.ok else None
+        depends = set(lenient.supplied)
+        value_node = without_conversion(node.value)
+        declaration = _unknowns.is_declaration(value)
+        if declaration:
+            # T_s = Unknown("degC")
+            text = _unknowns.declaration_latex(value)
+            rhs = Rendered(text, text)
+        else:
+            rhs = renderer.displayed(value_node, renderer.render(value_node))
+        source = None if declaration else ast.unparse(node.value)
+        for target in node.targets:
+            self._make_unknown(evaluator, target, value, depends, source)
+        targets = [_unknowns.styled(renderer.render(t).symbolic) for t in node.targets]
+        lhs_symbolic = targets[0]
+        mid_symbolic = "".join(t + " = " for t in targets[1:])
+        result = ""
+        if _unknowns.is_unknown(value) and not declaration:
+            result = _unknowns.value_latex(value, significant_figures)
+        self.unknown = True
+        self.iscomplex = renderer.iscomplex
+        self.output_string = assemble_equation(
+            lhs_symbolic,
+            mid_symbolic,
+            rhs,
+            result,
+            self.progression,
+            self.iscomplex,
+            stages=self.show or unknown_stages,
+            box=self.box,
+        )
+        self.rubric_parts = {
+            "lhs": lhs_symbolic,
+            "mid": mid_symbolic,
+            "symbolic": rhs.symbolic,
+            "numeric": rhs.numeric,
+            "result": result,
+            "complex": bool(self.iscomplex),
+        }
+
+    def _make_unknown(self, evaluator, target, value, depends, source):
+        """Make assignment target `target` an unknown (see
+        :meth:`_unknown_assignment`)
+
+        :param source: the right side, as written, for `target`
+        """
+        lenient = self.lenient
+        match target:
+            case ast.Name(id=name):
+                lenient.make_unknown(name, value, depends, source)
+            case ast.Tuple(elts=elements) | ast.List(elts=elements):
+                values = value if isinstance(value, (tuple, list)) and len(value) == len(elements) else None
+                for i, element in enumerate(elements):
+                    part = None if source is None else f"({source})[{i}]"
+                    self._make_unknown(evaluator, element, values[i] if values else None, depends, part)
+            case ast.Subscript() if (cell := self._target_cell(evaluator, target)) is not None:
+                # T[2] = ...: the entry is an unknown; the table isn't changed
+                lenient.make_unknown(cell, value, depends, source)
+            case _:
+                # x.y = ..., or cp[3] = ... with no cp (auto columns, D6,
+                # roadmap feature 3, step 2b): not changed
+                lenient.skip(depends)
+
+    def _target_cell(self, evaluator, target):
+        """The table entry assignment target `target` names (``T[2]``,
+        ``states[2, 'T']``), a :class:`~kilojoule._showcalc.unknowns.Cell`,
+        or ``None``
+
+        Its table must be a name in the namespace, and its index must
+        hold no unknown.
+        """
+        if not (isinstance(target.value, ast.Name) and target.value.id in self.namespace):
+            return None
+        if self.lenient.missing(target.slice):
+            return None
+        index = evaluator.outcome(target.slice)
+        if not index.ok or _unknowns.contains_unknown(index.value):
+            return None
+        return _unknowns.table_cell(self.namespace[target.value.id], index.value, target.value.id)
+
+
+#: the stages a line whose right side uses an unknown shows, unless its
+#: ``#[show=...]`` marker says otherwise: s (symbolic), n (numbers
+#: substituted, unknowns as symbols), r (the result, with unknowns as
+#: symbols)
+unknown_stages = "s"
 
 # how many passes of a for loop %%showcalc shows, unless told otherwise
 DEFAULT_PASSES = 5
@@ -955,6 +1109,7 @@ class Calculations:
         numeric=True,
         rubric=None,
         passes=None,
+        strict=False,
         **kwargs,
     ):
         """
@@ -982,6 +1137,12 @@ class Calculations:
             :math:`\\vdots` and the last. A loop's ``#[passes=8]`` marker
             still wins. (Default value = None: 5, and for a ``while`` loop
             1, its last pass)
+        :param strict: stop at the first undefined name, as Python does.
+            Without it, an undefined name is an unknown: each line that
+            uses it is shown with the unknowns highlighted, its target
+            becomes an unknown too, and the cell ends with a list of them
+            (see :mod:`kilojoule._showcalc.unknowns`). (Default value =
+            False)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         :raises TypeError: for `repeat_for` or `repeat_n`, which were
             removed: a ``for`` loop in the cell does what they did
@@ -1012,6 +1173,9 @@ class Calculations:
             self.rubric_display = _rubric_markers.default_display
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
+        self.strict = strict
+        self.lenient = None  # the cell's unknowns, while it runs
+        self._in_compound = False
 
         token = _in_calculations.set(True)
         try:
@@ -1044,6 +1208,7 @@ class Calculations:
         is raised with a note giving the statement's cell lines.
         """
         self.cell_output = ""
+        self.lenient = None if self.strict else _unknowns.Session(self.namespace)
         cell = parse_cell(self.cell_string)
         self.tree = cell.tree
         for row, message in cell.marker_problems:
@@ -1069,6 +1234,8 @@ class Calculations:
                 enable_mathjax_colab()
             display(Markdown(self.cell_output))
             raise
+        if self.lenient is not None:
+            self._add_markdown(self.lenient.summary())
         if IN_COLAB:
             enable_mathjax_colab()
         rubric = self._rubric_payload(rubric_markers, captured, options)
@@ -1203,14 +1370,69 @@ class Calculations:
                 if isinstance(value, FormatCalculation) and value.error:
                     raise value.error
                 return value
+            case ast.If() | ast.For() | ast.While() if self._uses_unknowns(node):
+                return None
             case ast.If() | ast.For() | ast.While():
-                return self._process_compound(node, source_code, options)
+                self._in_compound = True
+                try:
+                    return self._process_compound(node, source_code, options)
+                except NameError as e:
+                    self._skip_or_raise(node, e)
+                finally:
+                    self._in_compound = False
             case _:
                 try:
                     exec(source_code, self.namespace)
+                except NameError as e:
+                    e.add_note(_source_note(node, source_code))
+                    self._skip_or_raise(node, e)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
+
+    def _uses_unknowns(self, node) -> bool:
+        """In lenient mode, whether ``if`` or loop `node` reads an
+        undefined name: it isn't run, and each name it would assign that
+        isn't defined is an unknown"""
+        lenient = self.lenient
+        if lenient is None:
+            return False
+        lenient.begin(node.lineno + 1, node)
+        missing = lenient.missing(node, assigned_inside=True)
+        if not missing:
+            return False
+        for name in sorted(missing):
+            lenient.supply(name)
+        self._unknown_targets(node, missing)
+        lenient.skip(lenient.supplied)
+        return True
+
+    def _unknown_targets(self, node, depends):
+        """Make each name `node` assigns that isn't defined an unknown"""
+        lenient = self.lenient
+        for child in ast.walk(node):
+            if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
+                if not lenient.defined(child.id) and child.id not in lenient.made:
+                    lenient.make_unknown(child.id, None, depends)
+
+    def _skip_or_raise(self, node, error):
+        """A statement that isn't an assignment or an expression (an
+        ``if``, a loop, a ``def``) raised `error`, a ``NameError``: raise
+        it, or in lenient mode, if the name isn't defined, carry on
+
+        The name is an unknown, and so is each name the statement would
+        have assigned that isn't defined. It may have run in part (some
+        passes of a loop): the list at the end of the cell says it wasn't
+        run.
+        """
+        lenient = self.lenient
+        name = getattr(error, "name", None)
+        if lenient is None or not name or lenient.defined(name):
+            raise error
+        lenient.begin(node.lineno + 1, node)
+        lenient.supply(name)
+        self._unknown_targets(node, {name})
+        lenient.skip(lenient.supplied)
 
     def _format_statement(self, node, source_code, options=None):
         """Run an assignment or expression statement and format it
@@ -1219,14 +1441,36 @@ class Calculations:
             the :class:`FormatCalculation` for an assignment (whose `error`
             is set if running it raised) or the expression's value
         """
+        lenient = None if self._in_compound else self.lenient
         if isinstance(node, ast.Expr):
-            try:
-                result = eval(source_code, self.namespace)
-            except Exception as e:
-                e.add_note(_source_note(node, source_code))
-                raise
+            if lenient is not None:
+                lenient.begin(node.lineno + 1, node)
+                missing = lenient.missing(node.value)
+                if missing:
+                    # it uses an unknown: it isn't run
+                    for name in sorted(missing):
+                        lenient.supply(name)
+                    lenient.skip(lenient.supplied)
+                    return "", None
+                outcome = Evaluator(self.namespace, lenient).outcome(node.value)
+                if not outcome.ok and lenient.supplied:
+                    # it uses an unknown: it isn't run
+                    lenient.skip(lenient.supplied)
+                    return "", None
+                if not outcome.ok:
+                    outcome.error.add_note(_source_note(node, source_code))
+                    raise outcome.error
+                result = outcome.value
+            else:
+                try:
+                    result = eval(source_code, self.namespace)
+                except Exception as e:
+                    e.add_note(_source_note(node, source_code))
+                    raise
             if result is None:
                 return "", result
+            if _unknowns.contains_unknown(result):
+                return f"${numeric_to_string(result)}$", result
             if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
                 return inspect.cleandoc(result), result
             return str(result), result
@@ -1242,6 +1486,7 @@ class Calculations:
             show=options.show if options is not None else None,
             box=options is not None and options.box,
             raise_errors=False,
+            lenient=lenient,
             **self.kwargs,
         )
         return formatted_calc.output_string, formatted_calc

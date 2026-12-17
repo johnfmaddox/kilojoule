@@ -455,7 +455,9 @@ def get_caller_namespace(n=2):
     snapshot earlier Pythons returned.
 
     Frames of :func:`kilojoule._logging.verbose_logging`'s wrapper aren't
-    counted, so a decorated function sees its own caller.
+    counted, so a decorated function sees its own caller. A ``%%showcalc``
+    statement's lenient local namespace gives the notebook's namespace
+    behind it.
     """
     frame = inspect.currentframe()
     try:
@@ -468,4 +470,6 @@ def get_caller_namespace(n=2):
         del frame
     if not isinstance(result, dict) and type(result).__name__ == "FrameLocalsProxy":
         result = dict(result)
-    return result
+    # a %%showcalc statement with unknowns runs with a lenient local
+    # namespace in front of the notebook's (kilojoule._showcalc.unknowns)
+    return getattr(result, "kilojoule_namespace", result)

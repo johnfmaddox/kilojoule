@@ -112,6 +112,16 @@ class ShowCalcMagics(Magics):
         ),
     )
     @argument(
+        "--strict",
+        default=False,
+        action="store_true",
+        help=(
+            "Stop at the first undefined name, as Python does. Without it, an "
+            "undefined name is an unknown: lines that use it are shown with it "
+            "highlighted, and the cell ends with a list of its unknowns"
+        ),
+    )
+    @argument(
         "--rubric",
         dest="rubric",
         default=None,

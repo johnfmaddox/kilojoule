@@ -34,6 +34,7 @@ import kilojoule.constants as constants
 from kilojoule import aliases
 from kilojoule.organization import QuantityTable
 from kilojoule.display import Calculations, Summary, set_latex
+from kilojoule._showcalc.unknowns import Unknown
 from kilojoule._logging import debug_logging
 from kilojoule._params import params, ParameterError
 from kilojoule._setup import setup
@@ -142,6 +143,7 @@ __all__ = [
     "Quantity",
     "ureg",
     "Summary",
+    "Unknown",
     "Calculations",
     "set_latex",
     "QuantityTable",

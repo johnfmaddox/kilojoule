@@ -566,7 +566,7 @@ def test_an_augmented_assignment_takes_markers(caplog):
 
 def test_an_augmented_assignment_that_fails_names_its_line():
     with pytest.raises(NameError) as raised:
-        _calc("y = 1\nz += y", {})
+        _calc("y = 1\nz += y", {}, strict=True)
     assert "3\tz += y" in "\n".join(raised.value.__notes__)
 
 
@@ -681,7 +681,7 @@ def test_an_error_in_a_branch_shows_the_output_so_far(monkeypatch):
     shown = []
     monkeypatch.setattr(display, "display", lambda obj, **kw: shown.append(obj.data))
     with pytest.raises(NameError) as raised:
-        _calc("if a > 0:\n    y = 2*a\n    z = y + w\n", {"a": 1})
+        _calc("if a > 0:\n    y = 2*a\n    z = y + w\n", {"a": 1}, strict=True)
     assert "4\t    z = y + w" not in "\n".join(raised.value.__notes__)  # the statement alone
     assert "4\tz = y + w" in "\n".join(raised.value.__notes__)
     (output,) = shown
@@ -701,7 +701,7 @@ def test_an_error_shows_the_cells_output_so_far(monkeypatch, source, shown):
     displayed = []
     monkeypatch.setattr(display, "display", lambda obj, **kw: displayed.append(obj.data))
     with pytest.raises(Exception) as raised:
-        _calc(source, {})
+        _calc(source, {}, strict=True)
     assert "in this %%showcalc statement" in "\n".join(raised.value.__notes__)
     (output,) = displayed
     for text in shown:

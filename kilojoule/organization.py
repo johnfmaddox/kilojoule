@@ -14,6 +14,7 @@ from .common import (
     AmbiguousUnitsError,
 )
 from ._lazy import LazyModule
+from ._showcalc import unknowns as _unknowns
 from ._logging import verbose_logging
 from IPython.display import display, HTML, Math, Latex, Markdown
 import re
@@ -204,12 +205,28 @@ class PropertyDict:
         return f"<kilojoule.PropertyDict for {self.property_symbol}>"
 
     def __getitem__(self, item):
-        """Look up the value for a state, by ID (coerced to `str`)"""
-        return self.dict[str(item)]
+        """Look up the value for a state, by ID (coerced to `str`)
+
+        In a ``%%showcalc`` cell, the cell's code gets an unknown for a
+        state the column has no value for (roadmap feature 3)."""
+        try:
+            return self.dict[str(item)]
+        except KeyError:
+            from ._showcalc.unknowns import table_unknown
+
+            unknown = table_unknown(self, item)
+            if unknown is None:
+                raise
+            return unknown
 
     def __setitem__(self, item, value):
         """Set the value for a state, by ID (coerced to `str`); converts `value`
-        to `self.units` if a Quantity, or wraps it as one, if `self.units` is set"""
+        to `self.units` if a Quantity, or wraps it as one, if `self.units` is set
+
+        In a ``%%showcalc`` cell, a value that holds an unknown isn't
+        stored: the entry is an unknown (roadmap feature 3)."""
+        if _unknowns.is_unknown(value) and _unknowns.table_store(self, item, value):
+            return
         if value is not None:
             if self.units is not None:
                 result = self._store(value)
@@ -747,7 +764,17 @@ class QuantityTable:
             elif len_var == 2:
                 state = str(key[0])
                 property = str(key[1])
-                return self.dict[property][state]
+                column = self.dict[property]
+                try:
+                    return column.dict[state]
+                except KeyError:
+                    # in a %%showcalc cell, an unknown (see PropertyDict)
+                    from ._showcalc.unknowns import table_unknown
+
+                    unknown = table_unknown(column, state)
+                    if unknown is None:
+                        raise
+                    return unknown
             else:
                 raise IndexError("Received too long index.")
         else:
@@ -783,6 +810,10 @@ class QuantityTable:
             elif len_var == 2:
                 state = str(index[0])
                 property = str(index[1])
+                if _unknowns.is_unknown(value) and property in self.dict:
+                    # in a %%showcalc cell, not stored (see PropertyDict)
+                    if _unknowns.table_store(self.dict[property], state, value):
+                        return
                 if property not in self.columns:
                     self.add_property(property)
                 self.dict[property][state] = value

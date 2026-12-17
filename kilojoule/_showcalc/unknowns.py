@@ -1,0 +1,897 @@
+"""Unknowns in ``%%showcalc`` (roadmap feature 3, incremental development).
+
+A showcalc cell keeps going past a name that isn't defined yet. The name
+becomes an *unknown*, shown highlighted wherever it appears, and every
+line that uses it gives an unknown of its own: ``h = c_p*(T_2 - T_1)``
+with ``T_2`` undefined makes ``h`` an unknown that depends on ``T_2``.
+The cell ends with a list of its unknowns, with close matches for likely
+typos.
+
+An unknown is a pint Quantity whose magnitude is a sympy symbol, so
+arithmetic, unit conversion and dimension checks work on it. Its units
+come from an explicit declaration (``T_s = Unknown("degC")``), from the
+right side of the line that made it, or from its name: a name that
+starts like a column of the ``states`` table (``T_s``, ``h_2``) has that
+column's units. A name with none of these is a plain sympy symbol, and a
+line that adds it to a quantity can't be worked out; its target is still
+an unknown.
+
+Unknowns never become ordinary values in the notebook's namespace
+(guideline 3): they live in a :class:`Registry` kept for that namespace,
+so a plain cell that uses one gets ``NameError`` as usual. A name that
+held a value from an earlier run and is now an unknown is removed from
+the namespace, with a note.
+
+Each statement runs with :class:`LenientLocals` as its local namespace.
+Python looks a top-level name up there before the cell's globals, so an
+undefined name can be given an unknown without changing Python's
+``NameError`` anywhere else. Names in nested scopes (a generator, a
+lambda) look in the globals directly; for those the ``NameError`` names
+the missing name, and the statement is evaluated again with an unknown in
+the globals for as long as it runs.
+
+A table entry works the same way. ``T[2] = T[1] + dT`` with ``dT``
+undefined makes the entry ``T[2]`` an unknown, in the column's units,
+and leaves the table as it is: nothing is added to it, and a value it
+held from an earlier run is removed, with a note. Cell code that reads
+an entry the table doesn't have (``T[5]``) gets an unknown too. Code
+outside the cell (``states.fix`` looking for a state's properties) still
+gets ``KeyError``.
+
+Every unknown a line makes keeps that line's right side, as written and
+worked out with the unknowns as symbols where that's possible, for the
+solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
+``h`` and ``T_2``.
+
+``%%showcalc --strict`` turns all of this off.
+"""
+
+import ast
+import builtins
+import contextvars
+import difflib
+import numbers
+import logging
+import re
+import sys
+from dataclasses import dataclass, field
+
+logger = logging.getLogger(__name__)
+
+# names an unknown's units can come from that aren't states columns: the
+# energy and power columns' units
+_ENERGY_NAMES = {"Q": "X", "W": "X", "E": "X", "Qdot": "Xdot", "Wdot": "Xdot", "Edot": "Xdot"}
+# columns that don't hold quantities
+_NOT_QUANTITIES = frozenset({"phase"})
+
+
+def _sympy():
+    import sympy
+
+    return sympy
+
+
+_CLASSES = None
+
+
+def _classes():
+    """``(UnknownSymbol, UnknownDummy)``: sympy's ``Symbol`` and ``Dummy``
+    as kiloJoule's unknowns, so a notebook's own sympy symbols
+    (``x, y = symbols('x y')``) are never taken for one. Made when first
+    needed, so sympy loads only when there is an unknown."""
+    global _CLASSES
+    if _CLASSES is None:
+        sympy = _sympy()
+
+        class UnknownSymbol(sympy.Symbol):
+            """An unknown named after its variable"""
+
+        class UnknownDummy(sympy.Dummy):
+            """``Unknown(...)`` before it's assigned to a name"""
+
+        _CLASSES = (UnknownSymbol, UnknownDummy)
+    return _CLASSES
+
+
+def _symbol(name):
+    return _classes()[0](name)
+
+
+def _unknown_symbols(magnitude) -> set:
+    classes = _classes()
+    return {s for s in magnitude.free_symbols if isinstance(s, classes)}
+
+
+def _magnitude(value):
+    try:
+        return getattr(value, "magnitude", value)
+    except Exception:
+        return value
+
+
+def is_unknown(value) -> bool:
+    """Whether `value` holds an unknown: a sympy expression with one of
+    kiloJoule's unknown symbols in it, alone or as a quantity's magnitude
+
+    Never loads sympy: until an unknown is made, nothing can be one.
+    """
+    if _CLASSES is None:
+        # no unknown has been made
+        return False
+    from sympy import Basic
+
+    magnitude = _magnitude(value)
+    return isinstance(magnitude, Basic) and bool(_unknown_symbols(magnitude))
+
+
+def contains_unknown(value) -> bool:
+    """Whether `value`, or an item of a tuple or list it is, holds an unknown"""
+    if isinstance(value, (tuple, list)):
+        return any(contains_unknown(item) for item in value)
+    return is_unknown(value)
+
+
+def unknown_names(value) -> set:
+    """The names of the unknowns `value` depends on"""
+    if isinstance(value, (tuple, list)):
+        return set().union(*(unknown_names(item) for item in value)) if value else set()
+    if not is_unknown(value):
+        return set()
+    return {symbol.name for symbol in _unknown_symbols(_magnitude(value))}
+
+
+def Unknown(units=None, *, name=None):
+    """An unknown quantity, in `units`
+
+    In a ``%%showcalc`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
+    unknown: later lines use it as a symbol, highlighted, and the cell
+    lists it at the end. It works in plain Python too, as a pint Quantity
+    whose magnitude is a sympy symbol.
+
+    :param units: the units, e.g. ``"kJ/kg"``; a temperature in ``"degC"``
+        (``"degF"``) is an absolute temperature, in K (°R), shown in °C
+        (°F), as a table's temperatures are. ``None`` gives a plain sympy
+        symbol, with no units.
+    :param name: the symbol's name; in ``%%showcalc`` it is the name the
+        unknown is assigned to (Default value = None)
+    """
+    symbol_class, dummy_class = _classes()
+    symbol = symbol_class(name) if name else dummy_class("unknown")
+    return _with_units(symbol, units)
+
+
+def _with_units(symbol, units, display=None):
+    if units is None:
+        return symbol
+    from ..units import ABSOLUTE_UNITS, Quantity, mark_temperature
+
+    units = str(units)
+    if units in ABSOLUTE_UNITS:
+        display, units = units, ABSOLUTE_UNITS[units]
+    return mark_temperature(Quantity(symbol, units), display)
+
+
+def _named(name, value):
+    """An unknown named `name`, in the units of `value` (an unknown, or
+    ``None`` for none)"""
+    from ..units import display_units
+
+    symbol = _symbol(name)
+    if value is None or not hasattr(value, "units"):
+        return symbol
+    return _with_units(symbol, value.units, display_units(value))
+
+
+def units_from_name(name):
+    """``(units, display)`` for an undefined name that starts like a
+    ``states`` column (``T_s`` -> the T column's K, shown in degC), or
+    ``(None, None)``
+
+    The name is tried whole, then without its last ``_`` part, and so
+    on; a first part's trailing digits (``T2``) are dropped. ``Q`` and
+    ``W`` (``Qdot``, ``Wdot``) take the energy (power) column's units.
+    """
+    import kilojoule
+
+    columns = getattr(kilojoule, "states", None)
+    columns = columns.dict if columns is not None else {}
+    parts = name.split("_")
+    bases = ["_".join(parts[:n]) for n in range(len(parts), 0, -1)]
+    if (stripped := re.sub(r"\d+$", "", parts[0])) and stripped != parts[0]:
+        bases.append(stripped)
+    for base in bases:
+        column = columns.get(_ENERGY_NAMES.get(base, base))
+        if column is not None and base not in _NOT_QUANTITIES and column.units is not None:
+            return column.units, column.display_units
+    return None, None
+
+
+@dataclass
+class Entry:
+    """An unknown in a namespace's :class:`Registry`"""
+
+    name: str
+    kind: str
+    """``"undefined"`` (a name nothing defines), ``"declared"``
+    (``Unknown(...)``) or ``"depends"`` (calculated from unknowns)"""
+    value: object
+    units_from: str | None = None
+    """where its units came from: ``"name"``, ``"declaration"``,
+    ``"equation"``, ``"column"`` (a table entry's), or ``None`` for none"""
+    depends: tuple = ()
+    line: int | None = None
+    source: str | None = None
+    """the right side of the line that made it, as written: with `name`,
+    the equation the solver will use"""
+    expression: object = None
+    """that right side worked out with the unknowns as symbols, or
+    ``None`` if it couldn't be (a property lookup)"""
+    column: object = None
+    """for a table entry (``T[2]``), its column (a
+    :class:`~kilojoule.organization.PropertyDict`)"""
+    state: str | None = None
+    """for a table entry, its state (``"2"``)"""
+
+
+class Cell(str):
+    """A table entry as a registry name, ``"T[2]"``, with its column and
+    state"""
+
+    column: object
+    state: str
+
+    def __new__(cls, column, state, symbol=None):
+        state = str(state)
+        symbol = getattr(column, "property_symbol", None) or symbol or "?"
+        cell = super().__new__(cls, f"{symbol}[{state}]")
+        cell.column = column
+        cell.state = state
+        return cell
+
+    @property
+    def held(self) -> bool:
+        """Whether the table has a value for it"""
+        return self.state in self.column.dict
+
+
+def table_cell(container, key, symbol=None):
+    """The :class:`Cell` that ``container[key]`` names, if `container` is
+    a table column (``T[2]``) or a table with a ``(state, property)`` key
+    whose column exists (``states[2, "T"]``), else ``None``
+
+    :param symbol: the name `container` has in the notebook, for a column
+        with no property symbol
+    """
+    from ..organization import PropertyDict, QuantityTable
+
+    if isinstance(container, PropertyDict):
+        if isinstance(key, (str, int)) and not isinstance(key, bool):
+            return Cell(container, key, symbol)
+    elif isinstance(container, QuantityTable) and isinstance(key, tuple) and len(key) == 2:
+        column = container.dict.get(str(key[1]))
+        if column is not None:
+            return Cell(column, key[0], str(key[1]))
+    return None
+
+
+#: the :class:`Session` whose statement is running, while it runs
+_ACTIVE = contextvars.ContextVar("kilojoule_unknowns_session", default=None)
+
+
+def _cell_session(frame):
+    """The running :class:`Session`, if `frame` is the cell's own code (or
+    a function the notebook defined), else ``None``"""
+    session = _ACTIVE.get()
+    if session is None or frame is None or frame.f_globals is not session.namespace:
+        return None
+    return session
+
+
+def table_unknown(column, state, depth=2):
+    """The unknown for table entry ``column[state]``, which the table
+    doesn't have, if a ``%%showcalc`` cell's code reads it in lenient
+    mode, else ``None`` (the caller raises ``KeyError``)
+
+    :param depth: how far up the stack the reading code is, from here
+    """
+    session = _cell_session(sys._getframe(depth))
+    if session is None:
+        return None
+    return session.supply(Cell(column, state))
+
+
+def table_store(column, state, value, depth=2) -> bool:
+    """Whether storing `value` in table entry ``column[state]`` was taken
+    over: in lenient mode, a value holding an unknown makes the entry an
+    unknown, and never goes into the table
+
+    :param depth: how far up the stack the storing code is, from here
+    """
+    if not is_unknown(value):
+        return False
+    session = _cell_session(sys._getframe(depth))
+    if session is None:
+        return False
+    session.make_unknown(Cell(column, state), value)
+    return True
+
+
+class Registry:
+    """The unknowns of one namespace, by name, kept across cells: a cell
+    that uses an unknown from an earlier cell knows what it depends on"""
+
+    def __init__(self, namespace):
+        self.namespace = namespace
+        self.entries = {}
+
+
+_REGISTRIES = {}
+
+
+def registry(namespace) -> Registry:
+    """The :class:`Registry` of `namespace`"""
+    found = _REGISTRIES.get(id(namespace))
+    if found is None or found.namespace is not namespace:
+        found = _REGISTRIES[id(namespace)] = Registry(namespace)
+    return found
+
+
+def reset():
+    """Forget every namespace's unknowns (:func:`kilojoule.setup` does)"""
+    _REGISTRIES.clear()
+
+
+class LenientLocals(dict):
+    """The local namespace a statement runs with in lenient mode
+
+    Python looks a top-level name up here first: a name the cell's
+    namespace or the builtins have is left to them (``KeyError``), and any
+    other is an unknown. An assignment stores a value in the cell's
+    namespace, or, if the value holds an unknown, makes its target an
+    unknown instead.
+    """
+
+    def __init__(self, session):
+        super().__init__()
+        self.session = session
+
+    @property
+    def kilojoule_namespace(self):
+        """The cell's namespace, for a function that looks up its
+        caller's (:func:`kilojoule.common.get_caller_namespace`)"""
+        return self.session.namespace
+
+    def __getitem__(self, name):
+        if self.session.defined(name) or name in self.session.bound:
+            raise KeyError(name)
+        return self.session.supply(name)
+
+    def __setitem__(self, name, value):
+        self.session.store(name, value)
+
+    def __delitem__(self, name):
+        namespace = self.session.namespace
+        if name in namespace:
+            del namespace[name]
+        elif self.session.registry.entries.pop(name, None) is None:
+            raise KeyError(name)
+
+    def __contains__(self, name):
+        return not self.session.defined(name)
+
+
+@dataclass
+class _Skipped:
+    line: int
+    uses: tuple
+
+
+@dataclass
+class Session:
+    """Lenient mode for one run of a ``%%showcalc`` cell: what it
+    supplied, made unknown, removed and skipped, for the list at the end"""
+
+    namespace: dict
+    registry: Registry = None
+    line: int | None = None
+    supplied: set = field(default_factory=set)
+    """the unknowns the current statement used"""
+    used: dict = field(default_factory=dict)
+    """name -> the lines that used it, for every unknown this run used"""
+    made: list = field(default_factory=list)
+    """names this run made unknown, in order"""
+    removed: dict = field(default_factory=dict)
+    """name -> the value it held before this run made it unknown, as LaTeX"""
+    skipped: list = field(default_factory=list)
+    bound: frozenset = frozenset()
+    """names the current statement binds in a nested scope (a
+    comprehension's index, a lambda's arguments): the renderer evaluates
+    the parts of a comprehension on their own, where they aren't defined,
+    and they aren't unknowns"""
+    _locals: LenientLocals = None
+
+    def __post_init__(self):
+        if self.registry is None:
+            self.registry = registry(self.namespace)
+        self._locals = LenientLocals(self)
+
+    @property
+    def locals(self) -> LenientLocals:
+        return self._locals
+
+    # ---------------------------------------------------------- statements
+
+    def begin(self, line, node=None):
+        """Start statement `node`, on cell line `line`"""
+        self.line = line
+        self.supplied = set()
+        self.bound = _nested_bindings(node) if node is not None else frozenset()
+
+    def defined(self, name) -> bool:
+        return name in self.namespace or hasattr(builtins, name)
+
+    def supply(self, name):
+        """The unknown for undefined `name`, made the first time it's used"""
+        entry = self.registry.entries.get(name)
+        if entry is None:
+            units, display, units_from = _units_for(name)
+            symbol = _symbol(name)
+            value = symbol if units is None else _with_units(symbol, units, display)
+            entry = Entry(name, "undefined", value, units_from if units is not None else None, line=self.line,
+                          **_cell_fields(name))
+            self.registry.entries[name] = entry
+            logger.debug("unknown %s (undefined), units %s", name, units)
+        self.supplied.add(name)
+        if name not in self.made:
+            # (a name this run made unknown is listed where it was made)
+            lines = self.used.setdefault(name, [])
+            if self.line is not None and self.line not in lines:
+                lines.append(self.line)
+        return entry.value
+
+    def missing(self, node, assigned_inside=False) -> set:
+        """The undefined names `node` reads, which are unknowns
+
+        Read from the code, before it runs: a statement that uses an
+        unknown isn't run, so it can't put one where it would stay (a
+        list's ``append``, a table's ``fix``). Names bound in a nested
+        scope aren't counted, nor names in a ``lambda`` or ``def`` body,
+        which are looked up when it's called.
+
+        :param assigned_inside: don't count names the statement assigns
+            anywhere in it (a loop's body sets ``s`` and reads it later)
+        """
+        bound = _nested_bindings(node)
+        if assigned_inside:
+            bound |= {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        names = set()
+        cells = set()
+
+        def visit(child):
+            match child:
+                case ast.Lambda(args=arguments):
+                    for default in (*arguments.defaults, *arguments.kw_defaults):
+                        if default is not None:
+                            visit(default)
+                    return
+                case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
+                    return
+                case ast.Name(id=name, ctx=ast.Load()):
+                    names.add(name)
+                case ast.Subscript(value=ast.Name(id=container), slice=index, ctx=ast.Load()):
+                    cell = self.cell(container, index, bound)
+                    if cell is not None and not cell.held:
+                        cells.add(cell)
+            for grandchild in ast.iter_child_nodes(child):
+                visit(grandchild)
+
+        visit(node)
+        return {name for name in names if name not in bound and not self.defined(name)} | cells
+
+    def cell(self, container, index, bound=frozenset()):
+        """The :class:`Cell` that ``container[index]`` names, read from
+        the code: `container` a name for a table or a column, and `index`
+        a constant or a name, or a pair of them; else ``None``
+
+        :param bound: names the statement binds itself (a comprehension's
+            or a loop's index), whose values in the namespace aren't theirs
+        """
+        table = self.namespace.get(container)
+        if table is None:
+            return None
+
+        def value(node):
+            match node:
+                case ast.Constant(value=constant):
+                    return constant
+                case ast.Name(id=name) if name in self.namespace and name not in bound:
+                    return self.namespace[name]
+                case ast.UnaryOp(op=ast.USub(), operand=ast.Constant(value=constant)) if isinstance(constant, int):
+                    return -constant
+            raise LookupError
+
+        try:
+            if isinstance(index, ast.Tuple):
+                key = tuple(value(element) for element in index.elts)
+            else:
+                key = value(index)
+        except LookupError:
+            return None
+        if isinstance(key, tuple) and not all(isinstance(k, (str, int)) for k in key):
+            return None
+        return table_cell(table, key, container)
+
+    def forget(self, name):
+        """`name` has a value now: it isn't an unknown"""
+        self.registry.entries.pop(name, None)
+
+    def store(self, name, value):
+        """An assignment to `name`: into the namespace, or an unknown"""
+        if contains_unknown(value):
+            self.make_unknown(name, value)
+        else:
+            self.namespace[name] = value
+            self.registry.entries.pop(name, None)
+
+    def make_unknown(self, name, value=None, depends=(), source=None):
+        """Make `name` an unknown, from the line's value if it has one
+        (its units), else in the units its name gives
+
+        `name` may be a table entry (a :class:`Cell`): the table isn't
+        changed, but for removing a value it held from an earlier run.
+
+        :param value: what the right side gave, holding unknowns, or
+            ``None`` if it couldn't be worked out
+        :param depends: the unknowns the line used
+        :param source: the line's right side, as written
+        """
+        cell = _cell_fields(name)
+        if is_declaration(value):
+            # T_s = Unknown("K"): a declaration
+            entry = Entry(name, "declared", _named(name, value), "declaration" if hasattr(value, "units") else None,
+                          line=self.line, **cell)
+        else:
+            # x += 1 with no x: x isn't defined, rather than depending on itself
+            depends = tuple(sorted((set(depends) | unknown_names(value)) - {name}))
+            if is_unknown(value) and hasattr(value, "units"):
+                units, display, _ = _units_for(name)
+                if units is not None and _same_dimensions(value, units):
+                    # Qdot in kW, not the kJ/s the line works out
+                    unknown, units_from = _with_units(_symbol(name), units, display), "equation"
+                else:
+                    unknown, units_from = _named(name, value), "equation"
+            elif is_unknown(value):
+                unknown, units_from = _named(name, value), None
+            else:
+                units, display, units_from = _units_for(name)
+                symbol = _symbol(name)
+                unknown = symbol if units is None else _with_units(symbol, units, display)
+                units_from = units_from if units is not None else None
+            entry = Entry(name, "depends", unknown, units_from, depends=depends, line=self.line, source=source,
+                          expression=value if is_unknown(value) else None, **cell)
+        if isinstance(name, Cell):
+            if name.held:
+                # a value from an earlier run: the table doesn't keep it
+                self.removed[name] = _held(name.column.dict.pop(name.state))
+        elif name in self.namespace:
+            self.removed[name] = _held(self.namespace.pop(name))
+        self.registry.entries[name] = entry
+        if name not in self.made:
+            self.made.append(name)
+        logger.debug("unknown %s (%s), depends on %s", name, entry.kind, entry.depends)
+        return entry
+
+    def skip(self, names):
+        """The current statement wasn't run (fully): it uses `names`"""
+        self.skipped.append(_Skipped(self.line, tuple(sorted(names))))
+
+    # ---------------------------------------------------------- evaluation
+
+    def run(self, function, code=None):
+        """``function(locals)``, with an unknown in the namespace for each
+        undefined name a nested scope (a generator, a lambda) looks up,
+        for as long as it runs
+
+        :param code: the code object `function` runs, if it's a piece of
+            the statement: one that reads a comprehension's index on its
+            own (``M[i]`` of ``sum(y[i]*M[i] for i in ...)``) reads it
+            from the namespace, where it isn't the index, and a table
+            entry it doesn't find there isn't an unknown
+        """
+        injected = {}
+        out_of_scope = code is not None and not self.bound.isdisjoint(code.co_names)
+        token = _ACTIVE.set(None if out_of_scope else self)
+        try:
+            while True:
+                try:
+                    return function(self._locals)
+                except NameError as error:
+                    name = getattr(error, "name", None)
+                    if not name or name in injected or name in self.bound or self.defined(name):
+                        raise
+                    injected[name] = self.supply(name)
+                    self.namespace[name] = injected[name]
+        finally:
+            _ACTIVE.reset(token)
+            for name, value in injected.items():
+                if self.namespace.get(name) is value:
+                    del self.namespace[name]
+
+    # ---------------------------------------------------------- summary
+
+    def summary(self) -> str:
+        """The Markdown list of this run's unknowns, ``""`` if none"""
+        if not (self.used or self.made or self.skipped):
+            return ""
+        from ..display import name_to_latex
+
+        def symbol(name):
+            return f"${style(name_to_latex(name))}$"
+
+        def joined(items):
+            items = list(items)
+            return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+        def lines(numbers):
+            numbers = sorted(numbers)
+            return ("line " if len(numbers) == 1 else "lines ") + joined(str(n) for n in numbers)
+
+        entries = self.registry.entries
+        rows = []
+        for name, used_on in self.used.items():
+            entry = entries.get(name)
+            if entry is None or name in self.made:
+                continue
+            if entry.kind == "undefined" and isinstance(name, Cell):
+                text = f"{symbol(name)} isn't in the table; used on {lines(used_on)}; " + _units_note(entry)
+            elif entry.kind == "undefined":
+                text = f"{symbol(name)} isn't defined"
+                match = self._close_match(name)
+                if match:
+                    text += f" (did you mean `{match}`?)"
+                text += f"; used on {lines(used_on)}"
+                text += "; " + _units_note(entry)
+            else:
+                text = f"{symbol(name)}, from an earlier cell"
+                if entry.depends:
+                    text += ", depends on " + joined(symbol(d) for d in entry.depends)
+                text += f"; used on {lines(used_on)}"
+            rows.append(text)
+        for name in self.made:
+            entry = entries.get(name)
+            if entry is None:
+                continue
+            if entry.kind == "declared":
+                text = f"{symbol(name)} is declared unknown"
+                if entry.line is not None:
+                    text += f" on line {entry.line}"
+                text += "; " + _units_note(entry)
+            else:
+                text = f"{symbol(name)}"
+                if entry.line is not None:
+                    text += f" (line {entry.line})"
+                if entry.depends:
+                    text += " depends on " + joined(symbol(d) for d in entry.depends)
+                else:
+                    text += " isn't defined before the line"
+                text += "; " + _units_note(entry)
+            if name in self.removed and isinstance(name, Cell):
+                text += f". The table held {self.removed[name]} for it before this run; that's removed"
+            elif name in self.removed:
+                text += f". It held {self.removed[name]} before this run; that's removed"
+            rows.append(text)
+        for skipped in self.skipped:
+            text = f"Line {skipped.line} wasn't run" if skipped.line is not None else "A statement wasn't run"
+            if skipped.uses:
+                text += ": it uses " + joined(symbol(n) for n in skipped.uses)
+            rows.append(text)
+        return "**Unknowns**\n\n" + "\n".join(f"- {row}" for row in rows)
+
+    def _close_match(self, name):
+        """A defined name that `name` is likely a typo of: the same but for
+        letters that look alike (``h_l`` for ``h_1``), case, or two
+        letters swapped, or a long name that is nearly the same. ``T_2``
+        isn't taken for a typo of ``T_1``."""
+        candidates = [
+            other
+            for other, value in self.namespace.items()
+            if not other.startswith("_") and other != name and type(value).__name__ != "module"
+        ]
+        for other in candidates:
+            if _looks_alike(name, other):
+                return other
+        if len(name) >= 6:
+            found = difflib.get_close_matches(name, candidates, n=1, cutoff=0.85)
+            if found:
+                return found[0]
+        return None
+
+
+_CONFUSABLE = [set("l1I|"), set("O0o"), set("S5"), set("Z2")]
+
+
+def _looks_alike(a: str, b: str) -> bool:
+    """Whether `a` and `b` differ only in letters that look alike, in
+    case, or by two neighbors swapped"""
+    if len(a) != len(b) or a == b:
+        return False
+    if a.lower() == b.lower():
+        return True
+    differ = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    if len(differ) == 2 and differ[1] == differ[0] + 1 and a[differ[0]] == b[differ[1]] and a[differ[1]] == b[differ[0]]:
+        return True
+    return all(any(a[i] in group and b[i] in group for group in _CONFUSABLE) for i in differ)
+
+
+def _nested_bindings(node) -> frozenset:
+    """The names `node` binds in nested scopes: comprehension targets,
+    lambda arguments"""
+    names = set()
+    for child in ast.walk(node):
+        match child:
+            case ast.comprehension(target=target):
+                names.update(n.id for n in ast.walk(target) if isinstance(n, ast.Name))
+            case ast.Lambda(args=arguments):
+                names.update(a.arg for a in (*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs))
+                if arguments.vararg:
+                    names.add(arguments.vararg.arg)
+                if arguments.kwarg:
+                    names.add(arguments.kwarg.arg)
+    return frozenset(names)
+
+
+# functions that only calculate, so a line that uses unknowns can call
+# them to work out its result with the unknowns as symbols
+_PURE_FUNCTIONS = frozenset({"sum", "min", "max", "abs", "round", "pow", "float", "int", "Quantity"})
+_PURE_METHODS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact", "plus_minus"})
+_MATH_MODULES = frozenset({"np", "numpy", "math"})
+
+
+def only_calculates(node, namespace) -> bool:
+    """Whether every call in `node` is one that only calculates:
+    builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's and math's
+    functions, and unit conversions"""
+    import math
+
+    for child in ast.walk(node):
+        if not isinstance(child, ast.Call):
+            continue
+        match child.func:
+            case ast.Name(id=name) if name in _PURE_FUNCTIONS:
+                continue
+            case ast.Name(id=name):
+                function = namespace.get(name)
+                module = getattr(function, "__module__", None) or ""
+                if module.split(".")[0] in ("numpy", "math") or function in vars(math).values():
+                    continue
+                return False
+            case ast.Attribute(attr=attr) if attr in _PURE_METHODS:
+                continue
+            case ast.Attribute(value=ast.Name(id=module)) if module in _MATH_MODULES:
+                continue
+            case _:
+                return False
+    return True
+
+
+def _units_for(name):
+    """``(units, display, units_from)`` for unknown `name`: a table
+    entry's column's, else those its name gives (:func:`units_from_name`)"""
+    if isinstance(name, Cell):
+        column = name.column
+        if column.units is None:
+            return None, None, None
+        return column.units, column.display_units, "column"
+    units, display = units_from_name(name)
+    return units, display, "name"
+
+
+def _cell_fields(name) -> dict:
+    """:class:`Entry`'s table-entry fields for `name`"""
+    if isinstance(name, Cell):
+        return {"column": name.column, "state": name.state}
+    return {}
+
+
+def _same_dimensions(value, units) -> bool:
+    try:
+        return value.dimensionality == value._REGISTRY.Quantity(1, units).dimensionality
+    except Exception:
+        return False
+
+
+def _held(old) -> str:
+    """What a name held before it became unknown, as Markdown"""
+    from ..units import Quantity
+
+    if isinstance(old, Quantity | numbers.Number) and not isinstance(old, bool):
+        from ..display import numeric_to_string
+
+        try:
+            return f"${numeric_to_string(old).strip()}$"
+        except Exception:
+            pass
+    return f"a `{type(old).__name__}`"
+
+
+def is_declaration(value) -> bool:
+    """Whether `value` is what ``Unknown(...)`` gave, not yet named"""
+    return is_unknown(value) and _is_dummy(value)
+
+
+def declaration_latex(value) -> str:
+    """``Unknown("degC")`` as LaTeX: *unknown*, with its units"""
+    from ..units import display_units
+
+    units = getattr(value, "units", None)
+    if units is None:
+        return "\\text{unknown}"
+    shown = display_units(value)
+    unit_text = f"{value._REGISTRY.Unit(shown):~L}" if shown else f"{units:~L}"
+    if not unit_text:
+        return "\\text{unknown}"
+    return f"\\text{{unknown}}\\ \\left[ {unit_text} \\right]"
+
+
+def _is_dummy(value) -> bool:
+    """Whether `value` is ``Unknown(...)``'s unnamed symbol, alone or with units"""
+    return isinstance(_magnitude(value), _classes()[1])
+
+
+def _units_note(entry) -> str:
+    units = getattr(entry.value, "units", None)
+    if units is None:
+        return "no units: declare them with `name = Unknown('units')`".replace("name", entry.name)
+    from ..units import display_units
+
+    shown = display_units(entry.value) or f"{units:~P}" or "dimensionless"
+    if entry.units_from == "name":
+        return f"units {_unit_text(shown)} from its name"
+    if entry.units_from == "column":
+        return f"units {_unit_text(shown)} from its column"
+    return f"units {_unit_text(shown)}"
+
+
+def _unit_text(units) -> str:
+    return {"degC": "°C", "degF": "°F"}.get(str(units), str(units))
+
+
+# ------------------------------------------------------------------ display
+
+#: the color unknowns are shown in; with an underline, so they still stand
+#: out printed in grayscale
+color = "red"
+
+
+def style(latex: str) -> str:
+    """`latex` styled as an unknown"""
+    return f"{{\\color{{{color}}}\\underline{{{latex}}}}}"
+
+
+def styled(latex: str) -> str:
+    """`latex` styled as an unknown, unless it already is"""
+    return latex if latex.startswith(style("")[:-3]) else style(latex)
+
+
+def value_latex(value, significant_figures=5) -> str:
+    """An unknown value as LaTeX: an unknown alone is its symbol, styled;
+    an expression of unknowns is shown with its numbers rounded and its
+    units"""
+    from ..display import name_to_latex
+
+    sympy = _sympy()
+    magnitude = _magnitude(value)
+    names = {s: style(name_to_latex(s.name)) for s in _unknown_symbols(magnitude)}
+    if isinstance(magnitude, _classes()[0]):
+        return names[magnitude]
+    rounded = magnitude.xreplace({f: sympy.Float(f, significant_figures) for f in magnitude.atoms(sympy.Float)})
+    text = sympy.latex(rounded, symbol_names=names)
+    units = getattr(value, "units", None)
+    if units is None:
+        return text
+    unit_text = f"{units:~L}"
+    if not unit_text:
+        return text
+    if isinstance(magnitude, sympy.Add):
+        text = f"\\left( {text} \\right)"
+    return f"{text}\\ {unit_text}"

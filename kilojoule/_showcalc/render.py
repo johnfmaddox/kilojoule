@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
+from . import unknowns
 
 logger = logging.getLogger(__name__)
 
@@ -318,6 +319,8 @@ class Renderer:
             if isinstance(outcome.error, (NameError, SyntaxError)):
                 return display.escape_multi_subscript_names(code)
             return "??"
+        if unknowns.is_unknown(outcome.value):
+            return unknowns.value_latex(outcome.value, display.significant_figures)
         try:
             text = display.numeric_to_string(outcome.value, absolute=not shown)
         except (NameError, SyntaxError):
@@ -430,7 +433,10 @@ class Renderer:
     def _render_name(self, node):
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
-        return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code, node))
+        symbolic = self.name_latex(code, outcome)
+        if outcome.ok and unknowns.is_unknown(outcome.value):
+            symbolic = unknowns.style(symbolic)
+        return Rendered(symbolic, self.numeric_text(outcome, code, node))
 
     def _render_subscript(self, node):
         """``T[2]``: the base with the index as a subscript; ``A[i, j]``
@@ -440,7 +446,11 @@ class Renderer:
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         subscript = ",".join(self._index_latex(index) for index in indices)
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
-        numeric = self.numeric_text(self.evaluator.outcome(node), self.source(node), node)
+        outcome = self.evaluator.outcome(node)
+        if outcome.ok and unknowns.is_unknown(outcome.value):
+            # a table entry that's an unknown
+            symbolic = unknowns.styled(symbolic)
+        numeric = self.numeric_text(outcome, self.source(node), node)
         return Rendered(symbolic, numeric)
 
     def _index_latex(self, node) -> str:
