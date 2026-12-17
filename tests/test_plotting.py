@@ -247,3 +247,19 @@ def test_labeling_an_empty_line_says_what_went_wrong(air):
     (line,) = ts.ax.plot([], [])
     with pytest.raises(ValueError, match="has 0; .*verbose=True"):
         ts.label_line(line, "empty")
+
+
+def test_labeling_a_line_outside_the_limits_says_so():
+    """Limits set in other units than the diagram's (°C on a K axis) hide
+    the line; the label error says so, instead of suggesting that no
+    points could be calculated (ME321 refrigeration notebooks, 2026-12)."""
+    from kilojoule.realfluid import Properties as RealFluid
+    from kilojoule.units import Quantity
+
+    r134a = RealFluid("R134a", unit_system="kSI")
+    ts = r134a.Ts_diagram()
+    ts.ax.set_ylim(bottom=-30, top=80)  # meant as °C; the axis is in K
+    with pytest.raises(ValueError, match=r"T = -12 °C line is outside the diagram .*T from -30 K to 80 K"):
+        ts.plot_isotherm(Quantity(-12, "degC"), label="$T_L$")
+    ts.ax.set_ylim(bottom=243.15, top=353.15)
+    ts.plot_isotherm(Quantity(-12, "degC"), label="$T_L$")

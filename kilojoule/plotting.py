@@ -1324,7 +1324,18 @@ class PropertyPlot:
         if preserve_limits:
             self.ax.set_xlim(orig_xlim)
             self.ax.set_ylim(orig_ylim)
+            computed = len(self._merge_line2D_list(isoline).get_xdata())
             isoline = self._trim_line2D_data(isoline, [xmin, xmax, ymin, ymax])
+            if (arrow or label) and computed >= 2 and len(isoline.get_xdata()) < 2:
+                def show(q):
+                    return f"{q:.5g~P}" if isinstance(q, Quantity) else f"{q}"
+                raise ValueError(
+                    f"the {iso_symb} = {show(iso_value)} line is outside the diagram "
+                    f"({self.x_symb} from {show(xmin)} to {show(xmax)}, {self.y_symb} from "
+                    f"{show(ymin)} to {show(ymax)}), so its {'arrow' if arrow else 'label'} "
+                    f"has nowhere to go; limits set with ax.set_xlim or ax.set_ylim "
+                    f"are in the diagram's units"
+                )
         if arrow:
             self.add_arrow(
                 isoline,
