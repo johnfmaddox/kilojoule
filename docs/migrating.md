@@ -68,7 +68,8 @@ setup("thermo", units="kSI", T="degC")
 
 **What changes when a migrated notebook runs.**
 
-- Property objects created after `setup()` answer in its units: `realfluid.Properties("Water")` in a `units="kSI"` thermo notebook gives specific heats per K, where the old default was per Δ°C. Adding such a value to a temperature in °C raises `OffsetUnitCalculusError`; convert the temperature (`T.to("K")`) or give the object `unit_system="kSI_C"`.
+- Property objects created after `setup()` answer in its units: `realfluid.Properties("Water")` in a `units="kSI"` thermo notebook gives specific heats per K, where the old default was per Δ°C. Adding such a value to a temperature in °C raises `OffsetUnitCalculusError`; convert the temperature (`T.to("K")`) or give the object `unit_system="kSI_C"`. Notebooks that used the `ht` template had property objects in `kSI_C`; for one that works in °C, `setup("heat transfer", units="kSI", T="degC")` gives them back. (`T="degC"` alone isn't enough: the `SI_C` system gives specific heats and conductivities per K.)
+- Property diagrams follow the object's units too, so a T–s diagram in a `units="kSI"` notebook has its temperature axis in K. Limits set with `Ts.ax.set_ylim(bottom=-30, top=80)` are in the axis's units: meant as °C, they hide every line, and labeling one raises an error saying it is outside the diagram. Write them in K (`bottom=243.15, top=353.15`).
 - USCS tables have US units in every column (mdot in lb/s, Vdot in ft³/s, M in lb/lbmol, N in lbmol, R, c_p and c_v in Btu/(lb·°R)).
 - In heat-transfer notebooks, `Summary()` shows the `states` table, as it does in thermo notebooks; the `ht` template had none.
 
