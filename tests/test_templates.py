@@ -58,7 +58,7 @@ def test_each_template_warns_with_its_replacement_and_sets_up(template, capsys):
 def test_kSI_C_sets_up_thermo_in_degC(capsys):
     namespace, _ = star("templates.kSI_C")
     assert params["units.system"] == "kSI" and params["units.T"] == "degC"
-    assert str(namespace["T"].units) == "degC"
+    assert namespace["T"].shown_units == "degC" and namespace["T"].units == "K"
     assert namespace["realfluid"].Properties("Water").unit_system == "kSI_C"
 
 

@@ -98,7 +98,7 @@ import numpy as np
 
 from .aliases import PropertyNames, keywords
 from ._setup import session_unit_system
-from .common import MissingPropertyError, preferred_units_from_type
+from .common import MissingPropertyError, preferred_units_from_type, input_units_from_type
 from .references import Correlation, get as _ref
 from .units import Quantity
 
@@ -268,7 +268,7 @@ class Properties(PropertyNames):
             return None
         T = given[0]
         if not isinstance(T, Quantity):
-            T = Quantity(T, self._units("temperature"))
+            T = Quantity(T, input_units_from_type("temperature", self.unit_system))
         return np.asarray(T.to("K").magnitude, dtype=float)
 
     def _check_range(self, prop, T, low, high, source):

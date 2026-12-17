@@ -52,7 +52,7 @@ def test_thermo_in_kSI_with_degC(capsys):
     line = capsys.readouterr().out
     assert line.startswith("kiloJoule set up for thermo: kSI units, T in °C")
     assert kilojoule.T.dict == {}  # emptied
-    assert kilojoule.T.units == "degC"
+    assert kilojoule.T.shown_units == "degC" and kilojoule.T.units == "K"
     assert kilojoule.h.units == "kJ/kg"
     assert list(kilojoule.states.columns) == list(PRESETS["thermo"].columns)
     assert params["units.system"] == "kSI" and params["units.T"] == "degC"
@@ -72,7 +72,7 @@ def test_unit_systems(units, T, expected):
 
 def test_humid_air_columns():
     setup("humid air", units="USCS", quiet=True)
-    assert kilojoule.T.units == "degF"  # the preset's default
+    assert kilojoule.T.shown_units == "degF" and kilojoule.T.units == "degR"  # the preset's default
     assert kilojoule.Vdot.units == "ft^3/min"
     assert kilojoule.phi.units == ""  # relative humidity here
     assert kilojoule.k.units == "Btu/hr/ft/degR"
@@ -144,7 +144,7 @@ def test_errors_change_nothing(kwargs, message):
 
 def test_temperature_spellings():
     setup("thermo", T="C", quiet=True)
-    assert kilojoule.T.units == "degC"
+    assert kilojoule.T.shown_units == "degC" and kilojoule.T.units == "K"
 
 
 # -------------------------------------------------------------- profiles
@@ -165,7 +165,7 @@ aliases = { k = "heat_capacity_ratio" }
     setup(profile="me321")
     line = capsys.readouterr().out
     assert "profile 'me321' from" in line and "T in °C" in line
-    assert kilojoule.T.units == "degC"
+    assert kilojoule.T.shown_units == "degC" and kilojoule.T.units == "K"
     assert params["display.significant_figures"] == 4
     assert display.name_latex["mdot"] == r"\dot{m}"
     assert aliases.current()["k"] == "heat_capacity_ratio"

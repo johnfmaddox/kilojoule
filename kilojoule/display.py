@@ -17,6 +17,7 @@ import sys
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
+import numpy as np
 from IPython import get_ipython
 from IPython.display import display, HTML, Math, Latex, Markdown
 
@@ -43,7 +44,7 @@ from ._showcalc.render import (
 from .common import get_caller_namespace
 from .organization import QuantityTable
 from .rubric import _markers as _rubric_markers
-from .units import ureg, Quantity, Measurement
+from .units import ureg, Quantity, Measurement, display_units, is_offset_temperature
 
 logger = logging.getLogger(__name__)
 
@@ -366,10 +367,15 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
     return numeric
 
 
-def numeric_to_string(numeric):
+def numeric_to_string(numeric, absolute=False):
     """Format a value for display: `significant_figures` significant
     figures (5 unless changed), with LaTeX units if it's a Quantity (or
     `str()` as a fallback)
+
+    An absolute temperature that kiloJoule knows is one (from a table or
+    a property object) is shown in its display unit, 303.15 K as 30 °C,
+    unless `absolute`: a substituted step shows the value it calculates
+    with.
 
     A value with an uncertainty (from ``x.plus_minus(u)``, or a result
     calculated from one) is ``(value ± uncertainty)``, rounded to two
@@ -387,7 +393,9 @@ def numeric_to_string(numeric):
     if type(numeric) in (tuple, dict, set, frozenset):
         # only these exact types: a named tuple or a dict subclass (scipy's
         # results, ...) shows its own text, with its field names
-        return _collection_to_string(numeric)
+        return _collection_to_string(numeric, absolute)
+    if not absolute and (shown := display_units(numeric)):
+        numeric = numeric.to(shown)
     magnitude = getattr(numeric, "magnitude", numeric)
     if hasattr(magnitude, "std_dev"):
         # an uncertainties number, alone or as the magnitude of a quantity
@@ -402,11 +410,24 @@ def numeric_to_string(numeric):
         if not text.startswith("\\left("):
             text = f"\\left({text}\\right)"
         return f"{text}\\ {units}"
+    if isinstance(numeric, Quantity) and np.ndim(magnitude) and isinstance(magnitude, np.ndarray):
+        # pint 0.26 formats each element of an array as the format spec
+        # itself ((.5 & .5)), so the elements are formatted here
+        from pint.delegates.formatter.latex import ndarray_to_latex
+
+        text = ndarray_to_latex(magnitude, f"{{:.{significant_figures}}}".format)
+        units = f"{numeric.units:~L}"
+        return f"{text}\\ {units}" if units else text
     if isinstance(numeric, Quantity):
         try:
             numeric = f"{numeric:.{significant_figures}~L}"
         except (ValueError, TypeError):
-            numeric = f"{numeric:~L}"
+            # an int: `.5` is for floats; pint warns about a spec without
+            # a magnitude format
+            try:
+                numeric = f"{numeric:d~L}"
+            except (ValueError, TypeError):
+                numeric = f"{numeric:~L}"
         # pint puts `\ ` (a LaTeX space) between the number and the units.
         # A backslash left at the end, with no units after it, would escape
         # whatever follows in the equation, so remove it and any space
@@ -420,16 +441,16 @@ def numeric_to_string(numeric):
     return numeric
 
 
-def _collection_to_string(collection):
+def _collection_to_string(collection, absolute=False):
     """A tuple, dict or set as LaTeX, each item formatted by
     :func:`numeric_to_string` (a string key in quotes, as written)"""
     if isinstance(collection, dict):
         items = []
         for key, value in collection.items():
             key = _code_latex(repr(key)) if isinstance(key, str) else numeric_to_string(key).strip()
-            items.append(f"{key}: {numeric_to_string(value).strip()}")
+            items.append(f"{key}: {numeric_to_string(value, absolute).strip()}")
         return "\\left\\{ " + ", ".join(items) + " \\right\\}"
-    items = [numeric_to_string(item).strip() for item in collection]
+    items = [numeric_to_string(item, absolute).strip() for item in collection]
     if isinstance(collection, tuple):
         # a tuple of one is (a,)
         return "\\left( " + ", ".join(items) + (", " if len(items) == 1 else " ") + "\\right)"
@@ -738,6 +759,28 @@ def _source_note(node, source):
     return f"in this %%showcalc statement:\n{numbered}"
 
 
+def _typed_value(evaluator, node):
+    """The value of `node` if it is a temperature written out in °C or °F
+    (``Quantity(20, 'degC')``, ``20*ureg.degC``), else ``None``"""
+    match node:
+        case ast.Call(func=ast.Name(id="Quantity")) | ast.BinOp(op=ast.Mult()):
+            outcome = evaluator.outcome(node)
+            if outcome.ok and is_offset_temperature(outcome.value):
+                return outcome.value
+    return None
+
+
+def _same_temperature(typed, value) -> bool:
+    """Whether `typed`, in °C (°F), is `value`, an absolute temperature
+    shown in that unit"""
+    if typed.units != ureg.Unit(display_units(value)):
+        return False
+    try:
+        return bool(np.allclose(typed.to(value.units).magnitude, value.magnitude))
+    except Exception:
+        return False
+
+
 class FormatCalculation:
     """Format a single assignment statement (one AST node) as a multi-line
     LaTeX equation progression: symbolic form, then (optionally) the
@@ -805,6 +848,31 @@ class FormatCalculation:
             enable_mathjax_colab()
         display(Latex(self.output_string))
 
+    def _result_text(self, outcome, numeric, rhs, typed=None):
+        """The result: a known absolute temperature in its display unit,
+        after its value in K (degR) if the substituted step calculates in
+        K and is shown (``549.12 K = 275.97 °C``)
+
+        :param rhs: the rendered right side
+        :param typed: the right side's value, if it is a value written out
+            (``Quantity(20, 'degC')``): one in the display unit is the
+            result as written, rather than converted back from K
+        """
+        if not (outcome.ok and display_units(outcome.value)):
+            return numeric
+        value = outcome.value
+        if typed is not None and _same_temperature(typed, value):
+            return rhs.numeric
+        shown = numeric_to_string(value)
+        stages = self.show or ("snr" if self.progression else "sr")
+        if not (self._shows_absolute and "n" in stages) or np.ndim(value.magnitude):
+            # an array isn't repeated in K
+            return shown
+        absolute = numeric_to_string(value, absolute=True)
+        if absolute.replace(" ", "") == rhs.numeric.replace(" ", ""):
+            return shown  # the substituted step already reads 250 K
+        return f"{absolute} = {shown}"
+
     def _process_assignment_node(self):
         """Build `self.output_string` and `self.rubric_parts` for
         `self.input_node`
@@ -818,10 +886,15 @@ class FormatCalculation:
         renderer = Renderer(evaluator, self.input_lines)
         # a conversion ending the right side (x.to('kPa')) shows in the
         # result, so the substituted form has the value before it
-        rhs = renderer.render(without_conversion(node.value))
+        value_node = without_conversion(node.value)
+        # a temperature on its own (T[2] = T[1]) reads the same in any unit
+        rhs = renderer.displayed(value_node, renderer.render(value_node))
+        self._shows_absolute = renderer.shows_absolute
+        typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(self.source)
         lhs = renderer.render(node.targets[0])
-        lhs_numeric = "??" if error else lhs.numeric
+        lhs_numeric = "??" if error else self._result_text(
+            evaluator.outcome(node.targets[0]), lhs.numeric, rhs, typed)
         mid_symbolic = "".join(renderer.render(t).symbolic + " = " for t in node.targets[1:])
         self.iscomplex = renderer.iscomplex
         self.output_string = assemble_equation(

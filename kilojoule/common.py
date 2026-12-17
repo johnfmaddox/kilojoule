@@ -273,43 +273,6 @@ predefined_unit_systems = {
         "humidity ratio": "kg_water/kg_dry_air",
         "dimensionless": " ",
     },
-    "SI_C": {
-        "temperature": "degC",
-        "pressure": "Pa",
-        "specific volume": "m^3/kg",
-        "volume": "m^3",
-        "density": "kg/m^3",
-        "molar density": "mol/m^3",
-        "molar specific volume": "m^3/mol",
-        "specific energy": "J/kg",
-        "molar specific energy": "J/mol",
-        "energy": "J",
-        "specific entropy": "J/kg/K",
-        "molar specific entropy": "J/mol/K",
-        "entropy": "J/K",
-        "vapor quality": " ",
-        "mass": "kg",
-        "molar mass": "kg/kmol",
-        "mass flow rate": "kg/s",
-        "volumetric flow rate": "m^3/s",
-        "string": " ",
-        "specific heat": "J/kg/K",
-        "molar specific heat": "J/mol/K",
-        "velocity": "m/s",
-        "conductivity": "W/m/K",
-        "viscosity": "Pa*s",
-        "dry air specific volume": "m^3/kg_dry_air",
-        "humid air specific volume": "m^3/kg_humid_air",
-        "dry air specific energy": "J/kg_dry_air",
-        "humid air specific energy": "J/kg_humid_air",
-        "dry air specific heat": "J/kg_dry_air/K",
-        "humid air specific heat": "J/kg_humid_air/K",
-        "dry air specific entropy": "J/kg_dry_air/K",
-        "humid air specific entropy": "J/kg_humid_air/K",
-        "water mole fraction": "mole_water/mole_humid_air",
-        "humidity ratio": "kg_water/kg_dry_air",
-        "dimensionless": " ",
-    },
     "kSI": {
         "temperature": "K",
         "pressure": "kPa",
@@ -345,79 +308,6 @@ predefined_unit_systems = {
         "humid air specific entropy": "kJ/kg_humid_air/K",
         "water mole fraction": "mole_water/mole_humid_air",
         "humidity ratio": "kg_water/kg_dry_air",
-        "dimensionless": " ",
-    },
-    "kSI_C": {
-        "temperature": "degC",
-        "pressure": "kPa",
-        "specific volume": "m^3/kg",
-        "volume": "m^3",
-        "density": "kg/m^3",
-        "molar density": "kmol/m^3",
-        "molar specific volume": "m^3/kmol",
-        "specific energy": "kJ/kg",
-        "molar specific energy": "kJ/kmol",
-        "energy": "kJ",
-        "specific entropy": "kJ/kg/delta_degC",
-        "molar specific entropy": "kJ/kmol/delta_degC",
-        "entropy": "kJ/delta_degC",
-        "vapor quality": " ",
-        "mass": "kg",
-        "molar mass": "kg/kmol",
-        "mass flow rate": "kg/s",
-        "volumetric flow rate": "m^3/s",
-        "string": " ",
-        "specific heat": "kJ/kg/delta_degC",
-        "molar specific heat": "kJ/kmol/delta_degC",
-        "velocity": "m/s",
-        "conductivity": "W/m/delta_degC",
-        "viscosity": "Pa*s",
-        "dry air specific volume": "m^3/kg_dry_air",
-        "humid air specific volume": "m^3/kg_humid_air",
-        "dry air specific energy": "kJ/kg_dry_air",
-        "humid air specific energy": "kJ/kg_humid_air",
-        "dry air specific heat": "kJ/kg_dry_air/delta_degC",
-        "humid air specific heat": "kJ/kg_humid_air/delta_degC",
-        "dry air specific entropy": "kJ/kg_dry_air/delta_degC",
-        "humid air specific entropy": "kJ/kg_humid_air/delta_degC",
-        "water mole fraction": "mole_water/mole_humid_air",
-        "humidity ratio": "kg_water/kg_dry_air",
-        "dimensionless": " ",
-    },
-    "USCS_F": {
-        "temperature": "degF",
-        "pressure": "psi",
-        "specific volume": "ft^3/lb",
-        "volume": "ft^3",
-        "density": "lb/ft^3",
-        "molar density": "lbmol/ft^3",
-        "molar specific volume": "ft^3/lbmol",
-        "specific energy": "Btu/lb",
-        "molar specific energy": "Btu/lbmol",
-        "energy": "Btu",
-        "specific entropy": "Btu/lb/delta_degF",
-        "entropy": "Btu/delta_degF",
-        "vapor quality": " ",
-        "mass": "lb",
-        "molar mass": "lb/lbmol",
-        "mass flow rate": "lb/s",
-        "volumetric flow rate": "m^3/s",
-        "string": " ",
-        "specific heat": "Btu/lb/delta_degF",
-        "molar specific heat": "Btu/lbmol/delta_degF",
-        "velocity": "ft/s",
-        "conductivity": "Btu/hr/ft/delta_degF",
-        "viscosity": "lbf*s/ft^2",
-        "dry air specific volume": "ft^3/lb_dry_air",
-        "humid air specific volume": "ft^3/lb_humid_air",
-        "dry air specific energy": "Btu/lb_dry_air",
-        "humid air specific energy": "Btu/lb_humid_air",
-        "dry air specific heat": "Btu/lb_dry_air/delta_degF",
-        "humid air specific heat": "Btu/lb_humid_air/delta_degF",
-        "dry air specific entropy": "Btu/lb_dry_air/delta_degF",
-        "humid air specific entropy": "Btu/lb_humid_air/delta_degF",
-        "water mole fraction": "mole_water/mole_humid_air",
-        "humidity ratio": "lb_water/lb_dry_air",
         "dimensionless": " ",
     },
     "USCS_R": {
@@ -457,6 +347,13 @@ predefined_unit_systems = {
         "dimensionless": " ",
     },
 }
+# A unit system with temperatures shown in degC or degF gives the same
+# values as its absolute twin: temperatures in K (degR), and specific heats,
+# entropies and conductivities per K (degR). Only how temperatures are
+# shown differs (feature 10; see DISPLAY_TEMPERATURES).
+predefined_unit_systems["SI_C"] = predefined_unit_systems["SI"]
+predefined_unit_systems["kSI_C"] = predefined_unit_systems["kSI"]
+predefined_unit_systems["USCS_F"] = predefined_unit_systems["USCS_R"]
 predefined_unit_systems["English_F"] = predefined_unit_systems["USCS_F"]
 predefined_unit_systems["English_R"] = predefined_unit_systems["USCS_R"]
 predefined_unit_systems["Metric_C"] = predefined_unit_systems["kSI_C"]
@@ -490,6 +387,46 @@ def preferred_units_from_symbol(symbol, unit_system="SI_C"):
 
     """
     return predefined_unit_systems[unit_system][predefined_unit_types[symbol]]
+
+
+#: The unit each unit system shows absolute temperatures in, where that
+#: isn't the unit they're stored in
+DISPLAY_TEMPERATURES = {
+    "SI_C": "degC",
+    "kSI_C": "degC",
+    "Metric_C": "degC",
+    "USCS_F": "degF",
+    "English_F": "degF",
+}
+
+
+def display_temperature(unit_system):
+    """The unit `unit_system` shows temperatures in, ``"degC"`` or
+    ``"degF"``, or ``None`` if it shows them as stored (K, degR)
+
+    :raises KeyError: for an unknown unit system
+    """
+    predefined_unit_systems[unit_system]
+    return DISPLAY_TEMPERATURES.get(unit_system)
+
+
+def input_units_from_type(quantity_type, unit_system="SI_C"):
+    """The units a plain number given for a `quantity_type` is read in:
+    the unit system's units, with temperatures in the unit they're shown
+    in (a plain ``T=30`` in a degC system is 30 degC)"""
+    if quantity_type == "temperature" and display_temperature(unit_system):
+        return display_temperature(unit_system)
+    return preferred_units_from_type(quantity_type, unit_system)
+
+
+def to_preferred(quantity, quantity_type, unit_system):
+    """`quantity` in `unit_system`'s units for `quantity_type`, an absolute
+    temperature marked with the unit the system shows it in (see
+    :func:`kilojoule.units.mark_temperature`)"""
+    from .units import mark_temperature
+
+    result = quantity.to(preferred_units_from_type(quantity_type, unit_system))
+    return mark_temperature(result, display_temperature(unit_system))
 
 
 def preferred_units_from_type(quantity_type, unit_system="SI_C"):

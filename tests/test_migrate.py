@@ -280,7 +280,7 @@ def test_a_migrated_notebook_runs():
     try:
         for source in cells:
             exec(source, namespace)
-        assert namespace["T"].units == "degC"
+        assert namespace["T"].shown_units == "degC"
         assert namespace["gamma"][1].magnitude == 1.4
     finally:
         import kilojoule

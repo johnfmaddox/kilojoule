@@ -7,7 +7,14 @@
 import logging
 
 from .aliases import PropertyNames, keywords
-from .common import preferred_units_from_type, preferred_units_from_symbol, invert_dict
+from .common import (
+    preferred_units_from_type,
+    preferred_units_from_symbol,
+    predefined_unit_types,
+    input_units_from_type,
+    to_preferred,
+    invert_dict,
+)
 from .units import ureg, Quantity
 from .plotting import PropertyPlot
 from ._lazy import LazyModule
@@ -164,7 +171,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             )
         for k, v in kwargs.items():
             if not isinstance(v, Quantity):
-                arg_units = preferred_units_from_symbol(k, unit_system=self.unit_system)
+                arg_units = input_units_from_type(predefined_unit_types[k], self.unit_system)
                 kwargs[k] = Quantity(v, arg_units)
         # If two dependent variables are used, drop one
         keys = kwargs.keys()
@@ -192,9 +199,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
             pm_result = pm_result[0]
         except Exception:
             pass  # PYroMat returned a scalar
-        preferred_units = preferred_units_from_type(pm_result_type, self.unit_system)
         result_units = pm_symb_to_units[pm_symb]
-        return Quantity(pm_result, result_units).to(preferred_units)
+        return to_preferred(Quantity(pm_result, result_units), pm_result_type, self.unit_system)
 
     def _pm_state(self, kwargs):
         """PYroMat keywords, in its units, for the state that `kwargs` gives

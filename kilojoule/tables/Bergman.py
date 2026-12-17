@@ -218,7 +218,9 @@ class _FixedState(PropertyNames):
         state = self._kwargs(args, kwargs)
         T = state.pop("T")
         if not isinstance(T, Quantity):
-            T = Quantity(T, self._fluid_units("temperature"))
+            from kilojoule.common import input_units_from_type
+
+            T = Quantity(T, input_units_from_type("temperature", self.unit_system))
         (name, value), = state.items()
         symbol, value = ("P", value.to("Pa").magnitude) if name == "p" else ("Q", value.magnitude)
         result = realfluid.PropsSI("isobaric_expansion_coefficient", "T", T.to("K").magnitude,

@@ -633,7 +633,8 @@ def test_materials_by_category():
 
 def test_results_follow_the_unit_system():
     T = K(300)
-    assert solid.Properties("copper").k(T).units == Quantity(1, "W/m/delta_degC").units
+    # a degC system's values are per K, as an absolute system's (feature 10)
+    assert solid.Properties("copper").k(T).units == Quantity(1, "W/m/K").units
     assert solid.Properties("copper", unit_system="kSI_K").c_p(T).units == Quantity(
         1, "kJ/kg/K").units
     english = solid.Properties("copper", unit_system="USCS_F")

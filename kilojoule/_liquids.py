@@ -28,7 +28,7 @@ from functools import lru_cache
 import numpy as np
 
 from .aliases import PropertyNames, keywords
-from .common import preferred_units_from_type
+from .common import preferred_units_from_type, input_units_from_type, to_preferred
 from .references import Correlation, get as _ref
 from .units import Quantity
 
@@ -450,13 +450,13 @@ class LiquidProperties(PropertyNames):
     def minimum_temperature(self):
         """The lowest temperature at which every property is known"""
         low = max(c.T_min for c in self._spec.correlations.values())
-        return Quantity(low, "K").to(self._units("temperature"))
+        return to_preferred(Quantity(low, "K"), "temperature", self.unit_system)
 
     @property
     def maximum_temperature(self):
         """The highest temperature at which every property is known"""
         high = min(c.T_max for c in self._spec.correlations.values())
-        return Quantity(high, "K").to(self._units("temperature"))
+        return to_preferred(Quantity(high, "K"), "temperature", self.unit_system)
 
     # ---- helpers
     def _units(self, quantity_type):
@@ -483,7 +483,7 @@ class LiquidProperties(PropertyNames):
         if T is None:
             raise TypeError(f"{self.name}: give the temperature, e.g. .rho(T)")
         if not isinstance(T, Quantity):
-            T = Quantity(T, self._units("temperature"))
+            T = Quantity(T, input_units_from_type("temperature", self.unit_system))
         return np.asarray(T.to("K").magnitude, dtype=float)
 
     def _value(self, prop, T):

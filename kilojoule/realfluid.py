@@ -26,6 +26,8 @@ from .common import (
     CP_symbUpper_to_units,
     preferred_units_from_type,
     preferred_units_from_symbol,
+    input_units_from_type,
+    to_preferred,
     AmbiguousUnitsError,
     OutOfRangeWarning,
 )
@@ -313,7 +315,7 @@ def PropertyLookup(
                 # Add independent parameter value to argument list with appropriate magnitude and units stripped (invert specific volume to get density if needed)
                 if not isinstance(arg, Quantity):
                     arg_type = CP_symb_to_type[PropsSI_args[-1]]
-                    arg_units = preferred_units_from_type(arg_type, unit_system)
+                    arg_units = input_units_from_type(arg_type, unit_system or ureg.preferred_units)
                     arg = Quantity(arg, arg_units)
                 value = (arg.to(CP_symbUpper_to_units[CPSymb]).magnitude) ** exponent
             else:
@@ -372,18 +374,15 @@ def PropertyLookup(
     # Determine the units of the value as returned from CoolProp
     CP_return_units = CP_symbUpper_to_units[CP_desired]
     CP_return_type = CP_symb_to_type[desired]
-    # Determine the preferred units for the value
-    if unit_system is None:
-        result_units = preferred_units_from_type(CP_return_type, ureg.preferred_units)
-    else:
-        result_units = preferred_units_from_type(CP_return_type, unit_system)
-    # Convert the returned value to the preferred units
-    if result_units is not None:
+    # Convert the returned value to the preferred units; a temperature is
+    # absolute, marked with the unit the system shows it in
+    unit_system = unit_system or ureg.preferred_units
+    if preferred_units_from_type(CP_return_type, unit_system) is not None:
         if invert_result:
             result = Quantity(result, CP_return_units) ** -1
-            result = result.to(result_units)
         else:
-            result = Quantity(result, CP_return_units).to(result_units)
+            result = Quantity(result, CP_return_units)
+        result = to_preferred(result, CP_return_type, unit_system)
     return result
 
 

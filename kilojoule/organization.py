@@ -5,9 +5,14 @@
     :class:`QuantityTable` for the main entry point, backed by a
     :class:`PropertyDict` per property column.
 """
-from .units import ureg, Quantity, units_text
+from .units import ureg, Quantity, units_text, mark_temperature, ABSOLUTE_UNITS
 import pint
-from .common import get_caller_namespace, preferred_units_from_symbol, AmbiguousUnitsError
+from .common import (
+    get_caller_namespace,
+    preferred_units_from_symbol,
+    display_temperature,
+    AmbiguousUnitsError,
+)
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 from IPython.display import display, HTML, Math, Latex, Markdown
@@ -115,6 +120,11 @@ class PropertyDict:
 
     Values are coerced to `self.units` on assignment, and re-converted in
     bulk if `self.units` is changed via :meth:`set_units`.
+
+    A temperature column holds absolute temperatures (K or degR) and can be
+    shown in degC or degF (`self.display_units`): ``T[1]`` is then 303.15 K,
+    shown as 30 degC in the table, ``Summary`` and results, and
+    ``T[1]*(p[2]/p[1])**0.2857`` needs no ``.to('K')`` (feature 10).
     """
 
     def __init__(self, property_symbol=None, units=None, unit_system="SI_C"):
@@ -133,32 +143,61 @@ class PropertyDict:
         """Decimal places to show for this column when its table is
         displayed, or `None` to choose them from the values (see
         :func:`column_decimals`)"""
+        self.display_units = None
+        """The unit a temperature column is shown in (``"degC"``,
+        ``"degF"``), or `None` to show values in `self.units`"""
         self.set_units(units)
 
-    def set_units(self, units=None):
+    def set_units(self, units=None, display=None):
         """Set (or infer) `self.units` and convert any existing values to it
+
+        A temperature column always holds absolute temperatures: units of
+        ``"degC"`` (``"degF"``) store K (degR) and show degC (degF).
 
         :param units: units to use (Default value = None, inferred from
             `self.property_symbol`/`self.unit_system`; falls back to `None`
             -- unconverted, unit-agnostic storage -- if inference fails)
+        :param display: the unit to show an absolute temperature column in,
+            ``"degC"`` or ``"degF"`` (Default value = None: as `units` says)
         """
         if units is None:
             try:
-                result = preferred_units_from_symbol(
-                    self.property_symbol, self.unit_system
-                )
-                self.units = result
-            except:
-                self.units = units
-        else:
-            self.units = units
+                units = preferred_units_from_symbol(self.property_symbol, self.unit_system)
+            except Exception:
+                units = None
+            else:
+                if display is None and _is_temperature_unit(units):
+                    display = display_temperature(self.unit_system)
+        if units is not None and str(units) in ABSOLUTE_UNITS:
+            # an offset unit: store absolute, show offset
+            display = display or str(units)
+            units = ABSOLUTE_UNITS[str(units)]
+        if display is not None and display not in ABSOLUTE_UNITS:
+            raise ValueError(f"display={display!r}: a column can be shown in "
+                             + " or ".join(repr(u) for u in ABSOLUTE_UNITS))
+        self.units = units
+        self.display_units = display if units is not None and _is_temperature_unit(units) else None
         self._update_units()
+
+    @property
+    def shown_units(self):
+        """The units the column is shown in: `display_units`, or `units`"""
+        return self.display_units or self.units
+
+    def _store(self, value):
+        """`value` in `self.units`, marked as shown in `self.display_units`"""
+        if isinstance(value, Quantity):
+            result = value.to(self.units)
+        else:
+            # a plain number is in the units the column is shown in
+            result = Quantity(value, self.shown_units).to(self.units)
+        return mark_temperature(result, self.display_units)
 
     def _update_units(self):
         """Convert every stored value to `self.units` (a no-op if `self.units` is `None`)"""
         if self.units is not None:
             for k, v in self.dict.items():
-                self.dict[k] = v.to(self.units)
+                self.dict[k] = self._store(v)
 
     def __repr__(self):
         """`<kilojoule.PropertyDict for {property_symbol}>`"""
@@ -173,10 +212,7 @@ class PropertyDict:
         to `self.units` if a Quantity, or wraps it as one, if `self.units` is set"""
         if value is not None:
             if self.units is not None:
-                if isinstance(value, Quantity):
-                    result = value.to(self.units)
-                else:
-                    result = Quantity(value, self.units)
+                result = self._store(value)
             else:
                 result = value
                 result.property_symbol = self.property_symbol
@@ -190,6 +226,16 @@ class PropertyDict:
 
 
 QuantityDict = PropertyDict
+
+
+def _is_temperature_unit(units) -> bool:
+    """Whether `units` (text or a pint unit) are a temperature, absolute or
+    offset (not a difference)"""
+    try:
+        quantity = Quantity(1, units)
+    except Exception:
+        return False
+    return quantity.dimensionality == {"[temperature]": 1} and "delta" not in str(quantity.units)
 
 
 class QuantityTable:
@@ -424,10 +470,9 @@ class QuantityTable:
 
         for prop in df.keys():
             if self.dict[prop].units is not None:
+                shown = self.dict[prop].shown_units
                 df[prop] = df[prop].apply(
-                    lambda x: (
-                        x.to(self.dict[prop].units).m if isinstance(x, Quantity) else x
-                    )
+                    lambda x, shown=shown: (x.to(shown).m if isinstance(x, Quantity) else x)
                 )
         if dropna:
             df = df.dropna(axis="columns", how="all")
@@ -435,22 +480,16 @@ class QuantityTable:
         if formatted:
             df = self._format_columns(df, decimals)
         df.index = df.index.map(str)
+        headers = {}
         for prop in df.keys():
-            if not plainstr:
-                if self.dict[prop].units is not None:
-                    df = df.rename(
-                        {
-                            prop: f"${to_latex(prop)}$ [{units_text(self.dict[prop].units)}]"
-                        },
-                        axis=1,
-                    )
-                elif self.dict[prop].units is not None:
-                    df = df.rename(
-                        {
-                            prop: f"{prop} [{Quantity(1,self.dict[prop].units).units:~P}]"
-                        },
-                        axis=1,
-                    )
+            shown = self.dict[prop].shown_units
+            if shown is None:
+                continue
+            if plainstr:
+                headers[prop] = f"{prop} [{Quantity(1, shown).units:~P}]"
+            else:
+                headers[prop] = f"${to_latex(prop)}$ [{units_text(shown)}]"
+        df = df.rename(headers, axis=1)
 
         def atoi(text):
             return int(text) if text.isdigit() else text

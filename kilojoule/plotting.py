@@ -7,6 +7,7 @@
 from .common import (
     preferred_units_from_type,
     preferred_units_from_symbol,
+    input_units_from_type,
     invert_dict,
     predefined_unit_types,
 )
@@ -163,11 +164,12 @@ class PropertyPlot:
         self.x_symb = x
         self.y_symb = y
         self.caption = caption
-        self.x_units = x_units or preferred_units_from_symbol(
-            self.x_symb, self.unit_system
+        # a temperature axis is in the unit temperatures are shown in
+        self.x_units = x_units or input_units_from_type(
+            predefined_unit_types[self.x_symb], self.unit_system
         )
-        self.y_units = y_units or preferred_units_from_symbol(
-            self.y_symb, self.unit_system
+        self.y_units = y_units or input_units_from_type(
+            predefined_unit_types[self.y_symb], self.unit_system
         )
         if x == "T" and y == "omega":
             self.psychrometric = True

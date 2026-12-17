@@ -15,6 +15,7 @@ from .common import (
     CP_symbUpper_to_units,
     preferred_units_from_type,
     preferred_units_from_symbol,
+    to_preferred,
 )
 from .realfluid import Properties as rfprop
 from .plotting import PropertyPlot, plt
@@ -326,14 +327,11 @@ def PropertyLookup(
     # Determine the units of the value as returned from CoolProp
     CP_return_units = CP_HA_symb_to_units[desired]
     CP_return_type = CP_HA_symb_to_type[desired]
-    # Determine the preferred units for the value
-    if unit_system is None:
-        result_units = preferred_units_from_type(CP_return_type, units.preferred_units)
-    else:
-        result_units = preferred_units_from_type(CP_return_type, unit_system)
-    # Convert the returned value to the preferred units
-    if result_units is not None:
-        result = Quantity(result, CP_return_units).to(result_units)
+    # Convert the returned value to the preferred units; a temperature is
+    # absolute, marked with the unit the system shows it in
+    unit_system = unit_system or units.preferred_units
+    if preferred_units_from_type(CP_return_type, unit_system) is not None:
+        result = to_preferred(Quantity(result, CP_return_units), CP_return_type, unit_system)
     return result
 
 

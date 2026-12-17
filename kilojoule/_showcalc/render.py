@@ -15,8 +15,16 @@ import numbers
 from dataclasses import dataclass
 
 from .parse import get_node_source
+from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 
 logger = logging.getLogger(__name__)
+
+# the nodes whose numeric form is one value, which can be shown in another unit
+_LEAVES = (ast.Name, ast.Subscript, ast.Attribute)
+# functions whose result doesn't depend on the unit a temperature is shown
+# in, as a property lookup's doesn't
+_SELECTIONS = frozenset({"min", "max"})
+_MATH_MODULES = frozenset({"np", "numpy", "math", "scipy", "sp", "sympy"})
 
 # pint's methods that give a quantity in other units
 _CONVERSIONS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact"})
@@ -245,6 +253,17 @@ class Renderer:
         self.evaluator = evaluator
         self.lines = lines
         self.iscomplex = False  # set once any binary operation is rendered
+        # the leaves whose numeric form shows an absolute temperature in K
+        # (degR), and whether anything else does
+        self._absolute_leaves = set()
+        self._absolute_other = False
+
+    @property
+    def shows_absolute(self) -> bool:
+        """Whether a numeric form rendered so far shows an absolute
+        temperature in K (degR): the result is then shown in K too, before
+        its display unit"""
+        return bool(self._absolute_leaves) or self._absolute_other
 
     # -------------------------------------------------------------- source text
 
@@ -284,20 +303,54 @@ class Renderer:
 
     # ------------------------------------------------------------------ values
 
-    def numeric_text(self, outcome, code: str) -> str:
+    def numeric_text(self, outcome, code: str, node=None, shown=False) -> str:
         """A value as LaTeX: an expression that refers to an undefined name
-        shows as its code, any other error as ``??``"""
+        shows as its code, any other error as ``??``
+
+        An absolute temperature is shown as it is calculated with, in K
+        (degR), unless `shown`: in its display unit (degC, degF), where
+        that can't change what the step reads as (see :meth:`displayed`).
+
+        :param node: the leaf being shown, if it is one
+        """
         display = self._display
         if not outcome.ok:
             if isinstance(outcome.error, (NameError, SyntaxError)):
                 return display.escape_multi_subscript_names(code)
             return "??"
         try:
-            return display.numeric_to_string(outcome.value)
+            text = display.numeric_to_string(outcome.value, absolute=not shown)
         except (NameError, SyntaxError):
             return display.escape_multi_subscript_names(code)
         except Exception:
             return "??"
+        if not shown and is_absolute_temperature(outcome.value):
+            if node is None:
+                self._absolute_other = True
+            else:
+                self._absolute_leaves.add(id(node))
+        return text
+
+    def displayed(self, node: ast.AST, rendered: "Rendered") -> "Rendered":
+        """`rendered`, with a leaf that is a known absolute temperature
+        shown in its display unit (30 °C rather than 303.15 K)
+
+        Used where the unit can't change what the step reads as: a
+        difference of two temperatures, a temperature plus or minus a
+        difference, a comparison, a property lookup's argument, or the
+        whole right side. A product or quotient shows K.
+        """
+        if not isinstance(node, _LEAVES):
+            return rendered
+        outcome = self.evaluator.outcome(node)
+        if not (outcome.ok and known_temperature(outcome.value)):
+            return rendered
+        self._absolute_leaves.discard(id(node))
+        return Rendered(rendered.symbolic, self.numeric_text(outcome, self.source(node), shown=True))
+
+    def _value_of(self, node):
+        outcome = self.evaluator.outcome(node)
+        return outcome.value if outcome.ok else None
 
     def name_latex(self, code: str, outcome) -> str:
         """A variable as a symbol: the value's own ``.latex`` if it has one
@@ -377,7 +430,7 @@ class Renderer:
     def _render_name(self, node):
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
-        return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code))
+        return Rendered(self.name_latex(code, outcome), self.numeric_text(outcome, code, node))
 
     def _render_subscript(self, node):
         """``T[2]``: the base with the index as a subscript; ``A[i, j]``
@@ -387,7 +440,7 @@ class Renderer:
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         subscript = ",".join(self._index_latex(index) for index in indices)
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
-        numeric = self.numeric_text(self.evaluator.outcome(node), self.source(node))
+        numeric = self.numeric_text(self.evaluator.outcome(node), self.source(node), node)
         return Rendered(symbolic, numeric)
 
     def _index_latex(self, node) -> str:
@@ -412,6 +465,8 @@ class Renderer:
         self.iscomplex = True
         left = self.render(node.left)
         right = self.render(node.right)
+        if isinstance(node.op, (ast.Add, ast.Sub)):
+            left, right = self._temperatures_shown(node, left, right)
         ls, ln, rs, rn = left.symbolic, left.numeric, right.symbolic, right.numeric
 
         match node.op:
@@ -483,6 +538,20 @@ class Renderer:
                 code = _code_latex(self.source(node))
                 return Rendered(code, code)
 
+    def _temperatures_shown(self, node, left, right):
+        """The operands of a sum or difference, with temperatures in their
+        display unit where that reads right: both of a difference of two
+        temperatures (80 °C − 30 °C = 50 Δ°C), and the temperature of a
+        temperature plus or minus a difference (30 °C + 10 Δ°C)"""
+        a, b = self._value_of(node.left), self._value_of(node.right)
+        if isinstance(node.op, ast.Sub) and known_temperature(a) and known_temperature(b):
+            return self.displayed(node.left, left), self.displayed(node.right, right)
+        if known_temperature(a) and is_temperature_difference(b):
+            return self.displayed(node.left, left), right
+        if isinstance(node.op, ast.Add) and is_temperature_difference(a) and known_temperature(b):
+            return left, self.displayed(node.right, right)
+        return left, right
+
     def _render_unaryop(self, node):
         operand = self.render(node.operand)
         if isinstance(node.op, (ast.USub, ast.UAdd)):
@@ -506,11 +575,18 @@ class Renderer:
     def _render_compare(self, node):
         """``a < b``, ``a <= b < c``, ``x == y``, ``s in names``, ...
         without the parentheses :meth:`render` puts around it"""
+        operands = [node.left, *node.comparators]
+        # temperatures compare the same in any unit
+        temperatures = all(known_temperature(self._value_of(o)) for o in operands)
         first = self.render(node.left)
+        if temperatures:
+            first = self.displayed(node.left, first)
         symbolic, numeric = first.symbolic, first.numeric
         for op, comparator in zip(node.ops, node.comparators):
             operator = _COMPARISONS[type(op)]
             value = self.render(comparator)
+            if temperatures:
+                value = self.displayed(comparator, value)
             symbolic += f" {operator} {value.symbolic}"
             numeric += f" {operator} {value.numeric}"
         return Rendered(symbolic, numeric)
@@ -632,13 +708,21 @@ class Renderer:
                 function_symbol = function_symbol.replace("_", "\\_")
             opening, closing = f"\\mathrm{{ {function_symbol} }}\\left( ", " \\right)"
 
+        # a property lookup (water.h(T=T[1], ...)) or min/max takes a
+        # temperature in any unit, so it's shown in its display unit
+        owner = self._function_code(node).split(".")[0]
+        lookup = (isinstance(node.func, ast.Attribute) and owner not in _MATH_MODULES) or name in _SELECTIONS
         symbolic_parts, numeric_parts = [], []
         for arg in node.args:
             rendered = self.render(arg)
+            if lookup:
+                rendered = self.displayed(arg, rendered)
             symbolic_parts.append(rendered.symbolic)
             numeric_parts.append(rendered.numeric)
         for kw in node.keywords:
             value = self.render(kw.value)
+            if lookup:
+                value = self.displayed(kw.value, value)
             keyword = kw.arg.replace("_", "\\_")
             symbolic_parts.append(f"\\mathrm{{ {keyword} }} = {value.symbolic}")
             numeric_parts.append(f"\\mathrm{{ {keyword} }} = {value.numeric}")
@@ -736,7 +820,7 @@ class Renderer:
         symbolic = f"\\underset{{ {'.'.join(owner)} }}{{ {attribute} }}".replace("_", "\\_")
         if in_fn_call:
             return Rendered(symbolic, symbolic)
-        return Rendered(symbolic, self.numeric_text(self.evaluator.outcome(node), code))
+        return Rendered(symbolic, self.numeric_text(self.evaluator.outcome(node), code, node))
 
     def _render_list(self, node):
         items = [self.render(e) for e in node.elts]
@@ -892,7 +976,9 @@ class Renderer:
         text, not evaluated as code"""
         if isinstance(value, str):
             return _code_latex(value).replace("\\mathtt", "\\mathrm", 1)
-        return self._display.numeric_to_string(value).strip()
+        if is_absolute_temperature(value):
+            self._absolute_other = True
+        return self._display.numeric_to_string(value, absolute=True).strip()
 
 
 def _parenthesize_negative(text: str) -> str:
@@ -961,7 +1047,9 @@ def _with_value(renderer, node: ast.AST) -> str:
     if outcome.ok and isinstance(outcome.value, str):
         value = _text_latex(outcome.value)
     else:
-        value = renderer.numeric_text(outcome, renderer.source(node)).strip()
+        # a condition's value is shown on its own, a temperature in its
+        # display unit
+        value = renderer.numeric_text(outcome, renderer.source(node), shown=True).strip()
     if symbolic.replace(" ", "") == value.replace(" ", ""):
         return value
     return f"{symbolic} = {value}"
