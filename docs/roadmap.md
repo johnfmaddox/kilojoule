@@ -433,6 +433,11 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 - Scalars entered in °C (`T_0 = Quantity(30, "degC")`) stay strict. When showcalc hits `OffsetUnitCalculusError`, it adds a note to the error (`add_note`): "T_0 is in °C, an offset unit: use `T_0.to('K')` for an absolute temperature, or `(T_0 - T_ref)` for a difference."
 - Breaking: `T[1]` returns K in notebooks that showed °C. Code using `.to('K')` keeps working. Code that reads `.magnitude` expecting °C changes, and the migration script flags it (D12).
 
+**Deferred until after this feature (2026-12-17).** Two questions from migrating the course notebooks, to revisit once temperatures are stored absolute:
+
+- The `SI_C` unit system gives specific heats and conductivities per K, while `kSI_C` and `USCS_F` give them per Δ°C and Δ°F. Should `SI_C` match them? It would change the outputs of every notebook that uses `SI_C`.
+- Should the `template-imports` migration give `ht`-template notebooks `setup("heat transfer", units="kSI", T="degC")`, so their property objects stay `kSI_C` as under the old template? Today it gives `setup("heat transfer")`, and a notebook that adds a property-based temperature difference to a °C temperature is fixed by hand (ME325 Ex8.4 and HW7.2-C were, 2026-12-16; see `docs/migrating.md`).
+
 ### 11. Substances and property sources
 
 **Goal.** Name a substance and get its properties from whichever source has them. The user chooses the model, `idealgas` or `realfluid`, because that's a physics decision. The user never chooses the data source. Both modules have the same methods.
