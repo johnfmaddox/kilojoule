@@ -9,10 +9,10 @@
 
     It resets kiloJoule's settings (:data:`kilojoule.params`), empties
     the ``states`` table and gives it the preset's columns in the
-    chosen units, forgets the notebook's unknowns (``%%showcalc``), and
-    prints one line saying what it set up. Property objects created
-    afterwards answer in the same units, unless given ``unit_system=``.
-    Re-running the cell starts clean.
+    chosen units, forgets the notebook's unknowns and equation numbers
+    (``%%showcalc``), and prints one line saying what it set up.
+    Property objects created afterwards answer in the same units, unless
+    given ``unit_system=``. Re-running the cell starts clean.
 """
 
 import difflib
@@ -451,9 +451,10 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases
         params._restore(saved)
         raise
     configure_states(kilojoule.states, name, system, temperature)
-    from ._showcalc import unknowns
+    from ._showcalc import labels, unknowns
 
     unknowns.reset()
+    labels.reset()  # equation numbers start again from 1
 
     if not quiet:
         print(_summary(name, system, temperature, profile, profile_path, user_file))

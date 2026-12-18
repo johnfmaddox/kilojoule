@@ -141,6 +141,17 @@ class Cell:
         }
 
     @cached_property
+    def loop_rows(self) -> frozenset:
+        """The rows of the statements in a ``for`` or ``while`` loop's body
+        (at any depth), the ``#=`` lines' placeholders included"""
+        rows = set()
+        for node in ast.walk(self.tree):
+            if isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
+                for statement in node.body:
+                    rows.update(child.lineno for child in ast.walk(statement) if isinstance(child, ast.stmt))
+        return frozenset(rows)
+
+    @cached_property
     def statements(self) -> list:
         """The cell's top-level statements, in order"""
         body = self.tree.body

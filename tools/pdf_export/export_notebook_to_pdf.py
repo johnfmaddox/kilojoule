@@ -1410,6 +1410,63 @@ def ensure_blank_lines_before_lists(nb):
     return n_fixed
 
 
+# ---------------------------------------------------------------------------
+# Equation labels: kilojoule's live numbers back to LaTeX's
+# ---------------------------------------------------------------------------
+# kilojoule numbers a labeled equation itself in the notebook, as
+# "\tag{3} %kilojoule-label{eq:energy}" (KaTeX, VS Code's math renderer,
+# has no \label), and shows a reference in %%showcalc text as
+# "<!--kilojoule-eqref{eq:energy}-->(3)<!--/kilojoule-eqref-->".
+# These are the forms kilojoule._showcalc.labels writes.
+_KILOJOULE_TAG_RE = re.compile(r"\\tag\{[^{}]*\}\s*%kilojoule-label\{([^{}\s]+)\}")
+_KILOJOULE_REF_RE = re.compile(
+    r"<!--kilojoule-(eqref|ref)\{([^{}\s]+)\}-->.*?<!--/kilojoule-\1-->", re.S
+)
+
+
+def restore_equation_labels(nb):
+    r"""Turn kilojoule's equation numbers back into LaTeX labels and
+    references, in every markdown cell's source and every code cell's
+    `text/markdown`/`text/latex` output (mutates `nb` in place): a
+    `\tag{3} %kilojoule-label{eq:energy}` becomes `\label{eq:energy}`,
+    so LaTeX numbers the equation by its place in the document, and a
+    reference kilojoule showed as its number becomes `\eqref{eq:energy}`
+    (`\ref{...}`) again.
+
+    :returns: number of labels and references restored
+    """
+    count = 0
+
+    def label(m):
+        nonlocal count
+        count += 1
+        return r"\label{" + m.group(1) + "}"
+
+    def reference(m):
+        nonlocal count
+        count += 1
+        return "\\" + m.group(1) + "{" + m.group(2) + "}"
+
+    def fix_text(src):
+        was_list = isinstance(src, list)
+        text = "".join(src) if was_list else src
+        if "kilojoule-" not in text:
+            return src
+        new = _KILOJOULE_REF_RE.sub(reference, _KILOJOULE_TAG_RE.sub(label, text))
+        return new.splitlines(keepends=True) if was_list else new
+
+    for cell in nb.get("cells", []):
+        if cell.get("cell_type") == "markdown":
+            cell["source"] = fix_text(cell.get("source", ""))
+        elif cell.get("cell_type") == "code":
+            for out in cell.get("outputs", []) or []:
+                data = out.get("data") or {}
+                for key in ("text/markdown", "text/latex"):
+                    if data.get(key) is not None:
+                        data[key] = fix_text(data[key])
+    return count
+
+
 # Math regions in Markdown/LaTeX text: $$...$$, $...$, \[...\], and
 # align/equation/gather/multline environments.
 _MATH_REGION_RE = re.compile(
@@ -1421,6 +1478,7 @@ _MATH_REGION_RE = re.compile(
 )
 # Kept identical to kilojoule.display._MULTI_SUBSCRIPT_NAME_RE.
 _MULTI_SUBSCRIPT_NAME_RE = re.compile(r"(?<![\\\w])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})(?!\w)")
+
 
 
 def fix_double_subscripts(nb):
@@ -1540,6 +1598,8 @@ def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, m
     n_figures, figure_paths = extract_cell_figures(nb, Path(in_path).stem)
     attachment_paths = attachment_paths + figure_paths
     # Before width measurement, which compiles these same equations.
+    # kilojoule's \tag numbers back to \label, so LaTeX numbers equations
+    restore_equation_labels(nb)
     fix_double_subscripts(nb)
     if split_long_rows:
         requests = collect_width_measurement_requests(nb)

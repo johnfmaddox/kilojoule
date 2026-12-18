@@ -26,6 +26,7 @@ import ast
 import builtins
 import logging
 import numbers
+import re
 import textwrap
 from dataclasses import dataclass
 
@@ -281,15 +282,32 @@ def rows(symbolic, numeric, known, stages) -> list:
     return [f"{sides[0]} &= " + " = ".join(sides[1:]) if len(sides) > 1 else sides[0] for sides in forms]
 
 
+def boxed_row(row) -> str:
+    """`row` in a box, whole: from the alignment point, without its ``&``
+    (KaTeX, which draws a notebook's math in VS Code, hasn't mathtools'
+    ``\\Aboxed``)"""
+    note = _CHECK_NOTE_RE.search(row)
+    after = ""
+    if note is not None:
+        # a check's mark or residual stays outside the box
+        row, after = row[: note.start()], row[note.start() :]
+    if "&" in row:
+        return f"& \\boxed{{ {row.replace('&', '', 1).strip()} }}{after}"
+    return f"\\boxed{{ {row.strip()} }}{after}"
+
+
+# what follows a check row's values (check_row)
+_CHECK_NOTE_RE = re.compile(r" \\q?quad (?:\\checkmark|\\left\( .* \\right\)|\\text\{\(.*\)\})$")
+
+
 def block(rows_shown, box=False) -> str:
     """The LaTeX block for an equation's rows; `box` boxes the last
-    (``\\Aboxed``, across its alignment point)"""
+    (:func:`boxed_row`)"""
     from .. import display
 
     shown = list(rows_shown)
     if box:
-        last = shown[-1]
-        shown[-1] = f"\\Aboxed{{ {last} }}" if "&=" in last else f"\\boxed{{ {last} }}"
+        shown[-1] = boxed_row(shown[-1])
     environment = display.math_latex_environment
     body = " \\\\\n  ".join(shown)
     return f"{display.math_delim_begin}\\begin{{{environment}}}\n  {body}\n\\end{{{environment}}}{display.math_delim_end}\n"

@@ -61,11 +61,34 @@ _FLAGS = ("hide", "box")
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
 _PASSES_RE = re.compile(r"^passes=(?P<count>.*)$", re.I)
+# eq:first-law: an equation's label, referenced as \eqref{eq:first-law}
+_LABEL_START_RE = re.compile(r"^eq:", re.I)
+#: what a label can be: ``eq:`` then letters, digits, ``-``, ``.`` and
+#: ``:`` (no ``_``, which the PDF export would read as a subscript)
+LABEL_RE = re.compile(r"^eq:[A-Za-z0-9][A-Za-z0-9.:-]*$")
 
 
 def _is_option(token):
     low = token.lower()
-    return low in _FLAGS or _SHOW_RE.match(low) is not None or _PASSES_RE.match(low) is not None
+    return (
+        low in _FLAGS
+        or _SHOW_RE.match(low) is not None
+        or _PASSES_RE.match(low) is not None
+        or _LABEL_START_RE.match(low) is not None
+    )
+
+
+def check_label(label):
+    """`label`, if it's an equation label (``eq:first-law``)
+
+    :raises ValueError: if it isn't
+    """
+    if not isinstance(label, str) or not LABEL_RE.match(label):
+        raise ValueError(
+            f"{label!r} isn't an equation label: write eq: and then letters, digits, "
+            "hyphens, dots or colons, as in eq:first-law"
+        )
+    return label
 
 
 def normalize_passes(count):
@@ -101,6 +124,8 @@ class Marker:
         letters, or ``None`` for the cell's
     :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a
         loop are shown, or ``None`` for the cell's
+    :ivar label: ``eq:first-law``: the equation's label, which numbers
+        it, or ``None``
     """
 
     kind: Optional[str]
@@ -112,11 +137,12 @@ class Marker:
     box: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
+    label: Optional[str] = None
 
     @property
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
-        return self.hide or self.box or self.show is not None or self.passes is not None
+        return self.hide or self.box or self.show is not None or self.passes is not None or self.label is not None
 
 
 def normalize_display(letters):
@@ -196,6 +222,16 @@ def _parse(text):
                 marker.show = normalize_display(show.group("letters"))
             except ValueError:
                 return None, f"`{tok}` needs the letters s, n and r, as in `show=sr`"
+            continue
+        if _LABEL_START_RE.match(tok):
+            if marker.label is not None:
+                return None, f"`{tok}` is a second label; an equation has one"
+            if not LABEL_RE.match(tok):
+                return None, (
+                    f"`{tok}` isn't an equation label: write eq: and then letters, digits, "
+                    "hyphens, dots or colons, as in `eq:first-law`"
+                )
+            marker.label = tok
             continue
         passes = _PASSES_RE.match(tok)
         if passes:
@@ -730,12 +766,16 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 @dataclass
 class DisplayOptions:
     """How a ``%%showcalc`` statement is displayed, from its markers'
-    options (``#[hide]``, ``#[box]``, ``#[show=sr]``, ``#[passes=8]``)"""
+    options (``#[hide]``, ``#[box]``, ``#[show=sr]``, ``#[passes=8]``,
+    ``#[eq:first-law]``)"""
 
     hide: bool = False
     box: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
+    label: Optional[str] = None
+    label_row: Optional[int] = None
+    """the row of the marker that gave the label"""
 
 
 def comment_problems(source) -> List[Tuple[int, str]]:
@@ -803,4 +843,20 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
                     (row, f"`passes={marker.passes}` replaces `passes={current.passes}` from an earlier marker")
                 )
             current.passes = marker.passes
+        if marker.label is not None:
+            if current.label is not None and current.label != marker.label:
+                problems.append((row, f"`{marker.label}` replaces `{current.label}` from an earlier marker"))
+            current.label, current.label_row = marker.label, row
+    seen = {}
+    for key, current in sorted(
+        ((k, o) for k, o in options.items() if o.label is not None), key=lambda item: item[1].label_row
+    ):
+        if current.label in seen:
+            problems.append((
+                current.label_row,
+                f"`{current.label}` labels an earlier equation in this cell too, so this one isn't numbered",
+            ))
+            current.label = None
+        else:
+            seen[current.label] = current.label_row
     return options, problems

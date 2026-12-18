@@ -164,7 +164,7 @@ def test_the_setting_is_in_params():
 
 def test_box_and_hide():
     output = _calc("#= a = b  #[box]\n#= c = d  #[hide]\n").cell_output
-    assert r"\boxed{ a &= b }" not in output and r"\Aboxed{ a &= b }" in output
+    assert r"& \boxed{ a = b }" in output and "Aboxed" not in output  # KaTeX has no \Aboxed
     assert "c" not in output.replace("\\begin", "").replace("\\end", "")
 
 
@@ -285,8 +285,8 @@ def test_equation_reads_the_values_where_its_created(shown):
 def test_equation_options(shown):
     equation = display.Equation("a = b", box=True, hide=True, namespace={})
     assert shown == []
-    assert r"\Aboxed{ a &= b }" in equation.markdown()
-    assert r"\Aboxed" not in equation.markdown(box=False)
+    assert r"& \boxed{ a = b }" in equation.markdown()
+    assert r"\boxed" not in equation.markdown(box=False)
     equation.display()
     assert len(shown) == 1
 
@@ -343,7 +343,7 @@ def test_equation_statement_in_showcalc_takes_markers():
     namespace = {"Quantity": Quantity, "Equation": display.Equation, "x": 3}
     output = _calc('Equation("y = 2*x")  #[box show=sn]\nEquation("z = w", hide=True)\n', namespace).cell_output
     assert output.count(r"\begin") == 1
-    assert r"\Aboxed{ " + UNKNOWN in output and "3" in output
+    assert r"\boxed{ " + UNKNOWN in output and "3" in output
 
 
 def test_equation_assigned_in_showcalc_is_shown_as_the_equation():
@@ -544,7 +544,7 @@ def test_show_on_an_equals_statement_takes_every_stage():
     namespace = _energy(h_1=2700, h_2=2800, q_in=150, w_out=50)
     output = _calc("h_2 - h_1 == q_in - w_out  #[show=sr box]\n", namespace).cell_output
     rows = output.split("\\\\")
-    assert len(rows) == 2 and r"\Aboxed" in rows[1] and r"\checkmark" in rows[1]
+    assert len(rows) == 2 and r"\boxed" in rows[1] and r"} \quad \checkmark" in rows[1]  # the mark outside
 
 
 def test_strict_mode_raises_for_an_undefined_name():
@@ -569,3 +569,99 @@ def test_an_equals_statement_in_a_loop_is_checked_in_each_pass():
 def test_a_comparison_that_isnt_equality_is_an_expression():
     output = _calc("x < 3\n", {"x": 1}).cell_output
     assert "True" in output and r"\checkmark" not in output
+
+
+# ------------------------------------------------------- eq: labels
+
+
+@pytest.fixture
+def _labels_fresh():
+    from kilojoule._showcalc import labels
+
+    labels.reset()
+    yield labels
+    labels.reset()
+
+
+def test_a_label_is_a_marker_option():
+    marker = _markers.parse_marker("[3 eq:first-law box] Energy")
+    assert marker.label == "eq:first-law" and marker.box and marker.points == 3
+    assert _markers.parse_marker("[eq:energy]").label == "eq:energy"
+    for text in ("[eq:a_b]", "[eq:]", "[eq:a eq:b]"):
+        assert _markers.parse_marker(text) is None and _markers.marker_problem(text)
+
+
+def test_labels_are_numbered_in_order_and_tagged(_labels_fresh):
+    source = "#= a = b  #[eq:first]\nx = 2  #[eq:second]\nx == 2  #[eq:third]\n"
+    output = _calc(source).cell_output
+    for number, label in ((1, "eq:first"), (2, "eq:second"), (3, "eq:third")):
+        assert rf"\tag{{{number}}} %kilojoule-label{{{label}}}" in output
+
+
+def test_a_tag_ends_the_equations_last_line(_labels_fresh):
+    output = _calc("x = 2  #[eq:x box]\n").cell_output
+    assert output.rstrip().endswith("%kilojoule-label{eq:x}\n\\end{align}")
+
+
+def test_rerunning_keeps_the_numbers_and_setup_starts_again(_labels_fresh):
+    namespace = {}
+    _calc("y = 1  #[eq:y]\n", namespace)
+    output = _calc("x = 2  #[eq:x]\n", namespace).cell_output
+    assert r"\tag{2}" in output
+    assert r"\tag{2}" in _calc("x = 2  #[eq:x]\n", namespace).cell_output  # the same number again
+    _labels_fresh.reset()  # what setup() does
+    assert r"\tag{1}" in _calc("x = 2  #[eq:x]\n", namespace).cell_output
+
+
+def test_a_reference_in_a_string_shows_the_number(_labels_fresh):
+    source = '"Use \\\\eqref{eq:energy}, not \\\\ref{eq:other}."\n#= q = h[2] - h[1]  #[eq:energy]\n'
+    output = _calc(source).cell_output
+    assert "<!--kilojoule-eqref{eq:energy}-->(1)<!--/kilojoule-eqref-->" in output  # found further down
+    assert r"\ref{eq:other}" in output  # no such label: as written
+
+
+def test_a_reference_in_math_is_left_as_written(_labels_fresh):
+    output = _calc('x = 1  #[eq:x]\n"In math: $\\\\eqref{eq:x}$"\n').cell_output
+    assert r"$\eqref{eq:x}$" in output
+
+
+def test_a_label_used_twice_numbers_only_the_first(_labels_fresh, caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        output = _calc("x = 1  #[eq:x]\ny = 2  #[eq:x]\n").cell_output
+    assert output.count(r"\tag") == 1 and "labels an earlier equation" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "for i in range(2):  #[eq:loop]\n    y = i\n",
+        "for i in range(2):\n    #= y = i  #[eq:loop]\n    pass\n",
+        '"text"  #[eq:loop]\n',
+    ],
+)
+def test_a_label_on_anything_else_warns(_labels_fresh, caplog, source):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        output = _calc(source).cell_output
+    assert r"\tag" not in output and "applies only to a calculation" in caplog.text
+
+
+def test_equation_takes_a_label(_labels_fresh, shown):
+    equation = display.Equation("a = b", label="eq:ab", namespace={})
+    assert r"\tag{1} %kilojoule-label{eq:ab}" in equation.markdown()
+    with pytest.raises(ValueError):
+        display.Equation("a = b", label="energy", namespace={})
+
+
+def test_a_label_in_an_if_body_is_numbered(_labels_fresh):
+    output = _calc("if x:\n    #= y = 2*x  #[eq:y]\n    y = 2*x\n", {"x": 1}).cell_output
+    assert r"\tag{1}" in output
+
+
+def test_the_pdf_export_restores_labels_and_references(_labels_fresh):
+    from kilojoule._pdf_export import restore_equation_labels
+
+    output = _calc('"See \\\\eqref{eq:x}."\nx = 1  #[eq:x]\n').cell_output
+    nb = {"cells": [{"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": output}}]}]}
+    assert restore_equation_labels(nb) == 2
+    restored = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
+    assert r"See \eqref{eq:x}." in restored and r"\label{eq:x}" in restored and r"\tag" not in restored

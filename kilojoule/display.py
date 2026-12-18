@@ -15,7 +15,7 @@ import logging
 import re
 import sys
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from IPython import get_ipython
@@ -33,6 +33,7 @@ from ._showcalc import (
     parse_cell,
 )
 from ._showcalc import equations as _equations
+from ._showcalc import labels as _labels
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
@@ -1216,6 +1217,7 @@ class Calculations:
                 )
             kwargs.pop(name, None)
         self.namespace = get_caller_namespace() if namespace is None else namespace
+        self._labels = _labels.registry(self.namespace)
         self.cell_string = input_string or self.namespace["_ih"][-1]
         self.input_lines = self.cell_string.split("\n")
         self.output = ""
@@ -1281,6 +1283,7 @@ class Calculations:
         options = cell.display_options
         self._body_equations = cell.body_equations
         self._display_options = options
+        self._number_labels(cell, options)
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         captured = {}
         try:
@@ -1297,7 +1300,7 @@ class Calculations:
                     case EquationPart():
                         captured[part.ref] = self.process_equation(part, options.get(part.ref))
                     case CommentBlock(text=text) if self.comments:
-                        self._add_markdown(text)
+                        self._add_markdown(_labels.references(text, self._labels))
         except Exception:
             # the output so far, ending with what the failing statement
             # showed (an equation's stages up to the error)
@@ -1314,6 +1317,28 @@ class Calculations:
             display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
         else:
             display(Markdown(self.cell_output))
+
+    def _number_labels(self, cell, options):
+        """Number the cell's labels (``#[eq:first-law]``) in the order they're
+        written, before it runs, so a reference to an equation further down
+        the cell finds its number: those of calculations, ``#=`` lines,
+        ``==`` statements and ``Equation(...)`` statements that are shown,
+        not in a loop (see :mod:`kilojoule._showcalc.labels`)"""
+        in_loops = cell.loop_rows
+        for key, option in sorted(
+            ((k, o) for k, o in options.items() if o.label is not None and not o.hide),
+            key=lambda item: item[1].label_row,
+        ):
+            if isinstance(key, _rubric_markers.EquationRef):
+                if key.row not in in_loops:
+                    self._labels.number(option.label)
+                continue
+            node = cell.statements[key].node
+            if isinstance(node, (ast.Assign, ast.AugAssign)) or (
+                isinstance(node, ast.Expr)
+                and (_equations.is_comparison(node.value) or self._makes_equation(node.value))
+            ):
+                self._labels.number(option.label)
 
     def _add_markdown(self, text):
         """Add `text` to `self.cell_output` as a Markdown block of its own
@@ -1431,16 +1456,19 @@ class Calculations:
             self._add_markdown(equation.markdown())
         return equation
 
-    @staticmethod
-    def _apply_options(equation, options, row):
+    def _apply_options(self, equation, options, row):
         """Apply a ``#=`` line's or an ``Equation(...)`` statement's
         markers' `options` to `equation`: their ``show=`` letters replace
-        the equation's (an ``r`` is dropped, with a warning), and their
-        ``box`` and ``hide`` add to the equation's own
+        the equation's (an ``r`` is dropped, with a warning), their
+        ``box`` and ``hide`` add to the equation's own, and their label
+        replaces its own and numbers it
 
         :param row: the line in the cell, for a warning
         """
         if options is not None:
+            if options.label:
+                equation.label = options.label
+                equation.number = self._labels.number(options.label)
             if options.show:
                 if "r" in options.show and "r" not in equation.LETTERS:
                     logger.warning(
@@ -1485,6 +1513,9 @@ class Calculations:
         if displayed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
             # an expression's waits for its value: Equation(...) takes them
             self._warn_box_show(node)
+        labeled = options is not None and options.label
+        if labeled and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
+            self._warn_label(node.lineno + 1)
         if options is not None and options.passes and not isinstance(node, (ast.For, ast.While)):
             logger.warning(
                 "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
@@ -1498,6 +1529,10 @@ class Calculations:
                     return self._show_equation(value, options, node.lineno + 1)
                 if displayed and isinstance(node, ast.Expr):
                     self._warn_box_show(node)
+                if labeled and isinstance(value, FormatCalculation) and not value.error:
+                    markdown = _labels.tag(markdown, self._labels.number(options.label), options.label)
+                elif labeled:
+                    self._warn_label(node.lineno + 1)
                 if not hide:
                     self._add_markdown(markdown)
                 if isinstance(value, FormatCalculation) and value.error:
@@ -1532,6 +1567,14 @@ class Calculations:
             return eval(compile(ast.Expression(value.func), "<showcalc>", "eval"), self.namespace) is Equation
         except Exception:
             return False
+
+    @staticmethod
+    def _warn_label(row):
+        logger.warning(
+            "%%%%showcalc cell, line %d: a label (`eq:...`) applies only to a calculation (`x = ...`) "
+            "or an equation (`#= ...`, `a == b`, `Equation(...)`), not in a loop",
+            row,
+        )
 
     @staticmethod
     def _warn_box_show(node):
@@ -1630,7 +1673,8 @@ class Calculations:
             if _unknowns.contains_unknown(result):
                 return f"${numeric_to_string(result)}$", result
             if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
-                return inspect.cleandoc(result), result
+                # \eqref{eq:...} in it: the label's number
+                return _labels.references(inspect.cleandoc(result), self._labels), result
             return str(result), result
         match node:
             case ast.Assign(targets=[target]) if self._makes_equation(node.value):
@@ -1821,16 +1865,21 @@ class Equation:
         default ``display.equation_show``
     :param box: box the last line
     :param hide: don't show it (``display()`` or ``.display()`` still do)
+    :param label: its label, ``"eq:first-law"``, which numbers it (see
+        :mod:`kilojoule._showcalc.labels`)
     :param namespace: where to read values (default: where it's created)
     :raises SyntaxError: if a side isn't a Python expression
+    :raises ValueError: if `label` isn't a label
     """
 
     #: the stages it can show
     LETTERS = "sn"
 
-    def __init__(self, text: str, *, show=None, box=False, hide=False, namespace=None):
+    def __init__(self, text: str, *, show=None, box=False, hide=False, label=None, namespace=None):
         sides = _equations.text_sides(text)
         stages = _equations.letters(show) if show is not None else None
+        if label is not None:
+            _rubric_markers.check_label(label)
         if namespace is None:
             frame = sys._getframe(1)
             try:
@@ -1839,6 +1888,9 @@ class Equation:
                 del frame
         self.text = text
         self._render(sides, namespace, stages, box, hide)
+        if label is not None:
+            self.label = label
+            self.number = _labels.registry(namespace).number(label)
         if not hide and not _in_calculations.get():
             self.display()
 
@@ -1862,6 +1914,8 @@ class Equation:
         self.stages = _equations.stages_shown(stages)
         self.box = box
         self.hide = hide
+        self.label = None
+        self.number = None  # its label's number, shown as \tag{n}
         self._shown_in = None  # the IPython execution count it was shown in
 
     @staticmethod
@@ -1882,7 +1936,13 @@ class Equation:
         :param box: box the last row (default: as given when created)
         """
         stages = _equations.letters(show) if show is not None else None
-        return _equations.block(self.rows(stages), box=self.box if box is None else box)
+        return self._tagged(_equations.block(self.rows(stages), box=self.box if box is None else box))
+
+    def _tagged(self, markdown):
+        """`markdown` with its label's number, if it has a label"""
+        if self.number is None:
+            return markdown
+        return _labels.tag(markdown, self.number, self.label)
 
     def display(self):
         """Show it, as a cell's output (outside IPython, print it)"""
@@ -1932,6 +1992,8 @@ class _CheckedEquation(Equation):
         self.stages = self._stages_for(stages)
         self.box = box
         self.hide = False
+        self.label = None
+        self.number = None
         self._shown_in = None
 
     @staticmethod
@@ -1961,7 +2023,7 @@ class _CheckedEquation(Equation):
 
     def markdown(self, show=None, box=None) -> str:
         stages = self._stages_for(show) if show is not None else None
-        return _equations.block(self.rows(stages), box=self.box if box is None else box)
+        return self._tagged(_equations.block(self.rows(stages), box=self.box if box is None else box))
 
     def __repr__(self):
         return f"<equation {self.text}>"
@@ -2210,6 +2272,11 @@ class _Hooks:
         row = site.node.lineno
         line = calc._body_equations[row].line
         options = calc._display_options.get(_rubric_markers.EquationRef(row))
+        if loop is not None and options is not None and options.label:
+            # shown more than once: not numbered
+            if first:
+                calc._warn_label(row + 1)
+            options = replace(options, label=None)
         transform = None
         if loop is not None and not site.header:
             names = set(loop.names)
@@ -2232,7 +2299,7 @@ class _Hooks:
         if first:
             general = equation.rows("s")[0] if "s" in stages else None
             if general is not None and equation.box:
-                general = f"\\Aboxed{{ {general} }}" if "&=" in general else f"\\boxed{{ {general} }}"
+                general = _equations.boxed_row(general)
             loop.header[index] = general
         if loop.rendering and "n" in stages:
             names = set(loop.names)
@@ -2241,7 +2308,7 @@ class _Hooks:
             )
             (substituted,) = values.rows("n")
             if equation.box and "s" not in stages:
-                substituted = f"\\Aboxed{{ {substituted} }}" if "&=" in substituted else f"\\boxed{{ {substituted} }}"
+                substituted = _equations.boxed_row(substituted)
             if "&=" not in substituted:
                 substituted = f"{substituted} &"
             loop.add("row", substituted, None, site)

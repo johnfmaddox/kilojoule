@@ -803,6 +803,21 @@ Unreleased
   checked. ``#[show=…]``, ``#[box]`` and rubric markers work as on a
   calculation. It's valid Python, which compares the sides and assigns
   nothing; a ``==`` statement used to show ``True`` or ``False``.
+- New: equation labels. A marker option ``eq:first-law``
+  (``#[eq:first-law]``, ``#[3 eq:first-law box]``) on a calculation, a
+  ``#=`` line, a ``==`` statement or an ``Equation(...)`` statement
+  numbers it, and ``Equation("…", label="eq:first-law")`` does the same
+  from any cell. kilojoule numbers labels itself in the notebook, in the
+  order it first sees them (``setup()`` starts again from 1), and shows
+  the number at the end of the equation. ``\eqref{eq:first-law}`` in a
+  string or comment that ``%%showcalc`` shows becomes the number. The
+  PDF export turns the numbers back into ``\label`` and ``\eqref``, so
+  LaTeX numbers the equations and resolves references, including ones in
+  Markdown cells.
+- Fixed: ``#[box]`` on a ``#=`` line or ``Equation(..., box=True)``
+  showed an error in VS Code, whose math renderer (KaTeX) has no
+  ``\Aboxed``. The whole line is boxed with ``\boxed`` now; a ``==``
+  statement's check mark or residual stays outside the box.
 - Fixed: in a ``#=`` line, a name that's a ``states`` column used
   alone (``#= m = rho*Vol[1]``) showed as
   ``<kilojoule.PropertyDict for m>`` in the substituted form. It's now a

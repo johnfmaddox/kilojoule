@@ -80,6 +80,7 @@ _SHARED_NAMES = [
     "convert_notebook_long_rows",
     "ensure_blank_lines_before_lists",
     "fix_double_subscripts",
+    "restore_equation_labels",
     "patch_cancel_package",
     "patch_table_captions",
     "patch_margins",
@@ -209,3 +210,19 @@ def test_patch_cancel_package_matches(standalone, tmp_path):
     module_impl.patch_cancel_package(tex_a)
     standalone.patch_cancel_package(tex_b)
     assert tex_a.read_text(encoding="utf-8") == tex_b.read_text(encoding="utf-8")
+
+
+def test_restore_equation_labels_matches(standalone):
+    math = "\\begin{align}\n  a &= b \\tag{2} %kilojoule-label{eq:energy}\n\\end{align}\n"
+    text = "From <!--kilojoule-eqref{eq:energy}-->(2)<!--/kilojoule-eqref-->, ..."
+    nb_a = {
+        "cells": [
+            {"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": [math, text]}}]},
+            {"cell_type": "markdown", "source": "See \\eqref{eq:energy}."},
+        ]
+    }
+    nb_b = json.loads(json.dumps(nb_a))
+    assert module_impl.restore_equation_labels(nb_a) == standalone.restore_equation_labels(nb_b) == 2
+    assert nb_a == nb_b
+    restored = "".join(nb_a["cells"][0]["outputs"][0]["data"]["text/markdown"])
+    assert "a &= b \\label{eq:energy}\n" in restored and "From \\eqref{eq:energy}, ..." in restored
