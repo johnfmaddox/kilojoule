@@ -24,79 +24,100 @@
     reaction is given another: ``Reaction(..., p0=Quantity(1, "atm"))``
     gives Kp for pressures in atm, as in textbook tables.
 
-    The gases are those of :func:`kilojoule.tables.combustion.ideal_gases`:
-    the products of combustion and their dissociation, and the fuels that
-    are gases at room temperature. A reaction is written as
-    :func:`kilojoule.tables.combustion.parse_reaction` describes, with
-    formulas or one-word names; a formula several isomers share is taken
-    as the default one, with a warning, as in the combustion tables.
+    A reaction can include any gas in kiloJoule's substance registry that
+    NASA has fits for (:func:`gases`): more than 1,200, from the products
+    of combustion and their dissociation to fuels and radicals. A
+    species is written as :mod:`kilojoule.substances` describes, by a
+    formula or a name with no spaces (``"isooctane"``, ``"carbon_dioxide"``);
+    a formula several isomers share is taken as the default one, with an
+    :class:`~kilojoule.common.AmbiguousSubstanceWarning`. Coefficients
+    are whole numbers, fractions or decimals; the arrow is ``<->``,
+    ``<=>``, ``=`` or ``⇌``. Ions can't be written in a reaction, since
+    ``+`` separates its terms.
 
     Source: the NASA Glenn thermodynamic database (McBride, Zehe and
-    Gordon, NASA/TP-2002-211556) as distributed with NASA CEA. The fits
-    cover 200 K (or 298.15 K for most fuels) to 6000 K or more.
+    Gordon, NASA/TP-2002-211556) as distributed with NASA CEA, evaluated
+    by :mod:`kilojoule._nasa`. The fits cover 200 K (or 298.15 K for most
+    fuels) to 6000 K or more.
 """
-import csv
 import functools
 import math
+from fractions import Fraction
 
 import numpy as np
 from scipy.optimize import brentq
 
+from kilojoule import _nasa, substances
 from kilojoule.tables import combustion
 from kilojoule.units import Quantity
 
-R = 8.314472  # J/(mol K), the value of NASA's fits
+R = _nasa.R  # kJ/(kmol K), the value of NASA's fits
 P_STANDARD = Quantity(1, "bar")
 T_STANDARD = 298.15  # K
 
 
 @functools.cache
-def _fits():
-    """Each gas's NASA fits: name to [(T_low, T_high, a[7], b[2]), ...]"""
-    fits = {}
-    with open(combustion.DATA_DIR / "nasa9.csv", encoding="utf-8") as f:
-        reader = csv.reader(line for line in f if not line.startswith("#"))
-        next(reader)  # column names
-        for name, _formula, lo, hi, *c in reader:
-            fits.setdefault(name, []).append(
-                (float(lo), float(hi), np.array(c[:7], float), np.array(c[7:], float))
-            )
-    return fits
+def _gases():
+    """The registry's substances with NASA gas fits, by name"""
+    names = {}
+    for sub in substances.all_substances():
+        key = sub.nasa("g")
+        if key is not None and _nasa.species(key).fits:
+            names[sub.name] = sub
+    return names
 
 
 def gases():
-    """The names of the gases reactions can include"""
-    return tuple(_fits())
+    """The names of the gases reactions can include: every substance in
+    the registry that NASA has gas fits for"""
+    return tuple(_gases())
+
+
+def _resolve(reaction, stacklevel):
+    """Each gas's name and coefficient, after checking the reaction balances"""
+    nu = {}
+    subs = {}
+    for species, n in combustion.parse_reaction(reaction).items():
+        sub = substances.get(species, stacklevel=stacklevel)
+        phase = next((label for label in sub.phases if label != "g" and sub.nasa(label) == species),
+                     None)
+        if phase is not None:  # NASA's name of a condensed phase: H2O(L)
+            state = "liquid" if phase == "l" else "solid"
+            raise ValueError(f"{species} in {reaction!r} is {state} {sub.name}; the reactions "
+                             f"here are among ideal gases, so write {sub.nasa('g') or sub.name!r}")
+        if sub.name not in _gases():
+            raise ValueError(f"{species} in {reaction!r} is {sub}, which NASA has no gas fits for")
+        subs[sub.name] = sub
+        nu[sub.name] = nu.get(sub.name, 0) + n
+    balance = {}
+    for name, n in nu.items():
+        sub = subs[name]
+        for element, count in (sub.composition or {}).items():
+            balance[element] = balance.get(element, 0) + n * Fraction(count).limit_denominator()
+        if sub.charge:
+            balance["charge"] = balance.get("charge", 0) + n * sub.charge
+    if any(balance.values()):
+        raise ValueError(f"{reaction!r} doesn't balance: " + "; ".join(
+            f"{el} is {float(-n):g} short on the right" if n < 0 else
+            f"{el} is {float(n):g} short on the left" for el, n in balance.items() if n))
+    return {name: n for name, n in nu.items() if n}
 
 
 class _Gas:
-    """One gas's ideal-gas h and s at 1 bar from NASA's fits, in J/mol and
-    J/(mol K), with h on the formation basis"""
+    """One gas's ideal-gas h and s at 1 bar, in kJ/kmol and kJ/(kmol K),
+    with h on the formation basis"""
 
     def __init__(self, name):
         self.name = name
-        self.fits = _fits()[name]
-        # A fit from 300 K applies at 298.15 K too: NASA evaluates its
-        # enthalpies of formation there.
-        self.T_min = min(self.fits[0][0], T_STANDARD)
-        self.T_max = self.fits[-1][1]
-
-    def _evaluate(self, T, function):
-        out = np.full(T.shape, np.nan)
-        for i, (lo, hi, a, b) in enumerate(self.fits):
-            mask = np.isnan(out) & (T >= (self.T_min if i == 0 else lo)) & (T <= hi)
-            out[mask] = function(a, b, T[mask])
-        return out
+        self.species = _nasa.species(_gases()[name].nasa("g"))
+        self.T_min = self.species.T_min
+        self.T_max = self.species.T_max
 
     def h(self, T):
-        return self._evaluate(T, lambda a, b, T: R * T * (
-            -a[0] / T**2 + a[1] * np.log(T) / T + a[2] + a[3] * T / 2
-            + a[4] * T**2 / 3 + a[5] * T**3 / 4 + a[6] * T**4 / 5 + b[0] / T))
+        return self.species.h(T)
 
     def s(self, T):
-        return self._evaluate(T, lambda a, b, T: R * (
-            -a[0] / (2 * T**2) - a[1] / T + a[2] * np.log(T) + a[3] * T
-            + a[4] * T**2 / 2 + a[5] * T**3 / 3 + a[6] * T**4 / 4 + b[1]))
+        return self.species.s(T)
 
 
 def _result(values, units):
@@ -124,9 +145,7 @@ class Reaction:
             raise TypeError(f"p0 needs units, e.g. Quantity(1, 'atm'), not {p0!r}")
         self.equation = equation
         self.p0 = p0
-        self.nu = combustion.resolve_reaction(
-            equation, gases(), "NASA fits", stacklevel=_stacklevel
-        )
+        self.nu = _resolve(equation, stacklevel=_stacklevel + 1)
         self._gases = {name: _Gas(name) for name in self.nu}
         self.delta_nu = float(sum(self.nu.values()))
         self.T_min = Quantity(max(g.T_min for g in self._gases.values()), "K")

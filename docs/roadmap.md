@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # kiloJoule roadmap to 1.0
@@ -586,6 +586,22 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
 - **The same methods on both classes**, molar ones included, plus constants named like the combustion table columns: `M`, `ho_f_molar`, `go_f_molar`, `so_molar`, `HHV`, `LHV`. A plain `h_f` would clash with the saturated-liquid enthalpy.
 - **What it replaces.** Table A-26 becomes `fuel.ho_f_molar`. A-27 becomes `fuel.HHV`, `fuel.LHV` and densities from the real-fluid model. A-28's equilibrium constants come from each gas's Gibbs function, as `kilojoule.reactions` does now (`reactions.Kp("O2 <-> 2 O", T)`). With the registry, it covers every gas the registry has, not just the combustion set. `tables.combustion` stays for notebooks that read values from tables.
 
+**Done (2026-12-18): the registry and the native NASA backend, as new modules.** Not yet behind idealgas, realfluid and humidair (late December, with conventions).
+
+- `kilojoule.substances` (`docs/substances.md`): 1,466 substances in `kilojoule/substance_data/substances.json`, one per line. These are every CoolProp fluid (137), every NASA species (1,277 gases, 822 liquids and solids, condensed phases joined to their gas), and the combustion tables' substances, blends included. `substances.get()` follows D14. Each entry has a name, synonyms, formula, composition and charge, CAS number, InChI and InChIKey, its CoolProp, PYroMat and NASA keys (NASA by phase), and constants: M, formation values by phase, HHV and LHV, and the critical point. `properties.warn_ambiguous` is in the parameter store.
+- `tools/build_substances.py` builds it from `thermo.inp`, CoolProp, the combustion build (its formation and heating values, so the two agree) and `tools/substance_sources/pubchem_identifiers.csv`. `tools/fetch_pubchem_identifiers.py` writes that file: identifiers of the 59 named substances CoolProp lacks, with the CAS number most of PubChem's sources give, and each InChI's formula checked against the substance. The build stops if two substances share a name or an ambiguous formula has no default, and it rewrites the defaults table in `docs/substances.md`.
+- `kilojoule._nasa`: NASA's fits for all 2,079 species in `substance_data/nasa9.csv`, evaluated for pure gases and mixtures (air from NASA's N2, O2, Ar and CO2), with T from h, u, or s and p (Newton's method inside a bracket) and p from s and T. Plain floats and arrays in K, kPa and kJ/kmol, on NASA's formation basis. It loads in 35 ms.
+- `kilojoule.reactions` uses both: any of 1,277 NASA gases (was 37), by any name or formula the registry takes. Breaking: `Reaction.nu` keys are registry names and the messages changed (CHANGELOG). Values are unchanged. `tables.combustion` keeps its own tables; its old `nasa9.csv` is gone.
+- `tools/check_nasa_parity.py` compares the native backend with PYroMat for every species with a PYroMat key (760). See *Dropping PYroMat* below.
+
+Decisions taken in the build, for review:
+
+- **Breadth: everything.** Uncurated NASA species keep NASA's name (`"C3H3,1-propynl"`, `"ALCL3"`) and are found by exact NASA name or by formula. A name that reads as a formula is matched only exactly, so `"co"` still finds nothing.
+- **Joining sources by hand where it matters.** The transport map, the combustion list, `NASA_FOR_COOLPROP` and `NASA_FOR_NAME` say which NASA species is which CoolProp fluid. Elsewhere a CoolProp fluid and a NASA gas join only when each is the only one with its composition. That join was checked case by case: two NASA entries are equilibrium mixtures of isomers ("1,1 cis & trans in equil."), C2H2Cl2 and C2H2F2, so they don't join R1130(E) or R1132. Left out: NASA's inert copies, its Air (air is the mixture), and ADN, whose record gives M = 630 for H4N4O4.
+- **Defaults for all 42 ambiguous formulas.** 28 are listed by hand. Where the combustion tables resolve the formula, they agree with them: C5H12 is isopentane and C8H10 ethylbenzene, as the textbook's fuels table lists them; C4H10O is 1-butanol. The other 14 are groups of NASA radicals and small molecules nobody chose (C3H7, C4H9, BHO, …), and their default is the most stable member, the lowest enthalpy of formation.
+- **PYroMat is GPL-3, and kiloJoule MIT**, so no PYroMat value is copied; only its keys are stored. A key matches by composition, and among isomers by enthalpy within 4 kJ/mol. That confirms what was found above: PYroMat's C2H2 is vinylidene, C3H6 cyclopropane, and C5H12 neopentane.
+- **Monatomic gases from 10 K**: a first fit with constant c_p = 5/2 R holds at any temperature the ideal-gas model does. Other fits from 300 K apply from 298.15 K, as `reactions` already did.
+
 **Naming substances (D14).** A formula resolves to a documented default isomer, with a warning when the registry has more than one substance with that formula. Substances can be written as:
 
 - **Names** are the unambiguous form and never warn: common and IUPAC names and their synonyms, case-insensitive (`"propylene"` or `"propene"`, `"cyclopropane"`, `"isobutane"` or `"2-methylpropane"`, `"isooctane"` or `"2,2,4-trimethylpentane"`).
@@ -608,6 +624,12 @@ It fails guideline 2. The psychrometric enthalpy h = c_pa·T + ω·h_g is writte
   - for the rest, the 1993 NASA data (TM-4513) that PYroMat adapted, a US Government work (to be checked)
 - The inverse functions (T from h, or from s and p) are one-dimensional root finds on monotonic functions, simple to do natively.
 - PYroMat is dropped when a parity test passes: every PYroMat species kilojoule exposes agrees with the native backend across PYroMat's temperature range, within a set tolerance, and the inverse functions and mixtures work.
+- **First parity run (2026-12-18, `tools/check_nasa_parity.py`, 760 species).**
+  - The common gases agree within about 50 kJ/kmol in h (CO2: 110) and 0.1 kJ/(kmol·K) in s, from 200 to 6000 K: N2, O2, H2O, CO, H2, NO, O and OH. That's the gap between NASA's 1993 data, which PYroMat adapted, and its 2002 data. Air with NASA's proportions (Ar 0.9365%, CO2 0.0319%) is within 0.07 kJ/kg of PYroMat's air from 200 to 300 K and 1.4 kJ/kg at 2000 K.
+  - Larger molecules agree within about 1% in c_p below 2000 K. Above about 2500 K, NASA 2002's fits extrapolate: methane's c_p reaches 146 kJ/(kmol·K) at 6000 K, against PYroMat's 129, and styrene's falls. Neither is measured data there.
+  - PYroMat's Zn is 906 kJ/mol off NASA's enthalpy of formation.
+  - Native fits start at 298.15 K where PYroMat's start at 200 K for 217 species, among them ethane, propane, n-butane, ethanol, benzene and chlorine. The monatomic gases are filled (from 10 K). Left: the hydrocarbons, from CoolProp's ideal-gas part or TM-4513, as listed above.
+  - To decide: the tolerance, and whether the parity test covers all 760 species or only those a notebook can reach by name.
 
 **Solids and liquids, still to do.**
 
@@ -705,7 +727,7 @@ Consequences:
 - `params.update()` merges dict settings (`None` removes an entry); `params[key] = …` replaces. `params.changed()`, `params.describe()`, and a `repr` listing what differs from the defaults.
 - The user's file is `%APPDATA%\kilojoule\kilojoule.toml` on Windows (`$KILOJOULE_CONFIG_DIR` overrides it; the tests point it at a temporary folder). Its `[display]`, `[names]` and `[matplotlib]` apply on import and on every reset; `[properties]` or `[units]` there is an error that says to use a profile.
 - Profiles are found in `kilojoule.toml` in the working folder and each folder above it, the user's file, and `setup(config=…)`; a name defined differently twice is an error. A profile can set `preset`, `units`, `display`, `names`, `matplotlib`, `aliases` and `properties`.
-- Not yet: conventions (a profile naming one is an error until the substance registry exists), `styles.*` (with styles by role), `properties.warn_ambiguous` (with the registry).
+- Not yet: conventions (a profile naming one is an error until the registry is behind the property modules), `styles.*` (with styles by role). `properties.warn_ambiguous` is done (2026-12-18, with the registry).
 
 ```toml
 # Courses/ME321/kilojoule.toml: definitions only.
@@ -907,7 +929,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=`, `eq:` labels done; `tex.*`, `emph`); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`; names, table entries, indexed unknowns and auto columns done); ~~feature 2~~ (done: `#=` lines, in bodies too, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); ~~t-strings (7)~~ (done); substance registry and native NASA backend as new modules (11) | yes      |
+| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=`, `eq:` labels done; `tex.*`, `emph`); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`; names, table entries, indexed unknowns and auto columns done); ~~feature 2~~ (done: `#=` lines, in bodies too, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); ~~t-strings (7)~~ (done); ~~substance registry and native NASA backend as new modules (11)~~ (done) | yes      |
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); ~~template shims~~ (done); release 0.7 before classes | yes      |
 | Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass; course `kilojoule.toml` | —        |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |

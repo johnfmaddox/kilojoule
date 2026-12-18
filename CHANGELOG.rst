@@ -847,6 +847,33 @@ Unreleased
   alone (``#= m = rho*Vol[1]``) showed as
   ``<kilojoule.PropertyDict for m>`` in the substituted form. It's now a
   symbol, like a name nothing defines.
+- New ``kilojoule.substances``, the substance registry (feature 11): one
+  entry per substance for 1,466 substances, every CoolProp fluid and
+  every species of NASA's thermodynamic database, with names, formula,
+  CAS number, InChI and InChIKey, the key each source uses, and
+  constants (``M``, ``ho_f_molar``, ``go_f_molar``, ``so_molar``,
+  ``HHV``, ``LHV``, ``T_critical``, ``p_critical``).
+  ``substances.get(...)`` takes a name (``"carbon dioxide"``,
+  ``"Carbon_Dioxide"``), a case-sensitive formula, a CAS number, InChI,
+  InChIKey, or a NASA or CoolProp name. A formula several substances
+  share gives a documented default with an ``AmbiguousSubstanceWarning``
+  every time (``params["properties.warn_ambiguous"] = False`` turns it
+  off), and an unknown name suggests the closest. ``docs/substances.md``
+  lists the defaults.
+- New native ideal-gas backend, ``kilojoule._nasa``: NASA's
+  9-coefficient fits evaluated directly for every NASA gas and mixtures
+  of them (air), with inverse functions (T from h, u, or s and p). Not
+  yet behind ``idealgas``, which still uses PYroMat.
+- Breaking: ``kilojoule.reactions`` takes any gas NASA has fits for
+  (more than 1,200, was 37) and resolves species through the registry.
+  ``Reaction.nu`` is keyed by registry names (``"carbon dioxide"``, not
+  ``"Carbon dioxide"``); the ambiguity warning reads "C3H6 is taken as
+  propylene; ..."; a misspelled species raises
+  ``substances.UnknownSubstanceError`` (a ``ValueError``) with
+  suggestions; and NASA's name of a liquid (``H2O(L)``) raises instead
+  of giving the gas. Values are unchanged.
+  ``kilojoule/tables/combustion_data/nasa9.csv`` is gone: the fits are in
+  ``kilojoule/substance_data/nasa9.csv``.
 
 Version 0.6.0
 =============

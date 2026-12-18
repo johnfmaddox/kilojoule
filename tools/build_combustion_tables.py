@@ -729,11 +729,6 @@ def ln_kp(nasa, reaction, T):
     return -sum(n * gibbs(nasa[sp], T) for sp, n in parse_reaction(reaction).items()) / (R * T)
 
 
-def nasa9_rows(nasa, subs):
-    return [[sub.name, sub.formula, f"{lo:g}", f"{hi:g}", *(repr(c) for c in (*a, *b))]
-            for sub in subs for lo, hi, a, b in nasa[sub.gas].fits]
-
-
 def interpolation_error(f, grid):
     """Largest difference between f and straight lines between grid points."""
     return max(abs((f(a) + f(b)) / 2 - f((a + b) / 2)) for a, b in zip(grid, grid[1:]))
@@ -769,13 +764,6 @@ KP_HEADER = """\
 # delimiter: ,
 # interpolate: True
 #----------------------------------------------------
-"""
-
-NASA9_HEADER = """\
-# name: NASA 9-coefficient fits
-# caption: Ideal-gas fits of the gases in the ideal_gas tables, for kilojoule.reactions
-# source: """ + NASA_SOURCE + """
-# notes: One row per temperature interval, T_low to T_high in K. With R = 8.314472 J/(mol K): c_p/R = a1/T^2 + a2/T + a3 + a4 T + a5 T^2 + a6 T^3 + a7 T^4; h/(R T) = -a1/T^2 + a2 ln(T)/T + a3 + a4 T/2 + a5 T^2/3 + a6 T^3/4 + a7 T^4/5 + b1/T, including the enthalpy of formation at 298.15 K; s/R = -a1/(2 T^2) - a2/T + a3 ln(T) + a4 T + a5 T^2/2 + a6 T^3/3 + a7 T^4/4 + b2, at 1 bar. A fit from 300 K applies at 298.15 K too. Built by tools/build_combustion_tables.py.
 """
 
 
@@ -862,13 +850,6 @@ def build(thermo, out):
                  for g in (T_GRID, [T for T in T_GRID if T >= 1000])]
         log.info("check %s: sum of ln Kf within %.1e of ln Kp; lines between rows "
                  "within %.4f (%.4f above 1000 K)", reaction, gap, *error)
-    with open(out / "nasa9.csv", "w", encoding="utf-8", newline="\n") as f:
-        f.write(NASA9_HEADER.format(commit=CEA_COMMIT[:7]))
-        writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["species", "formula", "T_low", "T_high",
-                         "a1", "a2", "a3", "a4", "a5", "a6", "a7", "b1", "b2"])
-        writer.writerows(nasa9_rows(data.nasa, subs))
-    log.info("wrote %s (%d gases)", out / "nasa9.csv", len(subs))
     seen = set()
     for sub in SUBSTANCES:
         for line in data.checks(sub):

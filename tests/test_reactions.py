@@ -11,7 +11,7 @@ import warnings
 import numpy as np
 import pytest
 
-from kilojoule import reactions
+from kilojoule import reactions, substances
 from kilojoule.common import AmbiguousSubstanceWarning
 from kilojoule.tables import combustion
 from kilojoule.units import Quantity
@@ -24,29 +24,30 @@ def magnitude(value, units):
     return value.to(units).magnitude
 
 
-@pytest.fixture(scope="module")
-def formation():
-    return combustion.Table("formation")
-
-
 @pytest.mark.parametrize(
     "reaction",
     ["CO2 <-> CO + 1/2 O2", "H2O <-> H2 + 1/2 O2", "CO + H2O <-> CO2 + H2",
      "CH4 + 2 O2 <-> CO2 + 2 H2O", "N2 + 3 H2 <-> 2 NH3", "N2 + O2 <-> 2 NO",
      "NO + 1/2 O2 <-> NO2", "C3H8 + 5 O2 <-> 3 CO2 + 4 H2O"],
 )
-def test_ln_kp_at_25_degc_follows_from_the_formation_table(formation, reaction):
-    nu = reactions.Reaction(reaction).nu
-    delta_g = sum(float(n) * magnitude(formation.go_f_molar(gas, "g"), "kJ/kmol")
-                  for gas, n in nu.items())
-    delta_h = sum(float(n) * magnitude(formation.ho_f_molar(gas, "g"), "kJ/kmol")
-                  for gas, n in nu.items())
+def test_ln_kp_at_25_degc_follows_from_the_registry(reaction):
     r = reactions.Reaction(reaction)
-    # the table rounds each g_f and h_f to 1 kJ/kmol
-    assert magnitude(r.delta_g(T0), "kJ/kmol") == pytest.approx(delta_g, abs=len(nu))
-    assert magnitude(r.delta_h(T0), "kJ/kmol") == pytest.approx(delta_h, abs=len(nu))
+    values = {name: substances.get(name).formation("g") for name in r.nu}
+    delta_g = sum(float(n) * magnitude(values[gas].go_f_molar, "kJ/kmol") for gas, n in r.nu.items())
+    delta_h = sum(float(n) * magnitude(values[gas].ho_f_molar, "kJ/kmol") for gas, n in r.nu.items())
+    # the registry rounds each value to 0.01 kJ/kmol
+    assert magnitude(r.delta_g(T0), "kJ/kmol") == pytest.approx(delta_g, abs=0.01 * len(r.nu))
+    assert magnitude(r.delta_h(T0), "kJ/kmol") == pytest.approx(delta_h, abs=0.01 * len(r.nu))
     assert magnitude(r.ln_Kp(T0), "") == pytest.approx(
-        -delta_g / (R_U * 298.15), abs=len(nu) / (R_U * 298.15))
+        -delta_g / (R_U * 298.15), abs=0.01 * len(r.nu) / (R_U * 298.15))
+
+
+def test_ln_kp_at_25_degc_agrees_with_the_formation_table():
+    table = combustion.Table("formation")
+    r = reactions.Reaction("CO2 <-> CO + 1/2 O2")
+    delta_g = sum(float(n) * magnitude(table.go_f_molar(formula, "g"), "kJ/kmol")
+                  for formula, n in {"CO2": -1, "CO": 1, "O2": 0.5}.items())
+    assert magnitude(r.delta_g(T0), "kJ/kmol") == pytest.approx(delta_g, abs=3)
 
 
 def test_the_changes_are_consistent():
@@ -130,7 +131,7 @@ def test_range():
 
 def test_a_formula_isomers_share_gives_the_default_and_warns_at_the_caller():
     T = Quantity(1000, "K")
-    with pytest.warns(AmbiguousSubstanceWarning, match="using Propylene") as caught:
+    with pytest.warns(AmbiguousSubstanceWarning, match="taken as propylene") as caught:
         reactions.ln_Kp("C3H6 + H2 <-> C3H8", T)
     assert caught[0].filename == __file__
     with pytest.warns(AmbiguousSubstanceWarning) as caught:
@@ -146,8 +147,9 @@ def test_a_formula_isomers_share_gives_the_default_and_warns_at_the_caller():
     [("CO2 <-> CO + O2", "O is 1 short on the left"),
      ("O2 <-> 2 * O", "not a coefficient"),
      ("2 O", "one arrow"),
-     ("co2 <-> co + 1/2 o2", "not a gas"),
-     ("C2H5OH <-> C2H4 + H2O", "Ethanol")],
+     ("co2 <-> co + 1/2 o2", "did you mean 'CO2"),
+     ("H2O(L) <-> H2 + 1/2 O2", "liquid water"),
+     ("gasoline <-> C + H2", "no gas fits")],
 )
 def test_bad_reactions_raise(reaction, message):
     with pytest.raises(ValueError, match=message):
@@ -162,5 +164,23 @@ def test_units_are_required():
         reactions.Reaction("O2 <-> 2 O", p0=1)
 
 
-def test_the_gases_match_the_ideal_gas_tables():
-    assert reactions.gases() == combustion.ideal_gases()
+def test_every_gas_of_the_ideal_gas_tables_is_included():
+    gases = {name.casefold() for name in reactions.gases()}
+    assert {name.casefold() for name in combustion.ideal_gases()} <= gases
+    assert len(gases) > 1200
+
+
+def test_gases_beyond_the_combustion_tables():
+    """Ethanol, isooctane and the radicals NASA lists are in the registry"""
+    T = Quantity(1500, "K")
+    r = reactions.Reaction("C2H5OH <-> C2H4 + H2O")
+    assert set(r.nu) == {"ethanol", "ethylene", "water"}
+    assert np.isfinite(magnitude(r.ln_Kp(T), ""))
+    assert np.isfinite(magnitude(reactions.ln_Kp("isooctane + 25/2 O2 <-> 8 CO2 + 9 H2O", T), ""))
+    assert np.isfinite(magnitude(reactions.ln_Kp("HO2 <-> H + O2", T), ""))
+
+
+def test_names_with_underscores():
+    T = Quantity(2000, "K")
+    assert magnitude(reactions.ln_Kp("carbon_dioxide <-> carbon_monoxide + 1/2 O2", T), "") == \
+        pytest.approx(magnitude(reactions.ln_Kp("CO2 <-> CO + 1/2 O2", T), ""))

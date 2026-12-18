@@ -174,7 +174,7 @@ The textbook's `p_r` and `v_r` have other scales, so only their ratios compare.
 
 ## Equilibrium constants
 
-**`kilojoule.reactions`** computes the equilibrium constant of any balanced reaction among the ideal gases above, from each gas's Gibbs function as NASA's fits give it. Nothing is interpolated, and temperatures can be arrays:
+**`kilojoule.reactions`** computes the equilibrium constant of any balanced reaction among the ideal gases NASA has fits for, from each gas's Gibbs function. That's more than 1,200 gases, the ones above and every other gas in the [substance registry](substances.md) with NASA data, written by formula or by name (`"isooctane"`, `"carbon_dioxide"`). Nothing is interpolated, and temperatures can be arrays:
 
 ```python
 from kilojoule import reactions
@@ -327,6 +327,5 @@ It downloads `thermo.inp` from NASA CEA at a fixed commit (or reads a local copy
 - `formation.csv` and `fuels.csv`
 - `ideal_gas/`, a table per gas and `air.csv`
 - `Kp.csv`
-- `nasa9.csv`, NASA's fits for the same gases, which `kilojoule.reactions` evaluates
 
 It logs how far apart its sources are wherever they overlap, and how closely straight lines between rows follow the fits. Each substance in its `SUBSTANCES` list names the source of each phase; the first of several isomers listed is the default for their formula. The ideal-gas tables cover the gases in `PRODUCT_GASES` and the fuels that are gases at 25 °C.

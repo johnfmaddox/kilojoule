@@ -263,6 +263,10 @@ def _parameters():
             _default_aliases, _shortcuts,
             "shortcuts for property names, shortcut: full name (kilojoule.aliases)",
             _aliases_store(), mapping=True),
+        "properties.warn_ambiguous": _Parameter(
+            True, _boolean,
+            "warn when a formula several substances share is taken as its default "
+            "(kilojoule.substances)"),
         # -- units
         "units.system": _Parameter(
             None, lambda v: v if v is None else _choice("SI", "kSI", "USCS")(v),
