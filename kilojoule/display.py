@@ -919,6 +919,11 @@ class FormatCalculation:
                 # an unknown found as it ran: a function's body used one
                 self._unknown_assignment(evaluator, renderer, outcome)
                 return
+            if outcome.ok:
+                # cp[3] = 4.18 with no cp: a new column of states (D6)
+                statement = ast.unparse(node)
+                for target in node.targets:
+                    self._add_column(evaluator, target, outcome.value, statement)
         # a conversion ending the right side (x.to('kPa')) shows in the
         # result, so the substituted form has the value before it
         value_node = without_conversion(node.value)
@@ -928,7 +933,8 @@ class FormatCalculation:
         typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(self.source)
         if error and lenient is not None and (lenient.supplied or lenient.families):
-            # the target uses an undefined name (cp[3] = ... with no cp)
+            # the target uses an undefined name that couldn't be a column
+            # (no states table, a value that isn't a number)
             lenient.skip(lenient.supplied)
             self.skipped = True
             error = None
@@ -1061,6 +1067,28 @@ class FormatCalculation:
             case _:
                 # x.y = ...: not changed
                 lenient.skip(depends)
+
+    def _add_column(self, evaluator, target, value, statement):
+        """Auto columns (roadmap D6): if assignment target `target` is an
+        element of a name that isn't defined (``cp[3]``), add that name as
+        a column of ``states`` for `value` to go in, with a note at the end
+        of the cell; if `statement` added it on an earlier run, note it
+        again. Plain Python raises ``NameError`` instead.
+
+        :param value: what the right side gave, for `target`
+        :param statement: the statement, unparsed
+        """
+        lenient = self.lenient
+        match target:
+            case ast.Tuple(elts=elements) | ast.List(elts=elements):
+                values = value if isinstance(value, (tuple, list)) and len(value) == len(elements) else None
+                for i, element in enumerate(elements):
+                    self._add_column(evaluator, element, values[i] if values else None, statement)
+            case ast.Subscript(value=ast.Name(id=base)) if not lenient.defined(base):
+                if self._target_element(evaluator, target) is not None:
+                    lenient.add_column(base, value, statement)
+            case ast.Subscript(value=ast.Name(id=base)):
+                lenient.added_before(base, statement)
 
     def _target_element(self, evaluator, target):
         """The element of an undefined name that assignment target

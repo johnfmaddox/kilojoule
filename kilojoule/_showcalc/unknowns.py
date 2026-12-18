@@ -43,6 +43,13 @@ is a family of unknowns, one for each index: ``cp[3]`` is an unknown of
 its own, in the units the name gives, and ``h[4] = cp[3]*dT`` with ``h``
 undefined makes ``h[4]`` one. Nothing is created for the name itself.
 
+A known value for such an element is different (roadmap D6, *auto
+columns*): ``cp[3] = 4.18*kJ/kg/K`` with ``cp`` undefined adds a ``cp``
+column to the notebook's ``states`` table, binds ``cp`` to it and stores
+the value, with a note at the end of the cell that gives the line plain
+Python needs instead. :func:`reset` (``setup()``) takes the column away
+again, so running the notebook from the top starts clean.
+
 Every unknown a line makes keeps that line's right side, as written and
 worked out with the unknowns as symbols where that's possible, for the
 solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
@@ -373,6 +380,27 @@ def table_store(column, state, value, depth=2) -> bool:
     return True
 
 
+@dataclass
+class AutoColumn:
+    """A column of ``states`` that a statement such as ``cp[3] = 4.18``
+    added because ``cp`` wasn't defined (roadmap D6)"""
+
+    name: str
+    column: object
+    table: object
+    line: int | None
+    statement: str
+    """the statement, unparsed: when it runs again the note is repeated,
+    so a re-run cell shows what it showed the first time"""
+    units_from: str | None
+    """``"value"``, ``"name"``, ``"column"`` (the table had the column,
+    hidden), or ``None`` (a plain number: dimensionless)"""
+    created: bool
+    """whether the column is new, rather than one the table had"""
+    match: str | None = None
+    """a defined name `name` is likely a typo of"""
+
+
 class Registry:
     """The unknowns of one namespace, by name, kept across cells: a cell
     that uses an unknown from an earlier cell knows what it depends on"""
@@ -380,6 +408,21 @@ class Registry:
     def __init__(self, namespace):
         self.namespace = namespace
         self.entries = {}
+        self.columns = {}
+        """name -> :class:`AutoColumn`, the columns statements added"""
+
+    def drop_columns(self):
+        """Take the added columns out of their tables and the namespace"""
+        for auto in self.columns.values():
+            if self.namespace.get(auto.name) is auto.column:
+                del self.namespace[auto.name]
+            table = auto.table
+            if auto.created and table.dict.get(auto.name) is auto.column:
+                del table.dict[auto.name]
+                table._removed.discard(auto.name)
+            if auto.name in table.columns and (auto.created or not auto.column.dict):
+                table.columns.remove(auto.name)
+        self.columns.clear()
 
 
 _REGISTRIES = {}
@@ -394,7 +437,10 @@ def registry(namespace) -> Registry:
 
 
 def reset():
-    """Forget every namespace's unknowns (:func:`kilojoule.setup` does)"""
+    """Forget every namespace's unknowns, and take away the columns
+    statements added to ``states`` (:func:`kilojoule.setup` does)"""
+    for found in _REGISTRIES.values():
+        found.drop_columns()
     _REGISTRIES.clear()
 
 
@@ -460,6 +506,9 @@ class Session:
     removed: dict = field(default_factory=dict)
     """name -> the value it held before this run made it unknown, as LaTeX"""
     skipped: list = field(default_factory=list)
+    columns: list = field(default_factory=list)
+    """names of the columns this run's statements added to ``states``
+    (or added on an earlier run of the same statement), for the note"""
     indexed: frozenset = frozenset()
     """names the current statement uses only with an index: undefined,
     each is a :class:`Family`"""
@@ -679,6 +728,64 @@ class Session:
         the undefined names it used with an index"""
         self.skipped.append(_Skipped(self.line, tuple(sorted(set(names) | self.families))))
 
+    # ---------------------------------------------------------- auto columns
+
+    def add_column(self, name, value, statement):
+        """The column of ``states`` for undefined `name`, which `statement`
+        stores `value` in (``cp[3] = 4.18``), added and bound to `name`
+        in the namespace; or ``None`` if there's no column to add, and the
+        statement isn't run (roadmap D6)
+
+        There's none to add if the namespace has no ``states`` table, if
+        `value` isn't a number or a quantity, or if `name` is an unknown
+        of its own from an earlier line. The column's units are those its
+        name gives when they fit the value (``T_s`` in K, shown in °C),
+        else the value's, else none (a plain number). A column the table
+        holds but doesn't show is shown and used as it is.
+
+        Elements of `name` that were unknowns (``cp[2]``, from step 2b)
+        are now entries of the column the table doesn't have.
+        """
+        from ..organization import QuantityTable
+        from ..units import Quantity
+
+        table = self.namespace.get("states")
+        if not isinstance(table, QuantityTable) or name in self.registry.entries or self.defined(name):
+            return None
+        if isinstance(value, bool) or not isinstance(value, Quantity | numbers.Number):
+            return None
+        match = self._close_match(name)
+        created = name not in table.dict
+        if created:
+            units, units_from = _column_units(name, value)
+            column = table.add_property(name, units=units)
+        else:
+            column, units_from = table.add_property(name), "column"
+        self.namespace[name] = column
+        entries = self.registry.entries
+        for key in [k for k in entries if isinstance(k, Indexed) and k.base == name]:
+            entry = entries.pop(key)
+            if isinstance(key.index, str | int) and not isinstance(key.index, bool):
+                cell = Cell(column, key.index)
+                entry.name, entry.base, entry.index = cell, None, None
+                entry.column, entry.state = column, cell.state
+                entries[cell] = entry
+        self.registry.columns[name] = AutoColumn(name, column, table, self.line, statement, units_from, created, match)
+        if name not in self.columns:
+            self.columns.append(name)
+        logger.debug("column %s added to states, units %s (%s)", name, column.units, units_from)
+        return column
+
+    def added_before(self, name, statement):
+        """Note column `name` again if `statement` added it on an earlier
+        run: re-running a cell shows what it showed the first time"""
+        auto = self.registry.columns.get(name)
+        if auto is None or auto.statement != statement or self.namespace.get(name) is not auto.column:
+            return
+        auto.line = self.line
+        if name not in self.columns:
+            self.columns.append(name)
+
     # ---------------------------------------------------------- evaluation
 
     def run(self, function, code=None):
@@ -714,9 +821,42 @@ class Session:
     # ---------------------------------------------------------- summary
 
     def summary(self) -> str:
-        """The Markdown list of this run's unknowns, ``""`` if none"""
-        if not (self.used or self.made or self.skipped):
-            return ""
+        """The Markdown list of this run's unknowns, and of the columns it
+        added to ``states``; ``""`` if none"""
+        blocks = []
+        if self.used or self.made or self.skipped:
+            blocks.append(self._unknowns_summary())
+        if self.columns:
+            blocks.append("**New columns**\n\n" + "\n".join(f"- {self._column_note(n)}" for n in self.columns))
+        return "\n\n".join(blocks)
+
+    def _column_note(self, name) -> str:
+        from ..display import name_to_latex
+
+        auto = self.registry.columns[name]
+        column = auto.column
+        where = f"line {auto.line}" if auto.line is not None else "a statement"
+        if auto.units_from == "column":
+            text = f"`{name}` wasn't defined, so {where} uses the `states` column ${name_to_latex(name)}$"
+        else:
+            text = f"`{name}` wasn't defined, so {where} adds a column ${name_to_latex(name)}$ to `states`"
+        shown = column.shown_units
+        units = _unit_text(shown) if shown in ("degC", "degF") else (
+            f"{_pint_units(shown):~P}" if shown else "")
+        if not units:
+            text += ", dimensionless" + (": its value has no units" if auto.units_from is None else "")
+        else:
+            text += f", in {units}" + {"value": " from its value", "name": " from its name"}.get(auto.units_from, "")
+        if auto.match:
+            text += f" (did you mean `{auto.match}`?)"
+        if auto.units_from == "column":
+            line = f"{name} = states.add_property('{name}')"
+        else:
+            written = shown if shown in ("degC", "degF") else (f"{_pint_units(shown):~C}" if shown else "")
+            line = f"{name} = states.add_property('{name}', units='{written}')"
+        return text + f". Plain Python needs `{line}` first."
+
+    def _unknowns_summary(self) -> str:
         from ..display import name_to_latex
 
         def symbol(name):
@@ -878,6 +1018,29 @@ def _units_for(name):
         return column.units, column.display_units, "column"
     units, display = units_from_name(name.base if isinstance(name, Indexed) else name)
     return units, display, "name"
+
+
+def _column_units(name, value):
+    """``(units, units_from)`` for a new column `name` that `value` goes
+    in: the units its name gives, if `value` is a plain number or has
+    their dimensions; else `value`'s; else dimensionless (``""``). A
+    temperature is given in the unit it's shown in (``"degC"``), so the
+    column holds absolute temperatures and shows them in that unit."""
+    from ..units import display_units
+
+    units, display = units_from_name(name)
+    if units is not None and (not hasattr(value, "units") or _same_dimensions(value, units)):
+        return display or units, "name"
+    if hasattr(value, "units"):
+        return display_units(value) or value.units, "value"
+    return "", None
+
+
+def _pint_units(units):
+    """`units` (text or a pint unit) as a pint unit"""
+    from ..units import Quantity
+
+    return Quantity(1, units).units
 
 
 def _cell_fields(name) -> dict:

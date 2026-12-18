@@ -755,6 +755,14 @@ Unreleased
 - A name that isn't defined and is only used with an index is an unknown
   for each index: ``q = cp[3]*dT`` makes ``q`` depend on ``cp[3]``, and
   ``h[4] = cp[3]*dT`` with ``h`` undefined makes ``h[4]`` an unknown.
+- New: in a ``%%showcalc`` cell, a known value for an element of a name
+  that isn't defined adds a column to ``states``: ``cp[3] =
+  Quantity(4.18, 'kJ/kg/K')`` with no ``cp`` makes ``cp`` a column of the
+  table, in the units its name gives or else the value's, and stores the
+  value. The cell ends with a note that says so and gives the line plain
+  Python needs instead (``cp = states.add_property('cp', units=...)``).
+  ``setup()`` takes such columns away again. Without a ``states`` table,
+  or for a value that isn't a number, the line still isn't run.
 
 Version 0.6.0
 =============

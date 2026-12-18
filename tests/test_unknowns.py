@@ -425,8 +425,8 @@ def test_an_element_can_be_declared():
     assert entries["q"].value.units == ureg.kJ / ureg.kg
 
 
-def test_a_known_value_for_an_element_of_an_undefined_name_isnt_stored():
-    # auto columns (D6) are still to come
+def test_without_a_states_table_a_known_value_for_an_element_isnt_stored():
+    # no table to add a column to (D6)
     namespace = _namespace()
     calc = _calc("m[2] = 5\n", namespace)
     assert "m" not in namespace
@@ -446,3 +446,110 @@ def test_a_likely_typo_of_an_indexed_name_is_suggested():
     namespace = _namespace(c_p={3: Quantity(1.005, "kJ/kg/K")})
     calc = _calc("x = c_P[3]*2\n", namespace)
     assert "did you mean `c_p`?" in calc.cell_output
+
+
+# ---------------------------------------------------------------- auto columns
+
+
+def test_a_known_value_for_an_element_of_an_undefined_name_adds_a_column():
+    states, namespace = _table()
+    calc = _calc("cp[3] = Quantity(4.18, 'kJ/kg/K')\nq = cp[3]*2\n", namespace)
+    column = namespace["cp"]
+    assert states.dict["cp"] is column and "cp" in states.columns
+    assert column[3] == Quantity(4.18, "kJ/kg/K") and column.units == ureg.kJ / ureg.kg / ureg.K
+    assert namespace["q"] == Quantity(8.36, "kJ/kg/K")
+    output = calc.cell_output
+    assert "**New columns**" in output and "**Unknowns**" not in output and "\\color" not in output
+    assert "`cp` wasn't defined, so line 2 adds a column" in output and "from its value" in output
+    # what plain Python needs instead (guideline 1)
+    assert "`cp = states.add_property('cp', units='kJ/K/kg')`" in output
+
+
+def test_a_new_column_takes_its_units_from_the_name():
+    states, namespace = _table()
+    _calc("h_x[1] = 5\nzeta[1] = 2\n", namespace)
+    assert namespace["h_x"].units == kilojoule.states.dict["h"].units
+    assert namespace["h_x"][1].magnitude == 5
+    assert unknowns.registry(namespace).columns["h_x"].units_from == "name"
+    # no units from the name or the value: dimensionless
+    assert namespace["zeta"][1] == Quantity(2, "")
+    assert unknowns.registry(namespace).columns["zeta"].units_from is None
+
+
+def test_a_dimensionless_column_says_so():
+    states, namespace = _table()
+    calc = _calc("zeta[1] = 2\n", namespace)
+    assert "dimensionless: its value has no units" in calc.cell_output
+    assert "units='')" in calc.cell_output
+
+
+def test_a_hidden_column_of_the_table_is_used():
+    states, namespace = _table()
+    states.add_property("rho", units="kg/m^3")
+    states.remove_property("rho")
+    calc = _calc("rho[1] = Quantity(1000, 'kg/m^3')\n", namespace)
+    assert namespace["rho"] is states.dict["rho"] and "rho" in states.columns
+    assert "uses the `states` column" in calc.cell_output
+    assert "`rho = states.add_property('rho')`" in calc.cell_output
+
+
+def test_earlier_element_unknowns_become_entries_of_the_new_column():
+    states, namespace = _table()
+    _calc("q = cp[2]*2\n", namespace)
+    _calc("cp[3] = Quantity(4.18, 'kJ/kg/K')\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    entry = entries["cp[2]"]
+    assert isinstance(entry.name, unknowns.Cell) and entry.column is namespace["cp"] and entry.state == "2"
+    assert entry.base is None and entries["q"].depends == ("cp[2]",)
+
+
+def test_a_rerun_shows_the_same_note():
+    """Guideline 3: running the cell again gives the same output"""
+    states, namespace = _table()
+    source = "cp[3] = Quantity(4.18, 'kJ/kg/K')\n"
+    first = _calc(source, namespace).cell_output
+    again = _calc(source, namespace).cell_output
+    assert "**New columns**" in first and first == again
+    # another line that stores in the column isn't noted
+    assert "New columns" not in _calc("cp[4] = Quantity(4.0, 'kJ/kg/K')\n", namespace).cell_output
+
+
+def test_setup_takes_the_new_columns_away():
+    states, namespace = _table()
+    _calc("cp[3] = 4.18\n", namespace)
+    unknowns.reset()
+    assert "cp" not in namespace and "cp" not in states.dict and "cp" not in states.columns
+
+
+def test_a_likely_typo_is_suggested_for_a_new_column():
+    states, namespace = _table()
+    calc = _calc("c_P[1] = Quantity(1.005, 'kJ/kg/K')\n", namespace)
+    assert "did you mean `c_p`?" in calc.cell_output
+
+
+def test_a_name_that_is_an_unknown_itself_doesnt_become_a_column():
+    states, namespace = _table()
+    calc = _calc("cp = x*2\ncp[3] = 4.18\n", namespace)
+    assert "cp" not in namespace and "cp" not in states.dict
+    assert "Line 3 wasn't run" in calc.cell_output
+
+
+def test_a_value_that_isnt_a_number_doesnt_make_a_column():
+    states, namespace = _table()
+    calc = _calc("phase_x[1] = 'liquid'\n", namespace)
+    assert "phase_x" not in namespace and "phase_x" not in states.dict
+    assert "Line 2 wasn't run" in calc.cell_output
+
+
+def test_tuple_targets_add_a_column_each():
+    states, namespace = _table()
+    _calc("a[1], b[1] = 1, Quantity(2, 'm')\n", namespace)
+    assert namespace["a"][1] == Quantity(1, "") and namespace["b"][1] == Quantity(2, "m")
+
+
+def test_a_plain_cell_still_raises_NameError():
+    states, namespace = _table()
+    with pytest.raises(NameError):
+        exec("cp[3] = 4.18", namespace)
+    with pytest.raises(NameError):
+        _calc("cp[3] = 4.18\n", namespace, strict=True)
