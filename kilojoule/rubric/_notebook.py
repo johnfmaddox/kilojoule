@@ -18,6 +18,7 @@ from ._frontmatter import yaml_string
 from ._markers import (
     cell_hash,
     comment_problems,
+    equation_problems,
     find_comments,
     marker_problem,
     neutralize_magics,
@@ -353,6 +354,8 @@ class _Builder:
         for row, message in comment_problems(neutralize_magics(body)):
             self.warn(f"{where}, line {row + offset}: {message}")
         if magic.startswith("%%showcalc"):
+            for row, message in equation_problems(body):
+                self.warn(f"{where}, line {row + offset}: {message}")
             digest = cell_hash(body)
             run_hashes.add(digest)
             runs = session_runs.get(digest)

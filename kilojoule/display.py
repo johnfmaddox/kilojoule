@@ -23,6 +23,7 @@ from IPython.display import display, HTML, Math, Latex, Markdown
 
 from ._showcalc import (
     CommentBlock,
+    Equation,
     Evaluator,
     Rendered,
     Renderer,
@@ -31,6 +32,7 @@ from ._showcalc import (
     debug_logging,
     parse_cell,
 )
+from ._showcalc import equations as _equations
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
@@ -1130,6 +1132,11 @@ class FormatCalculation:
 #: symbols)
 unknown_stages = "s"
 
+#: the stages a ``#=`` line shows, unless its ``#[show=...]`` marker says
+#: otherwise: s (symbolic), n (known values substituted, everything else
+#: as a symbol); see :mod:`kilojoule._showcalc.equations`
+equation_stages = "s"
+
 # how many passes of a for loop %%showcalc shows, unless told otherwise
 DEFAULT_PASSES = 5
 
@@ -1274,6 +1281,8 @@ class Calculations:
                         result = self.process_node(node, options.get(index))
                         if index in marked_stmts:
                             captured[index] = result
+                    case Equation():
+                        captured[part.ref] = self.process_equation(part, options.get(part.ref))
                     case CommentBlock(text=text) if self.comments:
                         self._add_markdown(text)
         except Exception:
@@ -1339,7 +1348,12 @@ class Calculations:
                 "display": mk.display or self.rubric_display or cell_display,
                 "line": cm.line,
             }
-            if cm.stmt is not None:
+            if cm.equation is not None:
+                equation = captured.get(_rubric_markers.EquationRef(cm.equation))
+                if equation is not None:
+                    item["display"] = mk.display or self.rubric_display or equation.stages
+                    item["math"] = " \\\\ ".join(equation.rows(item["display"]))
+            elif cm.stmt is not None:
                 value = captured.get(cm.stmt)
                 if isinstance(value, FormatCalculation):
                     item["latex"] = value.rubric_parts
@@ -1372,6 +1386,35 @@ class Calculations:
         # the cell's latest run, kept for export_rubric() in this kernel session
         _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = [payload]
         return payload
+
+    def process_equation(self, equation, options=None):
+        """Show a ``#=`` line, adding its block to `self.cell_output`
+
+        Its sides are rendered as a calculation's are, but nothing runs
+        (see :mod:`kilojoule._showcalc.equations`): the symbolic form, and
+        with ``n`` (``#[show=sn]``, or ``display.equation_show``) the
+        known values substituted.
+
+        :param equation: the :class:`~kilojoule._showcalc.parse.Equation`
+        :param options: its markers'
+            :class:`~kilojoule.rubric._markers.DisplayOptions`: `hide`,
+            `box` and `show` (``s`` and ``n``)
+        :returns: a :class:`_ShownEquation`, for the rubric
+        """
+        line = equation.line
+        row = line.row + 1  # the cell's first line is the %%showcalc line
+        show = options.show if options is not None else None
+        if show and "r" in show:
+            logger.warning(
+                "%%%%showcalc cell, line %d: a `#=` equation has no result, so `show=` takes only s and n", row
+            )
+        if options is not None and options.passes:
+            logger.warning("%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
+        symbolic, numeric, known = _equations.render(line.sides, self.namespace)
+        shown = _ShownEquation(symbolic, numeric, known, _equations.stages_shown(show))
+        if not (options is not None and options.hide):
+            self._add_markdown(_equations.block(shown.rows(), box=options is not None and options.box))
+        return shown
 
     def process_node(self, node, options=None):
         """Process a single top-level statement, adding its output to
@@ -1616,6 +1659,22 @@ class Calculations:
         except Exception as e:
             e.add_note(_source_note(node, source_code))
             raise
+
+
+@dataclass
+class _ShownEquation:
+    """A ``#=`` line as rendered: its sides' symbolic and substituted
+    forms, whether a value was substituted, and the stages shown"""
+
+    symbolic: list
+    numeric: list
+    known: bool
+    stages: str
+
+    def rows(self, stages=None):
+        """The rows for `stages` (the ones shown by default), each with
+        ``&=`` after its first side"""
+        return _equations.rows(self.symbolic, self.numeric, self.known, _equations.stages_shown(stages or self.stages))
 
 
 @dataclass

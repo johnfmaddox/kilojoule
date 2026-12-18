@@ -1,5 +1,6 @@
 """Parse stage of ``%%showcalc``: split a cell's source into statements,
-with the comment text around them and the cell's rubric markers.
+with the comment text and ``#=`` equations around them and the cell's
+rubric markers.
 
 Nothing here runs the code. See :mod:`kilojoule._showcalc` for how the
 stages fit together.
@@ -75,6 +76,22 @@ class CommentBlock:
 
 
 @dataclass(frozen=True)
+class Equation:
+    """A ``#=`` line: an equation shown, never run (see
+    :mod:`kilojoule._showcalc.equations`)
+
+    :ivar line: where it is and what it says, from the marker grammar
+    """
+
+    line: _rubric_markers.EquationLine
+
+    @property
+    def ref(self) -> _rubric_markers.EquationRef:
+        """Its key in :attr:`Cell.display_options`"""
+        return _rubric_markers.EquationRef(self.line.row)
+
+
+@dataclass(frozen=True)
 class Cell:
     """A parsed ``%%showcalc`` cell"""
 
@@ -87,6 +104,25 @@ class Cell:
         """Row -> ``(text, own_line)`` for every comment, found with
         :mod:`tokenize`, so a ``#`` in a string is never read as one"""
         return {row: (text, own_line) for row, text, own_line in _rubric_markers.find_comments(self.source)}
+
+    @cached_property
+    def equations(self) -> dict:
+        """First row -> :class:`Equation`, for each ``#=`` line shown"""
+        spans = [(_first_row(s.node), s.node.end_lineno) for s in self.statements]
+        return {
+            line.row: Equation(line)
+            for line in _rubric_markers.equation_lines(self.source, spans)
+            if not line.problem
+        }
+
+    @cached_property
+    def _equation_rows(self) -> dict:
+        """Row -> the :class:`Equation` whose lines include it"""
+        return {
+            row: equation
+            for equation in self.equations.values()
+            for row in range(equation.line.row, equation.line.last_row + 1)
+        }
 
     @cached_property
     def statements(self) -> list:
@@ -106,9 +142,9 @@ class Cell:
 
     @cached_property
     def parts(self) -> list:
-        """The cell in order: each :class:`Statement`, and a
-        :class:`CommentBlock` for the comment text before, between and
-        after them
+        """The cell in order: each :class:`Statement` and ``#=``
+        :class:`Equation`, and a :class:`CommentBlock` for the comment text
+        before, between and after them
 
         A statement's trailing comment is a block of its own, right after
         it. Comments inside a statement (one spanning lines, or a ``for``
@@ -119,13 +155,31 @@ class Cell:
         parts = []
         row = 1
         for statement in self.statements:
-            parts.append(CommentBlock(self._comment_text(row, _first_row(statement.node) - 1)))
+            parts += self._between(row, _first_row(statement.node) - 1)
             parts.append(statement)
             if statement.trailing_comment is not None and not _is_marker(statement.trailing_comment):
                 parts.append(CommentBlock(statement.trailing_comment))
             row = statement.node.end_lineno + 1
-        parts.append(CommentBlock(self._comment_text(row, len(self.lines))))
+        parts += self._between(row, len(self.lines))
         return [p for p in parts if not isinstance(p, CommentBlock) or p.text.strip()]
+
+    def _between(self, first_row: int, last_row: int) -> list:
+        """The comment text and ``#=`` equations in rows `first_row` to
+        `last_row`, in order: a :class:`CommentBlock` for the comment
+        lines before, between and after the equations"""
+        parts, row = [], first_row
+        while row <= last_row:
+            equation = self._equation_rows.get(row)
+            if equation is None:
+                end = row
+                while end + 1 <= last_row and (end + 1) not in self._equation_rows:
+                    end += 1
+                parts.append(CommentBlock(self._comment_text(row, end)))
+                row = end + 1
+            else:
+                parts.append(equation)
+                row = equation.line.last_row + 1
+        return parts
 
     def _comment_text(self, first_row: int, last_row: int) -> str:
         """The comment lines in rows `first_row` to `last_row`, without
@@ -134,7 +188,7 @@ class Cell:
         for row in range(first_row, last_row + 1):
             text, own_line = self._comments.get(row, (None, False))
             if own_line:
-                if not _is_marker(text):
+                if not _is_marker(text) and not _rubric_markers._is_equation_comment(text):
                     lines.append(text.rstrip())
             elif not self.lines[row - 1].strip():
                 lines.append("")
@@ -152,17 +206,22 @@ class Cell:
 
     @property
     def display_options(self) -> dict:
-        """Statement index -> :class:`~kilojoule.rubric._markers.DisplayOptions`
-        for the statements with markers that set them (``#[hide]``,
-        ``#[3 box]``)"""
+        """Statement index, or :attr:`Equation.ref` for a ``#=`` line, ->
+        :class:`~kilojoule.rubric._markers.DisplayOptions` for those with
+        markers that set them (``#[hide]``, ``#[3 box]``)"""
         return self._options[0]
 
     @cached_property
     def marker_problems(self) -> list:
         """``(row, message)`` for each comment that starts like a marker but
-        isn't one, and each marker whose display options apply to no
-        statement or contradict another's, in row order"""
-        return sorted(_rubric_markers.comment_problems(self.source) + self._options[1])
+        isn't one, each marker whose display options apply to no
+        statement or contradict another's, and each ``#=`` line that isn't
+        shown, in row order"""
+        return sorted(
+            _rubric_markers.comment_problems(self.source)
+            + _rubric_markers.equation_problems(self.source)
+            + self._options[1]
+        )
 
 
 def _is_marker(comment_text: str) -> bool:

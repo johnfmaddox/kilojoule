@@ -763,6 +763,21 @@ Unreleased
   Python needs instead (``cp = states.add_property('cp', units=...)``).
   ``setup()`` takes such columns away again. Without a ``states`` table,
   or for a value that isn't a number, the line still isn't run.
+- New: a ``#=`` line in a ``%%showcalc`` cell is an equation that's
+  shown and never run, for governing equations, rearrangements and
+  intermediate forms: ``#= Qdot - Wdot = mdot*(h[2] - h[1])``. Each side
+  is any Python expression, and ``a = b = c`` is a chain. It shows its
+  symbolic form; ``#[show=sn]`` at the end of the line adds a line with
+  the known values substituted and everything else as a symbol,
+  highlighted as an unknown, and the ``display.equation_show`` setting
+  changes the default. ``#[box]`` and ``#[hide]`` work as on a
+  calculation, and a rubric marker (``#[3] energy balance``) puts the
+  equation in the rubric. Showing one runs nothing that could change
+  anything: a function call that might do more than calculate isn't
+  evaluated, and the cell's unknowns are left as they were. An equation
+  with a bracket left open goes on to the next ``#=`` line. A ``#=``
+  comment at the end of a line of code, or inside a loop or an ``if``,
+  isn't shown, with a warning.
 
 Version 0.6.0
 =============

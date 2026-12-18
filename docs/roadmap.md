@@ -133,6 +133,15 @@ Wdot = mdot*(h[1] - h[2])
 
 An alternative is a string with a marker, `"Qdot - Wdot = …"  #[eq]`. It overloads bare strings, which already mean Markdown, so it isn't proposed.
 
+**Step 1, done 2026-12-17: `#=` lines.** The marker grammar finds them (`equation_lines` and `split_equation` in `kilojoule/rubric/_markers.py`), and `kilojoule/_showcalc/equations.py` renders them. Documented in [rubrics.md](rubrics.md#shown-equations).
+
+- A `#=` comment on a line of its own at the top level of a cell is an equation, a part of the cell between its statements (`Cell.parts`, `Equation`). `tokenize` splits it at its top-level `=` signs, and each side must parse as an expression. A bracket left open carries it on to the next `#=` line. A `#=` comment ending a line of code or inside a statement isn't shown, and neither is one that doesn't parse, each with a warning. `#==…` is an ordinary comment, so `#=====` rules stay as they are.
+- Markers attach to a `#=` line as to a statement, ending it or on their own line above it (`scan_code`, `scan_options`: `CodeMarker.equation`, `EquationRef`). `hide`, `box` (`\Aboxed` on the last line) and `show=` work; `show=` takes `s` and `n`, and an `r` is dropped with a warning. A rubric marker gives a `{"math": …}` item in the marker's stages, else the cell's or the notebook's rubric display, else the equation's own.
+- The symbolic form is the default (`display.equation_show`). `n` adds a line with the known values substituted, left out when no value was. Unknowns are highlighted only on that line: in the symbolic form every name is an equation's general symbol.
+- Values are read by an `EquationEvaluator`: an expression with a call that isn't `only_calculates` isn't evaluated, an undefined name is a symbol (an unknown from an earlier line keeps its value), a name used only with an index gives `h[2]`, and an entry the table doesn't have is `T[5]`. Nothing goes in the cell's registry or its summary, and `--strict` changes nothing here.
+- No golden output changed (the corpus has no `#=` comments); `tests/test_equations.py` has 37 tests.
+- Still to do: `Equation("…")` for any cell, `==` statements, `eq:` labels (with numbering), and `#=` lines inside a loop's or an `if`'s body.
+
 **Proposal for consideration (guideline 2): `lhs == rhs` statements are equations.**
 
 ```python
@@ -843,7 +852,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`; names, table entries, indexed unknowns and auto columns done); feature 2 (`#=`, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
+| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`; names, table entries, indexed unknowns and auto columns done); feature 2 (`#=` lines done; `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); ~~template shims~~ (done); release 0.7 before classes | yes      |
 | Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass; course `kilojoule.toml` | —        |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |

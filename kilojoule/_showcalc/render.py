@@ -242,9 +242,11 @@ class Renderer:
     :param evaluator: gives the values of expressions
     :param lines: the cell's source, split into lines, for the source text
         that is shown as written (unsupported syntax, function names)
+    :param style_unknowns: highlight unknowns in the symbolic form, as
+        well as in the substituted form, where they always are
     """
 
-    def __init__(self, evaluator, lines: list):
+    def __init__(self, evaluator, lines: list, style_unknowns: bool = True):
         # the display settings (multiplication_symbol, upright_multichar_names,
         # ...) and naming helpers live in kilojoule.display and are read at
         # render time, so changing them there takes effect
@@ -253,6 +255,7 @@ class Renderer:
         self._display = display
         self.evaluator = evaluator
         self.lines = lines
+        self.style_unknowns = style_unknowns
         self.iscomplex = False  # set once any binary operation is rendered
         # the leaves whose numeric form shows an absolute temperature in K
         # (degR), and whether anything else does
@@ -434,7 +437,7 @@ class Renderer:
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
         symbolic = self.name_latex(code, outcome)
-        if outcome.ok and unknowns.is_unknown(outcome.value):
+        if self.style_unknowns and outcome.ok and unknowns.is_unknown(outcome.value):
             symbolic = unknowns.style(symbolic)
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
 
@@ -447,8 +450,9 @@ class Renderer:
         subscript = ",".join(self._index_latex(index) for index in indices)
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
         outcome = self.evaluator.outcome(node)
-        if (outcome.ok and unknowns.is_unknown(outcome.value)) or isinstance(
-            self.evaluator.outcome(node.value).value, unknowns.Family
+        if self.style_unknowns and (
+            (outcome.ok and unknowns.is_unknown(outcome.value))
+            or isinstance(self.evaluator.outcome(node.value).value, unknowns.Family)
         ):
             # a table entry that's an unknown, or an element of an
             # undefined name (cp[3], cp[i])

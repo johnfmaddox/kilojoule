@@ -7,6 +7,10 @@ A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``#[show=sr]``), or both (``#[3 box]``). See ``docs/rubrics.md`` for the
 full syntax; this module only knows how to read markers, not what to do
 with them.
+
+It also reads ``#=`` lines, the equations a ``%%showcalc`` cell shows
+and never runs (:func:`equation_lines`), because a marker can apply to
+one as to a statement.
 """
 
 from __future__ import annotations
@@ -233,14 +237,19 @@ class CodeMarker:
     :ivar marker: the parsed :class:`Marker`
     :ivar line: 1-based line of the marker's comment
     :ivar stmt: index into the cell's top-level statements of the statement
-        the marker applies to, or ``None`` for a standalone marker
-    :ivar trailing: whether the marker ends a line of code (vs. its own line)
+        the marker applies to, or ``None`` for a standalone marker or one
+        on a ``#=`` line
+    :ivar trailing: whether the marker ends a line of code or a ``#=``
+        line (vs. its own line)
+    :ivar equation: the first row of the ``#=`` line the marker applies
+        to, or ``None``
     """
 
     marker: Marker
     line: int
     stmt: Optional[int]
     trailing: bool
+    equation: Optional[int] = None
 
 
 def neutralize_magics(source):
@@ -274,6 +283,221 @@ def find_comments(source):
     return found
 
 
+@dataclass(frozen=True)
+class EquationRef:
+    """A ``#=`` line as what a marker applies to, by its first row, in
+    :func:`scan_options`' result (a statement is its index there)"""
+
+    row: int
+
+
+@dataclass(frozen=True)
+class EquationLine:
+    """A display-only equation: a ``#=`` comment on a line of its own at
+    the top level of a ``%%showcalc`` cell
+
+    :ivar row: its first row
+    :ivar last_row: its last row: an equation with a bracket left open
+        goes on to the next ``#=`` line
+    :ivar sides: the code of each side, in order (``a = b = c`` has
+        three), or ``()`` if it doesn't parse
+    :ivar marker: the comment that ends it, without its ``#``
+        (``[show=sn]``), or ``None``
+    :ivar marker_row: the row that comment is on
+    :ivar problem: why it isn't an equation, or ``None``
+    :ivar placed: whether it's on a line of its own at the top level, so
+        a marker above it applies to it, even if it doesn't parse
+    """
+
+    row: int
+    last_row: int
+    sides: tuple = ()
+    marker: Optional[str] = None
+    marker_row: Optional[int] = None
+    problem: Optional[str] = None
+    placed: bool = True
+
+    @property
+    def text(self) -> str:
+        """The equation as written, without ``#=`` or its marker"""
+        return " = ".join(self.sides)
+
+
+def _is_equation_comment(text):
+    """Whether a comment (without its ``#``) is a ``#=`` line: ``=``, but
+    not ``==`` (a ``#=====`` rule)"""
+    return text.startswith("=") and not text.startswith("==")
+
+
+class _Unclosed(Exception):
+    """An equation with a bracket left open: it goes on to the next line"""
+
+
+def split_equation(text):
+    """Split an equation's text at its top-level ``=`` signs
+
+    :mod:`tokenize` finds them, so ``f(x=1)``, ``==`` and ``<=`` are left
+    alone, and a ``#`` in a string isn't a comment. Each side must be a
+    Python expression.
+
+    :param text: the text after ``#=``, possibly over several lines
+    :returns: ``(sides, marker, marker_line)``: the code of each side, the
+        comment that ends the text (without its ``#``) or ``None``, and
+        the line of `text` it's on (counting from 0)
+    :raises SyntaxError: if a side is empty or isn't an expression
+    :raises _Unclosed: if a bracket is left open
+    """
+    lines = text.split("\n")
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line) + 1)
+
+    def position(row, col):
+        return offsets[row - 1] + col
+
+    cuts, depth, marker, marker_line, end = [], 0, None, None, len(text)
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type == tokenize.OP:
+                if tok.string in "([{":
+                    depth += 1
+                elif tok.string in ")]}":
+                    depth -= 1
+                elif tok.string == "=" and depth == 0:
+                    cuts.append((position(*tok.start), position(*tok.end)))
+            elif tok.type == tokenize.COMMENT and marker is None:
+                marker, marker_line = tok.string[1:], tok.start[0] - 1
+                end = position(*tok.start)
+    except tokenize.TokenError as error:
+        if "multi-line" in str(error):
+            raise _Unclosed() from None
+        raise SyntaxError(str(error)) from None
+    except IndentationError as error:
+        raise SyntaxError(str(error)) from None
+    bounds = [0] + [p for cut in cuts for p in cut] + [end]
+    sides = tuple(text[bounds[i] : bounds[i + 1]].strip() for i in range(0, len(bounds), 2))
+    for side in sides:
+        if not side:
+            raise SyntaxError("a side of the equation is empty")
+        ast.parse(side, mode="eval")
+    return sides, marker, marker_line
+
+
+def equation_lines(source, spans=None) -> List[EquationLine]:
+    """The ``#=`` lines of a code cell, in order
+
+    A ``#=`` comment is an equation on a line of its own at the top level
+    of the cell; one ending a line of code or inside a statement (a
+    loop's body) isn't, and is listed with a problem. An equation with a
+    bracket left open goes on to the next ``#=`` line.
+
+    :param spans: each top-level statement's ``(first, last)`` row, if
+        already known
+    """
+    if spans is None:
+        spans = _statement_spans(source)[1]
+    comments = {row: (text, own_line) for row, text, own_line in find_comments(source)}
+    found, skip = [], set()
+    for row in sorted(comments):
+        text, own_line = comments[row]
+        if row in skip or not _is_equation_comment(text):
+            continue
+        if not own_line or _containing(spans, row) is not None:
+            found.append(EquationLine(
+                row, row,
+                problem="a `#=` equation is shown only on a line of its own, outside any statement",
+                placed=False,
+            ))
+            continue
+        last, body = row, text[1:]
+        while True:
+            try:
+                sides, marker, marker_line = split_equation(body)
+            except _Unclosed:
+                following = comments.get(last + 1)
+                if following and following[1] and _is_equation_comment(following[0]) and \
+                        _containing(spans, last + 1) is None:
+                    last += 1
+                    skip.add(last)
+                    body += "\n" + following[0][1:]
+                    continue
+                found.append(EquationLine(row, last, problem="a bracket is left open"))
+            except SyntaxError as error:
+                found.append(EquationLine(row, last, problem=f"it isn't an equation kiloJoule can read ({error.msg})"))
+            else:
+                found.append(EquationLine(
+                    row, last, sides, marker, None if marker is None else row + marker_line
+                ))
+            break
+    return found
+
+
+def equation_problems(source) -> List[Tuple[int, str]]:
+    """``(row, message)`` for each ``#=`` line that isn't shown, and each
+    marker ending a ``#=`` line that starts like one but isn't one"""
+    problems = []
+    for line in equation_lines(source):
+        if line.problem:
+            problems.append((line.row, f"`#{_first_line(source, line.row)}` isn't shown: {line.problem}"))
+        elif line.marker is not None:
+            problem = marker_problem(line.marker)
+            if problem:
+                problems.append(
+                    (line.marker_row, f"`#{line.marker.strip()}` is read as an ordinary comment: {problem}")
+                )
+    return problems
+
+
+def _first_line(source, row):
+    """The comment on `row`, without its ``#``, as written"""
+    line = source.split("\n")[row - 1]
+    return line[line.index("#") + 1 :].strip()
+
+
+def _layout(source):
+    """``(targets, comments)``: what markers can apply to, as ``(first,
+    last, key)`` in row order, where `key` is a statement's index or an
+    :class:`EquationRef`; and the comments markers are read from, as
+    :func:`find_comments` gives them, with a ``#=`` line's ending marker
+    in place of the line, as ending it"""
+    _, spans = _statement_spans(source)
+    equations = equation_lines(source, spans)
+    targets = [(start, end, i) for i, (start, end) in enumerate(spans)]
+    targets += [(e.row, e.last_row, EquationRef(e.row)) for e in equations if e.placed]
+    targets.sort(key=lambda t: t[0])
+    rows = {r: e for e in equations if e.sides for r in range(e.row, e.last_row + 1)}
+    comments = []
+    for row, text, own_line in find_comments(source):
+        equation = rows.get(row)
+        if equation is None:
+            comments.append((row, text, own_line))
+        elif equation.marker is not None and row == equation.marker_row:
+            comments.append((row, equation.marker, False))
+    return targets, comments
+
+
+def _target_at(targets, row):
+    """The key of the target whose rows include `row`, or ``None``"""
+    for start, end, key in targets:
+        if start <= row <= end:
+            return key
+    return None
+
+
+def _target_below(targets, row, lines, marker_rows=()):
+    """The key of the first target below own-line marker `row`, if only
+    non-blank lines that aren't in `marker_rows` come between, else
+    ``None``"""
+    nxt = next(((start, key) for start, _, key in targets if start > row), None)
+    if nxt is None:
+        return None
+    start, key = nxt
+    between = range(row + 1, start)
+    if all(lines[r - 1].strip() and r not in marker_rows for r in between):
+        return key
+    return None
+
+
 def _statement_spans(source):
     """``(tree, spans)``: the parsed module (``None`` if `source` doesn't
     parse) and each top-level statement's ``(first, last)`` line"""
@@ -295,11 +519,13 @@ def _containing(spans, row):
 def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
     """Find the rubric markers in a code cell and what each applies to
 
-    * A marker ending a line of code applies to that statement.
-    * A marker on its own line applies to the statement directly below it
-      (plain comment lines in between are fine). It stands alone instead if
-      a blank line or another marker line comes first, if that statement
-      has its own marker, or if nothing follows it.
+    * A marker ending a line of code applies to that statement, and one
+      ending a ``#=`` line to that equation.
+    * A marker on its own line applies to the statement or ``#=`` line
+      directly below it (plain comment lines in between are fine). It
+      stands alone instead if a blank line or another marker line comes
+      first, if that statement has its own marker, or if nothing follows
+      it.
     * ``[+]`` on its own line never attaches forward: its text is added to
       the previous item.
 
@@ -312,33 +538,41 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
         source doesn't parse, in which case every marker is standalone) and
         the markers in source order
     """
-    tree, spans = _statement_spans(source)
+    tree, _ = _statement_spans(source)
+    targets, comments = _layout(source)
     lines = source.split("\n")
 
     trailing, own = [], []
-    for row, text, own_line in find_comments(source):
+    for row, text, own_line in comments:
         marker = parse_marker(text)
         if marker is None or marker.kind is None:
             continue
         if own_line:
             own.append((row, marker))
         else:
-            trailing.append(CodeMarker(marker, row, _containing(spans, row), True))
+            trailing.append((row, marker, _target_at(targets, row)))
 
-    has_trailing = {cm.stmt for cm in trailing if cm.stmt is not None}
+    has_trailing = {key for _, _, key in trailing if key is not None}
     marker_rows = {row for row, _ in own}
-    result = list(trailing)
+    result = [(row, marker, key, True) for row, marker, key in trailing]
     for row, marker in own:
-        target = None
-        if marker.kind != "append" and _containing(spans, row) is None:
-            nxt = next((i for i, (start, _) in enumerate(spans) if start > row), None)
-            if nxt is not None and nxt not in has_trailing:
-                between = range(row + 1, spans[nxt][0])
-                if all(lines[r - 1].strip() and r not in marker_rows for r in between):
-                    target = nxt
-        result.append(CodeMarker(marker, row, target, False))
-    result.sort(key=lambda cm: cm.line)
-    return tree, result
+        key = None
+        if marker.kind != "append" and _target_at(targets, row) is None:
+            key = _target_below(targets, row, lines, marker_rows)
+            if key in has_trailing:
+                key = None
+        result.append((row, marker, key, False))
+    markers = [
+        CodeMarker(
+            marker, row,
+            key if isinstance(key, int) else None,
+            is_trailing,
+            key.row if isinstance(key, EquationRef) else None,
+        )
+        for row, marker, key, is_trailing in result
+    ]
+    markers.sort(key=lambda cm: cm.line)
+    return tree, markers
 
 
 @dataclass
@@ -365,40 +599,42 @@ def comment_problems(source) -> List[Tuple[int, str]]:
 
 
 def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
-    """The display options each statement of a code cell gets from its
-    markers
+    """The display options each statement or ``#=`` line of a code cell
+    gets from its markers
 
-    A marker's options apply to the statement it is attached to. A rubric
-    marker's (``#[3 box]``) follow :func:`scan_code`'s rules; a marker of
-    options only applies to the statement it ends, or, on its own line, to
-    the statement below (other comment lines, markers included, may come
-    between, but not a blank line). Options from several markers on one
-    statement combine.
+    A marker's options apply to what it is attached to. A rubric marker's
+    (``#[3 box]``) follow :func:`scan_code`'s rules; a marker of options
+    only applies to the statement or ``#=`` line it ends, or, on its own
+    line, to the one below (other comment lines, markers included, may
+    come between, but not a blank line). Options from several markers on
+    one statement combine.
 
-    :returns: ``(options, problems)`` -- top-level statement index ->
+    :returns: ``(options, problems)`` -- top-level statement index, or
+        :class:`EquationRef` for a ``#=`` line, ->
         :class:`DisplayOptions`, and ``(row, message)`` for options that
-        apply to no statement or contradict each other
+        apply to nothing or contradict each other
     """
-    _, spans = _statement_spans(source)
+    targets, comments = _layout(source)
     lines = source.split("\n")
-    rubric_stmt = {cm.line: cm.stmt for cm in scan_code(source)[1]}
+    rubric_target = {
+        cm.line: cm.stmt if cm.equation is None else EquationRef(cm.equation)
+        for cm in scan_code(source)[1]
+    }
     options, problems = {}, []
-    for row, text, own_line in find_comments(source):
+    for row, text, own_line in comments:
         marker = parse_marker(text)
         if marker is None or not marker.has_options:
             continue
         if marker.kind is not None:
-            stmt = rubric_stmt.get(row)
+            key = rubric_target.get(row)
         else:
-            stmt = _containing(spans, row)
-            if stmt is None and own_line:
-                nxt = next((i for i, (start, _) in enumerate(spans) if start > row), None)
-                if nxt is not None and all(lines[r - 1].strip() for r in range(row + 1, spans[nxt][0])):
-                    stmt = nxt
-        if stmt is None:
+            key = _target_at(targets, row)
+            if key is None and own_line:
+                key = _target_below(targets, row, lines)
+        if key is None:
             problems.append((row, f"`#{text.strip()}`: its display options apply to no statement"))
             continue
-        current = options.setdefault(stmt, DisplayOptions())
+        current = options.setdefault(key, DisplayOptions())
         current.hide = current.hide or marker.hide
         current.box = current.box or marker.box
         if marker.show is not None:

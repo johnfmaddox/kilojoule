@@ -118,6 +118,16 @@ def _rubric_letters(value):
         raise ParameterError(str(error)) from None
 
 
+def _equation_letters(value):
+    letters = _rubric_letters(value)
+    if letters is None or "r" in letters:
+        raise ParameterError(
+            f"{value!r}: a #= equation is shown with the letters s (symbolic) and n "
+            "(known values substituted), e.g. 'sn'; it has no result (r)"
+        )
+    return letters
+
+
 def _regex_rules(value):
     import re
 
@@ -280,6 +290,10 @@ def _parameters():
             "how a %%showcalc line that uses an unknown is shown (s, n, r letters), unless its "
             "#[show=...] says otherwise; None shows it as the cell's other lines",
             _attribute("kilojoule.display", "unknown_stages")),
+        "display.equation_show": _Parameter(
+            "s", _equation_letters,
+            "how a %%showcalc #= equation is shown (s, n letters), unless its #[show=...] says otherwise",
+            _attribute("kilojoule.display", "equation_stages")),
         "display.unknown_color": _Parameter(
             "red", _text,
             "color of unknowns in %%showcalc output (they're underlined too); a color name "

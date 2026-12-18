@@ -7,6 +7,10 @@
 3. **Render** (:mod:`.render`): turn an expression's AST and those values
    into LaTeX, symbolic and with numbers substituted.
 
+A ``#=`` line is an equation shown and never run: its sides are
+rendered like a calculation's, with values read only where reading them
+can't change anything (:mod:`.equations`).
+
 For each assignment the stages interleave: the right side's values are
 read and rendered before the statement runs, and the target's after.
 :class:`kilojoule.display.FormatCalculation` and
@@ -25,12 +29,13 @@ cell (see :func:`kilojoule._logging.debug_logging`).
 
 from .._logging import debug_logging
 from .evaluate import Evaluator, Outcome
-from .parse import Cell, CommentBlock, Statement, parse_cell
+from .parse import Cell, CommentBlock, Equation, Statement, parse_cell
 from .render import Rendered, Renderer, assemble_equation
 
 __all__ = [
     "Cell",
     "CommentBlock",
+    "Equation",
     "Evaluator",
     "Outcome",
     "Rendered",

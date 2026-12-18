@@ -47,9 +47,27 @@ check = helper(T[2])              #[hide]
 ```
 
 - They attach like rubric markers: at the end of a line, to that statement; on their own line, to the statement below, unless a blank line comes first.
-- `box` and `show=` apply to calculations (`x = …`), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
+- `box` and `show=` apply to calculations (`x = …`) and `#=` equations (see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
 - kilojoule warns if options can't apply: options with no statement to attach to, `box` on a line that isn't a calculation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
+
+### Shown equations
+
+A `#=` line in a `%%showcalc` cell is an equation that's shown and never run: a governing equation, a rearrangement or an intermediate form. Each side of each `=` is a Python expression, so `h[2] - h[1] = q - w` can be written, which Python can't run.
+
+```python
+%%showcalc
+#= Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)   #[3] Energy balance
+#= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in
+#= Wdot = mdot*(h[1] - h[2])                                       #[show=sn]
+Wdot = mdot*(h[1] - h[2])
+```
+
+- A `#=` line shows its symbolic form. With `show=sn`, a second line has the known values substituted and everything else as a symbol, highlighted as an unknown. `show=` takes only `s` and `n`, because an equation has no result. The `display.equation_show` setting changes the default.
+- Markers attach to a `#=` line as to a statement: at its end, or on their own line above it. `box` boxes its last line, and `hide` leaves it out.
+- A rubric marker puts the equation in the rubric, in the stages the marker's letters give (`#[3 sn]`), else the cell's `--rubric`, `set_rubric_display()`, or how the notebook shows it.
+- Showing it runs nothing that could change anything. A name nothing defines is a symbol, and a function call that might do more than calculate isn't evaluated (`??`). The cell's list of unknowns doesn't hear about the symbols.
+- An equation with a bracket left open goes on to the next `#=` line. A `#=` comment that ends a line of code, or that's inside a loop or an `if`, isn't shown, and kilojoule warns. A line of equals signs (`#=====`) is an ordinary comment.
 
 ## Where markers go
 
@@ -58,6 +76,7 @@ Markers never show in the notebook. What a marker is attached to decides where i
 | Marker placement                                    | Notebook shows    | Rubric gets   |
 | --------------------------------------------------- | ----------------- | ------------- |
 | end of a calculation line `x = …  #[3]`             | the calculation   | the equation  |
+| end of a `#=` line, or on its own line above one    | the equation      | the equation  |
 | end of a string line `"text"  #[2]`                 | the text          | the text      |
 | end of a `Summary(…)` or `Quantities(…)` line       | the values        | the values    |
 | end of a Markdown line `text <!--[2]-->`            | the text          | the text      |
