@@ -292,7 +292,8 @@ def _parameters():
             _attribute("kilojoule.display", "unknown_stages")),
         "display.equation_show": _Parameter(
             "s", _equation_letters,
-            "how a %%showcalc #= equation is shown (s, n letters), unless its #[show=...] says otherwise",
+            "how a shown equation (a %%showcalc #= line, or Equation(...)) is shown (s, n letters), "
+            "unless its #[show=...] or show= says otherwise",
             _attribute("kilojoule.display", "equation_stages")),
         "display.unknown_color": _Parameter(
             "red", _text,

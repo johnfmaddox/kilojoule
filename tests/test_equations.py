@@ -1,5 +1,5 @@
-"""Tests for ``#=`` lines in %%showcalc (roadmap feature 2): equations a
-cell shows and never runs."""
+"""Tests for equations shown and never run (roadmap feature 2): ``#=``
+lines in %%showcalc, and ``Equation("...")`` from any cell."""
 
 import logging
 
@@ -7,7 +7,7 @@ import pytest
 
 import kilojoule.display as display
 from kilojoule._showcalc import parse_cell, unknowns
-from kilojoule._showcalc.parse import CommentBlock, Equation, Statement
+from kilojoule._showcalc.parse import CommentBlock, EquationPart, Statement
 from kilojoule.display import Calculations
 from kilojoule.organization import PropertyDict
 from kilojoule.rubric import _markers
@@ -93,7 +93,7 @@ def test_a_bad_marker_ending_an_equation_is_a_problem():
 def test_equations_come_in_order_with_the_statements_and_comments():
     cell = parse_cell("# intro\n#= a = b\nx = 1\n# between\n#= c = d\n# after\n")
     kinds = [type(part).__name__ for part in cell.parts]
-    assert kinds == ["CommentBlock", "Equation", "Statement", "CommentBlock", "Equation", "CommentBlock"]
+    assert kinds == ["CommentBlock", "EquationPart", "Statement", "CommentBlock", "EquationPart", "CommentBlock"]
     assert all("=" not in part.text for part in cell.parts if isinstance(part, CommentBlock))
 
 
@@ -240,3 +240,142 @@ def test_export_rubric_warns_about_an_equation_that_isnt_shown():
     warnings = "\n".join(build_rubric(nb, "p.ipynb").warnings)
     assert "line 2: `#= x = 1` isn't shown" in warnings
     assert "y = 2" not in warnings  # only %%showcalc cells show #= lines
+
+
+def test_a_columns_name_alone_is_a_symbol():
+    m = PropertyDict("m", units="kg")
+    Vol = PropertyDict("Vol", units="m^3")
+    Vol["1"] = Quantity(3, "m^3")
+    namespace = {"m": m, "Vol": Vol, "rho": Quantity(2, "kg/m^3"), "Quantity": Quantity}
+    output = _calc("#= m = rho*Vol[1]  #[show=n]\n", namespace).cell_output
+    assert "PropertyDict" not in output and UNKNOWN + "m}}" in output and "3" in output
+
+
+# ------------------------------------------------------ Equation("...")
+
+
+@pytest.fixture
+def shown(monkeypatch):
+    """The Markdown each Equation displays, outside IPython"""
+    blocks = []
+    monkeypatch.setattr(display, "get_ipython", lambda: None)
+    monkeypatch.setattr("builtins.print", blocks.append)
+    return blocks
+
+
+def test_equation_shows_where_its_created(shown):
+    equation = display.Equation("Qdot - Wdot = mdot*(h[2] - h[1])", namespace={})
+    (block,) = shown
+    assert block == str(equation) and r"\dot{Q}" in block and "&=" in block
+    assert repr(equation) == "Equation('Qdot - Wdot = mdot*(h[2] - h[1])')"
+
+
+def test_equation_reads_the_values_where_its_created(shown):
+    x = Quantity(3, "m")  # noqa: F841 (read by the equation)
+    equation = display.Equation("y = 2*x", show="sn")
+    assert len(equation.rows()) == 2 and "3" in equation.rows()[1] and UNKNOWN in equation.rows()[1]
+
+
+def test_equation_options(shown):
+    equation = display.Equation("a = b", box=True, hide=True, namespace={})
+    assert shown == []
+    assert r"\Aboxed{ a &= b }" in equation.markdown()
+    assert r"\Aboxed" not in equation.markdown(box=False)
+    equation.display()
+    assert len(shown) == 1
+
+
+@pytest.mark.parametrize(
+    "text, error",
+    [("a = ", SyntaxError), ("a = (b", SyntaxError), ("a = 3x", SyntaxError), ("a = b  # c", ValueError), (3, TypeError)],
+)
+def test_equation_text_that_isnt_an_equation_is_an_error(text, error):
+    with pytest.raises(error):
+        display.Equation(text, hide=True)
+
+
+@pytest.mark.parametrize("show", ["r", "sr", "x", ""])
+def test_equation_show_takes_s_and_n(show):
+    with pytest.raises(ValueError, match="no result"):
+        display.Equation("a = b", show=show, hide=True)
+
+
+def test_equation_over_several_lines_inside_brackets(shown):
+    equation = display.Equation(
+        """
+        Qdot - Wdot = mdot*(h[2] - h[1]
+                            + (Vel[2]**2 - Vel[1]**2)/2)
+        """,
+        namespace={},
+    )
+    assert equation.sides == ("Qdot - Wdot", "mdot*(h[2] - h[1]\n                    + (Vel[2]**2 - Vel[1]**2)/2)")
+
+
+def test_equation_in_an_ipython_cell_is_shown_once():
+    from IPython.core.interactiveshell import InteractiveShell
+    from IPython.utils.capture import capture_output
+
+    shell = InteractiveShell.instance()
+
+    def run(code):
+        with capture_output() as captured:
+            shell.run_cell(code, store_history=True).raise_error()
+        return [output.data["text/markdown"] for output in captured.outputs]
+
+    try:
+        run("from kilojoule.display import Equation")
+        assert len(run("Equation('a = b')\nEquation('c = d')")) == 2
+        assert run("eq = Equation('e = f', hide=True)") == []
+        assert len(run("eq")) == 1
+        assert len(run("display(eq)")) == 1
+    finally:
+        # get_ipython() would find it in every later test
+        InteractiveShell.clear_instance()
+
+
+def test_equation_statement_in_showcalc_takes_markers():
+    namespace = {"Quantity": Quantity, "Equation": display.Equation, "x": 3}
+    output = _calc('Equation("y = 2*x")  #[box show=sn]\nEquation("z = w", hide=True)\n', namespace).cell_output
+    assert output.count(r"\begin") == 1
+    assert r"\Aboxed{ " + UNKNOWN in output and "3" in output
+
+
+def test_equation_assigned_in_showcalc_is_shown_as_the_equation():
+    namespace = {"Quantity": Quantity, "Equation": display.Equation, "x": 3}
+    output = _calc('e = Equation("a = b*x", show="n")\n', namespace).cell_output
+    assert "Equation" not in output and output.count(r"\begin") == 1
+    assert isinstance(namespace["e"], display.Equation)
+
+
+def test_equation_in_showcalc_sees_the_cells_unknowns():
+    namespace = {"Quantity": Quantity, "Equation": display.Equation, "c": 2}
+    output = _calc('a = b*c\nEquation("a = b*c", show="sn")\n', namespace).cell_output
+    equation = output.split("\\begin")[-1]
+    assert UNKNOWN in equation and "2" in equation
+
+
+def test_a_marked_equation_statement_is_a_rubric_item():
+    namespace = {"Quantity": Quantity, "Equation": display.Equation, "x": 3}
+    _calc('Equation("y = 2*x")   #[3 sn] the energy balance\n', namespace)
+    (item,) = list(_markers.SESSION_RUNS.values())[-1][0]["items"]
+    assert item["label"] == "the energy balance" and item["display"] == "sn"
+    assert len(item["math"].split("\\\\")) == 2 and "3" in item["math"]
+
+
+def test_box_on_an_expression_that_isnt_an_equation_warns(caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        _calc('"text"  #[box]\n')
+    assert "line 2: `box` and `show=` apply only to a calculation" in caplog.text
+
+
+def test_equation_is_exported():
+    import kilojoule
+
+    assert kilojoule.Equation is display.Equation and "Equation" in kilojoule.__all__
+
+
+def test_equation_in_a_branch_is_shown_as_the_equation():
+    namespace = {"Quantity": Quantity, "Equation": display.Equation, "x": 3}
+    source = 'if x > 2:\n    e = Equation("z = x")\n    Equation("w = 1", hide=True)\n'
+    output = _calc(source, namespace).cell_output
+    assert "Since" in output and "Equation" not in output and output.count(r"\begin") == 1

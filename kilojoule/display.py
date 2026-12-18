@@ -23,7 +23,7 @@ from IPython.display import display, HTML, Math, Latex, Markdown
 
 from ._showcalc import (
     CommentBlock,
-    Equation,
+    EquationPart,
     Evaluator,
     Rendered,
     Renderer,
@@ -1281,7 +1281,7 @@ class Calculations:
                         result = self.process_node(node, options.get(index))
                         if index in marked_stmts:
                             captured[index] = result
-                    case Equation():
+                    case EquationPart():
                         captured[part.ref] = self.process_equation(part, options.get(part.ref))
                     case CommentBlock(text=text) if self.comments:
                         self._add_markdown(text)
@@ -1348,8 +1348,10 @@ class Calculations:
                 "display": mk.display or self.rubric_display or cell_display,
                 "line": cm.line,
             }
-            if cm.equation is not None:
-                equation = captured.get(_rubric_markers.EquationRef(cm.equation))
+            if cm.equation is not None or isinstance(captured.get(cm.stmt), Equation):
+                # a #= line, or an Equation(...) statement
+                ref = cm.stmt if cm.equation is None else _rubric_markers.EquationRef(cm.equation)
+                equation = captured.get(ref)
                 if equation is not None:
                     item["display"] = mk.display or self.rubric_display or equation.stages
                     item["math"] = " \\\\ ".join(equation.rows(item["display"]))
@@ -1395,26 +1397,40 @@ class Calculations:
         with ``n`` (``#[show=sn]``, or ``display.equation_show``) the
         known values substituted.
 
-        :param equation: the :class:`~kilojoule._showcalc.parse.Equation`
+        :param equation: the :class:`~kilojoule._showcalc.parse.EquationPart`
         :param options: its markers'
             :class:`~kilojoule.rubric._markers.DisplayOptions`: `hide`,
             `box` and `show` (``s`` and ``n``)
-        :returns: a :class:`_ShownEquation`, for the rubric
+        :returns: the :class:`Equation`, for the rubric
         """
         line = equation.line
         row = line.row + 1  # the cell's first line is the %%showcalc line
-        show = options.show if options is not None else None
-        if show and "r" in show:
-            logger.warning(
-                "%%%%showcalc cell, line %d: a `#=` equation has no result, so `show=` takes only s and n", row
-            )
         if options is not None and options.passes:
             logger.warning("%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
-        symbolic, numeric, known = _equations.render(line.sides, self.namespace)
-        shown = _ShownEquation(symbolic, numeric, known, _equations.stages_shown(show))
-        if not (options is not None and options.hide):
-            self._add_markdown(_equations.block(shown.rows(), box=options is not None and options.box))
-        return shown
+        return self._show_equation(Equation._of_sides(line.sides, self.namespace), options, row)
+
+    def _show_equation(self, equation, options, row):
+        """Add `equation` (a ``#=`` line's, or an ``Equation(...)``
+        statement's) to `self.cell_output`, as its markers' `options` say
+
+        A marker's ``show=`` letters replace the equation's (an ``r`` is
+        dropped, with a warning), and its ``box`` and ``hide`` add to the
+        equation's own.
+        """
+        if options is not None:
+            if options.show:
+                if "r" in options.show:
+                    logger.warning(
+                        "%%%%showcalc cell, line %d: an equation has no result, so `show=` takes only s and n", row
+                    )
+                equation.stages = _equations.stages_shown(options.show)
+            if options.box:
+                equation.box = True
+            if options.hide:
+                equation.hide = True
+        if not equation.hide:
+            self._add_markdown(equation.markdown())
+        return equation
 
     def process_node(self, node, options=None):
         """Process a single top-level statement, adding its output to
@@ -1444,11 +1460,10 @@ class Calculations:
         """
         source_code = get_node_source(node, self.input_lines)
         hide = options is not None and options.hide
-        if options is not None and (options.box or options.show) and not isinstance(node, (ast.Assign, ast.AugAssign)):
-            logger.warning(
-                "%%%%showcalc cell, line %d: `box` and `show=` apply only to a calculation (`x = ...`)",
-                node.lineno + 1,
-            )
+        displayed = options is not None and (options.box or options.show)
+        if displayed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
+            # an expression's waits for its value: Equation(...) takes them
+            self._warn_box_show(node)
         if options is not None and options.passes and not isinstance(node, (ast.For, ast.While)):
             logger.warning(
                 "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
@@ -1457,6 +1472,11 @@ class Calculations:
         match node:
             case ast.Assign() | ast.AugAssign() | ast.Expr():
                 markdown, value = self._format_statement(node, source_code, options)
+                if isinstance(value, Equation):
+                    # Equation(...) or e = Equation(...): its markers apply
+                    return self._show_equation(value, options, node.lineno + 1)
+                if displayed and isinstance(node, ast.Expr):
+                    self._warn_box_show(node)
                 if not hide:
                     self._add_markdown(markdown)
                 if isinstance(value, FormatCalculation) and value.error:
@@ -1481,6 +1501,24 @@ class Calculations:
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
+
+    def _makes_equation(self, value) -> bool:
+        """Whether expression `value` is a call of :class:`Equation`
+        (``Equation(...)``, ``kj.Equation(...)``)"""
+        if not (isinstance(value, ast.Call) and isinstance(value.func, (ast.Name, ast.Attribute))):
+            return False
+        try:
+            return eval(compile(ast.Expression(value.func), "<showcalc>", "eval"), self.namespace) is Equation
+        except Exception:
+            return False
+
+    @staticmethod
+    def _warn_box_show(node):
+        logger.warning(
+            "%%%%showcalc cell, line %d: `box` and `show=` apply only to a calculation (`x = ...`) "
+            "or an equation (`#= ...`, `Equation(...)`)",
+            node.lineno + 1,
+        )
 
     def _uses_unknowns(self, node) -> bool:
         """In lenient mode, whether ``if`` or loop `node` reads an
@@ -1531,7 +1569,8 @@ class Calculations:
 
         :returns: ``(markdown, value)``: its output (``""`` for none) and
             the :class:`FormatCalculation` for an assignment (whose `error`
-            is set if running it raised) or the expression's value
+            is set if running it raised) or the expression's value; for
+            ``Equation(...)`` or ``e = Equation(...)``, the :class:`Equation`
         """
         lenient = None if self._in_compound else self.lenient
         if isinstance(node, ast.Expr):
@@ -1561,11 +1600,23 @@ class Calculations:
                     raise
             if result is None:
                 return "", result
+            if isinstance(result, Equation):
+                return ("" if result.hide else result.markdown()), result
             if _unknowns.contains_unknown(result):
                 return f"${numeric_to_string(result)}$", result
             if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
                 return inspect.cleandoc(result), result
             return str(result), result
+        match node:
+            case ast.Assign(targets=[target]) if self._makes_equation(node.value):
+                # e = Equation("..."): shown as the equation, not a calculation
+                try:
+                    exec(source_code, self.namespace)
+                except Exception as e:
+                    e.add_note(_source_note(node, source_code))
+                    raise
+                equation = Evaluator(self.namespace).outcome(target).value
+                return ("" if equation.hide else equation.markdown()), equation
         formatted_calc = FormatCalculation(
             as_assignment(node) if isinstance(node, ast.AugAssign) else node,
             namespace=self.namespace,
@@ -1661,20 +1712,125 @@ class Calculations:
             raise
 
 
-@dataclass
-class _ShownEquation:
-    """A ``#=`` line as rendered: its sides' symbolic and substituted
-    forms, whether a value was substituted, and the stages shown"""
+class Equation:
+    """An equation that's shown and never run, from any cell
 
-    symbolic: list
-    numeric: list
-    known: bool
-    stages: str
+    A governing equation, a rearrangement or an intermediate form, written
+    in Python with any expression on either side of each ``=``, as after
+    ``#=`` in a ``%%showcalc`` cell (roadmap feature 2)::
 
-    def rows(self, stages=None):
-        """The rows for `stages` (the ones shown by default), each with
-        ``&=`` after its first side"""
+        Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
+        Equation("eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in", show="sn")
+
+    In a plain cell it's shown where it's created, and a cell ending with
+    it doesn't show it twice. In a ``%%showcalc`` cell it's shown in the
+    cell's output, in its place, and markers apply to it as to a ``#=``
+    line (``#[box]``, ``#[show=sn]``, ``#[3] label``). Outside IPython
+    its Markdown is printed.
+
+    The values are read when it's created, from the namespace it's
+    created in, and reading them runs nothing that could change anything
+    (see :mod:`kilojoule._showcalc.equations`): a name nothing defines is
+    a symbol, and a call that might do more than calculate isn't
+    evaluated (``??``).
+
+    :param text: the equation, Python on each side of each ``=``; it can
+        run over several lines inside brackets
+    :param show: ``"s"`` (symbolic), ``"n"`` (known values substituted,
+        everything else a symbol, highlighted as an unknown) or ``"sn"``;
+        default ``display.equation_show``
+    :param box: box the last line
+    :param hide: don't show it (``display()`` or ``.display()`` still do)
+    :param namespace: where to read values (default: where it's created)
+    :raises SyntaxError: if a side isn't a Python expression
+    """
+
+    def __init__(self, text: str, *, show=None, box=False, hide=False, namespace=None):
+        sides = _equations.text_sides(text)
+        stages = _equations.letters(show) if show is not None else None
+        if namespace is None:
+            frame = sys._getframe(1)
+            try:
+                namespace = _frame_namespace(frame)
+            finally:
+                del frame
+        self.text = text
+        self._render(sides, namespace, stages, box, hide)
+        if not hide and not _in_calculations.get():
+            self.display()
+
+    @classmethod
+    def _of_sides(cls, sides, namespace):
+        """A ``#=`` line's equation, from its sides, not shown"""
+        equation = cls.__new__(cls)
+        equation.text = " = ".join(sides)
+        equation._render(sides, namespace, None, False, False)
+        return equation
+
+    def _render(self, sides, namespace, stages, box, hide):
+        self.sides = tuple(sides)
+        self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace)
+        #: the stages shown, ``s`` and ``n`` letters
+        self.stages = _equations.stages_shown(stages)
+        self.box = box
+        self.hide = hide
+        self._shown_in = None  # the IPython execution count it was shown in
+
+    def rows(self, stages=None) -> list:
+        """The LaTeX rows for `stages` (default: the ones shown), each with
+        ``&=`` after its first side; for a rubric item, say"""
         return _equations.rows(self.symbolic, self.numeric, self.known, _equations.stages_shown(stages or self.stages))
+
+    def markdown(self, show=None, box=None) -> str:
+        """The Markdown block that shows it: its rows in
+        ``display.math_latex_environment``, between ``display.math_delim_*``
+
+        :param show: the stages (default: the ones shown)
+        :param box: box the last row (default: as given when created)
+        """
+        stages = _equations.letters(show) if show is not None else None
+        return _equations.block(self.rows(stages), box=self.box if box is None else box)
+
+    def display(self):
+        """Show it, as a cell's output (outside IPython, print it)"""
+        shell = get_ipython()
+        if shell is None:
+            print(self.markdown())
+            return
+        if IN_COLAB:
+            enable_mathjax_colab()
+        display(Markdown(self.markdown()))
+        self._shown_in = shell.execution_count
+
+    def _ipython_display_(self):
+        # display(eq), or a cell ending with it: shown, unless the cell
+        # just showed it when creating it
+        shell = get_ipython()
+        if self._shown_in is None or shell is None or self._shown_in != shell.execution_count:
+            self.display()
+
+    def __str__(self):
+        return self.markdown()
+
+    def __repr__(self):
+        return f"Equation({self.text!r})"
+
+
+def _frame_namespace(frame) -> dict:
+    """The namespace a frame reads names from, for :class:`Equation`
+
+    At a cell's top level that's the notebook's globals (the very dict,
+    so its unknowns are found); a ``%%showcalc`` statement's lenient
+    local namespace gives the notebook's behind it; in a function, its
+    locals in front of its globals (a copy).
+    """
+    local = frame.f_locals
+    if local is frame.f_globals:
+        return local
+    behind = getattr(local, "kilojoule_namespace", None)
+    if behind is not None:
+        return behind
+    return {**frame.f_globals, **dict(local)}
 
 
 @dataclass

@@ -76,7 +76,7 @@ class CommentBlock:
 
 
 @dataclass(frozen=True)
-class Equation:
+class EquationPart:
     """A ``#=`` line: an equation shown, never run (see
     :mod:`kilojoule._showcalc.equations`)
 
@@ -107,17 +107,17 @@ class Cell:
 
     @cached_property
     def equations(self) -> dict:
-        """First row -> :class:`Equation`, for each ``#=`` line shown"""
+        """First row -> :class:`EquationPart`, for each ``#=`` line shown"""
         spans = [(_first_row(s.node), s.node.end_lineno) for s in self.statements]
         return {
-            line.row: Equation(line)
+            line.row: EquationPart(line)
             for line in _rubric_markers.equation_lines(self.source, spans)
             if not line.problem
         }
 
     @cached_property
     def _equation_rows(self) -> dict:
-        """Row -> the :class:`Equation` whose lines include it"""
+        """Row -> the :class:`EquationPart` whose lines include it"""
         return {
             row: equation
             for equation in self.equations.values()
@@ -143,7 +143,7 @@ class Cell:
     @cached_property
     def parts(self) -> list:
         """The cell in order: each :class:`Statement` and ``#=``
-        :class:`Equation`, and a :class:`CommentBlock` for the comment text
+        :class:`EquationPart`, and a :class:`CommentBlock` for the comment text
         before, between and after them
 
         A statement's trailing comment is a block of its own, right after
@@ -206,7 +206,7 @@ class Cell:
 
     @property
     def display_options(self) -> dict:
-        """Statement index, or :attr:`Equation.ref` for a ``#=`` line, ->
+        """Statement index, or :attr:`EquationPart.ref` for a ``#=`` line, ->
         :class:`~kilojoule.rubric._markers.DisplayOptions` for those with
         markers that set them (``#[hide]``, ``#[3 box]``)"""
         return self._options[0]

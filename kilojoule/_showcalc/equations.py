@@ -1,11 +1,13 @@
-"""``#=`` lines: equations a ``%%showcalc`` cell shows and never runs
-(roadmap feature 2)
+"""Equations shown and never run (roadmap feature 2): ``#=`` lines in a
+``%%showcalc`` cell, and :class:`kilojoule.display.Equation` anywhere
 
 A governing equation, a rearrangement or an intermediate form is written
-as Python after ``#=``, with any expression on either side of each ``=``::
+as Python after ``#=``, or in a string, with any expression on either
+side of each ``=``::
 
     #= Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)
     #= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in   #[show=sn]
+    Equation("eta_th = Wdot_net/Qdot_in", show="sn")
 
 The marker grammar (:func:`kilojoule.rubric._markers.split_equation`)
 splits the text at its top-level ``=`` signs; each side is rendered by
@@ -24,6 +26,7 @@ import ast
 import builtins
 import logging
 import numbers
+import textwrap
 
 from . import unknowns
 from .evaluate import Evaluator, Outcome
@@ -98,6 +101,7 @@ class EquationEvaluator(Evaluator):
         super().__init__(namespace)
         indexed = frozenset().union(*(unknowns._indexed_only(node) for node in nodes))
         self._symbols = _Symbols(namespace, indexed)
+        self._alone = _names_alone(nodes)
         self.known = False
         """whether a value was read for a name or a table entry, so the
         substituted form differs from the symbolic one"""
@@ -114,6 +118,9 @@ class EquationEvaluator(Evaluator):
         result = super().outcome(node)
         if isinstance(result.error, (KeyError, IndexError)) and isinstance(node, ast.Subscript):
             result = self._outcomes[node] = self._missing_entry(node, result)
+        elif result.ok and node in self._alone and _is_table(result.value):
+            # a column's name alone (m, T, x): the equation's symbol
+            result = self._outcomes[node] = Outcome(value=self._symbols.symbol(node.id))
         if result.ok and isinstance(node, (ast.Name, ast.Subscript, ast.Attribute)) and _is_value(result.value):
             self.known = True
         return result
@@ -130,12 +137,85 @@ class EquationEvaluator(Evaluator):
         return Outcome(value=self._symbols.symbol(cell))
 
 
+def _names_alone(nodes) -> set:
+    """The names in `nodes` that stand alone: not a table being indexed
+    (``h`` in ``h[2]``), an object whose attribute is read, or a function
+    being called"""
+    held = set()
+    for node in nodes:
+        for child in ast.walk(node):
+            if isinstance(child, (ast.Subscript, ast.Attribute)):
+                held.add(child.value)
+            elif isinstance(child, ast.Call):
+                held.add(child.func)
+    return {
+        child for node in nodes for child in ast.walk(node)
+        if isinstance(child, ast.Name) and child not in held
+    }
+
+
+def _is_table(value) -> bool:
+    """Whether `value` is a table or one of its columns (``states``,
+    ``T``), which a name alone in an equation doesn't show"""
+    from ..organization import PropertyDict, QuantityTable
+
+    return isinstance(value, (PropertyDict, QuantityTable))
+
+
 def _is_value(value) -> bool:
     """Whether `value` is a number or a quantity a ``#=`` line shows in
     place of its symbol (not a table, a module or an unknown)"""
     if unknowns.is_unknown(value) or isinstance(value, bool):
         return False
     return isinstance(value, numbers.Number) or hasattr(value, "magnitude")
+
+
+def text_sides(text: str) -> tuple:
+    """The sides of an equation given as text, as to
+    :class:`kilojoule.display.Equation`
+
+    The text is split as a ``#=`` line's is
+    (:func:`~kilojoule.rubric._markers.split_equation`), and may run over
+    several lines inside brackets. Its indentation is ignored.
+
+    :raises SyntaxError: if a side is empty or isn't an expression, or a
+        bracket is left open
+    :raises ValueError: if the text has a comment (a marker's options
+        are the call's arguments: ``box=True``, ``show="sn"``)
+    """
+    from ..rubric import _markers
+
+    if not isinstance(text, str):
+        raise TypeError(f"an equation is given as a string, not {type(text).__name__}")
+    code = textwrap.dedent(text).strip()
+    try:
+        sides, marker, _ = _markers.split_equation(code)
+    except _markers._Unclosed:
+        raise SyntaxError(f"a bracket is left open in the equation {code!r}") from None
+    except SyntaxError as error:
+        error.add_note(f"in the equation {code!r}")
+        raise
+    if marker is not None:
+        raise ValueError(
+            f"the equation {code!r} has a comment, #{marker}; give display options as "
+            "arguments (Equation(..., show='sn', box=True, hide=True))"
+        )
+    return sides
+
+
+def letters(show) -> str:
+    """`show` (``s`` and ``n``, any order), checked, in stage order
+
+    :raises ValueError: for anything else, ``r`` included: an equation
+        has no result
+    """
+    low = str(show).strip().lower()
+    if not low or not set(low) <= set(LETTERS):
+        raise ValueError(
+            f"show={show!r}: an equation is shown with the letters s (symbolic) and n "
+            "(known values substituted), e.g. 'sn'; it has no result (r)"
+        )
+    return "".join(c for c in LETTERS if c in low)
 
 
 def parse_sides(sides) -> tuple:

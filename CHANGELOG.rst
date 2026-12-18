@@ -778,6 +778,20 @@ Unreleased
   with a bracket left open goes on to the next ``#=`` line. A ``#=``
   comment at the end of a line of code, or inside a loop or an ``if``,
   isn't shown, with a warning.
+- New: ``Equation("…")`` shows the same equations from any cell, not
+  just ``%%showcalc``: ``Equation("eta_th = Wdot_net/Qdot_in", show="sn")``.
+  ``show=``, ``box=True`` and ``hide=True`` are the marker options as
+  arguments. It reads its values when it's created, from where it's
+  created (a function's locals too). In a plain cell it's shown where
+  it's written, once even when it ends the cell; ``display(eq)`` or
+  ``eq.display()`` shows it again. In a ``%%showcalc`` cell it's part of
+  the cell's output, and markers apply to it as to a ``#=`` line. Text
+  that isn't an equation raises ``SyntaxError``, and ``show="r"``
+  raises ``ValueError``.
+- Fixed: in a ``#=`` line, a name that's a ``states`` column used
+  alone (``#= m = rho*Vol[1]``) showed as
+  ``<kilojoule.PropertyDict for m>`` in the substituted form. It's now a
+  symbol, like a name nothing defines.
 
 Version 0.6.0
 =============
