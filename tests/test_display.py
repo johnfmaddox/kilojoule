@@ -194,3 +194,32 @@ def test_the_rule_tables_old_names_are_the_same_tables():
 
     assert display.pre_sympy_latex_substitutions is display.pre_latex_substitutions
     assert display.post_sympy_latex_substitutions is display.post_latex_substitutions
+
+
+@pytest.mark.parametrize("style", ["box", "boxed", "sol", "solution"])
+def test_boxed_quantities_box_each_pair_with_boxed(style):
+    """Each `symbol = value` pair is boxed whole with `\\boxed`, from its
+    column's alignment point, as `_showcalc.equations.boxed_row` boxes an
+    equation: KaTeX, which draws notebook math in VS Code, has no
+    mathtools `\\Aboxed`"""
+    from kilojoule.display import Quantities
+    from kilojoule.units import Quantity
+
+    namespace = {"T_1": Quantity(300, "K"), "p_2": Quantity(100, "kPa"), "x_3": Quantity(0.5, "")}
+    latex = str(Quantities(["T_1", "p_2", "x_3"], n_col=2, style=style, namespace=namespace))
+    assert "Aboxed" not in latex
+    rows = latex.removeprefix(r"\begin{align}").removesuffix(r"\end{align}").split(r"\\")
+    assert len(rows) == 2  # three entries at n_col=2
+    first = r"{  }&{ \boxed{ T_{1} = 300\ \mathrm{K} } }&{  }&{ \boxed{ p_{2} = 100\ \mathrm{kPa} } }"
+    assert rows[0] == first
+    assert rows[1].startswith(r"{  }&{ \boxed{ x_{3} = 0.5 } }")
+    assert latex.count(r"\boxed{") == 3
+
+
+def test_unboxed_quantities_align_on_the_equals_sign():
+    from kilojoule.display import Quantities
+    from kilojoule.units import Quantity
+
+    namespace = {"T_1": Quantity(300, "K")}
+    latex = str(Quantities(["T_1"], namespace=namespace))
+    assert latex == r"\begin{align}{ T_{1} }&={ 300\ \mathrm{K} }&{  }\end{align}"

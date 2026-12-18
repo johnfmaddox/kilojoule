@@ -824,6 +824,14 @@ Unreleased
   showed an error in VS Code, whose math renderer (KaTeX) has no
   ``\Aboxed``. The whole line is boxed with ``\boxed`` now; a ``==``
   statement's check mark or residual stays outside the box.
+- Fixed: ``Quantities`` and ``Summary`` with a boxed style (``style="box"``,
+  ``"boxed"``, ``"sol"`` or ``"solution"``) showed an error in VS Code,
+  for the same reason. Their ``\Aboxed`` markup was malformed as well
+  (``{ \Aboxed{ T_{1} }&={ 300\ \mathrm{K} } }``), so LaTeX couldn't
+  compile it even with mathtools loaded. Each ``symbol = value`` pair
+  is now boxed whole with ``\boxed``, in the same ``n_col`` columns,
+  each box starting at its column's alignment point. A rubric still
+  shows the values unboxed.
 - Fixed: in a ``#=`` line, a name that's a ``states`` column used
   alone (``#= m = rho*Vol[1]``) showed as
   ``<kilojoule.PropertyDict for m>`` in the substituted form. It's now a

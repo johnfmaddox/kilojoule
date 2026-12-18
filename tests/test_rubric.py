@@ -271,7 +271,7 @@ def test_showcalc_marked_summary_records_its_values(monkeypatch):
     assert len(rows) == 2  # three entries at n_col=2
     assert rows[0].count("&=") == 2 and rows[1].count("&=") == 1
     assert "300" in rows[0] and "100" in rows[1]
-    assert "Aboxed" not in summary["math"]  # needs mathtools, which the rubric doesn't load
+    assert "boxed" not in summary["math"]  # the rubric shows the values unboxed
     assert "warning" not in summary
     assert quantities["math"].count("&=") == 1
     assert "no quantities to show" in empty["warning"]

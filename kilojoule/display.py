@@ -2532,10 +2532,13 @@ class Quantities:
         self.entries.append((symbol, value))
         boxed_styles = ["box", "boxed", "sol", "solution"]
         if self.style in boxed_styles:
-            self.latex_string += r"\Aboxed{ "
-        self.latex_string += symbol + r" }&={ " + value
-        if self.style in boxed_styles:
-            self.latex_string += r" }"
+            # the pair, whole, in a box from the alignment point, as
+            # `_showcalc.equations.boxed_row` boxes an equation (KaTeX,
+            # which draws a notebook's math in VS Code, hasn't mathtools'
+            # `\Aboxed`); the empty cell keeps the columns of `n_col`
+            self.latex_string += r" }&{ \boxed{ " + symbol + " = " + value + " }"
+        else:
+            self.latex_string += symbol + r" }&={ " + value
         if self.n < self.n_col:
             self.latex_string += r" }&{ "
             self.n += 1
@@ -2549,8 +2552,7 @@ class Quantities:
 
     def rubric_math(self):
         """The entries as the body of an ``aligned`` block for a rubric, in
-        the same `n_col` layout but without boxes (``\\Aboxed`` needs
-        mathtools, which the rubric template doesn't load)
+        the same `n_col` layout but without boxes
 
         :returns: rows of ``symbol &= value`` pairs, or ``""`` if empty
         """
