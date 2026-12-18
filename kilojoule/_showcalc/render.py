@@ -447,8 +447,11 @@ class Renderer:
         subscript = ",".join(self._index_latex(index) for index in indices)
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
         outcome = self.evaluator.outcome(node)
-        if outcome.ok and unknowns.is_unknown(outcome.value):
-            # a table entry that's an unknown
+        if (outcome.ok and unknowns.is_unknown(outcome.value)) or isinstance(
+            self.evaluator.outcome(node.value).value, unknowns.Family
+        ):
+            # a table entry that's an unknown, or an element of an
+            # undefined name (cp[3], cp[i])
             symbolic = unknowns.styled(symbolic)
         numeric = self.numeric_text(outcome, self.source(node), node)
         return Rendered(symbolic, numeric)

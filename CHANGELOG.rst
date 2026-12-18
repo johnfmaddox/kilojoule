@@ -752,6 +752,9 @@ Unreleased
   with a note). Reading an entry the table doesn't have (``T[5]``) in a
   ``%%showcalc`` cell gives an unknown too. Every unknown remembers the
   right side of the line that made it, for the solver.
+- A name that isn't defined and is only used with an index is an unknown
+  for each index: ``q = cp[3]*dT`` makes ``q`` depend on ``cp[3]``, and
+  ``h[4] = cp[3]*dT`` with ``h`` undefined makes ``h[4]`` an unknown.
 
 Version 0.6.0
 =============

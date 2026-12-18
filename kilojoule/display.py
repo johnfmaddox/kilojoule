@@ -914,7 +914,7 @@ class FormatCalculation:
                 return
             outcome = evaluator.outcome(node.value)
             if (outcome.ok and _unknowns.contains_unknown(outcome.value)) or (
-                not outcome.ok and lenient.supplied
+                not outcome.ok and (lenient.supplied or lenient.families)
             ):
                 # an unknown found as it ran: a function's body used one
                 self._unknown_assignment(evaluator, renderer, outcome)
@@ -927,12 +927,13 @@ class FormatCalculation:
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(self.source)
-        if error and lenient is not None and lenient.supplied:
+        if error and lenient is not None and (lenient.supplied or lenient.families):
             # the target uses an undefined name (cp[3] = ... with no cp)
             lenient.skip(lenient.supplied)
             self.skipped = True
             error = None
-            lhs = renderer.render(node.targets[0])
+            # rendered as written: reading cp[3] would make it an unknown
+            lhs = Renderer(Evaluator(self.namespace), self.input_lines).render(node.targets[0])
             self.output_string = assemble_equation(
                 _unknowns.style(lhs.symbolic), "", rhs, "", self.progression, renderer.iscomplex,
                 stages=self.show, box=self.box)
@@ -1052,10 +1053,30 @@ class FormatCalculation:
             case ast.Subscript() if (cell := self._target_cell(evaluator, target)) is not None:
                 # T[2] = ...: the entry is an unknown; the table isn't changed
                 lenient.make_unknown(cell, value, depends, source)
+            case ast.Subscript(value=ast.Name(id=base)) if (
+                not lenient.defined(base) and (element := self._target_element(evaluator, target)) is not None
+            ):
+                # h[4] = ... with no h: the unknown h[4]
+                lenient.make_unknown(element, value, depends, source)
             case _:
-                # x.y = ..., or cp[3] = ... with no cp (auto columns, D6,
-                # roadmap feature 3, step 2b): not changed
+                # x.y = ...: not changed
                 lenient.skip(depends)
+
+    def _target_element(self, evaluator, target):
+        """The element of an undefined name that assignment target
+        `target` names (``h[4]``), an
+        :class:`~kilojoule._showcalc.unknowns.Indexed`, or ``None`` if its
+        index holds an unknown or isn't a constant, a name or a tuple"""
+        if self.lenient.missing(target.slice):
+            return None
+        index = evaluator.outcome(target.slice)
+        if not index.ok or _unknowns.contains_unknown(index.value):
+            return None
+        key = index.value
+        if not all(isinstance(k, (str, int)) and not isinstance(k, bool)
+                   for k in (key if isinstance(key, tuple) else (key,))):
+            return None
+        return _unknowns.Indexed(target.value.id, key)
 
     def _target_cell(self, evaluator, target):
         """The table entry assignment target `target` names (``T[2]``,
@@ -1453,7 +1474,7 @@ class Calculations:
                     lenient.skip(lenient.supplied)
                     return "", None
                 outcome = Evaluator(self.namespace, lenient).outcome(node.value)
-                if not outcome.ok and lenient.supplied:
+                if not outcome.ok and (lenient.supplied or lenient.families):
                     # it uses an unknown: it isn't run
                     lenient.skip(lenient.supplied)
                     return "", None

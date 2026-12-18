@@ -378,3 +378,71 @@ def test_a_comprehension_index_left_in_the_namespace_isnt_a_table_unknown():
     calc = _calc("M['m'] = sum(y[i]*M[i] for i in ['N2', 'O2'])\n", namespace)
     assert "**Unknowns**" not in calc.cell_output
     assert M["m"].to("kg/kmol").magnitude == pytest.approx(0.79*28.013 + 0.21*31.999)
+
+
+# ------------------------------------------------- elements of undefined names
+
+
+def test_an_undefined_name_used_with_an_index_gives_an_unknown_per_element():
+    namespace = _namespace(dT=Quantity(10, "delta_degC"))
+    calc = _calc("q = cp[3]*dT\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["cp[3]"].kind == "undefined" and entries["cp[3]"].base == "cp" and entries["cp[3]"].index == 3
+    assert "cp" not in entries and "cp" not in namespace
+    assert entries["q"].depends == ("cp[3]",)
+    assert UNKNOWN + "{\\mathrm{cp}}_{ 3 }}}" in calc.cell_output
+
+
+def test_an_element_takes_its_units_from_the_name():
+    namespace = _namespace()
+    _calc("x = h[4]*2\n", namespace)
+    entry = unknowns.registry(namespace).entries["h[4]"]
+    assert entry.value.units == ureg.kJ / ureg.kg and entry.units_from == "name"
+
+
+def test_an_element_target_is_remembered_with_its_right_side():
+    namespace = _namespace(dT=Quantity(10, "delta_degC"))
+    _calc("h[4] = cp[3]*dT\n", namespace)
+    entry = unknowns.registry(namespace).entries["h[4]"]
+    assert (entry.kind, entry.source, entry.depends) == ("depends", "cp[3] * dT", ("cp[3]",))
+    assert "h" not in namespace
+
+
+def test_elements_in_a_comprehension_are_unknowns():
+    namespace = _namespace()
+    calc = _calc("r = sum(cp[i] for i in [1, 2])\n", namespace)
+    entry = unknowns.registry(namespace).entries["r"]
+    assert entry.depends == ("cp[1]", "cp[2]")
+    assert unknowns.unknown_names(entry.expression) == {"cp[1]", "cp[2]"}
+    assert UNKNOWN + "{\\mathrm{cp}}_{ i }}}" in calc.cell_output
+
+
+def test_an_element_can_be_declared():
+    namespace = _namespace(dT=Quantity(10, "delta_degC"))
+    _calc("cp[3] = Unknown('kJ/kg/K')\nq = cp[3]*dT\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["cp[3]"].kind == "declared"
+    assert entries["q"].value.units == ureg.kJ / ureg.kg
+
+
+def test_a_known_value_for_an_element_of_an_undefined_name_isnt_stored():
+    # auto columns (D6) are still to come
+    namespace = _namespace()
+    calc = _calc("m[2] = 5\n", namespace)
+    assert "m" not in namespace
+    assert "Line 2 wasn't run" in calc.cell_output
+    assert UNKNOWN + "{m}_{ 2 }}}" in calc.cell_output
+    assert UNKNOWN + "{" + UNKNOWN not in calc.cell_output  # styled once
+
+
+def test_a_name_used_alone_too_is_one_unknown():
+    namespace = _namespace()
+    _calc("x = cp + cp[3]\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    assert "cp" in entries and "cp[3]" not in entries
+
+
+def test_a_likely_typo_of_an_indexed_name_is_suggested():
+    namespace = _namespace(c_p={3: Quantity(1.005, "kJ/kg/K")})
+    calc = _calc("x = c_P[3]*2\n", namespace)
+    assert "did you mean `c_p`?" in calc.cell_output

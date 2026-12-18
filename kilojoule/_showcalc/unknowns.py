@@ -38,6 +38,11 @@ an entry the table doesn't have (``T[5]``) gets an unknown too. Code
 outside the cell (``states.fix`` looking for a state's properties) still
 gets ``KeyError``.
 
+A name that isn't defined and is only used with an index (``cp[3]``)
+is a family of unknowns, one for each index: ``cp[3]`` is an unknown of
+its own, in the units the name gives, and ``h[4] = cp[3]*dT`` with ``h``
+undefined makes ``h[4]`` one. Nothing is created for the name itself.
+
 Every unknown a line makes keeps that line's right side, as written and
 worked out with the unknowns as symbols where that's possible, for the
 solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
@@ -231,6 +236,10 @@ class Entry:
     :class:`~kilojoule.organization.PropertyDict`)"""
     state: str | None = None
     """for a table entry, its state (``"2"``)"""
+    base: str | None = None
+    """for an element of an undefined name (``cp[3]``), the name"""
+    index: object = None
+    """for an element of an undefined name, its index"""
 
 
 class Cell(str):
@@ -252,6 +261,54 @@ class Cell(str):
     def held(self) -> bool:
         """Whether the table has a value for it"""
         return self.state in self.column.dict
+
+
+class Indexed(str):
+    """An element of a name that isn't defined, as a registry name,
+    ``"cp[3]"``, with the name and the index"""
+
+    base: str
+    index: object
+
+    def __new__(cls, base, index):
+        shown = ",".join(str(i) for i in index) if isinstance(index, tuple) else str(index)
+        name = super().__new__(cls, f"{base}[{shown}]")
+        name.base = base
+        name.index = index
+        return name
+
+
+class Family:
+    """What an undefined name that's only used with an index stands for:
+    ``cp[3]`` gives the unknown ``cp[3]``. Nothing can be stored in it."""
+
+    def __init__(self, session, name):
+        self.session = session
+        self.name = name
+
+    def __getitem__(self, index):
+        if isinstance(index, (slice, list)) or contains_unknown(index):
+            raise TypeError(f"{self.name} isn't defined: {self.name}[{index!r}] can't be an unknown")
+        return self.session.supply(Indexed(self.name, index))
+
+    def __setitem__(self, index, value):
+        raise TypeError(f"{self.name} isn't defined")
+
+    def __repr__(self):
+        return f"<unknown {self.name}[...]>"
+
+
+def _indexed_only(node) -> frozenset:
+    """The names `node` uses only with an index (``cp`` in
+    ``cp[3]*dT``), never alone"""
+    if node is None:
+        return frozenset()
+    bases = {
+        child.value for child in ast.walk(node)
+        if isinstance(child, ast.Subscript) and isinstance(child.value, ast.Name)
+    }
+    plain = {child.id for child in ast.walk(node) if isinstance(child, ast.Name) and child not in bases}
+    return frozenset({base.id for base in bases} - plain)
 
 
 def table_cell(container, key, symbol=None):
@@ -403,6 +460,11 @@ class Session:
     removed: dict = field(default_factory=dict)
     """name -> the value it held before this run made it unknown, as LaTeX"""
     skipped: list = field(default_factory=list)
+    indexed: frozenset = frozenset()
+    """names the current statement uses only with an index: undefined,
+    each is a :class:`Family`"""
+    families: set = field(default_factory=set)
+    """the undefined names the current statement used as a family"""
     bound: frozenset = frozenset()
     """names the current statement binds in a nested scope (a
     comprehension's index, a lambda's arguments): the renderer evaluates
@@ -425,13 +487,21 @@ class Session:
         """Start statement `node`, on cell line `line`"""
         self.line = line
         self.supplied = set()
+        self.families = set()
         self.bound = _nested_bindings(node) if node is not None else frozenset()
+        self.indexed = _indexed_only(node)
 
     def defined(self, name) -> bool:
         return name in self.namespace or hasattr(builtins, name)
 
     def supply(self, name):
-        """The unknown for undefined `name`, made the first time it's used"""
+        """The unknown for undefined `name`, made the first time it's used
+
+        A name the statement uses only with an index is a :class:`Family`,
+        listed by its elements."""
+        if name in self.indexed and not isinstance(name, (Cell, Indexed)):
+            self.families.add(name)
+            return Family(self, name)
         entry = self.registry.entries.get(name)
         if entry is None:
             units, display, units_from = _units_for(name)
@@ -466,6 +536,7 @@ class Session:
             bound |= {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
         names = set()
         cells = set()
+        indexed = _indexed_only(node)
 
         def visit(child):
             match child:
@@ -478,6 +549,17 @@ class Session:
                     return
                 case ast.Name(id=name, ctx=ast.Load()):
                     names.add(name)
+                case ast.Subscript(value=ast.Name(id=container), slice=index, ctx=ast.Load()) if (
+                    container in indexed and container not in bound and not self.defined(container)
+                ):
+                    # cp[3] with no cp: the unknown cp[3]
+                    key = self._index(index, bound)
+                    if key is None:
+                        names.add(container)
+                    else:
+                        cells.add(Indexed(container, key))
+                    visit(index)
+                    return
                 case ast.Subscript(value=ast.Name(id=container), slice=index, ctx=ast.Load()):
                     cell = self.cell(container, index, bound)
                     if cell is not None and not cell.held:
@@ -499,6 +581,16 @@ class Session:
         table = self.namespace.get(container)
         if table is None:
             return None
+        key = self._index(index, bound)
+        return None if key is None else table_cell(table, key, container)
+
+    def _index(self, index, bound=frozenset()):
+        """The value of subscript `index`, read from the code: a constant,
+        a name, or a tuple of them; else ``None``
+
+        :param bound: names the statement binds itself, whose values in
+            the namespace aren't theirs
+        """
 
         def value(node):
             match node:
@@ -517,9 +609,10 @@ class Session:
                 key = value(index)
         except LookupError:
             return None
-        if isinstance(key, tuple) and not all(isinstance(k, (str, int)) for k in key):
+        if not all(isinstance(k, (str, int)) and not isinstance(k, bool)
+                   for k in (key if isinstance(key, tuple) else (key,))):
             return None
-        return table_cell(table, key, container)
+        return key
 
     def forget(self, name):
         """`name` has a value now: it isn't an unknown"""
@@ -582,8 +675,9 @@ class Session:
         return entry
 
     def skip(self, names):
-        """The current statement wasn't run (fully): it uses `names`"""
-        self.skipped.append(_Skipped(self.line, tuple(sorted(names))))
+        """The current statement wasn't run (fully): it uses `names`, and
+        the undefined names it used with an index"""
+        self.skipped.append(_Skipped(self.line, tuple(sorted(set(names) | self.families))))
 
     # ---------------------------------------------------------- evaluation
 
@@ -646,7 +740,7 @@ class Session:
                 text = f"{symbol(name)} isn't in the table; used on {lines(used_on)}; " + _units_note(entry)
             elif entry.kind == "undefined":
                 text = f"{symbol(name)} isn't defined"
-                match = self._close_match(name)
+                match = self._close_match(name.base if isinstance(name, Indexed) else name)
                 if match:
                     text += f" (did you mean `{match}`?)"
                 text += f"; used on {lines(used_on)}"
@@ -782,7 +876,7 @@ def _units_for(name):
         if column.units is None:
             return None, None, None
         return column.units, column.display_units, "column"
-    units, display = units_from_name(name)
+    units, display = units_from_name(name.base if isinstance(name, Indexed) else name)
     return units, display, "name"
 
 
@@ -790,6 +884,8 @@ def _cell_fields(name) -> dict:
     """:class:`Entry`'s table-entry fields for `name`"""
     if isinstance(name, Cell):
         return {"column": name.column, "state": name.state}
+    if isinstance(name, Indexed):
+        return {"base": name.base, "index": name.index}
     return {}
 
 

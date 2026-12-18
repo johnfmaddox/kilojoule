@@ -214,7 +214,15 @@ The display forms are independent of the highlighting:
 - An index that the statement binds itself (a comprehension's or a loop's) is never read from the namespace. A piece of a line that reads such an index on its own, as the renderer evaluates `M[i]` of `sum(y[i]*M[i] for i in …)`, gets no table unknowns. Found by the golden replay: Ex13.1 Mass Fractions has a leftover `i = 'm'` from an earlier loop.
 - Table entries that are unknowns are styled where they're read, too. No golden output changed; `tests/test_unknowns.py` has 36 tests.
 
-**Step 2b, to do.** Indexed unknowns (`var[idx]` with `var` undefined) and auto columns (D6).
+**Step 2b, done 2026-12-17: elements of undefined names.** A name that isn't defined and that a statement uses only with an index (`cp[3]`) is a `Family`. Each element is an unknown of its own (`Indexed`, `"cp[3]"` in the registry), in the units the name gives, and nothing is made for the name itself.
+
+- `q = cp[3]*dT` makes `q` depend on `cp[3]`; `sum(cp[i] for i in [1, 2])` works out to `cp[1] + cp[2]`, with the pattern `cp[i]` styled.
+- `h[4] = cp[3]*dT` with `h` undefined makes `h[4]` an unknown, with its right side for the solver. `cp[3] = Unknown('kJ/kg/K')` declares one.
+- A name the statement also uses alone (`cp + cp[3]`) stays one plain unknown. A typo is suggested by the name (`c_P[3]`: did you mean `c_p`?).
+- `m[2] = 5` with `m` undefined, a known value, is still listed as not run, and its target is rendered as written (step 1 styled `m` twice). This is the case auto columns will change.
+- No golden output changed; `tests/test_unknowns.py` has 44 tests.
+
+**Step 2c, to do.** Auto columns (D6): `cp[3] = …` with a known value and `cp` undefined adds a `cp` column to `states`, with a note.
 
 ### 4. Nonlinear solver
 
@@ -826,7 +834,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | When                          | Work                                                                                                                                           | Breaking |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
-| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`; names and table entries done; indexed unknowns and auto columns to do); feature 2 (`#=`, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
+| Mid to late December          | ~~Refactor A~~ (done); feature 1 (metadata; `hide`, `box`, `show=` done); loops and branches (13); styles by role; feature 3 (unknowns, `Unknown`; names, table entries and indexed unknowns done; auto columns to do); feature 2 (`#=`, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); t-strings (7); substance registry and native NASA backend as new modules (11) | yes      |
 | Late December – early January | substance units (5) on the registry; table API (C); reserve solver syntax; registry behind idealgas, realfluid and humidair, with conventions (11, 12); ~~template shims~~ (done); release 0.7 before classes | yes      |
 | Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass; course `kilojoule.toml` | —        |
 | Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
