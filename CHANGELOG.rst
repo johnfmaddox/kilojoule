@@ -793,6 +793,16 @@ Unreleased
   the cell's output, and markers apply to it as to a ``#=`` line. Text
   that isn't an equation raises ``SyntaxError``, and ``show="r"``
   raises ``ValueError``.
+- New: in a ``%%showcalc`` cell, a statement ``lhs == rhs`` is an
+  equation that's evaluated and checked: ``h[2] - h[1] == q_in - w_out``
+  shows its symbolic form, the values substituted, and each side's
+  value with ✓, or ≠ and the residual with its percentage. The sides
+  agree to ``display.check_tolerance`` (``1e-6``) of the largest term,
+  so ``Qdot - Wdot - mdot*(h[2] - h[1]) == 0`` is checked too. With an
+  unknown it's shown symbolically, unknowns highlighted, and not
+  checked. ``#[show=…]``, ``#[box]`` and rubric markers work as on a
+  calculation. It's valid Python, which compares the sides and assigns
+  nothing; a ``==`` statement used to show ``True`` or ``False``.
 - Fixed: in a ``#=`` line, a name that's a ``states`` column used
   alone (``#= m = rho*Vol[1]``) showed as
   ``<kilojoule.PropertyDict for m>`` in the substituted form. It's now a

@@ -81,6 +81,12 @@ def _int_between(low, high):
     return check
 
 
+def _fraction(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value < 1:
+        raise ParameterError(f"must be a number from 0 up to (not including) 1, not {value!r}")
+    return float(value)
+
+
 def _boolean(value):
     if not isinstance(value, bool):
         raise ParameterError(f"must be True or False, not {value!r}")
@@ -295,6 +301,11 @@ def _parameters():
             "how a shown equation (a %%showcalc #= line, or Equation(...)) is shown (s, n letters), "
             "unless its #[show=...] or show= says otherwise",
             _attribute("kilojoule.display", "equation_stages")),
+        "display.check_tolerance": _Parameter(
+            1e-6, _fraction,
+            "how closely the sides of a %%showcalc `lhs == rhs` statement must agree to be checked: "
+            "the largest fraction of the largest term on any side they may differ by",
+            _attribute("kilojoule.display", "check_tolerance")),
         "display.unknown_color": _Parameter(
             "red", _text,
             "color of unknowns in %%showcalc output (they're underlined too); a color name "

@@ -463,3 +463,109 @@ def test_an_equation_in_a_body_doesnt_change_what_runs():
     namespace = {}
     _calc("total = 0\nfor i in range(3):\n    #= total = total + i\n    total += i\n", namespace)
     assert namespace["total"] == 3
+
+
+# ------------------------------------------------ lhs == rhs statements
+
+
+def _energy(**values):
+    namespace = {"Quantity": Quantity}
+    namespace.update({k: Quantity(v, "kJ/kg") for k, v in values.items()})
+    return namespace
+
+
+def test_an_equals_statement_is_checked_when_its_values_are_known():
+    namespace = _energy(h_1=2700, h_2=2800, q_in=150, w_out=50)
+    output = _calc("h_2 - h_1 == q_in - w_out\n", namespace).cell_output
+    rows = output.split("\\\\")
+    assert len(rows) == 3  # symbolic, values substituted, the check
+    assert r"\checkmark" in rows[2] and "100" in rows[2]
+    assert set(namespace) - {"__builtins__", "Quantity"} == {"h_1", "h_2", "q_in", "w_out"}  # nothing assigned
+
+
+def test_an_equals_statement_that_doesnt_hold_shows_its_residual():
+    namespace = _energy(h_1=2700, h_2=2800, q_in=150, w_out=52.5)
+    output = _calc("h_2 - h_1 == q_in - w_out\n", namespace).cell_output
+    assert r"\neq" in output and r"\checkmark" not in output
+    assert "residual" in output and "2.5" in output and r"2.5\,\%" in output  # of the larger side
+
+
+def test_a_balance_written_equal_to_zero_is_checked_against_its_terms():
+    namespace = {"Quantity": Quantity, "Qdot": Quantity(10, "kW"), "Wdot": Quantity(10000.000001, "W")}
+    output = _calc("Qdot - Wdot == 0\n", namespace).cell_output
+    assert r"\checkmark" in output
+    namespace["Wdot"] = Quantity(9990, "W")
+    output = _calc("Qdot - Wdot == 0\n", namespace).cell_output
+    assert r"\neq" in output and r"0.1\,\%" in output  # of the largest term
+
+
+def test_the_tolerance_is_a_setting(monkeypatch):
+    namespace = {"a": 1.0, "b": 1.001}
+    assert r"\neq" in _calc("a == b\n", namespace).cell_output
+    monkeypatch.setattr(display, "check_tolerance", 0.01)
+    assert r"\checkmark" in _calc("a == b\n", namespace).cell_output
+    from kilojoule import params
+    from kilojoule._params import ParameterError
+
+    with pytest.raises(ParameterError):
+        params["display.check_tolerance"] = 2
+
+
+def test_sides_with_different_dimensions_dont_check():
+    namespace = {"Quantity": Quantity, "Qdot": Quantity(10, "kW"), "m": Quantity(3, "kg")}
+    output = _calc("Qdot == m\n", namespace).cell_output
+    assert "different dimensions" in output
+
+
+def test_a_chain_of_equals_signs_is_checked_pair_by_pair():
+    output = _calc("a == b == c\n", {"a": 2, "b": 2, "c": 3}).cell_output
+    last = output.split("\\\\")[-1]
+    assert "2 &= 2" in last and r"\neq 3" in last
+
+
+def test_a_repeated_stage_is_left_out():
+    output = _calc("x == 5\n", {"x": 5}).cell_output
+    rows = output.split("\\\\")
+    assert len(rows) == 2 and r"\checkmark" in rows[1]  # 5 = 5 isn't shown twice
+
+
+def test_an_equals_statement_with_unknowns_is_shown_symbolically():
+    namespace = _energy(q_in=150)
+    calc = _calc("h[2] - h[1] == q_in - w_out\n", namespace)
+    output = calc.cell_output
+    equation = output.split("**Unknowns**")[0]
+    assert UNKNOWN + r"w_{\mathrm{out}}}}" in equation and r"\checkmark" not in equation
+    assert "\\\\" not in equation  # the symbolic form only, as for an unknown line
+    assert "used on line 2" in output and "wasn't run" not in output  # the %%showcalc line is 1
+    assert "w_out" not in namespace and "h" not in namespace
+
+
+def test_show_on_an_equals_statement_takes_every_stage():
+    namespace = _energy(h_1=2700, h_2=2800, q_in=150, w_out=50)
+    output = _calc("h_2 - h_1 == q_in - w_out  #[show=sr box]\n", namespace).cell_output
+    rows = output.split("\\\\")
+    assert len(rows) == 2 and r"\Aboxed" in rows[1] and r"\checkmark" in rows[1]
+
+
+def test_strict_mode_raises_for_an_undefined_name():
+    with pytest.raises(NameError) as raised:
+        _calc("a == 1\n", strict=True)
+    assert any("%%showcalc statement" in note for note in raised.value.__notes__)
+
+
+def test_a_marked_equals_statement_is_a_rubric_item():
+    namespace = _energy(h_1=2700, h_2=2800, q_in=150, w_out=50)
+    _calc("h_2 - h_1 == q_in - w_out   #[3 sr] energy balance\n", namespace)
+    (item,) = list(_markers.SESSION_RUNS.values())[-1][0]["items"]
+    assert item["display"] == "sr" and r"\checkmark" in item["math"]
+    assert len(item["math"].split("\\\\")) == 2
+
+
+def test_an_equals_statement_in_a_loop_is_checked_in_each_pass():
+    output = _calc("for i in range(2):\n    i*2 == i + i\n").cell_output
+    assert output.count(r"\checkmark") == 2
+
+
+def test_a_comparison_that_isnt_equality_is_an_expression():
+    output = _calc("x < 3\n", {"x": 1}).cell_output
+    assert "True" in output and r"\checkmark" not in output

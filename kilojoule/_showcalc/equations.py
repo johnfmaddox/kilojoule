@@ -27,6 +27,9 @@ import builtins
 import logging
 import numbers
 import textwrap
+from dataclasses import dataclass
+
+import numpy as np
 
 from . import unknowns
 from .evaluate import Evaluator, Outcome
@@ -290,3 +293,132 @@ def block(rows_shown, box=False) -> str:
     environment = display.math_latex_environment
     body = " \\\\\n  ".join(shown)
     return f"{display.math_delim_begin}\\begin{{{environment}}}\n  {body}\n\\end{{{environment}}}{display.math_delim_end}\n"
+
+
+# ------------------------------------------------- lhs == rhs statements
+#
+# A ``%%showcalc`` statement ``lhs == rhs`` (roadmap D2) is an equation
+# that's evaluated: valid Python, shown as an equation, and checked when
+# every value is known (``100 kJ/kg = 100 kJ/kg ✓``, or the residual).
+# With unknowns it's shown with them highlighted, an equation for the
+# solver (roadmap feature 4).
+
+
+def is_comparison(node) -> bool:
+    """Whether expression `node` is ``a == b``, or a chain ``a == b == c``"""
+    return isinstance(node, ast.Compare) and all(isinstance(op, ast.Eq) for op in node.ops)
+
+
+@dataclass(frozen=True)
+class Relation:
+    """How two sides of a checked equation compare
+
+    :ivar holds: whether they agree, to the tolerance
+    :ivar residual: the first side less the second, if they're numbers
+    :ivar relative: the residual as a fraction of the larger side, or of
+        the largest term where the sides are no larger than the residual
+        (``... == 0``), if that isn't zero
+    :ivar note: why they can't be compared as numbers (different
+        dimensions), or ``None``
+    """
+
+    holds: bool
+    residual: object = None
+    relative: float | None = None
+    note: str | None = None
+
+
+def _terms(node) -> list:
+    """The terms added and subtracted at the top of expression `node`
+    (``a - b + c``: ``a``, ``b`` and ``c``)"""
+    match node:
+        case ast.BinOp(op=ast.Add() | ast.Sub()):
+            return _terms(node.left) + _terms(node.right)
+        case ast.UnaryOp(op=ast.USub() | ast.UAdd()):
+            return _terms(node.operand)
+    return [node]
+
+
+def _magnitude(value, units):
+    """`value`'s magnitude in `units` (``None``: as it is), as a float
+    array; raises if it can't be converted"""
+    if units is not None:
+        value = value.to(units)
+    return np.asarray(getattr(value, "magnitude", value), dtype=float)
+
+
+def scale(evaluator, sides, values):
+    """The size the sides of a checked equation are compared at: the
+    largest term on any side, in the first side's units (each element's,
+    for arrays), so ``Qdot - Wdot - mdot*(h[2] - h[1]) == 0`` is checked
+    against the energies, not the zero"""
+    units = getattr(values[0], "units", None)
+    sizes = []
+    for side, value in zip(sides, values):
+        candidates = [value]
+        for term in _terms(side):
+            outcome = evaluator.outcome(term)
+            if outcome.ok:
+                candidates.append(outcome.value)
+        for candidate in candidates:
+            try:
+                sizes.append(np.abs(_magnitude(candidate, units)))
+            except Exception:
+                continue
+    if not sizes:
+        return None
+    try:
+        return np.maximum.reduce(np.broadcast_arrays(*sizes))
+    except ValueError:
+        return None
+
+
+def compare(a, b, size, tolerance) -> Relation:
+    """Whether `a` and `b` agree: their difference is no more than
+    `tolerance` times `size` (see :func:`scale`), elementwise for arrays"""
+    if not (_is_value(a) or isinstance(a, np.ndarray)) or not (_is_value(b) or isinstance(b, np.ndarray)):
+        try:
+            return Relation(bool(np.all(a == b)))
+        except Exception:
+            return Relation(False)
+    try:
+        residual = a - b  # in the first side's units, as the size is
+        difference = _magnitude(residual, None)
+    except Exception:
+        return Relation(False, note="the sides have different dimensions")
+    if size is None:
+        return Relation(bool(np.all(difference == 0)), residual)
+    holds = bool(np.all(np.abs(difference) <= tolerance * size))
+    # the residual as a fraction of the larger side, or of the largest
+    # term where the sides are no larger than it (a balance, ... == 0)
+    first = np.abs(_magnitude(a, None))
+    larger = np.maximum(first, np.abs(first - difference)) if np.shape(first) == np.shape(difference) else first
+    base = np.where(larger > np.abs(difference), larger, size)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fractions = np.where(base > 0, np.abs(difference) / np.where(base > 0, base, 1), 0)
+    relative = float(np.max(fractions)) if np.any(base > 0) else None
+    return Relation(holds, residual, relative)
+
+
+def check_row(values, relations, value_text) -> str:
+    """The row with each side's value, then ✓ if every pair agrees, else
+    the residual of the first pair that doesn't
+
+    :param value_text: formats a value as LaTeX
+    """
+    texts = [value_text(v).strip() for v in values]
+    row = texts[0]
+    for i, (relation, text) in enumerate(zip(relations, texts[1:])):
+        symbol = "=" if relation.holds else "\\neq"
+        row += f" &{symbol} {text}" if i == 0 else f" {symbol} {text}"
+    failed = next((r for r in relations if not r.holds), None)
+    if failed is None:
+        return row + " \\quad \\checkmark"
+    if failed.note is not None:
+        return row + f" \\qquad \\text{{({failed.note})}}"
+    if failed.residual is None:
+        return row
+    note = f"\\text{{residual }} {value_text(failed.residual).strip()}"
+    if failed.relative is not None and np.isfinite(failed.relative):
+        note += f",\\ {failed.relative * 100:.2g}\\,\\%"
+    return row + f" \\qquad \\left( {note} \\right)"

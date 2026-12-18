@@ -1137,6 +1137,11 @@ unknown_stages = "s"
 #: as a symbol); see :mod:`kilojoule._showcalc.equations`
 equation_stages = "s"
 
+#: how closely the sides of a ``%%showcalc`` ``lhs == rhs`` statement must
+#: agree to be checked (✓): the largest fraction of the largest term on
+#: any side they may differ by (see :mod:`kilojoule._showcalc.equations`)
+check_tolerance = 1e-6
+
 # how many passes of a for loop %%showcalc shows, unless told otherwise
 DEFAULT_PASSES = 5
 
@@ -1437,11 +1442,11 @@ class Calculations:
         """
         if options is not None:
             if options.show:
-                if "r" in options.show:
+                if "r" in options.show and "r" not in equation.LETTERS:
                     logger.warning(
                         "%%%%showcalc cell, line %d: an equation has no result, so `show=` takes only s and n", row
                     )
-                equation.stages = _equations.stages_shown(options.show)
+                equation.stages = equation._stages_for(options.show)
             if options.box:
                 equation.box = True
             if options.hide:
@@ -1589,6 +1594,10 @@ class Calculations:
             ``Equation(...)`` or ``e = Equation(...)``, the :class:`Equation`
         """
         lenient = None if self._in_compound else self.lenient
+        if isinstance(node, ast.Expr) and _equations.is_comparison(node.value):
+            # lhs == rhs: an equation, checked when its values are known
+            equation = self._comparison(node, source_code, lenient, options)
+            return ("" if equation.hide else equation.markdown()), equation
         if isinstance(node, ast.Expr):
             if lenient is not None:
                 lenient.begin(node.lineno + 1, node)
@@ -1649,6 +1658,61 @@ class Calculations:
             **self.kwargs,
         )
         return formatted_calc.output_string, formatted_calc
+
+    def _comparison(self, node, source_code, lenient, options=None):
+        """A ``lhs == rhs`` statement (or a chain, ``a == b == c``) as a
+        :class:`_CheckedEquation`
+
+        Its sides are rendered as a calculation's right side is. When
+        every value is known, a row with each side's value says whether
+        they agree (:func:`~kilojoule._showcalc.equations.compare`). In
+        lenient mode an undefined name is an unknown: the equation is
+        shown with it highlighted, by default in its symbolic form only
+        (`unknown_stages`), and isn't checked. Nothing is assigned.
+
+        :raises Exception: what evaluating a side raised, as Python would
+            (an undefined name, in strict mode), with the statement's
+            cell lines in a note
+        """
+        sides = [node.value.left, *node.value.comparators]
+        evaluator = Evaluator(self.namespace, lenient)
+        renderer = Renderer(evaluator, self.input_lines)
+        unknown = False
+        if lenient is not None:
+            lenient.begin(node.lineno + 1, node)
+            missing = lenient.missing(node.value)
+            for name in sorted(missing):
+                lenient.supply(name)
+            unknown = bool(missing)
+        rendered = [renderer.displayed(side, renderer.render(side)) for side in sides]
+        values = None
+        if not unknown or _unknowns.only_calculates(node.value, self.namespace):
+            outcomes = [evaluator.outcome(side) for side in sides]
+            failed = next((o for o in outcomes if not o.ok), None)
+            if failed is not None and lenient is not None and (lenient.supplied or lenient.families):
+                unknown = True  # a function's body used an unknown
+            elif failed is not None:
+                failed.error.add_note(_source_note(node, source_code))
+                raise failed.error
+            else:
+                values = [o.value for o in outcomes]
+                unknown = unknown or any(_unknowns.contains_unknown(v) for v in values)
+        check = None
+        if values is not None and not unknown:
+            size = _equations.scale(evaluator, sides, values)
+            relations = [_equations.compare(a, b, size, check_tolerance) for a, b in zip(values, values[1:])]
+            check = _equations.check_row(values, relations, numeric_to_string)
+        stages = options.show if options is not None and options.show else None
+        default = (unknown_stages or ("snr" if self.progression else "sr")) if unknown else (
+            "snr" if self.progression else "sr")
+        return _CheckedEquation(
+            ast.unparse(node.value),
+            [r.symbolic for r in rendered],
+            [r.numeric for r in rendered],
+            check,
+            stages or default,
+            box=options is not None and options.box,
+        )
 
     def _process_compound(self, node, source_code, options=None):
         """Run an ``if`` statement or a ``for`` loop once, as Python runs
@@ -1761,6 +1825,9 @@ class Equation:
     :raises SyntaxError: if a side isn't a Python expression
     """
 
+    #: the stages it can show
+    LETTERS = "sn"
+
     def __init__(self, text: str, *, show=None, box=False, hide=False, namespace=None):
         sides = _equations.text_sides(text)
         stages = _equations.letters(show) if show is not None else None
@@ -1796,6 +1863,11 @@ class Equation:
         self.box = box
         self.hide = hide
         self._shown_in = None  # the IPython execution count it was shown in
+
+    @staticmethod
+    def _stages_for(show):
+        """The stages a marker's ``show=`` letters give it"""
+        return _equations.stages_shown(show)
 
     def rows(self, stages=None) -> list:
         """The LaTeX rows for `stages` (default: the ones shown), each with
@@ -1835,6 +1907,64 @@ class Equation:
 
     def __repr__(self):
         return f"Equation({self.text!r})"
+
+
+class _CheckedEquation(Equation):
+    """A ``%%showcalc`` statement ``lhs == rhs``: an equation that's
+    evaluated, and checked when every value is known (roadmap D2)
+
+    Its stages are a calculation's: ``s`` (symbolic), ``n`` (values
+    substituted) and ``r``, the check: each side's value, then ✓, or the
+    residual where they don't agree. A stage that repeats the one before
+    is left out. With unknowns there's no check.
+    """
+
+    LETTERS = "snr"
+
+    def __init__(self, text, symbolic, numeric, check, stages, box=False):
+        self.text = text
+        self.sides = ()
+        self.symbolic = symbolic
+        self.numeric = numeric
+        self.check = check
+        """the check row, or ``None`` when a value isn't known"""
+        self.known = check is not None
+        self.stages = self._stages_for(stages)
+        self.box = box
+        self.hide = False
+        self._shown_in = None
+
+    @staticmethod
+    def _stages_for(show):
+        return _rubric_markers.normalize_display(show)
+
+    def rows(self, stages=None) -> list:
+        stages = self._stages_for(stages or self.stages)
+
+        def row(sides):
+            return f"{sides[0]} &= " + " = ".join(sides[1:])
+
+        def squeezed(text):
+            return text.replace(" ", "")
+
+        symbolic, numeric = row(self.symbolic), row(self.numeric)
+        forms = ["s"] if "s" in stages else []
+        if "n" in stages and squeezed(numeric) != squeezed(symbolic):
+            # left out if the check's values read the same
+            values = None if self.check is None or "r" not in stages else self.check.split(r" \quad")[0].split(r" \qquad")[0]
+            if values is None or squeezed(values.replace(r"&\neq", "&=")) != squeezed(numeric):
+                forms.append("n")
+        if "r" in stages and self.check is not None:
+            forms.append("r")
+        texts = {"s": symbolic, "n": numeric, "r": self.check}
+        return [texts[f] for f in forms] or [symbolic]
+
+    def markdown(self, show=None, box=None) -> str:
+        stages = self._stages_for(show) if show is not None else None
+        return _equations.block(self.rows(stages), box=self.box if box is None else box)
+
+    def __repr__(self):
+        return f"<equation {self.text}>"
 
 
 def _frame_namespace(frame) -> dict:
@@ -2040,6 +2170,8 @@ class _Hooks:
         step = None
         if isinstance(value, FormatCalculation):
             step = {"latex": value.rubric_parts}
+        elif isinstance(value, Equation) and markdown:
+            step = {"math": " \\\\ ".join(value.rows())}
         elif isinstance(value, str) and markdown:
             step = {"text": value}
         if loop is None:
