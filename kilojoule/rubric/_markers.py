@@ -4,7 +4,7 @@ and :func:`kilojoule.rubric.export_rubric`.
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
 ``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``,
-``#[show=sr]``), or both (``#[3 box]``). See ``docs/rubrics.md`` for the
+``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``). See ``docs/rubrics.md`` for the
 full syntax; this module only knows how to read markers, not what to do
 with them.
 
@@ -21,7 +21,7 @@ import hashlib
 import io
 import re
 import tokenize
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import List, Optional, Tuple
 
 #: Letters accepted in a marker's (or ``%%showcalc --rubric``'s) display
@@ -47,7 +47,6 @@ def cell_hash(source):
     lines = [line.rstrip() for line in str(source).replace("\r\n", "\n").split("\n")]
     return hashlib.sha1("\n".join(lines).strip("\n").encode("utf-8")).hexdigest()
 
-_MARKER_RE = re.compile(r"^\s*\[(?P<body>[^\[\]]*)\](?P<text>.*)$", re.S)
 _NUMBER_RE = re.compile(r"^(?:\d+(?:\.\d*)?|\.\d+)$")
 _POINT_WORDS = {"pt", "pts", "point", "points"}
 _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
@@ -66,6 +65,13 @@ _LABEL_START_RE = re.compile(r"^eq:", re.I)
 #: what a label can be: ``eq:`` then letters, digits, ``-``, ``.`` and
 #: ``:`` (no ``_``, which the PDF export would read as a subscript)
 LABEL_RE = re.compile(r"^eq:[A-Za-z0-9][A-Za-z0-9.:-]*$")
+# tex.after="\quad\text{(cycle)}": raw LaTeX, in quotes, taken literally
+_TEX_START_RE = re.compile(r"^tex\.", re.I)
+_TEX_RE = re.compile(r"^tex\.(?P<key>[A-Za-z]+)=$", re.I)
+#: the ``tex.`` options: LaTeX added at the start of the equation's first
+#: line, at the end of its last, or in place of its symbolic form
+TEX_KEYS = ("before", "after", "symbolic")
+_QUOTES = "\"'"
 
 
 def _is_option(token):
@@ -75,7 +81,77 @@ def _is_option(token):
         or _SHOW_RE.match(low) is not None
         or _PASSES_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
+        or _TEX_START_RE.match(low) is not None
     )
+
+
+def _ends_token(c):
+    """Whether `c` ends a token in a marker's brackets"""
+    return c.isspace() or c in ",[]"
+
+
+class _Malformed(Exception):
+    """A marker's brackets that can't be split into tokens: a quoted value
+    left open, or text right after one"""
+
+    def __init__(self, tokens, name, message):
+        super().__init__(message)
+        self.tokens = tokens  # the tokens before it
+        self.name = name  # the token it's in, up to its quote
+        self.message = message
+
+
+def _tokens(text):
+    """``(tokens, rest)`` for a comment's text that starts with a bracket:
+    the tokens inside it, and the text after it; ``None`` if `text`
+    doesn't start with ``[`` or has no ``]`` to close it
+
+    Tokens are separated by spaces or commas. A token ending in ``=`` and
+    followed by a quote (``tex.after="…"``) has a quoted value, which runs
+    to the same quote and is taken literally: spaces, commas, brackets and
+    backslashes included; there are no escapes, so a value holding ``"`` is
+    written in ``'…'``. Such a token is a pair ``(name, value)``, others
+    are strings. Outside quotes a ``[`` means it isn't a marker (as in a
+    comment ``# [a [b]]``).
+
+    :raises _Malformed: if a quoted value isn't closed, or text follows
+        its closing quote
+    """
+    start = len(text) - len(text.lstrip())
+    if text[start : start + 1] != "[":
+        return None
+    tokens, i, n = [], start + 1, len(text)
+    while i < n:
+        c = text[i]
+        if c.isspace() or c == ",":
+            i += 1
+            continue
+        if c == "]":
+            return tokens, text[i + 1 :]
+        if c == "[":
+            return None
+        j = i
+        while j < n and not _ends_token(text[j]):
+            if text[j] in _QUOTES and text[i:j].endswith("="):
+                break
+            j += 1
+        name = text[i:j]
+        if j < n and text[j] in _QUOTES and name.endswith("="):
+            quote = text[j]
+            close = text.find(quote, j + 1)
+            if close < 0:
+                raise _Malformed(tokens, name, f"the value after `{name}` has no closing `{quote}`")
+            after = close + 1
+            if after < n and not (_ends_token(text[after]) and text[after] != "["):
+                raise _Malformed(
+                    tokens, name, f"`{text[i:after]}` is followed by `{text[after]}`: end the value with its quote"
+                )
+            tokens.append((name, text[j + 1 : close]))
+            i = after
+        else:
+            tokens.append(name)
+            i = j
+    return None
 
 
 def check_label(label):
@@ -126,6 +202,9 @@ class Marker:
         loop are shown, or ``None`` for the cell's
     :ivar label: ``eq:first-law``: the equation's label, which numbers
         it, or ``None``
+    :ivar tex: ``tex.before="…"``, ``tex.after="…"`` and
+        ``tex.symbolic="…"``: raw LaTeX by key (:data:`TEX_KEYS`), as
+        written
     """
 
     kind: Optional[str]
@@ -138,11 +217,15 @@ class Marker:
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
+    tex: dict = field(default_factory=dict)
 
     @property
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
-        return self.hide or self.box or self.show is not None or self.passes is not None or self.label is not None
+        return (
+            self.hide or self.box or self.show is not None or self.passes is not None
+            or self.label is not None or bool(self.tex)
+        )
 
 
 def normalize_display(letters):
@@ -190,14 +273,26 @@ def marker_problem(text):
 def _parse(text):
     """``(marker, problem)`` for a comment's text: the :class:`Marker`, or
     ``None`` and, if the first token was a marker's, why it isn't one"""
-    m = _MARKER_RE.match(text)
-    if not m:
+    try:
+        split = _tokens(text)
+    except _Malformed as error:
+        first = error.tokens[0] if error.tokens else error.name
+        if isinstance(first, tuple):
+            first = first[0]
+        if _starts_marker(first):
+            return None, error.message
         return None, None
-    tokens = m.group("body").replace(",", " ").split()
+    if split is None:
+        return None, None
+    tokens, after = split
     if not tokens:
         return None, None
     first, rest = tokens[0], tokens[1:]
-    if first == "-":
+    if isinstance(first, tuple):
+        if not _is_option(first[0]):
+            return None, None
+        marker, rest = Marker(None), tokens
+    elif first == "-":
         marker = Marker("plain")
     elif first == "+":
         marker = Marker("append")
@@ -208,12 +303,21 @@ def _parse(text):
     else:
         return None, None
     for i, tok in enumerate(rest):
+        if isinstance(tok, tuple):
+            problem = _tex_option(marker, *tok)
+            if problem:
+                return None, problem
+            continue
         low = tok.lower()
         if marker.kind == "points" and i == 0 and low in _POINT_WORDS:
             continue  # [3 pts]
         if low in _FLAGS:
             setattr(marker, low, True)
             continue
+        if _TEX_START_RE.match(tok):
+            return None, (
+                f"`{tok}` needs its LaTeX in quotes, as in `tex.after=\"\\quad\\text{{(cycle)}}\"`"
+            )
         show = _SHOW_RE.match(tok)
         if show:
             if marker.show is not None:
@@ -256,8 +360,34 @@ def _parse(text):
                 "item's points, `-` or `+`, as in `[3 box]`"
             )
         return None, f"`{tok}` isn't a marker option"
-    marker.text = m.group("text").strip()
+    marker.text = after.strip()
     return marker, None
+
+
+def _starts_marker(token):
+    """Whether a marker's first token makes the comment a marker (or a
+    malformed one)"""
+    return token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
+
+
+def _tex_option(marker, name, value):
+    """Set ``tex.key="value"`` on `marker`; why it can't be, or ``None``"""
+    quote = "'" if '"' in value else '"'
+    written = f"{name}{quote}{value}{quote}"
+    match = _TEX_RE.match(name)
+    if match is None:
+        return f"`{written}`: only `tex.` options take a value in quotes"
+    key = match.group("key").lower()
+    if key not in TEX_KEYS:
+        return f"`{written}` isn't a marker option: the `tex.` options are " + ", ".join(
+            f"`tex.{k}=`" for k in TEX_KEYS
+        )
+    if key in marker.tex:
+        return f"`{written}` repeats `tex.{key}=`, which can appear once"
+    if not value.strip():
+        return f"`{written}` has no LaTeX in its quotes"
+    marker.tex[key] = value
+    return None
 
 
 def is_marker_comment_line(line):
@@ -816,7 +946,7 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 class DisplayOptions:
     """How a ``%%showcalc`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[show=sr]``, ``#[passes=8]``,
-    ``#[eq:first-law]``)"""
+    ``#[eq:first-law]``, ``#[tex.after="…"]``)"""
 
     hide: bool = False
     box: bool = False
@@ -825,6 +955,8 @@ class DisplayOptions:
     label: Optional[str] = None
     label_row: Optional[int] = None
     """the row of the marker that gave the label"""
+    tex: dict = field(default_factory=dict)
+    """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
 
 
 def comment_problems(source) -> List[Tuple[int, str]]:
@@ -907,6 +1039,10 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
             if current.label is not None and current.label != marker.label:
                 problems.append((row, f"`{marker.label}` replaces `{current.label}` from an earlier marker"))
             current.label, current.label_row = marker.label, row
+        for key_, value in marker.tex.items():
+            if current.tex.get(key_, value) != value:
+                problems.append((row, f"`tex.{key_}=` replaces the one from an earlier marker"))
+            current.tex[key_] = value
     seen = {}
     for key, current in sorted(
         ((k, o) for k, o in options.items() if o.label is not None), key=lambda item: item[1].label_row

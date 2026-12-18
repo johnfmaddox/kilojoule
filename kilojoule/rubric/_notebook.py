@@ -37,7 +37,9 @@ _VISIBLE_POINTS_RE = re.compile(
     r"^\[\s*(?P<pts>\d+(?:\.\d+)?)?\s*(?:pts?|points?)?\s*\]\s*", re.I
 )
 _LIST_BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
-_OPTIONS_ONLY_IN_SHOWCALC = "display options (`hide`, `box`, `show=`, `passes=`) work only in %%showcalc cells"
+_OPTIONS_ONLY_IN_SHOWCALC = (
+    "display options (`hide`, `box`, `show=`, `passes=`, `eq:`, `tex.`) work only in %%showcalc cells"
+)
 
 
 def fmt_points(x):
@@ -49,7 +51,8 @@ def equation(latex, display):
     """Rubric equation for one calculation's LaTeX stages
 
     :param latex: ``FormatCalculation.rubric_parts`` (``lhs``, ``mid``,
-        ``symbolic``, ``numeric``, ``result``, ``complex``)
+        ``symbolic``, ``numeric``, ``result``, ``complex``, and ``before``
+        and ``after`` from ``tex.`` markers, which start and end it)
     :param display: which stages to show, a combination of ``"snr"``
     :returns: ``(math, multiline)`` -- inline Markdown math, which is an
         ``aligned`` block with one row per stage when all three stages show
@@ -68,12 +71,14 @@ def equation(latex, display):
         prev = value.replace(" ", "")
     lhs = (latex.get("lhs") or "").strip()
     mid = latex.get("mid") or ""
+    before = f"{latex['before']} " if latex.get("before") else ""
+    after = f" {latex['after']}" if latex.get("after") else ""
     if not chosen:
-        return f"${lhs}$", False
+        return f"${before}{lhs}{after}$", False
     if len(chosen) >= 3 and latex.get("complex"):
-        rows = [f"{lhs} &= {mid}{chosen[0]}"] + [f"&= {c}" for c in chosen[1:]]
-        return "$\\begin{aligned} " + " \\\\ ".join(rows) + " \\end{aligned}$", True
-    return "$" + f"{lhs} = {mid}" + " = ".join(chosen) + "$", False
+        rows = [f"{before}{lhs} &= {mid}{chosen[0]}"] + [f"&= {c}" for c in chosen[1:]]
+        return "$\\begin{aligned} " + " \\\\ ".join(rows) + f"{after} \\end{{aligned}}$", True
+    return "$" + f"{before}{lhs} = {mid}" + " = ".join(chosen) + f"{after}$", False
 
 
 def _steps_content(steps, display):

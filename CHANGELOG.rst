@@ -825,6 +825,18 @@ Unreleased
   PDF export turns the numbers back into ``\label`` and ``\eqref``, so
   LaTeX numbers the equations and resolves references, including ones in
   Markdown cells.
+- New: raw LaTeX in markers, for when the generated LaTeX isn't what
+  you want. ``#[tex.before="…"]`` and ``#[tex.after="…"]`` add LaTeX at
+  the start of an equation's first line or the end of its last (after a
+  box, before its number), and ``#[tex.symbolic="…"]`` replaces the
+  symbolic form of the right side, everything after the first ``=``. They
+  work on a calculation, a ``#=`` line, a ``==`` statement and an
+  ``Equation(...)`` statement, and the rubric item gets the same LaTeX.
+  ``Equation("…", tex_before=…, tex_after=…, tex_symbolic=…)`` takes
+  them as arguments. The value is in quotes and taken literally (spaces,
+  commas, brackets and backslashes included). A malformed one makes the
+  comment an ordinary comment, with a warning, and ``# [tex]`` (a pint
+  unit) stays an ordinary comment. See ``docs/rubrics.md``.
 - New: template strings (``t"…"``, Python 3.14) for text with live
   values. In ``%%showcalc``, ``t"The exit temperature {T[2]=} is below
   {T_max}."`` shows each value as a result is shown, and ``{x=}`` the

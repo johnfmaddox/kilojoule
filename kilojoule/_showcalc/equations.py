@@ -300,14 +300,41 @@ def boxed_row(row) -> str:
 _CHECK_NOTE_RE = re.compile(r" \\q?quad (?:\\checkmark|\\left\( .* \\right\)|\\text\{\(.*\)\})$")
 
 
-def block(rows_shown, box=False) -> str:
+def with_symbolic(sides, symbolic) -> tuple:
+    """An equation's symbolic `sides` with raw LaTeX `symbolic` (a
+    ``#[tex.symbolic="…"]`` marker's) in place of every side after the
+    first; the first is kept, as a calculation's target is, so the
+    ``&=`` stays where the other rows have it"""
+    return (sides[0], symbolic) if len(sides) > 1 else (symbolic,)
+
+
+def decorate(rows_shown, tex) -> list:
+    """`rows_shown` with a ``#[tex.before="…"]`` marker's LaTeX at the
+    start of the first and a ``#[tex.after="…"]`` marker's at the end of
+    the last, as written
+
+    :param tex: raw LaTeX by key, ``before`` and ``after`` (others are
+        ignored), or ``None``
+    """
+    shown = list(rows_shown)
+    if tex and shown:
+        if tex.get("before"):
+            shown[0] = f"{tex['before']} {shown[0]}"
+        if tex.get("after"):
+            shown[-1] = f"{shown[-1]} {tex['after']}"
+    return shown
+
+
+def block(rows_shown, box=False, tex=None) -> str:
     """The LaTeX block for an equation's rows; `box` boxes the last
-    (:func:`boxed_row`)"""
+    (:func:`boxed_row`), and `tex`'s ``before`` and ``after`` go around
+    them, outside the box (:func:`decorate`)"""
     from .. import display
 
     shown = list(rows_shown)
     if box:
         shown[-1] = boxed_row(shown[-1])
+    shown = decorate(shown, tex)
     environment = display.math_latex_environment
     body = " \\\\\n  ".join(shown)
     return f"{display.math_delim_begin}\\begin{{{environment}}}\n  {body}\n\\end{{{environment}}}{display.math_delim_end}\n"

@@ -665,3 +665,146 @@ def test_the_pdf_export_restores_labels_and_references(_labels_fresh):
     assert restore_equation_labels(nb) == 2
     restored = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
     assert r"See \eqref{eq:x}." in restored and r"\label{eq:x}" in restored and r"\tag" not in restored
+
+
+# ------------------------------------------------------- tex. options
+
+
+def _math_lines(output):
+    """The lines of `output`'s math blocks, without the environment lines"""
+    return [
+        line.strip() for line in output.split("\n")
+        if line.strip() and not line.strip().startswith(("\\begin{", "\\end{"))
+    ]
+
+
+def test_tex_on_a_calculation(_labels_fresh):
+    source = (
+        "m = 2\nc = 4\n"
+        'Q = m*c  #[eq:q box tex.before="\\text{heat:}" tex.after="\\quad\\text{(a, [b])}" tex.symbolic="m\\,c"]\n'
+    )
+    output = _calc(source, progression=True).cell_output
+    first, numbers, result = _math_lines(output)[-3:]
+    # before starts the first line, symbolic replaces the right side's form
+    assert first == "\\text{heat:} Q &=  m\\,c \\\\"
+    assert _squeezed(numbers) == r"&=2\cdot4\\"  # the numbers are as generated
+    # after ends the last line, outside the box and before the tag
+    assert result == "&= \\boxed{ 8 } \\quad\\text{(a, [b])} \\tag{1} %kilojoule-label{eq:q}"
+
+
+def test_tex_symbolic_on_a_calculation_is_its_s_stage():
+    output = _calc('x = 3\ny = 2*x  #[show=nr tex.symbolic="\\text{never}"]\n').cell_output
+    assert "never" not in output  # show= leaves the symbolic form out
+    output = _calc('x = 3\ny = 2*x  #[show=s tex.symbolic="\\tfrac{4x}{2}"]\n').cell_output
+    assert "y &=  \\tfrac{4x}{2}" in output
+
+
+def test_tex_on_an_unknown_calculation():
+    output = _calc('y = 2*z  #[tex.symbolic="2\\zeta" tex.after="(u)"]\n').cell_output
+    (line,) = [line for line in _math_lines(output) if "zeta" in line]
+    assert line.endswith("&=  2\\zeta  (u)")
+
+
+def test_tex_on_an_equation_line(_labels_fresh):
+    output = _calc(
+        '#= Qdot - Wdot = mdot*(h[2] - h[1])  #[box eq:e tex.symbolic="\\dot m\\,\\Delta h" tex.after="(s)"]\n'
+    ).cell_output
+    (line,) = _math_lines(output)
+    assert line == r"& \boxed{ \dot{Q} - \dot{W}  = \dot m\,\Delta h } (s) \tag{1} %kilojoule-label{eq:e}"
+
+
+def test_tex_symbolic_replaces_every_side_after_the_first():
+    output = _calc('#= eta = W/Q = 1 - Q_L/Q  #[show=sn tex.symbolic="1 - \\frac{T_L}{T_H}" tex.before="B"]\n',
+                   {"W": 1.0, "Q": 4.0, "Q_L": 3.0}).cell_output
+    symbolic, numeric = _math_lines(output)
+    assert symbolic.startswith("B ") and _squeezed(symbolic) == r"B\eta&=1-\frac{T_L}{T_H}\\"
+    assert "0.25" not in symbolic and "4" in numeric and not numeric.startswith("B")
+
+
+def test_tex_on_an_equals_statement():
+    output = _calc('a = 2\nb = 2\na == b  #[box tex.before="\\text{c:}" tex.after="\\quad\\text{(check)}"]\n').cell_output
+    lines = _math_lines(output)
+    assert lines[-2] == "\\text{c:} a &= b \\\\"
+    # the check's mark stays outside the box, and after ends the line
+    assert lines[-1].endswith("} \\quad \\checkmark \\quad\\text{(check)}") and "\\boxed{ 2 = 2 }" in lines[-1]
+
+
+def test_tex_symbolic_on_an_equals_statement():
+    output = _calc('a = 2\na == 2  #[show=sr tex.symbolic="\\text{two}"]\n').cell_output
+    assert "a &= \\text{two}" in output and r"\checkmark" in output
+
+
+def test_equation_takes_tex_arguments(shown):
+    equation = display.Equation(
+        "a = b + c", tex_before="\\text{A}", tex_after="\\quad\\text{[B, C]}", tex_symbolic="\\beta", box=True,
+        namespace={},
+    )
+    (line,) = _math_lines(shown[0])
+    assert line == r"\text{A} & \boxed{ a = \beta } \quad\text{[B, C]}"
+    assert equation.rows() == [r"\text{A} a &= \beta \quad\text{[B, C]}"]
+    for wrong, error in (({"tex_after": ""}, ValueError), ({"tex_before": 3}, TypeError)):
+        with pytest.raises(error):
+            display.Equation("a = b", namespace={}, **wrong)
+
+
+def test_a_marker_replaces_an_equations_tex_argument_of_the_same_key():
+    source = 'x = 3\nEquation("y = 2*x", tex_after="(arg)", tex_before="A")  #[tex.after="(marker)"]\n'
+    output = _calc(source, {"Equation": display.Equation}).cell_output
+    (line,) = [line for line in _math_lines(output) if "y" in line]
+    assert line.startswith("A y &=") and line.endswith("(marker)") and "(arg)" not in output
+
+
+def test_tex_on_an_equation_in_an_if_body():
+    output = _calc('if x:\n    #= y = 2*x  #[tex.after="(if)"]\n    y = 2*x\n', {"x": 1}).cell_output
+    assert "y &=  2  \\cdot  x  (if)" in output
+
+
+def test_tex_on_an_equation_in_a_loop_body_decorates_its_first_lines_form():
+    source = 'for i in range(3):\n    #= y = 2*i  #[show=sn tex.symbolic="2i" tex.after="(L)"]\n    pass\n'
+    lines = _math_lines(_calc(source).cell_output)
+    assert lines[0].startswith("y &= 2i (L) \\qquad")
+    assert all("(L)" not in line for line in lines[1:]) and len(lines) == 4
+    # with no first-lines form, each pass's line is the equation's
+    source = 'for i in range(2):\n    #= y = 2*i  #[show=n box tex.after="(P)"]\n    pass\n'
+    lines = _math_lines(_calc(source).cell_output)
+    assert len(lines) == 2 and all("\\boxed" in line and "} (P) &" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'for i in range(2):  #[tex.after="x"]\n    y = i\n',
+        'if True:  #[tex.after="x"]\n    y = 1\n',
+        '"text"  #[tex.after="x"]\n',
+        'import math  #[tex.after="x"]\n',
+    ],
+)
+def test_tex_on_anything_else_warns(caplog, source):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        output = _calc(source).cell_output
+    assert "`tex.` options apply only to a calculation" in caplog.text
+    assert '="x"' not in output
+
+
+def test_a_malformed_tex_marker_is_an_ordinary_comment_with_a_warning(caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        output = _calc('x = 1  #[tex.after="\\quad]\n#= a = b  #[tex.after=\\quad]\n').cell_output
+    # shown as written, as an ordinary comment is, not in the math
+    assert '[tex.after="\\quad]' in output
+    assert all("quad" not in line for line in _math_lines(output) if "&" in line)
+    assert 'line 2: `#[tex.after="\\quad]` is read as an ordinary comment' in caplog.text
+    assert "line 3: `#[tex.after=\\quad]` is read as an ordinary comment" in caplog.text
+
+
+def test_a_hidden_line_ignores_tex():
+    assert "zz" not in _calc('x = 1  #[hide tex.after="zz"]\n').cell_output
+
+
+def test_the_pdf_export_restores_a_label_after_tex_after(_labels_fresh):
+    from kilojoule._pdf_export import restore_equation_labels
+
+    output = _calc('x = 1  #[eq:x tex.after="\\quad\\text{(a)}"]\n').cell_output
+    nb = {"cells": [{"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": output}}]}]}
+    assert restore_equation_labels(nb) == 1
+    restored = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
+    assert r"\quad\text{(a)}" in restored and r"\label{eq:x}" in restored and r"\tag" not in restored

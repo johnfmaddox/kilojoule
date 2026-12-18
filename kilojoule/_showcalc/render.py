@@ -1254,7 +1254,9 @@ def loop_blocks(header: list, passes: list) -> list:
     return blocks
 
 
-def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False):
+def assemble_equation(
+    lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False, tex=None
+):
     """The LaTeX block for an assignment: the target, then the stages
     shown, each skipped if it's the same as the one before (the rule the
     rubric uses, :func:`kilojoule.rubric._notebook.equation`)
@@ -1269,6 +1271,9 @@ def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression,
         form and result (``"sr"``)
     :param stages: the stages to show, a combination of ``"snr"``
     :param box: box the last stage shown
+    :param tex: raw LaTeX from ``tex.`` markers by key: ``before`` starts
+        the first line and ``after`` ends the last, outside the box
+        (``symbolic`` is already `rhs`'s symbolic form)
     """
     from .. import display
 
@@ -1285,10 +1290,12 @@ def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression,
     if box:
         forms[-1] = f"\\boxed{{ {forms[-1].strip()} }}"
     first, rest = forms[0], forms[1:]
+    tex = tex or {}
+    before = f"{tex['before']} " if tex.get("before") else ""
     environment = display.math_latex_environment
     result = (
         f"{display.math_delim_begin}\\begin{{{environment}}}\n"
-        f"  {lhs_symbolic} &= {mid_symbolic} {first} "
+        f"  {before}{lhs_symbolic} &= {mid_symbolic} {first} "
     )
     if len(rest) == 2 and iscomplex:
         result += f"\\\\\n    &= {rest[0]}\\\\\n    &= {rest[1]}"
@@ -1296,4 +1303,6 @@ def assemble_equation(lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression,
         result += f" = {rest[0]} = {rest[1]}"
     elif rest:
         result += f" = {rest[0]} "
+    if tex.get("after"):
+        result += f" {tex['after']}"
     return result + f"\n\\end{{{environment}}}{display.math_delim_end}\n"

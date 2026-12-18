@@ -27,7 +27,7 @@ Ordinary comments are never mistaken for markers: unit comments such as `# [kPa]
 
 ### Display options
 
-Five more options change how a line looks in the notebook. They work in `%%showcalc` cells.
+More options change how a line looks in the notebook. They work in `%%showcalc` cells.
 
 | Option     | Effect                                                                                         |
 | ---------- | ---------------------------------------------------------------------------------------------- |
@@ -36,6 +36,8 @@ Five more options change how a line looks in the notebook. They work in `%%showc
 | `show=sr`  | the stages of the equation shown: `s` symbolic, `n` numbers substituted, `r` result            |
 | `passes=8` | on a `for` or `while` line: how many passes of the loop are shown (`passes=all` for every one) |
 | `eq:first-law` | label the equation, which numbers it (see [Equation labels](#equation-labels))              |
+| `tex.before="…"`, `tex.after="…"` | raw LaTeX at the start or end of the equation (see [Raw LaTeX](#raw-latex)) |
+| `tex.symbolic="…"` | raw LaTeX in place of the generated symbolic form (see [Raw LaTeX](#raw-latex))         |
 
 A marker can hold display options alone, or after a rubric item's options. Options alone make no rubric item.
 
@@ -51,7 +53,33 @@ check = helper(T[2])              #[hide]
 - `box` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
 - A loop inside a loop is shown with it, each equation once and a line per inner pass, and each loop is shortened on its own. `passes=` or `hide` on the inner loop's line (or on its own line just above it) applies to that loop; on the outer loop's line it applies to every loop in it. A rubric marker on the inner loop's line still makes an item of the whole statement. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
-- kilojoule warns if options can't apply: options with no statement to attach to, `box` on a line that isn't a calculation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
+- kilojoule warns if options can't apply: options with no statement to attach to, `box` or `tex.` on a line that isn't a calculation or an equation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
+
+#### Raw LaTeX
+
+When the generated LaTeX isn't what you want, three options take LaTeX in quotes. They're rarely needed, so they're longer to write:
+
+```python
+%%showcalc
+eta = Wdot_net/Qdot_in                    #[tex.after="\quad\text{(cycle)}"]
+Q = m*c*(T[2] - T[1])                     #[3 tex.symbolic="m\,c\,\Delta T"] Heat added
+#= eta_C = 1 - T_L/T_H                    #[tex.before="\text{Carnot:}\quad"]
+```
+
+| Option             | Effect                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `tex.before="…"`   | added at the start of the equation's first line                                              |
+| `tex.after="…"`    | added at the end of its last line, after a box and before its number                         |
+| `tex.symbolic="…"` | replaces the symbolic form of the right side: everything after the first `=`                 |
+
+- The value is taken literally, in math mode: spaces, commas, brackets and backslashes included, with no escapes. One holding a `"` goes in single quotes, `tex.after='…'`. A value can't hold the quote it's written in.
+- Only `tex.` options take quoted values. Grammar errors make the comment an ordinary comment, with a warning: a quote left open, text right after the closing quote, a value with no quotes (`tex.after=\quad`), an empty value, an unknown key (`tex.middle="…"`), or a key given twice in one marker. `# [tex]` (a pint unit) stays an ordinary comment; only `tex.` with a dot starts a marker.
+- On a calculation, `tex.symbolic` replaces the `s` stage. The target, the numbers substituted and the result are still generated, so the `n` and `r` lines stay as they were. With `show=` leaving out `s`, it isn't shown.
+- On a `#=` line, a `==` statement or an `Equation(…)` statement, `tex.symbolic` replaces every side after the first on the symbolic line (`#= eta = W/Q = 1 - Q_L/Q` with `tex.symbolic="1 - T_L/T_H"` shows `\eta = 1 - T_L/T_H`). The line with values substituted, and a `==` statement's check, are generated as before. `Equation("…", tex_before=…, tex_after=…, tex_symbolic=…)` takes them as arguments. A marker on an `Equation(…)` statement replaces the argument with the same key and keeps the others.
+- Directly in a loop's body, a `#=` line's options apply to the form shown on the loop's first lines. With `show=n`, which has no such form, they apply to each pass's line instead. In an `if`'s body, they apply as at the top level.
+- The rubric item gets the same LaTeX. On a calculation, `tex.before` and `tex.after` frame whatever stages the rubric shows, and `tex.symbolic` is its `s` stage.
+- Options from several markers on one line combine. A later marker's value replaces an earlier one with the same key, with a warning.
+- kilojoule doesn't check the LaTeX. It has to work in KaTeX (VS Code) and in LaTeX (the PDF): avoid `\label`, `\eqref`, `\Aboxed` and `\intertext`, which KaTeX doesn't have, and `&` or `\\`, which would break the line's alignment.
 
 ### Equation labels
 
@@ -104,7 +132,7 @@ Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
 Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
 ```
 
-- The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `hide=True` and `label="eq:…"`. The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
+- The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
 - It reads its values when it's created, from where it's created: the notebook, or a function's local variables.
 - In a plain cell it's shown where it's written, and a cell that ends with it shows it once. `display(eq)` or `eq.display()` shows it again, including one created with `hide=True`. Outside IPython it prints its Markdown.
 - In a `%%showcalc` cell it's part of the cell's output, in its place. Markers apply to it as to a `#=` line: `Equation("…")  #[3 sn] Energy balance` is a rubric item. `eq = Equation("…")` shows the equation, not a calculation.

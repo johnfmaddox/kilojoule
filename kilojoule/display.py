@@ -815,6 +815,7 @@ class FormatCalculation:
         box=False,
         raise_errors=True,
         lenient=None,
+        tex=None,
         **kwargs,
     ):
         """
@@ -834,6 +835,10 @@ class FormatCalculation:
             None)
         :param box: box the last stage shown, from a ``#[box]`` marker
             (Default value = False)
+        :param tex: raw LaTeX from ``tex.`` markers, by key:
+            ``symbolic`` replaces the right side's symbolic form, ``before``
+            starts the first line and ``after`` ends the last, here and in
+            `rubric_parts` (Default value = None)
         :param raise_errors: if running the statement raises, display the
             equation so far and raise the error; with ``False``, keep it in
             `self.error` for the caller (Default value = True)
@@ -857,6 +862,7 @@ class FormatCalculation:
         self.input_lines = input_lines
         self.show = show
         self.box = box
+        self.tex = dict(tex or {})
         self.raise_errors = raise_errors
         self.error = None
         self.kwargs = kwargs
@@ -893,6 +899,19 @@ class FormatCalculation:
         if absolute.replace(" ", "") == rhs.numeric.replace(" ", ""):
             return shown  # the substituted step already reads 250 K
         return f"{absolute} = {shown}"
+
+    def _with_tex(self, rhs):
+        """The rendered right side `rhs`, with a ``#[tex.symbolic="…"]``
+        marker's LaTeX as its symbolic form"""
+        if self.tex.get("symbolic"):
+            return Rendered(self.tex["symbolic"], rhs.numeric)
+        return rhs
+
+    def _tex_parts(self) -> dict:
+        """``before`` and ``after`` from ``tex.`` markers, for
+        `rubric_parts` (none if there aren't any, so a rubric without
+        them is saved as before)"""
+        return {key: self.tex[key] for key in ("before", "after") if self.tex.get(key)}
 
     def _process_assignment_node(self):
         """Build `self.output_string` and `self.rubric_parts` for
@@ -933,7 +952,7 @@ class FormatCalculation:
         # result, so the substituted form has the value before it
         value_node = without_conversion(node.value)
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
-        rhs = renderer.displayed(value_node, renderer.render(value_node))
+        rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)))
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(self.source)
@@ -947,9 +966,10 @@ class FormatCalculation:
             lhs = Renderer(Evaluator(self.namespace), self.input_lines).render(node.targets[0])
             self.output_string = assemble_equation(
                 _unknowns.style(lhs.symbolic), "", rhs, "", self.progression, renderer.iscomplex,
-                stages=self.show, box=self.box)
+                stages=self.show, box=self.box, tex=self.tex)
             self.rubric_parts = {"lhs": lhs.symbolic, "mid": "", "symbolic": rhs.symbolic,
-                                 "numeric": rhs.numeric, "result": "", "complex": bool(renderer.iscomplex)}
+                                 "numeric": rhs.numeric, "result": "", "complex": bool(renderer.iscomplex),
+                                 **self._tex_parts()}
             return
         if lenient is not None and not error:
             # a table entry that has a value now isn't an unknown
@@ -970,6 +990,7 @@ class FormatCalculation:
             self.iscomplex,
             stages=self.show,
             box=self.box,
+            tex=self.tex,
         )
         # each stage separately, so a rubric can show any subset of them
         # (see kilojoule.rubric)
@@ -980,6 +1001,7 @@ class FormatCalculation:
             "numeric": rhs.numeric,
             "result": lhs_numeric,
             "complex": bool(self.iscomplex),
+            **self._tex_parts(),
         }
         if error:
             error.add_note(_source_note(node, self.source))
@@ -1016,6 +1038,7 @@ class FormatCalculation:
             rhs = Rendered(text, text)
         else:
             rhs = renderer.displayed(value_node, renderer.render(value_node))
+        rhs = self._with_tex(rhs)
         source = None if declaration else ast.unparse(node.value)
         for target in node.targets:
             self._make_unknown(evaluator, target, value, depends, source)
@@ -1036,6 +1059,7 @@ class FormatCalculation:
             self.iscomplex,
             stages=self.show or unknown_stages,
             box=self.box,
+            tex=self.tex,
         )
         self.rubric_parts = {
             "lhs": lhs_symbolic,
@@ -1044,6 +1068,7 @@ class FormatCalculation:
             "numeric": rhs.numeric,
             "result": result,
             "complex": bool(self.iscomplex),
+            **self._tex_parts(),
         }
 
     def _make_unknown(self, evaluator, target, value, depends, source):
@@ -1464,8 +1489,9 @@ class Calculations:
         """Apply a ``#=`` line's or an ``Equation(...)`` statement's
         markers' `options` to `equation`: their ``show=`` letters replace
         the equation's (an ``r`` is dropped, with a warning), their
-        ``box`` and ``hide`` add to the equation's own, and their label
-        replaces its own and numbers it
+        ``box`` and ``hide`` add to the equation's own, their label
+        replaces its own and numbers it, and each of their ``tex.``
+        options replaces the equation's of the same key
 
         :param row: the line in the cell, for a warning
         """
@@ -1483,6 +1509,8 @@ class Calculations:
                 equation.box = True
             if options.hide:
                 equation.hide = True
+            if options.tex:
+                equation.tex = {**equation.tex, **options.tex}
         return equation
 
     def process_node(self, node, options=None):
@@ -1520,6 +1548,9 @@ class Calculations:
         labeled = options is not None and options.label
         if labeled and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
             self._warn_label(node.lineno + 1)
+        texed = options is not None and options.tex
+        if texed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
+            self._warn_tex(node.lineno + 1)
         if options is not None and options.passes and not isinstance(node, (ast.For, ast.While)):
             logger.warning(
                 "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
@@ -1533,6 +1564,8 @@ class Calculations:
                     return self._show_equation(value, options, node.lineno + 1)
                 if displayed and isinstance(node, ast.Expr):
                     self._warn_box_show(node)
+                if texed and isinstance(node, ast.Expr):
+                    self._warn_tex(node.lineno + 1)
                 if labeled and isinstance(value, FormatCalculation) and not value.error:
                     markdown = _labels.tag(markdown, self._labels.number(options.label), options.label)
                 elif labeled:
@@ -1577,6 +1610,14 @@ class Calculations:
         logger.warning(
             "%%%%showcalc cell, line %d: a label (`eq:...`) applies only to a calculation (`x = ...`) "
             "or an equation (`#= ...`, `a == b`, `Equation(...)`), not in a loop",
+            row,
+        )
+
+    @staticmethod
+    def _warn_tex(row):
+        logger.warning(
+            "%%%%showcalc cell, line %d: `tex.` options apply only to a calculation (`x = ...`) "
+            "or an equation (`#= ...`, `a == b`, `Equation(...)`)",
             row,
         )
 
@@ -1721,6 +1762,7 @@ class Calculations:
             input_lines=self.input_lines,
             show=options.show if options is not None else None,
             box=options is not None and options.box,
+            tex=options.tex if options is not None else None,
             raise_errors=False,
             lenient=lenient,
             **self.kwargs,
@@ -1876,6 +1918,24 @@ class Calculations:
             raise
 
 
+def _tex_arguments(**tex) -> dict:
+    """:class:`Equation`'s ``tex_`` arguments that were given, by key
+
+    :raises TypeError: for one that isn't a string
+    :raises ValueError: for one that's empty
+    """
+    given = {}
+    for key, value in tex.items():
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise TypeError(f"tex_{key} takes LaTeX as a string, not {type(value).__name__}")
+        if not value.strip():
+            raise ValueError(f"tex_{key} is empty")
+        given[key] = value
+    return given
+
+
 class Equation:
     """An equation that's shown and never run, from any cell
 
@@ -1907,19 +1967,40 @@ class Equation:
     :param hide: don't show it (``display()`` or ``.display()`` still do)
     :param label: its label, ``"eq:first-law"``, which numbers it (see
         :mod:`kilojoule._showcalc.labels`)
+    :param tex_before: raw LaTeX at the start of its first line, as
+        ``#[tex.before="…"]`` gives
+    :param tex_after: raw LaTeX at the end of its last line, outside a
+        box, as ``#[tex.after="…"]`` gives
+    :param tex_symbolic: raw LaTeX in place of the symbolic form of every
+        side after the first, as ``#[tex.symbolic="…"]`` gives
     :param namespace: where to read values (default: where it's created)
     :raises SyntaxError: if a side isn't a Python expression
-    :raises ValueError: if `label` isn't a label
+    :raises ValueError: if `label` isn't a label, or a ``tex_`` argument
+        is empty
+    :raises TypeError: if a ``tex_`` argument isn't a string
     """
 
     #: the stages it can show
     LETTERS = "sn"
 
-    def __init__(self, text: str, *, show=None, box=False, hide=False, label=None, namespace=None):
+    def __init__(
+        self,
+        text: str,
+        *,
+        show=None,
+        box=False,
+        hide=False,
+        label=None,
+        tex_before=None,
+        tex_after=None,
+        tex_symbolic=None,
+        namespace=None,
+    ):
         sides = _equations.text_sides(text)
         stages = _equations.letters(show) if show is not None else None
         if label is not None:
             _rubric_markers.check_label(label)
+        tex = _tex_arguments(before=tex_before, after=tex_after, symbolic=tex_symbolic)
         if namespace is None:
             frame = sys._getframe(1)
             try:
@@ -1928,6 +2009,7 @@ class Equation:
                 del frame
         self.text = text
         self._render(sides, namespace, stages, box, hide)
+        self.tex = tex
         if label is not None:
             self.label = label
             self.number = _labels.registry(namespace).number(label)
@@ -1954,6 +2036,9 @@ class Equation:
         self.stages = _equations.stages_shown(stages)
         self.box = box
         self.hide = hide
+        #: raw LaTeX by key (``before``, ``after``, ``symbolic``), from
+        #: ``tex_`` arguments or ``tex.`` markers
+        self.tex = {}
         self.label = None
         self.number = None  # its label's number, shown as \tag{n}
         self._shown_in = None  # the IPython execution count it was shown in
@@ -1965,8 +2050,22 @@ class Equation:
 
     def rows(self, stages=None) -> list:
         """The LaTeX rows for `stages` (default: the ones shown), each with
-        ``&=`` after its first side; for a rubric item, say"""
-        return _equations.rows(self.symbolic, self.numeric, self.known, _equations.stages_shown(stages or self.stages))
+        ``&=`` after its first side, and its ``tex`` before and after;
+        for a rubric item, say"""
+        return _equations.decorate(self._plain_rows(stages), self.tex)
+
+    def _symbolic_sides(self):
+        """The symbolic form's sides, with ``tex["symbolic"]`` after the
+        first if it's given"""
+        if self.tex.get("symbolic"):
+            return _equations.with_symbolic(self.symbolic, self.tex["symbolic"])
+        return self.symbolic
+
+    def _plain_rows(self, stages=None) -> list:
+        """:meth:`rows` without ``tex["before"]`` and ``tex["after"]``"""
+        return _equations.rows(
+            self._symbolic_sides(), self.numeric, self.known, _equations.stages_shown(stages or self.stages)
+        )
 
     def markdown(self, show=None, box=None) -> str:
         """The Markdown block that shows it: its rows in
@@ -1976,7 +2075,9 @@ class Equation:
         :param box: box the last row (default: as given when created)
         """
         stages = _equations.letters(show) if show is not None else None
-        return self._tagged(_equations.block(self.rows(stages), box=self.box if box is None else box))
+        return self._tagged(
+            _equations.block(self._plain_rows(stages), box=self.box if box is None else box, tex=self.tex)
+        )
 
     def _tagged(self, markdown):
         """`markdown` with its label's number, if it has a label"""
@@ -2032,6 +2133,7 @@ class _CheckedEquation(Equation):
         self.stages = self._stages_for(stages)
         self.box = box
         self.hide = False
+        self.tex = {}
         self.label = None
         self.number = None
         self._shown_in = None
@@ -2040,7 +2142,7 @@ class _CheckedEquation(Equation):
     def _stages_for(show):
         return _rubric_markers.normalize_display(show)
 
-    def rows(self, stages=None) -> list:
+    def _plain_rows(self, stages=None) -> list:
         stages = self._stages_for(stages or self.stages)
 
         def row(sides):
@@ -2049,7 +2151,7 @@ class _CheckedEquation(Equation):
         def squeezed(text):
             return text.replace(" ", "")
 
-        symbolic, numeric = row(self.symbolic), row(self.numeric)
+        symbolic, numeric = row(self._symbolic_sides()), row(self.numeric)
         forms = ["s"] if "s" in stages else []
         if "n" in stages and squeezed(numeric) != squeezed(symbolic):
             # left out if the check's values read the same
@@ -2063,7 +2165,9 @@ class _CheckedEquation(Equation):
 
     def markdown(self, show=None, box=None) -> str:
         stages = self._stages_for(show) if show is not None else None
-        return self._tagged(_equations.block(self.rows(stages), box=self.box if box is None else box))
+        return self._tagged(
+            _equations.block(self._plain_rows(stages), box=self.box if box is None else box, tex=self.tex)
+        )
 
     def __repr__(self):
         return f"<equation {self.text}>"
@@ -2480,9 +2584,11 @@ class _Hooks:
             return
         stages = equation.stages
         if first:
-            general = equation.rows("s")[0] if "s" in stages else None
+            general = equation._plain_rows("s")[0] if "s" in stages else None
             if general is not None and equation.box:
                 general = _equations.boxed_row(general)
+            if general is not None:
+                general = _equations.decorate([general], equation.tex)[0]
             loop.root.header[index] = None if general is None else (general, loop.chain)
         if loop.rendering and "n" in stages:
             names = set(loop.all_names)
@@ -2492,6 +2598,9 @@ class _Hooks:
             (substituted,) = values.rows("n")
             if equation.box and "s" not in stages:
                 substituted = _equations.boxed_row(substituted)
+            if "s" not in stages:
+                # no first-lines form: each pass's line is the equation's
+                substituted = _equations.decorate([substituted], equation.tex)[0]
             if "&=" not in substituted:
                 substituted = f"{substituted} &"
             loop.add("row", substituted, None, site)

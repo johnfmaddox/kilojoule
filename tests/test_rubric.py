@@ -201,6 +201,121 @@ def test_rubric_export_skips_options_and_warns_about_broken_markers():
     assert "`<!--[hide]-->`" in only_in_showcalc[0] and "line 1: `#[hide]`" in only_in_showcalc[1]
 
 
+# ------------------------------------------------------ tex. options
+@pytest.mark.parametrize(
+    "text, tex, kind, label",
+    [
+        (r'[tex.after="\quad\text{(cycle)}"]', {"after": r"\quad\text{(cycle)}"}, None, ""),
+        # spaces, commas, brackets and backslashes are taken literally
+        (r'[3 @b tex.before="\text{a, b [c]}" box] Heat', {"before": r"\text{a, b [c]}"}, "points", "Heat"),
+        (r'[tex.symbolic="\dot m\,c_p (T_2 - T_1)", eq:w]', {"symbolic": r"\dot m\,c_p (T_2 - T_1)"}, None, ""),
+        # single quotes, for a value with a double quote; no escapes
+        (r"""[- tex.after='\text{"x"} \\']""", {"after": r'\text{"x"} \\'}, "plain", ""),
+        (r'[tex.before="a" tex.after="b" tex.symbolic="c"]', {"before": "a", "after": "b", "symbolic": "c"}, None, ""),
+        (r'[TEX.After="x"]rest', {"after": "x"}, None, "rest"),
+    ],
+)
+def test_tex_options_take_quoted_latex(text, tex, kind, label):
+    m = parse_marker(text)
+    assert (m.tex, m.kind, m.text) == (tex, kind, label) and m.has_options
+
+
+@pytest.mark.parametrize(
+    "text, says",
+    [
+        (r'[tex.after="\quad]', "has no closing `\"`"),
+        (r'[3 tex.after="\quad', "has no closing `\"`"),
+        (r"[tex.after=\quad]", "needs its LaTeX in quotes"),
+        ("[tex.after]", "needs its LaTeX in quotes"),
+        ('[tex.middle="x"]', "`tex.middle=\"x\"` isn't a marker option"),
+        ('[tex.after=""]', "has no LaTeX in its quotes"),
+        ('[tex.after="  "]', "has no LaTeX in its quotes"),
+        ('[tex.after="a"b]', "is followed by `b`"),
+        ('[tex.after="a"[b]]', "is followed by `[`"),
+        ('[tex.after="a" tex.after="b"]', "repeats `tex.after=`"),
+        ('[show="sr"]', "only `tex.` options take a value in quotes"),
+        ('[3 label="x"]', "only `tex.` options take a value in quotes"),
+    ],
+)
+def test_a_malformed_tex_option_makes_an_ordinary_comment_that_says_why(text, says):
+    from kilojoule.rubric._markers import marker_problem
+
+    assert parse_marker(text) is None
+    assert says in marker_problem(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["[tex]", "[g/tex]", '[see "x"]', '[x="a]b"]', "[it's]", "[a [b] c]", '[kPa] "quoted"', "[x='open"],
+)
+def test_quotes_dont_make_an_ordinary_comment_a_marker(text):
+    from kilojoule.rubric._markers import marker_problem
+
+    assert parse_marker(text) is None and marker_problem(text) is None
+
+
+def test_tex_is_a_unit_but_not_a_marker():
+    """pint has tex (g/km), so only tex. with a dot starts a marker"""
+    from kilojoule.units import ureg
+
+    assert ureg.parse_units("tex")
+    assert parse_marker("[tex]") is None
+
+
+def test_tex_options_attach_and_combine():
+    from kilojoule.rubric._markers import DisplayOptions, scan_options
+
+    source = '#[tex.before="a"]\nx = 1  #[3 tex.after="b, [c]"] X\ny = 2  #[tex.after="d"]\n#[tex.after="e"]\n'
+    options, problems = scan_options(source)
+    assert options == {
+        0: DisplayOptions(tex={"before": "a", "after": "b, [c]"}),
+        1: DisplayOptions(tex={"after": "d"}),
+    }
+    assert problems == [(4, '`#[tex.after="e"]`: its display options apply to no statement')]
+    options, problems = scan_options('#[tex.after="a"]\nx = 1  #[tex.after="b"]\n')
+    assert options[0].tex == {"after": "b"} and "`tex.after=` replaces" in problems[0][1]
+
+
+def test_a_quoted_marker_ends_a_line_of_code_or_an_equation():
+    _, markers = scan_code('x = 1  #[3 tex.after="\\quad # not a comment"] X\n#= a = b  #[2 tex.symbolic="c = d"]\n')
+    assert [(m.marker.points, m.marker.tex, m.stmt, m.equation) for m in markers] == [
+        (3.0, {"after": "\\quad # not a comment"}, 0, None),
+        (2.0, {"symbolic": "c = d"}, None, 2),
+    ]
+
+
+def test_tex_options_in_markdown_or_a_plain_cell_warn():
+    nb = {"cells": [
+        _md('## (a) [3 points] Find the work.\n\n<!--[3 tex.after="x"]-->'),
+        _code('x = 1  #[tex.after="x"]\ny = 2  #[tex.after="x]\n'),
+    ]}
+    warnings = "\n".join(build_rubric(nb, "p.ipynb").warnings)
+    assert warnings.count("work only in %%showcalc cells") == 2
+    assert "line 2: `#[tex.after=\"x]` is read as an ordinary comment" in warnings
+
+
+def test_the_rubric_equation_has_tex_before_and_after():
+    latex = {"lhs": "Q", "mid": "", "symbolic": "m c", "numeric": "2 \\cdot 4", "result": "8",
+             "complex": True, "before": "\\text{A}", "after": "\\quad(\\ast)"}
+    assert equation(latex, "sr") == ("$\\text{A} Q = m c = 8 \\quad(\\ast)$", False)
+    math, multiline = equation(latex, "snr")
+    assert multiline and math.startswith("$\\begin{aligned} \\text{A} Q &= m c")
+    assert math.endswith("&= 8 \\quad(\\ast) \\end{aligned}$")
+    assert equation({**latex, "symbolic": "", "numeric": "", "result": ""}, "snr")[0] == "$\\text{A} Q \\quad(\\ast)$"
+
+
+def test_showcalc_puts_tex_in_the_rubric_item(monkeypatch):
+    source = 'c = a + b  #[2 tex.symbolic="\\alpha + \\beta" tex.after="\\quad(1)"] Sum\n#= y = a  #[1 tex.before="B"] Eq\n'
+    _, payload = _showcalc(source, monkeypatch)
+    calc, eq = payload["items"]
+    assert calc["latex"]["symbolic"] == "\\alpha + \\beta" and calc["latex"]["after"] == "\\quad(1)"
+    assert "before" not in calc["latex"]
+    assert eq["math"].startswith("B y &=")
+    # without tex. options the saved parts are as before
+    _, payload = _showcalc("c = a + b  #[2] Sum\n", monkeypatch)
+    assert set(payload["items"][0]["latex"]) == {"lhs", "mid", "symbolic", "numeric", "result", "complex"}
+
+
 # ------------------------------------------------------- %%showcalc capture
 def _showcalc(source, monkeypatch, **kwargs):
     """Run Calculations on `source`, returning (markdown, rubric payload)"""
