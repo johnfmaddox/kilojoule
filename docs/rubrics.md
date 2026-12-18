@@ -125,6 +125,25 @@ Qdot_in - Wdot_out - mdot*(h[2] - h[1]) == 0
 - A chain, `a == b == c`, is checked pair by pair. Other comparisons (`x < 3`, `a == b < c`) are ordinary expressions, shown as their value.
 - In plain Python a `==` statement does nothing, so a `==` written for `=` raises no error (linters flag it: flake8-bugbear B015). In `%%showcalc` the slip shows: the output has a check and no value assigned.
 
+### Text with live values
+
+A template string, `t"…"` (Python 3.14), is text that quotes computed values without retyping them. In a `%%showcalc` cell it's shown as Markdown, as a plain string is:
+
+```python
+%%showcalc
+t"The exit temperature {T[2]=} is below the limit {T_max}."
+t"The pressure is {p:.3 kPa}."
+```
+
+The first line shows as: The exit temperature $T_2 = 549.12\ \mathrm{K}$ is below the limit $600\ \mathrm{K}$.
+
+- `{x}` is the value, as a calculation shows its result: a temperature in its display unit, an undefined name as a highlighted unknown (listed at the end of the cell). Text values go in as they are.
+- `{x=}` is the symbol and the value. Text that ends with the expression and `=` reads the same (`t"p = {p}"`).
+- After a `:`, `.3` gives 3 significant figures and a unit converts to it: `{p:kPa}`, `{p:.3 kPa}`. `!s` and `!r` give Python's own text for the value.
+- A multi-line one is indented like a docstring. A reference to an equation label needs its braces doubled, as in an f-string, and `rt"…"` saves doubling the backslash: `rt"From \eqref{{eq:first-law}}, …"`.
+- In a loop, a template string can name each pass: `t"Gas {c}:"`. A rubric marker on one makes an item with its text.
+- From any other cell, `Text(t"…")` shows it, where it's written; `str()` gives its Markdown. In plain Python a template string isn't a `str`: `print(t"…")` shows its parts, and `t"…" + "text"` raises `TypeError`.
+
 ## Where markers go
 
 Markers never show in the notebook. What a marker is attached to decides where its content appears:

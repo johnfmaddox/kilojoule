@@ -15,6 +15,7 @@ import logging
 import re
 import sys
 from contextvars import ContextVar
+from string.templatelib import Template
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -34,6 +35,7 @@ from ._showcalc import (
 )
 from ._showcalc import equations as _equations
 from ._showcalc import labels as _labels
+from ._showcalc import text as _text
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
@@ -1642,7 +1644,17 @@ class Calculations:
             equation = self._comparison(node, source_code, lenient, options)
             return ("" if equation.hide else equation.markdown()), equation
         if isinstance(node, ast.Expr):
-            if lenient is not None:
+            if lenient is not None and isinstance(node.value, ast.TemplateStr):
+                # t"...": an undefined name is an unknown, shown highlighted
+                lenient.begin(node.lineno + 1, node)
+                for name in sorted(lenient.missing(node.value)):
+                    lenient.supply(name)
+                outcome = Evaluator(self.namespace, lenient).outcome(node.value)
+                if not outcome.ok:
+                    outcome.error.add_note(_source_note(node, source_code))
+                    raise outcome.error
+                result = outcome.value
+            elif lenient is not None:
                 lenient.begin(node.lineno + 1, node)
                 missing = lenient.missing(node.value)
                 if missing:
@@ -1668,8 +1680,18 @@ class Calculations:
                     raise
             if result is None:
                 return "", result
+            if isinstance(result, Template):
+                # t"...": text with live values
+                try:
+                    markdown = _labels.references(_text.render(result, self.namespace), self._labels)
+                except Exception as e:
+                    e.add_note(_source_note(node, source_code))
+                    raise
+                return markdown, markdown
             if isinstance(result, Equation):
                 return ("" if result.hide else result.markdown()), result
+            if isinstance(result, Text):
+                return ("" if result.hide else result.markdown), result.markdown
             if _unknowns.contains_unknown(result):
                 return f"${numeric_to_string(result)}$", result
             if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
@@ -2027,6 +2049,68 @@ class _CheckedEquation(Equation):
 
     def __repr__(self):
         return f"<equation {self.text}>"
+
+
+class Text:
+    """Text with live values, from any cell: a template string
+    (``t"…"``) rendered as ``%%showcalc`` renders one (roadmap feature 7)::
+
+        Text(t"The exit temperature {T[2]=} is below the limit {T_max}.")
+
+    ``{x}`` is the value as a result is shown, ``{x=}`` the symbol and the
+    value, and a format spec gives significant figures and a unit
+    (``{p:.3 kPa}``); see :mod:`kilojoule._showcalc.text`. In a plain cell
+    it's shown where it's created, once even when it ends the cell, as
+    :class:`Equation` is; in a ``%%showcalc`` cell it's part of the
+    cell's output. Outside IPython its Markdown is printed. ``str()``
+    gives the Markdown.
+
+    :param template: a template string; plain text (a ``str``) is taken
+        as Markdown, as it is
+    :param hide: don't show it (``display()`` or ``.display()`` still do)
+    :param namespace: where ``{x=}`` symbols' names are looked up
+        (default: where it's created)
+    :raises ValueError: for a format spec kilojoule can't read
+    """
+
+    def __init__(self, template, *, hide=False, namespace=None):
+        if namespace is None:
+            frame = sys._getframe(1)
+            try:
+                namespace = _frame_namespace(frame)
+            finally:
+                del frame
+        if isinstance(template, str):
+            self.markdown = template
+        else:
+            self.markdown = _text.render(template, namespace)
+        self.markdown = _labels.references(self.markdown, _labels.registry(namespace))
+        self.hide = hide
+        self._shown_in = None
+        if not hide and not _in_calculations.get():
+            self.display()
+
+    def display(self):
+        """Show it, as a cell's output (outside IPython, print it)"""
+        shell = get_ipython()
+        if shell is None:
+            print(self.markdown)
+            return
+        if IN_COLAB:
+            enable_mathjax_colab()
+        display(Markdown(self.markdown))
+        self._shown_in = shell.execution_count
+
+    def _ipython_display_(self):
+        shell = get_ipython()
+        if self._shown_in is None or shell is None or self._shown_in != shell.execution_count:
+            self.display()
+
+    def __str__(self):
+        return "" if self.hide and _in_calculations.get() else self.markdown
+
+    def __repr__(self):
+        return f"Text({self.markdown!r})"
 
 
 def _frame_namespace(frame) -> dict:

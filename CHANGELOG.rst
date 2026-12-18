@@ -814,6 +814,12 @@ Unreleased
   PDF export turns the numbers back into ``\label`` and ``\eqref``, so
   LaTeX numbers the equations and resolves references, including ones in
   Markdown cells.
+- New: template strings (``t"…"``, Python 3.14) for text with live
+  values. In ``%%showcalc``, ``t"The exit temperature {T[2]=} is below
+  {T_max}."`` shows each value as a result is shown, and ``{x=}`` the
+  symbol with it. ``{p:.3 kPa}`` gives significant figures and converts
+  units. An undefined name is a highlighted unknown. ``Text(t"…")``
+  shows one from any cell.
 - Fixed: ``#[box]`` on a ``#=`` line or ``Equation(..., box=True)``
   showed an error in VS Code, whose math renderer (KaTeX) has no
   ``\Aboxed``. The whole line is boxed with ``\boxed`` now; a ``==``
