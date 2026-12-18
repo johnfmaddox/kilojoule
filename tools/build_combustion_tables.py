@@ -190,8 +190,9 @@ S = Substance
 # Formulas match the textbook table where it has the substance. Isomers
 # share a formula (or composition); kilojoule.tables.combustion resolves
 # a formula to the first one listed, so the default comes first: the
-# isomer the textbook table lists (isopentane for C5H12), else the
-# straight-chain isomer, else the most common.
+# isomer the textbook table lists (ethylbenzene for C8H10), else the
+# straight-chain isomer (n-pentane for C5H12, though the textbook lists
+# isopentane first; decided 2026-12-18), else the most common.
 SUBSTANCES = [
     # Elements and products
     S("Carbon", "C", "s", "s", condensed="C(gr)"),
@@ -214,8 +215,8 @@ SUBSTANCES = [
     S("Propane", "C3H8", "g", "l", "C3H8", "CoolProp", "n-Propane"),
     S("n-Butane", "C4H10", "g", "l", "C4H10,n-butane", "CoolProp", "n-Butane"),
     S("Isobutane", "C4H10", "g", "g", "C4H10,isobutane", fluid="IsoButane"),
-    S("Isopentane", "C5H12", "gl", "l", "C5H12,i-pentane", "CoolProp", "Isopentane"),
     S("n-Pentane", "C5H12", "gl", "l", "C5H12,n-pentane", "CoolProp", "n-Pentane"),
+    S("Isopentane", "C5H12", "gl", "l", "C5H12,i-pentane", "CoolProp", "Isopentane"),
     S("Neopentane", "C5H12", "g", "g", "CH3C(CH3)2CH3", fluid="Neopentane"),
     S("n-Hexane", "C6H14", "gl", "l", "C6H14,n-hexane", "C6H14(L),n-hexa", "n-Hexane"),
     S("Isohexane", "C6H14", "gl", "l", "CoolProp", "NIST", "Isohexane"),

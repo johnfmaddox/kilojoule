@@ -54,8 +54,8 @@
 
     - A formula several isomers share (``C8H18``: n-octane and isooctane)
       gives the first one listed: the isomer the textbook table lists
-      (isopentane for ``C5H12``), else the straight-chain isomer, else the
-      most common. Give the name to choose another.
+      (ethylbenzene for ``C8H10``), else the straight-chain isomer
+      (n-pentane for ``C5H12``), else the most common. Give the name to choose another.
     - A substance listed in more than one phase (``H2O``: water vapor and
       liquid water) gives the gas. Give the phase to choose another.
 

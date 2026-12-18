@@ -897,7 +897,7 @@ Unreleased
   A formula several isomers share is now the default an engineering
   text means, with an ``AmbiguousSubstanceWarning``: ``"C2H2"`` is
   acetylene, not vinylidene, ``"C3H6"`` propylene, not cyclopropane,
-  and ``"C5H12"`` isopentane, not neopentane. ``X`` and ``Y`` are keyed
+  and ``"C5H12"`` n-pentane, not neopentane. ``X`` and ``Y`` are keyed
   by registry names (``"nitrogen"``, not ``"ig.N2"``). NASA's name of a
   liquid (``"H2O(L)"``) and a substance without ideal-gas data (R134a)
   raise errors that say what to write. New: the molar methods
@@ -908,6 +908,9 @@ Unreleased
   ``T_max``), array inputs, ``.source``, ``.references``, and a repr
   that names the gas and source. The registry records each gas's source
   as ``ideal_gas``.
+- Breaking: ``"C5H12"`` is n-pentane in ``tables.combustion`` and the
+  registry (was isopentane, the isomer the textbook lists first), by
+  the straight-chain rule the other alkanes follow.
 
 Version 0.6.0
 =============

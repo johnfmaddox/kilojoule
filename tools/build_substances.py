@@ -274,7 +274,7 @@ DEFAULTS = {
     "C4H8": "1-butene",
     "C4H10": "n-butane",
     "C5H10": "1-pentene",
-    "C5H12": "isopentane",
+    "C5H12": "n-pentane",
     "C6H12": "1-hexene",
     "C6H14": "n-hexane",
     "C7H16": "n-heptane",

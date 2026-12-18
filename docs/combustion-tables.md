@@ -120,7 +120,7 @@ A26.ho_f_molar("H2O")
 # Give the phase to choose, e.g. ho_f_molar('H2O', 'l')
 ```
 
-- **A formula several isomers share** gives the first listed: the isomer the textbook table lists (isopentane for `C5H12`), else the straight-chain isomer, else the most common. A formula written as the table writes it for one substance doesn't warn: `C2H5OH` is ethanol and `CH3OCH3` is dimethyl ether, but `C2H6O` could be either.
+- **A formula several isomers share** gives the first listed: the isomer the textbook table lists (ethylbenzene for `C8H10`), else the straight-chain isomer (n-pentane for `C5H12`, though the textbook lists isopentane first), else the most common. A formula written as the table writes it for one substance doesn't warn: `C2H5OH` is ethanol and `CH3OCH3` is dimethyl ether, but `C2H6O` could be either.
 - **A substance listed in more than one phase** gives the gas row. Give the phase when you mean the liquid or solid.
 
 The warning repeats every time the lookup runs, so a re-run cell shows it again. The defaults:
@@ -137,7 +137,7 @@ The warning repeats every time the lookup runs, so a re-run cell shows it again.
 | `C4H10`             | n-butane      | isobutane                                       |
 | `C4H10O`            | 1-butanol     | diethyl ether                                   |
 | `C5H10`             | 1-pentene     | cyclopentane                                    |
-| `C5H12`             | isopentane    | n-pentane, neopentane                           |
+| `C5H12`             | n-pentane     | isopentane, neopentane                          |
 | `C6H12`             | 1-hexene      | cyclohexane                                     |
 | `C6H14`             | n-hexane      | isohexane                                       |
 | `C7H16`             | n-heptane     | 2-methylhexane                                  |

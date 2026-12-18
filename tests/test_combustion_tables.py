@@ -247,7 +247,7 @@ def test_a_formula_one_substance_has_needs_no_warning(fuels, formula, name):
      ("C4H10", "n-Butane", "Isobutane"),
      ("C4H8", "1-Butene", "Isobutene"),
      ("C4H6", "1,3-Butadiene", "2-Butyne"),
-     ("C5H12", "Isopentane", "n-Pentane"),  # as in the textbook table
+     ("C5H12", "n-Pentane", "Isopentane"),  # the textbook lists isopentane first
      ("C5H10", "1-Pentene", "Cyclopentane"),
      ("C6H14", "n-Hexane", "Isohexane"),
      ("C6H12", "1-Hexene", "Cyclohexane"),

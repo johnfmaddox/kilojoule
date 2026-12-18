@@ -61,7 +61,7 @@ Values come from NASA's fits, evaluated by kiloJoule. The 148 gases whose NASA f
 
 ## Default isomers
 
-Defaults are the substance an engineering text means: propylene, acetylene, n-butane, n-octane rather than isooctane, ethanol rather than dimethyl ether. Where the combustion tables list a formula, the registry resolves it to the same substance (isopentane for C₅H₁₂, as in the textbook's fuels table). A group made up only of NASA's radicals and small molecules, and not listed by hand, defaults to its most stable member, the one with the lowest enthalpy of formation ("most stable" below).
+Defaults are the substance an engineering text means: propylene, acetylene, n-butane, n-octane rather than isooctane, ethanol rather than dimethyl ether. Where the combustion tables list a formula, the registry resolves it to the same substance (ethylbenzene for C₈H₁₀, as in the textbook's fuels table). C₅H₁₂ is n-pentane in both, by the straight-chain rule, though the textbook lists isopentane first. A group made up only of NASA's radicals and small molecules, and not listed by hand, defaults to its most stable member, the one with the lowest enthalpy of formation ("most stable" below).
 
 <!-- defaults: written by tools/build_substances.py -->
 
@@ -98,7 +98,7 @@ Defaults are the substance an engineering text means: propylene, acetylene, n-bu
 | C4H9 | C4H9,t-butyl | C4H9,n-butyl, C4H9,i-butyl, C4H9,s-butyl | most stable |
 | C5H10 | 1-pentene | cyclopentane | listed |
 | C5H11 | C5H11,t-pentyl | C5H11,pentyl | most stable |
-| C5H12 | isopentane | n-pentane, neopentane | listed |
+| C5H12 | n-pentane | isopentane, neopentane | listed |
 | C6H12 | 1-hexene | cyclohexane | listed |
 | C6H14 | n-hexane | isohexane | listed |
 | C7H16 | n-heptane | 2-methylhexane | listed |

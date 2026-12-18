@@ -58,7 +58,7 @@ def test_nasa_structural_formulas_name_their_isomer():
 
 @pytest.mark.parametrize("formula, default", [
     ("C3H6", "propylene"), ("C2H2", "acetylene"), ("C4H10", "n-butane"),
-    ("C8H18", "n-octane"), ("C2H6O", "ethanol"), ("C5H12", "isopentane"),
+    ("C8H18", "n-octane"), ("C2H6O", "ethanol"), ("C5H12", "n-pentane"),
 ])
 def test_default_isomers(formula, default):
     with pytest.warns(AmbiguousSubstanceWarning, match=f"{formula} is taken as {default}") as caught:
