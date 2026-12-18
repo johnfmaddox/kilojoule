@@ -1335,6 +1335,8 @@ class Calculations:
                 if key.row not in in_loops:
                     self._labels.number(option.label)
                 continue
+            if isinstance(key, _rubric_markers.LoopRef):
+                continue  # a loop in a body: not numbered (warned when it runs)
             node = cell.statements[key].node
             if isinstance(node, (ast.Assign, ast.AugAssign)) or (
                 isinstance(node, ast.Expr)
@@ -1796,8 +1798,15 @@ class Calculations:
         values substituted (see :func:`~kilojoule._showcalc.render.loop_blocks`).
         Up to `passes` passes are shown; past that, the first ones, a
         :math:`\\vdots` and the last. Anything else in the body (a string,
-        an ``if``) is shown in its place in each pass shown. A loop inside
-        a loop runs without being shown.
+        an ``if``) is shown in its place in each pass shown.
+
+        A loop directly in a loop's body is part of the same display: its
+        equations among the first lines, with its variable's values after
+        the first of them, and its passes' lines in each pass of the loop
+        around it, with both loops' index values in the subscripts. Each
+        loop is shortened on its own; a `passes` or `hide` marker on an
+        inner loop's line applies to that loop. A loop in an ``if`` in a
+        loop is shown as at the top level, in its place in the pass.
 
         A ``while`` loop is shown the same way, but by default only its
         last pass, with the number of passes ("after 12 passes"): how
@@ -1821,6 +1830,15 @@ class Calculations:
         else:
             passes = self.passes or DEFAULT_PASSES
             while_passes = self.passes or 1
+        for inner in ast.walk(node):
+            # the loops in its bodies: their own markers' options
+            if inner is node or not isinstance(inner, (ast.For, ast.While)):
+                continue
+            inner_options = self._display_options.get(_rubric_markers.LoopRef(inner.lineno))
+            if inner_options is not None and (inner_options.box or inner_options.show):
+                self._warn_box_show(inner)
+            if inner_options is not None and inner_options.label:
+                self._warn_label(inner.lineno + 1)
         module, sites = instrument(node, self._body_equations.keys())
         hooks = _Hooks(self, sites, passes, while_passes)
         missing = object()
@@ -2152,24 +2170,49 @@ class _Loop:
     only those passes are formatted; the others just run. Otherwise every
     pass is formatted, and only the first ones and the latest are kept.
 
+    A loop directly in the body of a loop being shown is *merged* into it:
+    its equations go on the first lines of the outermost such loop (its
+    `root`), and its passes' lines into the current pass of the loop
+    around it. A loop anywhere else in a body (in an ``if`` in a loop) is
+    shown as at the top level, in its place in the pass.
+
     :param iterable: a ``for`` loop's iterable, or ``None`` for a
         ``while`` loop
+    :param parent: the running loop this one is in, or ``None``
+    :param hidden: whether it runs without being shown (``#[hide]`` on
+        its line)
     """
 
-    def __init__(self, index, site, iterable, limit, renderer):
+    def __init__(self, index, site, iterable, limit, renderer, parent=None, hidden=False):
         node = site.node
         self.index = index
         self.site = site
+        self.parent = parent
+        self.merged = parent is not None and site.header
+        self.root = parent.root if self.merged else self
+        #: the loops from the root to this one, by site index
+        self.chain = (parent.chain if self.merged else []) + [index]
+        # nothing of it is shown: hidden, in a loop that is, or in a pass
+        # of a loop that isn't shown
+        self.quiet = hidden or (parent is not None and (parent.quiet or not (self.merged or parent.rendering)))
         self.limit = None if limit == "all" else limit
         self.is_while = isinstance(node, ast.While)
         if self.is_while:
-            self.names, self.count, self.range_text = [], None, ""
+            self.names, self.count, range_text = [], None, ""
         else:
             self.names = list(dict.fromkeys(n.id for n in ast.walk(node.target) if isinstance(n, ast.Name)))
             known = isinstance(iterable, collections.abc.Sized) and not breaks_out(node)
             self.count = len(iterable) if known else None
-            self.range_text = renderer.loop_range(node.target, node.iter)
-        self.header = {}  # site index -> "lhs &= symbolic"
+            range_text = renderer.loop_range(node.target, node.iter)
+        #: the variables of this loop and of the loops it is in, outermost first
+        self.all_names = (parent.all_names if parent is not None else []) + self.names
+        #: the variables of the loops around the root, whose values a
+        #: standalone loop's first lines show in their subscripts
+        self.outside_names = self.root.parent.all_names if self.root.parent is not None else []
+        self.header = {}  # on the root: site index -> ("lhs &= symbolic", chain), or None
+        self.ranges = {}  # on the root: loop site index -> its variable's values
+        if range_text:
+            self.root.ranges.setdefault(index, range_text)
         self.kept = []  # [(pass number, items)] formatted and shown
         self.pending = []  # [(branch, text)] for "Since" lines in this pass
         self.current = None
@@ -2181,7 +2224,9 @@ class _Loop:
         self.total = number + 1
         self.pending = []
         limit, count = self.limit, self.count
-        if limit is None or count is None:
+        if self.quiet or (self.parent is not None and not self.parent.rendering):
+            self.rendering = False
+        elif limit is None or count is None:
             self.rendering = True
         else:
             self.rendering = count <= limit or number < limit - 1 or number == count - 1
@@ -2196,31 +2241,37 @@ class _Loop:
     def add(self, kind, content, step, site):
         """An item of the current pass, after the "Since" lines of the
         branches it is in"""
+        self.extend([(kind, content, step)], site)
+
+    def extend(self, items, site):
+        """Items of the current pass, after the "Since" lines of the
+        branches `site` is in"""
         for branch, text in self.pending:
             if branch in site.branches:
                 self.current.append(("block", text, {"text": text}))
         self.pending = []
-        self.current.append((kind, content, step))
+        self.current.extend(items)
 
     def describe(self, namespace) -> str:
         """The current pass, for an error's note: ``in the pass where i =
-        'N2'``, or ``in pass 3`` of a ``while`` loop"""
-        if not self.names:
-            return f"in pass {self.total}"
-        values = ", ".join(f"{name} = {namespace.get(name)!r}" for name in self.names)
-        return f"in the pass where {values}"
+        'N2'`` (``i = 'N2', j = 'O2'`` in a loop inside a loop), or ``in
+        pass 3`` of a ``while`` loop"""
+        chain, loop = [], self
+        while loop is not None:
+            chain.insert(0, loop)
+            loop = loop.parent
+        values = ", ".join(f"{name} = {namespace.get(name)!r}" for name in self.all_names)
+        counted = next((loop for loop in reversed(chain) if loop.is_while), None)
+        if counted is None:
+            return f"in the pass where {values}"
+        if not values:
+            return f"in pass {counted.total}"
+        return f"in pass {counted.total} of the `while` loop, where {values}"
 
-    def blocks(self, complete=True) -> list:
-        """``[(markdown, step)]``: the loop's display, or nothing if no
-        pass showed anything
-
-        :param complete: whether the loop ended without an error; a
-            ``while`` loop's last line then gives the number of passes
-        """
-        # None: a #= line that's hidden, or shows no symbolic form
-        header = [self.header[i] for i in sorted(self.header) if self.header[i] is not None]
-        if not header and not any(items for _, items in self.kept):
-            return []
+    def _passes(self, complete) -> list:
+        """The passes shown, each a list of items, with ``None`` where
+        passes are left out; a ``while`` loop that ended without an error
+        gives the number of passes on its last line"""
         if self.is_while and complete and self.kept:
             count = f"\\text{{after {self.total} pass{'' if self.total == 1 else 'es'}}}"
             items = self.kept[-1][1]
@@ -2239,7 +2290,46 @@ class _Loop:
             previous = number
         if previous < self.total - 1:
             passes.append(None)  # passes ran after the last one shown (an error)
-        return loop_blocks(header, self.range_text if header else "", passes)
+        return passes
+
+    def items(self, complete=True) -> list:
+        """A merged loop's passes as items of the current pass of the loop
+        around it: their lines, a :math:`\\vdots` where passes are left
+        out, and a ``gap`` after each pass if a pass has several lines"""
+        passes = self._passes(complete)
+        grouped = any(sum(kind == "row" for kind, _, _ in items) > 1 for items in passes if items)
+        out = []
+        for items in passes:
+            if items is None:
+                out.append(("row", "\\vdots &", None))
+                continue
+            out += items
+            if grouped and items:
+                out.append(("gap", None, None))
+        return out
+
+    def blocks(self, complete=True) -> list:
+        """``[(markdown, step)]``: the loop's display, or nothing if no
+        pass showed anything
+
+        :param complete: whether the loop ended without an error; a
+            ``while`` loop's last line then gives the number of passes
+        """
+        if not any(line is not None for line in self.header.values()) and not any(
+            items for _, items in self.kept
+        ):
+            return []
+        # each loop's values after the first line of its equations; the
+        # first line overall has the outer loop's
+        header, placed = [], set()
+        for index in sorted(self.header):
+            if self.header[index] is None:
+                continue  # a #= line that's hidden, or shows no symbolic form
+            line, chain = self.header[index]
+            ranges = [self.ranges[i] for i in chain if i not in placed and i in self.ranges]
+            placed.update(chain)
+            header.append((line, ",\\quad ".join(ranges)))
+        return loop_blocks(header, self._passes(complete))
 
 
 class _Hooks:
@@ -2257,7 +2347,7 @@ class _Hooks:
         self.while_passes_shown = while_passes
         self.shown = _Shown()
         self.pending = []  # [(branch, text)] for "Since" lines not yet shown
-        self.loop = None  # the loop whose passes are running
+        self.loops = []  # the loops whose passes are running, innermost last
         self.interrupted = None  # the note naming the pass an error ended a loop in
 
     def _renderer(self):
@@ -2265,9 +2355,10 @@ class _Hooks:
         return Renderer(Evaluator(calc.namespace), calc.input_lines)
 
     def _loop_of(self, site):
-        """The running loop `site` is in, or ``None``"""
-        if self.loop is not None and site.loop == self.loop.index:
-            return self.loop
+        """The running loop `site` is directly in (or in an ``if`` in),
+        or ``None``"""
+        if self.loops and site.loop == self.loops[-1].index:
+            return self.loops[-1]
         return None
 
     def _emit(self, site, markdown, step):
@@ -2290,7 +2381,7 @@ class _Hooks:
         renderer = self._renderer()
         test = site.node.test
         if loop is not None:
-            test = with_index_values(test, set(loop.names), renderer.evaluator)
+            test = with_index_values(test, set(loop.all_names), renderer.evaluator)
         text = since_text(renderer, test, holds)
         pending = loop.pending if loop is not None else self.pending
         # a branch this one isn't inside has ended
@@ -2304,14 +2395,19 @@ class _Hooks:
         source_code = get_node_source(site.node, calc.input_lines)
         calculation = isinstance(site.node, (ast.Assign, ast.AugAssign))
         if loop is not None and not loop.rendering:
-            if not (site.header and calculation and index not in loop.header):
+            first = site.header and calculation and index not in loop.root.header
+            if loop.quiet or not first:
                 calc._run_statement(site.node, source_code)
                 return
         node = site.node
-        if loop is not None and not site.header:
-            # in an if in the loop: subscripts show this pass's index
-            # values, as the pass's lines do
-            node = with_index_values(node, set(loop.names), self._renderer().evaluator)
+        if loop is not None:
+            # subscripts show the index values of the loops whose passes
+            # it's shown in: in an if in the loop, all of them, as the
+            # pass's lines do; on the loop's first lines, those of the
+            # loops around a loop shown in a pass
+            names = loop.outside_names if site.header else loop.all_names
+            if names:
+                node = with_index_values(node, set(names), self._renderer().evaluator)
         markdown, value = calc._format_statement(node, source_code)
         step = None
         if isinstance(value, FormatCalculation):
@@ -2325,10 +2421,10 @@ class _Hooks:
                 self._emit(site, markdown, step)
         elif site.header and isinstance(value, FormatCalculation):
             parts = value.rubric_parts
-            loop.header.setdefault(index, f"{parts['lhs']} &= {parts['mid']}{parts['symbolic']}")
+            loop.root.header.setdefault(index, (f"{parts['lhs']} &= {parts['mid']}{parts['symbolic']}", loop.chain))
             if loop.rendering:
                 renderer = self._renderer()
-                target = with_index_values(value.input_node.targets[0], set(loop.names), renderer.evaluator)
+                target = with_index_values(value.input_node.targets[0], set(loop.all_names), renderer.evaluator)
                 lhs = renderer.render(target).symbolic
                 row = pass_row(lhs, parts["symbolic"], parts["numeric"], parts["result"], calc.progression)
                 loop.add("row", row, None, site)
@@ -2350,7 +2446,9 @@ class _Hooks:
         site = self.sites[index]
         calc = self.calculations
         loop = self._loop_of(site)
-        first = loop is not None and site.header and index not in loop.header
+        if loop is not None and loop.quiet:
+            return
+        first = loop is not None and site.header and index not in loop.root.header
         if loop is not None and not loop.rendering and not first:
             return
         row = site.node.lineno
@@ -2362,14 +2460,15 @@ class _Hooks:
                 calc._warn_label(row + 1)
             options = replace(options, label=None)
         transform = None
-        if loop is not None and not site.header:
-            names = set(loop.names)
-            transform = lambda node, evaluator: with_index_values(node, names, evaluator)  # noqa: E731
+        if loop is not None:
+            names = set(loop.outside_names if site.header else loop.all_names)
+            if names:
+                transform = lambda node, evaluator: with_index_values(node, names, evaluator)  # noqa: E731
         equation = calc._apply_options(Equation._of_sides(line.sides, calc.namespace, transform), options, row + 1)
         self.shown.equations.setdefault(row, equation)
         if equation.hide:
             if first:
-                loop.header[index] = None
+                loop.root.header[index] = None
             return
         if loop is None or not site.header:
             markdown = equation.markdown()
@@ -2384,9 +2483,9 @@ class _Hooks:
             general = equation.rows("s")[0] if "s" in stages else None
             if general is not None and equation.box:
                 general = _equations.boxed_row(general)
-            loop.header[index] = general
+            loop.root.header[index] = None if general is None else (general, loop.chain)
         if loop.rendering and "n" in stages:
-            names = set(loop.names)
+            names = set(loop.all_names)
             values = Equation._of_sides(
                 line.sides, calc.namespace, lambda node, evaluator: with_index_values(node, names, evaluator)
             )
@@ -2397,10 +2496,27 @@ class _Hooks:
                 substituted = f"{substituted} &"
             loop.add("row", substituted, None, site)
 
+    def _start(self, index, iterable):
+        """A loop shown from now on, with the passes and `hide` its own
+        line's markers give it (one in a body), or the statement's"""
+        site = self.sites[index]
+        is_while = isinstance(site.node, ast.While)
+        limit = self.while_passes_shown if is_while else self.passes_shown
+        hidden = False
+        if index > 0:
+            # a loop inside the statement: its own markers
+            options = self.calculations._display_options.get(_rubric_markers.LoopRef(site.node.lineno))
+            if options is not None:
+                limit = options.passes or limit
+                hidden = options.hide
+        parent = self.loops[-1] if self.loops and site.loop == self.loops[-1].index else None
+        loop = _Loop(index, site, iterable, limit, self._renderer(), parent, hidden)
+        self.loops.append(loop)
+        return loop
+
     def passes(self, index, iterable):
         """The loop's iterable, marking the start of each pass"""
-        loop = _Loop(index, self.sites[index], iterable, self.passes_shown, self._renderer())
-        self.loop = loop
+        loop = self._start(index, iterable)
         for number, item in enumerate(iterable):
             loop.start(number)
             yield item
@@ -2410,9 +2526,9 @@ class _Hooks:
     def test(self, index, value):
         """A ``while`` loop's condition, `value`, marking the start of
         each pass while it holds"""
-        loop = self.loop
+        loop = self.loops[-1] if self.loops else None
         if loop is None or loop.index != index:
-            loop = self.loop = _Loop(index, self.sites[index], None, self.while_passes_shown, self._renderer())
+            loop = self._start(index, None)
         if value:
             loop.start(loop.total)
         else:
@@ -2422,18 +2538,30 @@ class _Hooks:
 
     def end(self, index):
         """After the loop, however it ended"""
-        loop = self.loop
+        loop = self.loops[-1] if self.loops else None
         if loop is not None and loop.index == index:
             # a break or an error ended it
             error = sys.exception() is not None
-            if error:
+            if error and self.interrupted is None:
+                # the innermost loop names the pass
                 self.interrupted = loop.describe(self.calculations.namespace)
             self._finish(loop, complete=not error)
 
     def _finish(self, loop, complete=True):
-        self.loop = None
+        self.loops.pop()
+        if loop.quiet:
+            return
+        parent = loop.parent
+        if loop.merged:
+            items = loop.items(complete)
+            if items and parent.rendering:
+                parent.extend(items, loop.site)
+            return
         for markdown, step in loop.blocks(complete):
-            self._emit(loop.site, markdown, step)
+            if parent is None:
+                self._emit(loop.site, markdown, step)
+            elif parent.rendering:
+                parent.add("block", markdown, step, loop.site)
 
 
 class QuantityTables:

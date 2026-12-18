@@ -186,8 +186,7 @@ Unreleased
   ``for`` line, or ``%%showcalc --passes 8`` for the cell, changes that.
   Strings and ``if`` statements in the body are shown in their place in
   each pass shown. The loop runs once, as Python runs it, so ``break``,
-  ``continue`` and the loop's ``else`` work as usual. A loop inside the
-  loop runs without being shown. An error names the pass it happened in
+  ``continue`` and the loop's ``else`` work as usual. An error names the pass it happened in
   (``in the pass where i = 'propane'``), after the lines so far. A
   marker on the ``for`` line makes one rubric item of the loop's lines.
 - ``%%showcalc`` shows a ``while`` loop: each assignment in its body
@@ -196,6 +195,17 @@ Unreleased
   nothing. ``#[passes=3]`` on the ``while`` line, or ``--passes`` for the
   cell, shows the first passes as well. An error names the pass
   (``in pass 4``).
+- ``%%showcalc`` shows a loop inside a loop as one display: each
+  equation in either body once, each loop's values after its first line
+  (``i = 1, …, 3,  j = 1, …, 3``), then a line per pass with both index
+  values (``A_2,3``), with a little space after each pass of the outer
+  loop. The inner loop ran without being shown. Each loop is shortened
+  on its own; ``#[passes=2]`` or ``#[hide]`` on the inner loop's line
+  applies to that loop, and on the outer loop's line to every loop in
+  it. A rubric marker anywhere in the statement makes one item of the
+  whole display. A loop in an ``if`` in a loop is shown in its place in
+  the pass, and ``#=`` lines in a nested loop are shown. An error names
+  each loop's pass (``in the pass where i = 1, j = 1``).
 - Breaking: ``%%showcalc --repeat-for "i in comps"`` and ``--repeat-n N``
   (``-r``, ``-n``) are removed. Write the loop in the cell instead
   (``for i in comps:``), which ``%%showcalc`` now shows as each equation
@@ -782,7 +792,7 @@ Unreleased
   a loop, its symbolic form goes on the loop's first lines once, as an
   assignment's equation does, and ``#[show=sn]`` adds a line to each
   pass shown. A ``#=`` comment at the end of a line of code, in any other
-  statement (a ``def``, a loop inside a loop) or where no statement
+  statement (a ``def``, a ``with``) or where no statement
   could be written isn't shown, with a warning.
 - New: ``Equation("…")`` shows the same equations from any cell, not
   just ``%%showcalc``: ``Equation("eta_th = Wdot_net/Qdot_in", show="sn")``.

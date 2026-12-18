@@ -329,6 +329,17 @@ class EquationRef:
 
 
 @dataclass(frozen=True)
+class LoopRef:
+    """A ``for`` or ``while`` loop inside a statement's body (a loop in a
+    loop, or in an ``if``) as what a marker's display options apply to,
+    by its first row, in :func:`scan_options`' result: ``#[passes=3]``
+    or ``#[hide]`` on its line applies to that loop. A rubric marker
+    there still makes an item of the whole top-level statement."""
+
+    row: int
+
+
+@dataclass(frozen=True)
 class EquationLine:
     """A display-only equation: a ``#=`` comment on a line of its own, at
     the top level of a ``%%showcalc`` cell or in the body of an ``if``
@@ -431,8 +442,8 @@ def equation_lines(source) -> List[EquationLine]:
     A ``#=`` comment on a line of its own is an equation: at the top
     level of the cell, or in the body of an ``if``, ``for`` or ``while``
     statement, which its indentation decides as it would for a statement
-    there. One ending a line of code, in any other statement's body (a
-    ``def``, a loop inside a loop), or indented as no statement there
+    there, loops inside loops included. One ending a line of code, in any
+    other statement's body (a ``def``, a ``with``), or indented as no statement there
     could be, isn't shown, and is listed with a problem. An equation
     with a bracket left open goes on to the next ``#=`` line.
     """
@@ -468,17 +479,12 @@ def _with_placeholders(source, rows):
 def _shown_in(chain) -> Optional[str]:
     """Why a ``#=`` line inside the statements `chain` (``(statement,
     field)`` pairs, outermost first) isn't shown, or ``None`` if it is:
-    ``%%showcalc`` shows the bodies of ``if`` statements and loops, but not
-    a loop's inside a loop (see :func:`kilojoule._showcalc.flow.instrument`)"""
-    in_loop = False
+    ``%%showcalc`` shows the bodies of ``if`` statements and loops, loops
+    inside loops included (see :func:`kilojoule._showcalc.flow.instrument`)"""
     for statement, field in chain:
         match statement:
-            case ast.If():
+            case ast.If() | ast.For() | ast.While():
                 continue
-            case ast.For() | ast.While():
-                if in_loop:
-                    return "it's in a loop inside a loop, which runs without being shown"
-                in_loop = field == "body"
             case _:
                 kind = type(statement).__name__.lower().removesuffix("def")
                 return (
@@ -629,10 +635,11 @@ def _layout(source):
     :class:`EquationRef`; and the comments markers are read from, as
     :func:`find_comments` gives them, with a ``#=`` line's ending marker
     in place of the line, as ending it"""
-    _, spans = _statement_spans(source)
+    tree, spans = _statement_spans(source)
     equations = equation_lines(source)
     targets = [(start, end, i) for i, (start, end) in enumerate(spans)]
     targets += [(e.row, e.last_row, EquationRef(e.row)) for e in equations if e.placed]
+    targets += _inner_loops(tree)
     targets.sort(key=lambda t: t[0])
     rows = {r: e for e in equations if e.sides for r in range(e.row, e.last_row + 1)}
     comments = []
@@ -643,6 +650,28 @@ def _layout(source):
         elif equation.marker is not None and row == equation.marker_row:
             comments.append((row, equation.marker, False))
     return targets, comments
+
+
+def _inner_loops(tree) -> list:
+    """``(first, last, LoopRef)`` for each ``for`` or ``while`` loop in
+    the body of a top-level ``if``, ``for`` or ``while`` statement (at any
+    depth, through those statements only), `first` to `last` being the
+    rows of its header, up to the ``:``"""
+    found = []
+
+    def visit(statements):
+        for statement in statements:
+            if not isinstance(statement, (ast.If, ast.For, ast.While)):
+                continue
+            if isinstance(statement, (ast.For, ast.While)) and statement not in tree.body:
+                header = statement.iter if isinstance(statement, ast.For) else statement.test
+                found.append((statement.lineno, header.end_lineno, LoopRef(statement.lineno)))
+            visit(statement.body)
+            visit(statement.orelse)
+
+    if tree is not None:
+        visit(tree.body)
+    return found
 
 
 def _target_at(targets, row):
@@ -663,6 +692,19 @@ def _body_equation_below(targets, row, lines):
         if start > row:
             between = range(row + 1, start)
             if isinstance(key, EquationRef) and all(lines[r - 1].strip().startswith("#") for r in between):
+                return key
+            return None
+    return None
+
+
+def _loop_below(targets, row, lines):
+    """The :class:`LoopRef` of the loop in a body whose first line is
+    directly below own-line marker `row`, with only comment lines
+    between, or ``None``"""
+    for start, _, key in targets:
+        if start > row:
+            between = range(row + 1, start)
+            if isinstance(key, LoopRef) and all(lines[r - 1].strip().startswith("#") for r in between):
                 return key
             return None
     return None
@@ -722,7 +764,7 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
         source doesn't parse, in which case every marker is standalone) and
         the markers in source order
     """
-    tree, _ = _statement_spans(source)
+    tree, spans = _statement_spans(source)
     targets, comments = _layout(source)
     lines = source.split("\n")
 
@@ -734,7 +776,11 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
         if own_line:
             own.append((row, marker))
         else:
-            trailing.append((row, marker, _target_at(targets, row)))
+            key = _target_at(targets, row)
+            if isinstance(key, LoopRef):
+                # a loop in a body: the item is the whole statement's
+                key = _containing(spans, row)
+            trailing.append((row, marker, key))
 
     has_trailing = {key for _, _, key in trailing if key is not None}
     marker_rows = {row for row, _ in own}
@@ -745,8 +791,11 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
             if _target_at(targets, row) is None:
                 key = _target_below(targets, row, lines, marker_rows)
             else:
-                # inside a statement: only a #= line in its body below
+                # inside a statement: a #= line in its body below, or a
+                # loop in it, whose item is the whole statement's
                 key = _body_equation_below(targets, row, lines)
+                if key is None and _loop_below(targets, row, lines) is not None:
+                    key = _containing(spans, row)
             if key in has_trailing:
                 key = None
         result.append((row, marker, key, False))
@@ -801,8 +850,13 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
     come between, but not a blank line). Options from several markers on
     one statement combine.
 
-    :returns: ``(options, problems)`` -- top-level statement index, or
-        :class:`EquationRef` for a ``#=`` line, ->
+    A marker on the line of a loop inside a statement's body (or on its
+    own line above it) applies to that loop (:class:`LoopRef`), a rubric
+    marker's options included.
+
+    :returns: ``(options, problems)`` -- top-level statement index,
+        :class:`EquationRef` for a ``#=`` line or :class:`LoopRef` for a
+        loop in a body, ->
         :class:`DisplayOptions`, and ``(row, message)`` for options that
         apply to nothing or contradict each other
     """
@@ -817,10 +871,16 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
         marker = parse_marker(text)
         if marker is None or not marker.has_options:
             continue
-        if marker.kind is not None:
+        at = _target_at(targets, row)
+        if isinstance(at, LoopRef) and not own_line:
+            # a loop in a body: its options are its own
+            key = at
+        elif own_line and at is not None and _loop_below(targets, row, lines) is not None:
+            key = _loop_below(targets, row, lines)
+        elif marker.kind is not None:
             key = rubric_target.get(row)
         else:
-            key = _target_at(targets, row)
+            key = at
             if own_line:
                 below = _body_equation_below(targets, row, lines)
                 if below is not None and key is not None:

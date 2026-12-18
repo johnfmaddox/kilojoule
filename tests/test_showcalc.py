@@ -845,13 +845,178 @@ def test_a_loop_runs_each_statement_once_a_pass():
     assert namespace["log"] == list(range(12)) and namespace["n"] == 12
 
 
-def test_a_loops_else_and_a_nested_loop_run_without_their_own_lines():
-    source = "for i in range(2):\n    for j in range(3):\n        c = c + 1\n    x = c\nelse:\n    'done'\n"
-    namespace = {"c": 0}
+def test_a_loops_else_runs_once_after_the_passes():
+    source = "for i in range(2):\n    x = i\nelse:\n    'done'\n"
+    output = _calc(source, {}).cell_output
+    assert output.count("done") == 1 and output.index("x &=") < output.index("done")
+
+
+# ------------------------------------------------------- loops inside loops
+
+GRID = "for i in range(1, 4):\n    for j in range(1, 4):\n        A[i, j] = k*(i + j)\n"
+
+
+def test_a_loop_in_a_loop_shows_its_equation_once_with_both_ranges_then_a_line_per_pass():
+    namespace = {"A": {}, "k": 2}
+    rows = _rows(_calc(GRID, namespace).cell_output)
+    assert rows[0].endswith(
+        r"{A}_{i,j}&=k\cdot\left(i+j\right)\qquadi=1,\ldots,3,\quadj=1,\ldots,3"
+    )
+    assert [row.removeprefix("[1ex]").split("&")[0] for row in rows[1:]] == [
+        f"{{A}}_{{{i},{j}}}" for i in (1, 2, 3) for j in (1, 2, 3)
+    ]
+    assert rows[1] == r"[1ex]{A}_{1,1}&=2\cdot\left(1+1\right)=4"
+    assert len(namespace["A"]) == 9
+
+
+def test_a_loop_in_a_loop_has_a_little_space_after_each_outer_pass():
+    output = _calc(GRID, {"A": {}, "k": 2}).cell_output
+    assert output.count("\\\\[1ex]") == 3  # after the first line and after passes 1 and 2
+
+
+def test_statements_around_a_loop_in_a_loop_show_in_their_place():
+    source = "for i in comps:\n    s = 0\n    for j in comps:\n        s += x[j]*phi[i, j]\n    mu[i] = y[i]/s\n"
+    namespace = {
+        "comps": ["a", "b"],
+        "x": {"a": 0.8, "b": 0.2},
+        "phi": {("a", "a"): 1, ("a", "b"): 2, ("b", "a"): 0.5, ("b", "b"): 1},
+        "y": {"a": 1, "b": 2},
+        "mu": {},
+    }
+    rows = _rows(_calc(source, namespace).cell_output)
+    # each equation once, each loop's values after its first line
+    assert rows[0].endswith(r"s&=0\qquadi\in\mathrm{comps}")
+    assert rows[1] == r"s&=s+{x}_{j}\cdot{\phi}_{i,j}\qquadj\in\mathrm{comps}"
+    assert rows[2] == r"{\mu}_{i}&=\frac{{y}_{i}}{s}"
+    assert rows[3:7] == [
+        "[1ex]s&=0", "s&=0+0.8\\cdot1=0.8", "s&=0.8+0.2\\cdot2=1.2", r"{\mu}_{a}&=\frac{1}{1.2}=0.83333"
+    ]
+    assert namespace["mu"]["b"] == pytest.approx(2 / 0.6)
+
+
+def test_each_loop_in_a_loop_is_shortened_on_its_own():
+    source = "for i in range(1, 9):\n    for j in range(1, 9):\n        A[i, j] = i*j\n"
+    rows = _rows(_calc(source, {"A": {}}).cell_output)[1:]
+    lhs = [row.removeprefix("[1ex]").split("&")[0] for row in rows]
+    shown = [(i, j) for i in (1, 2, 3, 4, 8) for j in (1, 2, 3, 4, 8)]
+    assert [x for x in lhs if x != "\\vdots"] == [f"{{A}}_{{{i},{j}}}" for i, j in shown]
+    assert lhs.count("\\vdots") == 5 + 1  # one in each outer pass shown, one between them
+
+
+@pytest.mark.parametrize(
+    "marker, inner",
+    [
+        ("  #[passes=2]", [1, 8]),  # on the inner loop's line: that loop's
+        ("  #[passes=all]", list(range(1, 9))),
+    ],
+)
+def test_passes_on_an_inner_loops_line_applies_to_that_loop(marker, inner):
+    source = f"for i in range(1, 9):\n    for j in range(1, 9):{marker}\n        A[i, j] = i*j\n"
+    rows = _rows(_calc(source, {"A": {}}).cell_output)[1:]
+    lhs = [row.removeprefix("[1ex]").split("&")[0] for row in rows]
+    outer = [1, 2, 3, 4, 8]  # the outer loop keeps the default
+    assert [x for x in lhs if x != "\\vdots"] == [f"{{A}}_{{{i},{j}}}" for i in outer for j in inner]
+
+
+def test_passes_on_the_outer_loop_or_the_cell_applies_to_every_loop_in_it():
+    for source, kwargs in [
+        ("for i in range(1, 9):  #[passes=2]\n    for j in range(1, 9):\n        A[i, j] = i*j\n", {}),
+        ("for i in range(1, 9):\n    for j in range(1, 9):\n        A[i, j] = i*j\n", {"passes": 2}),
+    ]:
+        rows = _rows(_calc(source, {"A": {}}, **kwargs).cell_output)[1:]
+        lhs = [row.removeprefix("[1ex]").split("&")[0] for row in rows if "vdots" not in row]
+        assert lhs == [f"{{A}}_{{{i},{j}}}" for i in (1, 8) for j in (1, 8)]
+
+
+def test_a_marker_on_its_own_line_above_an_inner_loop_applies_to_it():
+    source = "for i in range(2):\n    #[passes=1]\n    for j in range(4):\n        x = i + j\n"
+    rows = _rows(_calc(source, {}).cell_output)[1:]
+    assert rows == ["[1ex]\\vdots&", "x&=0+3=3", "[1ex]\\vdots&", "x&=1+3=4"]
+
+
+def test_a_hidden_inner_loop_runs_without_showing():
+    source = "for i in range(3):\n    for j in range(3):  #[hide]\n        A[i, j] = i*j\n    B[i] = i\n"
+    namespace = {"A": {}, "B": {}}
     output = _calc(source, namespace).cell_output
-    assert namespace["c"] == 6 and namespace["x"] == 6
-    assert "c &=" not in output  # the inner loop isn't shown
-    assert output.index("x &=") < output.index("done")
+    assert len(namespace["A"]) == 9 and "{A}" not in output and "{B}_{ 2 }" in output
+
+
+def test_a_marker_that_cant_apply_to_an_inner_loop_is_reported(caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule"):
+        _calc("for i in range(2):\n    for j in range(2):  #[box eq:x]\n        x = j\n", {})
+    assert "line 3: `box` and `show=` apply only to a calculation" in caplog.text
+    assert "line 3: a label (`eq:...`) applies only to a calculation" in caplog.text
+
+
+def test_a_rubric_marker_on_an_inner_loop_makes_an_item_of_the_whole_statement():
+    from kilojoule.rubric import _markers
+
+    for source in [
+        "for i in range(2):\n    for j in range(2):  #[3 passes=1] Grid\n        x = i + j\n",
+        "for i in range(2):\n    #[3 passes=1] Grid\n    for j in range(2):\n        x = i + j\n",
+    ]:
+        calc = _calc(source, {})
+        (run,) = _markers.SESSION_RUNS[_markers.cell_hash(calc.cell_string)]
+        (item,) = run["items"]
+        assert item["label"] == "Grid" and item["points"] == 3
+        (step,) = item["steps"]
+        assert step["math"].startswith("x &= i + j")
+        # the marker's options apply to the inner loop
+        assert step["math"].count("x &= 0  +  1") == 1 and "x &= 0  +  0" not in step["math"]
+
+
+def test_a_break_in_an_inner_loop_ends_only_that_loop():
+    source = "for i in range(3):\n    for j in range(5):\n        x = i + j\n        if j == 1:\n            break\n"
+    rows = _rows(_calc(source, {}).cell_output)[1:]
+    assert [row.removeprefix("[1ex]") for row in rows] == [
+        "x&=0+0=0", "x&=0+1=1", "x&=1+0=1", "x&=1+1=2", "x&=2+0=2", "x&=2+1=3"
+    ]
+
+
+def test_an_error_in_an_inner_loop_names_both_passes(monkeypatch):
+    shown = []
+    monkeypatch.setattr(display, "display", lambda obj, **kw: shown.append(obj.data))
+    with pytest.raises(ZeroDivisionError) as raised:
+        _calc("for i in range(2):\n    for j in range(3):\n        r = 1/v[i][j]\n", {"v": [[1, 2, 4], [1, 0, 2]]})
+    notes = "\n".join(raised.value.__notes__)
+    assert "in the pass where i = 1, j = 1" in notes and "4\tr = 1/v[i][j]" in notes
+    (output,) = shown
+    rows = [row.removeprefix("[1ex]") for row in _rows(output)]
+    assert rows[-2:] == ["r&=\\frac{1}{1}=1.0", "r&=\\frac{1}{0}=??"]
+
+
+def test_three_loops_deep_show_all_three_indices():
+    source = "for i in range(2):\n    for j in range(2):\n        for k in range(2):\n            t[i, j, k] = i + j + k\n"
+    output = _calc(source, {"t": {}}).cell_output
+    rows = _rows(output)
+    assert rows[0].endswith(r"\qquadi=0,\ldots,1,\quadj=0,\ldots,1,\quadk=0,\ldots,1")
+    assert "{t}_{1,0,1}&=1+0+1=2" in [row.removeprefix("[1ex]").removeprefix("[2ex]") for row in rows]
+    # more space between the outer passes than the middle loop's
+    assert output.count("\\\\[2ex]") == 2 and output.count("\\\\[1ex]") == 2
+
+
+def test_a_while_loop_in_a_for_loop_shows_its_last_pass_in_each():
+    source = "for i in range(2):\n    n = 0\n    while n < i + 2:\n        n += 1\n"
+    rows = [row.removeprefix("[1ex]") for row in _rows(_calc(source, {}).cell_output)]
+    assert rows[:2] == [rows[0], "n&=n+1"] and rows[0].endswith(r"n&=0\qquadi=0,\ldots,1")
+    assert rows[2:] == [
+        "n&=0", "\\vdots&", r"n&=1+1=2\qquad\text{after2passes}",
+        "n&=0", "\\vdots&", r"n&=2+1=3\qquad\text{after3passes}",
+    ]
+
+
+def test_a_loop_in_an_if_in_a_loop_is_shown_in_its_place_in_the_pass():
+    source = "for i in range(3):\n    if i > 0:\n        for j in range(2):\n            A[i, j] = i*j\n"
+    output = _squeezed(_calc(source, {"A": {}}))
+    assert output.count("Since") == 2 and output.count("\\begin{align}") == 2
+    # its first line has the outer pass's index value
+    assert r"{A}_{1,j}&=i\cdotj\qquadj=0,\ldots,1" in output and "{A}_{2,1}&=2\\cdot1=2" in output
+
+
+def test_an_equation_in_a_loop_in_a_loop_goes_on_the_first_lines():
+    source = "for i in range(2):\n    for j in range(2):\n        #= y = i + j\n        x = i + j\n"
+    rows = _rows(_calc(source, {}).cell_output)
+    assert rows[0].endswith(r"y&=i+j\qquadi=0,\ldots,1,\quadj=0,\ldots,1") and rows[1] == "x&=i+j"
 
 
 def test_a_loop_that_shows_nothing_adds_nothing():

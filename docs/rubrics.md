@@ -48,7 +48,8 @@ check = helper(T[2])              #[hide]
 ```
 
 - They attach like rubric markers: at the end of a line, to that statement; on their own line, to the statement below, unless a blank line comes first.
-- `box` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
+- `box` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
+- A loop inside a loop is shown with it, each equation once and a line per inner pass, and each loop is shortened on its own. `passes=` or `hide` on the inner loop's line (or on its own line just above it) applies to that loop; on the outer loop's line it applies to every loop in it. A rubric marker on the inner loop's line still makes an item of the whole statement. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
 - kilojoule warns if options can't apply: options with no statement to attach to, `box` on a line that isn't a calculation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
 
@@ -94,7 +95,7 @@ Wdot = mdot*(h[1] - h[2])
       Qdot[i] = mdot*(h[i+1] - h[i])
   ```
 
-- A `#=` comment that ends a line of code, that's in any other statement (a `def`, a `with`, a loop inside a loop), or that's where no statement could be written (unindented between an `if`'s body and its `else`) isn't shown, and kilojoule warns.
+- A `#=` comment that ends a line of code, that's in any other statement (a `def`, a `with`, a `try`), or that's where no statement could be written (unindented between an `if`'s body and its `else`) isn't shown, and kilojoule warns.
 
 `Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%showcalc`:
 

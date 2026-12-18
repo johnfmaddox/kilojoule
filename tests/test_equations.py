@@ -79,7 +79,7 @@ def test_a_rule_of_equals_signs_is_an_ordinary_comment():
         "x = 1  #= x = 1\n",
         "#= a = (b\n\nx = 1\n",
         "def f():\n    #= y = 1\n    return 1\n",
-        "for i in range(2):\n    for j in range(2):\n        #= y = i\n        y = i\n",
+        "with open(f) as g:\n    #= y = 1\n    y = 1\n",
         "if 1:\n    y = 1\n#= a = b\nelse:\n    y = 2\n",
     ],
 )

@@ -1174,39 +1174,53 @@ def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bo
     return f"{lhs} &= " + " = ".join(forms or [result.strip()])
 
 
-def loop_blocks(header: list, range_text: str, passes: list) -> list:
-    """A loop's display: each assignment's equation once, with the range
-    of the loop's variable after the first, then the lines of each pass
-    shown
+def loop_blocks(header: list, passes: list) -> list:
+    """A loop's display: each equation in its body once, the loop
+    variable's values after the first, then the lines of each pass shown
 
-    :param header: ``"lhs &= symbolic"`` for each assignment in the body
-    :param range_text: the loop variable's values, from
-        :meth:`Renderer.loop_range`
+    A loop directly in the loop's body is part of the same display: its
+    equations are among the first lines, its variable's values after the
+    first of them, and its passes' lines are in each pass of the loop
+    around it, in their place.
+
+    :param header: ``(line, ranges)`` for each equation in the bodies,
+        `line` being ``"lhs &= symbolic"`` and `ranges` the values of the
+        variables of the loops it is the first line of
+        (:meth:`Renderer.loop_range`; ``""`` for none)
     :param passes: for each pass shown, its items in order, ``("row",
-        line, None)`` for a line of the equations (:func:`pass_row`) or
+        line, None)`` for a line of the equations (:func:`pass_row`),
         ``("block", markdown, step)`` for anything else (a string, an
-        ``if``'s "Since" line or equation); ``None`` where passes are
-        left out (shown as :math:`\\vdots`)
+        ``if``'s "Since" line or equation), and ``("gap", None, None)``
+        after a pass of a loop inside this one whose passes have several
+        lines each; ``None`` where passes are left out (shown as
+        :math:`\\vdots`)
     :returns: ``[(markdown, step)]``, consecutive lines joined into one
         aligned block (step ``{"math": ...}`` for the rubric)
     """
     from .. import display
 
-    segments = []  # ["rows", [[line, gap after]]] or ["block", markdown, step]
+    segments = []  # ["rows", [[line, space after]]] or ["block", markdown, step]
 
     def add_row(line):
         if segments and segments[-1][0] == "rows":
-            segments[-1][1].append([line, False])
+            segments[-1][1].append([line, None])
         else:
-            segments.append(["rows", [[line, False]]])
+            segments.append(["rows", [[line, None]]])
 
-    for i, line in enumerate(header):
-        add_row(f"{line} \\qquad {range_text}" if i == 0 and range_text else line)
-    # a body with several equations: a little space after the header and
-    # between passes, so each pass's lines read as a group
+    def space_after(space):
+        if segments and segments[-1][0] == "rows":
+            segments[-1][1][-1][1] = space
+
+    for line, ranges in header:
+        add_row(f"{line} \\qquad {ranges}" if ranges else line)
+    # a body with several lines a pass: a little space after the header
+    # and between passes, so each pass's lines read as a group; more if
+    # a loop inside has spaces between its own passes
     grouped = any(sum(kind == "row" for kind, _, _ in items) > 1 for items in passes if items)
-    if grouped and segments:
-        segments[-1][1][-1][1] = True
+    inner = any(kind == "gap" for items in passes if items for kind, _, _ in items)
+    space = "2ex" if inner else "1ex"
+    if grouped:
+        space_after(space)
     for items in passes:
         if items is None:
             add_row("\\vdots &")
@@ -1214,10 +1228,12 @@ def loop_blocks(header: list, range_text: str, passes: list) -> list:
         for kind, content, step in items:
             if kind == "row":
                 add_row(content)
+            elif kind == "gap":
+                space_after("1ex")
             else:
                 segments.append(["block", content, step])
-        if grouped and segments and segments[-1][0] == "rows":
-            segments[-1][1][-1][1] = True
+        if grouped:
+            space_after(space)
     environment = display.math_latex_environment
     blocks = []
     for segment in segments:
@@ -1226,10 +1242,10 @@ def loop_blocks(header: list, range_text: str, passes: list) -> list:
             continue
         rows = segment[1]
         text = ""
-        for j, (line, gap) in enumerate(rows):
+        for j, (line, space) in enumerate(rows):
             text += line
             if j < len(rows) - 1:
-                text += " \\\\[1ex]\n  " if gap else " \\\\\n  "
+                text += f" \\\\[{space}]\n  " if space else " \\\\\n  "
         markdown = (
             f"{display.math_delim_begin}\\begin{{{environment}}}\n  {text}\n"
             f"\\end{{{environment}}}{display.math_delim_end}\n"

@@ -15,8 +15,10 @@ display hooks added to it.
 - each ``#=`` line in a body (a ``pass`` statement in the cell's tree,
   see :attr:`kilojoule._showcalc.parse.Cell.body_equations`) is replaced
   by a call that shows the equation;
-- every other statement (an import, ``pass``, ``break``, a loop inside a
-  loop, ...) is left as it is, so it runs without being shown.
+- a loop inside a loop, or inside an ``if``, is rewritten the same way,
+  its site naming the loop it is in;
+- every other statement (an import, ``pass``, ``break``, ...) is left as
+  it is, so it runs without being shown.
 
 Python evaluates the conditions and runs the loops, so ``break``,
 ``continue`` and a loop's ``else`` behave as in plain Python, and each
@@ -42,7 +44,8 @@ class Site:
 
     :ivar node: the statement shown there (an assignment or expression,
         or the ``pass`` standing for a ``#=`` line), or the ``if``,
-        ``for`` or ``while`` statement
+        ``for`` or ``while`` statement (for a loop, `loop` and `header`
+        say where the loop itself is)
     :ivar branches: the branches the site is in, outermost first, each as
         ``(site, holds)``: the index of the ``if``'s site, and whether the
         site is in the ``if``'s body (``True``) or its ``else`` (``False``)
@@ -50,7 +53,9 @@ class Site:
         ``None``
     :ivar header: whether the site is directly in the loop's body, so its
         equation is shown once above the passes; one inside an ``if`` in
-        the body is shown in full in each pass
+        the body is shown in full in each pass. A loop directly in a
+        loop's body shares its header (see
+        :meth:`kilojoule.display.Calculations._process_compound`).
     """
 
     node: ast.AST
@@ -127,10 +132,10 @@ class _Instrument:
                     out.append(self._statement("equation", statement, index))
                 case ast.If():
                     out.append(self.if_(statement, branches, loop))
-                case ast.For() if loop is None:
-                    out.append(self.for_(statement, branches))
-                case ast.While() if loop is None:
-                    out.append(self.while_(statement, branches))
+                case ast.For():
+                    out.append(self.for_(statement, branches, loop, header))
+                case ast.While():
+                    out.append(self.while_(statement, branches, loop, header))
                 case _:
                     out.append(statement)
         return out
@@ -149,24 +154,26 @@ class _Instrument:
             orelse = otherwise + self.body(orelse, branches + ((index, False),), loop)
         return ast.copy_location(ast.If(test=node.test, body=body, orelse=orelse), node)
 
-    def for_(self, node, branches):
-        index = self._site(Site(node, branches))
+    def for_(self, node, branches, outer=None, header=False):
+        """`outer` is the index of the loop this one is in, and `header`
+        says whether directly in its body"""
+        index = self._site(Site(node, branches, outer, header))
         loop = ast.For(
             target=node.target,
             iter=_hook("passes", node.iter, index, node.iter),
             body=self.body(node.body, branches, index, header=True),
-            # a loop's else runs once, after the passes, as at the top level
-            orelse=self.body(node.orelse, branches),
+            # a loop's else runs once, after the passes, where the loop is
+            orelse=self.body(node.orelse, branches, outer, header),
             type_comment=None,
         )
         return self._ended(loop, node, index)
 
-    def while_(self, node, branches):
-        index = self._site(Site(node, branches))
+    def while_(self, node, branches, outer=None, header=False):
+        index = self._site(Site(node, branches, outer, header))
         loop = ast.While(
             test=_hook("test", node.test, index, node.test),
             body=self.body(node.body, branches, index, header=True),
-            orelse=self.body(node.orelse, branches),
+            orelse=self.body(node.orelse, branches, outer, header),
         )
         return self._ended(loop, node, index)
 
