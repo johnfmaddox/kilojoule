@@ -67,7 +67,17 @@ Wdot = mdot*(h[1] - h[2])
 - Markers attach to a `#=` line as to a statement: at its end, or on their own line above it. `box` boxes its last line, and `hide` leaves it out.
 - A rubric marker puts the equation in the rubric, in the stages the marker's letters give (`#[3 sn]`), else the cell's `--rubric`, `set_rubric_display()`, or how the notebook shows it.
 - Showing it runs nothing that could change anything. A name nothing defines is a symbol, and so is a `states` column's name used alone (`m` in `#= m = rho*Vol[1]`). A function call that might do more than calculate isn't evaluated (`??`). The cell's list of unknowns doesn't hear about the symbols.
-- An equation with a bracket left open goes on to the next `#=` line. A `#=` comment that ends a line of code, or that's inside a loop or an `if`, isn't shown, and kilojoule warns. A line of equals signs (`#=====`) is an ordinary comment.
+- An equation with a bracket left open goes on to the next `#=` line. A line of equals signs (`#=====`) is an ordinary comment.
+- In the body of an `if`, `for` or `while` statement, a `#=` line's indentation places it, as it would a statement: one indented after a body's last statement is still in the body. It's shown with the branch that ran, after the "Since …" line. Directly in a loop's body, its symbolic form goes on the loop's first lines once, as an assignment's equation does, and with `show=sn` each pass shown has a line with that pass's values substituted. In an `if` inside a loop it's shown in full in each pass, with the pass's index values in its subscripts (`h_2 - h_1`). Markers apply to it as at the top level: ending it, or on their own line directly above it.
+
+  ```python
+  %%showcalc
+  for i in range(1, 4):
+      #= Qdot[i] = mdot*(h[i+1] - h[i])   #[show=sn]
+      Qdot[i] = mdot*(h[i+1] - h[i])
+  ```
+
+- A `#=` comment that ends a line of code, that's in any other statement (a `def`, a `with`, a loop inside a loop), or that's where no statement could be written (unindented between an `if`'s body and its `else`) isn't shown, and kilojoule warns.
 
 `Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%showcalc`:
 

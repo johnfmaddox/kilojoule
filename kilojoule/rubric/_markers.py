@@ -16,11 +16,12 @@ one as to a statement.
 from __future__ import annotations
 
 import ast
+import functools
 import hashlib
 import io
 import re
 import tokenize
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Optional, Tuple
 
 #: Letters accepted in a marker's (or ``%%showcalc --rubric``'s) display
@@ -293,8 +294,9 @@ class EquationRef:
 
 @dataclass(frozen=True)
 class EquationLine:
-    """A display-only equation: a ``#=`` comment on a line of its own at
-    the top level of a ``%%showcalc`` cell
+    """A display-only equation: a ``#=`` comment on a line of its own, at
+    the top level of a ``%%showcalc`` cell or in the body of an ``if``
+    or a loop
 
     :ivar row: its first row
     :ivar last_row: its last row: an equation with a bracket left open
@@ -305,8 +307,11 @@ class EquationLine:
         (``[show=sn]``), or ``None``
     :ivar marker_row: the row that comment is on
     :ivar problem: why it isn't an equation, or ``None``
-    :ivar placed: whether it's on a line of its own at the top level, so
-        a marker above it applies to it, even if it doesn't parse
+    :ivar placed: whether it's where an equation is shown, so a marker
+        above it applies to it, even if it doesn't parse
+    :ivar body: whether it's in the body of an ``if`` or a loop (where
+        its indentation puts it, as for a statement), shown each time
+        Python reaches it
     """
 
     row: int
@@ -316,6 +321,7 @@ class EquationLine:
     marker_row: Optional[int] = None
     problem: Optional[str] = None
     placed: bool = True
+    body: bool = False
 
     @property
     def text(self) -> str:
@@ -383,30 +389,103 @@ def split_equation(text):
     return sides, marker, marker_line
 
 
-def equation_lines(source, spans=None) -> List[EquationLine]:
+def equation_lines(source) -> List[EquationLine]:
     """The ``#=`` lines of a code cell, in order
 
-    A ``#=`` comment is an equation on a line of its own at the top level
-    of the cell; one ending a line of code or inside a statement (a
-    loop's body) isn't, and is listed with a problem. An equation with a
-    bracket left open goes on to the next ``#=`` line.
-
-    :param spans: each top-level statement's ``(first, last)`` row, if
-        already known
+    A ``#=`` comment on a line of its own is an equation: at the top
+    level of the cell, or in the body of an ``if``, ``for`` or ``while``
+    statement, which its indentation decides as it would for a statement
+    there. One ending a line of code, in any other statement's body (a
+    ``def``, a loop inside a loop), or indented as no statement there
+    could be, isn't shown, and is listed with a problem. An equation
+    with a bracket left open goes on to the next ``#=`` line.
     """
-    if spans is None:
-        spans = _statement_spans(source)[1]
+    return list(_equation_placement(source)[0])
+
+
+def equation_tree(source) -> Optional[ast.Module]:
+    """`source` parsed with a ``pass`` statement in place of each ``#=``
+    line shown in a body, so the line's place among the body's
+    statements is known (:attr:`EquationLine.body`); ``None`` if
+    `source` doesn't parse"""
+    rows = _equation_placement(source)[1]
+    try:
+        return ast.parse(_with_placeholders(source, rows))
+    except SyntaxError:
+        return None
+
+
+def _indent(line) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def _with_placeholders(source, rows):
+    """`source` with each of `rows` (``#=`` lines) a ``pass`` statement at
+    the comment's indentation"""
+    lines = source.split("\n")
+    for row in rows:
+        line = lines[row - 1]
+        lines[row - 1] = line[: _indent(line)] + "pass"
+    return "\n".join(lines)
+
+
+def _shown_in(chain) -> Optional[str]:
+    """Why a ``#=`` line inside the statements `chain` (``(statement,
+    field)`` pairs, outermost first) isn't shown, or ``None`` if it is:
+    ``%%showcalc`` shows the bodies of ``if`` statements and loops, but not
+    a loop's inside a loop (see :func:`kilojoule._showcalc.flow.instrument`)"""
+    in_loop = False
+    for statement, field in chain:
+        match statement:
+            case ast.If():
+                continue
+            case ast.For() | ast.While():
+                if in_loop:
+                    return "it's in a loop inside a loop, which runs without being shown"
+                in_loop = field == "body"
+            case _:
+                kind = type(statement).__name__.lower().removesuffix("def")
+                return (
+                    f"it's in a `{kind}` statement; an equation is shown at the top level "
+                    "or in the body of an `if`, `for` or `while` statement"
+                )
+    return None
+
+
+def _chains(tree, rows) -> dict:
+    """Row -> the ``(statement, field)`` chain holding the statement that
+    starts on it, for each of `rows`"""
+    found = {}
+
+    def visit(statements, chain):
+        for statement in statements:
+            if statement.lineno in rows and isinstance(statement, ast.Pass):
+                found[statement.lineno] = chain
+            for field in ("body", "orelse", "finalbody"):
+                visit(getattr(statement, field, []), chain + [(statement, field)])
+            for handler in getattr(statement, "handlers", []):
+                visit(handler.body, chain + [(statement, "handlers")])
+            for case in getattr(statement, "cases", []):
+                visit(case.body, chain + [(statement, "cases")])
+
+    visit(tree.body, [])
+    return found
+
+
+@functools.lru_cache(maxsize=128)
+def _equation_placement(source):
+    """``(lines, rows)``: every ``#=`` line (:func:`equation_lines`), and
+    the rows of those shown in a body, for :func:`equation_tree`"""
+    tree, spans = _statement_spans(source)
     comments = {row: (text, own_line) for row, text, own_line in find_comments(source)}
     found, skip = [], set()
     for row in sorted(comments):
         text, own_line = comments[row]
         if row in skip or not _is_equation_comment(text):
             continue
-        if not own_line or _containing(spans, row) is not None:
+        if not own_line:
             found.append(EquationLine(
-                row, row,
-                problem="a `#=` equation is shown only on a line of its own, outside any statement",
-                placed=False,
+                row, row, problem="a `#=` equation is shown only on a line of its own", placed=False,
             ))
             continue
         last, body = row, text[1:]
@@ -415,8 +494,7 @@ def equation_lines(source, spans=None) -> List[EquationLine]:
                 sides, marker, marker_line = split_equation(body)
             except _Unclosed:
                 following = comments.get(last + 1)
-                if following and following[1] and _is_equation_comment(following[0]) and \
-                        _containing(spans, last + 1) is None:
+                if following and following[1] and _is_equation_comment(following[0]):
                     last += 1
                     skip.add(last)
                     body += "\n" + following[0][1:]
@@ -429,7 +507,62 @@ def equation_lines(source, spans=None) -> List[EquationLine]:
                     row, last, sides, marker, None if marker is None else row + marker_line
                 ))
             break
-    return found
+    # a line indented, or inside a statement, is in a body if Python would
+    # put a statement written there in one
+    lines = source.split("\n")
+    nested = [
+        e.row for e in found
+        if e.placed and (_indent(lines[e.row - 1]) or _containing(spans, e.row) is not None)
+    ]
+    accepted, chains = _place(source, tree, nested)
+    placed = []
+    for line in found:
+        if line.row not in nested:
+            placed.append(line)
+        elif line.row not in accepted and _containing(spans, line.row) is None:
+            # indented after a statement with no body: the top level
+            placed.append(line)
+        elif line.row not in accepted:
+            placed.append(replace(
+                line, placed=False,
+                problem=line.problem or "a statement can't be written there (check its indentation)",
+            ))
+        else:
+            why = _shown_in(chains[line.row]) if line.row in chains else "it isn't in a statement's body"
+            if why is None:
+                placed.append(replace(line, body=True))
+            else:
+                placed.append(replace(line, placed=False, problem=line.problem or why))
+    return tuple(placed), tuple(r for r in accepted if r in chains and _shown_in(chains[r]) is None)
+
+
+def _place(source, tree, rows):
+    """``(accepted, chains)``: the `rows` (``#=`` lines) a ``pass``
+    statement can stand in for, keeping the cell's top-level statements
+    as they are, and where each is (:func:`_chains`)"""
+    if tree is None or not rows:
+        return [], {}
+
+    def fits(chosen):
+        try:
+            placed = ast.parse(_with_placeholders(source, chosen))
+        except SyntaxError:
+            return None
+        if len(placed.body) != len(tree.body):
+            return None
+        return placed
+
+    placed = fits(rows)
+    accepted = list(rows)
+    if placed is None:
+        # one at a time: each line that fits with those before it
+        accepted, placed = [], tree
+        for row in rows:
+            attempt = fits(accepted + [row])
+            if attempt is not None:
+                accepted.append(row)
+                placed = attempt
+    return accepted, _chains(placed, set(accepted))
 
 
 def equation_problems(source) -> List[Tuple[int, str]]:
@@ -461,7 +594,7 @@ def _layout(source):
     :func:`find_comments` gives them, with a ``#=`` line's ending marker
     in place of the line, as ending it"""
     _, spans = _statement_spans(source)
-    equations = equation_lines(source, spans)
+    equations = equation_lines(source)
     targets = [(start, end, i) for i, (start, end) in enumerate(spans)]
     targets += [(e.row, e.last_row, EquationRef(e.row)) for e in equations if e.placed]
     targets.sort(key=lambda t: t[0])
@@ -477,10 +610,25 @@ def _layout(source):
 
 
 def _target_at(targets, row):
-    """The key of the target whose rows include `row`, or ``None``"""
+    """The key of the innermost target whose rows include `row` (a
+    ``#=`` line in a statement's body, not the statement), or ``None``"""
+    found = None
     for start, end, key in targets:
         if start <= row <= end:
-            return key
+            found = key
+    return found
+
+
+def _body_equation_below(targets, row, lines):
+    """The :class:`EquationRef` of the ``#=`` line in a body directly
+    below own-line marker `row`, with only comment lines between, or
+    ``None``"""
+    for start, _, key in targets:
+        if start > row:
+            between = range(row + 1, start)
+            if isinstance(key, EquationRef) and all(lines[r - 1].strip().startswith("#") for r in between):
+                return key
+            return None
     return None
 
 
@@ -557,8 +705,12 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
     result = [(row, marker, key, True) for row, marker, key in trailing]
     for row, marker in own:
         key = None
-        if marker.kind != "append" and _target_at(targets, row) is None:
-            key = _target_below(targets, row, lines, marker_rows)
+        if marker.kind != "append":
+            if _target_at(targets, row) is None:
+                key = _target_below(targets, row, lines, marker_rows)
+            else:
+                # inside a statement: only a #= line in its body below
+                key = _body_equation_below(targets, row, lines)
             if key in has_trailing:
                 key = None
         result.append((row, marker, key, False))
@@ -629,8 +781,12 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
             key = rubric_target.get(row)
         else:
             key = _target_at(targets, row)
-            if key is None and own_line:
-                key = _target_below(targets, row, lines)
+            if own_line:
+                below = _body_equation_below(targets, row, lines)
+                if below is not None and key is not None:
+                    key = below
+                elif key is None:
+                    key = _target_below(targets, row, lines)
         if key is None:
             problems.append((row, f"`#{text.strip()}`: its display options apply to no statement"))
             continue

@@ -93,7 +93,11 @@ class EquationPart:
 
 @dataclass(frozen=True)
 class Cell:
-    """A parsed ``%%showcalc`` cell"""
+    """A parsed ``%%showcalc`` cell
+
+    :ivar tree: the cell's statements, with a ``pass`` statement in place
+        of each ``#=`` line in a body (:attr:`body_equations`)
+    """
 
     source: str
     lines: list
@@ -107,12 +111,24 @@ class Cell:
 
     @cached_property
     def equations(self) -> dict:
-        """First row -> :class:`EquationPart`, for each ``#=`` line shown"""
-        spans = [(_first_row(s.node), s.node.end_lineno) for s in self.statements]
+        """First row -> :class:`EquationPart`, for each ``#=`` line shown
+        at the top level"""
         return {
             line.row: EquationPart(line)
-            for line in _rubric_markers.equation_lines(self.source, spans)
-            if not line.problem
+            for line in _rubric_markers.equation_lines(self.source)
+            if not line.problem and not line.body
+        }
+
+    @cached_property
+    def body_equations(self) -> dict:
+        """First row -> :class:`EquationPart`, for each ``#=`` line shown
+        in the body of an ``if`` or a loop; :attr:`tree` has a ``pass``
+        statement on that row, which
+        :func:`~kilojoule._showcalc.flow.instrument` turns into a hook"""
+        return {
+            line.row: EquationPart(line)
+            for line in _rubric_markers.equation_lines(self.source)
+            if not line.problem and line.body
         }
 
     @cached_property
@@ -234,4 +250,5 @@ def parse_cell(source: str) -> Cell:
 
     :raises SyntaxError: if the source isn't valid Python
     """
-    return Cell(source=source, lines=source.split("\n"), tree=ast.parse(source))
+    tree = ast.parse(source)
+    return Cell(source=source, lines=source.split("\n"), tree=_rubric_markers.equation_tree(source) or tree)

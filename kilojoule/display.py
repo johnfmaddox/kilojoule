@@ -1232,6 +1232,8 @@ class Calculations:
         self.strict = strict
         self.lenient = None  # the cell's unknowns, while it runs
         self._in_compound = False
+        self._body_equations = {}  # row -> EquationPart, #= lines in bodies
+        self._display_options = {}
 
         token = _in_calculations.set(True)
         try:
@@ -1272,6 +1274,8 @@ class Calculations:
             logger.warning("%%%%showcalc cell, line %d: %s", row + 1, message)
         rubric_markers = cell.rubric_markers
         options = cell.display_options
+        self._body_equations = cell.body_equations
+        self._display_options = options
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         captured = {}
         try:
@@ -1281,6 +1285,10 @@ class Calculations:
                         result = self.process_node(node, options.get(index))
                         if index in marked_stmts:
                             captured[index] = result
+                        if isinstance(result, _Shown):
+                            # #= lines in its bodies, for their markers
+                            for row, equation in result.equations.items():
+                                captured[_rubric_markers.EquationRef(row)] = equation
                     case EquationPart():
                         captured[part.ref] = self.process_equation(part, options.get(part.ref))
                     case CommentBlock(text=text) if self.comments:
@@ -1412,10 +1420,20 @@ class Calculations:
     def _show_equation(self, equation, options, row):
         """Add `equation` (a ``#=`` line's, or an ``Equation(...)``
         statement's) to `self.cell_output`, as its markers' `options` say
+        (:meth:`_apply_options`)"""
+        self._apply_options(equation, options, row)
+        if not equation.hide:
+            self._add_markdown(equation.markdown())
+        return equation
 
-        A marker's ``show=`` letters replace the equation's (an ``r`` is
-        dropped, with a warning), and its ``box`` and ``hide`` add to the
-        equation's own.
+    @staticmethod
+    def _apply_options(equation, options, row):
+        """Apply a ``#=`` line's or an ``Equation(...)`` statement's
+        markers' `options` to `equation`: their ``show=`` letters replace
+        the equation's (an ``r`` is dropped, with a warning), and their
+        ``box`` and ``hide`` add to the equation's own
+
+        :param row: the line in the cell, for a warning
         """
         if options is not None:
             if options.show:
@@ -1428,8 +1446,6 @@ class Calculations:
                 equation.box = True
             if options.hide:
                 equation.hide = True
-        if not equation.hide:
-            self._add_markdown(equation.markdown())
         return equation
 
     def process_node(self, node, options=None):
@@ -1675,7 +1691,7 @@ class Calculations:
         else:
             passes = self.passes or DEFAULT_PASSES
             while_passes = self.passes or 1
-        module, sites = instrument(node)
+        module, sites = instrument(node, self._body_equations.keys())
         hooks = _Hooks(self, sites, passes, while_passes)
         missing = object()
         before = self.namespace.get(HOOK, missing)
@@ -1760,16 +1776,21 @@ class Equation:
             self.display()
 
     @classmethod
-    def _of_sides(cls, sides, namespace):
-        """A ``#=`` line's equation, from its sides, not shown"""
+    def _of_sides(cls, sides, namespace, transform=None):
+        """A ``#=`` line's equation, from its sides, not shown
+
+        :param transform: called with each side's expression and the
+            evaluator, returns the expression rendered (a loop's index
+            values in its subscripts, say)
+        """
         equation = cls.__new__(cls)
         equation.text = " = ".join(sides)
-        equation._render(sides, namespace, None, False, False)
+        equation._render(sides, namespace, None, False, False, transform)
         return equation
 
-    def _render(self, sides, namespace, stages, box, hide):
+    def _render(self, sides, namespace, stages, box, hide, transform=None):
         self.sides = tuple(sides)
-        self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace)
+        self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace, transform)
         #: the stages shown, ``s`` and ``n`` letters
         self.stages = _equations.stages_shown(stages)
         self.box = box
@@ -1842,6 +1863,9 @@ class _Shown:
 
     markdown: list = field(default_factory=list)
     steps: list = field(default_factory=list)
+    equations: dict = field(default_factory=dict)
+    """row -> the :class:`Equation` of each ``#=`` line shown (its first
+    pass's, in a loop), for a marker on it"""
 
 
 class _Loop:
@@ -1917,7 +1941,8 @@ class _Loop:
         :param complete: whether the loop ended without an error; a
             ``while`` loop's last line then gives the number of passes
         """
-        header = [self.header[i] for i in sorted(self.header)]
+        # None: a #= line that's hidden, or shows no symbolic form
+        header = [self.header[i] for i in sorted(self.header) if self.header[i] is not None]
         if not header and not any(items for _, items in self.kept):
             return []
         if self.is_while and complete and self.kept:
@@ -2033,6 +2058,61 @@ class _Hooks:
             loop.add("block", markdown, step, site)
         if isinstance(value, FormatCalculation) and value.error:
             raise value.error
+
+    def equation(self, index):
+        """A ``#=`` line in a body
+
+        Outside a loop, and in an ``if`` in one, it's shown in its place,
+        as at the top level (in a loop with the pass's index values in its
+        subscripts). Directly in a loop's body its symbolic form goes on
+        the loop's first lines once, as an assignment's equation does, and
+        with ``n`` (``#[show=sn]``) each pass shown has a line with the
+        values substituted.
+        """
+        site = self.sites[index]
+        calc = self.calculations
+        loop = self._loop_of(site)
+        first = loop is not None and site.header and index not in loop.header
+        if loop is not None and not loop.rendering and not first:
+            return
+        row = site.node.lineno
+        line = calc._body_equations[row].line
+        options = calc._display_options.get(_rubric_markers.EquationRef(row))
+        transform = None
+        if loop is not None and not site.header:
+            names = set(loop.names)
+            transform = lambda node, evaluator: with_index_values(node, names, evaluator)  # noqa: E731
+        equation = calc._apply_options(Equation._of_sides(line.sides, calc.namespace, transform), options, row + 1)
+        self.shown.equations.setdefault(row, equation)
+        if equation.hide:
+            if first:
+                loop.header[index] = None
+            return
+        if loop is None or not site.header:
+            markdown = equation.markdown()
+            step = {"math": " \\\\ ".join(equation.rows())}
+            if loop is None:
+                self._emit(site, markdown, step)
+            else:
+                loop.add("block", markdown, step, site)
+            return
+        stages = equation.stages
+        if first:
+            general = equation.rows("s")[0] if "s" in stages else None
+            if general is not None and equation.box:
+                general = f"\\Aboxed{{ {general} }}" if "&=" in general else f"\\boxed{{ {general} }}"
+            loop.header[index] = general
+        if loop.rendering and "n" in stages:
+            names = set(loop.names)
+            values = Equation._of_sides(
+                line.sides, calc.namespace, lambda node, evaluator: with_index_values(node, names, evaluator)
+            )
+            (substituted,) = values.rows("n")
+            if equation.box and "s" not in stages:
+                substituted = f"\\Aboxed{{ {substituted} }}" if "&=" in substituted else f"\\boxed{{ {substituted} }}"
+            if "&=" not in substituted:
+                substituted = f"{substituted} &"
+            loop.add("row", substituted, None, site)
 
     def passes(self, index, iterable):
         """The loop's iterable, marking the start of each pass"""

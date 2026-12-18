@@ -12,6 +12,9 @@ display hooks added to it.
 - each assignment and expression in a body is replaced by a call that
   runs it and shows it, as at the top level of a cell, or as a line of
   a pass;
+- each ``#=`` line in a body (a ``pass`` statement in the cell's tree,
+  see :attr:`kilojoule._showcalc.parse.Cell.body_equations`) is replaced
+  by a call that shows the equation;
 - every other statement (an import, ``pass``, ``break``, a loop inside a
   loop, ...) is left as it is, so it runs without being shown.
 
@@ -37,8 +40,9 @@ HOOK = "__kilojoule_showcalc__"
 class Site:
     """A place in a statement where a hook is called
 
-    :ivar node: the statement shown there (an assignment or expression),
-        or the ``if``, ``for`` or ``while`` statement
+    :ivar node: the statement shown there (an assignment or expression,
+        or the ``pass`` standing for a ``#=`` line), or the ``if``,
+        ``for`` or ``while`` statement
     :ivar branches: the branches the site is in, outermost first, each as
         ``(site, holds)``: the index of the ``if``'s site, and whether the
         site is in the ``if``'s body (``True``) or its ``else`` (``False``)
@@ -98,8 +102,9 @@ def _hook(method, node, *args) -> ast.Call:
 
 
 class _Instrument:
-    def __init__(self):
+    def __init__(self, equations=frozenset()):
         self.sites = []
+        self.equations = equations
 
     def _site(self, site: Site) -> int:
         self.sites.append(site)
@@ -117,6 +122,9 @@ class _Instrument:
                 case ast.Assign() | ast.AugAssign() | ast.Expr():
                     index = self._site(Site(statement, branches, loop, header))
                     out.append(self._statement("statement", statement, index))
+                case ast.Pass() if statement.lineno in self.equations:
+                    index = self._site(Site(statement, branches, loop, header))
+                    out.append(self._statement("equation", statement, index))
                 case ast.If():
                     out.append(self.if_(statement, branches, loop))
                 case ast.For() if loop is None:
@@ -169,17 +177,21 @@ class _Instrument:
         return ast.copy_location(statement, node)
 
 
-def instrument(node: ast.If | ast.For | ast.While) -> tuple[ast.Module, list[Site]]:
+def instrument(node: ast.If | ast.For | ast.While, equations=frozenset()) -> tuple[ast.Module, list[Site]]:
     """`node` rewritten with calls to the display hooks, and the sites the
     calls name (a call's first argument is its site's index)
+
+    :param equations: the rows of the ``#=`` lines in the statement's
+        bodies, each a ``pass`` statement in `node`
 
     The hooks are ``since(site, holds)`` at the start of each branch,
     where `holds` is ``False`` for an ``else``; ``passes(site, iterable)``
     around a ``for`` loop's iterable, ``test(site, condition)`` around a
     ``while`` loop's condition, which it returns, and ``end(site)`` after
     the loop; and
-    ``statement(site)`` in place of each assignment and expression.
+    ``statement(site)`` in place of each assignment and expression, and
+    ``equation(site)`` in place of each ``#=`` line.
     """
-    rewriter = _Instrument()
+    rewriter = _Instrument(frozenset(equations))
     (statement,) = rewriter.body([node], ())
     return ast.Module(body=[statement], type_ignores=[]), rewriter.sites

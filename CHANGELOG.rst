@@ -775,9 +775,14 @@ Unreleased
   equation in the rubric. Showing one runs nothing that could change
   anything: a function call that might do more than calculate isn't
   evaluated, and the cell's unknowns are left as they were. An equation
-  with a bracket left open goes on to the next ``#=`` line. A ``#=``
-  comment at the end of a line of code, or inside a loop or an ``if``,
-  isn't shown, with a warning.
+  with a bracket left open goes on to the next ``#=`` line. In the body
+  of an ``if``, ``for`` or ``while`` statement, its indentation places
+  it, as it would a statement. It's shown with the branch that ran; in
+  a loop, its symbolic form goes on the loop's first lines once, as an
+  assignment's equation does, and ``#[show=sn]`` adds a line to each
+  pass shown. A ``#=`` comment at the end of a line of code, in any other
+  statement (a ``def``, a loop inside a loop) or where no statement
+  could be written isn't shown, with a warning.
 - New: ``Equation("…")`` shows the same equations from any cell, not
   just ``%%showcalc``: ``Equation("eta_th = Wdot_net/Qdot_in", show="sn")``.
   ``show=``, ``box=True`` and ``hide=True`` are the marker options as

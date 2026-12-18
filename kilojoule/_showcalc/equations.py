@@ -241,10 +241,14 @@ def stages_shown(show=None) -> str:
     return "".join(c for c in letters if c in LETTERS) or "s"
 
 
-def render(sides, namespace) -> tuple:
+def render(sides, namespace, transform=None) -> tuple:
     """Render an equation's sides
 
     :param sides: each side's code
+    :param transform: called with each side's expression and the
+        evaluator, returns the expression to render (with a loop's index
+        values in its subscripts, say), or ``None`` to render them as
+        written
     :returns: ``(symbolic, numeric, known)``: the sides' symbolic forms
         (unknowns not highlighted: they're an equation's general
         symbols), their substituted forms (unknowns highlighted), and
@@ -252,6 +256,9 @@ def render(sides, namespace) -> tuple:
     """
     nodes, lines = parse_sides(sides)
     evaluator = EquationEvaluator(namespace, nodes)
+    if transform is not None:
+        nodes = [transform(node, evaluator) for node in nodes]
+        evaluator._alone = _names_alone(nodes)  # the new nodes
     renderer = Renderer(evaluator, lines, style_unknowns=False)
     rendered = [renderer.render(node) for node in nodes]
     return [r.symbolic for r in rendered], [r.numeric for r in rendered], evaluator.known

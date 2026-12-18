@@ -75,7 +75,13 @@ def test_a_rule_of_equals_signs_is_an_ordinary_comment():
 
 @pytest.mark.parametrize(
     "source",
-    ["x = 1  #= x = 1\n", "for i in range(2):\n    #= y = i\n    y = i\n", "#= a = (b\n\nx = 1\n"],
+    [
+        "x = 1  #= x = 1\n",
+        "#= a = (b\n\nx = 1\n",
+        "def f():\n    #= y = 1\n    return 1\n",
+        "for i in range(2):\n    for j in range(2):\n        #= y = i\n        y = i\n",
+        "if 1:\n    y = 1\n#= a = b\nelse:\n    y = 2\n",
+    ],
 )
 def test_an_equation_that_isnt_shown_is_a_problem(source):
     problems = _markers.equation_problems(source)
@@ -379,3 +385,81 @@ def test_equation_in_a_branch_is_shown_as_the_equation():
     source = 'if x > 2:\n    e = Equation("z = x")\n    Equation("w = 1", hide=True)\n'
     output = _calc(source, namespace).cell_output
     assert "Since" in output and "Equation" not in output and output.count(r"\begin") == 1
+
+
+# ------------------------------------------------- #= lines in a body
+
+
+def test_an_equation_in_a_body_is_placed_by_its_indentation():
+    source = (
+        "for i in range(2):\n"
+        "    #= a = b\n"           # before the body's first statement
+        "    y = i\n"
+        "    #= c = d\n"           # after its last: still in the body
+        "#= e = f\n"               # the top level again
+        "x = 1\n"
+        "   #= g = h\n"            # indented after a plain statement: the top level
+    )
+    lines = {line.row: line for line in _markers.equation_lines(source)}
+    assert [lines[r].body for r in (2, 4, 5, 7)] == [True, True, False, False]
+    assert not any(line.problem for line in lines.values())
+    cell = parse_cell(source)
+    assert set(cell.body_equations) == {2, 4} and set(cell.equations) == {5, 7}
+    assert len(cell.statements) == 2  # the placeholders stay in the loop
+
+
+def test_an_equation_in_a_branch_is_shown_when_the_branch_runs():
+    source = "if x > 2:\n    #= y = 2*x\n    y = 2*x\nelse:\n    #= y = 0\n    y = 0\n"
+    output = _squeezed(_calc(source, {"x": 3}).cell_output)
+    assert "Since" in output and "y&=2\\cdotx" in output and "y&=0" not in output
+    assert output.index("Since") < output.index("y&=2\\cdotx")
+
+
+def test_an_equation_in_a_loop_is_shown_once_with_the_assignments():
+    source = "for i in range(1, 4):\n    #= q[i] = h[i+1] - h[i]\n    q[i] = h[i+1] - h[i]\n"
+    namespace = {"h": {1: 10, 2: 20, 3: 30, 4: 40}, "q": {}}
+    output = _calc(source, namespace).cell_output
+    assert output.count(r"\begin") == 1
+    first = output.split("\\\\")[0]
+    assert r"\qquadi=1" in _squeezed(first)  # the #= line first, with the range
+    assert _squeezed(output).count("{h}_{i\\,+\\,1}-{h}_{i}") == 2  # the #= line and q[i]'s equation
+    assert namespace["q"] == {1: 10, 2: 10, 3: 10}
+
+
+def test_show_n_on_an_equation_in_a_loop_adds_a_line_to_each_pass():
+    source = "for i in range(1, 3):\n    #= dh = h[i+1] - h[i]  #[show=sn]\n    q = 1\n"
+    output = _calc(source, {"h": {1: 10, 2: 25, 3: 45}}).cell_output
+    rows = [_squeezed(r) for r in output.split("\\\\")]
+    assert any("25-10" in r for r in rows) and any("45-25" in r for r in rows)
+    assert UNKNOWN + r"\mathrm{dh}" in output  # dh isn't known
+
+
+def test_an_equation_in_an_if_in_a_loop_shows_the_passs_index_values():
+    source = "for i in range(1, 3):\n    if h[i] > 0:\n        #= dh = h[i+1] - h[i]\n        pass\n"
+    output = _squeezed(_calc(source, {"h": {1: 10, 2: 25, 3: 45}}).cell_output)
+    assert "{h}_{2}-{h}_{1}" in output and "{h}_{3}-{h}_{2}" in output
+
+
+def test_markers_apply_to_an_equation_in_a_body():
+    source = "for i in range(2):\n    #[show=sn]\n    #= a = i\n    #= b = i  #[hide]\n    y = i  #[box]\n"
+    options = parse_cell(source).display_options
+    assert options[_markers.EquationRef(3)].show == "sn"
+    assert options[_markers.EquationRef(4)].hide
+    assert options[0].box  # a marker inside a body still applies to the loop
+
+
+def test_a_hidden_equation_in_a_loop_shows_nothing():
+    output = _calc("for i in range(2):\n    #= b = i  #[hide]\n    pass\n").cell_output
+    assert output.strip() == ""
+
+
+def test_a_marked_equation_in_a_body_is_a_rubric_item():
+    _calc("x = 1\nif x:\n    y = 1\n    #= z = x   #[3] trailing\n", {"Quantity": Quantity})
+    (item,) = list(_markers.SESSION_RUNS.values())[-1][0]["items"]
+    assert item["label"] == "trailing" and _squeezed(item["math"]) == "z&=x"
+
+
+def test_an_equation_in_a_body_doesnt_change_what_runs():
+    namespace = {}
+    _calc("total = 0\nfor i in range(3):\n    #= total = total + i\n    total += i\n", namespace)
+    assert namespace["total"] == 3
