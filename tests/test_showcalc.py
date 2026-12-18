@@ -564,6 +564,43 @@ def test_an_augmented_assignment_takes_markers(caplog):
     assert item["label"] == "Total" and item["latex"]["result"].strip() == "9"
 
 
+@pytest.mark.parametrize(
+    "source, namespace, shown, value",
+    [
+        # in an if's body
+        ("if a > 0:\n    x += a\n", {"a": 1, "x": 5}, ["x&=x+a", "&=5+1", "&=6"], ("x", 6)),
+        ("if a > 0:\n    T[2] -= a\n", {"a": 1, "T": {2: 5}}, ["{T}_{2}&={T}_{2}-a", "&=5-1"], ("T", {2: 4})),
+        ("if a > 0:\n    pass\nelse:\n    x /= 2\n", {"a": 0, "x": 5}, [r"x&=\frac{x}{2}", "&=2.5"], ("x", 2.5)),
+        # in an if in a loop: the pass's index values in the subscripts
+        (
+            "for k in range(3):\n    if k > 0:\n        x[k] += x[k-1]\n",
+            {"x": [1, 2, 3]},
+            ["{x}_{1}&={x}_{1}+{x}_{0}", "&=2+1", "{x}_{2}&={x}_{2}+{x}_{1}", "&=3+3"],
+            ("x", [1, 3, 6]),
+        ),
+        # directly in a loop's body: the equation once, then a line per pass
+        ("for k in range(2):\n    x *= k + 2\n", {"x": 1}, [r"x&=x\cdot\left(k+2\right)", r"x&=2\cdot\left(1+2\right)=6"], ("x", 6)),
+        ("while n < 3:\n    n += 1\n", {"n": 0}, ["n&=n+1", r"n&=2+1=3\qquad\text{after3passes}"], ("n", 3)),
+    ],
+)
+def test_an_augmented_assignment_in_a_body_is_shown_as_an_assignment(source, namespace, shown, value):
+    output = _calc(source, namespace).cell_output.replace("\\ ", "").replace(" ", "")
+    for text in shown:
+        assert text in output
+    assert "+=" not in output and "-=" not in output and "*=" not in output and "/=" not in output
+    name, expected = value
+    assert namespace[name] == expected  # run once, as written
+
+
+def test_an_augmented_assignment_in_a_body_runs_as_written():
+    """`L += [k]` in a loop extends the list in place, unlike `L = L + [k]`"""
+    namespace = {"L": []}
+    namespace["M"] = namespace["L"]
+    output = _calc("for k in range(3):\n    L += [k]\n", namespace).cell_output.replace(" ", "")
+    assert namespace["M"] == [0, 1, 2]
+    assert "L&=L+[k]" in output and "L&=[0,1]+[2]=[0,1,2]" in output
+
+
 def test_an_augmented_assignment_that_fails_names_its_line():
     with pytest.raises(NameError) as raised:
         _calc("y = 1\nz += y", {}, strict=True)

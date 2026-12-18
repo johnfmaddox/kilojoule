@@ -164,8 +164,9 @@ Unreleased
   code twice, ``x = 5 = 5``. Like the default display, it now skips a
   step that repeats the one before.
 - ``%%showcalc`` shows an augmented assignment, ``x += y``, as
-  ``x = x + y``, with the value ``x`` had before it, then the result.
-  It showed nothing. ``-=``, ``*=``, ``/=``, ``//=``, ``**=``, ``%=`` and
+  ``x = x + y``, with the value ``x`` had before it, then the result,
+  at the top level and in the body of an ``if``, ``for`` or ``while``
+  statement. It showed nothing. ``-=``, ``*=``, ``/=``, ``//=``, ``**=``, ``%=`` and
   the others likewise. The statement still runs as written, so
   ``L += [2]`` extends a list in place.
 - ``%%showcalc`` shows an ``if`` statement: the branch that ran, introduced
