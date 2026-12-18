@@ -311,8 +311,8 @@ The lower heating values follow from the formulas, with water vapor at 25 °C, l
 
 These blends have no enthalpy of vaporization or specific heat in the tables. Heavy diesel (No. 4) and residual fuel oils are left out: EPA has no default composition for them (40 CFR 1065.655 requires measuring it), and their sulfur content keeps their carbon content from giving one.
 
-> [!warning] Ideal-gas isomers
-> `kilojoule.idealgas` uses PYroMat, which names species by formula alone. For some formulas PYroMat's species is not the one a combustion problem means: `Properties("C2H2")` is vinylidene, not acetylene, and `Properties("C3H6")` is cyclopropane, not propylene. `C4H8`, `C5H10` and `C6H12` are the cycloalkanes, and `C5H12` is neopentane. Take enthalpies of formation for these from the formation table, which names each isomer.
+> [!note] Ideal-gas isomers
+> `kilojoule.idealgas` names gases through the substance registry ([substances.md](substances.md)). A formula several isomers share is taken as its default, the one a combustion problem means (`Properties("C2H2")` is acetylene and `Properties("C3H6")` propylene), with an `AmbiguousSubstanceWarning` that names the others. Write the name (`"cyclopropane"`) for another isomer. Until 2026-12-18, idealgas used PYroMat's species, which are named by formula alone: its C2H2 was vinylidene, C3H6 cyclopropane and C5H12 neopentane.
 
 ## Rebuilding the tables
 

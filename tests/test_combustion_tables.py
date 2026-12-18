@@ -195,9 +195,9 @@ def test_densities(fuels, fuel, density):
      ("C4H10", "n-Butane"), ("C6H6", "Benzene"), ("C8H18", "n-Octane")],
 )
 def test_gas_values_agree_with_idealgas(formation, formula, name):
-    """kilojoule.idealgas (PYroMat) carries the NASA data too, with the
-    enthalpy of formation in h"""
-    gas = Properties(formula)
+    """kilojoule.idealgas carries the NASA data too (PYroMat's for some),
+    with the enthalpy of formation in h"""
+    gas = Properties(name)
     T = Quantity(T0, "K")
     h = magnitude(gas.h(T=T) * gas.mm, "kJ/kmol")
     s = magnitude(gas.s(T=T, p=Quantity(1, "bar")) * gas.mm, "kJ/kmol/K")

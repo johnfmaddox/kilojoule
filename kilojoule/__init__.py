@@ -7,7 +7,7 @@
     specific problems.  To that end, simplicity of syntax for variables
     and readability of output are prioritized over speed.  Wrapper
     functions are provided to pull thermodynamic properties from multiple
-    sources (CoolProp for real fluids and PYroMat for ideal gases) using
+    sources (CoolProp for real fluids and NASA's fits for ideal gases) using
     a consistent syntax regardless of the source and including units
     (supplied by the Pint library) as an integral part of all calculations.
     Variable names are chosen to be consistent with those commonly used in

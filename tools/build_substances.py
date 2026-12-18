@@ -383,6 +383,7 @@ class Sub:
     identifier_source: str | None = None
     coolprop: str | None = None
     pyromat: str | None = None
+    ideal_gas: str | None = None  # "pyromat" where its range starts lower than NASA's fits
     nasa: dict = field(default_factory=dict)  # phase label -> NASA species
     combustion: object = None  # build_combustion_tables.Substance
     curated: bool = False
@@ -714,7 +715,9 @@ def add_pyromat_keys(subs, nasa):
         if "g" in sub.nasa and nasa[sub.nasa["g"]].fits and sub.composition is not None:
             groups.setdefault(composition_key(sub.composition, sub.charge), []).append(sub)
     unmatched = 0
-    for species in pm.search(collection="ig"):
+    # sorted: PYroMat lists some species under two keys (ig.HF, ig.FH), and
+    # its search order isn't fixed; the first key in order is kept
+    for species in sorted(pm.search(collection="ig"), key=lambda sp: sp.data["id"]):
         data = species.data
         if data["class"] not in ("ig", "ig2"):
             continue
@@ -745,9 +748,25 @@ def add_pyromat_keys(subs, nasa):
             continue
         if best.pyromat is None:
             best.pyromat = data["id"]
+            # idealgas uses PYroMat (D17, until a parity test drops it) where
+            # its fits start lower than the native ones
+            if float(data["Tlim"][0]) < native_T_min(nasa[best.nasa["g"]]) - 0.5:
+                best.ideal_gas = "pyromat"
     log.info("PYroMat: %d species matched no NASA gas", unmatched)
+    log.info("PYroMat for idealgas, where its range starts lower: %d substances",
+             sum(s.ideal_gas == "pyromat" for s in subs))
     by_name = {s.name: s for s in subs}
     by_name["air"].pyromat = "ig.air"
+
+
+def native_T_min(sp):
+    """The lowest temperature kilojoule._nasa evaluates a gas at: 10 K for a
+    constant c_p = 5/2 R first fit, else its first fit's, or 298.15 K if lower"""
+    from kilojoule import _nasa
+
+    if tuple(sp.fits[0][2]) == _nasa._MONATOMIC:
+        return _nasa.T_MONATOMIC
+    return min(sp.fits[0][0], _nasa.T_STANDARD)
 
 
 def element_refs(nasa, comments):
@@ -927,6 +946,8 @@ def entry(sub):
         sources["pyromat"] = sub.pyromat
     if sources:
         e["sources"] = sources
+    if sub.ideal_gas:
+        e["ideal_gas"] = sub.ideal_gas
     if sub.M:
         e["M"] = _round(sub.M, 7)
     if sub.formation:
@@ -963,8 +984,9 @@ HEADER = {
               "for the fuel in the phase given", "critical": "[T K, p kPa]"},
     "notes": "One substance per line. id is the InChIKey, or the name for a substance without "
              "one. sources.nasa maps phase labels to NASA species (g gas, l liquid, others NASA's "
-             "own condensed-phase labels). defaults maps each formula several pure substances "
-             "share to the id of its default.",
+             "own condensed-phase labels). ideal_gas: \"pyromat\" where idealgas uses PYroMat, "
+             "whose fits start at a lower temperature than NASA's; otherwise NASA's. "
+             "defaults maps each formula several pure substances share to the id of its default.",
 }
 
 

@@ -171,3 +171,17 @@ def test_isomers():
 def test_registry_size():
     assert len(substances.all_substances()) > 1400
     assert len(substances.all_substances("pure")) > 1300
+
+
+@pytest.mark.parametrize("key, expected", [
+    ("H2O(L)", "liquid"), ("H2O(cr)", "solid"), ("H2O", None), ("water", None),
+])
+def test_condensed_phase_names_nasas_liquid_and_solid_keys(key, expected):
+    assert substances.get(key).condensed_phase(key) == expected
+
+
+def test_a_substance_without_a_gas_has_no_condensed_phase_to_correct():
+    """JP-4 is only condensed: its name is the substance, not a phase of a gas"""
+    jp4 = substances.get("JP-4")
+    assert jp4.condensed_phase("JP-4") is None
+    assert jp4.ideal_gas is None

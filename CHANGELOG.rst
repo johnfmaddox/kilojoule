@@ -874,8 +874,7 @@ Unreleased
   lists the defaults.
 - New native ideal-gas backend, ``kilojoule._nasa``: NASA's
   9-coefficient fits evaluated directly for every NASA gas and mixtures
-  of them (air), with inverse functions (T from h, u, or s and p). Not
-  yet behind ``idealgas``, which still uses PYroMat.
+  of them (air), with inverse functions (T from h, u, or s and p).
 - Breaking: ``kilojoule.reactions`` takes any gas NASA has fits for
   (more than 1,200, was 37) and resolves species through the registry.
   ``Reaction.nu`` is keyed by registry names (``"carbon dioxide"``, not
@@ -886,6 +885,29 @@ Unreleased
   of giving the gas. Values are unchanged.
   ``kilojoule/tables/combustion_data/nasa9.csv`` is gone: the fits are in
   ``kilojoule/substance_data/nasa9.csv``.
+- Breaking: ``idealgas.Properties`` names gases through the registry
+  (any name, formula, CAS number, InChI or InChIKey) and evaluates
+  NASA's fits natively (``kilojoule._nasa``). The 148 gases whose NASA
+  fits start at 298.15 K, where PYroMat's start at 200 K (ethane,
+  propane, n-butane, ...), still use PYroMat, so no range is lost; each
+  object's ``.source`` names its source. Values change slightly with
+  NASA's 2002 data, which replace PYroMat's 1993 data: air's h by about
+  0.1 kJ/kg, the course notebooks' results in the fourth or fifth
+  significant figure. h still includes the enthalpy of formation.
+  A formula several isomers share is now the default an engineering
+  text means, with an ``AmbiguousSubstanceWarning``: ``"C2H2"`` is
+  acetylene, not vinylidene, ``"C3H6"`` propylene, not cyclopropane,
+  and ``"C5H12"`` isopentane, not neopentane. ``X`` and ``Y`` are keyed
+  by registry names (``"nitrogen"``, not ``"ig.N2"``). NASA's name of a
+  liquid (``"H2O(L)"``) and a substance without ideal-gas data (R134a)
+  raise errors that say what to write. New: the molar methods
+  (``h_molar``, ``u_molar``, ``s_molar``, ``cp_molar``, ``cv_molar``,
+  ``d_molar``, ``v_molar``, which also fix a state as inputs), the
+  substance's constants (``ho_f_molar``, ``go_f_molar``, ``so_molar``,
+  ``HHV``, ``LHV``, ``T_critical``, ``p_critical``, ``T_min``,
+  ``T_max``), array inputs, ``.source``, ``.references``, and a repr
+  that names the gas and source. The registry records each gas's source
+  as ``ideal_gas``.
 
 Version 0.6.0
 =============

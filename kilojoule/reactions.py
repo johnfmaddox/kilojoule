@@ -79,10 +79,8 @@ def _resolve(reaction, stacklevel):
     subs = {}
     for species, n in combustion.parse_reaction(reaction).items():
         sub = substances.get(species, stacklevel=stacklevel)
-        phase = next((label for label in sub.phases if label != "g" and sub.nasa(label) == species),
-                     None)
-        if phase is not None:  # NASA's name of a condensed phase: H2O(L)
-            state = "liquid" if phase == "l" else "solid"
+        state = sub.condensed_phase(species)
+        if state is not None:  # NASA's name of a condensed phase: H2O(L)
             raise ValueError(f"{species} in {reaction!r} is {state} {sub.name}; the reactions "
                              f"here are among ideal gases, so write {sub.nasa('g') or sub.name!r}")
         if sub.name not in _gases():

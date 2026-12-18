@@ -163,8 +163,10 @@ class Substance:
     ``"blend"``, a fuel given per carbon atom), ``cas``, ``inchi``,
     ``inchikey``, ``sources`` (the key each source uses: ``coolprop``,
     ``pyromat``, and ``nasa`` by phase), ``components`` (a mixture's NASA
-    species and mole fractions, for air), and ``abbreviation`` (the short
-    name shown in substance units, kg_w).
+    species and mole fractions, for air), ``abbreviation`` (the short
+    name shown in substance units, kg_w), and ``ideal_gas``, the source
+    :mod:`kilojoule.idealgas` uses for it (``"nasa"`` or ``"pyromat"``;
+    None without ideal-gas data).
 
     Constants, as Quantities: ``M``, ``ho_f_molar``, ``go_f_molar`` and
     ``so_molar`` (the gas at 25 degC and 1 bar; :meth:`formation` for
@@ -195,6 +197,11 @@ class Substance:
         if attr == "components":
             c = self._data.get("components")
             return None if c is None else MappingProxyType(c)
+        if attr == "ideal_gas":
+            if "ideal_gas" in self._data:
+                return self._data["ideal_gas"]
+            sources = self._data.get("sources", {})
+            return "nasa" if "g" in sources.get("nasa", {}) or self._data.get("components") else None
         raise AttributeError(f"Substance has no attribute {attr!r}")
 
     def __repr__(self):
@@ -224,6 +231,18 @@ class Substance:
     def phases(self):
         """The phases NASA has data for, by label"""
         return tuple(self._data.get("sources", {}).get("nasa", {}))
+
+    def condensed_phase(self, key):
+        """How to describe the liquid or solid phase NASA calls `key`
+        (``"liquid"`` for ``"H2O(L)"``), when the substance has a gas
+        too; None if `key` isn't such a phase"""
+        if self.nasa("g") is None:
+            return None
+        label = next((label for label in self.phases if label != "g" and self.nasa(label) == key),
+                     None)
+        if label is None:
+            return None
+        return {"l": "liquid", "c": "condensed"}.get(label, "solid")
 
     # -- constants
 

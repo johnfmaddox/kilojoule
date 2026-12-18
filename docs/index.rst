@@ -8,7 +8,8 @@ written for scripts and Jupyter notebooks that solve specific problems, so
 simple syntax and readable output come before speed.
 
 - Thermodynamic properties through one consistent interface: CoolProp for
-  real fluids and PYroMat for ideal gases.
+  real fluids and NASA's fits for ideal gases, for any substance named in
+  kiloJoule's registry.
 - Units, from the Pint library, as part of every calculation.
 - Variable names as in mechanical engineering textbooks.
 - ``%%showcalc`` displays a notebook cell's calculations as typeset

@@ -28,6 +28,22 @@ substances.search("butene")         # every substance with "butene" in a name
 
 A name that matches nothing is an error that suggests the closest names.
 
+## In the property modules
+
+`kilojoule.idealgas` takes any of these forms (since 2026-12-18), for every gas the registry has ideal-gas data for: the 1,265 NASA gases with fits, and air. realfluid and humidair don't use the registry yet.
+
+```python
+from kilojoule import idealgas
+
+co2 = idealgas.Properties("carbon dioxide")   # or "CO2", "124-38-9", ...
+co2.h(T=T1)               # kJ/kg, with the enthalpy of formation
+co2.s_molar(T=T1, p=p1)   # molar forms: h_molar, u_molar, s_molar, cp_molar, ...
+co2.ho_f_molar, co2.M     # the substance's constants
+co2.source                # "carbon dioxide (CO2), ideal gas, NASA Glenn 2002: ..."
+```
+
+Values come from NASA's fits, evaluated by kiloJoule. The 148 gases whose NASA fits start at 298.15 K, where PYroMat's start at 200 K (ethane, propane, n-butane, benzene, ...), use PYroMat instead (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error too, not the gas.
+
 ## What an entry holds
 
 | Attribute | Holds |
@@ -37,6 +53,7 @@ A name that matches nothing is an error that suggests the closest names.
 | `cas`, `inchi`, `inchikey` | identifiers, from CoolProp or PubChem |
 | `kind` | `"pure"`, `"mixture"` (air, humid air, refrigerant blends) or `"blend"` (fuels per carbon atom: gasoline, diesel, Jet-A) |
 | `sources` | the key each source uses: `coolprop`, `pyromat`, and `nasa` by phase |
+| `ideal_gas` | the source `kilojoule.idealgas` uses: `"nasa"`, or `"pyromat"` for the 148 gases whose NASA fits start at 298.15 K and PYroMat's at 200 K; None without ideal-gas data |
 | `M` | molar mass |
 | `ho_f_molar`, `go_f_molar`, `so_molar` | enthalpy and Gibbs function of formation and absolute entropy of the gas at 25 °C and 1 bar; `formation("l")` for another phase |
 | `HHV`, `LHV` | heating values of fuels |

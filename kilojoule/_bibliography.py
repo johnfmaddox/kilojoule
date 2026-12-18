@@ -36,6 +36,13 @@ REFERENCES = (
         note="thermo.inp as distributed with NASA CEA, commit 62ecfcc",
     ),
     Reference(
+        key="Martin2015", authors=("C. R. Martin",), year="2015-2026",
+        title="PYroMat: Thermodynamic Properties in Python", publication="pyromat.org",
+        url="https://pyromat.org", label="PYroMat", access="GNU General Public License v3",
+        note="version 3.0.1; its ideal-gas fits adapt NASA's 1993 data (TM-4513); kiloJoule "
+             "calls the installed package and copies none of its data",
+    ),
+    Reference(
         key="Chase1998", authors=("M. W. Chase, Jr.",), year=1998,
         title="NIST-JANAF Thermochemical Tables, 4th ed.",
         publication="J. Phys. Chem. Ref. Data Monograph 9", url="https://janaf.nist.gov",
