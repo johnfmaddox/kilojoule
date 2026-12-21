@@ -26,7 +26,8 @@
     sections (``[display]``, ``[styles]``, ``[names]``, ``[abbreviations]``,
     ``[matplotlib]``) to every
     notebook automatically, since they never change a value. Settings
-    that change values or their units (``[properties]``, ``[units]``)
+    that change values or their units (``[properties]``, ``[units]``,
+    ``[solver]``)
     apply only through a profile the notebook names,
     ``setup(..., profile="me321")``, defined under ``[profiles.me321]``
     in the user's file, in a ``kilojoule.toml`` in the notebook's
@@ -51,7 +52,7 @@ CONFIG_FILE = "kilojoule.toml"
 # sections of the user's file that apply to every notebook by themselves
 AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib")
 # sections that change values or their units: only in a profile
-PROFILE_ONLY_SECTIONS = ("properties", "units")
+PROFILE_ONLY_SECTIONS = ("properties", "units", "solver")
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
 
@@ -91,6 +92,27 @@ def _fraction(value):
 def _boolean(value):
     if not isinstance(value, bool):
         raise ParameterError(f"must be True or False, not {value!r}")
+    return value
+
+
+SOLVER_NOTE = (
+    "kiloJoule's solver isn't in this version yet: equations with unknowns are shown, "
+    "not solved."
+)
+
+
+def solver_warning(message):
+    """Warn that the solver isn't here yet, at the user's line"""
+    import warnings
+
+    warnings.warn(message, skip_file_prefixes=(os.path.dirname(__file__),))
+
+
+def _solver_switch(value):
+    value = _boolean(value)
+    if value:
+        solver_warning(f"solver.enabled: {SOLVER_NOTE} The setting is kept, and takes effect "
+                       "in the version that adds the solver.")
     return value
 
 
@@ -372,6 +394,11 @@ def _parameters():
             dict, _regex_rules,
             "regex rules applied to a name's LaTeX (set_latex(..., post=True))",
             _attribute("kilojoule.display", "post_latex_substitutions", in_place=True), mapping=True),
+        # -- solver
+        "solver.enabled": _Parameter(
+            False, _solver_switch,
+            "solve the equations of %%showcalc cells for their unknowns, unless a cell's "
+            "--solve or --no-solve says otherwise (the solver isn't in this version yet)"),
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "

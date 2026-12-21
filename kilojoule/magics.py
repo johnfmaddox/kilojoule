@@ -122,6 +122,23 @@ class ShowCalcMagics(Magics):
         ),
     )
     @argument(
+        "--solve",
+        dest="solve",
+        default=None,
+        action="store_true",
+        help=(
+            "Solve this cell's equations for its unknowns, whatever the solver.enabled "
+            "setting says. The solver isn't in this version yet: the flag gives a warning"
+        ),
+    )
+    @argument(
+        "--no-solve",
+        dest="solve",
+        default=None,
+        action="store_false",
+        help="Don't solve this cell's equations, whatever the solver.enabled setting says",
+    )
+    @argument(
         "--rubric",
         dest="rubric",
         default=None,
@@ -141,7 +158,8 @@ class ShowCalcMagics(Magics):
 
         As a line magic (`%showcalc <code>`), formats `<code>` directly. As
         a cell magic (`%%showcalc [flags]`), parses `line` for the
-        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `--passes`, `--rubric` flags
+        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `--passes`, `--strict`,
+        `--solve`/`--no-solve`, `--rubric` flags
         registered above and formats the cell body accordingly.
 
         A marker comment changes how one line of the cell is shown:

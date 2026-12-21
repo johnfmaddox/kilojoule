@@ -152,7 +152,21 @@ def unknown_names(value) -> set:
     return {symbol.name for symbol in _unknown_symbols(_magnitude(value))}
 
 
-def Unknown(units=None, *, name=None):
+@dataclass(frozen=True)
+class Declaration:
+    """What ``Unknown(...)`` says about an unknown besides its units: a
+    starting guess and bounds for the solver (roadmap feature 4). Each is
+    in the unknown's units (a temperature in K or °R, shown in °C or °F),
+    or a plain number for an unknown with no units."""
+
+    guess: object = None
+    low: object = None
+    """the lower bound, or ``None`` for none"""
+    high: object = None
+    """the upper bound, or ``None`` for none"""
+
+
+def Unknown(units=None, *, name=None, guess=None, bounds=None):
     """An unknown quantity, in `units`
 
     In a ``%%showcalc`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
@@ -160,16 +174,110 @@ def Unknown(units=None, *, name=None):
     lists it at the end. It works in plain Python too, as a pint Quantity
     whose magnitude is a sympy symbol.
 
+    `guess` and `bounds` are for the solver: where to start looking for
+    the unknown's value, and the range it must be in. The solver isn't
+    in this version of kiloJoule yet; until it is, they're checked here
+    and listed with the cell's unknowns.
+
     :param units: the units, e.g. ``"kJ/kg"``; a temperature in ``"degC"``
         (``"degF"``) is an absolute temperature, in K (°R), shown in °C
         (°F), as a table's temperatures are. ``None`` gives a plain sympy
         symbol, with no units.
     :param name: the symbol's name; in ``%%showcalc`` it is the name the
         unknown is assigned to (Default value = None)
+    :param guess: a starting value: a quantity, or a number in `units`
+        (``Unknown("degC", guess=25)`` is 25 °C) (Default value = None)
+    :param bounds: ``(low, high)``, each a quantity, a number in `units`,
+        or ``None`` for no bound on that side: ``(0, None)`` (Default
+        value = None)
+    :raises TypeError: for a guess or bound that isn't one number or
+        quantity, or whose units don't fit `units`
+    :raises ValueError: for one that isn't finite, bounds that aren't
+        low below high, or a guess outside them
     """
+    declaration = None
+    if guess is not None or bounds is not None:
+        declaration = _declaration(units, guess, bounds)
     symbol_class, dummy_class = _classes()
     symbol = symbol_class(name) if name else dummy_class("unknown")
+    # sympy keeps one symbol per name, so a named one takes the latest
+    # declaration, or none
+    symbol.kilojoule_declaration = declaration
     return _with_units(symbol, units)
+
+
+def _declaration(units, guess, bounds) -> Declaration:
+    """``Unknown(units, guess=, bounds=)``'s :class:`Declaration`, checked"""
+    low = high = None
+    if bounds is not None:
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 2:
+            raise TypeError(
+                f"bounds= takes a pair, (low, high), with None for no bound on one side, "
+                f"e.g. (0, None); not {bounds!r}")
+        low, high = (None if b is None else _declared(f"the {side} bound", b, units)
+                     for side, b in zip(("low", "high"), bounds))
+        if low is None and high is None:
+            raise ValueError("bounds=(None, None) sets no bound: leave bounds= out")
+        if low is not None and high is not None and not low < high:
+            raise ValueError(f"bounds=: the low bound, {_as_given(bounds[0], units)}, must be below "
+                             f"the high bound, {_as_given(bounds[1], units)}")
+    if guess is not None:
+        given, guess = guess, _declared("guess=", guess, units)
+        if (low is not None and guess < low) or (high is not None and guess > high):
+            raise ValueError(f"guess= {_as_given(given, units)} is outside bounds={bounds!r}")
+    return Declaration(guess, low, high)
+
+
+def _as_given(value, units) -> str:
+    """A guess or bound as it was written, with its units"""
+    if hasattr(value, "units"):
+        return f"{value.magnitude:g} {value.units:~P}"
+    return f"{value} {units}" if units else f"{value}"
+
+
+def _declared(what, value, units):
+    """`value`, a guess or a bound given to ``Unknown(units, ...)``, in
+    the unknown's units: a quantity, or a plain number for an unknown with
+    no units"""
+    import math
+
+    from pint import DimensionalityError
+
+    from ..units import ABSOLUTE_UNITS, Quantity, mark_temperature
+
+    if isinstance(value, bool) or not isinstance(value, numbers.Real | Quantity) or is_unknown(value):
+        raise TypeError(f"{what} must be a number or a quantity, not {value!r}")
+    if units is None:
+        if isinstance(value, Quantity):
+            if not value.dimensionless:
+                raise TypeError(
+                    f"{what} is in {value.units:~P}, but the unknown has no units: give them, "
+                    f"Unknown('{value.units:~C}', ...)")
+            value = value.to("").magnitude
+        result = magnitude = value
+    else:
+        written = str(units)
+        stored = ABSOLUTE_UNITS.get(written, written)
+        quantity = value if isinstance(value, Quantity) else Quantity(value, written)
+        try:
+            result = quantity.to(stored)
+        except DimensionalityError:
+            raise TypeError(f"{what} is in {quantity.units:~P}, which doesn't convert to {written}") from None
+        result = mark_temperature(result, written if written in ABSOLUTE_UNITS else None)
+        magnitude = result.magnitude
+    try:
+        magnitude = float(magnitude)
+    except TypeError:
+        raise TypeError(f"{what} must be one number, not {value!r}") from None
+    if not math.isfinite(magnitude):
+        raise ValueError(f"{what} must be finite, not {value!r}")
+    return result
+
+
+def declaration(value) -> Declaration | None:
+    """The :class:`Declaration` that ``Unknown(...)`` made `value` with, if
+    it was given a guess or bounds"""
+    return getattr(_magnitude(value), "kilojoule_declaration", None)
 
 
 def _with_units(symbol, units, display=None):
@@ -247,6 +355,9 @@ class Entry:
     """for an element of an undefined name (``cp[3]``), the name"""
     index: object = None
     """for an element of an undefined name, its index"""
+    declaration: Declaration | None = None
+    """for a declared unknown, the guess and bounds ``Unknown(...)`` gave,
+    or ``None`` if it gave neither"""
 
 
 class Cell(str):
@@ -691,7 +802,7 @@ class Session:
         if is_declaration(value):
             # T_s = Unknown("K"): a declaration
             entry = Entry(name, "declared", _named(name, value), "declaration" if hasattr(value, "units") else None,
-                          line=self.line, **cell)
+                          line=self.line, declaration=declaration(value), **cell)
         else:
             # x += 1 with no x: x isn't defined, rather than depending on itself
             depends = tuple(sorted((set(depends) | unknown_names(value)) - {name}))
@@ -900,6 +1011,8 @@ class Session:
                 if entry.line is not None:
                     text += f" on line {entry.line}"
                 text += "; " + _units_note(entry)
+                if entry.declaration is not None:
+                    text += "; " + _declaration_note(entry.declaration)
             else:
                 text = f"{symbol(name)}"
                 if entry.line is not None:
@@ -1109,6 +1222,26 @@ def _units_note(entry) -> str:
     if entry.units_from == "column":
         return f"units {_unit_text(shown)} from its column"
     return f"units {_unit_text(shown)}"
+
+
+def _declaration_note(declared) -> str:
+    """A :class:`Declaration` as Markdown: ``guess $25\\ °C$, at least $0\\ °C$``"""
+
+    def shown(value):
+        if not hasattr(value, "units"):
+            return f"${value:g}$"
+        return _held(value)
+
+    parts = []
+    if declared.guess is not None:
+        parts.append(f"guess {shown(declared.guess)}")
+    if declared.low is not None and declared.high is not None:
+        parts.append(f"between {shown(declared.low)} and {shown(declared.high)}")
+    elif declared.low is not None:
+        parts.append(f"at least {shown(declared.low)}")
+    elif declared.high is not None:
+        parts.append(f"at most {shown(declared.high)}")
+    return ", ".join(parts)
 
 
 def _unit_text(units) -> str:

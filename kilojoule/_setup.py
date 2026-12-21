@@ -324,7 +324,7 @@ def _temperature(value, system):
 
 
 _PROFILE_KEYS = ("preset", "units", "convention", "display", "styles", "names", "matplotlib",
-                 "aliases", "properties")
+                 "aliases", "properties", "solver")
 
 
 def _profile_settings(name, config):
@@ -345,7 +345,7 @@ def _profile_settings(name, config):
         raise ParameterError(f"units in the profile {name!r} ({path}) takes system and T, "
                              f"e.g. units = {{ system = \"kSI\", T = \"degC\" }}")
     settings = {}
-    for section in ("display", "styles", "properties"):
+    for section in ("display", "styles", "properties", "solver"):
         for key, value in definition.get(section, {}).items():
             settings[f"{section}.{key}"] = value
     for section in ("names", "matplotlib"):
@@ -377,7 +377,8 @@ def _convention(name, config):
 
 
 def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
-          aliases=None, display=None, styles=None, names=None, matplotlib=None, quiet=False):
+          aliases=None, display=None, styles=None, names=None, matplotlib=None, solver=None,
+          quiet=False):
     """Set up a notebook: kiloJoule's settings, the ``states`` table, and
     the units property objects answer in
 
@@ -419,6 +420,9 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         ``{"unknown": {"color": "blue", "decoration": "boxed"}}``
     :param names: variable names' LaTeX, e.g. ``{"mdot": r"\\dot{m}"}``
     :param matplotlib: matplotlib ``rcParams`` to set
+    :param solver: solver settings, ``{"enabled": True}`` to solve
+        ``%%showcalc`` cells' equations for their unknowns. The solver
+        isn't in this version yet: the setting is kept, with a warning.
     :param quiet: don't print the line saying what was set up
         (Default value = False)
     :raises ParameterError: for a preset, unit, profile or setting
@@ -450,12 +454,12 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
             raise ParameterError(f"aliases= takes a dict of shortcut: full name, not {aliases!r}")
         arguments["properties.aliases"] = aliases
     for section, values in (("display", display), ("styles", styles), ("names", names),
-                            ("matplotlib", matplotlib)):
+                            ("matplotlib", matplotlib), ("solver", solver)):
         if values is None:
             continue
         if not isinstance(values, dict):
             raise ParameterError(f"{section}= takes a dict, not {values!r}")
-        if section in ("display", "styles"):
+        if section in ("display", "styles", "solver"):
             arguments.update({f"{section}.{k}": v for k, v in values.items()})
         else:
             arguments[section] = values

@@ -1207,6 +1207,7 @@ class Calculations:
         rubric=None,
         passes=None,
         strict=False,
+        solve=None,
         **kwargs,
     ):
         """
@@ -1240,6 +1241,11 @@ class Calculations:
             becomes an unknown too, and the cell ends with a list of them
             (see :mod:`kilojoule._showcalc.unknowns`). (Default value =
             False)
+        :param solve: solve the cell's equations for its unknowns (roadmap
+            feature 4): ``True`` or ``False``, or ``None`` for the
+            ``solver.enabled`` setting. The solver isn't in this version
+            yet, so ``True`` gives a warning and changes nothing.
+            (Default value = None)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         :raises TypeError: for `repeat_for` or `repeat_n`, which were
             removed: a ``for`` loop in the cell does what they did
@@ -1272,6 +1278,14 @@ class Calculations:
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
         self.strict = strict
+        if solve is not None and not isinstance(solve, bool):
+            raise TypeError(f"solve must be True, False or None, not {solve!r}")
+        from ._params import SOLVER_NOTE, params, solver_warning
+
+        if solve:
+            solver_warning(f"%%showcalc --solve: {SOLVER_NOTE}")
+        # whether the solver (roadmap feature 4) runs on this cell; nothing reads it yet
+        self.solve = params["solver.enabled"] if solve is None else solve
         self.lenient = None  # the cell's unknowns, while it runs
         self._in_compound = False
         self._body_equations = {}  # row -> EquationPart, #= lines in bodies
