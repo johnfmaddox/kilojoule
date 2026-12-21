@@ -50,6 +50,7 @@ Dependencies:
 - Refactor A comes before features 1, 2, 3, and 13.
 - Feature 13 (loops and branches) uses feature 1's metadata (`passes=`, `hide`) to change how a loop is shown.
 - Feature 4 (solver) builds on feature 3 (unknowns).
+- Feature 14 (optimization) builds on feature 4: each trial point is a solve with the design variables fixed.
 - Feature 5 (substance units) and Refactor C (QuantityTable) interact: a combined-cycle `states` table holds air and water states in the same `h` column.
 - Feature 5 builds on feature 11's substance registry, which resolves `kg_H2O` and `kg_water` to one substance through its InChIKey and provides the molar masses for mass-to-mole conversions.
 - Feature 12 (parameters) is where `setup()` (feature 9) stores its settings, and where feature 10's display unit, feature 8's table format and feature 2's styles are configured.
@@ -894,6 +895,99 @@ aliases = { k = "heat_capacity_ratio" }   # if a course wants k for the ratio
 
 The rewrite and hooks are an evaluate-stage change and the layout a render-stage change ([Refactor A](#a-showcalc-pipeline-and-the-ast)).
 
+### 14. Optimization
+
+**Goal.** Pick the values of one or more design variables that maximize or minimize any quantity the notebook calculates, bring it as close as possible to a target value, or map the trade-off between two or more such quantities. Examples: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, the insulation thickness for the lowest total cost, or the temperature of water's greatest density. Each design variable gets a range or a list of allowed values. The syntax follows the solver's (feature 4): a declaration where the variable is introduced, equations and limits written as statements, and a result that says what it came from.
+
+**Today.** Nothing in kilojoule. Notebooks call scipy by hand. *Maximum Liquid Water Density* (ME330 Notes) wraps `water.v` in a function that strips units for `scipy.optimize.minimize`, then builds a temperature array in a loop to plot density. The scipy names used in the course notebooks are `fsolve` (11 calls), `brentq` (7) and `minimize` (1).
+
+**Proposal.**
+
+```python
+%%showcalc
+r_p = Design(bounds=(2, 30))                 # a range
+N_reheat = Design(values=[0, 1, 2])          # a list of allowed values
+D = Design('in', values=[0.5, 0.75, 1, 1.5]) # standard sizes
+p[2] = r_p*p[1]
+# … the rest of the cycle …
+x[6] >= 0.88                                 # a limit
+maximize(eta_th)
+```
+
+The water-density notebook becomes three lines in a showcalc cell:
+
+```python
+T = Design('degC', bounds=(0.01, 10))
+rho = water.density(T=T, p=Quantity(1, 'atm'))
+maximize(rho)    #[plot]
+```
+
+- **Design variables.** `Design(units, *, name=None, bounds=None, values=None, guess=None)` takes the arguments of `Unknown` (reserved in feature 4), plus `values=`. Exactly one of `bounds=(low, high)` for a range or `values=[…]` for a list is given.
+  - Bounds, values and the guess are quantities or plain numbers in the declared units, checked when called as `Unknown`'s are. A range needs both ends: `None` for an open side, which `Unknown` allows, is an error here, since the search starts from a grid across the range.
+  - `values=` takes any iterable: `range(1, 6)`, `np.linspace(…)`, or non-numbers such as refrigerant names (`values=['R134a', 'R1234yf']`), which are tried one by one.
+  - `guess=` gives a starting point within a range.
+  - A table entry is declared like an unknown: `p[2] = Design('kPa', bounds=(200, 2000))`.
+  - Until the optimization runs, a design variable is an unknown (feature 3). Lines that use it keep their right sides, as unknowns' lines do. They're shown in a `design` style ([Styles by role](#styles-by-role)), not the `unknown` one, so "the optimizer picks this" reads differently from "this is missing". The cell's closing list names the design variables not yet optimized.
+  - **Why not `Unknown(…, bounds=…)`?** In the solver, bounds narrow the search for a value that the equations determine. A design variable is one that the equations leave free. A separate name shows that where the variable is declared (guideline 2). It also lets the solver report a design variable that an equation also determines as overconstrained, instead of quietly solving for it.
+- **Objective.** `maximize(expr)` and `minimize(expr)` take any expression: a name, a table entry, or a formula (`minimize(C_capital + C_energy)`).
+  - The search covers every design variable that the objective depends on and that isn't already optimized. `over=[r_p]` limits it to the variables listed. A listed variable that the objective doesn't depend on is an error ("eta_th doesn't depend on N_reheat").
+  - Given a callable, kilojoule's `minimize` raises an error saying it isn't scipy's, and that `scipy.optimize.minimize` is (a notebook that imports scipy's after `from kilojoule import *` gets scipy's, as today).
+- **Target (D30).** `target(expr, value)` looks for the design that brings `expr` as close to `value` as the ranges and lists allow, such as the pipe size for a 50 kPa pressure drop or the pressure ratio for 300 kJ/kg of net work.
+
+  ```python
+  D = Design('in', values=[0.5, 0.75, 1, 1.25, 1.5])
+  # … dp from the pipe-flow equations …
+  target(dp, Quantity(50, 'kPa'))
+  ```
+
+  - **Why not `dp == Quantity(50, 'kPa')`?** An equation must hold exactly, and the solver uses it to determine unknowns. A list of pipe sizes usually can't meet a target exactly, and a range may not reach it. A target is met as nearly as possible, and the output says how near.
+  - "Close" is the absolute difference, in `expr`'s units. A call has one target, so no weighting between targets is needed. Several targets at once go in a trade-off (below).
+  - The target counts as met within `display.check_tolerance`, the tolerance that `==` checks use; `tol=` changes it for one call. Design variables, limits and `over=` work as in `maximize`.
+  - **Method, ranges:** symbolic first (solve expr = value). Otherwise, with one variable, the grid is scanned for crossings and each is refined with `scipy.optimize.brentq`; with no crossing, the closest point is found as in `minimize`.
+  - **Not unique is an error**, never a quiet choice (guideline 2). If the target is met at more than one point ("met at r_p = 4.1 and r_p = 22.7"), the error lists them and asks for a narrower range. With several design variables, the points that meet the target form a curve or surface, and the error asks to fix all but one or to add a second goal with `tradeoff`.
+  - **Method, lists:** every combination is evaluated and the closest is chosen. A tie is reported like a non-unique result.
+  - **Display.** A met target (D over a range): "Δp = 50 kPa ✓ at D = 0.873 in". A missed one (D from the list): "Δp = 47.1 kPa at D = 1 in, 2.9 kPa (5.8 %) below the target", followed by the nearest result on the other side ("D = 0.75 in gives 61.2 kPa"). With `#[plot]`, the target is a horizontal line on the objective's plot. The result is written back as for `maximize`.
+  - **Not exceeding the target** (the closest pressure drop that's still under 50 kPa) is a limit plus `maximize`, with no extra syntax: `dp <= Quantity(50, 'kPa')`, then `maximize(dp)`.
+- **Limits.** `<=`, `>=`, `<` and `>` statements are limits, just as `==` statements are equations (D2): `x[6] >= 0.88`, `T[3] <= Quantity(600, 'degC')`. Today such a statement is shown as an expression.
+  - With every value known, a limit is shown and checked (✓, or ✗ with the margin), as `==` is.
+  - With unknowns, it's shown with them highlighted and applies to the optimization whose variables it depends on. The numeric solver can use the same limits to choose between roots.
+  - In plain Python it evaluates to a bool and is discarded, so no `subject_to=` argument is needed.
+- **What a trial point does.** The design variables are fixed at trial values, the solver works out the unknowns that the objective depends on, block by block (feature 4), and the objective is evaluated.
+  - With the design variables fixed, that part of the system must be exactly determined. A design variable that an equation also determines is overconstrained. An unknown that nothing determines is named: "eta_th also depends on T_3, which nothing determines: give it a value or an equation, or declare it a `Design`".
+  - A trial point where a property call or the solver fails (a state outside the property range, a quality outside [0, 1]) counts as infeasible and is reported, not raised.
+- **Method.** Values are converted to base SI magnitudes for the search, as in the solver. All methods use scipy, so no new dependency is needed.
+  - **Symbolic first**, as in the solver. When the objective works out to a sympy expression in the design variables (no property calls), set its derivative to zero with a time limit and compare with the ends of the range. The optimal intercooler pressure, √(p₁p₂), comes out this way, and the output can show the derivative step.
+  - **Lists only:** try every combination, up to `optimize.max_combinations` (default 1000), and keep the results as a table.
+  - **Ranges:** first a coarse grid, `optimize.grid_points` per variable (21 for one variable, fewer each for more), so that a second local peak isn't taken for the optimum. Then `scipy.optimize.minimize` from the best grid point: L-BFGS-B within the bounds, SLSQP when there are limits.
+  - **Both:** the range search for each combination of listed values. Past `max_combinations`, `scipy.optimize.differential_evolution` treats each list's index as an integer variable (`integrality=`).
+  - Anything random uses a fixed seed, so a re-run gives the same result (guideline 3).
+  - The defaults live in the parameter store (feature 12). `method=` and `tol=` change them for one call.
+- **Provenance.** The optimum is written back the way solved values are: the design variables, and every unknown solved on the way, go to the namespace or table, tagged with the optimization (objective and cell) that produced them. Re-running clears them first (guideline 3). The open question in feature 4, whether solver results can be ordinary namespace values at all under guideline 3, applies here too, and its answer applies to both.
+- **Display.**
+  - When entered: "Maximize η_th over r_p ∈ [2, 30], N_reheat ∈ {0, 1, 2}, subject to the limits on lines 12 and 14". As in the solver's report (D32), a limit with an `eq:` label is referred to by its number, and otherwise by its line (and cell).
+  - The result: "η_th = 0.4123 at r_p = 14.2, N_reheat = 1", with the method and the number of evaluations, then the solved values in the current style.
+  - Warnings for an optimum at the end of a range ("r_p = 30 is the upper bound: the optimum may be outside the range"), for a limit that holds with equality ("x₆ ≥ 0.88 is active"), and for infeasible points.
+  - `#[plot]` on the `maximize` line plots the objective against a single design variable, with the grid points and the optimum marked and infeasible stretches shaded. `#[show=table]` shows every point evaluated, which for a list is the whole comparison. Both go into the PDF export.
+- **More than one objective: trade-offs (D29).** When goals pull against each other, such as efficiency against cost, `tradeoff(…)` finds the Pareto front: the points where neither objective can get better without the other getting worse.
+
+  ```python
+  front = tradeoff(maximize=eta_th, minimize=C_total)    #[plot]
+  ```
+
+  - Its keyword arguments say which way each objective goes, and each takes one expression or a list (`maximize=[eta_th, W_net]`). Design variables, limits and `over=` work as in `maximize`.
+  - A target is an objective too: `target=(dp, Quantity(50, 'kPa'))`, or a list of such pairs. What's minimized is its miss. `tradeoff(minimize=C_total, target=(dp, Quantity(50, 'kPa')))` shows how much each step closer to the target costs, and its row with no miss is the cheapest design that meets the target.
+  - It returns a table with a row per point on the front and a column per objective and design variable (a target has a column for its value and one for its miss), so `front` can be shown, plotted or exported like any table.
+  - **No point is chosen**, so nothing is written back: the design variables stay open, and the closing list says they were explored in a trade-off but not fixed. To pick a point, add a limit on one objective and optimize the other, using the syntax above: `C_total <= Quantity(2e6, 'USD')`, then `maximize(eta_th)`.
+  - **Method, lists only:** every combination is evaluated and the dominated ones are dropped. That's exact, for any number of objectives.
+  - **Method, ranges:** the ε-constraint method. The first objective is optimized with the second held no worse than each of a series of levels (`points=`, default 11) spread between the two objectives' separate optima. It reuses the single-objective search, spreads the points evenly, and finds fronts that bend the "wrong" way, which a weighted sum of the objectives misses. With three or more objectives over ranges, the levels form a grid, so the cost grows quickly. An error explains this past `optimize.max_combinations`.
+  - **Display:** "Trade-off between η_th (maximized) and C_total (minimized) over …", then the table. `#[plot]` draws the front, objective against objective, with each point's design values in its hover text and the PDF's table, the separate optima marked, and (for lists) the dominated points faded. With more than two objectives the table is shown, and `#[plot]` draws each pair.
+  - Warnings, as for one objective: front points at the end of a range, and infeasible points.
+- **On when called (D33).** The solver is off until 1.0 (`solver.enabled`), so that no existing notebook changes its values. A call to `maximize`, `minimize`, `target` or `tradeoff` is a request in itself, and no existing notebook makes one. So the call solves the equations its search needs whether or not `solver.enabled` is on. Other unknowns in the notebook are left alone. `%%showcalc --no-solve` skips the search, with a note.
+- **Names.** `Design`, `maximize`, `minimize`, `target` and `tradeoff` come with `from kilojoule import *`, as `Unknown` does. Feature 4 keeps its names out because `solve` and `Eq` would replace sympy's in the 37 notebooks that use `from sympy import *`. None of these five is a sympy or numpy name (those have `maximum` and `minimum`). scipy's `minimize` is the one clash: a notebook that imports it after kilojoule gets scipy's, and kilojoule's, given a callable, says which one it is (above).
+- **Plain Python (guideline 1).** `Design`, `maximize`, `minimize`, `target` and `tradeoff` are ordinary functions, and every statement above is valid Python. What they do outside showcalc is the open question the solver has too, since the equations and the registry live in showcalc. It's settled together with feature 4.
+- **Later:** a parametric table that shows outputs at each listed value without picking one (`sweep(…)`, as in EES) can use the same `Design` declarations.
+- **Scope.** This builds on the solver's equations, registry, block decomposition and numeric residuals, so it lands after the solver in the spring. The syntax is reserved before January with the solver's: `Design`, `maximize`, `minimize`, `target`, `tradeoff`, and inequality statements as limits.
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -1014,9 +1108,9 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | ~~Refactor A~~ (done); ~~feature 1~~ (metadata; done: `hide`, `box`, `show=`, `eq:` labels, `tex.*`, `emph`); ~~loops and branches (13)~~ (done); ~~styles by role~~ (done); feature 3 (unknowns, `Unknown`; done but for printing an `Unknown` outside `%%showcalc`); ~~feature 2~~ (done: `#=` lines, in bodies too, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); ~~t-strings (7)~~ (done); ~~substance registry and native NASA backend as new modules (11)~~ (done) | yes      |
-| Late December – early January | ~~substance units (5) on the registry~~ (done; mixtures deferred, D19); table API (C); reserve solver syntax; ~~registry behind idealgas, realfluid and humidair, with conventions (11, 12)~~ (done); ~~template shims~~ (done); release 0.7 before classes | yes      |
+| Late December – early January | ~~substance units (5) on the registry~~ (done; mixtures deferred, D19); table API (C); reserve solver and optimization syntax (`Design`, `maximize`, `minimize`, `target`, `tradeoff`, limits); ~~registry behind idealgas, realfluid and humidair, with conventions (11, 12)~~ (done); ~~template shims~~ (done); release 0.7 before classes | yes      |
 | Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass (with kmol amounts in the 16 combustion, equilibrium and psychrometry notebooks, D27); course `kilojoule.toml` | —        |
-| Spring term                   | Solver (4); pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
+| Spring term                   | Solver (4); optimization (14), after the solver; pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
 Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and shows a diff first (first version 2026-12-14, `docs/migrating.md`). It works on each cell's text, so comments and formatting survive. Its rules so far cover `--repeat-for`/`--repeat-n` and the template imports. New breaking changes don't need a rule (2026-12-17); one may be added where it saves time in the notebook rewrite.
 
@@ -1051,6 +1145,9 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D25 | USCS columns (feature 9) | **Decided (2026-12-16):** every column in US units (lb/s, ft³/s, lb/lbmol, lbmol, Btu/(lb·°R)), where the USCS templates left some in SI |
 | D26 | What a line with unknowns gives and shows (feature 3) | **Decided (2026-12-17):** its target is an unknown of its own (`h`), not a partial expression; a line that can't be worked out with symbols does the same; the line shows its symbolic form only by default, with `#[show=…]` and a notebook-wide setting for the substituted form and the result; a name that held a value and is now unknown is removed from the namespace, with a note. A table entry (`T[2] = …`) is the same: it's remembered with its right side for the solver and never added to the table, and a value the table held from an earlier run is removed, with a note |
 | D27 | Plain-number coefficients times one substance's per-amount values (feature 5): `a*hf_CO2 + b*hf_H2O`, `3*M_C + 8*M_H` | **Decided** (2026-12-21): they raise, as D8 says; the 16 affected course notebooks get amounts in kmol in the notebook pass (list in feature 5, step 2) |
+| D28 | Optimization (feature 14): `Design(…, bounds=… or values=…)` for design variables, `maximize`/`minimize` for the objective, inequality statements as limits | **Proposed** (2026-12-21): a name separate from `Unknown`, since a design variable is one the equations leave free; one objective per call; runs when called even with the solver off (D33); exported by `from kilojoule import *` (no sympy or numpy clash) |
+| D29 | More than one objective (feature 14) | **Decided** (2026-12-21): both. `maximize`/`minimize` take one objective, and goals can be combined in a formula (`minimize(C_capital + C_energy)`). `tradeoff(maximize=…, minimize=…)` returns the Pareto front as a table, by ε-constraint over ranges and by filtering over lists, and fixes no design variable |
+| D30 | Target values (feature 14) | **Decided** (2026-12-21): `target(expr, value)` comes as close as the ranges and lists allow, reports the miss, and raises if more than one design meets it; in `tradeoff`, `target=(expr, value)` is an objective whose miss is minimized |
 | D31 | Assigning a value to a name that's an unknown from an earlier line (feature 4) | **Decided** (2026-12-21): both lines are equations; the solver uses the earlier one with the new value (`h = c_p*(T_2 - T_1)`, then `h = 100*kJ/kg`, solves for `T_2`) and lists every line it combined |
 | D32 | How the solver's report refers to equations (feature 4) | **Decided** (2026-12-21): by an `eq:` label's number, else by line (and cell); no automatic numbering |
 | D33 | The solver on by default when it lands mid-term (feature 4) | **Decided** (2026-12-21): no; `solver.enabled` (default off) and `%%showcalc --solve`/`--no-solve`, reserved in 0.7; on by default at 1.0 |
