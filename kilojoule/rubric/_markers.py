@@ -55,7 +55,7 @@ _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 #: themselves (``#[hide]``) or after a rubric item's tokens (``#[3 box]``).
 #: None of these words is a pint unit, so a unit comment such as
 #: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
-_FLAGS = ("hide", "box", "emph")
+_FLAGS = ("hide", "box", "emph", "plot", "table")
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
@@ -198,6 +198,11 @@ class Marker:
     :ivar box: ``box``: box the calculation's result
     :ivar emph: ``emph``: put what ``box`` would box in the ``emphasis``
         style (:mod:`kilojoule.styles`)
+    :ivar plot: ``plot``: on an optimizer's call (``maximize(...)``,
+        roadmap feature 14), plot the objective; reserved, as the
+        optimizer isn't in this version yet
+    :ivar table: ``table``: on an optimizer's call, show every point it
+        evaluated; reserved likewise
     :ivar show: ``show=sr``: the stages the calculation shows, as display
         letters, or ``None`` for the cell's
     :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a
@@ -217,6 +222,8 @@ class Marker:
     hide: bool = False
     box: bool = False
     emph: bool = False
+    plot: bool = False
+    table: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
@@ -226,7 +233,8 @@ class Marker:
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
         return (
-            self.hide or self.box or self.emph or self.show is not None or self.passes is not None
+            self.hide or self.box or self.emph or self.plot or self.table or self.show is not None
+            or self.passes is not None
             or self.label is not None or bool(self.tex)
         )
 
@@ -949,11 +957,14 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 class DisplayOptions:
     """How a ``%%showcalc`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
-    ``#[passes=8]``, ``#[eq:first-law]``, ``#[tex.after="…"]``)"""
+    ``#[passes=8]``, ``#[eq:first-law]``, ``#[tex.after="…"]``, and on an
+    optimizer's call ``#[plot]`` and ``#[table]``)"""
 
     hide: bool = False
     box: bool = False
     emph: bool = False
+    plot: bool = False
+    table: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
@@ -1030,6 +1041,8 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
         current.hide = current.hide or marker.hide
         current.box = current.box or marker.box
         current.emph = current.emph or marker.emph
+        current.plot = current.plot or marker.plot
+        current.table = current.table or marker.table
         if marker.show is not None:
             if current.show is not None and current.show != marker.show:
                 problems.append((row, f"`show={marker.show}` replaces `show={current.show}` from an earlier marker"))

@@ -566,8 +566,14 @@ def test_an_equals_statement_in_a_loop_is_checked_in_each_pass():
     assert output.count(r"\checkmark") == 2
 
 
-def test_a_comparison_that_isnt_equality_is_an_expression():
+def test_a_comparison_that_isnt_equality_is_a_limit():
+    # roadmap feature 14: checked, as == is; see tests/test_optimization_syntax.py
     output = _calc("x < 3\n", {"x": 1}).cell_output
+    assert "True" not in output and r"1 &< 3 \quad \checkmark" in output
+
+
+def test_a_comparison_that_isnt_a_limit_is_an_expression():
+    output = _calc("x != 3\n", {"x": 1}).cell_output
     assert "True" in output and r"\checkmark" not in output
 
 

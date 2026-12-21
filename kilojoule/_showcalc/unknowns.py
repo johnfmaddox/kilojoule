@@ -164,6 +164,11 @@ class Declaration:
     """the lower bound, or ``None`` for none"""
     high: object = None
     """the upper bound, or ``None`` for none"""
+    values: tuple | None = None
+    """for a design variable from a list, the values allowed"""
+    design: bool = False
+    """whether ``Design(...)`` made it: a variable the optimizer picks
+    (roadmap feature 14), which the equations leave free"""
 
 
 def Unknown(units=None, *, name=None, guess=None, bounds=None):
@@ -204,6 +209,102 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None):
     # declaration, or none
     symbol.kilojoule_declaration = declaration
     return _with_units(symbol, units)
+
+
+def Design(units=None, *, name=None, bounds=None, values=None, guess=None):
+    """A design variable, in `units`: one the optimizer picks (roadmap
+    feature 14), within a range or from a list
+
+    ``r_p = Design(bounds=(2, 30))`` or ``D = Design("in", values=[0.5,
+    0.75, 1])`` declares one; ``maximize(...)``, ``minimize(...)``,
+    ``target(...)`` and ``tradeoff(...)`` search over it. Until then it
+    is an unknown, as ``Unknown(...)`` gives: later lines use it as a
+    symbol, and the cell lists it at the end. The optimizer isn't in this
+    version of kiloJoule yet; until it is, the arguments are checked here
+    and listed with the cell's unknowns.
+
+    :param units: as for :func:`Unknown`
+    :param name: as for :func:`Unknown`
+    :param bounds: ``(low, high)``, each a quantity or a number in
+        `units`; both ends are needed
+    :param values: the values allowed: numbers in `units` or quantities
+        (a list, a ``range``, a numpy array or an array quantity), or,
+        for a design variable with no units, other things such as
+        refrigerant names; at least two, none twice
+    :param guess: a starting point within `bounds` (not for `values`)
+    :raises TypeError: for neither or both of `bounds` and `values`, a
+        guess with `values`, or a value or bound that isn't one number or
+        quantity, or whose units don't fit `units`
+    :raises ValueError: for a range with an open end, a bound that isn't
+        finite, bounds that aren't low below high, a guess outside them,
+        or fewer than two values, or one listed twice
+    """
+    if (bounds is None) == (values is None):
+        raise TypeError(
+            "Design(...) takes a range, bounds=(low, high), or a list of the values allowed, "
+            "values=[...]" + (", not both" if bounds is not None else ""))
+    if values is not None:
+        if guess is not None:
+            raise TypeError("guess= is a starting point within a range: Design(..., values=[...]) "
+                            "tries every value, so it takes none")
+        declared = Declaration(values=_design_values(units, values), design=True)
+    else:
+        declared = _declaration(units, guess, bounds)
+        if declared.low is None or declared.high is None:
+            raise ValueError("a design variable's range needs both ends: bounds=(low, high), "
+                             "with no None")
+        declared = Declaration(declared.guess, declared.low, declared.high, design=True)
+    value = Unknown(units, name=name)
+    _magnitude(value).kilojoule_declaration = declared
+    return value
+
+
+def _design_values(units, values) -> tuple:
+    """``Design(units, values=...)``'s values, checked: each in the
+    design variable's units, or, with no units, anything but a number"""
+    from ..units import Quantity
+
+    if isinstance(values, (str, bytes)) or not hasattr(values, "__iter__"):
+        raise TypeError(f"values= takes a list of the values allowed, e.g. [1, 2, 3]; not {values!r}")
+    if isinstance(values, Quantity) and units is None:
+        raise TypeError(f"values= is in {values.units:~P}, but the design variable has no units: "
+                        f"give them, Design('{values.units:~C}', values=...)")
+    items = list(values)
+    if len(items) < 2:
+        raise ValueError(f"values= lists {len(items)} value{'' if len(items) == 1 else 's'}, so there's "
+                         "nothing to choose: a design variable needs at least two")
+    numeric = [isinstance(v, numbers.Real | Quantity) and not isinstance(v, bool) for v in items]
+    if units is None and not any(numeric):
+        checked = items  # names, such as refrigerants: tried one by one
+    elif not all(numeric):
+        wrong = next(v for v, n in zip(items, numeric) if not n)
+        raise TypeError(
+            f"values= mixes numbers and {wrong!r}: a design variable's values are all numbers "
+            "(or quantities), or, with no units, all something else")
+    else:
+        checked = [_declared("a value in values=", v, units) for v in items]
+    seen = []
+    for given, value in zip(items, checked):
+        if any(_same_value(value, other) for other in seen):
+            raise ValueError(f"values= lists {given!r} twice")
+        seen.append(value)
+    return tuple(checked)
+
+
+def _same_value(a, b) -> bool:
+    try:
+        return bool(a == b)
+    except Exception:
+        return False
+
+
+def is_design(value) -> bool:
+    """Whether `value` is a design variable itself: what ``Design(...)``
+    gave, or the name it was assigned to"""
+    if not is_unknown(value):
+        return False
+    declared = declaration(value)
+    return declared is not None and declared.design and _magnitude(value).is_Symbol
 
 
 def _declaration(units, guess, bounds) -> Declaration:
@@ -801,7 +902,11 @@ class Session:
         cell = _cell_fields(name)
         if is_declaration(value):
             # T_s = Unknown("K"): a declaration
-            entry = Entry(name, "declared", _named(name, value), "declaration" if hasattr(value, "units") else None,
+            named = _named(name, value)
+            # later lines see the named symbol: it keeps the declaration
+            # (a design variable's, for over= in maximize(...))
+            _magnitude(named).kilojoule_declaration = declaration(value)
+            entry = Entry(name, "declared", named, "declaration" if hasattr(value, "units") else None,
                           line=self.line, declaration=declaration(value), **cell)
         else:
             # x += 1 with no x: x isn't defined, rather than depending on itself
@@ -1007,7 +1112,8 @@ class Session:
             if entry is None:
                 continue
             if entry.kind == "declared":
-                text = f"{symbol(name)} is declared unknown"
+                design = entry.declaration is not None and entry.declaration.design
+                text = f"{symbol(name)} is " + ("a design variable" if design else "declared unknown")
                 if entry.line is not None:
                     text += f" on line {entry.line}"
                 text += "; " + _units_note(entry)
@@ -1212,6 +1318,9 @@ def _is_dummy(value) -> bool:
 
 def _units_note(entry) -> str:
     units = getattr(entry.value, "units", None)
+    if units is None and entry.declaration is not None and entry.declaration.design:
+        # a ratio, a count or a refrigerant's name, as often as a slip
+        return "no units"
     if units is None:
         return "no units: declare them with `name = Unknown('units')`".replace("name", entry.name)
     from ..units import display_units
@@ -1233,6 +1342,13 @@ def _declaration_note(declared) -> str:
         return _held(value)
 
     parts = []
+    if declared.values is not None:
+        values = [shown(v) if isinstance(v, numbers.Real) or hasattr(v, "units") else f"`{v}`"
+                  for v in declared.values]
+        if len(values) > 6:
+            parts.append(f"one of {len(values)} values: " + ", ".join(values[:3] + ["…"] + values[-2:]))
+        else:
+            parts.append("one of " + ", ".join(values))
     if declared.guess is not None:
         parts.append(f"guess {shown(declared.guess)}")
     if declared.low is not None and declared.high is not None:

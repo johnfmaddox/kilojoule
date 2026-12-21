@@ -34,7 +34,8 @@ import kilojoule.constants as constants
 from kilojoule import aliases
 from kilojoule.organization import QuantityTable
 from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
-from kilojoule._showcalc.unknowns import Unknown
+from kilojoule._showcalc.unknowns import Design, Unknown
+from kilojoule._optimize import maximize, minimize, target, tradeoff
 from kilojoule._logging import debug_logging
 from kilojoule._params import params, ParameterError
 from kilojoule.styles import Style
@@ -148,6 +149,12 @@ __all__ = [
     "Equation",
     "Text",
     "Unknown",
+    # optimization (roadmap feature 14; reserved, not built)
+    "Design",
+    "maximize",
+    "minimize",
+    "target",
+    "tradeoff",
     "Calculations",
     "set_latex",
     "QuantityTable",

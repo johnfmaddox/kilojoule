@@ -34,6 +34,7 @@ from ._showcalc import (
     parse_cell,
 )
 from ._showcalc import equations as _equations
+from . import _optimize
 from ._showcalc import labels as _labels
 from ._showcalc import text as _text
 from ._showcalc import unknowns as _unknowns
@@ -1387,7 +1388,8 @@ class Calculations:
             node = cell.statements[key].node
             if isinstance(node, (ast.Assign, ast.AugAssign)) or (
                 isinstance(node, ast.Expr)
-                and (_equations.is_comparison(node.value) or self._makes_equation(node.value))
+                and (_equations.is_comparison(node.value) or _equations.is_limit(node.value)
+                     or self._makes_equation(node.value))
             ):
                 self._labels.number(option.label)
 
@@ -1575,6 +1577,12 @@ class Calculations:
         texed = options is not None and options.tex
         if texed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
             self._warn_tex(node.lineno + 1)
+        if options is not None and (options.plot or options.table) and self._optimization_call(node) is None:
+            logger.warning(
+                "%%%%showcalc cell, line %d: `plot` and `table` apply only to an optimizer's call "
+                "(maximize, minimize, target or tradeoff)",
+                node.lineno + 1,
+            )
         if options is not None and options.passes and not isinstance(node, (ast.For, ast.While)):
             logger.warning(
                 "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
@@ -1706,8 +1714,14 @@ class Calculations:
             ``Equation(...)`` or ``e = Equation(...)``, the :class:`Equation`
         """
         lenient = None if self._in_compound else self.lenient
-        if isinstance(node, ast.Expr) and _equations.is_comparison(node.value):
-            # lhs == rhs: an equation, checked when its values are known
+        call = self._optimization_call(node)
+        if call is not None:
+            # maximize(eta_th): runs with the cell's unknowns as symbols
+            return self._optimization(node, call, source_code, lenient)
+        if isinstance(node, ast.Expr) and (_equations.is_comparison(node.value)
+                                           or _equations.is_limit(node.value)):
+            # lhs == rhs: an equation, checked when its values are known;
+            # x >= 0.88: a limit, checked the same way
             equation = self._comparison(node, source_code, lenient, options)
             return ("" if equation.hide else equation.markdown()), equation
         if isinstance(node, ast.Expr):
@@ -1832,11 +1846,17 @@ class Calculations:
             else:
                 values = [o.value for o in outcomes]
                 unknown = unknown or any(_unknowns.contains_unknown(v) for v in values)
+        limit = _equations.is_limit(node.value)
         check = None
         if values is not None and not unknown:
             size = _equations.scale(evaluator, sides, values)
-            relations = [_equations.compare(a, b, size, check_tolerance) for a, b in zip(values, values[1:])]
-            check = _equations.check_row(values, relations, numeric_to_string)
+            if limit:
+                relations = [_equations.check_limit(a, op, b, size, check_tolerance)
+                             for a, op, b in zip(values, node.value.ops, values[1:])]
+                check = _equations.limit_row(values, node.value.ops, relations, numeric_to_string)
+            else:
+                relations = [_equations.compare(a, b, size, check_tolerance) for a, b in zip(values, values[1:])]
+                check = _equations.check_row(values, relations, numeric_to_string)
         stages = options.show if options is not None and options.show else None
         default = (unknown_stages or ("snr" if self.progression else "sr")) if unknown else (
             "snr" if self.progression else "sr")
@@ -1848,7 +1868,38 @@ class Calculations:
             stages or default,
             box=options is not None and options.box,
             emph=options is not None and options.emph,
+            operators=[_equations.LIMITS[type(op)] for op in node.value.ops] if limit else None,
         )
+
+    def _optimization_call(self, node):
+        """The call, if statement `node` is one of the optimizer's
+        (``maximize(...)``, ``front = tradeoff(...)``; roadmap feature 14),
+        else ``None``"""
+        match node:
+            case ast.Expr(value=ast.Call() as call) | ast.Assign(targets=[ast.Name()], value=ast.Call() as call):
+                pass
+            case _:
+                return None
+        outcome = Evaluator(self.namespace).outcome(call.func)
+        return call if outcome.ok and _optimize.is_optimization(outcome.value) else None
+
+    def _optimization(self, node, call, source_code, lenient):
+        """Run one of the optimizer's calls with the cell's unknowns as
+        symbols, as they are its objectives and design variables, and
+        assign what it gives (``front = tradeoff(...)``). The optimizer
+        isn't in this version yet: the call checks its arguments and warns,
+        and shows nothing."""
+        if lenient is not None:
+            lenient.begin(node.lineno + 1, node)
+            for name in sorted(lenient.missing(call)):
+                lenient.supply(name)
+        outcome = Evaluator(self.namespace, lenient).outcome(call)
+        if not outcome.ok:
+            outcome.error.add_note(_source_note(node, source_code))
+            raise outcome.error
+        if isinstance(node, ast.Assign):
+            self.namespace[node.targets[0].id] = outcome.value
+        return "", outcome.value
 
     def _process_compound(self, node, source_code, options=None):
         """Run an ``if`` statement or a ``for`` loop once, as Python runs
@@ -2160,8 +2211,11 @@ class _CheckedEquation(Equation):
 
     LETTERS = "snr"
 
-    def __init__(self, text, symbolic, numeric, check, stages, box=False, emph=False):
+    def __init__(self, text, symbolic, numeric, check, stages, box=False, emph=False, operators=None):
         self.text = text
+        self.operators = operators or ["="] * (len(symbolic) - 1)
+        """the relation between each pair of sides, as LaTeX: ``=``, or a
+        limit's ``\\le``"""
         self.sides = ()
         self.symbolic = symbolic
         self.numeric = numeric
@@ -2185,7 +2239,10 @@ class _CheckedEquation(Equation):
         stages = self._stages_for(stages or self.stages)
 
         def row(sides):
-            return f"{sides[0]} &= " + " = ".join(sides[1:])
+            text = sides[0]
+            for i, (op, side) in enumerate(zip(self.operators, sides[1:])):
+                text += f" &{op} {side}" if i == 0 else f" {op} {side}"
+            return text
 
         def squeezed(text):
             return text.replace(" ", "")
@@ -2195,7 +2252,7 @@ class _CheckedEquation(Equation):
         if "n" in stages and squeezed(numeric) != squeezed(symbolic):
             # left out if the check's values read the same
             values = None if self.check is None or "r" not in stages else self.check.split(r" \quad")[0].split(r" \qquad")[0]
-            if values is None or squeezed(values.replace(r"&\neq", "&=")) != squeezed(numeric):
+            if values is None or squeezed(_equations.as_held(values)) != squeezed(numeric):
                 forms.append("n")
         if "r" in stages and self.check is not None:
             forms.append("r")

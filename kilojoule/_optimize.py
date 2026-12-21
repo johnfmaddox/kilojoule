@@ -1,0 +1,224 @@
+"""The optimizer's calls (roadmap feature 14): ``maximize``, ``minimize``,
+``target`` and ``tradeoff``.
+
+The optimizer isn't in this version of kiloJoule yet. Its syntax is
+reserved, as the solver's is (feature 4): what a notebook writes is
+checked now, so a notebook written during the term runs unchanged when
+the optimizer lands. Until then each call checks its arguments, warns at
+the notebook's line, and changes nothing.
+
+Design variables are declared with :func:`~kilojoule._showcalc.unknowns.Design`;
+limits are ``<``, ``<=``, ``>`` and ``>=`` statements in a ``%%showcalc``
+cell, as equations are ``==`` statements.
+"""
+
+import numbers
+
+from ._params import solver_warning
+
+OPTIMIZER_NOTE = "kiloJoule's optimizer isn't in this version yet: the call is checked, and changes nothing."
+
+
+def _optimization(function):
+    """Mark `function` as one of the optimizer's calls, which ``%%showcalc``
+    runs even when its arguments hold unknowns"""
+    function._kilojoule_optimization = True
+    return function
+
+
+def is_optimization(function) -> bool:
+    """Whether `function` is one of the optimizer's calls"""
+    return getattr(function, "_kilojoule_optimization", False) is True
+
+
+@_optimization
+def maximize(objective, /, *, over=None):
+    """Pick the design variables that make `objective` largest (roadmap
+    feature 14)
+
+    ``maximize(eta_th)`` searches every design variable (:func:`Design`)
+    that `objective` depends on, within the limits (``x[6] >= 0.88``
+    statements) that apply. The optimizer isn't in this version yet: the
+    call is checked, warns, and changes nothing.
+
+    :param objective: the quantity to make largest: a name, a table
+        entry or a formula, holding a design variable
+    :param over: the design variables to search, if not all of them
+    :raises TypeError: for an objective that isn't one number or
+        quantity (a function, a name in quotes, a comparison), or an
+        `over` that isn't a list of design variables
+    :raises ValueError: for an objective with a value, which can't
+        depend on a design variable
+    """
+    _objective("maximize", objective)
+    _over(over)
+    solver_warning(f"maximize: {OPTIMIZER_NOTE}")
+
+
+@_optimization
+def minimize(objective, /, *, over=None):
+    """Pick the design variables that make `objective` smallest (roadmap
+    feature 14); otherwise as :func:`maximize`
+
+    This is kiloJoule's ``minimize``, which takes a quantity, not
+    scipy's, which takes a function: that's ``scipy.optimize.minimize``.
+    """
+    _objective("minimize", objective)
+    _over(over)
+    solver_warning(f"minimize: {OPTIMIZER_NOTE}")
+
+
+@_optimization
+def target(objective, value, /, *, over=None):
+    """Pick the design variables that bring `objective` closest to
+    `value` (roadmap feature 14); otherwise as :func:`maximize`
+
+    ``target(dp, Quantity(50, 'kPa'))``: as close as the ranges and lists
+    allow, with the miss reported. The optimizer isn't in this version
+    yet: the call is checked, warns, and changes nothing.
+
+    :param value: the target: a number, or a quantity in units that
+        convert to `objective`'s
+    :raises TypeError: as for :func:`maximize`, and for a `value` that
+        isn't one number or quantity, or whose units don't fit
+    """
+    _objective("target", objective)
+    _target_value(objective, value)
+    _over(over)
+    solver_warning(f"target: {OPTIMIZER_NOTE}")
+
+
+@_optimization
+def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=None):
+    """The Pareto front between two or more objectives (roadmap
+    feature 14): the designs where none can get better without another
+    getting worse
+
+    ``front = tradeoff(maximize=eta_th, minimize=C_total)``. Each of
+    `maximize` and `minimize` takes one objective or a list; `target`
+    takes a pair, ``(objective, value)``, or a list of pairs. When the
+    optimizer lands this returns a table with a row per point on the
+    front. It isn't in this version yet: the call is checked, warns, and
+    gives ``None``.
+
+    :param points: how many points to find on the front over ranges (at
+        least 2), or ``None`` for the default
+    :raises TypeError: as for :func:`maximize` and :func:`target`, and
+        for a `target` that isn't a pair or a list of pairs
+    :raises ValueError: for fewer than two objectives in all
+    """
+    count = 0
+    for name, given in (("maximize", maximize), ("minimize", minimize)):
+        for objective in _listed(given):
+            _objective(f"tradeoff({name}=)", objective)
+            count += 1
+    for objective, value in _pairs(target):
+        _objective("tradeoff(target=)", objective)
+        _target_value(objective, value)
+        count += 1
+    if count < 2:
+        raise ValueError(
+            f"tradeoff(...) has {count} objective{'' if count == 1 else 's'}: a trade-off is between at "
+            "least two. For one, use maximize(...), minimize(...) or target(...)")
+    if points is not None and (isinstance(points, bool) or not isinstance(points, numbers.Integral)
+                               or points < 2):
+        raise ValueError(f"points= takes a whole number, at least 2, not {points!r}")
+    _over(over)
+    solver_warning(f"tradeoff: {OPTIMIZER_NOTE}")
+    return None
+
+
+def _listed(given) -> list:
+    if given is None:
+        return []
+    if isinstance(given, (list, tuple)):
+        return list(given)
+    return [given]
+
+
+def _pairs(given) -> list:
+    """`target=`'s pairs: one ``(objective, value)``, or a list of them"""
+    if given is None:
+        return []
+    if isinstance(given, tuple) and len(given) == 2 and not isinstance(given[0], (tuple, list)):
+        return [given]
+    if isinstance(given, (list, tuple)) and all(isinstance(p, (tuple, list)) and len(p) == 2 for p in given):
+        return [tuple(p) for p in given]
+    raise TypeError(
+        "target= takes a pair, (objective, value), or a list of pairs, as in "
+        f"target=(dp, Quantity(50, 'kPa')); not {given!r}")
+
+
+def _objective(call, objective):
+    """Check that `objective` can be optimized: one number or quantity,
+    holding an unknown"""
+    import numpy as np
+
+    from ._showcalc.unknowns import is_unknown
+    from .units import Quantity
+
+    if isinstance(objective, str):
+        raise TypeError(f"{call} takes the quantity itself, not its name in quotes: {call}({objective})")
+    if callable(objective) and not isinstance(objective, Quantity):
+        message = f"{call} takes the quantity to optimize, not a function"
+        if call == "minimize":
+            message += (": this is kiloJoule's minimize. scipy's, which takes a function, is "
+                        "scipy.optimize.minimize (or import it after `from kilojoule import *`)")
+        raise TypeError(message)
+    if _is_comparison(objective):
+        raise TypeError(f"{call} takes a quantity, not a comparison: a limit (x[6] >= 0.88) goes "
+                        "on a line of its own")
+    if is_unknown(objective):
+        return
+    if not isinstance(objective, numbers.Real | Quantity | np.ndarray) or isinstance(objective, bool):
+        raise TypeError(f"{call} takes a number or a quantity, not {objective!r}")
+    if np.size(getattr(objective, "magnitude", objective)) != 1:
+        raise TypeError(f"{call} takes one value, not an array")
+    raise ValueError(
+        f"{call}: the objective has a value, {objective}, so it doesn't depend on a design "
+        "variable: declare one with Design(...), and work the objective out from it")
+
+
+def _is_comparison(value) -> bool:
+    import numpy as np
+
+    magnitude = getattr(value, "magnitude", value)
+    # x >= 0.88 gives a bool, or with an unknown x a sympy relation
+    return isinstance(magnitude, (bool, np.bool_)) or getattr(magnitude, "is_Relational", False) is True
+
+
+def _target_value(objective, value):
+    """Check `target`'s value: one number or quantity, with units that
+    convert to the objective's"""
+    import numpy as np
+
+    from ._showcalc.unknowns import is_unknown
+    from .units import Quantity
+
+    if isinstance(value, bool) or not isinstance(value, numbers.Real | Quantity) or is_unknown(value):
+        raise TypeError(f"target: the value to aim for must be a number or a quantity, not {value!r}")
+    if np.size(getattr(value, "magnitude", value)) != 1:
+        raise TypeError("target: the value to aim for must be one value, not an array")
+    has_units = isinstance(objective, Quantity) and not objective.dimensionless
+    if isinstance(value, Quantity) and not value.dimensionless:
+        if not has_units or objective.dimensionality != value.dimensionality:
+            shown = f"{objective.units:~P}" if isinstance(objective, Quantity) else "no units"
+            raise TypeError(f"target: the value, {value}, doesn't convert to the objective's units ({shown})")
+    elif has_units:
+        raise TypeError(
+            f"target: the value, {value}, has no units, but the objective is in {objective.units:~P}: "
+            f"give them, as in Quantity({value}, '{objective.units:~C}')")
+
+
+def _over(over):
+    """Check `over=`: ``None``, or a list of design variables"""
+    from ._showcalc.unknowns import is_design
+
+    if over is None:
+        return
+    items = _listed(over)
+    if not items:
+        raise ValueError("over= lists no design variables: leave it out to search them all")
+    for item in items:
+        if not is_design(item):
+            raise TypeError(f"over= takes design variables, declared with Design(...); not {item!r}")

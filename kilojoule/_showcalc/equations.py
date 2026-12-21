@@ -369,6 +369,82 @@ def is_comparison(node) -> bool:
     return isinstance(node, ast.Compare) and all(isinstance(op, ast.Eq) for op in node.ops)
 
 
+# A statement ``a <= b`` (``<``, ``>``, ``>=``, or a chain such as
+# ``0 <= x <= 1``) is a limit (roadmap feature 14), as ``a == b`` is an
+# equation: shown, and checked when every value is known (✓, or the
+# negated relation and by how much it fails). With unknowns it's shown
+# with them highlighted, a limit for the optimizer.
+
+LIMITS = {ast.Lt: "<", ast.LtE: "\\le", ast.Gt: ">", ast.GtE: "\\ge"}
+# a limit that fails, as ``==``'s \\neq
+_FAILED = {ast.Lt: "\\nless", ast.LtE: "\\nleq", ast.Gt: "\\ngtr", ast.GtE: "\\ngeq"}
+
+
+def is_limit(node) -> bool:
+    """Whether expression `node` is a limit: ``a <= b``, ``a > b``, or a
+    chain of them, ``0 <= x <= 1``"""
+    return isinstance(node, ast.Compare) and all(type(op) in LIMITS for op in node.ops)
+
+
+def check_limit(a, op, b, size, tolerance) -> "Relation":
+    """Whether limit ``a op b`` holds, elementwise for arrays. ``<=`` and
+    ``>=`` allow `tolerance` times `size` (see :func:`scale`), so a limit
+    met with equality isn't failed by rounding; ``<`` and ``>`` don't.
+    The residual is by how much it fails."""
+    strict = isinstance(op, (ast.Lt, ast.Gt))
+    below = isinstance(op, (ast.Lt, ast.LtE))  # a must be below b
+    if not (_is_value(a) or isinstance(a, np.ndarray)) or not (_is_value(b) or isinstance(b, np.ndarray)):
+        try:
+            return Relation(bool(np.all(a < b if below and strict else a <= b if below
+                                        else a > b if strict else a >= b)))
+        except Exception:
+            return Relation(False)
+    try:
+        residual = (a - b) if below else (b - a)  # how far a is past b
+        excess = _magnitude(residual, None)
+    except Exception:
+        return Relation(False, note="the sides have different dimensions")
+    allowed = 0 if strict or size is None else tolerance * size
+    holds = bool(np.all(excess < 0)) if strict else bool(np.all(excess <= allowed))
+    if holds:
+        return Relation(True)
+    if strict and np.size(excess) == 1 and float(excess) == 0:
+        return Relation(False, note="the sides are equal")
+    return Relation(False, residual=residual if np.size(excess) == 1 else None)
+
+
+def as_held(row) -> str:
+    """A check row's values with each failed relation (``\\neq``,
+    ``\\nleq``, ...) as the one that was checked, to compare with the
+    substituted row"""
+    row = row.replace("\\neq", "=")
+    for op, failed in _FAILED.items():
+        row = row.replace(failed, LIMITS[op])
+    return row
+
+
+def limit_row(values, ops, relations, value_text) -> str:
+    """The row with each side's value and the limits between them, then
+    ✓ if every one holds, else the first that doesn't negated, and by how
+    much it fails
+
+    :param value_text: formats a value as LaTeX
+    """
+    texts = [value_text(v).strip() for v in values]
+    row = texts[0]
+    for i, (op, relation, text) in enumerate(zip(ops, relations, texts[1:])):
+        symbol = LIMITS[type(op)] if relation.holds else _FAILED[type(op)]
+        row += f" &{symbol} {text}" if i == 0 else f" {symbol} {text}"
+    failed = next((r for r in relations if not r.holds), None)
+    if failed is None:
+        return row + " \\quad \\checkmark"
+    if failed.note is not None:
+        return row + f" \\qquad \\text{{({failed.note})}}"
+    if failed.residual is None:
+        return row
+    return row + f" \\qquad \\left( \\text{{fails by }} {value_text(abs(failed.residual)).strip()} \\right)"
+
+
 @dataclass(frozen=True)
 class Relation:
     """How two sides of a checked equation compare

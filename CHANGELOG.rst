@@ -4,6 +4,19 @@ Changelog
 
 Unreleased
 ==========
+- The optimizer's syntax is reserved, ahead of the optimizer itself:
+  ``Design(units, bounds=(low, high))`` or ``Design(units, values=[...])``
+  declares a design variable, checked and listed with the cell's
+  unknowns; ``maximize(...)``, ``minimize(...)``, ``target(objective,
+  value)`` and ``tradeoff(maximize=..., minimize=..., target=...)`` check
+  their arguments, and until the optimizer is added warn and change
+  nothing. kiloJoule's ``minimize`` takes a quantity: scipy's is
+  ``scipy.optimize.minimize``. ``#[plot]`` and ``#[table]`` are marker
+  options for these calls' lines.
+- In ``%%showcalc``, a ``<``, ``<=``, ``>`` or ``>=`` statement
+  (``x[4] >= 0.88``, ``0 <= x <= 1``) is a limit: shown and checked, as
+  ``==`` statements are (✓, or the failed relation and by how much),
+  where it used to show ``True`` or ``False``.
 - The solver's syntax is reserved, ahead of the solver itself:
   ``Unknown(units, guess=, bounds=)`` takes a starting value and a range,
   checked and listed with the cell's unknowns; the ``solver.enabled``
