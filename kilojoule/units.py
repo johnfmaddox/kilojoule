@@ -2,9 +2,15 @@
 units
 ~~~~~
 The package-wide pint `UnitRegistry` (`ureg`), `Quantity`, and
-`Measurement` classes, plus custom unit definitions needed for
-humid-air properties (dry-air/humid-air/water mass and mole units)
-and a few conveniences (`cfm`, `USD`).
+`Measurement` classes, with kiloJoule's own rules for
+
+- temperatures: absolute values shown in °C or °F, and differences
+  (roadmap feature 10)
+- substance units: ``kg_water``, ``kJ/kmol_CO2``, defined on first use
+  for any substance in the registry; plain kg and kmol take on a
+  substance, and different substances never combine (feature 5)
+
+and a few conveniences (`cfm`, `lbm`, `USD`).
 """
 
 import operator as _operator
@@ -250,10 +256,448 @@ class TemperatureQuantity(UnitRegistry.Quantity):
             raise
 
 
-class _Registry(UnitRegistry):
-    """pint's registry, with :class:`TemperatureQuantity` as its Quantity"""
+# ---------------------------------------------------------------------------
+# Substance units (feature 5, D8). A mass or mole unit, an underscore and a
+# substance (kg_water, kmol_CO2, lbmol_R134a) is a unit of that substance
+# alone, in a pint dimension of its own: [mass_water], [substance_water]
+# ([substance] is pint's name for amount of substance). Units are defined
+# the first time pint reads one, and the suffix must name a substance in the
+# registry (kilojoule.substances), so kg_water, kg_H2O and kg_R718 are one
+# unit. Plain kg and kmol are generic: they take on a substance in
+# arithmetic (2 kg + 3 kg_water is 5 kg_water; kg/s × kJ/kg_water is kJ/s).
+# Different substances never combine on their own.
+# ---------------------------------------------------------------------------
+import itertools as _itertools
+import re as _re
+import warnings as _warnings
+from functools import lru_cache as _lru_cache
+from typing import NamedTuple as _NamedTuple
 
-    Quantity = TemperatureQuantity
+#: the plain units a substance unit is made from, and what they measure
+_BASES = {"gram": "mass", "pound": "mass", "mole": "amount", "pound_mole": "amount"}
+_BASE_ORDER = ("pound_mole", "gram", "pound", "mole")  # longest match first
+
+# The three substances kiloJoule had units for before the registry keep
+# their dimension names and spellings: [mass_water], [mass_dry_air],
+# [mass_humid_air]. Air and dry air are one substance (rule 7 of feature 5).
+_WATER = "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+_SLUGS = {_WATER: "water", "air": "dry_air", "humid air": "humid_air"}  # substance id -> name in units
+_IDS = {slug: id_ for id_, slug in _SLUGS.items()}  # name in units -> substance id
+#: short names written as a unit's suffix, besides the registry's names
+_SUFFIX_ALIASES = {"w": "water", "a": "air", "da": "air", "ha": "humid air"}
+#: abbreviations of the substances above, without loading the registry
+_LEGACY_ABBREVIATIONS = {"water": "w", "dry_air": "a", "humid_air": "ha"}
+_REFRIGERANT = _re.compile(r"R\d")
+
+#: abbreviations set for this session, by the substance's name as written
+#: (``params["abbreviations"]``, ``Properties(..., abbreviation=...)``)
+_ABBREVIATION_SETTINGS = {}
+
+_REG = None  # the registry, once built
+_DEFINING = False
+
+
+class _Info(_NamedTuple):
+    """The mass and mole units in a unit container: (name, exponent,
+    kind, relabelable) for each generic one, (name, exponent, kind, slug)
+    for each substance one"""
+
+    generic: tuple
+    substance: tuple
+
+
+_NO_INFO = _Info((), ())
+
+
+@_lru_cache(maxsize=None)
+def _unit_kind(name):
+    """``("generic", kind, relabelable)``, ``("substance", kind, slug)`` or
+    None for one unit's canonical name"""
+    dims = _REG._get_dimensionality(_UnitsContainer({name: 1}))
+    if len(dims) != 1:
+        return None
+    ((dim, exponent),) = dims.items()
+    if exponent != 1:
+        return None
+    if dim in ("[mass]", "[substance]"):
+        kind = "mass" if dim == "[mass]" else "amount"
+        return ("generic", kind, _generic_base(name) is not None)
+    for kind, head in (("mass", "[mass_"), ("amount", "[substance_")):
+        if dim.startswith(head):
+            return ("substance", kind, dim[len(head):-1])
+    return None
+
+
+def _generic_base(name):
+    """The plain unit `name` is a prefix of (``"gram"`` for
+    ``"kilogram"``), or None"""
+    for base in _BASE_ORDER:
+        if name.endswith(base):
+            prefix = name[: -len(base)]
+            if not prefix or prefix in _REG._prefixes:
+                return base
+    return None
+
+
+@_lru_cache(maxsize=4096)
+def _info(units):
+    if _REG is None or not units:
+        return _NO_INFO
+    generic, substance = [], []
+    for name, exponent in units.items():
+        kind = _unit_kind(name)
+        if kind is None:
+            continue
+        (generic if kind[0] == "generic" else substance).append((name, exponent, kind[1], kind[2]))
+    if not generic and not substance:
+        return _NO_INFO
+    return _Info(tuple(generic), tuple(substance))
+
+
+@_lru_cache(maxsize=None)
+def _substance_unit(generic_name, slug):
+    """The unit of `slug` matching a plain unit: kilogram -> kilogram_water"""
+    return _REG.get_name(f"{generic_name}_{slug}")
+
+
+def _generic_unit(substance_name, slug):
+    """The plain unit matching a substance unit: kilogram_water -> kilogram"""
+    return substance_name[: -len(slug) - 1]
+
+
+def _relabel(units, mapping):
+    """`units` with each unit named in `mapping` replaced"""
+    if not mapping:
+        return units
+    items = {}
+    for name, exponent in units.items():
+        new = mapping.get(name, name)
+        items[new] = items.get(new, 0) + exponent
+    return _UnitsContainer({name: n for name, n in items.items() if n})
+
+
+def _substances_in(units):
+    return {slug for *_, slug in _info(units).substance}
+
+
+def _drop(units, slugs=None):
+    """`units` with the substance units of `slugs` (all, by default) made
+    plain"""
+    return _relabel(units, {name: _generic_unit(name, slug)
+                            for name, _, _, slug in _info(units).substance
+                            if slugs is None or slug in slugs})
+
+
+def _take_on(units, slug):
+    """`units` with every plain mass and mole unit made `slug`'s"""
+    return _relabel(units, {name: _substance_unit(name, slug)
+                            for name, _, _, ok in _info(units).generic if ok})
+
+
+# -- arithmetic
+
+
+def _for_product(units, other, sign):
+    """`units` with each plain unit that would cancel a substance unit of
+    `other` in the product (`sign` 1) or quotient (-1) made that
+    substance's, where only one substance could be meant"""
+    mine, theirs = _info(units), _info(other)
+    if not mine.generic or not theirs.substance:
+        return units
+    mapping = {}
+    for name, exponent, kind, ok in mine.generic:
+        if not ok:
+            continue
+        candidates = {slug for _, e, k, slug in theirs.substance
+                      if k == kind and exponent * e * sign < 0}
+        if len(candidates) == 1:
+            mapping[name] = _substance_unit(name, candidates.pop())
+    return _relabel(units, mapping)
+
+
+def _for_sum(units, target_dims):
+    """`units` with plain units made a substance's so that its dimensions
+    are `target_dims`, if exactly one way does; otherwise None"""
+    generic = [(name, kind) for name, _, kind, ok in _info(units).generic if ok]
+    if not generic:
+        return None
+    targets = {"mass": [], "amount": []}
+    for dim in target_dims:
+        if dim.startswith("[mass_"):
+            targets["mass"].append(dim[6:-1])
+        elif dim.startswith("[substance_"):
+            targets["amount"].append(dim[11:-1])
+    options = [[None, *targets[kind]] for _, kind in generic]
+    if all(len(o) == 1 for o in options) or _prod(len(o) for o in options) > 256:
+        return None
+    found = set()
+    for choice in _itertools.product(*options):
+        mapping = {name: _substance_unit(name, slug)
+                   for (name, _), slug in zip(generic, choice) if slug}
+        if not mapping:
+            continue
+        candidate = _relabel(units, mapping)
+        if _REG._get_dimensionality(candidate) == target_dims:
+            found.add(candidate)
+    return found.pop() if len(found) == 1 else None
+
+
+def _prod(numbers):
+    result = 1
+    for n in numbers:
+        result *= n
+    return result
+
+
+def _with_units(quantity, units):
+    """`quantity` with its units relabeled (same size, so the same
+    magnitude)"""
+    new = quantity.__class__(quantity._magnitude, units)
+    shown = quantity.__dict__.get("display_units")
+    if shown is not None:
+        new.display_units = shown
+    return new
+
+
+def _pair_for_sum(a, b):
+    """`a` and `b`, with a plain unit in one taking on the other's
+    substance so they can be added"""
+    ia, ib = _info(a._units), _info(b._units)
+    if not ((ia.generic and ib.substance) or (ib.generic and ia.substance)):
+        return a, b
+    da, db = a.dimensionality, b.dimensionality
+    if da == db:
+        return a, b
+    if ia.generic and ib.substance and (units := _for_sum(a._units, db)) is not None:
+        return _with_units(a, units), b
+    if ib.generic and ia.substance and (units := _for_sum(b._units, da)) is not None:
+        return a, _with_units(b, units)
+    return a, b
+
+
+def _pair_for_product(a, b, sign):
+    """`a` and `b`, with plain units that cancel the other's substance
+    units taking that substance on"""
+    a_units = getattr(a, "_units", None)
+    b_units = getattr(b, "_units", None)
+    if a_units is None or b_units is None:
+        return a, b
+    ia, ib = _info(a_units), _info(b_units)
+    if not ((ia.generic and ib.substance) or (ib.generic and ia.substance)):
+        return a, b
+    new_a, new_b = _for_product(a_units, b_units, sign), _for_product(b_units, a_units, sign)
+    if new_a is not a_units:
+        a = _with_units(a, new_a)
+    if new_b is not b_units:
+        if isinstance(b, pint.Unit):
+            b = a._REGISTRY.Quantity(1, b._units)
+        b = _with_units(b, new_b)
+    return a, b
+
+
+def _describe(units):
+    return f"{_REG.Unit(units):~P}" or "dimensionless"
+
+
+def _note_sum(error, a, b):
+    """Add a note on adding different substances to `error`"""
+    if not isinstance(b, pint.Quantity):
+        return
+    mine, theirs = _substances_in(a._units), _substances_in(b._units)
+    if not mine and not theirs or mine == theirs:
+        return
+    names = ", ".join(sorted(_display_name(s) for s in mine | theirs))
+    error.add_note(
+        f"{_describe(a._units)} and {_describe(b._units)} are for different substances ({names}), "
+        "which kiloJoule doesn't add. To add them as plain values, convert each with .to(), "
+        "e.g. .to('kg') or .to('kJ/kg'). A plain number times a property value isn't an amount: "
+        "write 1*h_CO2 + 2*h_H2O as Quantity(1, 'kmol')*h_CO2 + Quantity(2, 'kmol')*h_H2O."
+    )
+
+
+# -- conversions
+
+
+def _exponents(dims):
+    """{slug: [mass exponent, amount exponent]} of a dimensionality"""
+    found = {}
+    for dim, exponent in dims.items():
+        if dim.startswith("[mass_"):
+            found.setdefault(dim[6:-1], [0, 0])[0] += exponent
+        elif dim.startswith("[substance_"):
+            found.setdefault(dim[11:-1], [0, 0])[1] += exponent
+    return found
+
+
+def _molar_mass(slug, src, dst):
+    """The molar mass of `slug`, in g/mol (= kg/kmol)"""
+    from .common import MissingPropertyError
+
+    try:
+        return substance(slug).M.magnitude
+    except MissingPropertyError as missing:
+        error = pint.DimensionalityError(src, dst)
+        error.add_note(f"{missing}, so its mass and amount don't convert.")
+        raise error from None
+
+
+def _resolve(reg, value, src, dst):
+    """The value and units to convert, for `src` and `dst` with different
+    dimensions: a substance's mass and amount convert through its molar
+    mass, a substance `dst` doesn't have is dropped, and plain mass and
+    mole units take on the substance `dst` has"""
+    src_dims, dst_dims = reg._get_dimensionality(src), reg._get_dimensionality(dst)
+    if src_dims == dst_dims:
+        return value, src, dst
+    mine, theirs = _exponents(src_dims), _exponents(dst_dims)
+    only_src = [s for s in mine if s not in theirs]
+    only_dst = [s for s in theirs if s not in mine]
+    if only_src and only_dst:
+        error = pint.DimensionalityError(src, dst, src_dims, dst_dims)
+        error.add_note(
+            f"{_describe(src)} is for {', '.join(_display_name(s) for s in only_src)} and "
+            f"{_describe(dst)} for {', '.join(_display_name(s) for s in only_dst)}: one substance "
+            "doesn't convert to another. .to() with plain units (kg, kmol) drops the substance."
+        )
+        raise error
+    if only_dst:
+        # the plain mass and mole units `src` has take on `dst`'s substance;
+        # a value with none (a plain number) doesn't
+        if len(only_dst) == 1 and any(ok for *_, ok in _info(src).generic):
+            src = _take_on(src, only_dst[0])
+        elif (new := _for_sum(src, dst_dims)) is not None:
+            src = new
+        src_dims = reg._get_dimensionality(src)
+        if src_dims == dst_dims:
+            return value, src, dst
+        mine, only_dst = _exponents(src_dims), []
+    for slug, (mass, amount) in mine.items():
+        if slug in theirs:
+            k = theirs[slug][0] - mass
+            if k and mass + amount == sum(theirs[slug]):
+                value = value * _molar_mass(slug, src, dst) ** k
+                src = src * _UnitsContainer({f"gram_{slug}": k, f"mole_{slug}": -k})
+    if only_src:
+        src = _drop(src, set(only_src))
+        if len(only_src) == 1:
+            value, src = _plain_molar(reg, value, src, dst, only_src[0])
+    return value, src, dst
+
+
+def _plain_molar(reg, value, src, dst, slug):
+    """Convert plain mass to plain amount (or back) through the molar mass
+    of `slug`, the substance just dropped or taken on, where the
+    dimensions call for it"""
+    src_dims, dst_dims = reg._get_dimensionality(src), reg._get_dimensionality(dst)
+    k = dst_dims.get("[mass]", 0) - src_dims.get("[mass]", 0)
+    if k and k == src_dims.get("[substance]", 0) - dst_dims.get("[substance]", 0):
+        value = value * _molar_mass(slug, src, dst) ** k
+        src = src * _UnitsContainer({"gram": k, "mole": -k})
+    return value, src
+
+
+# -- quantities and the registry
+
+
+class SubstanceQuantity(TemperatureQuantity):
+    """kiloJoule's Quantity: :class:`TemperatureQuantity`, with substance
+    units
+
+    - A plain mass or mole unit takes on a substance: in ``+`` and ``-``
+      when that makes the two operands match (2 kg + 3 kg_water is
+      5 kg_water), and in ``*`` and ``/`` when it would cancel a unit of
+      exactly one substance (kg/s × kJ/kg_water is kJ/s).
+    - Different substances never combine: kg_water + kg_CO2 raises
+      ``DimensionalityError``, with a note.
+    - ``.to()`` drops a substance for plain units (``.to("kg")``), and
+      converts one substance's mass and amount through its molar mass.
+    """
+
+    def _add_sub(self, other, op):
+        if isinstance(other, pint.Quantity):
+            a, other = _pair_for_sum(self, other)
+            if a is not self:
+                return a._add_sub(other, op)
+        try:
+            return super()._add_sub(other, op)
+        except pint.DimensionalityError as error:
+            _note_sum(error, self, other)
+            raise
+
+    def _iadd_sub(self, other, op):
+        if isinstance(other, pint.Quantity):
+            a, other = _pair_for_sum(self, other)
+            if a is not self:  # changes units: not in place
+                return a._add_sub(other, op)
+        try:
+            return super()._iadd_sub(other, op)
+        except pint.DimensionalityError as error:
+            _note_sum(error, self, other)
+            raise
+
+    def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        sign = -1 if magnitude_op in (_operator.truediv, _operator.floordiv) else 1
+        a, other = _pair_for_product(self, other, sign)
+        if a is not self:
+            return super(SubstanceQuantity, a)._mul_div(other, magnitude_op, units_op, **kwargs)
+        return super()._mul_div(other, magnitude_op, units_op, **kwargs)
+
+    def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        sign = -1 if magnitude_op in (_operator.itruediv, _operator.ifloordiv) else 1
+        a, other = _pair_for_product(self, other, sign)
+        if a is not self:  # changes units: not in place
+            plain = {_operator.imul: _operator.mul, _operator.itruediv: _operator.truediv,
+                     _operator.ifloordiv: _operator.floordiv}[magnitude_op]
+            return super(SubstanceQuantity, a)._mul_div(other, plain, units_op, **kwargs)
+        return super()._imul_div(other, magnitude_op, units_op, **kwargs)
+
+    def compare(self, other, op):
+        # 1 kg < 2 kg_water as 1 kg + 2 kg_water adds, as == already does
+        if isinstance(other, pint.Quantity):
+            a, other = _pair_for_sum(self, other)
+            if a is not self:
+                return a.compare(other, op)
+        return super().compare(other, op)
+
+    def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+        name = getattr(ufunc, "__name__", "")
+        if method == "__call__" and len(inputs) == 2 and all(
+                isinstance(q, pint.Quantity) for q in inputs):
+            if name in ("add", "subtract"):
+                inputs = _pair_for_sum(*inputs)
+            elif name == "multiply":
+                inputs = _pair_for_product(*inputs, 1)
+            elif name in ("true_divide", "divide"):
+                inputs = _pair_for_product(*inputs, -1)
+        return super().__array_ufunc__(ufunc, method, *inputs, **kwargs)
+
+
+class _Registry(UnitRegistry):
+    """pint's registry, with :class:`SubstanceQuantity` as its Quantity,
+    defining substance units on first use"""
+
+    Quantity = SubstanceQuantity
+
+    def parse_unit_name(self, unit_name, case_sensitive=None):
+        found = super().parse_unit_name(unit_name, case_sensitive)
+        if found or _REG is None or _DEFINING or "_" not in unit_name:
+            return found
+        if _define_from_text(self, unit_name, case_sensitive):
+            return super().parse_unit_name(unit_name, case_sensitive)
+        return found
+
+    def _convert(self, value, src, dst, inplace=False, **ctx_kwargs):
+        if _REG is not None and src != dst and (_info(src).substance or _info(dst).substance):
+            original = src, dst
+            value, src, dst = _resolve(self, value, src, dst)
+            if (src, dst) != original:
+                try:
+                    return super()._convert(value, src, dst, inplace, **ctx_kwargs)
+                except pint.DimensionalityError:
+                    raise pint.DimensionalityError(
+                        *original, self._get_dimensionality(original[0]),
+                        self._get_dimensionality(original[1])) from None
+        return super()._convert(value, src, dst, inplace, **ctx_kwargs)
 
 
 try:
@@ -271,39 +715,34 @@ ureg.default_LaTeX_format = r"~L"
 Quantity = ureg.Quantity
 Measurement = ureg.Measurement
 
-# define custom ureg for dealing with humid air
-# lbmol
 ureg.define("pound_mole = 453.59237*mol = lbmol")
-# mass of dry air
+ureg.define("@alias pound = lbm")
+# the substances kiloJoule had units for before the registry, with their
+# old spellings
 ureg.define("gram_dry_air = [mass_dry_air] = g_a = g_dry_air = ga ")
 ureg.define(
     "pound_dry_air = 453.59237 * gram_dry_air = lb_dry_air = lba = lb_a = lbm_a = lbma = lb_dry_air = lbm_dry_air"
 )
-# mass of humid air
 ureg.define("gram_humid_air = [mass_humid_air] = g_ha = gha = g_humid_air")
 ureg.define(
     "pound_humid_air = 453.59237 * gram_humid_air = lb_humid_air = lbha = lbmha = lbm_humid_air"
 )
-# mass of water
 ureg.define("gram_water = [mass_water] = g_water = gw = g_w")
 ureg.define(
     "pound_water = 453.59237 * gram_water = lb_water = lb_w = lbw = lbmw = lbm_w = lbm_water"
 )
-# molecules of dry air
 ureg.define(
     "mole_dry_air = [substance_dry_air] = mol_dry_air = mol_a = mola = mol_da = molda"
 )
 ureg.define(
     "pound_mole_dry_air = 453.59237 * mol_dry_air = lbmol_dry_air = lbmol_a = lbmola = lbmol_da = lbmolda"
 )
-# molecules of humid air
 ureg.define(
     "mole_humid_air = [substance_humid_air] = mol_humid_air = mol_ha = molha = mol_ha = molha"
 )
 ureg.define(
     "pound_mole_humid_air = 453.59237 * mol_humid_air = lbmol_humid_air = lbmol_ha = lbmolha = lbmol_ha = lbmolha"
 )
-# molecules of water
 ureg.define("mole_water = [substance_water] = mol_water = mol_w = molw")
 ureg.define("pound_mole_water = 453.59237 * mol_water = lbmol_water = lbmol_w = lbmolw")
 # cubic feet per minute
@@ -312,25 +751,327 @@ ureg.define("cubic_feet_per_minute = ft^3/min = cfm = CFM")
 # Currency
 ureg.define("USD = [currency]")
 
+_REG = ureg
 
-# ---------------------------------------------------------------------------
-# Substance-specific units (kg_water, kJ/kg_a, kmol_water, ...) display with
-# the substance as a subscript, kg_w, instead of a literal "kg_water"
-# ---------------------------------------------------------------------------
-import re as _re
-from functools import lru_cache as _lru_cache
 
-#: Subscript shown for a substance suffix, the same abbreviations as the
-#: psychrometric chart's axis labels. Any other suffix shows as written.
-SUBSTANCE_SUBSCRIPTS = {"water": "w", "dry_air": "a", "da": "a", "humid_air": "ha"}
+# -- defining substance units
+
+
+def _lookup(text, unit_name):
+    """The substance a unit's suffix names; an unknown one is an
+    UndefinedUnitError with the closest names"""
+    from . import substances
+
+    try:
+        return substances.get(_SUFFIX_ALIASES.get(text, text))
+    except substances.UnknownSubstanceError as unknown:
+        error = pint.UndefinedUnitError(unit_name)
+        error.add_note(f"{unknown}. A unit for one substance is a mass or mole unit, an "
+                       "underscore and the substance: kg_water, kmol_CO2, lbm_R134a.")
+        raise error from None
+
+
+def _define_from_text(reg, text, case_sensitive):
+    """Define the substance unit `text` (``kg_CO2``), if it is one:
+    the suffix starts after the longest plain mass or mole unit"""
+    global _DEFINING
+    plain_parse = super(_Registry, reg).parse_unit_name
+    for i in reversed([i for i, c in enumerate(text) if c == "_"]):
+        base_text, suffix = text[:i], text[i + 1:]
+        if not suffix or not base_text:
+            continue
+        found = plain_parse(base_text, case_sensitive)
+        if len(found) != 1 or found[0][1] not in _BASES:
+            continue
+        prefix, unit_name, _ = found[0]
+        sub = _lookup(suffix, text)
+        _DEFINING = True
+        try:
+            slug = _define_substance(reg, sub)
+            if not plain_parse(text, case_sensitive):
+                rest = _without_prefix(reg, base_text, prefix, case_sensitive)
+                reg.define(f"@alias {unit_name}_{slug} = {rest}_{suffix}")
+        finally:
+            _DEFINING = False
+        return True
+    return False
+
+
+def _without_prefix(reg, text, prefix, case_sensitive):
+    """`text` (``kg``) without its prefix (``g``)"""
+    if not prefix:
+        return text
+    definition = reg._prefixes[prefix]
+    for written in (definition.name, definition.symbol, *definition.aliases):
+        if written and text.startswith(written):
+            rest = text[len(written):]
+            found = super(_Registry, reg).parse_unit_name(rest, case_sensitive)
+            if found and found[0][0] == "":
+                return rest
+    return text
+
+
+def _new_slug(sub):
+    slug = _re.sub(r"[^0-9A-Za-z]+", "_", sub.name).strip("_") or _re.sub(r"\W", "", sub.id)
+    if slug in _IDS:
+        slug = f"{slug}_{_re.sub(r'[^0-9A-Za-z]', '', sub.id)[:8]}"
+    return slug
+
+
+def _plain_suffix(sub, slug):
+    """The suffix plain text shows for a substance: kg_CO2, kg_R134a"""
+    from . import substances
+
+    if _REFRIGERANT.match(sub.name) and sub.name.isidentifier():
+        return sub.name
+    formula = sub.formula
+    if sub.kind == "pure" and formula and formula.isidentifier():
+        try:
+            if substances.get(formula, warn=False) == sub:
+                return formula
+        except substances.UnknownSubstanceError:
+            pass
+    return slug
+
+
+def _define_substance(reg, sub):
+    """Define the units of a registry substance, once; returns the name
+    its units use"""
+    slug = _SLUGS.get(sub.id)
+    if slug is not None:
+        return slug
+    slug = _new_slug(sub)
+    plain = _plain_suffix(sub, slug)
+    if any(f"{unit}_{plain}" in reg._units for unit in ("g", "lb", "mol", "lbmol")):
+        plain = slug
+    aliases = lambda unit: f"{unit}_{plain}" + (f" = {unit}_{slug}" if plain != slug else "")
+    reg.define(f"gram_{slug} = [mass_{slug}] = {aliases('g')}")
+    reg.define(f"pound_{slug} = 453.59237 * gram_{slug} = {aliases('lb')}")
+    reg.define(f"mole_{slug} = [substance_{slug}] = {aliases('mol')}")
+    reg.define(f"pound_mole_{slug} = 453.59237 * mole_{slug} = {aliases('lbmol')}")
+    _SLUGS[sub.id] = slug
+    _IDS[slug] = sub.id
+    return slug
+
+
+# -- the public functions
+
+
+def substance(slug):
+    """The registry substance of a name used in units (``"water"``,
+    ``"dry_air"``, ``"carbon_dioxide"``)"""
+    from . import substances
+
+    return substances.get(_IDS[slug])
+
+
+def substance_slug(substance_):
+    """The name `substance_`'s units use, defining them if needed:
+    ``"water"`` for ``"H2O"``
+
+    :param substance_: a :class:`~kilojoule.substances.Substance`, or a
+        name, formula or identifier
+    """
+    from . import substances
+
+    sub = substances.get(substance_, stacklevel=2)
+    if sub.id in _SLUGS:
+        return _SLUGS[sub.id]
+    global _DEFINING
+    _DEFINING = True
+    try:
+        return _define_substance(ureg, sub)
+    finally:
+        _DEFINING = False
+
+
+def with_substance(quantity, substance_):
+    """`quantity` with its plain mass and mole units made `substance_`'s:
+    kJ/kg -> kJ/kg_water. Units of another substance are left as they
+    are. Anything without units is returned as it is.
+
+    :param substance_: a :class:`~kilojoule.substances.Substance`, or a
+        name, formula or identifier
+    """
+    units = getattr(quantity, "_units", None)
+    if units is None or not _info(units).generic:
+        return quantity
+    new = _take_on(units, substance_slug(substance_))
+    return quantity if new is units else _with_units(quantity, new)
+
+
+def without_substance(quantity):
+    """`quantity` in plain mass and mole units: kJ/kg_water -> kJ/kg (the
+    same as ``.to()`` with the plain units)"""
+    units = getattr(quantity, "_units", None)
+    if units is None or not _info(units).substance:
+        return quantity
+    return _with_units(quantity, _drop(units))
+
+
+def substances_of(quantity):
+    """The substances `quantity`'s units are for, as registry substances"""
+    units = getattr(quantity, "_units", None)
+    if units is None:
+        return frozenset()
+    return frozenset(substance(slug) for slug in _substances_in(units))
+
+
+def is_generic(quantity):
+    """Whether `quantity` has a plain mass or mole unit (kg, kmol) that
+    could take on a substance"""
+    units = getattr(quantity, "_units", None)
+    return units is not None and any(ok for *_, ok in _info(units).generic)
+
+
+def check_substance(quantity, substance_, what="the value"):
+    """Raise ``DimensionalityError`` if `quantity` has units of a
+    substance other than `substance_`; for a property object's inputs"""
+    units = getattr(quantity, "_units", None)
+    if units is None:
+        return
+    found = _substances_in(units)
+    if not found:
+        return
+    slug = substance_slug(substance_)
+    others = found - {slug}
+    if others:
+        error = pint.DimensionalityError(units, units, extra_msg="")
+        error.add_note(
+            f"{what} is in {_describe(units)}, for "
+            f"{', '.join(sorted(_display_name(s) for s in others))}, not {_display_name(slug)}. "
+            ".to() with plain units (kg, kmol) drops the substance if that is what you meant.")
+        raise error
+
+
+# -- display
+
+
+def _display_name(slug):
+    """A substance's name for messages, without loading the registry for
+    the old three"""
+    if slug in _LEGACY_ABBREVIATIONS:
+        return slug.replace("_", " ")
+    try:
+        return substance(slug).name
+    except Exception:
+        return slug
+
+
+@_lru_cache(maxsize=None)
+def _setting_id(key):
+    from . import substances
+
+    try:
+        return substances.get(key, warn=False).id
+    except substances.UnknownSubstanceError:
+        return None
+
+
+def _default_abbreviation(slug):
+    if slug in _LEGACY_ABBREVIATIONS:
+        return _LEGACY_ABBREVIATIONS[slug]
+    sub = substance(slug)
+    if sub.abbreviation:
+        return sub.abbreviation
+    if _REFRIGERANT.match(sub.name):
+        return sub.name
+    if sub.kind == "pure" and sub.formula:
+        return sub.formula
+    return sub.name
+
+
+def _abbreviation_of_slug(slug):
+    if _ABBREVIATION_SETTINGS:
+        id_ = _IDS.get(slug)
+        for key, text in _ABBREVIATION_SETTINGS.items():
+            if _setting_id(key) == id_:
+                return text
+    return _default_abbreviation(slug)
+
+
+def abbreviation(substance_):
+    """The abbreviation substance units show for `substance_`, as a
+    subscript: ``"w"`` for water (kg_w), ``"CO2"`` for carbon dioxide
+
+    By default: the registry's short name (w, a, ha), a refrigerant's
+    number (R134a), or the formula; :func:`set_abbreviation`,
+    ``Properties(..., abbreviation=...)`` and the ``[abbreviations]``
+    section of the user's ``kilojoule.toml`` change it.
+    """
+    return _abbreviation_of_slug(substance_slug(substance_))
+
+
+def set_abbreviation(substance_, text):
+    """Show `substance_`'s units with `text` as the subscript, everywhere,
+    for the session (``params["abbreviations"]``); a change from an
+    abbreviation set before warns that it applies everywhere
+
+    :param text: the subscript, e.g. ``"w"``; None goes back to the default
+    """
+    from . import substances
+
+    sub = substances.get(substance_, stacklevel=2)
+    slug = substance_slug(sub)
+    before = [key for key in _ABBREVIATION_SETTINGS if _setting_id(key) == sub.id]
+    previous = _ABBREVIATION_SETTINGS.get(before[0]) if before else None
+    for key in before:
+        del _ABBREVIATION_SETTINGS[key]
+    if text is None:
+        return
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"an abbreviation is text, not {text!r}")
+    _ABBREVIATION_SETTINGS[sub.name] = text
+    if previous is not None and previous != text:
+        _warnings.warn(
+            f"{sub.name}'s units now show {text!r}, not {previous!r}, everywhere: an "
+            "abbreviation belongs to the substance, not to one property object",
+            UserWarning, stacklevel=3)
+
+
+def _abbreviation_latex(text):
+    """An abbreviation as LaTeX in a subscript: a formula's digits as
+    subscripts (``\\mathrm{CO}_{2}``), anything else upright"""
+    from .substances import parse_formula
+
+    if any(c.isdigit() for c in text) and parse_formula(text) is not None:
+        return "".join(f"_{{{part}}}" if part.isdigit() else f"\\mathrm{{{part}}}"
+                       for part in _re.findall(r"\d+(?:\.\d+)?|[^\d]+", text))
+    return f"\\mathrm{{{text.replace('_', chr(92) + '_')}}}"
+
 
 _PLAIN_DIMENSIONS = ({"[mass]": 1}, {"[substance]": 1})
 
 
 @_lru_cache(maxsize=None)
+def _split(symbol):
+    """(plain unit, slug) of a substance unit as written, or None"""
+    if "_" not in symbol:
+        return None
+    try:
+        dims = ureg.get_dimensionality(symbol)
+    except Exception:
+        return None
+    slugs = _exponents(dims)
+    if len(slugs) != 1 or len(dims) != 1:
+        return None
+    (slug,) = slugs
+    # the longest prefix that is a plain mass or mole unit: pound_mole_dry_air
+    # splits after pound_mole, not after pound
+    for i in reversed([i for i, c in enumerate(symbol) if c == "_"]):
+        base = symbol[:i]
+        try:
+            base_dims = dict(ureg.get_dimensionality(base))
+        except Exception:
+            continue
+        if base_dims in _PLAIN_DIMENSIONS:
+            return base, slug
+    return None
+
+
 def split_substance_unit(symbol):
     """Split a substance-specific unit into its mass or mole unit and the
-    subscript to show for the substance
+    abbreviation shown for the substance
 
     A unit counts as substance-specific when its pint dimension is one of
     kilojoule's own, such as ``[mass_water]``, so ordinary units with an
@@ -341,25 +1082,10 @@ def split_substance_unit(symbol):
     :returns: ``("kg", "w")``, or ``None`` if `symbol` isn't
         substance-specific
     """
-    if "_" not in symbol:
+    split = _split(symbol)
+    if split is None:
         return None
-    try:
-        dims = ureg.get_dimensionality(symbol)
-    except Exception:
-        return None
-    if not any(str(d).startswith(("[mass_", "[substance_")) for d in dims):
-        return None
-    # the longest prefix that is a plain mass or mole unit: pound_mole_dry_air
-    # splits after pound_mole, not after pound
-    for i in reversed([i for i, c in enumerate(symbol) if c == "_"]):
-        base, substance = symbol[:i], symbol[i + 1:]
-        try:
-            base_dims = dict(ureg.get_dimensionality(base))
-        except Exception:
-            continue
-        if base_dims in _PLAIN_DIMENSIONS:
-            return base, SUBSTANCE_SUBSCRIPTS.get(substance, substance)
-    return None
+    return split[0], _abbreviation_of_slug(split[1])
 
 
 _LATEX_UNIT_RE = _re.compile(r"\\mathrm\{((?:[^{}\\]|\\_)+)\}")
@@ -373,8 +1099,8 @@ def substance_subscripts_latex(latex):
         split = split_substance_unit(m.group(1).replace("\\_", "_"))
         if split is None:
             return m.group(0)
-        base, substance = (s.replace("_", "\\_") for s in split)
-        return f"\\mathrm{{{base}}}_{{\\mathrm{{{substance}}}}}"
+        base = split[0].replace("_", "\\_")
+        return f"\\mathrm{{{base}}}_{{{_abbreviation_latex(split[1])}}}"
 
     return _LATEX_UNIT_RE.sub(_replace, latex)
 
@@ -392,7 +1118,10 @@ def substance_subscripts_text(text):
         split = split_substance_unit(m.group(0))
         if split is None:
             return m.group(0)
-        return f"{split[0]}$_\\mathrm{{{split[1]}}}$"
+        latex = _abbreviation_latex(split[1])
+        subscript = latex if latex.count("\\mathrm") == 1 and "_" not in latex.replace("\\_", "") \
+            else f"{{{latex}}}"
+        return f"{split[0]}$_{subscript}$"
 
     return _TEXT_UNIT_RE.sub(_replace, text)
 

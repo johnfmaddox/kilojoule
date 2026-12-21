@@ -23,7 +23,7 @@
 
     **Files.** Settings files are TOML. The user's own file,
     ``kilojoule.toml`` in :func:`config_dir`, applies its display
-    sections (``[display]``, ``[names]``, ``[matplotlib]``) to every
+    sections (``[display]``, ``[names]``, ``[abbreviations]``, ``[matplotlib]``) to every
     notebook automatically, since they never change a value. Settings
     that change values or their units (``[properties]``, ``[units]``)
     apply only through a profile the notebook names,
@@ -48,7 +48,7 @@ __all__ = ["params", "Parameters", "ParameterError", "config_dir", "user_config_
 CONFIG_FILE = "kilojoule.toml"
 
 # sections of the user's file that apply to every notebook by themselves
-AUTO_SECTIONS = ("display", "names", "matplotlib")
+AUTO_SECTIONS = ("display", "names", "abbreviations", "matplotlib")
 # sections that change values or their units: only in a profile
 PROFILE_ONLY_SECTIONS = ("properties", "units")
 # sections that hold definitions, applied only when a notebook names one
@@ -390,6 +390,24 @@ def _names_entries():
     return display.name_latex
 
 
+def _check_abbreviation(key, value):
+    from kilojoule import substances
+
+    try:
+        substances.get(key, warn=False)
+    except substances.UnknownSubstanceError as error:
+        raise ParameterError(f"abbreviations.{key}: {error}") from None
+    if not isinstance(value, str) or not value.strip():
+        raise ParameterError(f"abbreviations.{key} must be text, such as 'w', not {value!r}")
+    return value
+
+
+def _abbreviation_entries():
+    from kilojoule import units
+
+    return units._ABBREVIATION_SETTINGS
+
+
 @dataclass(frozen=True)
 class _Section:
     check: Callable[[str, Any], Any]
@@ -402,6 +420,10 @@ _SECTIONS = {
     "names": _Section(
         _check_name, "a variable name's LaTeX, name: LaTeX (set_latex)",
         _names_entries, _default_names),
+    "abbreviations": _Section(
+        _check_abbreviation,
+        "the subscript a substance's units show, substance: text (kg_w for water = 'w')",
+        _abbreviation_entries),
     "matplotlib": _Section(
         _check_matplotlib, "matplotlib's rcParams, applied when matplotlib is loaded"),
 }
