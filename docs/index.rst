@@ -39,6 +39,7 @@ notebooks.
    Combustion tables <combustion-tables>
    Property names <property-names>
    Heat-transfer properties <heat-transfer-properties>
+   Styles by role <styles>
    Grading rubrics <rubrics>
    Migrating notebooks <migrating>
 

@@ -1117,19 +1117,19 @@ def _unit_text(units) -> str:
 
 # ------------------------------------------------------------------ display
 
-#: the color unknowns are shown in; with an underline, so they still stand
-#: out printed in grayscale
-color = "red"
-
-
 def style(latex: str) -> str:
-    """`latex` styled as an unknown"""
-    return f"{{\\color{{{color}}}\\underline{{{latex}}}}}"
+    """`latex` styled as an unknown (``params["styles.unknown"]``, red
+    and underlined unless changed; :mod:`kilojoule.styles`)"""
+    from .. import styles
+
+    return styles.apply("unknown", latex)
 
 
 def styled(latex: str) -> str:
     """`latex` styled as an unknown, unless it already is"""
-    return latex if latex.startswith(style("")[:-3]) else style(latex)
+    from .. import styles
+
+    return styles.applied("unknown", latex)
 
 
 def value_latex(value, significant_figures=5) -> str:

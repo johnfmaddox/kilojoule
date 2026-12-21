@@ -508,7 +508,7 @@ def test_marker_problems_are_logged_with_cell_lines(caplog):
         _calc(source, {})
     assert "line 2: `#[3 bxo]` is read as an ordinary comment" in caplog.text
     assert "line 3: `#[hide]`: its display options apply to no statement" in caplog.text
-    assert "line 6: `box` and `show=` apply only to a calculation" in caplog.text
+    assert "line 6: `box`, `emph` and `show=` apply only to a calculation" in caplog.text
 
 
 # ------------------------------------------------- augmented assignments
@@ -944,7 +944,7 @@ def test_a_hidden_inner_loop_runs_without_showing():
 def test_a_marker_that_cant_apply_to_an_inner_loop_is_reported(caplog):
     with caplog.at_level(logging.WARNING, logger="kilojoule"):
         _calc("for i in range(2):\n    for j in range(2):  #[box eq:x]\n        x = j\n", {})
-    assert "line 3: `box` and `show=` apply only to a calculation" in caplog.text
+    assert "line 3: `box`, `emph` and `show=` apply only to a calculation" in caplog.text
     assert "line 3: a label (`eq:...`) applies only to a calculation" in caplog.text
 
 

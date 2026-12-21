@@ -86,7 +86,7 @@ def _symbol_latex(expression, namespace) -> str:
     except SyntaxError:
         return f"\\mathtt{{{expression}}}"
     evaluator = EquationEvaluator(namespace, [node])
-    return Renderer(evaluator, expression.split("\n"), style_unknowns=False).render(node).symbolic.strip()
+    return Renderer(evaluator, expression.split("\n"), roles=False).render(node).symbolic.strip()
 
 
 def _debug_prefix(text, expression):

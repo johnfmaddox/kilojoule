@@ -3,7 +3,7 @@ and :func:`kilojoule.rubric.export_rubric`.
 
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
-``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``,
+``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``, ``#[emph]``,
 ``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``). See ``docs/rubrics.md`` for the
 full syntax; this module only knows how to read markers, not what to do
 with them.
@@ -55,7 +55,7 @@ _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 #: themselves (``#[hide]``) or after a rubric item's tokens (``#[3 box]``).
 #: None of these words is a pint unit, so a unit comment such as
 #: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
-_FLAGS = ("hide", "box")
+_FLAGS = ("hide", "box", "emph")
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
@@ -196,6 +196,8 @@ class Marker:
     :ivar text: text after the bracket (an item label or a note), stripped
     :ivar hide: ``hide``: run the statement without displaying it
     :ivar box: ``box``: box the calculation's result
+    :ivar emph: ``emph``: put what ``box`` would box in the ``emphasis``
+        style (:mod:`kilojoule.styles`)
     :ivar show: ``show=sr``: the stages the calculation shows, as display
         letters, or ``None`` for the cell's
     :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a
@@ -214,6 +216,7 @@ class Marker:
     text: str = ""
     hide: bool = False
     box: bool = False
+    emph: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
@@ -223,7 +226,7 @@ class Marker:
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
         return (
-            self.hide or self.box or self.show is not None or self.passes is not None
+            self.hide or self.box or self.emph or self.show is not None or self.passes is not None
             or self.label is not None or bool(self.tex)
         )
 
@@ -945,11 +948,12 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 @dataclass
 class DisplayOptions:
     """How a ``%%showcalc`` statement is displayed, from its markers'
-    options (``#[hide]``, ``#[box]``, ``#[show=sr]``, ``#[passes=8]``,
-    ``#[eq:first-law]``, ``#[tex.after="…"]``)"""
+    options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
+    ``#[passes=8]``, ``#[eq:first-law]``, ``#[tex.after="…"]``)"""
 
     hide: bool = False
     box: bool = False
+    emph: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
@@ -1025,6 +1029,7 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
         current = options.setdefault(key, DisplayOptions())
         current.hide = current.hide or marker.hide
         current.box = current.box or marker.box
+        current.emph = current.emph or marker.emph
         if marker.show is not None:
             if current.show is not None and current.show != marker.show:
                 problems.append((row, f"`show={marker.show}` replaces `show={current.show}` from an earlier marker"))

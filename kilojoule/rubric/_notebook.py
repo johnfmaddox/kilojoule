@@ -38,7 +38,7 @@ _VISIBLE_POINTS_RE = re.compile(
 )
 _LIST_BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _OPTIONS_ONLY_IN_SHOWCALC = (
-    "display options (`hide`, `box`, `show=`, `passes=`, `eq:`, `tex.`) work only in %%showcalc cells"
+    "display options (`hide`, `box`, `emph`, `show=`, `passes=`, `eq:`, `tex.`) work only in %%showcalc cells"
 )
 
 

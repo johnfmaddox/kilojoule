@@ -23,7 +23,8 @@
 
     **Files.** Settings files are TOML. The user's own file,
     ``kilojoule.toml`` in :func:`config_dir`, applies its display
-    sections (``[display]``, ``[names]``, ``[abbreviations]``, ``[matplotlib]``) to every
+    sections (``[display]``, ``[styles]``, ``[names]``, ``[abbreviations]``,
+    ``[matplotlib]``) to every
     notebook automatically, since they never change a value. Settings
     that change values or their units (``[properties]``, ``[units]``)
     apply only through a profile the notebook names,
@@ -48,7 +49,7 @@ __all__ = ["params", "Parameters", "ParameterError", "config_dir", "user_config_
 CONFIG_FILE = "kilojoule.toml"
 
 # sections of the user's file that apply to every notebook by themselves
-AUTO_SECTIONS = ("display", "names", "abbreviations", "matplotlib")
+AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib")
 # sections that change values or their units: only in a profile
 PROFILE_ONLY_SECTIONS = ("properties", "units")
 # sections that hold definitions, applied only when a notebook names one
@@ -161,6 +162,23 @@ def _shortcuts(value):
     return {shortcut: name for shortcut, name in checked.items() if name is not None}
 
 
+def _style(value):
+    from kilojoule.styles import Style
+
+    try:
+        return Style.of(value)
+    except (TypeError, ValueError) as error:
+        raise ParameterError(str(error)) from None
+
+
+def _default_style(role):
+    def default():
+        from kilojoule.styles import DEFAULTS
+
+        return DEFAULTS[role]
+    return default
+
+
 def _choice(*choices):
     def check(value):
         if value not in choices:
@@ -267,7 +285,7 @@ def _default_aliases():
 
 def _parameters():
     """kiloJoule's settings, by dotted key"""
-    from kilojoule import display, organization
+    from kilojoule import display, organization, styles
 
     return {
         # -- properties
@@ -326,11 +344,6 @@ def _parameters():
             "how closely the sides of a %%showcalc `lhs == rhs` statement must agree to be checked: "
             "the largest fraction of the largest term on any side they may differ by",
             _attribute("kilojoule.display", "check_tolerance")),
-        "display.unknown_color": _Parameter(
-            "red", _text,
-            "color of unknowns in %%showcalc output (they're underlined too); a color name "
-            "LaTeX, MathJax and KaTeX all know, such as red or blue",
-            _attribute("kilojoule._showcalc.unknowns", "color")),
         "display.rubric": _Parameter(
             None, _rubric_letters,
             "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell",
@@ -359,6 +372,12 @@ def _parameters():
             dict, _regex_rules,
             "regex rules applied to a name's LaTeX (set_latex(..., post=True))",
             _attribute("kilojoule.display", "post_latex_substitutions", in_place=True), mapping=True),
+        # -- styles
+        **{
+            f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "
+                                         "a Style, or a dict with color and decoration (kilojoule.styles)")
+            for role, doc in styles.ROLES.items()
+        },
     }
 
 

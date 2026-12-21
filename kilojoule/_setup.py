@@ -323,8 +323,8 @@ def _temperature(value, system):
     return value
 
 
-_PROFILE_KEYS = ("preset", "units", "convention", "display", "names", "matplotlib", "aliases",
-                 "properties")
+_PROFILE_KEYS = ("preset", "units", "convention", "display", "styles", "names", "matplotlib",
+                 "aliases", "properties")
 
 
 def _profile_settings(name, config):
@@ -345,7 +345,7 @@ def _profile_settings(name, config):
         raise ParameterError(f"units in the profile {name!r} ({path}) takes system and T, "
                              f"e.g. units = {{ system = \"kSI\", T = \"degC\" }}")
     settings = {}
-    for section in ("display", "properties"):
+    for section in ("display", "styles", "properties"):
         for key, value in definition.get(section, {}).items():
             settings[f"{section}.{key}"] = value
     for section in ("names", "matplotlib"):
@@ -377,7 +377,7 @@ def _convention(name, config):
 
 
 def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
-          aliases=None, display=None, names=None, matplotlib=None, quiet=False):
+          aliases=None, display=None, styles=None, names=None, matplotlib=None, quiet=False):
     """Set up a notebook: kiloJoule's settings, the ``states`` table, and
     the units property objects answer in
 
@@ -415,6 +415,8 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         e.g. ``{"k": "heat_capacity_ratio"}`` (``None`` as a value
         removes one)
     :param display: display settings, e.g. ``{"significant_figures": 4}``
+    :param styles: styles by role (:mod:`kilojoule.styles`), e.g.
+        ``{"unknown": {"color": "blue", "decoration": "boxed"}}``
     :param names: variable names' LaTeX, e.g. ``{"mdot": r"\\dot{m}"}``
     :param matplotlib: matplotlib ``rcParams`` to set
     :param quiet: don't print the line saying what was set up
@@ -447,13 +449,14 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         if not isinstance(aliases, dict):
             raise ParameterError(f"aliases= takes a dict of shortcut: full name, not {aliases!r}")
         arguments["properties.aliases"] = aliases
-    for section, values in (("display", display), ("names", names), ("matplotlib", matplotlib)):
+    for section, values in (("display", display), ("styles", styles), ("names", names),
+                            ("matplotlib", matplotlib)):
         if values is None:
             continue
         if not isinstance(values, dict):
             raise ParameterError(f"{section}= takes a dict, not {values!r}")
-        if section == "display":
-            arguments.update({f"display.{k}": v for k, v in values.items()})
+        if section in ("display", "styles"):
+            arguments.update({f"{section}.{k}": v for k, v in values.items()})
         else:
             arguments[section] = values
     if convention is not None:

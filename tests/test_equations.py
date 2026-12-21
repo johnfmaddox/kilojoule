@@ -371,7 +371,7 @@ def test_a_marked_equation_statement_is_a_rubric_item():
 def test_box_on_an_expression_that_isnt_an_equation_warns(caplog):
     with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
         _calc('"text"  #[box]\n')
-    assert "line 2: `box` and `show=` apply only to a calculation" in caplog.text
+    assert "line 2: `box`, `emph` and `show=` apply only to a calculation" in caplog.text
 
 
 def test_equation_is_exported():

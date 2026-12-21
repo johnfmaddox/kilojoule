@@ -37,6 +37,7 @@ from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
 from kilojoule._showcalc.unknowns import Unknown
 from kilojoule._logging import debug_logging
 from kilojoule._params import params, ParameterError
+from kilojoule.styles import Style
 from kilojoule._setup import setup
 from kilojoule.units import ureg, Quantity
 import kilojoule.magics
@@ -133,6 +134,7 @@ __all__ = [
     # setting up
     "setup",
     "params",
+    "Style",
     # property sources
     "realfluid",
     "idealgas",

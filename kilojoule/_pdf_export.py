@@ -944,6 +944,9 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
         r"\documentclass[11pt]{article}",
         r"\usepackage{amsmath}",
         r"\usepackage{cancel}",
+        # nbconvert's template loads xcolor too: \color in a row (kiloJoule's
+        # styles by role) is measured, not an error
+        r"\usepackage{xcolor}",
         r"\usepackage{geometry}",
         r"\geometry{verbose,tmargin=%s,bmargin=%s,lmargin=%s,rmargin=%s}"
         % (margin, margin, margin, margin),

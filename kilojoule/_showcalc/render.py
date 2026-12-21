@@ -9,6 +9,7 @@ together.
 """
 
 import ast
+import contextvars
 import copy
 import logging
 import numbers
@@ -17,6 +18,7 @@ from dataclasses import dataclass
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import unknowns
+from .. import styles
 
 logger = logging.getLogger(__name__)
 
@@ -236,17 +238,23 @@ def _renders_binop(node: ast.AST) -> bool:
             return False
 
 
+#: the variables of the loops a statement is shown in: like a
+#: comprehension's, they're never in the ``known`` role
+loop_variables = contextvars.ContextVar("loop_variables", default=frozenset())
+
+
 class Renderer:
     """Renders the expressions of one statement
 
     :param evaluator: gives the values of expressions
     :param lines: the cell's source, split into lines, for the source text
         that is shown as written (unsupported syntax, function names)
-    :param style_unknowns: highlight unknowns in the symbolic form, as
-        well as in the substituted form, where they always are
+    :param roles: highlight names and table entries in the symbolic form
+        by their roles (:mod:`kilojoule.styles`): ``unknown`` (also in the
+        substituted form, where unknowns always are) and ``known``
     """
 
-    def __init__(self, evaluator, lines: list, style_unknowns: bool = True):
+    def __init__(self, evaluator, lines: list, roles: bool = True):
         # the display settings (multiplication_symbol, upright_multichar_names,
         # ...) and naming helpers live in kilojoule.display and are read at
         # render time, so changing them there takes effect
@@ -255,7 +263,10 @@ class Renderer:
         self._display = display
         self.evaluator = evaluator
         self.lines = lines
-        self.style_unknowns = style_unknowns
+        self.roles = roles
+        self._not_known = 0  # rendering a target or an index: no known role
+        # names a comprehension or a loop around the statement binds: not known
+        self._bound = frozenset(loop_variables.get())
         self.iscomplex = False  # set once any binary operation is rendered
         # the leaves whose numeric form shows an absolute temperature in K
         # (degR), and whether anything else does
@@ -433,13 +444,37 @@ class Renderer:
             )
         return result
 
+    def target(self, node: ast.AST) -> Rendered:
+        """Render an assignment's target: as :meth:`render`, but never in
+        the ``known`` role, since the line is what gives it its value"""
+        self._not_known += 1
+        try:
+            return self.render(node)
+        finally:
+            self._not_known -= 1
+
     def _render_name(self, node):
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
         symbolic = self.name_latex(code, outcome)
-        if self.style_unknowns and outcome.ok and unknowns.is_unknown(outcome.value):
+        if self.roles and outcome.ok and unknowns.is_unknown(outcome.value):
             symbolic = unknowns.style(symbolic)
+        elif node.id not in self._bound and self._is_known(outcome):
+            symbolic = styles.apply("known", symbolic)
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
+
+    def _is_known(self, outcome) -> bool:
+        """Whether a name or table entry whose value is `outcome` is in
+        the ``known`` role: a number, an array or a quantity, but not as
+        a target (:meth:`target`) or in a subscript's index (``T[i]``'s
+        ``i`` is part of the symbol)"""
+        if not self.roles or self._not_known or not outcome.ok:
+            return False
+        value = outcome.value
+        if isinstance(value, bool) or unknowns.contains_unknown(value):
+            return False
+        return isinstance(value, numbers.Number) or hasattr(value, "dtype") or (
+            hasattr(value, "magnitude") and hasattr(value, "units"))
 
     def _render_subscript(self, node):
         """``T[2]``: the base with the index as a subscript; ``A[i, j]``
@@ -447,16 +482,25 @@ class Renderer:
         display = self._display
         base = self.render(node.value)
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
-        subscript = ",".join(self._index_latex(index) for index in indices)
+        self._not_known += 1
+        try:
+            subscript = ",".join(self._index_latex(index) for index in indices)
+        finally:
+            self._not_known -= 1
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
         outcome = self.evaluator.outcome(node)
-        if self.style_unknowns and (
+        if self.roles and (
             (outcome.ok and unknowns.is_unknown(outcome.value))
             or isinstance(self.evaluator.outcome(node.value).value, unknowns.Family)
         ):
             # a table entry that's an unknown, or an element of an
             # undefined name (cp[3], cp[i])
             symbolic = unknowns.styled(symbolic)
+        elif self._is_known(outcome) and not any(
+            isinstance(name, ast.Name) and name.id in self._bound for name in ast.walk(node)
+        ):
+            # y[i] in sum(y[i] for i in ...) has no one value
+            symbolic = styles.apply("known", symbolic)
         numeric = self.numeric_text(outcome, self.source(node), node)
         return Rendered(symbolic, numeric)
 
@@ -866,7 +910,7 @@ class Renderer:
         if len(texts) > 3:
             texts = [texts[0], "\\ldots", texts[-1]]
         return Rendered(
-            f"{{\\left[ {self._element(node.elt)} \\right]}}_{{{lower}}}",
+            f"{{\\left[ {self._element(node.elt, node.generators)} \\right]}}_{{{lower}}}",
             "\\left[ " + ", ".join(texts) + " \\right]",
         )
 
@@ -896,7 +940,7 @@ class Renderer:
             for generator in sequence.generators:
                 start, end = self._index(generator)
                 symbolic += f"{operator}_{{{start}}}" + (f"^{{{end}}}" if end is not None else "")
-            element = self._element(sequence.elt)
+            element = self._element(sequence.elt, sequence.generators)
             if _is_sum(sequence.elt):
                 element = f"\\left( {element} \\right)"
             symbolic += f" {element}"
@@ -921,7 +965,7 @@ class Renderer:
         ``range``, ``("i=1", "3")``. A condition (``if i != 'Ar'``) is
         added to `lower` as written."""
         if isinstance(target, ast.Name):
-            name = self.render(target).symbolic
+            name = self.target(target).symbolic
         else:
             name = _code_latex(self.source(target))
         upper = None
@@ -949,14 +993,22 @@ class Renderer:
                 return f"{self.render(left).symbolic}-{value + 1}"
         return f"{self.render(stop).symbolic}-1"
 
-    def _element(self, node) -> str:
+    def _element(self, node, generators) -> str:
         """The symbol of a comprehension's element, which uses the loop
         variable, so it can't always be evaluated: shown as written if it
-        can't be rendered"""
+        can't be rendered. The names its `generators` bind are never in
+        the ``known`` role, whatever the namespace holds under them."""
+        bound = {
+            name.id for generator in generators for name in ast.walk(generator.target)
+            if isinstance(name, ast.Name)
+        }
+        saved, self._bound = self._bound, self._bound | bound
         try:
             return self.render(node).symbolic
         except Exception:
             return _code_latex(self.source(node))
+        finally:
+            self._bound = saved
 
     def _sequence_values(self, node) -> tuple:
         """``(values, error)``: the items of the sequence `node` gives, as a
@@ -1164,14 +1216,16 @@ def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bo
     `progression`) and the result, each skipped if it's the same as the
     one before; the numbers substituted are skipped too if they're the
     same as the `symbolic` form (the loop's first line), as
-    :func:`assemble_equation` does"""
+    :func:`assemble_equation` does; the result is in the ``result``
+    role's style"""
     forms, previous = [], symbolic.replace(" ", "")
-    for text in ([numeric] if progression else []) + [result]:
-        squeezed = text.replace(" ", "")
+    for text in ([numeric] if progression else []) + [None]:
+        shown = result if text is None else text
+        squeezed = shown.replace(" ", "")
         if squeezed and squeezed != previous:
-            forms.append(text.strip())
+            forms.append(styles.apply("result", shown.strip()) if text is None else shown.strip())
             previous = squeezed
-    return f"{lhs} &= " + " = ".join(forms or [result.strip()])
+    return f"{lhs} &= " + " = ".join(forms or [styles.apply("result", result.strip())])
 
 
 def loop_blocks(header: list, passes: list) -> list:
@@ -1255,7 +1309,8 @@ def loop_blocks(header: list, passes: list) -> list:
 
 
 def assemble_equation(
-    lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False, tex=None
+    lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False, tex=None,
+    emph=False,
 ):
     """The LaTeX block for an assignment: the target, then the stages
     shown, each skipped if it's the same as the one before (the rule the
@@ -1271,6 +1326,8 @@ def assemble_equation(
         form and result (``"sr"``)
     :param stages: the stages to show, a combination of ``"snr"``
     :param box: box the last stage shown
+    :param emph: put the last stage shown in the ``emphasis`` style
+        (:mod:`kilojoule.styles`), inside the box
     :param tex: raw LaTeX from ``tex.`` markers by key: ``before`` starts
         the first line and ``after`` ends the last, outside the box
         (``symbolic`` is already `rhs`'s symbolic form)
@@ -1283,10 +1340,14 @@ def assemble_equation(
     for letter, text in (("s", rhs.symbolic), ("n", rhs.numeric), ("r", lhs_numeric)):
         squeezed = text.replace(" ", "")
         if letter in stages and squeezed and squeezed != previous:
+            if letter == "r" and styles.style("result"):
+                text = styles.apply("result", text.strip())
             forms.append(text)
             previous = squeezed
     if not forms:
         forms = [rhs.symbolic]
+    if emph:
+        forms[-1] = styles.apply("emphasis", forms[-1].strip())
     if box:
         forms[-1] = f"\\boxed{{ {forms[-1].strip()} }}"
     first, rest = forms[0], forms[1:]

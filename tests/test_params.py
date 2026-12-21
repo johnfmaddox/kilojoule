@@ -61,6 +61,8 @@ def test_misspelled_key_suggests_the_right_one():
     with pytest.raises(KeyError):
         params["display.sig_figs"]
     with pytest.raises(UnknownParameterError, match="sections are"):
+        params["widgets.frobnicate"] = 1
+    with pytest.raises(UnknownParameterError, match="styles.unknown"):
         params["colours.unknown"] = 1
     assert "display.sig_figs" not in params
     assert "names.anything" in params

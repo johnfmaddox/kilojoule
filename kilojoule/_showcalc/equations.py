@@ -33,6 +33,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import unknowns
+from .. import styles
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
 
@@ -263,7 +264,7 @@ def render(sides, namespace, transform=None) -> tuple:
     if transform is not None:
         nodes = [transform(node, evaluator) for node in nodes]
         evaluator._alone = _names_alone(nodes)  # the new nodes
-    renderer = Renderer(evaluator, lines, style_unknowns=False)
+    renderer = Renderer(evaluator, lines, roles=False)
     rendered = [renderer.render(node) for node in nodes]
     return [r.symbolic for r in rendered], [r.numeric for r in rendered], evaluator.known
 
@@ -286,14 +287,25 @@ def boxed_row(row) -> str:
     """`row` in a box, whole: from the alignment point, without its ``&``
     (KaTeX, which draws a notebook's math in VS Code, hasn't mathtools'
     ``\\Aboxed``)"""
+    return _whole_row(row, lambda text: f"\\boxed{{ {text} }}")
+
+
+def emphasized_row(row) -> str:
+    """`row` in the ``emphasis`` style (:mod:`kilojoule.styles`), whole,
+    as :func:`boxed_row` boxes it"""
+    return _whole_row(row, lambda text: styles.apply("emphasis", text))
+
+
+def _whole_row(row, wrap) -> str:
+    """`row` with `wrap` around all of it from the alignment point, which
+    is moved to the start; a check's mark or residual stays outside"""
     note = _CHECK_NOTE_RE.search(row)
     after = ""
     if note is not None:
-        # a check's mark or residual stays outside the box
         row, after = row[: note.start()], row[note.start() :]
     if "&" in row:
-        return f"& \\boxed{{ {row.replace('&', '', 1).strip()} }}{after}"
-    return f"\\boxed{{ {row.strip()} }}{after}"
+        return f"& {wrap(row.replace('&', '', 1).strip())}{after}"
+    return f"{wrap(row.strip())}{after}"
 
 
 # what follows a check row's values (check_row)
@@ -325,13 +337,16 @@ def decorate(rows_shown, tex) -> list:
     return shown
 
 
-def block(rows_shown, box=False, tex=None) -> str:
+def block(rows_shown, box=False, tex=None, emph=False) -> str:
     """The LaTeX block for an equation's rows; `box` boxes the last
-    (:func:`boxed_row`), and `tex`'s ``before`` and ``after`` go around
-    them, outside the box (:func:`decorate`)"""
+    (:func:`boxed_row`), `emph` puts it in the ``emphasis`` style inside
+    the box (:func:`emphasized_row`), and `tex`'s ``before`` and
+    ``after`` go around them, outside the box (:func:`decorate`)"""
     from .. import display
 
     shown = list(rows_shown)
+    if emph:
+        shown[-1] = emphasized_row(shown[-1])
     if box:
         shown[-1] = boxed_row(shown[-1])
     shown = decorate(shown, tex)

@@ -1,0 +1,75 @@
+---
+title: Styles by role
+status: draft
+updated: 2026-12-21
+---
+
+# Styles by role
+
+`%%showcalc` highlights a symbol or a line by its *role*: an unknown, a known value, a result, or a line you marked for emphasis. Each role has one style, set in one place, so the notebook and the PDF look the same everywhere.
+
+| Role       | What it highlights                                                                                  | Default                  |
+| ---------- | --------------------------------------------------------------------------------------------------- | ------------------------ |
+| `unknown`  | a name or table entry with no value yet, wherever it's shown                                         | red, underlined          |
+| `known`    | a name or table entry with a value, in a calculation's symbolic form                                 | none                     |
+| `result`   | a calculation's result (the `r` stage), and each pass's result in a loop                             | none                     |
+| `emphasis` | a line marked `#[emph]`, or `Equation(..., emph=True)`: what `#[box]` would box                      | blue, double underlined  |
+
+## A style
+
+A style is a color, a decoration, both, or neither:
+
+```python
+from kilojoule import *
+
+Style(color="red", decoration="underline")
+Style(decoration="boxed")        # print-friendly: no color needed
+Style()                          # no highlight
+```
+
+- Colors: `red`, `green`, `blue`, `cyan`, `magenta`, `yellow`, `black`, `gray`, `white`, `darkgray`, `lightgray`, `brown`, `lime`, `olive`, `orange`, `pink`, `purple`, `teal`, `violet`. These are the names LaTeX (`xcolor`), MathJax and KaTeX all know. Any other name is an error, because KaTeX would quietly draw it in black and LaTeX would stop on it.
+- Decorations: `underline`, `double underline`, `boxed`, `bold`.
+- A style is exactly what you give it: `{"color": "blue"}` has no decoration.
+
+Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Each default therefore pairs its color with a decoration, and a style you set should too. Bold is available but isn't a default, because a bold symbol usually means a vector.
+
+## Setting styles
+
+Styles are settings (`styles.unknown`, `styles.known`, `styles.result`, `styles.emphasis`), so they're set like any other:
+
+```python
+setup("thermo", styles={"unknown": {"color": "blue", "decoration": "boxed"}})
+
+params["styles.result"] = Style("purple")
+with params.context(styles={"known": {"color": "teal"}}):
+    ...
+```
+
+A style can also go in a profile (`[profiles.me321]` with `styles = { emphasis = { decoration = "boxed" } }`), or in the `[styles]` section of your own `kilojoule.toml`, which applies to every notebook you open, since styles never change a value:
+
+```toml
+[styles]
+unknown = { color = "orange", decoration = "underline" }
+emphasis = { color = "purple", decoration = "double underline" }
+```
+
+`setup()` starts from the defaults and your own file each time, so deleting an argument and running the cell again takes effect.
+
+## `#[emph]`
+
+`#[emph]` puts what `#[box]` would box in the emphasis style: a calculation's last stage shown, or an equation's last line. With both, the emphasis is inside the box.
+
+```python
+%%showcalc
+Wdot_net = Wdot_t - Wdot_c          #[emph]
+eta_th = Wdot_net/Qdot_in           #[emph box]
+#= Qdot - Wdot = mdot*(h[2] - h[1])  #[emph]
+```
+
+It works where `box` does: on calculations, `#=` lines, `==` statements and `Equation(...)` statements, and on a `#=` line in a loop's body. The rubric shows a line without its emphasis, as it does without its box. See [Display options](rubrics.md#display-options) for the other markers.
+
+## Where roles apply
+
+- `known` styles names and table entries whose value is a number, an array or a quantity. It doesn't style a calculation's target (the line is what gives it its value), a subscript's index (the `i` in `T[i]`), a loop's variable, or a name a `sum(... for i in ...)` binds.
+- A shown equation (`#=`, `Equation`) uses general symbols in its symbolic form, so no role applies there. Its substituted line highlights unknowns.
+- Every style is expanded into plain LaTeX (`\color`, `\underline`, `\boxed`, `\boldsymbol`), which LaTeX, MathJax and KaTeX all draw.

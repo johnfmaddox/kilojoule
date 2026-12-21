@@ -33,6 +33,7 @@ More options change how a line looks in the notebook. They work in `%%showcalc` 
 | ---------- | ---------------------------------------------------------------------------------------------- |
 | `hide`     | run the line but don't show it                                                                 |
 | `box`      | box the last stage of the equation                                                             |
+| `emph`     | put the last stage of the equation in the emphasis style (see [Styles by role](styles.md))     |
 | `show=sr`  | the stages of the equation shown: `s` symbolic, `n` numbers substituted, `r` result            |
 | `passes=8` | on a `for` or `while` line: how many passes of the loop are shown (`passes=all` for every one) |
 | `eq:first-law` | label the equation, which numbers it (see [Equation labels](#equation-labels))              |
@@ -50,10 +51,10 @@ check = helper(T[2])              #[hide]
 ```
 
 - They attach like rubric markers: at the end of a line, to that statement; on their own line, to the statement below, unless a blank line comes first.
-- `box` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
+- `box`, `emph` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
 - A loop inside a loop is shown with it, each equation once and a line per inner pass, and each loop is shortened on its own. `passes=` or `hide` on the inner loop's line (or on its own line just above it) applies to that loop; on the outer loop's line it applies to every loop in it. A rubric marker on the inner loop's line still makes an item of the whole statement. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
-- kilojoule warns if options can't apply: options with no statement to attach to, `box` or `tex.` on a line that isn't a calculation or an equation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
+- kilojoule warns if options can't apply: options with no statement to attach to, `box`, `emph` or `tex.` on a line that isn't a calculation or an equation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
 
 #### Raw LaTeX
 
@@ -132,7 +133,7 @@ Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
 Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
 ```
 
-- The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
+- The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `emph=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
 - It reads its values when it's created, from where it's created: the notebook, or a function's local variables.
 - In a plain cell it's shown where it's written, and a cell that ends with it shows it once. `display(eq)` or `eq.display()` shows it again, including one created with `hide=True`. Outside IPython it prints its Markdown.
 - In a `%%showcalc` cell it's part of the cell's output, in its place. Markers apply to it as to a `#=` line: `Equation("…")  #[3 sn] Energy balance` is a rubric item. `eq = Equation("…")` shows the equation, not a calculation.

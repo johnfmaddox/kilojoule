@@ -851,6 +851,24 @@ Unreleased
   commas, brackets and backslashes included). A malformed one makes the
   comment an ordinary comment, with a warning, and ``# [tex]`` (a pint
   unit) stays an ordinary comment. See ``docs/rubrics.md``.
+- New: styles by role. How ``%%showcalc`` highlights a symbol or a line
+  is set in one place, by its role: ``unknown`` (red and underlined, as
+  before), ``known`` (a name or table entry with a value, in a
+  calculation's symbolic form; no style), ``result`` (the ``r`` stage;
+  no style) and ``emphasis`` (blue and double underlined). Each is a
+  ``Style``, a color and a decoration (``underline``, ``double
+  underline``, ``boxed`` or ``bold``), set with
+  ``params["styles.unknown"] = Style("blue", "boxed")``,
+  ``setup(..., styles={...})``, a profile's ``styles``, or the
+  ``[styles]`` section of your own ``kilojoule.toml``, which applies to
+  every notebook. Colors are the names LaTeX, MathJax and KaTeX all know,
+  and anything else is an error. Breaking: the ``display.unknown_color``
+  setting is gone; use ``styles.unknown``. ``Style`` is exported by
+  ``from kilojoule import *``. See ``docs/styles.md``.
+- New: ``#[emph]`` puts what ``#[box]`` would box in the ``emphasis``
+  style: a calculation's last stage shown, or an equation's last line
+  (``#=`` lines, ``==`` statements, ``Equation(..., emph=True)``), inside
+  the box when both are given. It isn't in the rubric, as a box isn't.
 - New: template strings (``t"…"``, Python 3.14) for text with live
   values. In ``%%showcalc``, ``t"The exit temperature {T[2]=} is below
   {T_max}."`` shows each value as a result is shown, and ``{x=}`` the
