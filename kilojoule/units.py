@@ -453,17 +453,52 @@ def _with_units(quantity, units):
     """`quantity` with its units relabeled (same size, so the same
     magnitude)"""
     new = quantity.__class__(quantity._magnitude, units)
-    shown = quantity.__dict__.get("display_units")
-    if shown is not None:
-        new.display_units = shown
+    # attributes kiloJoule sets on a value: display_units, property_source, ...
+    for name, attribute in quantity.__dict__.items():
+        if not name.startswith("_"):
+            setattr(new, name, attribute)
     return new
+
+
+def _paired(dims, slugs):
+    """Whether the substances `slugs` cancel against plain mass or mole
+    units `dims` holds implicitly, as kJ/kg_water's kg_water against the kg
+    in kJ, or V²/(2 c_p,air)'s kg_air against the kg in J/kg (written m²/s²).
+    A humidity ratio, kg_water/kg_air, holds no plain mass: not paired."""
+    for plain, head in (("[mass]", "[mass_"), ("[substance]", "[substance_")):
+        exponents = [e for e in (dims.get(f"{head}{slug}]", 0) for slug in slugs) if e]
+        if not exponents:
+            continue
+        g = dims.get(plain, 0)
+        if not g or any(e * g > 0 for e in exponents) or sum(exponents) != -g:
+            return False
+    return True
+
+
+def _join_by_dropping(a, b):
+    """`a` and `b` in matching units, when one has no substance units and
+    the other's substances cancel plain mass its units hold implicitly
+    (h_water + V²/2, T + V²/(2 c_p,air)); otherwise None"""
+    for sub, plain in ((a, b), (b, a)):
+        info = _info(sub._units)
+        if not info.substance or _info(plain._units).substance:
+            continue
+        if not _paired(sub.dimensionality, {slug for *_, slug in info.substance}):
+            continue
+        dropped = _drop(sub._units)
+        if _REG._get_dimensionality(dropped) != plain.dimensionality:
+            continue
+        if sub is a:  # a keeps its units, as pint keeps the first operand's
+            return a, b.__class__(b.m_as(dropped), a._units)
+        return a, b.to(a._units)
+    return None
 
 
 def _pair_for_sum(a, b):
     """`a` and `b`, with a plain unit in one taking on the other's
     substance so they can be added"""
     ia, ib = _info(a._units), _info(b._units)
-    if not ((ia.generic and ib.substance) or (ib.generic and ia.substance)):
+    if not ia.substance and not ib.substance:
         return a, b
     da, db = a.dimensionality, b.dimensionality
     if da == db:
@@ -472,7 +507,7 @@ def _pair_for_sum(a, b):
         return _with_units(a, units), b
     if ib.generic and ia.substance and (units := _for_sum(b._units, da)) is not None:
         return a, _with_units(b, units)
-    return a, b
+    return _join_by_dropping(a, b) or (a, b)
 
 
 def _pair_for_product(a, b, sign):
@@ -543,9 +578,11 @@ def _molar_mass(slug, src, dst):
 
 def _resolve(reg, value, src, dst):
     """The value and units to convert, for `src` and `dst` with different
-    dimensions: a substance's mass and amount convert through its molar
-    mass, a substance `dst` doesn't have is dropped, and plain mass and
-    mole units take on the substance `dst` has"""
+    dimensions: a substance `dst` doesn't have is dropped, plain mass and
+    mole units `src` has take on the substance `dst` has, and the mass and
+    amount of a substance both name convert through its molar mass. Mass
+    never becomes amount otherwise, so ``.to("kmol")`` still tells a mass
+    from an amount."""
     src_dims, dst_dims = reg._get_dimensionality(src), reg._get_dimensionality(dst)
     if src_dims == dst_dims:
         return value, src, dst
@@ -560,17 +597,6 @@ def _resolve(reg, value, src, dst):
             "doesn't convert to another. .to() with plain units (kg, kmol) drops the substance."
         )
         raise error
-    if only_dst:
-        # the plain mass and mole units `src` has take on `dst`'s substance;
-        # a value with none (a plain number) doesn't
-        if len(only_dst) == 1 and any(ok for *_, ok in _info(src).generic):
-            src = _take_on(src, only_dst[0])
-        elif (new := _for_sum(src, dst_dims)) is not None:
-            src = new
-        src_dims = reg._get_dimensionality(src)
-        if src_dims == dst_dims:
-            return value, src, dst
-        mine, only_dst = _exponents(src_dims), []
     for slug, (mass, amount) in mine.items():
         if slug in theirs:
             k = theirs[slug][0] - mass
@@ -579,24 +605,29 @@ def _resolve(reg, value, src, dst):
                 src = src * _UnitsContainer({f"gram_{slug}": k, f"mole_{slug}": -k})
     if only_src:
         src = _drop(src, set(only_src))
-        if len(only_src) == 1:
-            value, src = _plain_molar(reg, value, src, dst, only_src[0])
+    if only_dst:
+        # the plain mass and mole units `src` has take on `dst`'s substance;
+        # a value with none (a plain number) doesn't
+        if len(only_dst) == 1 and any(ok for *_, ok in _info(src).generic):
+            src = _take_on(src, only_dst[0])
+        elif (new := _for_sum(src, dst_dims)) is not None:
+            src = new
+        elif _paired(dst_dims, only_dst):
+            # V²/2 in kJ/kg_water: the kg_water cancels the kg in kJ
+            dst = _drop(dst, set(only_dst))
     return value, src, dst
 
 
-def _plain_molar(reg, value, src, dst, slug):
-    """Convert plain mass to plain amount (or back) through the molar mass
-    of `slug`, the substance just dropped or taken on, where the
-    dimensions call for it"""
-    src_dims, dst_dims = reg._get_dimensionality(src), reg._get_dimensionality(dst)
-    k = dst_dims.get("[mass]", 0) - src_dims.get("[mass]", 0)
-    if k and k == src_dims.get("[substance]", 0) - dst_dims.get("[substance]", 0):
-        value = value * _molar_mass(slug, src, dst) ** k
-        src = src * _UnitsContainer({"gram": k, "mole": -k})
-    return value, src
-
-
 # -- quantities and the registry
+
+
+_DIVISIONS = (_operator.truediv, _operator.floordiv, _operator.itruediv, _operator.ifloordiv)
+
+
+def _sign(op):
+    """-1 for a division, 1 for a product (pint passes a casting helper as
+    the magnitude operation of ``/`` and the operator as the units one)"""
+    return -1 if op in _DIVISIONS or "div" in getattr(op, "__name__", "") else 1
 
 
 class SubstanceQuantity(TemperatureQuantity):
@@ -636,14 +667,14 @@ class SubstanceQuantity(TemperatureQuantity):
             raise
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
-        sign = -1 if magnitude_op in (_operator.truediv, _operator.floordiv) else 1
+        sign = _sign(units_op or magnitude_op)
         a, other = _pair_for_product(self, other, sign)
         if a is not self:
             return super(SubstanceQuantity, a)._mul_div(other, magnitude_op, units_op, **kwargs)
         return super()._mul_div(other, magnitude_op, units_op, **kwargs)
 
     def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
-        sign = -1 if magnitude_op in (_operator.itruediv, _operator.ifloordiv) else 1
+        sign = _sign(units_op or magnitude_op)
         a, other = _pair_for_product(self, other, sign)
         if a is not self:  # changes units: not in place
             plain = {_operator.imul: _operator.mul, _operator.itruediv: _operator.truediv,
@@ -936,12 +967,55 @@ def check_substance(quantity, substance_, what="the value"):
     slug = substance_slug(substance_)
     others = found - {slug}
     if others:
-        error = pint.DimensionalityError(units, units, extra_msg="")
+        expected = _take_on(_drop(units), slug)
+        error = pint.DimensionalityError(units, expected, _REG._get_dimensionality(units),
+                                         _REG._get_dimensionality(expected))
         error.add_note(
             f"{what} is in {_describe(units)}, for "
             f"{', '.join(sorted(_display_name(s) for s in others))}, not {_display_name(slug)}. "
             ".to() with plain units (kg, kmol) drops the substance if that is what you meant.")
         raise error
+
+
+#: the inputs of a state a property object checks for another substance's units
+STATE_INPUTS = frozenset({"T", "p", "v", "d", "rho", "u", "h", "s", "x", "v_molar", "d_molar",
+                          "rho_molar", "u_molar", "h_molar", "s_molar"})
+
+
+class SubstanceUnits:
+    """For a property object with a registry ``substance`` (None for one
+    without): results in the substance's units (kJ/kg_water), inputs
+    checked for another substance's, and the substance's
+    :attr:`abbreviation`"""
+
+    substance = None
+
+    @property
+    def abbreviation(self):
+        """The subscript the substance's units show (kg_w for ``"w"``),
+        for every object of the substance; None without a registry
+        substance"""
+        return None if self.substance is None else abbreviation(self.substance)
+
+    @abbreviation.setter
+    def abbreviation(self, text):
+        if self.substance is None:
+            raise ValueError(f"{self} has no substance in kiloJoule's registry, so its values "
+                             "are in plain units, without an abbreviation")
+        set_abbreviation(self.substance, text)
+
+    def _in_substance_units(self, quantity):
+        """`quantity` with its plain mass and mole units made the substance's"""
+        return quantity if self.substance is None else with_substance(quantity, self.substance)
+
+    def _check_inputs(self, kwargs):
+        """Raise ``DimensionalityError`` for a state input in another
+        substance's units"""
+        if self.substance is None:
+            return
+        for key, value in kwargs.items():
+            if key in STATE_INPUTS:
+                check_substance(value, self.substance, what=key)
 
 
 # -- display

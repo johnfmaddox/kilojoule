@@ -93,7 +93,7 @@ import pandas as pd
 
 from kilojoule.common import AmbiguousSubstanceWarning
 from kilojoule.tables import _table
-from kilojoule.units import Quantity
+from kilojoule.units import Quantity, with_substance
 
 DATA_DIR = Path(__file__).resolve().parent / "combustion_data"
 GAS_DIR = DATA_DIR / "ideal_gas"
@@ -341,6 +341,10 @@ class Table(_table.Table):
             self.kind, file = "gas", GAS_DIR / f"{gas}.csv"
         super().__init__(file=file, unit_system=unit_system, verbose=verbose)
         self.table_name = name
+        # a gas table's values are in its gas's units, kJ/kmol_N2 (feature 5)
+        self._substance = None
+        if self.kind == "gas":
+            self._substance = _registry_substance("air" if file.stem == "air" else file.stem)
         if self.kind == "substance":
             self._name_column = self.df.columns[0]
             self._compositions = [formula_composition(f) for f in self.df["formula"]]
@@ -397,7 +401,10 @@ class Table(_table.Table):
         resolving formulas to substances. If the arguments pick one
         substance in several phases, returns the gas with a warning."""
         if self.kind != "substance":
-            return super()._property_lookup(dep_sym, *args, verbose=verbose, **kwargs)
+            result = super()._property_lookup(dep_sym, *args, verbose=verbose, **kwargs)
+            if self._substance is None:
+                return result
+            return with_substance(result, self._substance)
         resolved = [self._resolve(arg, dep_sym) for arg in args]
         if "formula" in kwargs:
             name = self._resolve(kwargs["formula"], dep_sym)
@@ -406,7 +413,7 @@ class Table(_table.Table):
                 kwargs.setdefault(self._name_column, name)
         result = super()._property_lookup(dep_sym, *resolved, verbose=verbose, **kwargs)
         if not isinstance(result, pd.Series):
-            return result
+            return self._in_row_units(result, self._matched[0])
         rows = self.df.loc[result.index]
         if rows[self._name_column].nunique() != 1:
             return result
@@ -419,7 +426,13 @@ class Table(_table.Table):
             AmbiguousSubstanceWarning,
             stacklevel=2,
         )
-        return result.iloc[0]
+        return self._in_row_units(result.iloc[0], result.index[0])
+
+    def _in_row_units(self, value, row):
+        """A formation or fuels table value in its row's substance's units,
+        kJ/kmol_CO2 (feature 5)"""
+        substance = _registry_substance(self.df.loc[row, self._name_column])
+        return value if substance is None else with_substance(value, substance)
 
     # Kp table
 
@@ -461,6 +474,17 @@ class Table(_table.Table):
         target = float(getattr(target, "magnitude", target))
         T_K, ln_kp = self._ln_kp_series(reaction, stacklevel=2)
         return Quantity(_crossing(T_K, ln_kp, target, reaction), "K")
+
+
+@functools.cache
+def _registry_substance(name):
+    """The registry substance a table names, or None"""
+    from kilojoule import substances
+
+    try:
+        return substances.get(name, warn=False)
+    except substances.UnknownSubstanceError:
+        return None
 
 
 def _crossing(T, values, target, reaction):

@@ -88,7 +88,7 @@ def test_property_objects_follow_setup():
     water = realfluid.Properties("Water")
     assert water.unit_system == "USCS_F"
     assert water.T(p=Quantity(1, "atm"), x=0).to("degF").magnitude == pytest.approx(212, abs=0.1)
-    assert water.h(p=Quantity(1, "atm"), x=0).units == Quantity(1, "Btu/lb").units
+    assert water.h(p=Quantity(1, "atm"), x=0).units == Quantity(1, "Btu/lb_water").units
     assert idealgas.Properties("N2").unit_system == "USCS_F"
     assert humidair.Properties().unit_system == "USCS_F"
     assert solid.Properties("copper").unit_system == "USCS_F"

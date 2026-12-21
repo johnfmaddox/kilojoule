@@ -33,7 +33,7 @@ from .common import (
     input_units_from_type,
     to_preferred,
 )
-from .units import Quantity
+from .units import Quantity, SubstanceUnits
 from .plotting import PropertyPlot
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -198,7 +198,7 @@ class _Shifted:
         return self._native.p_from_s_molar(np.asarray(s, float) - self.ds, T)
 
 
-class Properties(PropertyNames):
+class Properties(PropertyNames, SubstanceUnits):
     """Thermodynamic properties of an ideal gas
 
     Each property is a method named in full (``specific_enthalpy``,
@@ -220,7 +220,8 @@ class Properties(PropertyNames):
 
     _label = "idealgas.Properties"
 
-    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None, convention=None):
+    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None, convention=None,
+                 abbreviation=None):
         """
         :param fluid: the gas: a name (``"air"``, ``"carbon dioxide"``,
             ``"propylene"``), a formula (``"CO2"``; a formula several
@@ -237,6 +238,10 @@ class Properties(PropertyNames):
             ``"formation"``, ``"legacy"`` or one defined in a
             ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
             ``"standard"``)
+        :param abbreviation: the subscript the substance's units show,
+            kJ/kg_a for ``"a"``, for every object of the substance (Default
+            value = None: as set before, or the default: a for air, or the
+            formula)
         :raises kilojoule.substances.UnknownSubstanceError: for a name the
             registry doesn't have, with suggestions
         :raises ValueError: for a substance without ideal-gas data
@@ -250,6 +255,8 @@ class Properties(PropertyNames):
         if state is not None:  # NASA's name of a condensed phase: H2O(L)
             raise ValueError(f"{fluid} is {state} {self.substance.name}; for the ideal gas, "
                              f"write {self.substance.nasa('g') or self.substance.name!r}")
+        if abbreviation is not None:
+            self.abbreviation = abbreviation
         self._native = _backend(self.substance)
         self._convention = conventions.get(convention)
         dh, ds = conventions.offset(self.substance, "idealgas", self._convention)
@@ -385,6 +392,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         :returns: (T, p), p None unless `need_p`
         :raises ValueError: if the properties don't fix what's needed
         """
+        self._check_inputs(kwargs)
         gas, M = self._gas, self._gas.M
         R = gas.R  # kJ/(kg K)
         x = self._values(kwargs)
@@ -429,7 +437,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
     def _result(self, value, units, quantity_type):
         """`value` in `units` as a Quantity in this object's unit system"""
         value = float(value) if np.ndim(value) == 0 else np.asarray(value)
-        return to_preferred(Quantity(value, units), quantity_type, self.unit_system)
+        return self._in_substance_units(
+            to_preferred(Quantity(value, units), quantity_type, self.unit_system))
 
     def _T(self, args, kwargs, verbose=False):
         kwargs = self._update_kwargs(args, kwargs, min_length=1)

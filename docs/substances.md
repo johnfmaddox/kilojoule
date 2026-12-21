@@ -1,7 +1,7 @@
 ---
 title: Substances
 status: draft
-updated: 2026-12-18
+updated: 2026-12-21
 ---
 
 # Substances
@@ -46,6 +46,53 @@ co2.source                # "carbon dioxide (CO2), ideal gas, NASA Glenn 2002: .
 Values come from NASA's fits, evaluated by kiloJoule. The 148 gases whose NASA fits start at 298.15 K, where PYroMat's start at 200 K (ethane, propane, n-butane, benzene, ...), use PYroMat instead (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`, and a gas CoolProp lacks, such as OH, an error in `realfluid` that points to `idealgas`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error in `idealgas`, not the gas.
 
 Where h and s are zero is the same for a substance in every module, and set by the convention ([Property conventions](conventions.md)).
+
+## Units of a substance
+
+A mass or mole quantity can carry its substance: `kJ/kg_water` rather than `kJ/kg`. kiloJoule then refuses a calculation that mixes substances where that makes no sense, instead of giving a number.
+
+```python
+air = idealgas.Properties("air")
+T1 = Quantity(100, "degC")
+h_1 = steam.h(T=T1, x=1)       # 2675.6 kJ/kg_water, shown as kJ/kg_w
+h_a = air.h(T=T1)              # 100.92 kJ/kg_a
+h_1 + h_a                      # DimensionalityError: different substances
+Quantity(2, "kg/s")*h_1        # 5351.1 kJ/s: plain kg takes on water and cancels
+```
+
+**Where substance units come from.** Every mass or mole quantity from `realfluid`, `idealgas` and `humidair`, from the combustion tables, and from a substance's constants (`M`, `ho_f_molar`, `HHV`, …) is in its substance's units. You can write them too: a mass or mole unit, an underscore and the substance, in any form this page lists: `kg_water`, `kg_H2O`, `kmol_CO2`, `lbm_R134a`, `pound_mole_water`. `kg_H2O` and `kg_R718` are the same unit as `kg_water`. A substance the registry doesn't know is an error with suggestions, so a typo never creates a new substance. Dry air and air are one substance (`kg_a`, `kg_dry_air` and `kg_air` are one unit).
+
+**Plain kg and kmol take on a substance.**
+
+- In `+` and `−`: 2 kg + 3 kg_water is 5 kg_water.
+- In `*` and `/`, a plain unit takes the substance whose unit it would cancel: kg/s × kJ/kg_water is kJ/s, and kg/s × kg_water/kg_a is kg_water/s. If no substance's unit, or two different ones, could be cancelled, it stays plain.
+- A plain value can't be checked: `mdot*h_water` passes if `mdot` was written in plain kg/s. Write `Quantity(2, "kg_air/s")` to have kiloJoule check it.
+
+**Different substances never combine on their own.** kg_water + kg_CO2 and kJ/kg_a + kJ/kg_water raise `DimensionalityError`, with a note on the fix.
+
+> [!warning] Plain numbers are not amounts
+> `1*h_CO2 + 2*h_H2O` adds kJ/kmol_CO2 to kJ/kmol_water and raises. Write the amounts with their units, `Quantity(1, "kmol")*h_CO2 + Quantity(2, "kmol")*h_H2O`, which gives kJ.
+
+**Conversions.** `.to()` with plain units drops the substance, explicitly: `h_1.to("kJ/kg")`. A substance's mass and amount convert through its molar mass when both units name the substance: `Quantity(1, "kmol_water").to("kg_water")` is 18.015 kg_water. Mass never becomes amount otherwise, so `Quantity(1, "kmol_water").to("kg")` is an error. One substance never converts to another. A property object accepts its own substance's values and plain ones, and refuses another substance's: `steam.T(h=h_a, p=p1)` raises.
+
+**Abbreviations.** A substance unit is shown with the substance as a subscript: kg_w for water, kg_a for dry air, kg_ha for humid air, kg_R134a for a refrigerant, and otherwise the formula, with its digits as subscripts (kg_CO₂). The abbreviation belongs to the substance, so every object and value of it shows the same one. Change it in any of these ways:
+
+```python
+steam = realfluid.Properties("water", abbreviation="H2O")   # when creating an object
+steam.abbreviation = "H2O"                                   # afterwards
+kilojoule.units.set_abbreviation("water", "H2O")             # without an object
+```
+
+```toml
+# kilojoule.toml, in kiloJoule's config folder: applies to every notebook
+[abbreviations]
+water = "H2O"
+```
+
+Setting a different abbreviation for a substance that already has one replaces it everywhere and warns that it did. Plain text (`str()`) keeps the unit as written: `kJ/kg_water`, `kJ/kg_CO2`.
+
+> [!note] Not yet
+> A `states` table column holds one unit, so a value stored in a table loses its substance until the table can hold one per state. Mixtures, whose amounts would add up across their components (kg_water + kg_a as kg of humid air), are a later step: until then, adding amounts of different substances raises an error.
 
 ## What an entry holds
 

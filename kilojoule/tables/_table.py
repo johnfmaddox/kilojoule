@@ -254,6 +254,7 @@ class Table:
                 df = df[mask]
                 matched.append(val)
             result = df[dep_sym]
+            self._matched = df.index  # the rows, for a subclass that tags the value
             return result if len(result) > 1 else result.iloc[0]
 
     def head(self, *args, **kwargs):

@@ -60,8 +60,9 @@ def test_an_unknown_suffix_is_an_error_with_suggestions():
 
 
 def test_a_formula_several_substances_share_warns():
+    # only the first time a spelling is read: a formula nothing else uses
     with pytest.warns(AmbiguousSubstanceWarning):
-        Quantity(1, "kmol_C4H8")
+        Quantity(1, "kmol_BrO2")
 
 
 def test_dry_air_and_air_are_one_substance():
@@ -98,6 +99,12 @@ def test_a_plain_unit_takes_the_substance_it_cancels():
     assert omega_flow.units == Quantity(1, "kg_water/s").units
     assert (Quantity(1, "kJ/kg") * Quantity(3, "kg_water")).units == Quantity(1, "kJ").units
     assert (Quantity(6, "kJ/s") / Quantity(2, "kJ/kg_water")).units == Quantity(1, "kg_water/s").units
+    # in a quotient, the divisor's plain kg cancels the dividend's kg_air
+    mep = Quantity(6.1e5, "J/kg_air") / Quantity(0.8, "m^3/kg")
+    assert mep.units == Quantity(1, "J/m^3").units
+    a = Quantity(np.array([6.1e5]), "J/kg_air")
+    a /= Quantity(0.8, "m^3/kg")
+    assert a.units == Quantity(1, "J/m^3").units
 
 
 def test_with_no_substance_to_cancel_a_plain_unit_stays_plain():
@@ -156,10 +163,17 @@ def test_plain_units_drop_the_substance():
 
 def test_mass_and_amount_of_one_substance_convert_through_its_molar_mass():
     assert Quantity(1, "kmol_water").to("kg_water").magnitude == pytest.approx(18.015, rel=1e-4)
-    assert Quantity(1, "kmol_water").to("kg").magnitude == pytest.approx(18.015, rel=1e-4)
-    assert Quantity(1, "kmol").to("kg_water").magnitude == pytest.approx(18.015, rel=1e-4)
+    assert Quantity(1, "lbmol_water").to("lb_water").magnitude == pytest.approx(18.015, rel=1e-4)
     per_mass = Quantity(-393520, "kJ/kmol_CO2").to("kJ/kg_CO2")
     assert per_mass.magnitude == pytest.approx(-393520 / 44.0095, rel=1e-4)
+
+
+@pytest.mark.parametrize("units, target", [
+    ("kmol_water", "kg"), ("kmol", "kg_water"), ("kg_water/m^3", "mol/m^3"), ("m^3/kg_water", "m^3/kmol")])
+def test_mass_becomes_amount_only_when_both_units_name_the_substance(units, target):
+    # code that tells a density from a molar density by trying .to() relies on this
+    with pytest.raises(pint.DimensionalityError):
+        Quantity(1, units).to(target)
 
 
 def test_one_substance_doesnt_convert_to_another():
@@ -244,3 +258,106 @@ def test_setting_the_same_abbreviation_again_is_quiet():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         set_abbreviation("water", "w")
+
+
+# -- property objects and tables (step 2)
+
+
+def test_property_objects_give_their_substances_units():
+    from kilojoule import idealgas, realfluid
+
+    water = realfluid.Properties("water")
+    state = dict(T=Quantity(100, "degC"), x=1)
+    assert water.h(**state).units == Quantity(1, "kJ/kg_water").units
+    assert water.v(**state).units == Quantity(1, "m^3/kg_water").units
+    assert water.h_molar(**state).units == Quantity(1, "kJ/kmol_water").units
+    assert water.M.units == Quantity(1, "kg_water/kmol_water").units
+    assert not substances_of(water.T(**state))  # no mass or mole units
+    air = idealgas.Properties("air")
+    assert air.cp(T=Quantity(300, "K")).units == Quantity(1, "kJ/kg_air/K").units
+    assert air.R.units == Quantity(1, "kJ/kg_air/K").units
+
+
+def test_property_objects_take_their_own_values_back():
+    from kilojoule import realfluid
+
+    water = realfluid.Properties("water")
+    h = water.h(T=Quantity(100, "degC"), x=1)
+    assert water.T(h=h, p=Quantity(1, "atm")).to("degC").magnitude == pytest.approx(100, abs=0.05)
+    assert water.T(h=h.to("kJ/kg"), p=Quantity(1, "atm")).to("degC").magnitude == pytest.approx(100, abs=0.05)
+
+
+def test_a_property_object_refuses_another_substances_value():
+    from kilojoule import idealgas, realfluid
+
+    h_air = idealgas.Properties("air").h(T=Quantity(300, "K"))
+    with pytest.raises(pint.DimensionalityError) as raised:
+        realfluid.Properties("water").T(h=h_air, p=Quantity(1, "atm"))
+    assert "h is in kJ/kg_a, for dry air, not water" in "".join(raised.value.__notes__)
+
+
+def test_energy_balances_come_out_in_plain_units():
+    from kilojoule import realfluid
+
+    water = realfluid.Properties("water")
+    h_g, h_f = water.h(T=Quantity(100, "degC"), x=1), water.h(T=Quantity(100, "degC"), x=0)
+    Q = Quantity(2, "kg/s") * (h_g - h_f)
+    assert Q.units == Quantity(1, "kJ/s").units
+    mdot = Quantity(4512.8, "kW") / (h_g - h_f)
+    assert mdot.units == Quantity(1, "kg_water*kW/kJ").units
+
+
+def test_an_abbreviation_given_to_a_property_object_is_the_substances():
+    from kilojoule import realfluid
+
+    r = realfluid.Properties("R134a", abbreviation="r")
+    assert r.abbreviation == "r" and abbreviation("R134a") == "r"
+    assert latex("kJ/kg_R134a") == r"\frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{r}}}"
+    with pytest.raises(ValueError):
+        realfluid.Properties("SAE 30", abbreviation="oil")  # not a registry substance
+
+
+def test_the_registrys_constants_are_in_the_substances_units():
+    from kilojoule import substances
+
+    co2 = substances.get("CO2")
+    assert co2.M.units == Quantity(1, "kg_CO2/kmol_CO2").units
+    assert co2.ho_f_molar.units == Quantity(1, "kJ/kmol_CO2").units
+    assert co2.so_molar.units == Quantity(1, "kJ/kmol_CO2/K").units
+    assert substances.get("methane").HHV.units == Quantity(1, "kJ/kg_CH4").units
+    assert substances.get("water").T_critical.units == Quantity(1, "K").units
+
+
+def test_combustion_table_values_are_in_their_rows_substances_units():
+    from kilojoule.tables import combustion
+
+    formation = combustion.Table("formation")
+    assert formation.ho_f_molar("CO2").units == Quantity(1, "kJ/kmol_CO2").units
+    assert formation.ho_f_molar("H2O", "l").units == Quantity(1, "kJ/kmol_water").units
+    n2 = combustion.Table("N2")
+    h = n2.h_molar(T=Quantity(500, "K"))
+    assert h.units == Quantity(1, "kJ/kmol_N2").units
+    assert n2.T(h_molar=h).magnitude == pytest.approx(500)
+    assert combustion.Table("air").h(T=Quantity(500, "K")).units == Quantity(1, "kJ/kg_air").units
+
+
+def test_a_substance_cancels_plain_mass_its_units_hold_implicitly():
+    # kJ/kg_water: the kg_water cancels the kg in kJ, so it adds to J/kg written as m²/s²
+    V = Quantity(100, "m/s")
+    h = Quantity(2500, "kJ/kg_water") + V**2 / 2
+    assert h.units == Quantity(1, "kJ/kg_water").units and h.magnitude == pytest.approx(2505)
+    assert (V**2 / 2).to("kJ/kg_water").magnitude == pytest.approx(5)
+    # V²/(2 c_p) of air is a temperature difference
+    rise = V**2 / (2 * Quantity(1.005, "kJ/kg_air/K"))
+    T = Quantity(300, "K") + rise
+    assert T.units == Quantity(1, "K").units and T.magnitude == pytest.approx(304.975, rel=1e-4)
+    assert rise.to("K").magnitude == pytest.approx(4.975, rel=1e-3)
+
+
+def test_implicit_mass_doesnt_join_different_substances():
+    with pytest.raises(pint.DimensionalityError):
+        Quantity(1, "kJ/kg_air") + Quantity(1, "kJ/kg_water")
+    with pytest.raises(pint.DimensionalityError):
+        Quantity(0.75, "").to("kg_water/kg_dry_air")  # a ratio holds no plain mass
+    with pytest.raises(pint.DimensionalityError):
+        Quantity(0.01, "") + Quantity(0.01, "kg_water/kg_dry_air")

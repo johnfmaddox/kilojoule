@@ -147,9 +147,9 @@ def test_plain_number_temperature_input_is_in_the_display_unit():
 
 def test_specific_heats_are_per_kelvin_in_every_system():
     air = idealgas.Properties("Air", unit_system="kSI_C")
-    assert air.c_p(T=Quantity(300, "K")).units == Quantity(1, "kJ/kg/K").units
+    assert air.c_p(T=Quantity(300, "K")).units == Quantity(1, "kJ/kg_air/K").units
     air = idealgas.Properties("Air", unit_system="USCS_F")
-    assert air.c_p(T=Quantity(540, "degR")).units == Quantity(1, "Btu/lb/degR").units
+    assert air.c_p(T=Quantity(540, "degR")).units == Quantity(1, "Btu/lb_air/degR").units
 
 
 # ----------------------------------------------------------------- table

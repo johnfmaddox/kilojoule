@@ -29,7 +29,7 @@ import logging
 import os
 import warnings
 
-from .units import Quantity, ureg
+from .units import Quantity, SubstanceUnits, ureg
 from .common import (
     invert_dict,
     CP_symbUpper_to_units,
@@ -432,7 +432,7 @@ def PropertyLookup(
     return result
 
 
-class Properties(PropertyNames):
+class Properties(PropertyNames, SubstanceUnits):
     """
     A class to return thermodynamic properties for a real fluid
 
@@ -457,13 +457,18 @@ class Properties(PropertyNames):
 
     _label = "realfluid.Properties"
 
-    def __new__(cls, fluid=None, unit_system=None, aliases=None, convention=None):
+    def __new__(cls, fluid=None, unit_system=None, aliases=None, convention=None,
+                abbreviation=None):
         liquid = _liquids.find(fluid)
         if liquid is not None:
+            if abbreviation is not None:
+                raise ValueError(f"{fluid} isn't in kiloJoule's substance registry, so its values "
+                                 "are in plain units, without an abbreviation")
             return LiquidProperties(liquid, unit_system=unit_system, aliases=aliases)
         return super().__new__(cls)
 
-    def __init__(self, fluid, unit_system=None, aliases=None, convention=None):
+    def __init__(self, fluid, unit_system=None, aliases=None, convention=None,
+                 abbreviation=None):
         """
         :param fluid: the fluid: a name (``"water"``, ``"air"``,
             ``"R134a"``, ``"carbon dioxide"``), a formula (``"CO2"``; a
@@ -479,12 +484,18 @@ class Properties(PropertyNames):
             ``"formation"``, ``"legacy"`` or one defined in a
             ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
             ``"standard"``)
+        :param abbreviation: the subscript the substance's units show,
+            kJ/kg_w for ``"w"``, for every object of the substance (Default
+            value = None: as set before, or the default: w for water, a
+            refrigerant's number, or the formula)
         :raises kilojoule.substances.UnknownSubstanceError: for a name the
             registry doesn't have, with suggestions
         :raises ValueError: for a substance CoolProp doesn't have
         """
         self._set_aliases(aliases)
         self.substance, self._coolprop = _resolve(fluid)
+        if abbreviation is not None:
+            self.abbreviation = abbreviation
         self.fluid = fluid if isinstance(fluid, str) else self.substance.name
         self._convention = conventions.get(convention)
         self._shift = self._offsets()
@@ -576,6 +587,7 @@ class Properties(PropertyNames):
         :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,u_molar,h_molar,s_molar,d_molar
 
         """
+        self._check_inputs(kwargs)
         shift = self._shift
         if shift:  # CoolProp's own h, u and s, from the convention's
             for key, (kind, unit_type) in _SHIFTED_INPUTS.items():
@@ -591,7 +603,7 @@ class Properties(PropertyNames):
         kind = _SHIFTED_OUTPUTS.get(desired)
         if shift and kind:
             result = result + shift[kind]
-        return result
+        return self._in_substance_units(result)
 
     def _lookup_trivial(self, desired, **kwargs):
         """Like :meth:`_lookup`, for CoolProp "trivial" properties that depend
@@ -602,9 +614,9 @@ class Properties(PropertyNames):
         :param **kwargs: currently unused (trivial properties take no independent properties)
         :returns: the property value as a Quantity
         """
-        result = PropertyLookup(
+        result = self._in_substance_units(PropertyLookup(
             desired, fluid=self._coolprop, unit_system=self.unit_system, **kwargs
-        )
+        ))
         result.property_source = self
         return result
 

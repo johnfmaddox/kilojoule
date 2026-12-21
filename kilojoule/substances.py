@@ -50,7 +50,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from .common import AmbiguousSubstanceWarning, MissingPropertyError
-from .units import Quantity
+from .units import Quantity, with_substance
 
 __all__ = ["Substance", "Formation", "UnknownSubstanceError", "get", "search", "all_substances",
            "defaults", "isomers", "normalize", "parse_formula", "hill"]
@@ -168,7 +168,8 @@ class Substance:
     :mod:`kilojoule.idealgas` uses for it (``"nasa"`` or ``"pyromat"``;
     None without ideal-gas data).
 
-    Constants, as Quantities: ``M``, ``ho_f_molar``, ``go_f_molar`` and
+    Constants, as Quantities in the substance's own units (kg_CO2/kmol_CO2,
+    kJ/kmol_CO2; see :mod:`kilojoule.units`): ``M``, ``ho_f_molar``, ``go_f_molar`` and
     ``so_molar`` (the gas at 25 degC and 1 bar; :meth:`formation` for
     another phase), ``HHV`` and ``LHV`` (fuels), ``T_critical`` and
     ``p_critical``. A constant the sources don't give raises
@@ -254,7 +255,7 @@ class Substance:
         """Molar mass"""
         if "M" not in self._data:
             raise self._missing("molar mass")
-        return Quantity(self._data["M"], "kg/kmol")
+        return with_substance(Quantity(self._data["M"], "kg/kmol"), self)
 
     molar_mass = M
 
@@ -272,11 +273,9 @@ class Substance:
             phases = ", ".join(self._data.get("formation", {})) or "none"
             raise self._missing(f"enthalpy of formation of phase {phase!r} (phases: {phases})")
         h, g, s = values
-        return Formation(
-            Quantity(h, "kJ/kmol"),
-            None if g is None else Quantity(g, "kJ/kmol"),
-            None if s is None else Quantity(s, "kJ/kmol/K"),
-        )
+        own = lambda value, units: None if value is None else with_substance(
+            Quantity(value, units), self)
+        return Formation(own(h, "kJ/kmol"), own(g, "kJ/kmol"), own(s, "kJ/kmol/K"))
 
     def _gas(self, index, what):
         value = self.formation("g")[index]
@@ -303,7 +302,7 @@ class Substance:
         fuel = self._data.get("fuel")
         if fuel is None:
             raise self._missing("heating value")
-        return Quantity(fuel[key], "kJ/kg")
+        return with_substance(Quantity(fuel[key], "kJ/kg"), self)
 
     @property
     def HHV(self):

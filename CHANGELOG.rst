@@ -4,6 +4,20 @@ Changelog
 
 Unreleased
 ==========
+- Mass and mole quantities carry their substance (``kJ/kg_water``, shown
+  as kJ/kg with a subscript w), so a calculation that mixes substances
+  raises an error instead of giving a number. Property objects, the
+  combustion tables and the substance registry's constants give values
+  in their substance's units, and any registry substance can be written
+  in a unit (``kg_CO2``, ``kmol_H2O``, ``lbm_R134a``). Plain kg and kmol
+  take on a substance (2 kg + 3 kg_water is 5 kg_water; kg/s ×
+  kJ/kg_water is kJ/s), and ``.to()`` with plain units drops it. **Breaking:**
+  adding values of different substances raises ``DimensionalityError``;
+  in particular, a plain number times a property value is not an amount,
+  so ``1*h_CO2 + 2*h_H2O`` raises and ``Quantity(1, 'kmol')*h_CO2 +
+  Quantity(2, 'kmol')*h_H2O`` gives kJ. Property results compared with
+  ``.units == Quantity(1, 'kJ/kg').units`` no longer match. See
+  docs/substances.md.
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).

@@ -223,9 +223,9 @@ def test_arrays():
 def test_english_units():
     air = Properties("air", unit_system="English_F")
     T = Quantity(540, "degR")
-    assert air.h(T=T).units == Quantity(1, "Btu/lb").units
+    assert air.h(T=T).units == Quantity(1, "Btu/lb_air").units
     assert air.s_molar(T=T, p=Quantity(14.7, "psi")).dimensionality == Quantity(
-        1, "Btu/lbmol/degR").dimensionality
+        1, "Btu/lbmol_air/degR").dimensionality
     assert mag(air.R, "Btu/lb/degR") == pytest.approx(0.06856, rel=1e-3)
 
 
