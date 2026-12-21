@@ -361,3 +361,141 @@ def test_implicit_mass_doesnt_join_different_substances():
         Quantity(0.75, "").to("kg_water/kg_dry_air")  # a ratio holds no plain mass
     with pytest.raises(pint.DimensionalityError):
         Quantity(0.01, "") + Quantity(0.01, "kg_water/kg_dry_air")
+
+
+# -- table columns per state (Refactor C)
+
+
+def test_to_keeping_substance_converts_in_the_values_substance():
+    from kilojoule.units import to_keeping_substance
+
+    h = to_keeping_substance(Quantity(1, "Btu/lb_water"), "kJ/kg")
+    assert h.units == Quantity(1, "kJ/kg_water").units
+    assert h.magnitude == pytest.approx(2.326)
+    assert to_keeping_substance(Quantity(1, "kJ/kg"), "kJ/kg").units == Quantity(1, "kJ/kg").units
+    omega = to_keeping_substance(Quantity(5, "g_water/kg_dry_air"), "kg_water/kg_dry_air")
+    assert omega.magnitude == pytest.approx(0.005)
+    with pytest.raises(pint.DimensionalityError):
+        to_keeping_substance(Quantity(1, "kJ/kg_water"), "kJ/kg_a")
+
+
+def test_a_table_column_keeps_each_states_substance():
+    from kilojoule import idealgas, realfluid
+    from kilojoule.organization import QuantityTable
+
+    states = QuantityTable(["T", "h"], unit_system="kSI_C")
+    states[1, "h"] = idealgas.Properties("air").h(T=Quantity(300, "K"))
+    states[2, "h"] = realfluid.Properties("water").h(T=Quantity(100, "degC"), x=1)
+    states[3, "h"] = Quantity(1000, "Btu/lb_water")
+    states[4, "h"] = Quantity(50, "kJ/kg")
+    assert states[1, "h"].units == Quantity(1, "kJ/kg_a").units
+    assert states[2, "h"].units == Quantity(1, "kJ/kg_water").units
+    assert states[3, "h"].units == Quantity(1, "kJ/kg_water").units
+    assert states[3, "h"].magnitude == pytest.approx(2326)
+    assert states[4, "h"].units == Quantity(1, "kJ/kg").units
+    with pytest.raises(pint.DimensionalityError):
+        states[2, "h"] - states[1, "h"]
+    assert (states[3, "h"] - states[4, "h"]).units == Quantity(1, "kJ/kg_water").units
+
+
+def test_changing_a_columns_units_keeps_each_states_substance():
+    from kilojoule.organization import QuantityTable
+
+    states = QuantityTable()
+    states[1, "h"] = Quantity(2675.6, "kJ/kg_water")
+    states.dict["h"].set_units("Btu/lb")
+    assert states[1, "h"].units == Quantity(1, "Btu/lb_water").units
+    assert states[1, "h"].magnitude == pytest.approx(2675.6 / 2.326)
+
+
+def test_table_headers_show_the_columns_plain_units_and_the_substance_column_names_states():
+    from kilojoule.organization import QuantityTable
+
+    states = QuantityTable(["T", "h", "s"], unit_system="kSI_C")
+    states[1, "T"] = Quantity(30, "degC")
+    states[1, "h"] = Quantity(125.7, "kJ/kg_water")
+    states[2, "h"] = Quantity(2675.6, "kJ/kg_water")
+    states[2, "s"] = Quantity(7.35, "kJ/kg_water/K")
+    df = states.to_pandas(plainstr=True)
+    assert list(df.columns) == ["substance", "T [°C]", "h [kJ/kg]", "s [kJ/K/kg]"]
+    assert list(df["substance"]) == ["water", "water"]
+    assert "$_\\mathrm{w}$" not in states.display(show=False)
+    states[3, "h"] = Quantity(300.2, "kJ/kg_a")
+    assert list(states.to_pandas(plainstr=True)["substance"]) == ["water", "water", "air"]
+    assert "[kJ/kg]" in states.display(row=3, show=False)
+
+
+def test_a_state_takes_its_substance_from_a_property_lookup():
+    from kilojoule import humidair, idealgas, realfluid
+    from kilojoule.organization import QuantityTable
+
+    water = realfluid.Properties("water")
+    states = QuantityTable(["T", "p", "h", "mdot"], unit_system="kSI_C")
+    states[1, "mdot"] = Quantity(2, "kg/s")  # plain until the state has a substance
+    states[1, "T"] = water.T(p=Quantity(100, "kPa"), x=0)  # T names no substance, the lookup does
+    assert states[1, "substance"].name == "water"
+    assert states[1, "mdot"].units == Quantity(1, "kg_water/s").units  # took it on
+    states[1, "h"] = Quantity(400, "kJ/kg")
+    assert states[1, "h"].units == Quantity(1, "kJ/kg_water").units
+    states[2, "T"] = idealgas.Properties("air").T(h=Quantity(300, "kJ/kg_a"))
+    assert states[2, "substance"].name == "air"
+    states[3, "h"] = humidair.Properties().h(T=Quantity(25, "degC"), rel_hum=0.5)
+    assert states[3, "substance"].name == "humid air"
+    states[3, "mdot"] = Quantity(1, "kg/s")  # humid air: dry air or humid air? stays plain
+    assert states[3, "mdot"].units == Quantity(1, "kg/s").units
+
+
+def test_a_state_takes_its_substance_from_fix():
+    from kilojoule import realfluid
+    from kilojoule.organization import QuantityTable
+
+    water = realfluid.Properties("water")
+    states = QuantityTable(["T", "p", "h", "s"], unit_system="kSI_C")
+    states[1, "T"] = Quantity(400, "K")
+    states[1, "p"] = Quantity(100, "kPa")
+    states.fix(1, water)
+    assert states[1, "substance"].name == "water"
+    assert states[1, "h"].units == Quantity(1, "kJ/kg_water").units
+    states[2, "substance"] = "air"
+    states[2, "T"] = Quantity(400, "K")
+    states[2, "p"] = Quantity(100, "kPa")
+    with pytest.raises(ValueError, match="State 2 is air"):
+        states.fix(2, water)
+
+
+def test_a_states_substance_comes_from_units_and_a_lookup_or_setting_replaces_it():
+    from kilojoule import idealgas
+    from kilojoule.organization import QuantityTable
+
+    states = QuantityTable(["T", "h", "mdot"], unit_system="kSI_C")
+    states[1, "mdot"] = Quantity(3, "kg_CO2/s")
+    assert states[1, "substance"].name == "carbon dioxide"
+    states[2, "T"] = Quantity(300, "K")
+    states[2, "substance"] = idealgas.Properties("air")  # a property object
+    assert states[2, "substance"].name == "air"
+    states[2, "substance"] = "water"  # an explicit setting replaces another
+    assert states[2, "substance"].name == "water"
+    states[3, "mdot"] = Quantity(1, "kg/s")
+    states[3, "substance"] = "R134a"
+    assert states[3, "mdot"].units == Quantity(1, "kg_R134a/s").units  # earlier plain values take it on
+
+
+def test_a_value_of_another_substance_raises():
+    from kilojoule import idealgas
+    from kilojoule.organization import QuantityTable
+
+    states = QuantityTable(["T", "h"], unit_system="kSI_C")
+    states[1, "substance"] = "R134a"
+    with pytest.raises(pint.DimensionalityError) as raised:
+        states[1, "h"] = Quantity(100, "kJ/kg_water")
+    assert "State 1 is R134a, and h is in kJ/kg_water, for water" in "".join(raised.value.__notes__)
+    states[2, "h"] = Quantity(100, "kJ/kg_water")  # water, from the units
+    with pytest.raises(pint.DimensionalityError) as raised:
+        states[2, "T"] = idealgas.Properties("air").T(h=Quantity(300, "kJ/kg_a"))
+    assert "State 2 holds h in kJ/kg_water, for water, so it can't be air" in "".join(
+        raised.value.__notes__)
+    with pytest.raises(pint.DimensionalityError):
+        states[2, "substance"] = "air"
+    states[3, "substance"] = "humid air"  # holds dry air's and water's values too
+    states[3, "h"] = Quantity(50, "kJ/kg_a")
+    states[3, "omega"] = Quantity(0.01, "kg_water/kg_dry_air")

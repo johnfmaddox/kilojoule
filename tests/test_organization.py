@@ -138,5 +138,10 @@ def test_table_header_units_show_substance_subscripts():
     t = QuantityTable()
     t.add_property("h", units="kJ/kg_water")
     t["1", "h"] = Quantity(146.6, "kJ/kg_water")
-    header = t.to_pandas().columns[0]
-    assert header.endswith(r"[kJ/kg$_\mathrm{w}$]")
+    columns = list(t.to_pandas().columns)
+    assert columns[0] == "substance"  # state 1 is water
+    assert columns[1].endswith("[kJ/kg]")  # one substance: the substance column names it
+    t.add_property("omega", units="kg_water/kg_dry_air")
+    t["1", "omega"] = Quantity(0.01, "kg_water/kg_dry_air")
+    columns = list(t.to_pandas().columns)
+    assert columns[2].endswith(r"[kg$_\mathrm{w}$/kg$_\mathrm{a}$]")  # two: kept

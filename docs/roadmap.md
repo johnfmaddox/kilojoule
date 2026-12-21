@@ -390,7 +390,7 @@ The display forms are independent of the highlighting:
 - **Implicit plain mass** (added in step 2): a substance cancels against plain mass a unit holds without naming it, when that mass balances it exactly: kJ/kg_water against the kg in kJ, V²/(2 c_p,air) against the kg in J/kg written m²/s². So h_water + V²/2 is kJ/kg_water and T + V²/(2 c_p) a temperature, in `+`, `−` and `.to()`. A ratio such as kg_water/kg_air holds no plain mass, and two different substances never match this way.
 - Helpers for property objects: `with_substance`, `without_substance`, `substances_of`, `is_generic`, `check_substance`, `substance_slug`, `abbreviation`.
 - **Side effect:** code that tells a value's kind by trying `.to()` now accepts substance units for plain ones. `states.fix()` for humid air fills the `y` column, whose `mol_water/mol_humid_air` values were refused before (golden: Ex14.6, two new values).
-- A `states` table column holds one unit, so a value stored in it loses its substance until Refactor C.
+- A `states` table column holds one unit, so a value stored in it loses its substance until Refactor C (done 2026-12-21, below).
 
 **Step 2, done 2026-12-21: property objects and tables.**
 
@@ -408,8 +408,9 @@ The display forms are independent of the highlighting:
 - Ex14.2 Sling Psychrometer (cell 4): `omega_wb*h_fg_wb` with ω a plain number
 - HW8C Combustion (cell 8), HW8 15.45 Enthalpy of Combustion (cell 6), HW8 15.17 Air-to-fuel Ratio (cell 6, molar mass from atom counts)
 - Final Exam Q3 Combustion: Fa21, Fa22, Fa24, Su23, Su23-alt, Su24 (cell 4), and the Exam Archive copy of Su23
+- Added with Refactor C (2026-12-21): Ex8.3 Heat Exchanger Analysis (`mdot[4] = mdot[1]` should be `mdot[3]`) and Ex13.2 Mixing Gases (`N['Ar'] + N['He']`, D19: `.to('lbmol')` until mixtures are decided)
 
-**Next:** table columns per state (Refactor C), which also removes the doubled molar masses.
+**Step 3, done 2026-12-21: table columns per state** (Refactor C, first step). See [C](#c-quantitytable-on-pandas).
 
 **Mixtures (deferred, D19).** Worked through on the course's calculations: humid air, ideal-gas mixtures and combustion. These draft rules are deferred for later review and decision. Until then, adding amounts of different substances raises an error, as the humid-air units do today, and the combustion energy balance (rule 6) works without them.
 
@@ -437,7 +438,7 @@ Also open:
 - **Generic units take on substances** in a `Quantity` subclass's `_mul_div` and `_add_sub`, pint's documented way to customize Quantity. Python operators on arrays and pint-pandas columns go through them. numpy's `np.multiply` and `np.add` don't, so `__array_ufunc__` needs the same step.
 - **Speed:** the naive prototype made a multiplication 6× slower (102 µs vs 16 µs). It needs a fast path for the common case with no substance units, and caching per unit combination.
 - **Existing units:** the hand-defined humid-air units (`[mass_dry_air]`, `[mass_water]`, …) become registry substances. Their display (kg_a, kg_w) doesn't change.
-- **Tables:** a `states` table column holds one unit, so a table with air and water states needs a per-state substance (Refactor C).
+- **Tables:** a `states` table column holds one unit, so a table with air and water states needs a per-state substance (Refactor C, done 2026-12-21).
 
 **Migration.**
 
@@ -1098,9 +1099,25 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 - pandas 3.0 (3.0.5 is installed) makes copy-on-write the default, so a column taken out of a DataFrame and modified doesn't write back. The column objects users index (`T[1] = …`) must stay kilojoule objects that write into the frame. The user-facing syntax doesn't change.
 - Units are per column, via pint-pandas (already a dependency).
 - A parallel mask records unknown and solved cells, so the table can highlight them (features 3 and 4).
-- Each state can have its own substance (feature 5).
+- Each state can have its own substance (feature 5). **Done 2026-12-21**, on today's dict-based table, below.
 - Gains: display and export through pandas (Styler, `to_latex`), slicing, CSV and Excel.
 - The indexing syntax can stay the same, so the internals can move to pandas during the semester without breaking notebooks. The table's API should be settled before January, especially if feature 5 changes the table's shape.
+
+**Table columns per state, done 2026-12-21** (`kilojoule/organization.py`, `units.to_keeping_substance`, `units.tag_lookup`; tests in `tests/test_substance_units.py`). The table's shape doesn't change: a column still has one unit (kJ/kg), and each state's value keeps its own substance in it. Each state records its substance, in a `substance` column (decided 2026-12-21).
+
+- **A value keeps its substance:** it's converted to the column's unit in its own substance. Water's h stays kJ/kg_water and air's kJ/kg_a, and Btu/lb_water becomes kJ/kg_water. A column whose unit names a substance (the humid-air preset's kJ/kg_a, kg_w/kg_a) converts as before, and `set_units` keeps each value's substance. So `h[2] - h[1]` across a water state and an air state raises, as it does for the property results themselves.
+- **The substance column** (`SubstanceColumn`, shown first, by the substances' names) gets a state's substance from, in this order:
+  1. setting it, `states[1, 'substance'] = 'water'` (a name, formula or property object), which replaces one it had
+  2. a property lookup stored in the state: property objects mark their results (`units.tag_lookup`, the `lookup_substance` attribute; arithmetic and `.to()` drop it), and `fix()` uses its property source's substance, as any lookup does (decided 2026-12-21)
+  3. otherwise, the first value whose units name one substance; a lookup of another substance replaces it
+- **Once a state has a substance,** its plain values take it on, including those stored before (`mdot[1] = 2 kg/s` holds 2 kg_water/s), and a value of another substance raises `DimensionalityError` with a note. A humid-air state also holds dry air's and water's values, and its plain values stay plain, since a plain kg could be dry air or humid air.
+- **Headers show the column's unit without its substance** (`h [kJ/kg]`, also for a column in kJ/kg_a), whatever substance the entries are in: the substance column says which each state is. A unit that names two substances keeps them (`omega [kg_w/kg_a]`). Both decided 2026-12-21.
+- **Golden corpus, 250 notebooks**, replayed against a copy re-recorded at the commit before this work: 136 unchanged; 103 differ only by substance subscripts in calculations and the new substance column; 5 mixtures notebooks lose the doubled molar mass (`M_Ar = 39.948 lb_Ar/lbmol_Ar`); 5 refrigeration–power cycle exams give the mass-flow ratio with units, `mdot_R/mdot_P = 23.059 kg_R134a/kg_w`, where it was a plain number (the COP still comes out dimensionless, and the solution checks pass); and 2 now fail a line. The 74 changed entries that weren't already stale were re-recorded; 40 were stale before this work.
+  - Ex8.3 Heat Exchanger Analysis: `mdot[4] = mdot[1]` gives an air flow rate to a water state. The notebook means `mdot[3]`; the table caught a bug.
+  - Ex13.2 Mixing Gases: `N['mix'] = N['Ar'] + N['He']` adds argon to helium now that the states' plain amounts take on their substances. That's the mixtures rule (D19, deferred); until it's decided, the notebook writes `.to('lbmol')`.
+  - Both join the notebook pass's list (feature 5, D27).
+  - Dropping the substance from single-substance headers changed the humid-air preset's tables (`h [Btu/lb_a]` is now `h [Btu/lb]`; `omega [lb_w/lb_a]` is kept): 16 HVAC and psychrometrics entries, re-recorded.
+- Fixed on the way: `fix()` without a property source raised `UnboundLocalError` instead of using the table's.
 
 ## Sequencing
 

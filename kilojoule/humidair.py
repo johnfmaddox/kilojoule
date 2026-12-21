@@ -407,8 +407,10 @@ class Properties(PropertyNames):
         """
         unit_system = kwargs.pop("unit_system", self.unit_system)
         if not self._shift:
-            return PropertyLookup(desired, unit_system=self.unit_system, **kwargs)
-        return self._shifted_lookup(desired, kwargs)
+            result = PropertyLookup(desired, unit_system=self.unit_system, **kwargs)
+        else:
+            result = self._shifted_lookup(desired, kwargs)
+        return units.tag_lookup(result, self.substance)
 
     def _shifted_lookup(self, desired, kwargs):
         """:meth:`_lookup` under a convention that moves h and s: CoolProp's

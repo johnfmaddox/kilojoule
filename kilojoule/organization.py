@@ -5,7 +5,18 @@
     :class:`QuantityTable` for the main entry point, backed by a
     :class:`PropertyDict` per property column.
 """
-from .units import ureg, Quantity, units_text, mark_temperature, ABSOLUTE_UNITS
+from .units import (
+    ureg,
+    Quantity,
+    units_text,
+    mark_temperature,
+    ABSOLUTE_UNITS,
+    substances_of,
+    to_keeping_substance,
+    with_substance,
+    without_substance,
+    lookup_substance,
+)
 import pint
 from .common import (
     get_caller_namespace,
@@ -186,9 +197,12 @@ class PropertyDict:
         return self.display_units or self.units
 
     def _store(self, value):
-        """`value` in `self.units`, marked as shown in `self.display_units`"""
+        """`value` in `self.units`, marked as shown in `self.display_units`
+
+        A value keeps its own substance: a column in kJ/kg holds water's
+        enthalpy in kJ/kg_water and air's in kJ/kg_a (Refactor C)."""
         if isinstance(value, Quantity):
-            result = value.to(self.units)
+            result = to_keeping_substance(value, self.units)
         else:
             # a plain number is in the units the column is shown in
             result = Quantity(value, self.shown_units).to(self.units)
@@ -227,7 +241,11 @@ class PropertyDict:
         stored: the entry is an unknown (roadmap feature 3)."""
         if _unknowns.is_unknown(value) and _unknowns.table_store(self, item, value):
             return
+        result = value
         if value is not None:
+            if self.table is not None:
+                # the state's substance (Refactor C)
+                value = self.table._fit_to_state(str(item), value, self.property_symbol)
             if self.units is not None:
                 result = self._store(value)
             else:
@@ -243,6 +261,128 @@ class PropertyDict:
 
 
 QuantityDict = PropertyDict
+
+
+def _header_units(units):
+    """The units a column's header shows: `units` without its substance
+    when it names one (kJ/kg_a is shown kJ/kg, whatever substance a state's
+    value is in: the substance column names it), and as they are when they
+    name two (kg_w/kg_a), which the ratio needs to be read"""
+    if units is None:
+        return None
+    quantity = Quantity(1, units)
+    if len(substances_of(quantity)) == 1:
+        return without_substance(quantity).units
+    return units
+
+
+SUBSTANCE = "substance"
+"""The name of a :class:`QuantityTable`'s substance column"""
+
+
+def _as_substance(value):
+    """The registry substance `value` names: a
+    :class:`~kilojoule.substances.Substance`, a property object, or a
+    name, formula or identifier"""
+    from . import substances
+
+    if isinstance(value, substances.Substance):
+        return value
+    if isinstance(value, str):
+        return substances.get(value, stacklevel=3)
+    if hasattr(value, "substance"):
+        if value.substance is None:
+            raise ValueError(f"{value} has no substance in kiloJoule's registry, so a state "
+                             "can't take it as its substance")
+        return value.substance
+    raise TypeError(f"A state's substance is a substance's name or a property object, "
+                    f"not {value!r}")
+
+
+def _humid_air():
+    from . import substances
+
+    return substances.get("humid air")
+
+
+def _parts(substance):
+    """The substances a state of `substance` also holds values of: humid
+    air's values are per kg of dry air (kJ/kg_a) and of water (kg_w/kg_a)"""
+    from . import substances
+
+    if substance == _humid_air():
+        return (substances.get("air"), substances.get("water"))
+    return ()
+
+
+def _basis(substance):
+    """The substance a state's plain values take on: its own, or None for
+    humid air, whose plain kg could be dry air or humid air"""
+    return None if substance == _humid_air() else substance
+
+
+def _check_fits(state, substance, value, what="the value"):
+    """Raise ``DimensionalityError`` if `value`'s units name one substance
+    that isn't the state's (or one of humid air's parts)"""
+    named = substances_of(value)
+    if len(named) != 1:
+        return  # plain, or a ratio such as kg_w/kg_a
+    (other,) = named
+    if other == substance or other in _parts(substance):
+        return
+    expected = with_substance(without_substance(value), substance)
+    error = pint.DimensionalityError(value.units, expected.units)
+    error.add_note(
+        f"State {state} is {substance.name}, and {what} is in {value.units:~P}, for "
+        f"{other.name}. Give the value another state, or set this state's substance first: "
+        f"states[{state!r}, 'substance'] = {other.name!r}. .to() with plain units (kg, kmol) "
+        "drops the value's substance."
+    )
+    raise error
+
+
+class SubstanceColumn(PropertyDict):
+    """A :class:`QuantityTable`'s ``substance`` column: each state's
+    registry substance (Refactor C)
+
+    A state gets its substance from, in order: setting it,
+    ``states[1, 'substance'] = 'water'`` (a name, formula or property
+    object); a property lookup stored in the state, ``fix()`` included;
+    or else the first value whose units name one substance. Once a state
+    has one, its plain values take it on (2 kg/s becomes 2 kg_water/s), and
+    a value of another substance raises ``DimensionalityError``. Humid air
+    holds values of dry air and water too, and its plain values stay plain.
+    The table shows the column first, by the substances' names.
+    """
+
+    def __init__(self):
+        super().__init__(SUBSTANCE)
+        self.inferred = set()
+        """States whose substance came from a value's units, which a
+        property lookup may replace"""
+
+    def set_units(self, units=None, display=None):
+        self.units = None
+        self.display_units = None
+
+    def __repr__(self):
+        return "<kilojoule.SubstanceColumn>"
+
+    def __setitem__(self, item, value):
+        state = str(item)
+        if value is None:
+            self.dict.pop(state, None)
+            self.inferred.discard(state)
+            return
+        substance = _as_substance(value)
+        if self.table is None:
+            self.dict[state] = substance
+        else:
+            self.table._set_state_substance(state, substance)
+
+    def __delitem__(self, item):
+        del self.dict[item]
+        self.inferred.discard(item)
 
 
 def _is_temperature_unit(units) -> bool:
@@ -291,6 +431,8 @@ class QuantityTable:
         self.columns = []
         self.dict = {}
         self._removed = set()  # columns remove_property() took out
+        self.dict[SUBSTANCE] = SubstanceColumn()  # shown once a state has one
+        self.dict[SUBSTANCE].table = self
         self.unit_system = unit_system
         self.property_source = property_source
         self.properties = self.columns
@@ -357,7 +499,89 @@ class QuantityTable:
         """Add a column the table holds to the columns it shows (and
         :meth:`fix` fills), unless :meth:`remove_property` removed it"""
         if property not in self.columns and property not in self._removed:
-            self.columns.append(property)
+            if property == SUBSTANCE:
+                self.columns.insert(0, property)  # a label for the row
+            else:
+                self.columns.append(property)
+
+    # -- each state's substance (Refactor C)
+
+    def _set_state_substance(self, state, substance, inferred=False, why=""):
+        """Make `substance` the state's: its values must fit it, and its
+        plain ones take it on
+
+        :param why: what makes it the state's substance, for the error
+            (" (T is a property of air)")
+        """
+        column = self.dict[SUBSTANCE]
+        for name, values in self.dict.items():
+            value = values.dict.get(state) if name != SUBSTANCE else None
+            if not isinstance(value, Quantity):
+                continue
+            named = substances_of(value)
+            if len(named) != 1:
+                continue
+            (other,) = named
+            if other != substance and other not in _parts(substance):
+                error = pint.DimensionalityError(
+                    value.units, with_substance(without_substance(value), substance).units)
+                error.add_note(
+                    f"State {state} holds {name} in {value.units:~P}, for {other.name}, so it "
+                    f"can't be {substance.name}{why}. Give the new value another state, or "
+                    f"remove the state's {name} first: del {name}[{state!r}].")
+                raise error
+        column.dict[state] = substance
+        if inferred:
+            column.inferred.add(state)
+        else:
+            column.inferred.discard(state)
+        self._show(SUBSTANCE)
+        basis = _basis(substance)
+        if basis is None:
+            return
+        for name, values in self.dict.items():
+            value = values.dict.get(state) if name != SUBSTANCE else None
+            if isinstance(value, Quantity):
+                values.dict[state] = with_substance(value, basis)
+
+    def _lookup_substance(self, state, substance, what):
+        """A property lookup of `substance` for the state: it sets the
+        state's substance, unless the state already has another one that
+        wasn't only inferred"""
+        column = self.dict[SUBSTANCE]
+        current = column.dict.get(state)
+        if current == substance:
+            column.inferred.discard(state)
+        elif current is None or state in column.inferred:
+            self._set_state_substance(
+                state, substance, why=f" ({what} is a property of {substance.name})")
+        else:
+            error = ValueError(
+                f"State {state} is {current.name}, and {what} is a property of {substance.name}.")
+            error.add_note(f"Give it another state, or set this state's substance first: "
+                           f"states[{state!r}, 'substance'] = {substance.name!r}.")
+            raise error
+
+    def _fit_to_state(self, state, value, what=None):
+        """`value` for the state: it may set the state's substance, it
+        must fit it, and a plain value takes it on"""
+        if not isinstance(value, Quantity):
+            return value
+        what = what or "the value"
+        column = self.dict[SUBSTANCE]
+        tagged = lookup_substance(value)
+        if tagged is not None:
+            self._lookup_substance(state, tagged, what)
+        elif column.dict.get(state) is None:
+            named = substances_of(value)
+            if len(named) == 1:
+                self._set_state_substance(state, next(iter(named)), inferred=True)
+        current = column.dict.get(state)
+        if current is None:
+            return value
+        _check_fits(state, current, value, what)
+        basis = _basis(current)
+        return value if basis is None else with_substance(value, basis)
 
     def remove_property(self, property):
         """Remove a column from `self.columns` (silently a no-op if not present)
@@ -423,7 +647,11 @@ class QuantityTable:
         :returns: the rendered HTML string
         """
         df = self.to_pandas(
-            *args, dropna=dropna, formatted=True, decimals=decimals, **kwargs
+            *args,
+            dropna=dropna,
+            formatted=True,
+            decimals=decimals,
+            **kwargs,
         )
 
         if row is not None:
@@ -461,7 +689,13 @@ class QuantityTable:
         return [self._atoi(c) for c in re.split(r"(\d+)", text)]
 
     def to_pandas(
-        self, *args, dropna=True, plainstr=False, formatted=False, decimals=None, **kwargs
+        self,
+        *args,
+        dropna=True,
+        plainstr=False,
+        formatted=False,
+        decimals=None,
+        **kwargs,
     ):
         """Render the table as a pandas DataFrame, magnitudes only (units moved
         into the column headers) and rows sorted by natural state-ID order
@@ -486,7 +720,9 @@ class QuantityTable:
         from .display import to_latex
 
         for prop in df.keys():
-            if self.dict[prop].units is not None:
+            if prop == SUBSTANCE:
+                df[prop] = df[prop].map(lambda s: getattr(s, "name", s))
+            elif self.dict[prop].units is not None:
                 shown = self.dict[prop].shown_units
                 df[prop] = df[prop].apply(
                     lambda x, shown=shown: (x.to(shown).m if isinstance(x, Quantity) else x)
@@ -499,7 +735,7 @@ class QuantityTable:
         df.index = df.index.map(str)
         headers = {}
         for prop in df.keys():
-            shown = self.dict[prop].shown_units
+            shown = _header_units(self.dict[prop].shown_units)
             if shown is None:
                 continue
             if plainstr:
@@ -589,6 +825,7 @@ class QuantityTable:
         from .display import numeric_to_string
 
         result = ""
+        property_source = None
         arg_props = []
         prop_dicts = []
         for arg in args:
@@ -612,7 +849,12 @@ class QuantityTable:
             kwarg_props[prop_dict.property_symbol] = prop_dict.dict[str(state)]
 
         property_source = property_source or self.property_source
-        known_props = list(self[state].keys())
+        state = str(state)
+        substance = getattr(property_source, "substance", None)
+        if substance is not None:
+            # as for any property lookup (Refactor C)
+            self._lookup_substance(state, substance, f"fix({state!r})")
+        known_props = [p for p in self[state].keys() if p != SUBSTANCE]
 
         for arg in arg_props:
             kwarg_props[self._identify_symbol(arg, property_source)] = arg
@@ -621,7 +863,8 @@ class QuantityTable:
             result += "\n"
             for prop,value in kwarg_props.items():
                 self.__setitem__([state, prop], value)
-            for col in [col for col in self.columns if col not in kwarg_props.keys()]:
+            for col in [col for col in self.columns
+                        if col not in kwarg_props.keys() and col != SUBSTANCE]:
                 try:
                     value = getattr(property_source, col)(**kwarg_props)
                     self.__setitem__([state, col], value)
@@ -632,7 +875,7 @@ class QuantityTable:
             unknown_props = [
                 i
                 for i in self.columns
-                if i not in known_props and hasattr(property_source, i)
+                if i not in known_props and i != SUBSTANCE and hasattr(property_source, i)
             ]
             indep_props_comb = [
                 [i, j] for i in known_props for j in known_props if i != j

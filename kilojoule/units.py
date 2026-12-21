@@ -937,7 +937,53 @@ def without_substance(quantity):
     units = getattr(quantity, "_units", None)
     if units is None or not _info(units).substance:
         return quantity
-    return _with_units(quantity, _drop(units))
+    new = _with_units(quantity, _drop(units))
+    new.__dict__.pop(LOOKUP_ATTRIBUTE, None)  # no longer the lookup's value
+    return new
+
+
+LOOKUP_ATTRIBUTE = "lookup_substance"
+"""The attribute a property object sets on the values it gives: its
+registry substance. A ``states`` table takes the state's substance from
+it, as it does for ``fix()``. Arithmetic and ``.to()`` give new values
+without it."""
+
+
+def tag_lookup(quantity, substance_):
+    """`quantity`, marked as a property lookup of `substance_` (see
+    :data:`LOOKUP_ATTRIBUTE`); anything that can't hold the mark is
+    returned as it is"""
+    if substance_ is not None and isinstance(quantity, pint.Quantity):
+        setattr(quantity, LOOKUP_ATTRIBUTE, substance_)
+    return quantity
+
+
+def lookup_substance(quantity):
+    """The registry substance of the property object that gave
+    `quantity`, or None for a value that isn't a lookup's"""
+    return getattr(quantity, LOOKUP_ATTRIBUTE, None)
+
+
+def to_keeping_substance(quantity, units):
+    """`quantity` converted to `units`, whose plain mass and mole units
+    take on the substances `quantity` has: kJ/kg_water to ``"kJ/kg"``
+    gives kJ/kg_water, Btu/lb_water to ``"kJ/kg"`` gives kJ/kg_water.
+    This is how a table column holds each state's value in the column's
+    units without dropping the state's substance (Refactor C). A
+    `quantity` without substance units, or `units` that already name a
+    substance, is converted with ``.to(units)``.
+
+    :param quantity: a Quantity
+    :param units: anything ``.to()`` accepts
+    """
+    src = quantity._units
+    if _info(src).substance:
+        target = Quantity(1, units)._units
+        if _info(target).generic and not _info(target).substance:
+            relabeled = _for_sum(target, _REG._get_dimensionality(src))
+            if relabeled is not None:
+                return quantity.to(relabeled)
+    return quantity.to(units)
 
 
 def substances_of(quantity):
@@ -1005,8 +1051,12 @@ class SubstanceUnits:
         set_abbreviation(self.substance, text)
 
     def _in_substance_units(self, quantity):
-        """`quantity` with its plain mass and mole units made the substance's"""
-        return quantity if self.substance is None else with_substance(quantity, self.substance)
+        """`quantity` with its plain mass and mole units made the
+        substance's, marked as a lookup of the substance (see
+        :func:`tag_lookup`)"""
+        if self.substance is None:
+            return quantity
+        return tag_lookup(with_substance(quantity, self.substance), self.substance)
 
     def _check_inputs(self, kwargs):
         """Raise ``DimensionalityError`` for a state input in another

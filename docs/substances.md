@@ -91,8 +91,22 @@ water = "H2O"
 
 Setting a different abbreviation for a substance that already has one replaces it everywhere and warns that it did. Plain text (`str()`) keeps the unit as written: `kJ/kg_water`, `kJ/kg_CO2`.
 
+**Tables.** Each state of a `states` table records its substance, in a `substance` column shown first. A column has one unit, and each state's value is held in it in that state's substance: in a column in kJ/kg, water's enthalpy is in kJ/kg_water and air's in kJ/kg_a. So a combined-cycle table holds both, and `h[2] - h[1]` across them raises. Headers show the column's unit without its substance (`h [kJ/kg]`, also for the humid-air preset's kJ/kg_a); the substance column says which substance each state is. A unit that names two substances keeps them, since the ratio needs them to be read (`omega [kg_w/kg_a]`).
+
+A state gets its substance from, in this order:
+
+1. setting it: `states[1, "substance"] = "water"` (a name, formula or property object), which replaces one it had
+2. a property lookup stored in the state, `water.h(…)` or `states.fix(1, water)`
+3. otherwise, the first value whose units name one substance (`Quantity(3, "kg_CO2/s")`); a lookup of another substance replaces it
+
+Once a state has a substance:
+
+- its plain values take it on: `mdot[1] = Quantity(2, "kg/s")` holds 2 kg_water/s, and so do plain values stored before
+- a value of another substance raises `DimensionalityError`, with a note on giving it another state
+- a humid-air state also holds dry air's and water's values (kJ/kg_a, kg_w/kg_a), and its plain values stay plain, since a plain kg could be dry air or humid air
+
 > [!note] Not yet
-> A `states` table column holds one unit, so a value stored in a table loses its substance until the table can hold one per state. Mixtures, whose amounts would add up across their components (kg_water + kg_a as kg of humid air), are a later step: until then, adding amounts of different substances raises an error.
+> Mixtures, whose amounts would add up across their components (kg_water + kg_a as kg of humid air), are a later step: until then, adding amounts of different substances raises an error. That includes a table's components: with `m['Ar']` in lb_Ar and `m['He']` in lb_He, `m['Ar'] + m['He']` raises; `.to('lb')` on each drops the substance.
 
 ## What an entry holds
 

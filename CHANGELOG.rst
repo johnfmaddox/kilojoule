@@ -25,6 +25,22 @@ Unreleased
   Quantity(2, 'kmol')*h_H2O`` gives kJ. Property results compared with
   ``.units == Quantity(1, 'kJ/kg').units`` no longer match. See
   docs/substances.md.
+- A ``states`` table records each state's substance, in a ``substance``
+  column shown first: set it (``states[1, 'substance'] = 'water'``), or
+  let a property lookup or ``fix()`` set it. A column has one unit, shown
+  in its header without a substance (``h [kJ/kg]``; a ratio such as
+  ``kg_w/kg_a`` keeps both), and each state's value keeps its
+  substance in it, so a combined-cycle table holds air and water states
+  and ``h[2] - h[1]`` across them raises. A state's plain values take on
+  its substance (``mdot[1] = 2 kg/s`` holds 2 kg_water/s), and a value of
+  another substance raises ``DimensionalityError``. A ratio of two
+  substances' values keeps its units (``w_net_P/w_in_R`` is in
+  kg_R134a/kg_water, where it was a plain number), and a molar mass read
+  from a table is no longer shown twice. **Breaking:** adding plain
+  amounts of a table's components (``N['Ar'] + N['He']``) raises until
+  mixtures are settled; ``.to('lbmol')`` drops the substances.
+- Fixed: ``states.fix(state)`` without a property source raised
+  ``UnboundLocalError`` instead of using the table's.
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).
