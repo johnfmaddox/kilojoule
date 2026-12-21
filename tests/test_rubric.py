@@ -718,3 +718,12 @@ def test_render_rubric_problem_and_assignment(tmp_path):
     assert pdf.exists() and pdf.stat().st_size > 1000 and warnings == []
     pdf, _ = render_rubric(manifest)
     assert pdf == manifest.with_suffix(".pdf") and pdf.exists()
+
+
+def test_a_marked_while_makes_one_item_of_its_lines(monkeypatch):
+    source = "x = 1.0\nwhile x < 20:  #[2] Doubling\n    x = 2*x\n"
+    _, payload = _showcalc(source, monkeypatch)
+    (item,) = payload["items"]
+    assert item["label"] == "Doubling"
+    (step,) = item["steps"]
+    assert "after 5 passes" in step["math"]
