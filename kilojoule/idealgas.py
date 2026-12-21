@@ -13,8 +13,13 @@
     parity test drops PYroMat). Each substance has one source, fixed when
     the registry is built; ``.source`` names it.
 
-    h includes the enthalpy of formation and s is the absolute entropy
-    (NASA's basis), so the values of different gases can be added in an
+    Where h and s are zero follows the convention
+    (:mod:`kilojoule.conventions`): under ``"standard"``, the default, a
+    gas CoolProp has takes CoolProp's zero (air ASHRAE's, h = s = 0 at
+    0 degC and 101.325 kPa), the same as in :mod:`kilojoule.realfluid`,
+    and every other gas the formation basis. Under ``"formation"``, h
+    includes the enthalpy of formation and s is the absolute entropy for
+    every gas, so the values of different gases can be added in an
     energy balance of a reacting mixture.
 """
 import logging
@@ -33,7 +38,7 @@ from .plotting import PropertyPlot
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
-from . import _nasa, substances
+from . import _nasa, conventions, substances
 
 logger = logging.getLogger(__name__)
 
@@ -161,6 +166,38 @@ def _backend(substance):
     return _nasa.IdealGas.of(substance)
 
 
+class _Shifted:
+    """An ideal gas whose h, u and s are moved by constants, for a
+    convention (:mod:`kilojoule.conventions`); otherwise the gas"""
+
+    def __init__(self, gas, dh, ds):
+        self._native, self.dh, self.ds = gas, dh, ds
+
+    def __getattr__(self, name):
+        return getattr(self._native, name)
+
+    def h_molar(self, T):
+        return self._native.h_molar(T) + self.dh
+
+    def u_molar(self, T):
+        return self._native.u_molar(T) + self.dh
+
+    def s_molar(self, T, p):
+        return self._native.s_molar(T, p) + self.ds
+
+    def T_from_h_molar(self, h):
+        return self._native.T_from_h_molar(np.asarray(h, float) - self.dh)
+
+    def T_from_u_molar(self, u):
+        return self._native.T_from_u_molar(np.asarray(u, float) - self.dh)
+
+    def T_from_s_molar(self, s, p):
+        return self._native.T_from_s_molar(np.asarray(s, float) - self.ds, p)
+
+    def p_from_s_molar(self, s, T):
+        return self._native.p_from_s_molar(np.asarray(s, float) - self.ds, T)
+
+
 class Properties(PropertyNames):
     """Thermodynamic properties of an ideal gas
 
@@ -177,11 +214,13 @@ class Properties(PropertyNames):
     named like the combustion tables' columns, ``ho_f_molar``,
     ``go_f_molar`` and ``so_molar`` (the gas at 25 degC and 1 bar),
     ``HHV`` and ``LHV``.
+
+    ``convention`` names where h and s are zero (:mod:`kilojoule.conventions`).
     """
 
     _label = "idealgas.Properties"
 
-    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None):
+    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None, convention=None):
         """
         :param fluid: the gas: a name (``"air"``, ``"carbon dioxide"``,
             ``"propylene"``), a formula (``"CO2"``; a formula several
@@ -194,6 +233,10 @@ class Properties(PropertyNames):
             lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
         :param aliases: shortcuts for this object only, e.g.
             ``{"k": "heat_capacity_ratio"}`` (Default value = None)
+        :param convention: where h and s are zero: ``"standard"``,
+            ``"formation"``, ``"legacy"`` or one defined in a
+            ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
+            ``"standard"``)
         :raises kilojoule.substances.UnknownSubstanceError: for a name the
             registry doesn't have, with suggestions
         :raises ValueError: for a substance without ideal-gas data
@@ -207,13 +250,21 @@ class Properties(PropertyNames):
         if state is not None:  # NASA's name of a condensed phase: H2O(L)
             raise ValueError(f"{fluid} is {state} {self.substance.name}; for the ideal gas, "
                              f"write {self.substance.nasa('g') or self.substance.name!r}")
-        self._gas = _backend(self.substance)
+        self._native = _backend(self.substance)
+        self._convention = conventions.get(convention)
+        dh, ds = conventions.offset(self.substance, "idealgas", self._convention)
+        self._gas = _Shifted(self._native, dh, ds) if dh or ds else self._native
+
+    @property
+    def convention(self):
+        """The name of the convention that sets where h and s are zero"""
+        return self._convention.name
 
     def __repr__(self):
         return f"<{self._label}: {self._description()}>"
 
     def _description(self):
-        source = "PYroMat" if isinstance(self._gas, _PyromatGas) else "NASA Glenn 2002"
+        source = "PYroMat" if isinstance(self._native, _PyromatGas) else "NASA Glenn 2002"
         return f"{self.substance}, ideal gas, {source}"
 
     @property
@@ -222,21 +273,24 @@ class Properties(PropertyNames):
         :class:`~kilojoule.references.Reference` objects"""
         from .references import get
 
-        return [get("Martin2015" if isinstance(self._gas, _PyromatGas) else "McBride2002")]
+        return [get("Martin2015" if isinstance(self._native, _PyromatGas) else "McBride2002")]
 
     @property
     def source(self):
         """Where this gas's properties come from"""
         from .references import get
 
-        if isinstance(self._gas, _PyromatGas):
+        if isinstance(self._native, _PyromatGas):
             nasa = self.substance.nasa("g")
-            return (f"{self._description()}: {get('Martin2015').short}, {self._gas.key}, "
+            text = (f"{self._description()}: {get('Martin2015').short}, {self._gas.key}, "
                     f"{self._gas.T_min:g} to {self._gas.T_max:g} K (NASA's fits for {nasa} "
                     f"start at {_nasa.species(nasa).fits[0][0]:g} K)")
-        species = ", ".join(self._gas.y)
-        return (f"{self._description()}: {get('McBride2002').short}, NASA's {species}, "
-                f"{self._gas.T_min:g} to {self._gas.T_max:g} K")
+        else:
+            species = ", ".join(self._gas.y)
+            text = (f"{self._description()}: {get('McBride2002').short}, NASA's {species}, "
+                    f"{self._gas.T_min:g} to {self._gas.T_max:g} K")
+        zero = conventions.describe(self.substance, self._convention)
+        return f"{text}\nZero of h and s: {zero} (convention {self.convention!r})"
 
     def _update_kwargs(self, args, kwargs, min_length=2):
         """Merge positional Quantity args into `kwargs`, inferring each one's
@@ -627,7 +681,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
     def _components(self):
         """Each component's registry name and mole fraction"""
-        if isinstance(self._gas, _PyromatGas) or len(self._gas.y) == 1:
+        if isinstance(self._native, _PyromatGas) or len(self._gas.y) == 1:
             return {self.substance.name: 1.0}
         return {substances.get(name).name: y for name, y in self._gas.y.items()}
 

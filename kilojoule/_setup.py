@@ -323,7 +323,8 @@ def _temperature(value, system):
     return value
 
 
-_PROFILE_KEYS = ("preset", "units", "display", "names", "matplotlib", "aliases", "properties")
+_PROFILE_KEYS = ("preset", "units", "convention", "display", "names", "matplotlib", "aliases",
+                 "properties")
 
 
 def _profile_settings(name, config):
@@ -331,10 +332,6 @@ def _profile_settings(name, config):
     definition, path = find_definition("profiles", name, config=config)
     if not isinstance(definition, dict):
         raise ParameterError(f"The profile {name!r} in {path} must be a table, [profiles.{name}]")
-    if "convention" in definition:
-        raise ParameterError(
-            f"The profile {name!r} in {path} names a convention; property conventions "
-            "aren't available yet (they come with the substance registry). Remove it for now.")
     unknown = [key for key in definition if key not in _PROFILE_KEYS]
     if unknown:
         raise ParameterError(
@@ -356,6 +353,8 @@ def _profile_settings(name, config):
             settings[section] = definition[section]
     if "aliases" in definition:
         settings["properties.aliases"] = definition["aliases"]
+    if "convention" in definition:
+        settings["properties.convention"] = _convention(definition["convention"], config).name
     for key in settings:
         try:
             params._locate(key)
@@ -364,8 +363,21 @@ def _profile_settings(name, config):
     return preset, units.get("system"), units.get("T"), settings, path
 
 
-def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases=None,
-          display=None, names=None, matplotlib=None, quiet=False):
+def _convention(name, config):
+    """The convention `name`, read from the settings files (with
+    `config`) and kept for the property objects created afterwards"""
+    from . import conventions
+
+    try:
+        convention = conventions.load(name, config) if isinstance(name, str) else conventions.get(name)
+    except conventions.ConventionError as error:
+        raise ParameterError(str(error)) from None
+    conventions.remember(convention)
+    return convention
+
+
+def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
+          aliases=None, display=None, names=None, matplotlib=None, quiet=False):
     """Set up a notebook: kiloJoule's settings, the ``states`` table, and
     the units property objects answer in
 
@@ -375,6 +387,7 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases
         setup("thermo", units="kSI", T="degC")
         setup("humid air", units="USCS")           # T in degF, the preset's default
         setup("thermo", profile="me321")           # a course's profile
+        setup("thermo", convention="formation")    # h with the enthalpy of formation
 
     Everything starts from kiloJoule's defaults each time, plus the
     display settings of your own ``kilojoule.toml``, so deleting an
@@ -392,7 +405,12 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases
     :param profile: a profile defined in a ``kilojoule.toml``, under
         ``[profiles.<name>]``: in the notebook's folder or one above it,
         in your own settings file, or in `config`
-    :param config: a settings file to look for the profile in
+    :param config: a settings file to look for the profile or
+        convention in
+    :param convention: where h and s are zero (:mod:`kilojoule.conventions`):
+        ``"standard"`` (the default), ``"formation"``, ``"legacy"``, or one
+        defined in a ``kilojoule.toml`` (Default value = None, the
+        profile's or ``"standard"``)
     :param aliases: property shortcuts to change from the defaults,
         e.g. ``{"k": "heat_capacity_ratio"}`` (``None`` as a value
         removes one)
@@ -411,8 +429,9 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases
     if profile is not None:
         profile_preset, profile_system, profile_T, profile_settings, profile_path = (
             _profile_settings(profile, config))
-    elif config is not None:
-        raise ParameterError("config= names a file to find a profile in; give profile= too")
+    elif config is not None and convention is None:
+        raise ParameterError("config= names a file to find a profile or convention in; "
+                             "give profile= or convention= too")
     name = preset if preset is not None else profile_preset
     if name is None:
         raise ParameterError(
@@ -437,6 +456,8 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases
             arguments.update({f"display.{k}": v for k, v in values.items()})
         else:
             arguments[section] = values
+    if convention is not None:
+        arguments["properties.convention"] = _convention(convention, config).name
     for key in arguments:
         params._locate(key)
 
@@ -460,6 +481,18 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, aliases
         print(_summary(name, system, temperature, profile, profile_path, user_file))
 
 
+def _convention_note():
+    """How setup()'s line names the convention: nothing for the default"""
+    from . import conventions
+
+    name = params["properties.convention"]
+    if name == "standard":
+        return None
+    convention = conventions.get(name)
+    where = f" from {_short(convention.path)}" if convention.path else ""
+    return f"convention {name!r}{where}"
+
+
 def _summary(name, system, T, profile, profile_path, user_file):
     from kilojoule.units import ureg
 
@@ -469,6 +502,9 @@ def _summary(name, system, T, profile, profile_path, user_file):
         parts.append(f"profile {profile!r} from {_short(profile_path)}")
     if user_file:
         parts.append(f"your display settings from {_short(user_file)}")
+    note = _convention_note()
+    if note:
+        parts.append(note)
     shortcuts = params["properties.aliases"]
     from kilojoule import aliases
 

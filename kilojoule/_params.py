@@ -185,6 +185,18 @@ def _temperature_unit(value):
     return value
 
 
+def _convention(value):
+    from kilojoule import conventions
+
+    if not isinstance(value, str):
+        raise ParameterError(f"must be the name of a convention, such as 'standard', not {value!r}")
+    try:
+        conventions.get(value)
+    except conventions.ConventionError as error:
+        raise ParameterError(str(error)) from None
+    return value
+
+
 def _not_one_of(value, choices):
     choices = [str(c) for c in choices]
     close = difflib.get_close_matches(str(value), choices, n=1)
@@ -263,6 +275,10 @@ def _parameters():
             _default_aliases, _shortcuts,
             "shortcuts for property names, shortcut: full name (kilojoule.aliases)",
             _aliases_store(), mapping=True),
+        "properties.convention": _Parameter(
+            "standard", _convention,
+            "where h and s are zero: 'standard', 'formation', 'legacy', or a convention "
+            "defined in a kilojoule.toml (kilojoule.conventions)"),
         "properties.warn_ambiguous": _Parameter(
             True, _boolean,
             "warn when a formula several substances share is taken as its default "
@@ -800,9 +816,9 @@ def definition_files(start=None, config=None):
 
 
 def find_definition(kind, name, start=None, config=None):
-    """A profile (or, later, a convention) defined in a settings file
+    """A profile or convention defined in a settings file
 
-    :param kind: ``"profiles"``
+    :param kind: ``"profiles"`` or ``"conventions"``
     :param name: its name
     :returns: (the definition, the file it came from)
     :raises ParameterError: if no file defines it, or two define it differently

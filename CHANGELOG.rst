@@ -911,6 +911,33 @@ Unreleased
 - Breaking: ``"C5H12"`` is n-pentane in ``tables.combustion`` and the
   registry (was isopentane, the isomer the textbook lists first), by
   the straight-chain rule the other alkanes follow.
+- Breaking: property conventions (``kilojoule.conventions``,
+  ``docs/conventions.md``). Each substance's h and s are zero in one
+  place, the same in ``idealgas``, ``realfluid`` and ``humidair``.
+  Under ``"standard"``, the default, air's zero is ASHRAE's (h = s = 0
+  at 0 degC and 101.325 kPa, as in ``humidair`` before), water and the
+  other CoolProp fluids keep CoolProp's reference state, and every other
+  gas the formation basis. So ``idealgas`` air moves by +29.72 kJ/kg
+  and -6.77 kJ/(kg K), ``realfluid`` air by -399.29 kJ/kg and -3.79
+  kJ/(kg K), and ``idealgas`` water, N2, O2, CO2, CH4, propane and the
+  other gases CoolProp has move to CoolProp's zeros; differences such
+  as h2 - h1 don't change. ``"formation"`` puts h on the formation
+  basis and s absolute in every module (an absolute-enthalpy energy
+  balance of a reacting mixture needs it); ``"legacy"`` keeps each
+  module's old zero. Chosen by ``setup(..., convention=...)``, a
+  profile's ``convention``, ``params["properties.convention"]``, or
+  ``convention=`` on one object; others are defined in a
+  ``kilojoule.toml`` under ``[conventions.<name>]`` (``"IIR"``,
+  ``"ASHRAE"``, ``"NBP"``, ``"formation"`` or a state per substance).
+  Each object has ``.convention``, and ``.source`` says where its zero
+  is.
+- Breaking: ``realfluid.Properties`` names fluids through the substance
+  registry: any name, formula, CAS number, InChI or InChIKey
+  (``"water"``, ``"H2O"``, ``"carbon dioxide"``), with CoolProp's
+  mixture and backend strings passed through as they are. A substance
+  CoolProp lacks is an error that points to ``idealgas`` or
+  ``humidair``. ``.fluid`` is the name as written; the unused ``HEOS``
+  and ``BICU`` attributes are gone.
 
 Version 0.6.0
 =============

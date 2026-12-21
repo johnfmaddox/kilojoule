@@ -34,6 +34,8 @@ notebooks.
    :maxdepth: 1
    :caption: Guides
 
+   Substances <substances>
+   Property conventions <conventions>
    Combustion tables <combustion-tables>
    Property names <property-names>
    Heat-transfer properties <heat-transfer-properties>

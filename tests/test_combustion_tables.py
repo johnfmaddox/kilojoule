@@ -196,8 +196,8 @@ def test_densities(fuels, fuel, density):
 )
 def test_gas_values_agree_with_idealgas(formation, formula, name):
     """kilojoule.idealgas carries the NASA data too (PYroMat's for some),
-    with the enthalpy of formation in h"""
-    gas = Properties(name)
+    with the enthalpy of formation in h under the formation convention"""
+    gas = Properties(name, convention="formation")
     T = Quantity(T0, "K")
     h = magnitude(gas.h(T=T) * gas.mm, "kJ/kmol")
     s = magnitude(gas.s(T=T, p=Quantity(1, "bar")) * gas.mm, "kJ/kmol/K")

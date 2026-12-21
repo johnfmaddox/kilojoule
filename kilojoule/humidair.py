@@ -4,6 +4,14 @@
     Humid-air (psychrometric) thermodynamic properties, backed by
     CoolProp's HAPropsSI. See :class:`Properties` for the main entry
     point.
+
+    Where h and s are zero follows the convention
+    (:mod:`kilojoule.conventions`). Under ``"standard"``, the default,
+    they're ASHRAE's: dry air has h = s = 0 at 0 degC and 101.325 kPa,
+    and water the steam tables' zero, the same as air and water in
+    :mod:`kilojoule.realfluid` and :mod:`kilojoule.idealgas`. Another
+    convention moves h and s by dry air's constant plus the humidity
+    ratio times water's.
 """
 import logging
 
@@ -18,6 +26,7 @@ from .common import (
     to_preferred,
 )
 from .realfluid import Properties as rfprop
+from . import conventions, substances
 from .plotting import PropertyPlot, plt
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -348,19 +357,29 @@ class Properties(PropertyNames):
     :param p: pressure (Default value = 1 atm)
     :param unit_system: units for return values - one of 'SI_C','SI_K','English_F','English_R' (Default = 'SI_C')
     :param aliases: shortcuts for this object only (Default value = None)
+    :param convention: where h and s are zero (Default value = None:
+        ``setup()``'s, or ``"standard"``)
     :returns: an object with methods to evaluate humid air properties
     """
 
     _label = "humidair.Properties"
 
-    def __init__(self, p=None, unit_system=None, aliases=None):
+    def __init__(self, p=None, unit_system=None, aliases=None, convention=None):
         """
         :param p: pressure the air is at, used as a default for `p` in
             property lookups that don't specify it (Default value = None, 1 atm)
         :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
         :param aliases: shortcuts for this object only (Default value = None)
+        :param convention: where h and s are zero: ``"standard"``,
+            ``"formation"``, ``"legacy"`` or one defined in a
+            ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
+            ``"standard"``)
         """
         self._set_aliases(aliases)
+        self.substance = substances.get("humid air")
+        self._convention = conventions.get(convention)
+        offsets = conventions.humid_air_offsets(self._convention)
+        self._shift = offsets if any(offsets) else None
         unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self.fluid = "humidair"
         if p is None:
@@ -368,7 +387,15 @@ class Properties(PropertyNames):
         else:
             self.__p = p
         self.unit_system = unit_system
-        self.water = rfprop("Water", unit_system=unit_system)
+        self.water = rfprop("water", unit_system=unit_system, convention=self._convention)
+
+    @property
+    def convention(self):
+        """The name of the convention that sets where h and s are zero"""
+        return self._convention.name
+
+    def __repr__(self):
+        return f"<{self._label}: humid air at {self.pressure}>"
 
     def _lookup(self, desired, **kwargs):
         """
@@ -379,7 +406,53 @@ class Properties(PropertyNames):
         :param **kwargs: any three dimensional quantities of T,T_wb,T_dp,p,p_w,w,v,v_ha,h,h_ha,s,s_ha,rel_hum,mole_fraction,
         """
         unit_system = kwargs.pop("unit_system", self.unit_system)
-        return PropertyLookup(desired, unit_system=self.unit_system, **kwargs)
+        if not self._shift:
+            return PropertyLookup(desired, unit_system=self.unit_system, **kwargs)
+        return self._shifted_lookup(desired, kwargs)
+
+    def _shifted_lookup(self, desired, kwargs):
+        """:meth:`_lookup` under a convention that moves h and s: CoolProp's
+        own values, moved by dry air's constant plus w times water's"""
+        dh_a, ds_a, dh_w, ds_w = self._shift
+        given = {CP_HA_trans.get(key): key for key in kwargs if key in CP_HA_trans}
+        moved = [given[k] for k in ("H", "Hha", "S", "Sha") if k in given]
+        if moved and "W" not in given:
+            raise ValueError(
+                f"Under the {self.convention!r} convention, humid air's h and s move with its "
+                f"humidity ratio, so a state fixed by {', '.join(moved)} needs w as well; "
+                f"got {', '.join(kwargs)}")
+        w = None
+        if "W" in given:
+            value = kwargs[given["W"]]
+            w = float(value.to("kg_water/kg_dry_air").magnitude if isinstance(value, Quantity)
+                      else value)
+
+        def constant(symbol, w):
+            dh, ds = dh_a + w * dh_w, ds_a + w * ds_w
+            per_humid_air = symbol in ("Hha", "Sha")
+            value = dh if symbol in ("H", "Hha") else ds
+            if per_humid_air:
+                value /= 1 + w
+            unit = "kJ/kg_humid_air" if per_humid_air else "kJ/kg_dry_air"
+            return Quantity(value, unit if symbol in ("H", "Hha") else unit + "/K")
+
+        native = dict(kwargs)
+        for symbol in ("H", "Hha", "S", "Sha"):
+            if symbol in given:
+                key = given[symbol]
+                value = native[key]
+                if not isinstance(value, Quantity):
+                    value = Quantity(value, preferred_units_from_type(
+                        CP_HA_symb_to_type[symbol], self.unit_system))
+                native[key] = value - constant(symbol, w)
+        result = PropertyLookup(desired, unit_system=self.unit_system, **native)
+        symbol = CP_HA_trans[desired]
+        if symbol in ("H", "Hha", "S", "Sha"):
+            if w is None:
+                w = float(PropertyLookup("W", unit_system=self.unit_system, **native)
+                          .to("kg_water/kg_dry_air").magnitude)
+            result = result + constant(symbol, w)
+        return result
 
     def _update_kwargs(self, args, kwargs, water=False):
         """use argument unit to identify appropriate keyword

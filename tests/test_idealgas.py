@@ -115,7 +115,7 @@ def test_any_name_the_registry_takes(name):
 ])
 def test_a_formula_isomers_share_gives_the_default_and_warns(formula, name, other):
     with pytest.warns(AmbiguousSubstanceWarning, match=f"taken as {name}.*{other}") as record:
-        gas = Properties(formula)
+        gas = Properties(formula, convention="formation")
     assert record[0].filename == __file__  # points at the line that named it
     assert gas.substance.name == name
     assert mag(gas.h_molar(T=Quantity(25, "degC")), "kJ/kmol") == pytest.approx(
@@ -157,7 +157,7 @@ def test_pyromat_keeps_the_range_below_nasas_fits():
 
 def test_values_are_nasas_fits():
     for name in ["air", "nitrogen", "water", "hydroxyl", "helium"]:
-        gas, native = Properties(name), _nasa.IdealGas.of(name)
+        gas, native = Properties(name, convention="formation"), _nasa.IdealGas.of(name)
         for T in (200.0, 298.15, 1000.0, 3000.0):
             assert mag(gas.h_molar(T=Quantity(T, "K")), "kJ/kmol") == pytest.approx(
                 native.h_molar(T), rel=1e-12, abs=1e-9)
@@ -172,8 +172,8 @@ def test_out_of_range_is_an_error():
         Properties("propane").h(T=Quantity(100, "K"))
 
 
-def test_h_includes_the_enthalpy_of_formation():
-    water = Properties("water")
+def test_h_includes_the_enthalpy_of_formation_under_formation():
+    water = Properties("water", convention="formation")
     T0 = Quantity(25, "degC")
     assert mag(water.h_molar(T=T0), "kJ/kmol") == pytest.approx(-241826, abs=2)
     assert mag(water.h(T=T0) * water.M, "kJ/kmol") == pytest.approx(-241826, abs=2)

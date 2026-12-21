@@ -30,19 +30,22 @@ A name that matches nothing is an error that suggests the closest names.
 
 ## In the property modules
 
-`kilojoule.idealgas` takes any of these forms (since 2026-12-18), for every gas the registry has ideal-gas data for: the 1,265 NASA gases with fits, and air. realfluid and humidair don't use the registry yet.
+`kilojoule.idealgas` and `kilojoule.realfluid` take any of these forms (since 2026-12-18). idealgas has every gas the registry has ideal-gas data for: the 1,265 NASA gases with fits, and air. realfluid has the 137 fluids CoolProp has an equation of state for, by any of their names, and still takes CoolProp's mixture and backend strings (`"HEOS::Water[0.5]&Ethanol[0.5]"`, `"INCOMP::MEG-20%"`) as they are.
 
 ```python
-from kilojoule import idealgas
+from kilojoule import idealgas, realfluid
 
 co2 = idealgas.Properties("carbon dioxide")   # or "CO2", "124-38-9", ...
-co2.h(T=T1)               # kJ/kg, with the enthalpy of formation
+steam = realfluid.Properties("water")          # or "Water", "H2O", "7732-18-5"
+co2.h(T=T1)               # kJ/kg, zero as the convention sets (conventions.md)
 co2.s_molar(T=T1, p=p1)   # molar forms: h_molar, u_molar, s_molar, cp_molar, ...
 co2.ho_f_molar, co2.M     # the substance's constants
 co2.source                # "carbon dioxide (CO2), ideal gas, NASA Glenn 2002: ..."
 ```
 
-Values come from NASA's fits, evaluated by kiloJoule. The 148 gases whose NASA fits start at 298.15 K, where PYroMat's start at 200 K (ethane, propane, n-butane, benzene, ...), use PYroMat instead (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error too, not the gas.
+Values come from NASA's fits, evaluated by kiloJoule. The 148 gases whose NASA fits start at 298.15 K, where PYroMat's start at 200 K (ethane, propane, n-butane, benzene, ...), use PYroMat instead (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`, and a gas CoolProp lacks, such as OH, an error in `realfluid` that points to `idealgas`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error in `idealgas`, not the gas.
+
+Where h and s are zero is the same for a substance in every module, and set by the convention ([Property conventions](conventions.md)).
 
 ## What an entry holds
 

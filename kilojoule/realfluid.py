@@ -2,7 +2,16 @@
     realfluid
     ~~~~~~~~~
     Real-fluid thermodynamic properties, backed by CoolProp. See
-    :class:`Properties` for the main entry point.
+    :class:`Properties` for the main entry point. A fluid is named as
+    kiloJoule's substance registry takes it (:mod:`kilojoule.substances`):
+    a name (``"water"``, ``"carbon dioxide"``, CoolProp's ``"R134a"``), a
+    formula, a CAS number, InChI or InChIKey.
+
+    Where h and s are zero follows the convention
+    (:mod:`kilojoule.conventions`): under ``"standard"``, the default,
+    CoolProp's reference state for each fluid (the steam tables' zero for
+    water, IIR for R-134a), except air, whose zero is ASHRAE's (h = s = 0
+    at 0 degC and 101.325 kPa), the same as in :mod:`kilojoule.humidair`.
 
     A few liquids CoolProp lacks -- engine oils, ethylene glycol, glycerin
     and mercury -- kiloJoule computes itself from cited correlations, at
@@ -33,7 +42,7 @@ from .common import (
 )
 from .plotting import PropertyPlot
 from .aliases import PropertyNames, keywords
-from . import _gas_transport, _liquids
+from . import _gas_transport, _liquids, conventions, substances
 from ._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -156,6 +165,43 @@ CP_kw_to_AS_desired = {
     "u_molar": "umolar",
     "T_triple": "Ttriple",
 }
+
+
+# properties a convention moves by a constant (kilojoule.conventions),
+# as inputs: keyword -> (kind of constant, unit type of a plain number)
+_SHIFTED_INPUTS = {
+    "h": ("h", "specific energy"),
+    "u": ("h", "specific energy"),
+    "s": ("s", "specific heat"),
+    "h_molar": ("h_molar", "molar specific energy"),
+    "u_molar": ("h_molar", "molar specific energy"),
+    "s_molar": ("s_molar", "molar specific heat"),
+}
+# and as results: PropertyLookup's name -> kind
+_SHIFTED_OUTPUTS = {"h": "h", "u": "h", "s": "s", "hmolar": "h_molar", "umolar": "h_molar",
+                    "smolar": "s_molar"}
+
+
+def _resolve(fluid):
+    """(the registry substance, CoolProp's name) for `fluid`; a CoolProp
+    mixture or backend string is (None, the string)
+
+    :raises ValueError: for a substance CoolProp doesn't have
+    """
+    if isinstance(fluid, str) and any(mark in fluid for mark in ("::", "&", "[")):
+        return None, fluid
+    substance = substances.get(fluid, stacklevel=3)
+    key = substance.sources.get("coolprop")
+    if key is None:
+        if substance.name == "humid air":
+            hint = "; humidair.Properties() has humid air"
+        elif substance.ideal_gas:
+            hint = f"; idealgas.Properties({substance.name!r}) has it as an ideal gas"
+        else:
+            hint = ""
+        raise ValueError(f"CoolProp has no equation of state for {substance}, so "
+                         f"realfluid can't open it{hint}")
+    return substance, key
 
 
 def fluids():
@@ -411,27 +457,37 @@ class Properties(PropertyNames):
 
     _label = "realfluid.Properties"
 
-    def __new__(cls, fluid=None, unit_system=None, aliases=None):
+    def __new__(cls, fluid=None, unit_system=None, aliases=None, convention=None):
         liquid = _liquids.find(fluid)
         if liquid is not None:
             return LiquidProperties(liquid, unit_system=unit_system, aliases=aliases)
         return super().__new__(cls)
 
-    def __init__(self, fluid, unit_system=None, aliases=None):
+    def __init__(self, fluid, unit_system=None, aliases=None, convention=None):
         """
-        :param fluid: CoolProp fluid name, e.g. 'Water', 'R134a', 'Air' (see :func:`fluids`)
+        :param fluid: the fluid: a name (``"water"``, ``"air"``,
+            ``"R134a"``, ``"carbon dioxide"``), a formula (``"CO2"``; a
+            formula several substances share is taken as its default, with
+            an :class:`~kilojoule.common.AmbiguousSubstanceWarning`), a CAS
+            number, InChI or InChIKey, a
+            :class:`~kilojoule.substances.Substance`, or a CoolProp
+            mixture or backend string (``"HEOS::Water[0.5]&Ethanol[0.5]"``),
+            passed to CoolProp as it is
         :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
         :param aliases: shortcuts for this object only (Default value = None)
+        :param convention: where h and s are zero: ``"standard"``,
+            ``"formation"``, ``"legacy"`` or one defined in a
+            ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
+            ``"standard"``)
+        :raises kilojoule.substances.UnknownSubstanceError: for a name the
+            registry doesn't have, with suggestions
+        :raises ValueError: for a substance CoolProp doesn't have
         """
         self._set_aliases(aliases)
-        self.fluid = fluid
-        self.HEOS = CoolProp.AbstractState("HEOS", self.fluid)
-        self.HEOS.update(CoolProp.PT_INPUTS, 101325, 300)
-        try:
-            self.BICU = CoolProp.AbstractState("BICUBIC&HEOS", self.fluid)
-            self.BICU.update(CoolProp.PT_INPUTS, 101325, 300)
-        except Exception as e:
-            pass
+        self.substance, self._coolprop = _resolve(fluid)
+        self.fluid = fluid if isinstance(fluid, str) else self.substance.name
+        self._convention = conventions.get(convention)
+        self._shift = self._offsets()
         self.unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self._units_to_independent_property = {
             "K": ["T"],
@@ -446,13 +502,42 @@ class Properties(PropertyNames):
             "": ["x"],
         }
 
+    def _offsets(self):
+        """The constants this object adds to CoolProp's h, u and s, by
+        kind, or None"""
+        if self.substance is None:
+            if self._convention.base != "legacy" and (
+                    self._convention.base != "standard" or self._convention.entries):
+                raise conventions.ConventionError(
+                    f"{self.fluid} isn't in kiloJoule's substance registry, so only the "
+                    "'standard' and 'legacy' conventions (CoolProp's zero) apply to it")
+            return None
+        dh, ds = conventions.offset(self.substance, "realfluid", self._convention)
+        if not (dh or ds):
+            return None
+        M = _CP.PropsSI("molarmass", self._coolprop) * 1000  # kg/kmol
+        return {
+            "h": Quantity(dh / M, "kJ/kg"),
+            "s": Quantity(ds / M, "kJ/kg/K"),
+            "h_molar": Quantity(dh, "kJ/kmol"),
+            "s_molar": Quantity(ds, "kJ/kmol/K"),
+        }
+
+    @property
+    def convention(self):
+        """The name of the convention that sets where h and s are zero"""
+        return self._convention.name
+
+    def __repr__(self):
+        return f"<{self._label}: {self.substance or self._coolprop}, CoolProp {self._coolprop}>"
+
     @property
     def correlations(self):
         """The :class:`~kilojoule.references.Correlation` behind each
         property kiloJoule doesn't take from CoolProp, keyed ``"mu"`` and
         ``"k"``: NASA's dilute-gas fits where CoolProp has no transport
         model (empty for most fluids)"""
-        return _gas_transport.correlations(_CP, self.fluid)
+        return _gas_transport.correlations(_CP, self._coolprop)
 
     @property
     def references(self):
@@ -471,12 +556,15 @@ class Properties(PropertyNames):
         """Where this fluid's properties come from"""
         from .references import get
 
-        lines = [f"{self.fluid}: CoolProp's reference equation of state and transport "
+        lines = [f"{self._coolprop}: CoolProp's reference equation of state and transport "
                  f"models ({get('Bell2014').short}; coolprop.org cites each fluid's)"]
         correlations = self.correlations
         lines += [f"{p}: {c.citation}" for p, c in correlations.items()]
         if correlations:
             lines.append(_gas_transport.ACCURACY[0].upper() + _gas_transport.ACCURACY[1:] + ".")
+        zero = (conventions.describe(self.substance, self._convention) if self.substance
+                else f"CoolProp's reference state for {self._coolprop}")
+        lines.append(f"Zero of h and s: {zero} (convention {self.convention!r})")
         return "\n".join(lines)
 
     def _lookup(self, desired, **kwargs):
@@ -488,9 +576,22 @@ class Properties(PropertyNames):
         :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,u_molar,h_molar,s_molar,d_molar
 
         """
-        return PropertyLookup(
-            desired, fluid=self.fluid, unit_system=self.unit_system, **kwargs
+        shift = self._shift
+        if shift:  # CoolProp's own h, u and s, from the convention's
+            for key, (kind, unit_type) in _SHIFTED_INPUTS.items():
+                value = kwargs.get(key)
+                if value is None:
+                    continue
+                if not isinstance(value, Quantity):
+                    value = Quantity(value, input_units_from_type(unit_type, self.unit_system))
+                kwargs[key] = value - shift[kind]
+        result = PropertyLookup(
+            desired, fluid=self._coolprop, unit_system=self.unit_system, **kwargs
         )
+        kind = _SHIFTED_OUTPUTS.get(desired)
+        if shift and kind:
+            result = result + shift[kind]
+        return result
 
     def _lookup_trivial(self, desired, **kwargs):
         """Like :meth:`_lookup`, for CoolProp "trivial" properties that depend
@@ -502,16 +603,10 @@ class Properties(PropertyNames):
         :returns: the property value as a Quantity
         """
         result = PropertyLookup(
-            desired, fluid=self.fluid, unit_system=self.unit_system, **kwargs
+            desired, fluid=self._coolprop, unit_system=self.unit_system, **kwargs
         )
         result.property_source = self
         return result
-
-        # if desired == 'T_triple': CP_desired = 'Ttriple'
-        # else: CP_desired = desired
-        # result = getattr(self.HEOS, CP_desired)()
-        # result = Quantity(result, CP_symb_to_units[desired])
-        # return result
 
     def _update_kwargs(self, args, kwargs):
         """use argument unit to identify appropriate keyword"""
@@ -1051,7 +1146,7 @@ class Properties(PropertyNames):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self.fluid == "Air":
+        if self._coolprop == "Air":
             saturation = saturation or False
         else:
             saturation = saturation or True
@@ -1072,7 +1167,7 @@ class Properties(PropertyNames):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self.fluid == "Air":
+        if self._coolprop == "Air":
             saturation = saturation or False
             log_x = log_x or False
             log_y = log_y or False
@@ -1099,7 +1194,7 @@ class Properties(PropertyNames):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self.fluid == "Air":
+        if self._coolprop == "Air":
             saturation = saturation or False
         else:
             saturation = saturation or True
@@ -1116,7 +1211,7 @@ class Properties(PropertyNames):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self.fluid == "Air":
+        if self._coolprop == "Air":
             saturation = saturation or False
         else:
             saturation = saturation or True
@@ -1133,7 +1228,7 @@ class Properties(PropertyNames):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self.fluid == "Air":
+        if self._coolprop == "Air":
             saturation = saturation or False
         else:
             saturation = saturation or True
@@ -1150,7 +1245,7 @@ class Properties(PropertyNames):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self.fluid == "Air":
+        if self._coolprop == "Air":
             saturation = saturation or False
         else:
             saturation = saturation or True

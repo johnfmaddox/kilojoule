@@ -131,7 +131,7 @@ def test_aliases_change_from_the_defaults(capsys):
     ({"preset": "thermo", "display": {"sig_figs": 3}}, "significant_figures"),
     ({"preset": "thermo", "display": {"significant_figures": 0}}, "from 1 to 15"),
     ({"preset": "thermo", "profile": "nope"}, "No profile named 'nope'"),
-    ({"preset": "thermo", "config": "x.toml"}, "give profile= too"),
+    ({"preset": "thermo", "config": "x.toml"}, "give profile= or convention= too"),
 ])
 def test_errors_change_nothing(kwargs, message):
     params["display.table_caption"] = "Mine"
@@ -175,7 +175,7 @@ aliases = { k = "heat_capacity_ratio" }
 
 
 @pytest.mark.parametrize("body, message", [
-    ('convention = "me321"', "conventions"),
+    ('convention = "me321"', "No convention named 'me321'"),
     ('colour = "red"', "can't set"),
     ('units = { system = "kSI", temperature = "K" }', "takes system and T"),
     ('display = { sig_figs = 3 }', "significant_figures"),
