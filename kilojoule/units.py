@@ -14,6 +14,7 @@ and a few conveniences (`cfm`, `lbm`, `USD`).
 """
 
 import operator as _operator
+import sys as _sys
 
 import pint
 from pint import UnitRegistry
@@ -1291,3 +1292,28 @@ if hasattr(ureg, "formatter"):  # pint >= 0.24; older pint keeps kg_water
             )
 
     ureg.formatter._formatters["P"] = _MeasurementPrettyFormatter(ureg)
+
+    def _symbolic_magnitude(format_magnitude, latex):
+        """`format_magnitude` that writes a sympy magnitude as sympy does
+
+        An unknown (``Unknown("K")``, kilojoule.display) is a Quantity
+        whose magnitude is a sympy expression, which a number format such
+        as the default ``.5g`` can't take: ``str()`` of one raised
+        ``TypeError``. sympy isn't imported for this; a magnitude can only
+        be a sympy expression once something else has imported it.
+        """
+
+        def wrapped(self, magnitude, mspec="", *args, **kwargs):
+            sympy = _sys.modules.get("sympy")
+            if sympy is not None and isinstance(magnitude, sympy.Basic):
+                return sympy.latex(magnitude) if latex else str(magnitude)
+            return format_magnitude(self, magnitude, mspec, *args, **kwargs)
+
+        return wrapped
+
+    for _key, _formatter in list(ureg.formatter._formatters.items()):
+        _cls = type(_formatter)
+        ureg.formatter._formatters[_key] = type(_cls.__name__, (_cls,), {
+            "format_magnitude": _symbolic_magnitude(_cls.format_magnitude, _key in ("L", "Lx")),
+            "__doc__": _cls.__doc__,
+        })(ureg)

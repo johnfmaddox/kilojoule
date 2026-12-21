@@ -553,3 +553,12 @@ def test_a_plain_cell_still_raises_NameError():
         exec("cp[3] = 4.18", namespace)
     with pytest.raises(NameError):
         _calc("cp[3] = 4.18\n", namespace, strict=True)
+
+
+def test_an_unknown_prints_outside_showcalc():
+    u = Unknown("K")
+    assert str(u) == "_unknown K"  # the default .5g~P is a number format
+    assert str(2 * u) == "2*_unknown K"
+    assert f"{u - Quantity(300, 'K'):~L}" == r"unknown - 300\ \mathrm{K}"
+    assert u._repr_latex_() == r"$unknown\ \mathrm{K}$"
+    assert str(Quantity(1.23456789, "kJ/kg")) == "1.2346 kJ/kg"  # numbers as before

@@ -44,6 +44,10 @@ Unreleased
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).
+- Fixed: printing an unknown outside ``%%showcalc`` (``print(Unknown('K'))``,
+  ``str()``, an f-string or Jupyter's display) raised ``TypeError``. Its
+  magnitude is a sympy expression, which the default number format
+  can't take; it's now written as sympy writes it (``_unknown K``).
 - Fixed: ``%%showcalc`` could show a wrong substituted value inside an
   expression that converts units. It rebuilt the expression's code as
   text and dropped the ``.to(...)``: for ``Quantity(omega.to('').magnitude,
