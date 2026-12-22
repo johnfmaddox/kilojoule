@@ -177,12 +177,12 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `facets` | no | what it applies to, for filtering: facet = value or list of values |
 | `constants` | no | name = number, or a string with units (`g = "9.80665 m/s^2"`) |
 | `options` | no | name = list of choices, for cases no value decides |
-| `cases` | no | each with `when` (a condition, or a table of options: `when = { process = "heating" }`) and its coefficients |
+| `cases` | no | each with `when` and its coefficients. `when` is a condition, a table of options (`when = { process = "heating" }`), or both (`when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }`) |
 | `examples` | no, but recommended | `given`, `expect` and optionally `tolerance` (relative, default 0.001); numbers are in the declared units. Use values the source prints where you can |
 | `aliases`, `variants`, `see_also` | no | other names, and IDs of related formulas |
 | `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
 
-A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
+A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and`: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
 
 ### A set's `set.toml`
 

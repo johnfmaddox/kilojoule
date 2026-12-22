@@ -281,7 +281,88 @@ REFERENCES = (
         publication="J. Heat Transfer", volume="99", pages="300-306",
         doi="10.1115/1.3450685", access=_PAYWALLED,
     ),
+    Reference(
+        key="Sieder1936", authors=("E. N. Sieder", "G. E. Tate"), year=1936,
+        title="Heat Transfer and Pressure Drop of Liquids in Tubes",
+        publication="Ind. Eng. Chem.", volume="28", pages="1429-1435",
+        doi="10.1021/ie50324a027", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Pohlhausen1921", authors=("E. Pohlhausen",), year=1921,
+        title="Der Wärmeaustausch zwischen festen Körpern und Flüssigkeiten mit kleiner "
+              "Reibung und kleiner Wärmeleitung",
+        publication="Z. Angew. Math. Mech.", volume="1", pages="115-121",
+        doi="10.1002/zamm.19210010205", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Colburn1933", authors=("A. P. Colburn",), year=1933,
+        title="A Method of Correlating Forced Convection Heat-Transfer Data and a Comparison "
+              "with Fluid Friction",
+        publication="Trans. Am. Inst. Chem. Eng.", volume="29", pages="174-210",
+        doi="10.1016/0017-9310(64)90125-5", access=_PAYWALLED,
+        note="the DOI is the reprint, Int. J. Heat Mass Transfer 7 (1964) 1359-1384",
+    ),
+    Reference(
+        key="Kays2005", authors=("W. M. Kays", "M. E. Crawford", "B. Weigand"), year=2005,
+        title="Convective Heat and Mass Transfer", publication="4th ed., McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Convective+Heat+and+Mass+Transfer+Kays+Crawford+Weigand",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Zukauskas1972", authors=("A. Žukauskas",), year=1972,
+        title="Heat Transfer from Tubes in Crossflow",
+        publication="Adv. Heat Transfer", volume="8", pages="93-160",
+        doi="10.1016/S0065-2717(08)70038-8", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Whitaker1972", authors=("S. Whitaker",), year=1972,
+        title="Forced Convection Heat Transfer Correlations for Flow in Pipes, Past Flat "
+              "Plates, Single Cylinders, Single Spheres, and for Flow in Packed Beds and Tube "
+              "Bundles",
+        publication="AIChE J.", volume="18", pages="361-371",
+        doi="10.1002/aic.690180219", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Churchill1975a", authors=("S. W. Churchill", "H. H. S. Chu"), year=1975,
+        title="Correlating Equations for Laminar and Turbulent Free Convection from a "
+              "Vertical Plate",
+        publication="Int. J. Heat Mass Transfer", volume="18", pages="1323-1329",
+        doi="10.1016/0017-9310(75)90243-4", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Churchill1975b", authors=("S. W. Churchill", "H. H. S. Chu"), year=1975,
+        title="Correlating Equations for Laminar and Turbulent Free Convection from a "
+              "Horizontal Cylinder",
+        publication="Int. J. Heat Mass Transfer", volume="18", pages="1049-1053",
+        doi="10.1016/0017-9310(75)90222-7", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Lloyd1974", authors=("J. R. Lloyd", "W. R. Moran"), year=1974,
+        title="Natural Convection Adjacent to Horizontal Surface of Various Planforms",
+        publication="J. Heat Transfer", volume="96", pages="443-447",
+        doi="10.1115/1.3450224", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Radziemska2001", authors=("E. Radziemska", "W. M. Lewandowski"), year=2001,
+        title="Heat Transfer by Natural Convection from an Isothermal Downward-Facing Round "
+              "Plate in Unlimited Space",
+        publication="Appl. Energy", volume="68", pages="347-366",
+        doi="10.1016/S0306-2619(00)00061-1", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Morgan1975", authors=("V. T. Morgan",), year=1975,
+        title="The Overall Convective Heat Transfer from Smooth Circular Cylinders",
+        publication="Adv. Heat Transfer", volume="11", pages="199-264",
+        doi="10.1016/S0065-2717(08)70075-3", access=_PAYWALLED,
+    ),
     # ---- friction factors (kilojoule.formulas, fluids)
+    Reference(
+        key="Swamee1976", authors=("P. K. Swamee", "A. K. Jain"), year=1976,
+        title="Explicit Equations for Pipe-Flow Problems",
+        publication="J. Hydraul. Div. (ASCE)", volume="102", pages="657-664",
+        doi="10.1061/JYCEAJ.0004542", access=_PAYWALLED,
+        note="erratum: doi:10.1061/JYCEAJ.0004941",
+    ),
     Reference(
         key="Colebrook1939", authors=("C. F. Colebrook",), year=1939,
         title="Turbulent Flow in Pipes, with Particular Reference to the Transition Region "

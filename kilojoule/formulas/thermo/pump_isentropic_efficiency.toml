@@ -1,0 +1,30 @@
+schema = 1
+name = "Isentropic efficiency, pump"
+kind = "definition"
+description = "Isentropic efficiency of a pump handling a liquid, with the isentropic work written as v*(p_e - p_i)"
+equation = "eta_p = v*(p_e - p_i)/(h_e - h_i)"
+output = "eta_p"
+note = "v is the specific volume of the liquid at the inlet, taken as constant."
+instructions = "The general form, (h_e_s - h_i)/(h_e - h_i), is the compressor one."
+assumptions = ["incompressible liquid", "adiabatic", "changes in kinetic and potential energy neglected"]
+valid = ["0 < eta_p <= 1"]
+see_also = ["compressor_isentropic_efficiency"]
+
+[facets]
+law = "second law"
+system = "control volume"
+operation = "steady"
+device = "pump"
+substance = "incompressible"
+
+[symbols]
+eta_p = { quantity = "isentropic pump efficiency", positive = true }
+v = { quantity = "specific volume of the liquid", units = "m^3/kg", positive = true }
+p_i = { quantity = "pressure at the inlet", units = "kPa", positive = true }
+p_e = { quantity = "pressure at the exit", units = "kPa", positive = true }
+h_i = { quantity = "specific enthalpy at the inlet", units = "kJ/kg" }
+h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
+
+[[examples]]
+given = { v = 0.001, p_i = 100, p_e = 5000, h_i = 113, h_e = 120 }
+expect = { eta_p = 0.7 }

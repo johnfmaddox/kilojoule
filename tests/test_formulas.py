@@ -131,6 +131,54 @@ def test_options_are_required_and_checked():
         formulas.hilpert(Re_D=1e7, Pr=0.7)
 
 
+def test_a_condition_joins_comparisons_with_and():
+    z = formulas.zukauskas
+    assert z.case(Re_D=500, Pr=20).params == {"C": 0.51, "m": 0.5, "n": 0.36}
+    assert z.case(Re_D=500, Pr=5).params["n"] == 0.37
+    with pytest.raises(ValueError, match="depends on Pr"):
+        z.case(Re_D=500)
+    assert z.evaluate("Re_D", Nubar_D=z(Re_D=500, Pr=20, Pr_s=10), Pr=20, Pr_s=10).magnitude == pytest.approx(500)
+    assert r"$40 \le \mathrm{Re}_D < 1000,\ \mathrm{Pr} > 10$" in z._cases_table()
+    assert "elif 40 <= Re_D < 1000 and Pr > 10:" in z.code()
+    assert _run(z.code(), Re_D=500, Pr=20, Pr_s=10)["Nubar_D"] == pytest.approx(39.873, rel=1e-4)
+    with pytest.raises(FormulaError, match="joined with and"):
+        Formula("bad", name="Bad", kind="definition", equation="y = C*x", symbols={"y": {}, "x": {}},
+                cases=[{"when": "x < 1 or x > 2", "C": 1}])
+
+
+def test_a_case_takes_an_option_and_a_condition():
+    h = formulas.horizontal_plate_free_convection
+    assert h(Ra_L=1e6, orientation="hot facing up").magnitude == pytest.approx(0.54 * 1e6 ** 0.25)
+    assert h(Ra_L=1e8, orientation="hot facing up").magnitude == pytest.approx(0.15 * 1e8 ** (1 / 3))
+    assert h(Ra_L=1e8, orientation="hot facing down").magnitude == pytest.approx(0.52 * 1e8 ** 0.2)
+    with pytest.raises(TypeError, match="say which orientation"):
+        h(Ra_L=1e6)
+    with pytest.raises(ValueError, match="no case"):
+        h(Ra_L=1e10, orientation="hot facing down")
+    assert "orientation = hot facing up" in h._cases_table()
+    code = h.code()
+    assert "orientation = ...  # 'hot facing up' or 'hot facing down'" in code
+    assert "if 1e4 <= Ra_L < 1e7 and orientation == 'hot facing up':" in code
+    assert "orientation ==" not in h.code(orientation="hot facing up")
+    # rearranged, it keeps both halves of each case
+    s = h.solved_for("Ra_L")
+    assert [c.when for c in s.cases] == [c.when for c in h.cases]
+    assert s(Nubar_L=17.076, orientation="hot facing up").magnitude == pytest.approx(1e6, rel=1e-4)
+    with pytest.raises(FormulaError, match="isn't one of its"):
+        Formula("bad", name="Bad", kind="definition", equation="y = C*x", symbols={"y": {}, "x": {}},
+                options={"side": ["a", "b"]},
+                cases=[{"when": {"side": "a", "conditions": "x < 1"}, "C": 1}])
+
+
+def test_large_and_small_numbers_in_conditions_are_powers_of_ten():
+    morgan = formulas.morgan._cases_table()
+    assert r"$10^{-10} \le \mathrm{Ra}_D < 0.01$" in morgan
+    assert r"$10^{4} \le \mathrm{Ra}_D < 10^{7}$" in morgan
+    assert r"4 \times 10^{4} \le \mathrm{Re}_D \le 4 \times 10^{5}" in formulas.hilpert._cases_table()
+    # the code keeps them as written
+    assert "1e-10 <= Ra_D < 1e-2" in formulas.morgan.code()
+
+
 def test_arguments_are_checked():
     with pytest.raises(TypeError, match="Did you mean 'Pr'"):
         formulas.dittus_boelter(Re_D=5e4, Prr=0.7, process="heating")
@@ -219,7 +267,7 @@ def test_solved_for_without_a_closed_form():
 
 def test_markdown_has_everything():
     text = formulas.hilpert.markdown()
-    for part in (r"\overline{\mathrm{Nu}}_D", "film temperature", r"4000 \le \mathrm{Re}_D < 40000",
+    for part in (r"\overline{\mathrm{Nu}}_D", "film temperature", r"4000 \le \mathrm{Re}_D < 4 \times 10^{4}",
                  "**Valid:**", "**Source:** Hilpert (1933)", "| 0.193 | 0.618 |"):
         assert part in text
     assert formulas.hilpert._repr_markdown_() == text
@@ -233,7 +281,7 @@ def test_show_with_the_notebooks_names():
     text = eq.markdown()
     assert r"Re_{D,\mathrm{water}}" in text
     assert "0.193" in text and "99" not in text
-    assert r"$4000 \le \mathrm{Re}_D < 40000$: $C = 0.193$" in text
+    assert r"$4000 \le \mathrm{Re}_D < 4 \times 10^{4}$: $C = 0.193$" in text
     assert "Hilpert, from Hilpert (1933)" in text
 
 
@@ -467,7 +515,7 @@ def test_a_calculation_shows_the_formula_expanded(notebook):
 def test_a_case_chosen_by_a_value_is_named(notebook):
     output = _cell("Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
     assert "0.193" in output and "0.618" in output
-    assert r"$4000 \le \mathrm{Re}_D < 40000$: $C = 0.193$, $m = 0.618$" in output
+    assert r"$4000 \le \mathrm{Re}_D < 4 \times 10^{4}$: $C = 0.193$, $m = 0.618$" in output
 
 
 def test_the_notebooks_names_dont_replace_the_formulas_own(notebook):
@@ -482,7 +530,7 @@ def test_outside_its_range_is_a_note_under_the_line(notebook):
     with warnings.catch_warnings():
         warnings.simplefilter("error", FormulaRangeWarning)
         output = _cell("Nu = formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')\n", notebook)
-    assert r"**Outside its range:** Dittus–Boelter holds for $\mathrm{Re}_D \ge 10000$" in output
+    assert r"**Outside its range:** Dittus–Boelter holds for $\mathrm{Re}_D \ge 10^{4}$" in output
     assert r"here $\mathrm{Re}_D = 2000$" in output
 
 
@@ -635,7 +683,8 @@ def test_equation_of_a_formula_with_cases_lists_them():
 
 def test_search_matches_every_word_in_any_order():
     found = formulas.search("cylinder nusselt")
-    assert set(found.ids) == {"heat_transfer.hilpert", "heat_transfer.churchill_bernstein"}
+    assert {"heat_transfer.hilpert", "heat_transfer.churchill_bernstein"} <= set(found.ids)
+    assert "heat_transfer.dittus_boelter" not in found.ids
     assert formulas.search("NUSSELT CYLINDER").ids == found.ids
 
 
@@ -646,7 +695,7 @@ def test_search_ignores_accents_and_the_kind_of_dash():
 
 def test_search_puts_matches_in_the_name_first():
     found = formulas.search("Colebrook")  # Haaland's description names it
-    assert found.ids == ["fluids.colebrook", "fluids.haaland"]
+    assert found.ids[0] == "fluids.colebrook" and "fluids.haaland" in found.ids
 
 
 def test_search_with_nothing_lists_every_formula():
@@ -665,7 +714,9 @@ def test_a_formula_list_is_a_list_reached_by_id_too():
 
 def test_where_keeps_a_facet_value():
     found = formulas.search("Nusselt").where(flow="external")
-    assert set(found.ids) == {"heat_transfer.hilpert", "heat_transfer.churchill_bernstein"}
+    assert set(found.ids) == {f.qualified_id for f in formulas.search("Nusselt")
+                              if "external" in f.facets.get("flow", ())}
+    assert "heat_transfer.hilpert" in found.ids and "heat_transfer.dittus_boelter" not in found.ids
     either = formulas.search("Nusselt").where(regime=["laminar", "transition"])
     assert "heat_transfer.gnielinski" in either.ids and "heat_transfer.laminar_isoflux_tube" in either.ids
     assert "heat_transfer.dittus_boelter" not in either.ids
@@ -689,13 +740,13 @@ def test_where_a_value_keeps_the_formulas_whose_range_admits_it():
 def test_where_a_value_shows_the_case_that_applies():
     found = formulas.search("cylinder").where(Re_D=2e4)
     text = found.markdown()
-    assert r"$4000 \le \mathrm{Re}_D < 40000$: $C = 0.193$" in text
+    assert r"$4000 \le \mathrm{Re}_D < 4 \times 10^{4}$: $C = 0.193$" in text
     assert "not checked" in text  # Churchill–Bernstein's Re_D*Pr needs Pr too
 
 
 def test_where_a_value_without_a_stated_range_stays_marked():
     found = formulas.search("convection").where(T_s=Quantity(80, "degC"))
-    assert found.ids == ["heat_transfer.newton_cooling"]
+    assert "heat_transfer.newton_cooling" in found.ids
     assert "not stated" in found.markdown()
 
 
@@ -712,16 +763,20 @@ def test_where_drops_formulas_that_dont_use_the_symbol():
 def test_a_formula_list_shows_what_narrows_it():
     found = formulas.search("Nusselt")
     text = found.markdown()
-    assert '**6 formulas for "Nusselt"**' in text
-    assert "- flow: internal (4), external (2)" in text
-    assert "ranges: Re\\_D" in text
-    assert "convection:" not in text  # every one is forced: nothing to narrow by
-    assert "flow: internal (4), external (2)" in repr(found)
+    flows = [f.facets.get("flow", ()) for f in found]
+    internal, external = (sum(v in flow for flow in flows) for v in ("internal", "external"))
+    assert f'**{len(found)} formulas for "Nusselt"**' in text
+    assert f"- flow: internal ({internal}), external ({external})" in text
+    assert "ranges: Pr, Re\\_D" in text
+    assert f"flow: internal ({internal}), external ({external})" in repr(found)
+    # a facet every formula shares is nothing to narrow by
+    assert "flow:" not in formulas.search("Nusselt").where(flow="internal").markdown()
 
 
 def test_a_set_searches_and_narrows():
-    assert formulas.heat_transfer.where(geometry="circular cylinder").ids == [
-        "heat_transfer.churchill_bernstein", "heat_transfer.hilpert"]
+    cylinders = formulas.heat_transfer.where(geometry="circular cylinder")
+    assert {"heat_transfer.churchill_bernstein", "heat_transfer.hilpert"} <= set(cylinders.ids)
+    assert all("circular cylinder" in f.facets["geometry"] for f in cylinders)
     assert formulas.fluids.search("Haaland").ids == ["fluids.haaland"]
 
 
@@ -738,7 +793,9 @@ def test_a_set_page_has_its_facets_and_every_formula():
 
     page = set_page(formulas.heat_transfer)
     assert page.startswith("---\ntitle: Heat transfer formulas\n")
-    assert "| `flow` | internal (4), external (2) |" in page
+    flows = [f.facets.get("flow", ()) for f in formulas.heat_transfer]
+    internal, external = (sum(v in flow for flow in flows) for v in ("internal", "external"))
+    assert f"| `flow` | internal ({internal}), external ({external}) |" in page
     for formula in formulas.heat_transfer:
         assert f"## {formula.name}\n" in page
     hilpert = page.split("## Hilpert\n")[1].split("\n## ")[0]

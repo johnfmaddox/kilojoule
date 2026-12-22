@@ -1,0 +1,41 @@
+schema = 1
+name = "Zukauskas"
+aliases = ["Žukauskas"]
+kind = "correlation"
+description = "Average Nusselt number for a circular cylinder in cross flow, with a correction for property variation"
+equation = "Nubar_D = C*Re_D**m*Pr**n*(Pr/Pr_s)**(1/4)"
+output = "Nubar_D"
+note = "Properties at the free-stream temperature T_inf, except Pr_s at the surface temperature."
+instructions = "Hilpert's form uses film-temperature properties instead; Churchill–Bernstein covers every Re_D*Pr >= 0.2 with one equation."
+assumptions = ["smooth circular cylinder", "uniform surface temperature"]
+valid = ["1 <= Re_D <= 1e6", "0.7 <= Pr <= 500"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["hilpert", "churchill_bernstein"]
+
+cases = [
+  { when = "1 <= Re_D < 40 and Pr <= 10",     C = 0.75,  m = 0.4, n = 0.37 },
+  { when = "1 <= Re_D < 40 and Pr > 10",      C = 0.75,  m = 0.4, n = 0.36 },
+  { when = "40 <= Re_D < 1000 and Pr <= 10",  C = 0.51,  m = 0.5, n = 0.37 },
+  { when = "40 <= Re_D < 1000 and Pr > 10",   C = 0.51,  m = 0.5, n = 0.36 },
+  { when = "1000 <= Re_D < 2e5 and Pr <= 10", C = 0.26,  m = 0.6, n = 0.37 },
+  { when = "1000 <= Re_D < 2e5 and Pr > 10",  C = 0.26,  m = 0.6, n = 0.36 },
+  { when = "2e5 <= Re_D <= 1e6 and Pr <= 10", C = 0.076, m = 0.7, n = 0.37 },
+  { when = "2e5 <= Re_D <= 1e6 and Pr > 10",  C = 0.076, m = 0.7, n = 0.36 },
+]
+
+examples = [
+  { given = { Re_D = 1e4, Pr = 0.7, Pr_s = 0.69 }, expect = { Nubar_D = 57.441 } },
+  { given = { Re_D = 500, Pr = 20, Pr_s = 10 }, expect = { Nubar_D = 39.873 } },
+]
+
+[facets]
+flow = "external"
+convection = "forced"
+geometry = "circular cylinder"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number at the free-stream temperature", latex = '\mathrm{Pr}', positive = true }
+Pr_s = { quantity = "Prandtl number at the surface temperature", latex = '\mathrm{Pr}_s', positive = true }

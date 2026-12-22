@@ -1,0 +1,25 @@
+schema = 1
+name = "Entropy change of an ideal gas, variable specific heats"
+kind = "model"
+description = "Specific entropy change of an ideal gas from the tabulated temperature function s° and the pressure ratio"
+equation = "Delta_s = s0_2 - s0_1 - R*ln(p_2/p_1)"
+output = "Delta_s"
+note = "s° is the ideal-gas entropy at the reference pressure, a function of temperature only. Pressures are absolute."
+assumptions = ["ideal gas"]
+variants = ["ideal_gas_entropy_change"]
+
+[facets]
+law = "second law"
+substance = "ideal gas"
+
+[symbols]
+Delta_s = { quantity = "specific entropy change, s_2 - s_1", latex = '\Delta s', units = "kJ/kg/K" }
+s0_1 = { quantity = "s° at T_1", latex = 's^{\circ}_{1}', units = "kJ/kg/K" }
+s0_2 = { quantity = "s° at T_2", latex = 's^{\circ}_{2}', units = "kJ/kg/K" }
+R = { quantity = "gas constant", units = "kJ/kg/K", positive = true }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+
+[[examples]]
+given = { s0_1 = 1.70203, s0_2 = 2.40902, R = 0.287, p_1 = 100, p_2 = 500 }
+expect = { Delta_s = 0.24508 }

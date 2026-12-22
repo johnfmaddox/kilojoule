@@ -1,0 +1,28 @@
+schema = 1
+name = "Flat plate, laminar, average"
+kind = "correlation"
+description = "Average Nusselt number from the leading edge to L for a laminar boundary layer on an isothermal flat plate in parallel flow"
+equation = "Nubar_L = 0.664*Re_L**(1/2)*Pr**(1/3)"
+output = "Nubar_L"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2."
+instructions = "The flow must stay laminar over the whole plate. When it turns turbulent before L, use the mixed boundary layer form."
+assumptions = ["laminar over the whole plate", "uniform surface temperature", "steady, incompressible flow", "constant properties"]
+valid = ["Re_L <= 5e5", "Pr >= 0.6"]
+references = [{ key = "Pohlhausen1921" }]
+variants = ["flat_plate_laminar_local", "flat_plate_mixed_average"]
+
+examples = [
+  { given = { Re_L = 1e5, Pr = 0.7 }, expect = { Nubar_L = 186.44 } },
+]
+
+[facets]
+flow = "external"
+convection = "forced"
+regime = "laminar"
+geometry = "flat plate"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Re_L = { quantity = "Reynolds number at the trailing edge", latex = '\mathrm{Re}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

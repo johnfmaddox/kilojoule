@@ -1,0 +1,30 @@
+schema = 1
+name = "Second law, steady flow"
+aliases = ["entropy balance, steady flow"]
+kind = "law"
+description = "Entropy balance for a control volume at steady state with one inlet and one exit"
+equation = "mdot*(s_e - s_i) = Qdot/T_b + Sdot_gen"
+output = "Sdot_gen"
+note = "Qdot is heat transfer into the control volume across a boundary at the absolute temperature T_b. For heat across several boundary temperatures, add a Qdot/T_b term for each."
+instructions = "Sdot_gen > 0 for an irreversible process and 0 for a reversible one; a negative result means the process is impossible. For an adiabatic device, Qdot = 0."
+assumptions = ["steady state", "one inlet and one exit", "heat crosses the boundary where its temperature is T_b"]
+valid = ["Sdot_gen >= 0"]
+see_also = ["steady_flow_energy", "second_law_closed_system"]
+
+[facets]
+law = "second law"
+system = "control volume"
+operation = "steady"
+device = ["turbine", "compressor", "pump", "nozzle", "diffuser"]
+
+[symbols]
+mdot = { quantity = "mass flow rate", units = "kg/s", positive = true }
+s_i = { quantity = "specific entropy at the inlet", units = "kJ/kg/K" }
+s_e = { quantity = "specific entropy at the exit", units = "kJ/kg/K" }
+Qdot = { quantity = "heat transfer rate into the control volume", units = "kW" }
+T_b = { quantity = "boundary temperature", units = "K", positive = true }
+Sdot_gen = { quantity = "entropy generation rate", latex = '\dot{S}_{gen}', units = "kW/K" }
+
+[[examples]]
+given = { mdot = 3, s_i = 6.8, s_e = 7.0, Qdot = -50, T_b = 298 }
+expect = { Sdot_gen = 0.76779 }

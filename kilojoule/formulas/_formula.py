@@ -11,6 +11,7 @@ its symbols, checked against its range, and copied out as plain Python.
 import ast
 import builtins
 import contextlib
+import copy
 import contextvars
 import difflib
 import io
@@ -62,7 +63,7 @@ BUILTIN_CONSTANTS = {"pi": math.pi}
 #: symbol or an option can't be named like one of them
 RESERVED = frozenset({
     "show", "box", "emph", "hide", "label", "namespace", "tex_before", "tex_after",
-    "tex_symbolic", "note", "bounds", "self",
+    "tex_symbolic", "note", "bounds", "self", "condition",
 })
 
 #: the fields a formula file or Formula(...) takes
@@ -166,11 +167,24 @@ def _parse(text, what, where, compare=False):
                     f"{', '.join(FUNCTIONS)}{_did_you_mean(name, FUNCTIONS)}")
         if isinstance(node, ast.Constant) and not isinstance(node.value, numbers.Number):
             raise FormulaError(f"{where}: {what} {text!r} has {node.value!r}; only numbers")
-    if compare and not isinstance(tree.body, ast.Compare):
-        raise FormulaError(f"{where}: {what} {text!r} is a comparison, such as '0.6 <= Pr <= 160'")
+    if compare and not _is_condition(tree.body):
+        raise FormulaError(f"{where}: {what} {text!r} is a comparison, such as '0.6 <= Pr <= 160', "
+                           "or comparisons joined with and ('40 <= Re_D < 1000 and Pr <= 10')")
     if not compare and isinstance(tree.body, (ast.Compare, ast.BoolOp)):
         raise FormulaError(f"{where}: {what} {text!r} is a comparison; an equation's sides aren't")
     return tree.body
+
+
+def _is_condition(node):
+    """A comparison, or comparisons joined with ``and``"""
+    if isinstance(node, ast.BoolOp):
+        return isinstance(node.op, ast.And) and all(isinstance(v, ast.Compare) for v in node.values)
+    return isinstance(node, ast.Compare)
+
+
+def _comparisons(node):
+    """The comparisons a condition joins with ``and`` (itself, if one)"""
+    return list(node.values) if isinstance(node, ast.BoolOp) else [node]
 
 
 def rename(text, mapping):
@@ -242,7 +256,8 @@ class Symbol:
 @dataclass(frozen=True)
 class Condition:
     """A comparison a formula's values must meet (its ``valid`` list) or
-    that picks a case: ``"0.6 <= Pr <= 160"``. Numbers are in each
+    that picks a case: ``"0.6 <= Pr <= 160"``, or comparisons joined with
+    ``and``: ``"40 <= Re_D < 1000 and Pr <= 10"``. Numbers are in each
     symbol's declared units."""
 
     text: str
@@ -268,11 +283,12 @@ class Condition:
         """``(low, high)`` this condition gives `name` when it's a chain
         of numbers and `name` alone (``0.4 <= Re_D < 4``), each ``None``
         where open; ``(None, None)`` otherwise"""
-        node = self.node
-        operands = [node.left, *node.comparators]
         low = high = None
-        for i, op in enumerate(node.ops):
-            a, b = operands[i], operands[i + 1]
+        pairs = []
+        for node in _comparisons(self.node):
+            operands = [node.left, *node.comparators]
+            pairs += [(op, operands[i], operands[i + 1]) for i, op in enumerate(node.ops)]
+        for op, a, b in pairs:
             for value, symbol, flipped in ((a, b, False), (b, a, True)):
                 if not (isinstance(symbol, ast.Name) and symbol.id == name):
                     continue
@@ -289,8 +305,35 @@ class Condition:
         return low, high
 
     def latex(self, latex_names=None):
-        """The condition as LaTeX, its numbers written plainly"""
-        return _render_latex(_tidy(self.text), latex_names)
+        """The condition as LaTeX, its numbers written plainly; comparisons
+        joined with ``and`` separated by commas"""
+        parts = []
+        for comparison in _comparisons(self.node):
+            text, powers = _powers_of_ten(comparison)
+            parts.append(_render_latex(_tidy(text), {**(latex_names or {}), **powers}))
+        return ",\\ ".join(parts)
+
+
+def _powers_of_ten(node):
+    """`node`'s text with each number of 1e4 or more, or below 1e-3, stood
+    in for by a name, and those names' LaTeX (``4 \\times 10^{4}``), so a
+    range reads ``10^{4} \\le Ra_L < 10^{7}``"""
+    powers = {}
+
+    class Swap(ast.NodeTransformer):
+        def visit_Constant(self, n):
+            value = n.value
+            if (not isinstance(value, numbers.Real) or isinstance(value, bool) or not value
+                    or 1e-3 <= abs(value) < 1e4):
+                return n
+            mantissa, exponent = f"{value:.6e}".split("e")
+            mantissa = mantissa.rstrip("0").rstrip(".")
+            power = f"10^{{{int(exponent)}}}"
+            name = f"__kj_power_{len(powers)}"
+            powers[name] = power if mantissa == "1" else f"{mantissa} \\times {power}"
+            return ast.Name(id=name, ctx=ast.Load())
+
+    return ast.unparse(Swap().visit(copy.deepcopy(node))), powers
 
 
 def _constant(node):
@@ -1421,6 +1464,10 @@ def _cases(cases, options, where):
         if isinstance(when, str):
             condition = Condition.parse(when, place)
         elif isinstance(when, dict):
+            when = dict(when)
+            if "condition" in when:
+                # options and a condition: {process = "heating", condition = "Ra_L < 1e7"}
+                condition = Condition.parse(when.pop("condition"), place)
             for k, v in when.items():
                 if k not in options:
                     raise FormulaError(f"{place}: when names {k}, which isn't one of its [options]")
@@ -1449,6 +1496,8 @@ def _cases(cases, options, where):
 
 
 def _when_field(case):
+    if case.condition is not None and case.options:
+        return {**case.options, "condition": case.condition.text}
     if case.condition is not None:
         return case.condition.text
     return dict(case.options)

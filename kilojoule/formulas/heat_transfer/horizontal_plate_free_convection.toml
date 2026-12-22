@@ -1,0 +1,45 @@
+schema = 1
+name = "Horizontal plate, free convection"
+aliases = ["Lloyd–Moran", "McAdams horizontal plate"]
+kind = "correlation"
+description = "Average Nusselt number for free convection from the upper or lower surface of a horizontal plate"
+equation = "Nubar_L = C*Ra_L**(1/m)"
+output = "Nubar_L"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. The length is L = A_s/P, the surface area over the perimeter."
+instructions = "The lower-surface form needs Pr >= 0.7. A cold surface facing down behaves as a hot one facing up, and a cold surface facing up as a hot one facing down. Lloyd and Moran's data for the upper surface covered 2.2e4 <= Ra_L <= 1.6e9 with the change near 8e6; the ranges here are the wider ones textbooks quote."
+assumptions = ["uniform surface temperature", "quiescent surroundings"]
+valid = ["1e4 <= Ra_L <= 1e11"]
+references = [{ key = "Lloyd1974" }, { key = "Radziemska2001" }]
+
+examples = [
+  { given = { Ra_L = 1e6, orientation = "hot facing up" }, expect = { Nubar_L = 17.076 } },
+  { given = { Ra_L = 1e8, orientation = "hot facing up" }, expect = { Nubar_L = 69.624 } },
+  { given = { Ra_L = 1e6, orientation = "hot facing down" }, expect = { Nubar_L = 8.2414 } },
+]
+
+[facets]
+convection = "free"
+geometry = "horizontal plate"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number based on L = A_s/P", latex = '\mathrm{Ra}_L', positive = true }
+
+[options]
+orientation = ["hot facing up", "hot facing down"]
+
+[[cases]]
+when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }
+C = 0.54
+m = 4
+
+[[cases]]
+when = { orientation = "hot facing up", condition = "1e7 <= Ra_L <= 1e11" }
+C = 0.15
+m = 3
+
+[[cases]]
+when = { orientation = "hot facing down", condition = "1e4 <= Ra_L <= 1e9" }
+C = 0.52
+m = 5

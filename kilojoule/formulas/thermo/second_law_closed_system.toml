@@ -1,0 +1,28 @@
+schema = 1
+name = "Second law, closed system"
+aliases = ["entropy balance, closed system"]
+kind = "law"
+description = "Entropy balance for a closed system exchanging heat across a boundary at one temperature"
+equation = "m*(s_2 - s_1) = Q/T_b + S_gen"
+output = "S_gen"
+note = "Q is heat transfer into the system across a boundary at the absolute temperature T_b. For heat across several boundary temperatures, add a Q/T_b term for each."
+instructions = "S_gen > 0 for an irreversible process and 0 for a reversible one; a negative result means the process is impossible."
+assumptions = ["closed system", "heat crosses the boundary where its temperature is T_b"]
+valid = ["S_gen >= 0"]
+see_also = ["closed_system_energy", "second_law_steady_flow"]
+
+[facets]
+law = "second law"
+system = "closed system"
+
+[symbols]
+m = { quantity = "mass", units = "kg", positive = true }
+s_1 = { quantity = "specific entropy at the initial state", units = "kJ/kg/K" }
+s_2 = { quantity = "specific entropy at the final state", units = "kJ/kg/K" }
+Q = { quantity = "heat transfer into the system", units = "kJ" }
+T_b = { quantity = "boundary temperature", units = "K", positive = true }
+S_gen = { quantity = "entropy generated", units = "kJ/K" }
+
+[[examples]]
+given = { m = 2, s_1 = 1.2, s_2 = 1.5, Q = 100, T_b = 300 }
+expect = { S_gen = 0.26667 }

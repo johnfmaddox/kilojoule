@@ -1,0 +1,26 @@
+schema = 1
+name = "Boundary work, polytropic process"
+kind = "model"
+description = "Specific boundary work of a quasi-equilibrium process along p*v**n = constant, for n other than 1"
+equation = "w_b = (p_2*v_2 - p_1*v_1)/(1 - n)"
+output = "w_b"
+note = "w_b is work done by the system. For n = 1 use the isothermal form."
+instructions = "For an ideal gas, p*v = R*T turns the numerator into R*(T_2 - T_1)."
+assumptions = ["closed system", "quasi-equilibrium process", "p*v**n = constant"]
+see_also = ["isothermal_boundary_work"]
+
+[facets]
+law = "first law"
+system = "closed system"
+
+[symbols]
+w_b = { quantity = "specific boundary work done by the system", units = "kJ/kg" }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+v_1 = { quantity = "specific volume at state 1", units = "m^3/kg", positive = true }
+v_2 = { quantity = "specific volume at state 2", units = "m^3/kg", positive = true }
+n = { quantity = "polytropic exponent" }
+
+[[examples]]
+given = { p_1 = 100, v_1 = 1.0, p_2 = 500, v_2 = 0.3, n = 1.3 }
+expect = { w_b = -166.667 }

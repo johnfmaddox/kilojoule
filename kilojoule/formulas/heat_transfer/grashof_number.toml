@@ -1,0 +1,26 @@
+schema = 1
+name = "Grashof number"
+kind = "definition"
+description = "Ratio of buoyancy to viscous forces in free convection"
+equation = "Gr_L = g*beta*abs(T_s - T_inf)*L**3/nu**2"
+output = "Gr_L"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. For an ideal gas beta = 1/T_f, in absolute temperature."
+see_also = ["rayleigh_number"]
+
+[facets]
+convection = "free"
+
+[constants]
+g = "9.80665 m/s^2"
+
+[symbols]
+Gr_L = { quantity = "Grashof number", latex = '\mathrm{Gr}_L', positive = true }
+beta = { quantity = "volumetric thermal expansion coefficient", units = "1/K", positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_inf = { quantity = "fluid temperature", units = "K", positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", positive = true }
+
+[[examples]]
+given = { beta = 0.0033333333, T_s = 350, T_inf = 300, L = 0.5, nu = 1.6e-5 }
+expect = { Gr_L = 7.9807e8 }

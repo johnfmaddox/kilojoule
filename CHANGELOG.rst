@@ -27,7 +27,7 @@ Unreleased
   ``Equation(formulas.hilpert, Re_D="Re_D_water", ...)`` shows one with
   the notebook's names. A value outside a formula's range warns;
   ``params["formulas.out_of_range"]`` can make that an error or turn it
-  off. Formulas are TOML files in sets: 17 built in (thermodynamics,
+  off. Formulas are TOML files in sets: 47 built in (thermodynamics,
   heat transfer, friction factors), plus your own in kiloJoule's config
   folder or a course folder next to its ``kilojoule.toml``; ``python -m
   kilojoule.formulas validate`` checks a set. See docs/formulas.md.
@@ -45,6 +45,17 @@ Unreleased
   a value, showing the case that applies. ``python -m kilojoule.formulas
   docs OUT`` writes a page per set; the docs have a page for each
   built-in set, generated from the formula files at each build.
+- The built-in formula sets cover the rest of an introductory course:
+  Sieder–Tate, flat plates (laminar, turbulent, mixed), Zukauskas,
+  Whitaker's sphere, Churchill–Chu, horizontal plates, Morgan, and the
+  Prandtl, Nusselt, Grashof and Rayleigh numbers and film temperature;
+  the second law (closed system, steady flow), pump and nozzle
+  efficiencies, Carnot COPs, the ideal gas law, ideal-gas entropy
+  changes and boundary work; Swamee–Jain. A case's condition can join
+  comparisons with ``and`` (``"40 <= Re_D < 1000 and Pr <= 10"``), and
+  a case can need an option and a condition both (``when = {
+  orientation = "hot facing up", condition = "Ra_L < 1e7" }``). Ranges
+  show large and small numbers as powers of ten.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid

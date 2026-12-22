@@ -1,0 +1,27 @@
+schema = 1
+name = "Churchill–Chu, vertical plate, laminar"
+kind = "correlation"
+description = "Average Nusselt number for free convection from a vertical plate with a laminar boundary layer"
+equation = "Nubar_L = 0.68 + 0.670*Ra_L**(1/4)/(1 + (0.492/Pr)**(9/16))**(4/9)"
+output = "Nubar_L"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; L is the plate height."
+instructions = "Slightly more accurate than the all-Ra form while the boundary layer is laminar."
+assumptions = ["uniform surface temperature", "quiescent surroundings", "laminar boundary layer"]
+valid = ["Ra_L <= 1e9"]
+references = [{ key = "Churchill1975a" }]
+variants = ["churchill_chu_vertical_plate"]
+
+examples = [
+  { given = { Ra_L = 1e7, Pr = 0.7 }, expect = { Nubar_L = 29.552 } },
+]
+
+[facets]
+convection = "free"
+geometry = "vertical plate"
+regime = "laminar"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

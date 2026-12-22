@@ -1,0 +1,21 @@
+schema = 1
+name = "Ideal gas law"
+aliases = ["ideal gas equation of state"]
+kind = "law"
+description = "Equation of state of an ideal gas, per unit mass"
+equation = "p*v = R*T"
+note = "R is the gas constant of the particular gas, R_u/M. Pressure and temperature are absolute."
+assumptions = ["ideal gas: low pressure or high temperature relative to the critical point"]
+
+[facets]
+substance = "ideal gas"
+
+[symbols]
+p = { quantity = "pressure", units = "kPa", positive = true }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+R = { quantity = "gas constant", units = "kJ/kg/K", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+
+[[examples]]
+given = { p = 100, v = 0.861, R = 0.287 }
+expect = { T = 300 }
