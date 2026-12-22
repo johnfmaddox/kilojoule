@@ -1312,6 +1312,13 @@ def _unit(text):
         ("1/min", "1/s", 1, 60, "min", "s"),
         ("kPa*m^3/kJ", "", 1, 1, "kJ", "kPa*m^3"),
         ("mm^2/m^2", "", 1, 1e6, "m^2", "mm^2"),
+        # units below a line on one side only: moved across (ideal gas),
+        # unless the other side is already per them (a rename)
+        ("kJ/(kg*kPa)", "m^3/kg", 1, 1, "kPa*m^3", "kJ"),
+        ("m^3", "kJ/kPa", 1, 1, "kJ", "kPa*m^3"),
+        ("N/m^2", "kPa", 1, 1000, "kPa", "N/m^2"),
+        ("kg*m/s^2", "N", 1, 1, "N", "kg*m/s^2"),
+        ("kW", "kJ/s", 1, 1, "kJ/s", "kW"),
         # substance labels don't change the number; Δ°C is a kelvin
         ("kJ/kg_air", "J/kg", 1000, 1, "J", "kJ"),
         ("1/(delta_degC*mm)", "1/(K*m)", 1000, 1, "mm", "m"),

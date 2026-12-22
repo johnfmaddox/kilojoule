@@ -191,6 +191,13 @@ def conversion(from_units, to_units):
             _above(source) / _below(target),
             _above(target) / _below(source),
         )
+    elif _below(source) and not _below(target) and not _per(target, _below(source)):
+        # one side with units below a line: they move to the other side,
+        # (1 kPa·m³ / 1 kJ) rather than (1 m³ / 1 kJ/kPa), unless the other
+        # side's units are already "per" them: (1 kW / 1 kJ/s) stays
+        source, target = _above(source), target / _below(source)
+    elif _below(target) and not _below(source) and not _per(source, _below(target)):
+        source, target = source / _below(target), _above(target)
     # 1 of the units converted to is `1/scale` of those converted from:
     # write the side with the simpler number, preferring one of at least 1
     # (1 kJ/kg / 1000 m²/s², 3.6 kJ / 1 W·h, 1 ft / 0.3048 m)
@@ -218,6 +225,23 @@ def _scale(source, target):
         logger.debug("no conversion from %s to %s: %s", source, target, error)
         return None
     return scale if math.isfinite(scale) and scale > 0 else None
+
+
+def _per(units, below):
+    """Whether `units` already measure something per the units `below` a
+    line (negative exponents, as :func:`_below` gives them): each of
+    their dimensions appears in `units` with the same sign, as time in kW
+    (energy per time) or length in kPa (force per area); m³ isn't per
+    kPa"""
+    from ..units import ureg
+
+    try:
+        dims = ureg.Unit(units).dimensionality
+        per = ureg.Unit(below).dimensionality
+    except Exception as error:
+        logger.debug("no dimensions for %s or %s: %s", units, below, error)
+        return True  # leave the factor as it is
+    return bool(per) and all(dims.get(k, 0) * e > 0 for k, e in per.items())
 
 
 def _above(units):
