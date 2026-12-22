@@ -221,6 +221,62 @@ h[2] - h[1] == q_in - w_out
 - How it differs from `#=`: `==` equations are evaluated and feed the solver, while `#=` lines are illustrations only.
 - Risk: in plain Python a `==` statement does nothing, so a user who meant `=` gets no error. Linters flag it (flake8-bugbear B015). In showcalc the output shows an equation and no assigned value, which makes the slip visible.
 
+#### Richer `#=` lines
+
+**Proposal (2026-12-22, D41–D46): `#=` lines take display forms that Python can't run.** D41–D44 and D46 decided 2026-12-22; D45's name open. `==` statements stay as built: valid Python, evaluated, and solved once the solver exists. The display function takes the same text as a `#=` line; whether it keeps the name `Equation` waits on feature 15 (D45). A `#=` line is never run, so it can show more: a canceled term, a term that cancels to a value, a sum over inlets, a limit, an integral, a derivative, or any LaTeX.
+
+The course notebooks write these as Markdown today. Six notebooks (16 counting checkpoints: ME321's Thermo I Review examples, ME325 HW 3.2) use `\require{cancel}` or `\cancelto`. VS Code's KaTeX 0.16.47 has neither, so those blocks show as errors there. It has `\cancel`, `\bcancel`, `\xcancel`, `\underbrace`, `\overset`, `\oint` and `\partial` (checked 2026-12-22 against VS Code's bundle). The PDF export already loads `cancel`.
+
+There are three layers, each one a step further from Python:
+
+1. **Display forms** (D41): calls the renderer knows by name on a `#=` line. The names aren't looked up, so `d`, `delta` or `Sum` can still be variables elsewhere. A side that uses them is still a Python expression, so splitting, roles, markers, labels and the `n` row work as they do now.
+2. **Inline LaTeX** (D42): `$…$` inside a side is an atom, shown as written on every row.
+3. **A whole line of LaTeX** (D42): `#= $…$` is shown as written and takes markers (`box`, `emph`, labels, rubric points, `tex.*`), which a raw string can't.
+
+```python
+%%showcalc
+#= cancel(d(E_cv)/d(t), 0) = Qdot - cancel(Wdot) + mdot*(h[1] - h[2] + cancel((Vel[1]**2 - Vel[2]**2)/2))   #[eq:energy]
+#= m[2]*u[2] - cancel(m[1], 0)*u[1] = m_i*h_i
+#= eta_c = cancel(mdot)*(h['2s'] - h[1])/(cancel(mdot)*(h[2] - h[1]))
+#= cancel(d(S_cv)/d(t), 0, "steady") = Sum(Qdot[j]/T[j], j) + Sum(mdot[i]*s[i], i) - Sum(mdot[e]*s[e], e) + Sdot_gen
+#= s[2] - s[1] = Integral(c_p/T, (T, T[1], T[2])) - R*log(p[2]/p[1])
+#= h_fg = T*v_fg*(partial(p)/partial(T))["sat"]
+#= Integral(delta(Q)/T, closed=True) <= 0
+#= Wdot ~= mdot*c_p*(T[1] - T[2])
+#= q = $-k\nabla T$
+#= $\oint \frac{\delta Q}{T} \le 0$                                 #[eq:clausius]
+```
+
+| Written                                                    | Shown                                                                     | `n` row                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `cancel(x)`                                                | `x` struck through (`\cancel`)                                            | left out: as 0 in a sum, as 1 in a product (D43)          |
+| `cancel(x, 0)`                                             | struck through, the value above it (D44)                                  | the value                                                 |
+| `cancel(x, 0, "steady")`                                   | the same, with the reason under it as text                                | the value                                                 |
+| `d(x)`, `delta(x)`, `partial(x)`                           | dx, δx, ∂x, with an upright d (ISO 80000-2, `\mathrm{d}`); `display.differential = "italic"` gives the italic d the course notebooks write by hand. `d(E_cv)/d(t)` is the fraction dE_cv/dt, by the ordinary `/` rule | as written                                                |
+| `d(T, 2)/d(x)**2`, `partial(T, 2)/(partial(x)*partial(y))` | d²T/dx², ∂²T/∂x∂y                                                         | as written                                                |
+| `P*d(V)`                                                   | P dV: a differential factor is joined by a thin space, not the multiplication symbol | `P`'s value substituted                     |
+| `(expr)[T]`, `(expr)[T, n]`, `(expr)["sat"]`               | `(expr)_T`: held constant, as `h[2]` is a subscript                       | `expr`'s values substituted                               |
+| `at(expr, x=a)`, `at(expr, "forward")`                     | `expr` evaluated at: `\left. expr \right\|_{x=a}`                         | `a` substituted                                           |
+| `at(F, (x, a, b))`                                         | `F` between bounds: `\left. F \right\|_{a}^{b}`                           | `a` and `b` substituted                                   |
+| `Sum(f, i)`, `Sum(f, (i, 1, n))`, `Sum(f, "in")`           | ∑ with `i`, `i=1` to `n`, or the text `in` under it                       | known values in `f` substituted                           |
+| `Product(…)`                                               | the same, with ∏                                                          | as `Sum`                                                  |
+| `Integral(f, x)`, `Integral(f, (x, a, b))`                 | ∫ f dx, with the bounds                                                   | bounds and known values in `f` substituted                |
+| `Integral(f)`, `closed=True`                               | no `dx` (the integrand has its own differential), ∮                       | as above                                                  |
+| `Limit(f, x, a)`, `Limit(f, x, a, "+")`                    | lim with x → a, or x → a⁺                                                 | `a` substituted                                           |
+| `underbrace(x, "label")`, `overbrace(x, label)`            | a brace with a label: text for a string, math for an expression           | `x`'s values substituted; the label as on the symbolic row |
+| `tex.NAME(a, b)`                                           | `\NAME{a}{b}`, arguments rendered: `tex.vec(V)`, `tex.bar(x)`             | as on the symbolic row (an accent over a number means nothing) |
+| `a ~= b`                                                   | a ≈ b; `~=` splits sides as `=` does (D46)                                | as `=`                                                    |
+
+- In a display form, a string is text (`\text{…}`), so a reason or a label can have spaces.
+- Bound variables (a sum's index, an integral's or a limit's variable, what a differential applies to) are never substituted and never styled `known` or `unknown`, as a comprehension's variable isn't today (`Renderer._element`).
+- `Sum`, `Product`, `Integral` and `Limit` follow sympy's names and argument order, so a later solver feature for integral and differential equations (D38) could accept the same spelling in `==` statements. Nothing here commits the solver to that: `#=` lines still never feed it. `Derivative` isn't a display form, because `d(x)/d(t)` reads as written.
+- A display form on a calculation or a `==` statement is an ordinary call. Plain Python raises `NameError` there (guideline 1), and showcalc warns that the form belongs on a `#=` line.
+- `tex.NAME` covers macros of the form `\NAME{…}{…}` only. An argument that must be raw LaTeX (a color, a unit) is a `$…$` atom: `tex.textcolor($gray$, x)`. A macro with subscripts or optional arguments is written as a `$…$` atom whole. The prefix mirrors the markers' `tex.` options and keeps every LaTeX name from becoming reserved; common ones (`vec`, `hat`, `bar`) could become plain names later.
+- `tex.symbolic` still replaces a whole side, and a raw string is still a whole Markdown line.
+- Rubric: `rubric/_plaintext.py` already reads `\cancel`, `\overset` and `\underbrace`.
+- Not proposed: a generated row with the canceled terms removed. A worked solution writes that step as the chain's next side (`… = Qdot + mdot*(h[1] - h[2])`), which is what students should write.
+- Checks when built: every form through VS Code's KaTeX (the prototype's method, feature 1) and pdflatex. The corpus has no `#=` lines, so no golden output changes. The six notebooks above can move to `#=` lines, or have their LaTeX fixed, in the notebook pass.
+
 #### Styles by role
 
 The renderer tags each symbol with a role: `known`, `unknown`, `solved`, `result`, or `emphasis`. A style maps a role to LaTeX in one place:
@@ -1320,6 +1376,12 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D38 | How the solver solves (feature 4) | **Decided** (2026-12-21): symbolic first, then numeric, by default (`solver.method = "auto"`); `"symbolic"` only or `"numeric"` only for a notebook (setting, profile) or a cell (`--solve METHOD`). The same choice will apply to differential and integral equations |
 | D39 | What iterating a column gives (Refactor C) | **Decided** (2026-12-22): its values, in the table's order of states (`for v in h`, `max(T)`); `h.items()` gives `(state, value)` pairs and `h.states` the IDs; `1 in h` still asks about states, as for a pandas Series |
 | D40 | The table classes' names (Refactor C) | **Decided** (2026-12-22): `PropertyDict` becomes `Column` (`QuantityDict` removed); `QuantityTable` stays, since a table can hold processes (work, heat transfer, changes in enthalpy) as well as states |
+| D41 | Display forms on `#=` lines (feature 2, richer `#=` lines) | **Decided** (2026-12-22): calls known by name and never looked up: `cancel`, `d`/`delta`/`partial` (derivatives are differentials divided, `d(T, 2)/d(x)**2` for higher orders), `at` (also between bounds), `underbrace`/`overbrace`, `tex.NAME(…)` (arguments not substituted), and sympy's `Sum`, `Product`, `Integral`, `Limit`; `(expr)[T]` is a subscript (a property held constant). Only on `#=` lines. The d is upright (ISO 80000-2) by default; `display.differential = "italic"` (setting, profile, `setup()`) changes it |
+| D42 | Raw LaTeX in `#=` lines | **Decided** (2026-12-22): both an inline `$…$` atom in a side and a whole line `#= $…$` that takes markers; neither is substituted, so `show=n` on a whole line warns |
+| D43 | What the `n` row shows for a canceled term | **Decided** (2026-12-22): left out (0 in a sum, 1 in a product), or the value given in `cancel(x, v)` |
+| D44 | How a term that cancels to a value is drawn | **Decided** (2026-12-22): `\overset{v}{\cancel{x}}` in the notebook and the PDF alike, since KaTeX has no `\cancelto` |
+| D45 | The display function for shown equations (`Equation("…")`) | **Partly decided** (2026-12-22): it shows the same grammar as a `#=` line, D41–D42 included, and stays display only. Open: its name. It may become `DisplayEquation` (or similar) to leave `Equation` for the equation objects being designed with feature 15, or merge with them; decide with D47 and D49, which use `Equation(formula, …)` |
+| D46 | `~=` for ≈ in `#=` lines | **Decided** (2026-12-22): a split point like `=`. `~=` is a syntax error in Python, so it can't be misread; `<`, `<=`, `>`, `>=` already work inside a side |
 | D55 | Unit conversions in the substituted form (feature 16) | **Done** (2026-12-22): a factor equal to one, (1 kJ / 1 kPa·m³), after each part that reads in other units; a sum adds in the units the result needs, or else those that make the factors after it simplest; on by default (`display.conversion_factors`, `#[factors=off]`) |
 | D57 | A table of processes (feature 17) | **Decided** (2026-12-22): `processes`, made by `setup()`; `q[2, 3]` for process 2→3 (ID `'2-3'`, so `q['2-3']` too) and text for a named process (`Wdot['comp']`); thermo and humid air show `q`, `w`, `Q`, `W`, `Qdot`, `Wdot`, other columns appear on first use |
 | D58 | Sums around a cycle (feature 17) | **Decided** (2026-12-22): `q.net(1, 2, 3, 4)` adds signed entries around the cycle; a process with no entry counts as zero, and `%%showcalc` writes every term, 0 included |
