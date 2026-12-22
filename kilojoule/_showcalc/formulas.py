@@ -19,7 +19,8 @@ code calculates.
 - **``#= formulas.NAME``**, with or without arguments, or
   ``.solved_for("x")``, shows the formula as
   :class:`~kilojoule.display.Equation` does (:func:`display_form`).
-  ``formulas`` there is the library, not a name in the notebook.
+  ``formulas`` (or ``kj.formulas``) there is the library, not a name in
+  the notebook.
 
 A call is expanded only when what it computes is a side by itself (not
 Colebrook's ``f``, which is on both sides), every other symbol of the
@@ -365,14 +366,29 @@ def expand(node, namespace, lines):
 # ----------------------------------------------------------- #= lines
 
 
-def _root(node):
-    """The name an attribute chain or method call starts from"""
-    while True:
+#: what a ``#=`` line may call the library: ``formulas``, and through
+#: the package (D56's ``kj.formulas``)
+_PACKAGES = ("kj", "kilojoule")
+
+
+def _is_library(node):
+    match node:
+        case ast.Name(id="formulas"):
+            return True
+        case ast.Attribute(value=ast.Name(id=package), attr="formulas") if package in _PACKAGES:
+            return True
+    return False
+
+
+def _names_library(node):
+    """Whether an attribute chain or method call starts from the library"""
+    while not _is_library(node):
         match node:
             case ast.Attribute(value=inner) | ast.Call(func=inner):
                 node = inner
             case _:
-                return node
+                return False
+    return True
 
 
 def _is_solved_for(node):
@@ -384,9 +400,9 @@ def _formula_of(node, text):
     ``formulas.SET.NAME``, either with ``.solved_for("x")``"""
     from .. import formulas as library
 
+    if _is_library(node):
+        return library
     match node:
-        case ast.Name(id="formulas"):
-            return library
         case ast.Attribute(value=inner, attr=attr):
             owner = _formula_of(inner, text)
             try:
@@ -426,8 +442,7 @@ def display_form(sides):
         node = ast.parse(text, mode="eval").body
     except SyntaxError:
         return None
-    root = _root(node)
-    if not (isinstance(root, ast.Name) and root.id == "formulas"):
+    if not _names_library(node):
         return None
     call = None
     if isinstance(node, ast.Call) and not _is_solved_for(node):

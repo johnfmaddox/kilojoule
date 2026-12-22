@@ -61,7 +61,7 @@ formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2],
                             Vel_i=Vel[1], Vel_e=Vel[2], z_i=z[1], z_e=z[2])
 ```
 
-- **`#= formulas.NAME`** shows the formula, with or without arguments, or solved for a symbol. An argument is your expression for that symbol, read from the notebook, and nothing on the line runs. `formulas` here is always the library, whatever the notebook calls `formulas`. Markers work as on any `#=` line: `show=`, `box`, `emph`, labels and `tex.*`.
+- **`#= formulas.NAME`** shows the formula, with or without arguments, or solved for a symbol. An argument is your expression for that symbol, read from the notebook, and nothing on the line runs. `formulas` (or `kj.formulas`) here is always the library, whatever the notebook calls `formulas`. Markers work as on any `#=` line: `show=`, `box`, `emph`, labels and `tex.*`.
 - **A calculation** shows the formula written out with your names in place of its symbols and the coefficients for the case as numbers, `Nu_D_air = 0.023 Re_D_air^{4/5} Pr_air^{0.3}`. Then come the substituted values and the result, as for any calculation. The result is the formula's own, from the line as written. A formula's constants, such as `g`, appear as symbols and then their values.
 - **The line underneath** gives the formula's name, its source, the case used and its note. When no case is chosen yet, the cases table is shown instead.
 - **Outside its range**, the line underneath says so, rather than a warning. A hidden line (`#[hide]`) and a line in a loop still warn.

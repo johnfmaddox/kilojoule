@@ -581,6 +581,18 @@ def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
     assert "process = cooling: $n = 0.3$" in output
 
 
+@pytest.mark.parametrize("prefix", ["kj.formulas", "kilojoule.formulas", "formulas.heat_transfer"])
+def test_an_equation_line_reaches_the_library_through_the_package(notebook, prefix):
+    output = _cell(f"#= {prefix}.hilpert\n", notebook)
+    assert "Hilpert, from Hilpert (1933)" in output
+
+
+def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):
+    exec("import kilojoule as kj", notebook)
+    output = _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
+    assert "0.193" in output and "Hilpert, from" in output
+
+
 def test_an_equation_line_shows_a_formula_solved_for_a_symbol(notebook):
     output = _cell('#= formulas.carnot_efficiency.solved_for("T_L")  #[box]\n', notebook)
     assert r"\boxed{" in output and "T_{L}" in output and "solved for T\\_L" in output
