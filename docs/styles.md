@@ -25,11 +25,13 @@ from kilojoule import *
 
 Style(color="red", decoration="underline")
 Style(decoration="boxed")        # print-friendly: no color needed
+Style("yellow", "shaded")        # a highlighter
 Style()                          # no highlight
 ```
 
 - Colors: `red`, `green`, `blue`, `cyan`, `magenta`, `yellow`, `black`, `gray`, `white`, `darkgray`, `lightgray`, `brown`, `lime`, `olive`, `orange`, `pink`, `purple`, `teal`, `violet`. These are the names LaTeX (`xcolor`), MathJax and KaTeX all know. Any other name is an error, because KaTeX would quietly draw it in black and LaTeX would stop on it.
-- Decorations: `underline`, `double underline`, `boxed`, `bold`.
+- Decorations: `underline`, `double underline`, `boxed`, `bold`, `shaded`.
+- `shaded` puts the symbol on a background, like a highlighter. Its color is the background's: `lightgray` (the default, with no color), `yellow`, `pink`, `cyan`, `lime` or `orange`. The symbol on it is always black, so it reads in a dark theme too; a darker color is an error. A shade prints as gray, so it survives a grayscale copy, and it's drawn at each size, in an exponent too.
 - A style is exactly what you give it: `{"color": "blue"}` has no decoration.
 
 Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Each default therefore pairs its color with a decoration, no two defaults share one, and a style you set should do the same. Bold is available but isn't a default, because a bold symbol usually means a vector.
@@ -74,4 +76,4 @@ It works where `box` does: on calculations, `#=` lines, `==` statements and `Equ
 - `design` styles a design variable where `unknown` would style an unknown: in a line's symbolic and substituted forms, and in the cell's list of unknowns, which calls it "a design variable". Its own line reads `r_p = design variable`. A design variable is an unknown until the optimizer (roadmap feature 14) picks its value, so "the optimizer picks this" reads differently from "this is missing". An `Unknown(..., bounds=...)` is still an unknown.
 - `known` styles names and table entries whose value is a number, an array or a quantity. It doesn't style a calculation's target (the line is what gives it its value), a subscript's index (the `i` in `T[i]`), a loop's variable, or a name a `sum(... for i in ...)` binds.
 - A shown equation (`#=`, `Equation`) uses general symbols in its symbolic form, so no role applies there. Its substituted line highlights unknowns.
-- Every style is expanded into plain LaTeX (`\color`, `\underline`, `\boxed`, `\boldsymbol`), which LaTeX, MathJax and KaTeX all draw.
+- Every style is expanded into plain LaTeX (`\color`, `\underline`, `\boxed`, `\boldsymbol`, and `\colorbox` in a `\mathchoice` for `shaded`), which LaTeX, MathJax and KaTeX all draw.

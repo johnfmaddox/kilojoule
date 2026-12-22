@@ -32,7 +32,7 @@
       underlined)
 
     A style is expanded into plain LaTeX (``\\color``, ``\\underline``,
-    ``\\boxed``, ``\\boldsymbol``), which LaTeX, MathJax and KaTeX all
+    ``\\boxed``, ``\\boldsymbol``, ``\\colorbox``), which LaTeX, MathJax and KaTeX all
     draw, so the notebook and the PDF match. The colors are the names all
     three know (:data:`COLORS`). Printed in grayscale, or read by someone
     who can't tell the colors apart, a color alone is lost, so each
@@ -45,7 +45,7 @@ import difflib
 from dataclasses import dataclass
 from typing import Optional
 
-__all__ = ["Style", "ROLES", "COLORS", "DECORATIONS", "style", "apply", "applied", "row"]
+__all__ = ["Style", "ROLES", "COLORS", "SHADES", "DECORATIONS", "style", "apply", "applied", "row"]
 
 #: the roles a style can be set for, and what each highlights
 ROLES = {
@@ -64,12 +64,18 @@ COLORS = (
     "teal", "violet",
 )
 
-#: decoration: (LaTeX before, LaTeX after)
+#: the colors a ``shaded`` style can have: light enough for the black
+#: symbol on them to read, in a light or a dark theme
+SHADES = ("lightgray", "yellow", "pink", "cyan", "lime", "orange")
+
+#: decoration: (LaTeX before, LaTeX after); ``shaded`` is built in
+#: :meth:`Style._parts`, since its color is the background's
 _DECORATIONS = {
     "underline": ("\\underline{", "}"),
     "double underline": ("\\underline{\\underline{", "}}"),
     "boxed": ("\\boxed{", "}"),
     "bold": ("\\boldsymbol{", "}"),
+    "shaded": None,
 }
 #: the decorations a style can have
 DECORATIONS = tuple(_DECORATIONS)
@@ -86,10 +92,14 @@ class Style:
     """How a role is highlighted: a color, a decoration, both, or
     neither (no highlight)
 
-    :param color: a color name from :data:`COLORS`, or ``None``
+    :param color: a color name from :data:`COLORS`, or ``None``. With
+        ``shaded``, the shade's color, from :data:`SHADES` (light gray if
+        ``None``), with the symbol on it in black
     :param decoration: ``"underline"``, ``"double underline"``,
-        ``"boxed"``, ``"bold"``, or ``None``
-    :raises ValueError: for a color or decoration that isn't one of these
+        ``"boxed"``, ``"bold"``, ``"shaded"`` (a highlighter's background),
+        or ``None``
+    :raises ValueError: for a color or decoration that isn't one of these,
+        or a shade too dark for a black symbol on it to read
     """
 
     color: Optional[str] = None
@@ -100,6 +110,10 @@ class Style:
             raise ValueError(_not_one_of("color", self.color, COLORS))
         if self.decoration is not None and self.decoration not in _DECORATIONS:
             raise ValueError(_not_one_of("decoration", self.decoration, DECORATIONS))
+        if self.decoration == "shaded" and self.color is not None and self.color not in SHADES:
+            raise ValueError(
+                f"{self.color!r} is too dark to shade with: the symbol on a shade is black, so "
+                f"use one of {', '.join(map(repr, SHADES))}")
 
     @classmethod
     def of(cls, value) -> "Style":
@@ -127,16 +141,31 @@ class Style:
         return self.color is not None or self.decoration is not None
 
     def _parts(self) -> tuple:
-        """(LaTeX before, LaTeX after) the styled text"""
-        before, after = _DECORATIONS.get(self.decoration, ("", ""))
+        """(LaTeX before, LaTeX after) the styled text, for every
+        decoration but ``shaded``"""
+        before, after = _DECORATIONS.get(self.decoration) or ("", "")
         if self.color is not None:
             before, after = f"{{\\color{{{self.color}}}{before}", f"{after}}}"
         return before, after
+
+    def _shaded(self, latex: str) -> str:
+        """`latex` on a shade. ``\\colorbox`` holds text, so the symbol goes
+        back into math with ``\\( \\)`` (a ``$`` would end the ``$...$`` it's
+        in, in Markdown), in black (a dark theme's light text wouldn't read
+        on a light shade). A text box keeps its size in an exponent, so
+        ``\\mathchoice`` gives one box for each math style: display (a
+        fraction keeps its size), text, and the two script sizes."""
+        shade = self.color or "lightgray"
+        return "\\mathchoice" + "".join(
+            f"{{\\colorbox{{{shade}}}{{\\({size} \\color{{black}} {latex}\\)}}}}"
+            for size in ("\\displaystyle", "\\textstyle", "\\scriptstyle", "\\scriptscriptstyle"))
 
     def apply(self, latex: str) -> str:
         """`latex` in this style (nothing, left as it is)"""
         if not self or not latex.strip():
             return latex
+        if self.decoration == "shaded":
+            return self._shaded(latex)
         before, after = self._parts()
         return f"{before}{latex}{after}"
 
@@ -144,10 +173,15 @@ class Style:
         """`latex` in this style, unless it already is"""
         if not self or not latex.strip():
             return latex
-        before, after = self._parts()
+        if self.decoration == "shaded":
+            # the first box's start, and the last box's end
+            empty = self._shaded("")
+            before, after = empty[:empty.index("\\)")], "\\)}}"
+        else:
+            before, after = self._parts()
         if latex.startswith(before) and latex.endswith(after):
             return latex
-        return f"{before}{latex}{after}"
+        return self.apply(latex)
 
 
 #: each role's style unless :data:`kilojoule.params` says otherwise

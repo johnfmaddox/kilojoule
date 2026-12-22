@@ -55,6 +55,45 @@ def test_applied_doesnt_style_twice():
     assert style.applied("y") == style.apply("y")
 
 
+def _shade(color, latex):
+    return r"\mathchoice" + "".join(
+        rf"{{\colorbox{{{color}}}{{\({size} \color{{black}} {latex}\)}}}}"
+        for size in (r"\displaystyle", r"\textstyle", r"\scriptstyle", r"\scriptscriptstyle"))
+
+
+def test_shaded_is_a_background_in_each_math_size():
+    # one box for each math style, since a text box wouldn't shrink in an
+    # exponent; the symbol is black, to read on the shade in a dark theme
+    assert Style("yellow", "shaded").apply("r_{p}") == _shade("yellow", "r_{p}")
+    assert Style(decoration="shaded").apply("x") == _shade("lightgray", "x")
+    # no $ inside: it would end the $...$ the symbol is in, in Markdown
+    assert "$" not in Style("pink", "shaded").apply("x")
+
+
+def test_shaded_takes_light_colors_only():
+    for color in styles.SHADES:
+        Style(color, "shaded")
+    with pytest.raises(ValueError, match="'blue' is too dark to shade with.*'yellow'"):
+        Style("blue", "shaded")
+    assert Style.of({"color": "cyan", "decoration": "shaded"}) == Style("cyan", "shaded")
+
+
+def test_shaded_isnt_applied_twice_and_keeps_a_rows_alignment():
+    style = Style("yellow", "shaded")
+    once = style.apply("x")
+    assert style.applied(once) == once
+    assert style.applied("{x}") == style.apply("{x}")
+    params["styles.result"] = style
+    assert styles.row("result", "&= 5") == "& " + _shade("yellow", "= 5")
+
+
+def test_a_shaded_role_in_showcalc():
+    params["styles.unknown"] = {"color": "yellow", "decoration": "shaded"}
+    output = _calc("y = 2**n_s\n").cell_output
+    assert _shade("yellow", "y") + " &=  {2}^{" + _shade("yellow", "n_{s}") + "}" in output
+    assert "- $" + _shade("yellow", "n_{s}") + "$ isn't defined" in output
+
+
 @pytest.mark.parametrize("kwargs, message", [
     ({"color": "bleu"}, "Did you mean 'blue'"),
     ({"color": "BrickRed"}, "isn't a color"),  # a dvipsnames color KaTeX doesn't know

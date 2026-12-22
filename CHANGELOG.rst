@@ -16,6 +16,9 @@ Unreleased
   its own, ``params["styles.design"]`` (purple and boxed), so in
   ``%%showcalc`` output it reads differently from an unknown, and its
   line reads *design variable*.
+- A style can be ``shaded``: the symbol on a light background, like a
+  highlighter (``Style("yellow", "shaded")``; light gray by default),
+  drawn in black and at each size, which reads in grayscale too.
 - In ``%%showcalc``, a ``<``, ``<=``, ``>`` or ``>=`` statement
   (``x[4] >= 0.88``, ``0 <= x <= 1``) is a limit: shown and checked, as
   ``==`` statements are (✓, or the failed relation and by how much),
