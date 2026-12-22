@@ -343,6 +343,15 @@ def test_showcalc_writes_net_as_a_sum_with_zeros():
     assert namespace["w_net"] == kJ_kg(350)
 
 
+def test_showcalc_writes_a_path_as_text_with_its_process():
+    setup("thermo", quiet=True)
+    namespace, text = run("processes[1,2,'path'] = 'isentropic'\nprocesses['2s',3,'path'] = 'isobaric'")
+    assert r"{\mathrm{path}}_{ 1\to{}2 } &=  \text{isentropic}" in text
+    assert r"\to{}3 } &=  \text{isobaric}" in text
+    assert "processes" not in text.split("&=")[0]
+    assert kilojoule.processes[1, 2, "path"] == "isentropic"
+
+
 def test_showcalc_net_keeps_an_unknown_entry():
     setup("thermo", quiet=True)
     namespace, text = run(

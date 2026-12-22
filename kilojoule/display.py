@@ -45,6 +45,7 @@ from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
 from ._showcalc.render import (
     _code_latex,
+    _text_latex,
     as_assignment,
     loop_blocks,
     loop_variables as _loop_variables,
@@ -1013,6 +1014,11 @@ class FormatCalculation:
             renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
         rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)))
+        if (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)
+                and renderer.process_entry(node.targets[0]) is not None):
+            # processes[1, 2, 'path'] = 'isentropic': the path as text (D59)
+            text = _text_latex(value_node.value)
+            rhs = Rendered(text, text)
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(self.source)

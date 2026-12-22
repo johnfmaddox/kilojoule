@@ -136,6 +136,8 @@ $$w_{\mathrm{net}} = w_{1\to2} + w_{2\to3} + w_{3\to4} + w_{4\to1} = -250\ \math
 
 A plot draws a process from its states: `Ts.plot_process(processes[2, 3])` is `Ts.plot_process(states[2], states[3])`, along the process's path if it has one. Without one, the path comes from the states, as it does for two states: a property that's the same at both (`p[3] = p[2]`) is held constant, and two states with the same entropy (`s[2] = s[1]`) are joined by an isentropic line. A named process needs its states first, from `processes.add('comp', 1, 2)`.
 
+Set the path next to the process's analysis: in `%%showcalc`, `processes[1, 2, 'path'] = 'isentropic'` shows as path<sub>1→2</sub> = isentropic.
+
 ### Showing the table
 
 `processes.display()` shows it, with processes as $1\to2$ and the `path` column first. `Summary()` shows it after the states table, once it has a process.

@@ -537,6 +537,9 @@ class Renderer:
         display = self._display
         if self.forms and not isinstance(node.value, (ast.Name, ast.Subscript, ast.Attribute)):
             return self._render_held(node)
+        entry = self.process_entry(node)
+        if entry is not None:
+            return self._render_process_entry(node, *entry)
         base = self.render(node.value)
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         self._not_known += 1
@@ -837,6 +840,37 @@ class Renderer:
             parts.append(self.render(node.step))
         # `{:}` so the colon isn't spaced as a relation
         return Rendered("{:}".join(p.symbolic for p in parts), "{:}".join(p.numeric for p in parts))
+
+    def process_entry(self, node):
+        """For ``processes[2, 3, 'path']``, an entry of the processes table
+        named by its process and column: the index nodes of the process's
+        two states and the column's name; else ``None``"""
+        from ..organization import ProcessTable
+
+        if not isinstance(node, ast.Subscript) or not isinstance(node.slice, ast.Tuple):
+            return None
+        indices = node.slice.elts
+        if not (len(indices) == 3 and isinstance(indices[2], ast.Constant) and isinstance(indices[2].value, str)):
+            return None
+        outcome = self.evaluator.outcome(node.value)
+        if not (outcome.ok and isinstance(outcome.value, ProcessTable)):
+            return None
+        return indices[0], indices[1], indices[2].value
+
+    def _render_process_entry(self, node, first, last, column):
+        """``processes[2, 3, 'path']`` as the column's symbol with the
+        process as its subscript, path_{2→3}, as ``q[2, 3]`` is q_{2→3}"""
+        display = self._display
+        self._not_known += 1
+        try:
+            subscript = display.process_subscript(self._index_latex(first), self._index_latex(last))
+        finally:
+            self._not_known -= 1
+        symbolic = f"{{{display.subscript_base(display.name_to_latex(column))}}}_{{ {subscript} }}"
+        outcome = self.evaluator.outcome(node)
+        if outcome.ok and isinstance(outcome.value, str):
+            return Rendered(symbolic, _text_latex(outcome.value))
+        return Rendered(symbolic, self.numeric_text(outcome, self.source(node), node))
 
     def _process_column(self, node):
         """The process column `node` gives (``q``), or ``None``"""

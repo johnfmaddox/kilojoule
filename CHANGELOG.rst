@@ -64,7 +64,8 @@ Unreleased
   them :math:`q_{2\to3}`, and ``Summary()`` shows the table after the
   states. ``q.net(1, 2, 3, 4)`` adds a column's signed entries around a
   cycle, written out term by term in ``%%showcalc``. A process can have a
-  path (``processes[2, 3, 'path'] = 'isentropic'``), and
+  path (``processes[2, 3, 'path'] = 'isentropic'``, shown in ``%%showcalc``
+  as :math:`\mathrm{path}_{2\to3}` = isentropic), and
   ``Ts.plot_process(processes[2, 3])`` draws it from its states.
 - With ``setup("thermo")``, the processes table has the change in each
   state property with units other than ``M``, ``R``, ``c_v`` and ``c_p``:
