@@ -1243,10 +1243,12 @@ class Calculations:
             (see :mod:`kilojoule._showcalc.unknowns`). (Default value =
             False)
         :param solve: solve the cell's equations for its unknowns (roadmap
-            feature 4): ``True`` or ``False``, or ``None`` for the
-            ``solver.enabled`` setting. The solver isn't in this version
-            yet, so ``True`` gives a warning and changes nothing.
-            (Default value = None)
+            feature 4): ``True`` or ``False``, ``None`` for the
+            ``solver.enabled`` setting, or a method, ``"auto"`` (symbolic
+            first, then numeric), ``"symbolic"`` or ``"numeric"``, to solve
+            that way rather than the ``solver.method`` setting's. The
+            solver isn't in this version yet, so solving gives a warning
+            and changes nothing. (Default value = None)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         :raises TypeError: for `repeat_for` or `repeat_n`, which were
             removed: a ``for`` loop in the cell does what they did
@@ -1279,14 +1281,18 @@ class Calculations:
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
         self.strict = strict
-        if solve is not None and not isinstance(solve, bool):
-            raise TypeError(f"solve must be True, False or None, not {solve!r}")
-        from ._params import SOLVER_NOTE, params, solver_warning
+        from ._params import SOLVER_METHODS, SOLVER_NOTE, params, solver_warning
 
+        if solve is not None and not isinstance(solve, bool) and solve not in SOLVER_METHODS:
+            raise TypeError(
+                f"solve must be True, False, None or one of {', '.join(map(repr, SOLVER_METHODS))}, "
+                f"not {solve!r}")
         if solve:
             solver_warning(f"%%showcalc --solve: {SOLVER_NOTE}")
-        # whether the solver (roadmap feature 4) runs on this cell; nothing reads it yet
-        self.solve = params["solver.enabled"] if solve is None else solve
+        # whether the solver (roadmap feature 4) runs on this cell, and how;
+        # nothing reads them yet
+        self.solve = params["solver.enabled"] if solve is None else bool(solve)
+        self.solve_method = solve if isinstance(solve, str) else params["solver.method"]
         self.lenient = None  # the cell's unknowns, while it runs
         self._in_compound = False
         self._body_equations = {}  # row -> EquationPart, #= lines in bodies

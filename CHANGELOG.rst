@@ -22,8 +22,10 @@ Unreleased
   checked and listed with the cell's unknowns; the ``solver.enabled``
   setting (off by default; ``setup(solver={"enabled": True})`` or a
   profile's ``[solver]``) and ``%%showcalc --solve``/``--no-solve`` turn
-  it on and off. Until the solver is added, turning it on warns and
-  changes nothing.
+  it on and off. ``solver.method`` chooses how it solves: ``"auto"``
+  (symbolic first, then numeric; the default), ``"symbolic"`` or
+  ``"numeric"``, also for one cell with ``%%showcalc --solve numeric``.
+  Until the solver is added, turning it on warns and changes nothing.
 - Mass and mole quantities carry their substance (``kJ/kg_water``, shown
   as kJ/kg with a subscript w), so a calculation that mixes substances
   raises an error instead of giving a number. Property objects, the

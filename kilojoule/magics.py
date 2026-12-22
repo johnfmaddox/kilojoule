@@ -9,6 +9,7 @@ equation.
 
 from argparse import ArgumentTypeError
 
+from ._params import SOLVER_METHODS
 from .display import Calculations
 from .rubric._markers import normalize_passes
 
@@ -37,6 +38,14 @@ def _refuse_repeat_flags(line):
             f"`{loop}` with the code indented below it. "
             "python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells."
         )
+
+
+def _solve(text):
+    """``--solve METHOD``: one of :data:`~kilojoule._params.SOLVER_METHODS`"""
+    if text not in SOLVER_METHODS:
+        raise ArgumentTypeError(
+            f"--solve takes no value, or one of {', '.join(SOLVER_METHODS)}, not {text!r}")
+    return text
 
 
 def _passes(text):
@@ -125,10 +134,15 @@ class ShowCalcMagics(Magics):
         "--solve",
         dest="solve",
         default=None,
-        action="store_true",
+        nargs="?",
+        const=True,
+        type=_solve,
+        metavar="METHOD",
         help=(
             "Solve this cell's equations for its unknowns, whatever the solver.enabled "
-            "setting says. The solver isn't in this version yet: the flag gives a warning"
+            "setting says; with a METHOD (auto, symbolic or numeric), that way rather "
+            "than the solver.method setting's. The solver isn't in this version yet: "
+            "the flag gives a warning"
         ),
     )
     @argument(

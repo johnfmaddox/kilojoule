@@ -1,7 +1,7 @@
 """Tests for the solver's reserved syntax (roadmap feature 4): the
 solver isn't built yet, but what a notebook writes for it is fixed and
 checked now. ``Unknown(units, guess=, bounds=)``; the ``solver.enabled``
-setting, through ``params``, ``setup(solver=)`` and a profile's
+and ``solver.method`` settings, through ``params``, ``setup(solver=)`` and a profile's
 ``[solver]``; and ``%%showcalc --solve`` and ``--no-solve``."""
 
 import warnings
@@ -178,7 +178,7 @@ def test_a_cell_can_say_otherwise():
         warnings.simplefilter("ignore")
         params["solver.enabled"] = True
     assert Calculations(namespace=_namespace(), input_string="a = 1\n", solve=False).solve is False
-    with pytest.raises(TypeError, match="True, False or None"):
+    with pytest.raises(TypeError, match="True, False, None or one of"):
         Calculations(namespace=_namespace(), input_string="a = 1\n", solve="yes")
 
 
@@ -203,3 +203,69 @@ def test_the_magic_flags():
     assert parse_argstring(magic, "--solve").solve is True
     assert parse_argstring(magic, "--no-solve").solve is False
     assert parse_argstring(magic, "--strict --no-solve").strict is True
+
+
+# ------------------------------------------------------ the solver's method
+
+
+def test_the_method_is_symbolic_then_numeric_by_default():
+    assert params["solver.method"] == "auto"
+    assert Calculations(namespace=_namespace(), input_string="a = 1\n").solve_method == "auto"
+
+
+@pytest.mark.parametrize("method", ["auto", "symbolic", "numeric"])
+def test_the_method_is_a_setting(method):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # choosing a method alone doesn't warn
+        params["solver.method"] = method
+    assert params["solver.method"] == method
+    calc = Calculations(namespace=_namespace(), input_string="a = 1\n")
+    assert (calc.solve, calc.solve_method) == (False, method)
+
+
+def test_a_method_it_does_not_know_is_refused():
+    with pytest.raises(ParameterError, match="Did you mean 'numeric'"):
+        params["solver.method"] = "numerical"
+    with pytest.raises(ParameterError, match="isn't one of"):
+        params["solver.method"] = "algebraic"
+
+
+def test_setup_and_profiles_take_the_method(tmp_path):
+    setup("thermo", solver={"method": "numeric"}, quiet=True)
+    assert params["solver.method"] == "numeric"
+    setup("thermo", quiet=True)
+    assert params["solver.method"] == "auto"
+    (tmp_path / "kilojoule.toml").write_text(
+        '[profiles.p]\npreset = "thermo"\nsolver = { enabled = true, method = "symbolic" }\n',
+        encoding="utf-8")
+    with pytest.warns(UserWarning, match=NOT_YET):
+        setup(profile="p", quiet=True)
+    assert (params["solver.enabled"], params["solver.method"]) == (True, "symbolic")
+
+
+@pytest.mark.parametrize("method", ["auto", "symbolic", "numeric"])
+def test_a_cell_can_solve_its_own_way(method):
+    params["solver.method"] = "auto"
+    with pytest.warns(UserWarning, match=NOT_YET):
+        calc = Calculations(namespace=_namespace(), input_string="a = 1\n", solve=method)
+    assert (calc.solve, calc.solve_method) == (True, method)
+
+
+def test_a_cell_solve_method_it_does_not_know_is_refused():
+    with pytest.raises(TypeError, match="'numeric'"):
+        Calculations(namespace=_namespace(), input_string="a = 1\n", solve="numerical")
+
+
+def test_the_magic_flag_takes_a_method():
+    pytest.importorskip("IPython")
+    from IPython.core.error import UsageError
+    from IPython.core.magic_arguments import parse_argstring
+
+    from kilojoule.magics import ShowCalcMagics
+
+    magic = ShowCalcMagics.showcalc
+    assert parse_argstring(magic, "--solve numeric").solve == "numeric"
+    assert parse_argstring(magic, "--solve symbolic --strict").solve == "symbolic"
+    assert parse_argstring(magic, "--solve --strict").solve is True
+    with pytest.raises(UsageError, match="takes no value, or one of auto, symbolic, numeric"):
+        parse_argstring(magic, "--solve fast")

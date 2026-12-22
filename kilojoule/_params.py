@@ -95,6 +95,10 @@ def _boolean(value):
     return value
 
 
+#: ``solver.method``'s values: symbolic first, then numeric (the
+#: default); symbolic only; numeric only
+SOLVER_METHODS = ("auto", "symbolic", "numeric")
+
 SOLVER_NOTE = (
     "kiloJoule's solver isn't in this version yet: equations with unknowns are shown, "
     "not solved."
@@ -399,6 +403,11 @@ def _parameters():
             False, _solver_switch,
             "solve the equations of %%showcalc cells for their unknowns, unless a cell's "
             "--solve or --no-solve says otherwise (the solver isn't in this version yet)"),
+        "solver.method": _Parameter(
+            "auto", _choice(*SOLVER_METHODS),
+            "how the solver works: 'auto' tries a symbolic solution first and solves numerically "
+            "if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; "
+            "%%showcalc --solve METHOD says otherwise for one cell"),
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "
