@@ -1,0 +1,32 @@
+schema = 1
+name = "First law, steady flow"
+aliases = ["steady flow energy equation", "SFEE"]
+kind = "law"
+description = "Energy balance for a control volume at steady state with one inlet and one exit"
+equation = "Qdot - Wdot = mdot*(h_e - h_i + (Vel_e**2 - Vel_i**2)/2 + g*(z_e - z_i))"
+note = "Qdot is heat transfer into the control volume and Wdot work done by it. When changes in kinetic and potential energy are negligible, give the same velocity and height at the inlet and the exit."
+assumptions = ["steady state", "one inlet and one exit", "uniform properties at each port"]
+
+[facets]
+law = "first law"
+system = "control volume"
+operation = "steady"
+device = ["turbine", "compressor", "pump", "nozzle", "diffuser"]
+
+[constants]
+g = "9.80665 m/s^2"
+
+[symbols]
+Qdot = { quantity = "heat transfer rate into the control volume", units = "kW" }
+Wdot = { quantity = "power done by the control volume", units = "kW" }
+mdot = { quantity = "mass flow rate", units = "kg/s", positive = true }
+h_i = { quantity = "specific enthalpy at the inlet", units = "kJ/kg" }
+h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
+Vel_i = { quantity = "velocity at the inlet", units = "m/s" }
+Vel_e = { quantity = "velocity at the exit", units = "m/s" }
+z_i = { quantity = "height of the inlet", units = "m" }
+z_e = { quantity = "height of the exit", units = "m" }
+
+[[examples]]
+given = { Qdot = 0, mdot = 2, h_i = 3000, h_e = 2500, Vel_i = 50, Vel_e = 50, z_i = 0, z_e = 0 }
+expect = { Wdot = 1000 }

@@ -1,0 +1,13 @@
+schema = 1
+title = "Heat transfer"
+description = "Convection correlations, rate equations and the dimensionless groups they use."
+version = "2026.12"
+
+[facets]
+flow = ["internal", "external", "enclosure"]
+convection = ["forced", "free", "mixed"]
+regime = ["laminar", "transition", "turbulent"]
+development = ["fully developed", "developing", "combined entry"]
+geometry = ["circular tube", "noncircular duct", "flat plate", "circular cylinder", "noncircular cylinder", "sphere", "tube bank", "vertical plate", "horizontal plate", "horizontal cylinder"]
+surface = ["isothermal", "isoflux"]
+mode = ["conduction", "convection", "radiation"]

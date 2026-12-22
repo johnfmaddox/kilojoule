@@ -2087,14 +2087,25 @@ class Equation:
     :param tex_symbolic: raw LaTeX in place of the symbolic form of every
         side after the first, as ``#[tex.symbolic="…"]`` gives
     :param namespace: where to read values (default: where it's created)
+    :param note: for a formula, put its name, source and note under it
+    :param symbols: for a formula, the notebook's expression for each of
+        its symbols, as text (``Re_D="Re_D_air"``, ``h_i="h[1]"``), or a
+        value; an option (``process="cooling"``) picks a case
     :raises SyntaxError: if a side isn't a Python expression
     :raises ValueError: if `label` isn't a label, or a ``tex_`` argument
         is empty
     :raises TypeError: if a ``tex_`` argument isn't a string
+
+    `text` can be a formula (:mod:`kilojoule.formulas`) in place of the
+    text: ``Equation(formulas.hilpert, Re_D="Re_D_water", show="sn")``
+    shows it with the notebook's names, its note under it.
     """
 
     #: the stages it can show
     LETTERS = "sn"
+
+    #: a line of Markdown under it (a formula's name, source and note)
+    note = None
 
     def __init__(
         self,
@@ -2109,8 +2120,14 @@ class Equation:
         tex_after=None,
         tex_symbolic=None,
         namespace=None,
+        note=True,
+        **symbols,
     ):
-        sides = _equations.text_sides(text)
+        formula = text if getattr(text, "_kj_formula", False) else None
+        if formula is None and symbols:
+            raise TypeError(f"Equation() got an unexpected keyword argument {next(iter(symbols))!r}")
+        if formula is None:
+            sides = _equations.text_sides(text)
         stages = _equations.letters(show) if show is not None else None
         if label is not None:
             _rubric_markers.check_label(label)
@@ -2121,8 +2138,18 @@ class Equation:
                 namespace = _frame_namespace(frame)
             finally:
                 del frame
+        if formula is not None:
+            from .formulas._formula import _name_latex
+
+            text, namespace, latex, note_line = formula._equation_source(symbols, namespace, note)
+            sides = _equations.text_sides(text)
+            with _name_latex(latex):
+                self._render(sides, namespace, stages, box, hide)
+            self.formula = formula
+            self.note = note_line
+        else:
+            self._render(sides, namespace, stages, box, hide)
         self.text = text
-        self._render(sides, namespace, stages, box, hide)
         self.emph = bool(emph)
         self.tex = tex
         if label is not None:
@@ -2203,10 +2230,13 @@ class Equation:
             emph=self.emph if emph is None else emph))
 
     def _tagged(self, markdown):
-        """`markdown` with its label's number, if it has a label"""
-        if self.number is None:
-            return markdown
-        return _labels.tag(markdown, self.number, self.label)
+        """`markdown` with its label's number, if it has a label, and its
+        note under it"""
+        if self.number is not None:
+            markdown = _labels.tag(markdown, self.number, self.label)
+        if self.note:
+            markdown = f"{markdown}\n\n{self.note}"
+        return markdown
 
     def display(self):
         """Show it, as a cell's output (outside IPython, print it)"""

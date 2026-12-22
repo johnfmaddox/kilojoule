@@ -1,0 +1,42 @@
+schema = 1
+name = "Dittus–Boelter"
+aliases = ["Dittus-Boelter", "McAdams"]
+kind = "correlation"
+description = "Local Nusselt number for fully developed turbulent flow in a smooth circular tube"
+equation = "Nu_D = 0.023*Re_D**(4/5)*Pr**n"
+output = "Nu_D"
+note = "Properties at the mean temperature T_m."
+instructions = "For large property variations use Sieder–Tate; for 3000 < Re_D < 10^4, or for better accuracy, Gnielinski. Winterton (1998) traces the exponents to McAdams."
+assumptions = ["fully developed", "smooth tube", "moderate temperature difference"]
+valid = ["Re_D >= 1e4", "0.6 <= Pr <= 160", "L/D >= 10"]
+references = [{ key = "Dittus1930" }, { key = "Winterton1998" }]
+
+[facets]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = ["isothermal", "isoflux"]
+
+[symbols]
+Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+L = { quantity = "tube length", units = "m", positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[options]
+process = ["heating", "cooling"]
+
+[[cases]]
+when = { process = "heating" }
+n = 0.4
+
+[[cases]]
+when = { process = "cooling" }
+n = 0.3
+
+[[examples]]
+given = { Re_D = 5e4, Pr = 0.7, process = "heating" }
+expect = { Nu_D = 114.54 }

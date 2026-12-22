@@ -1,0 +1,25 @@
+schema = 1
+name = "Laminar fully developed flow, uniform surface temperature"
+aliases = ["Nu = 3.66"]
+kind = "model"
+description = "Nusselt number for fully developed laminar flow in a circular tube with a uniform surface temperature"
+equation = "Nu_D = 3.66"
+output = "Nu_D"
+note = "Properties at the mean temperature T_m."
+instructions = "Holds once the flow is thermally fully developed; nearer the entrance the average Nusselt number is higher (Hausen, Sieder–Tate)."
+assumptions = ["fully developed (hydrodynamically and thermally)", "constant properties"]
+valid = ["Re_D < 2300"]
+references = [{ key = "Shah1978" }]
+variants = ["laminar_isoflux_tube"]
+
+[facets]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "fully developed"
+geometry = "circular tube"
+surface = "isothermal"
+
+[symbols]
+Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }

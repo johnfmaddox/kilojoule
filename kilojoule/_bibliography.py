@@ -12,6 +12,7 @@ from .references import Reference
 _NBS = "National Bureau of Standards, Washington, DC"
 _PUBLIC = "public domain (US Government work)"
 _CC_BY = "open access (CC BY 4.0)"
+_PAYWALLED = "paywalled"
 
 REFERENCES = (
     # ---- thermal conductivity of solids and of mercury
@@ -230,5 +231,75 @@ REFERENCES = (
         publication="J. Phys. Chem. Ref. Data", volume="30", pages="1199-1689",
         doi="10.1063/1.1407866", url="https://srd.nist.gov/jpcrdreprint/1.1407866.pdf",
         access="free to read (NIST reprint)",
+    ),
+    # ---- convection correlations (kilojoule.formulas, heat_transfer); DOIs
+    # checked against Crossref 2026-12-22
+    Reference(
+        key="Dittus1930", authors=("F. W. Dittus", "L. M. K. Boelter"), year=1930,
+        title="Heat Transfer in Automobile Radiators of the Tubular Type",
+        publication="University of California Publications in Engineering", volume="2",
+        pages="443-461", doi="10.1016/0735-1933(85)90003-X", access=_PAYWALLED,
+        note="the DOI is the reprint, Int. Commun. Heat Mass Transfer 12 (1985) 3-22",
+    ),
+    Reference(
+        key="Winterton1998", authors=("R. H. S. Winterton",), year=1998,
+        title="Where Did the Dittus and Boelter Equation Come From?",
+        publication="Int. J. Heat Mass Transfer", volume="41", pages="809-810",
+        doi="10.1016/S0017-9310(97)00177-4", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Gnielinski1975", authors=("V. Gnielinski",), year=1975,
+        title="Neue Gleichungen für den Wärme- und den Stoffübergang in turbulent "
+              "durchströmten Rohren und Kanälen",
+        publication="Forsch. Ingenieurwes.", volume="41", pages="8-16",
+        doi="10.1007/BF02559682", access=_PAYWALLED,
+        note="in English as New Equations for Heat and Mass Transfer in Turbulent Pipe and "
+             "Channel Flow, Int. Chem. Eng. 16 (1976) 359-368",
+    ),
+    Reference(
+        key="Shah1978", authors=("R. K. Shah", "A. L. London"), year=1978,
+        title="Laminar Flow Forced Convection in Ducts",
+        publication="Academic Press, New York (Advances in Heat Transfer, Supplement 1)",
+        doi="10.1016/C2013-0-06152-X", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Hilpert1933", authors=("R. Hilpert",), year=1933,
+        title="Wärmeabgabe von geheizten Drähten und Rohren im Luftstrom",
+        publication="Forsch. Ingenieurwes.", volume="4", pages="215-224",
+        doi="10.1007/BF02719754", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Knudsen1958", authors=("J. G. Knudsen", "D. L. Katz"), year=1958,
+        title="Fluid Dynamics and Heat Transfer", publication="McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Fluid+Dynamics+and+Heat+Transfer+Knudsen+Katz",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Churchill1977", authors=("S. W. Churchill", "M. Bernstein"), year=1977,
+        title="A Correlating Equation for Forced Convection From Gases and Liquids to a "
+              "Circular Cylinder in Crossflow",
+        publication="J. Heat Transfer", volume="99", pages="300-306",
+        doi="10.1115/1.3450685", access=_PAYWALLED,
+    ),
+    # ---- friction factors (kilojoule.formulas, fluids)
+    Reference(
+        key="Colebrook1939", authors=("C. F. Colebrook",), year=1939,
+        title="Turbulent Flow in Pipes, with Particular Reference to the Transition Region "
+              "between the Smooth and Rough Pipe Laws",
+        publication="J. Inst. Civ. Eng.", volume="11", pages="133-156",
+        doi="10.1680/ijoti.1939.13150", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Haaland1983", authors=("S. E. Haaland",), year=1983,
+        title="Simple and Explicit Formulas for the Friction Factor in Turbulent Pipe Flow",
+        publication="J. Fluids Eng.", volume="105", pages="89-90",
+        doi="10.1115/1.3240948", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Petukhov1970", authors=("B. S. Petukhov",), year=1970,
+        title="Heat Transfer and Friction in Turbulent Pipe Flow with Variable Physical "
+              "Properties",
+        publication="Adv. Heat Transfer", volume="6", pages="503-564",
+        doi="10.1016/S0065-2717(08)70153-9", access=_PAYWALLED,
     ),
 )

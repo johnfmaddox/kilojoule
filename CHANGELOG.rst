@@ -4,6 +4,19 @@ Changelog
 
 Unreleased
 ==========
+- ``kilojoule.formulas``: ready-made laws, definitions and correlations,
+  each with its source, assumptions, range, notes and cases.
+  ``formulas.hilpert(Re_D=..., Pr=...)`` gives its output,
+  ``.evaluate("Re_D", ...)`` any other symbol (numerically when needed),
+  ``.solved_for("Re_D")`` the formula rearranged, ``.check(...)`` which
+  conditions hold, and ``.code()`` plain Python to paste.
+  ``Equation(formulas.hilpert, Re_D="Re_D_water", ...)`` shows one with
+  the notebook's names. A value outside a formula's range warns;
+  ``params["formulas.out_of_range"]`` can make that an error or turn it
+  off. Formulas are TOML files in sets: 17 built in (thermodynamics,
+  heat transfer, friction factors), plus your own in kiloJoule's config
+  folder or a course folder next to its ``kilojoule.toml``; ``python -m
+  kilojoule.formulas validate`` checks a set. See docs/formulas.md.
 - A table's column iterates its values, in the table's order of states:
   ``for v in h``, ``list(h)``, ``max(T)``. ``h.items()`` gives ``(state,
   value)`` pairs and ``h.states`` the states' IDs. ``1 in h`` still asks

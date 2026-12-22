@@ -1,0 +1,26 @@
+schema = 1
+name = "Petukhov friction factor"
+kind = "correlation"
+description = "Darcy friction factor for fully developed turbulent flow in a smooth circular tube"
+equation = "f = (0.790*log(Re_D) - 1.64)**(-2)"
+output = "f"
+note = "Smooth tubes only; for a rough tube use Colebrook."
+assumptions = ["fully developed", "turbulent", "smooth tube"]
+valid = ["3000 <= Re_D <= 5e6"]
+references = [{ key = "Petukhov1970" }]
+see_also = ["colebrook"]
+
+examples = [
+  { given = { Re_D = 1e4 }, expect = { f = 0.031480 } },
+]
+
+[facets]
+flow = "internal"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = "smooth"
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }

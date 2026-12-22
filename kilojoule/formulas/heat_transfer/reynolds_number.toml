@@ -1,0 +1,20 @@
+schema = 1
+name = "Reynolds number"
+kind = "definition"
+description = "Reynolds number for flow past or through an object of characteristic length D"
+equation = "Re_D = V*D/nu"
+output = "Re_D"
+note = "For a tube, V is the mean velocity and D the diameter (the hydraulic diameter for other ducts); across a cylinder or sphere, V is the free-stream velocity."
+
+[facets]
+convection = ["forced"]
+
+[symbols]
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+V = { quantity = "velocity", units = "m/s", positive = true }
+D = { quantity = "characteristic length (diameter)", units = "m", positive = true }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", positive = true }
+
+[[examples]]
+given = { V = 2, D = 0.05, nu = 1.5e-5 }
+expect = { Re_D = 6666.67 }

@@ -1,0 +1,189 @@
+---
+title: Formulas
+status: draft
+updated: 2026-12-22
+---
+
+# Formulas
+
+`kilojoule.formulas` holds ready-made equations: laws, definitions and correlations. Each keeps its source, assumptions, range, notes and any coefficients that depend on the conditions. A formula can be shown, used to calculate any of its symbols, rearranged, checked against its range, and copied out as plain Python. `from kilojoule import *` gives `formulas` and `Formula`.
+
+```python
+formulas.dittus_boelter                                   # everything about it
+formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="cooling")      # its output, Nu_D
+formulas.dittus_boelter.evaluate("Re_D", Nu_D=150, Pr=0.7, process="heating")
+formulas.dittus_boelter.solved_for("Re_D")                # a formula, rearranged
+formulas.dittus_boelter.check(Re_D=Re_D, Pr=Pr)           # which conditions hold
+print(formulas.hilpert.code())                            # Python to paste
+formulas.heat_transfer                                    # a set, its formulas listed
+```
+
+> [!note] Coming next
+> Showing a formula on a `%%showcalc` `#=` line, expanding it in a calculation, and searching with `formulas.search("Nusselt").where(...)` are steps 2 and 3 of [roadmap feature 15](roadmap.md#15-formula-library). Until then, list a set (`formulas.heat_transfer`) to see what's there.
+
+## Using a formula
+
+- **Its output.** Call it with the other symbols: `formulas.hilpert(Re_D=2e4, Pr=0.7)`. The result is a quantity in the output's units.
+- **Any other symbol.** `evaluate("Re_D", …)` finds the value numerically, or directly when the symbol is a side by itself. If more than one value fits, it says so; give `bounds=(low, high)`. An implicit equation such as Colebrook's works the same way.
+- **Every symbol given** gives a check rather than a value: ✓, or the residual where the sides don't agree, as a `==` statement does.
+- **Units.** A symbol with units takes a quantity in anything that converts (`Quantity(27, "degC")` for a temperature in K). A plain number is refused, so a value in the wrong units can't slip through. A dimensionless symbol takes a number.
+- **Cases.** Coefficients that depend on a value are chosen from it: Hilpert's `C` and `m` from `Re_D`, and solving for `Re_D` tries each case. Coefficients that depend on something no value gives need an option: Dittus–Boelter's `process="heating"` or `"cooling"`. Leaving the option out is an error that lists the choices. `f.case(Re_D=2e4)` shows the case that applies.
+- **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
+
+## Showing a formula
+
+The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, range, assumptions, symbols, instructions and sources.
+
+`f.show(...)`, or `Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
+
+- **a string** is your expression for it, read from the notebook: `Re_D="Re_D_air"`, `h_i="h[1]"`;
+- **a number or quantity** is its value;
+- **an option** picks a case: `process="cooling"`.
+
+```python
+Equation(formulas.hilpert, Nubar_D="Nubar_D_water", Re_D="Re_D_water", Pr="Pr_water", show="sn")
+```
+
+`show=`, `box=`, `emph=`, `label=` and `hide=` work as they do for any `Equation`, and `note=False` leaves the line underneath out. A symbol you don't name stays the formula's own: a `C` in your notebook is never substituted for Hilpert's `C`.
+
+## Copying a formula out
+
+`f.code()` writes Python that runs without kiloJoule: comments with the source, range, notes and units, the cases as `if`/`elif`, then the equation. Options:
+
+- `target="Re_D"` computes another symbol: from a closed form if there is one, otherwise with `scipy.optimize.brentq`.
+- `names={"Re_D": "Re"}` renames symbols.
+- `process="cooling"` fixes an option's coefficients.
+- `style="showcalc"` writes for a `%%showcalc` cell.
+
+When an option isn't given, the code has `process = ...` for you to fill in, so it can't run with a choice you didn't make.
+
+## Adding formulas
+
+A formula is one TOML file, named for its ID (a Python name), in a **set** folder. Put your sets where kiloJoule upgrades never touch them:
+
+| Where | For |
+| --- | --- |
+| `formulas/` in your kiloJoule config folder (`%APPDATA%\kilojoule` on Windows, `~/.config/kilojoule` elsewhere) | your own formulas, in every notebook |
+| `formulas/` next to a `kilojoule.toml` in the notebook's folder or a folder above it | a course's formulas: `Courses/ME325/formulas/` |
+| a package with a `kilojoule.formulas` entry point | sets shared with `pip install` |
+
+A `formulas/` folder holds set folders (`formulas/me325/…`), or is a set itself when it has a `set.toml`. Formula files directly in it make the set `user` (your config folder) or `local` (a course folder).
+
+After adding or editing a file, run `formulas.reload()`. A file with a mistake is skipped with a warning that names it, and the other formulas still load.
+
+### A formula file
+
+```toml
+schema = 1
+name = "Hilpert"
+kind = "correlation"
+description = "Average Nusselt number for a circular cylinder in cross flow"
+equation = "Nubar_D = C*Re_D**m*Pr**(1/3)"
+output = "Nubar_D"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2."
+assumptions = ["smooth circular cylinder", "uniform surface temperature"]
+valid = ["0.4 <= Re_D <= 4e5", "Pr >= 0.7"]
+references = [{ key = "Hilpert1933" }, { key = "Knudsen1958" }]
+
+cases = [
+  { when = "0.4 <= Re_D < 4",    C = 0.989, m = 0.330 },
+  { when = "4 <= Re_D < 40",     C = 0.911, m = 0.385 },
+  { when = "40 <= Re_D < 4000",  C = 0.683, m = 0.466 },
+  { when = "4000 <= Re_D < 4e4", C = 0.193, m = 0.618 },
+  { when = "4e4 <= Re_D <= 4e5", C = 0.027, m = 0.805 },
+]
+
+examples = [
+  { given = { Re_D = 2e4, Pr = 0.7 }, expect = { Nubar_D = 77.976 } },
+]
+
+[facets]
+flow = "external"
+convection = "forced"
+geometry = "circular cylinder"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+```
+
+In TOML, keys written after a `[table]` header belong to that table, so put `cases` and `examples` before the first `[...]` header, as here.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `schema` | yes | `1`, the format the file is written in |
+| `name` | yes | its name as people write it |
+| `kind` | yes | `"law"`, `"definition"`, `"correlation"` or `"model"` |
+| `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi` |
+| `output` | no | the symbol it's usually used for; without one, use `evaluate("symbol", …)` |
+| `symbols` | yes | every symbol: `quantity`, `description`, `units` (none means dimensionless), `latex`, `positive` (lets rearranging drop negative roots) |
+| `description` | no | what it gives, in a sentence |
+| `note` | no | shown every time it's shown: what a user mustn't miss |
+| `instructions` | no | how to use it, what to use instead |
+| `assumptions` | no | short phrases |
+| `valid` | no | conditions it holds under; numbers are in each symbol's declared units, so `"T_s <= 400"` means 400 K when `T_s` is declared in K |
+| `references` | correlations | keys from kiloJoule's bibliography or the set's `set.toml`, with `where` for the equation or table (`{ key = "Dittus1930", where = "Eq. (2)" }`) |
+| `facets` | no | what it applies to, for filtering: facet = value or list of values |
+| `constants` | no | name = number, or a string with units (`g = "9.80665 m/s^2"`) |
+| `options` | no | name = list of choices, for cases no value decides |
+| `cases` | no | each with `when` (a condition, or a table of options: `when = { process = "heating" }`) and its coefficients |
+| `examples` | no, but recommended | `given`, `expect` and optionally `tolerance` (relative, default 0.001); numbers are in the declared units. Use values the source prints where you can |
+| `aliases`, `variants`, `see_also` | no | other names, and IDs of related formulas |
+| `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
+
+A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
+
+### A set's `set.toml`
+
+```toml
+schema = 1
+name = "me325"              # default: the folder's name
+title = "ME 325 Heat Transfer"
+description = "Correlations as the course textbook numbers them."
+version = "2027.01"
+
+[facets]                    # values its formulas may use; validate checks them
+flow = ["internal", "external"]
+
+[[references]]              # sources kiloJoule's bibliography doesn't have
+key = "Bergman2011"
+authors = ["T. L. Bergman", "A. S. Lavine", "F. P. Incropera", "D. P. DeWitt"]
+year = 2011
+title = "Fundamentals of Heat and Mass Transfer, 7th ed."
+publication = "Wiley, Hoboken, NJ"
+```
+
+### Adding to another set's formula
+
+A file with `extends` adds references, a note or instructions to a formula from another set, such as the textbook's equation number for a built-in correlation, without copying it. It can't change the equation, coefficients or range; a changed formula needs its own name.
+
+```toml
+schema = 1
+extends = "heat_transfer.dittus_boelter"
+references = [{ key = "Bergman2011", where = "Eq. (8.60)" }]
+note = "In homework, take n = 0.4 for heating and 0.3 for cooling."
+```
+
+### Names that clash
+
+A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `hilpert`. Once two do, it's an error that lists both, and you write `formulas.heat_transfer.hilpert` or `formulas.me325.hilpert`. No set silently replaces another's formula.
+
+### Checking a set
+
+```bash
+python -m kilojoule.formulas validate Courses/ME325/formulas
+```
+
+This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, facet values are ones the set declares, and every example gives the value it expects. `formulas.validate(path)` does the same in a notebook, and `formulas.validate()` checks every set found.
+
+### In a notebook
+
+`Formula(...)` takes the same fields as keyword arguments, with the ID first, and `formulas.add(f)` makes it available for the session. Adding it again with the same ID replaces it, so re-running the cell is safe.
+
+```python
+f = formulas.add(Formula("fin_efficiency", name="Fin efficiency, adiabatic tip", kind="model",
+                         equation="eta_f = tanh(m*L)/(m*L)", output="eta_f",
+                         symbols={"eta_f": {}, "m": {"units": "1/m"}, "L": {"units": "m"}},
+                         set="mine"))
+```

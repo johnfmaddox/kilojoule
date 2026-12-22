@@ -1,0 +1,24 @@
+schema = 1
+name = "Laminar friction factor"
+aliases = ["Hagen–Poiseuille friction factor", "f = 64/Re"]
+kind = "model"
+description = "Darcy friction factor for fully developed laminar flow in a circular tube"
+equation = "f = 64/Re_D"
+output = "f"
+assumptions = ["fully developed", "constant properties"]
+valid = ["Re_D < 2300"]
+
+[facets]
+flow = "internal"
+regime = "laminar"
+development = "fully developed"
+geometry = "circular tube"
+surface = ["smooth", "rough"]
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+
+[[examples]]
+given = { Re_D = 1000 }
+expect = { f = 0.064 }

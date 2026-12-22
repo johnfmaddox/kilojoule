@@ -50,7 +50,7 @@ __all__ = ["params", "Parameters", "ParameterError", "config_dir", "user_config_
 CONFIG_FILE = "kilojoule.toml"
 
 # sections of the user's file that apply to every notebook by themselves
-AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib")
+AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib", "formulas")
 # sections that change values or their units: only in a profile
 PROFILE_ONLY_SECTIONS = ("properties", "units", "solver")
 # sections that hold definitions, applied only when a notebook names one
@@ -404,6 +404,11 @@ def _parameters():
             "regex rules applied to a name's LaTeX (set_latex(..., post=True))",
             _attribute("kilojoule.display", "post_latex_substitutions", in_place=True), mapping=True),
         # -- solver
+        # -- formulas (kilojoule.formulas)
+        "formulas.out_of_range": _Parameter(
+            "warn", _choice("warn", "error", "ignore"),
+            "what a value outside a formula's stated range does: 'warn' (default), 'error' or "
+            "'ignore' (kilojoule.formulas)"),
         "solver.enabled": _Parameter(
             False, _solver_switch,
             "solve the equations of %%showcalc cells for their unknowns, unless a cell's "

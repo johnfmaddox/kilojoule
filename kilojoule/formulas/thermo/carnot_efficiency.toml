@@ -1,0 +1,22 @@
+schema = 1
+name = "Carnot efficiency"
+kind = "law"
+description = "The highest thermal efficiency of a heat engine between two reservoirs"
+equation = "eta_Carnot = 1 - T_L/T_H"
+output = "eta_Carnot"
+note = "Temperatures are absolute."
+assumptions = ["reversible cycle", "two thermal reservoirs"]
+valid = ["T_L < T_H"]
+
+[facets]
+law = "second law"
+device = "heat engine"
+
+[symbols]
+eta_Carnot = { quantity = "Carnot efficiency", positive = true }
+T_L = { quantity = "temperature of the cold reservoir", units = "K", positive = true }
+T_H = { quantity = "temperature of the hot reservoir", units = "K", positive = true }
+
+[[examples]]
+given = { T_L = 300, T_H = 900 }
+expect = { eta_Carnot = 0.66667 }

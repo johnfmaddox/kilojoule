@@ -44,6 +44,8 @@ from kilojoule.units import ureg, Quantity
 import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
 from kilojoule.friction import moody_friction_factor
+import kilojoule.formulas as formulas
+from kilojoule.formulas import Formula
 from IPython.display import Image
 import numpy as np
 
@@ -147,6 +149,8 @@ __all__ = [
     "ureg",
     "Summary",
     "Equation",
+    "formulas",
+    "Formula",
     "Text",
     "Unknown",
     # optimization (roadmap feature 14; reserved, not built)

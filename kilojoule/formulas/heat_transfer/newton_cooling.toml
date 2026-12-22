@@ -1,0 +1,22 @@
+schema = 1
+name = "Newton's law of cooling"
+aliases = ["convection rate equation"]
+kind = "law"
+description = "Heat transfer rate by convection from a surface to a fluid"
+equation = "q = h*A_s*(T_s - T_inf)"
+output = "q"
+note = "h is the average coefficient over A_s; q is positive from the surface to the fluid."
+
+[facets]
+mode = "convection"
+
+[symbols]
+q = { quantity = "heat transfer rate", units = "W" }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+A_s = { quantity = "surface area", units = "m^2", positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_inf = { quantity = "fluid temperature", units = "K", positive = true }
+
+[[examples]]
+given = { h = 25, A_s = 2, T_s = 350, T_inf = 300 }
+expect = { q = 2500 }
