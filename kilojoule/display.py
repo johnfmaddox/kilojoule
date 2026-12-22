@@ -1232,6 +1232,10 @@ unknown_stages = "s"
 #: as a symbol); see :mod:`kilojoule._showcalc.equations`
 equation_stages = "s"
 
+#: the d of a differential on a ``#=`` line (``d(T)``): ``"upright"``
+#: (ISO 80000-2) or ``"italic"``; see :mod:`kilojoule._showcalc.forms`
+differential = "upright"
+
 #: how closely the sides of a ``%%showcalc`` ``lhs == rhs`` statement must
 #: agree to be checked (✓): the largest fraction of the largest term on
 #: any side they may differ by (see :mod:`kilojoule._showcalc.equations`)
@@ -1571,7 +1575,7 @@ class Calculations:
         try:
             equation = Equation._of_line(line.sides, self.namespace)
         except Exception as e:
-            e.add_note(f"in this %%showcalc line:\n{row}\t#= {' = '.join(line.sides)}")
+            e.add_note(f"in this %%showcalc line:\n{row}\t#= {_rubric_markers.equation_text(line.sides)}")
             raise
         return self._show_equation(equation, options, row)
 
@@ -1602,6 +1606,11 @@ class Calculations:
                 if "r" in options.show and "r" not in equation.LETTERS:
                     logger.warning(
                         "%%%%showcalc cell, line %d: an equation has no result, so `show=` takes only s and n", row
+                    )
+                if "n" in options.show and equation.sides and all(_equations.is_atom(s) for s in equation.sides):
+                    logger.warning(
+                        "%%%%showcalc cell, line %d: a line of raw LaTeX ($…$) has no values to substitute, "
+                        "so `show=n` shows it as written", row
                     )
                 equation.stages = equation._stages_for(options.show)
             if options.box:
@@ -2349,11 +2358,14 @@ class Equation:
             values in its subscripts, say)
         """
         equation = cls.__new__(cls)
-        equation.text = " = ".join(sides)
+        equation.text = _rubric_markers.equation_text(sides)
         equation._render(sides, namespace, None, False, False, transform)
         return equation
 
     def _render(self, sides, namespace, stages, box, hide, transform=None):
+        #: the relation between each side and the next: ``=``, or ``~=``
+        #: for ≈ (roadmap D46)
+        self.relations = _rubric_markers.relations_of(sides)
         self.sides = tuple(sides)
         self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace, transform)
         #: the stages shown, ``s`` and ``n`` letters
@@ -2389,7 +2401,8 @@ class Equation:
     def _plain_rows(self, stages=None) -> list:
         """:meth:`rows` without ``tex["before"]`` and ``tex["after"]``"""
         return _equations.rows(
-            self._symbolic_sides(), self.numeric, self.known, _equations.stages_shown(stages or self.stages)
+            self._symbolic_sides(), self.numeric, self.known, _equations.stages_shown(stages or self.stages),
+            getattr(self, "relations", None),
         )
 
     def markdown(self, show=None, box=None, emph=None) -> str:

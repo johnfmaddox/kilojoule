@@ -531,7 +531,75 @@ class EquationLine:
     @property
     def text(self) -> str:
         """The equation as written, without ``#=`` or its marker"""
-        return " = ".join(self.sides)
+        return equation_text(self.sides)
+
+
+#: raw LaTeX in an equation, shown as written (roadmap D42): ``$…$`` on
+#: one line
+ATOM_RE = re.compile(r"\$([^$\n]+)\$")
+
+#: the relations an equation's sides can have between them, and their
+#: LaTeX: ``=``, and ``~=`` for ≈ (roadmap D46)
+RELATIONS = {"=": "=", "~=": "\\approx"}
+
+
+class Sides(tuple):
+    """An equation's sides, the code of each, with :attr:`relations`: the
+    relation between each side and the next, ``=`` or ``~=``"""
+
+    def __new__(cls, sides, relations=None):
+        self = super().__new__(cls, sides)
+        self.relations = tuple(relations) if relations is not None else ("=",) * max(len(self) - 1, 0)
+        if len(self.relations) != max(len(self) - 1, 0):
+            raise ValueError("an equation has one relation fewer than it has sides")
+        return self
+
+
+def relations_of(sides) -> tuple:
+    """The relations between `sides` (:class:`Sides`, or any sequence of
+    sides, all ``=``)"""
+    return getattr(sides, "relations", None) or ("=",) * max(len(sides) - 1, 0)
+
+
+def equation_text(sides) -> str:
+    """`sides` joined by their relations, as written: ``a = b ~= c``"""
+    text = sides[0] if sides else ""
+    for relation, side in zip(relations_of(sides), sides[1:]):
+        text += f" {relation} {side}"
+    return text
+
+
+def masked_atoms(text) -> str:
+    """`text` with each ``$…$`` atom replaced by as many underscores, so
+    :mod:`tokenize` reads it as a name and the positions stay the same"""
+    return ATOM_RE.sub(lambda m: "_" * len(m.group(0)), text)
+
+
+def atom_name(index) -> str:
+    """The name a ``$…$`` atom is parsed as"""
+    return f"__kj_atom{index}__"
+
+
+def with_atom_names(text) -> tuple:
+    """``(code, atoms)``: `text` with each ``$…$`` atom replaced by a name
+    (:func:`atom_name`), and the atoms' LaTeX by name"""
+    atoms = {}
+
+    def name(match):
+        key = atom_name(len(atoms))
+        atoms[key] = match.group(1).strip()
+        return f" {key} "
+
+    return ATOM_RE.sub(name, text), atoms
+
+
+def parse_side(side) -> ast.expr:
+    """A side's expression, ``$…$`` atoms parsed as names
+    (:func:`with_atom_names`)
+
+    :raises SyntaxError: if it isn't an expression
+    """
+    return ast.parse(with_atom_names(side)[0].strip(), mode="eval").body
 
 
 def _is_equation_comment(text):
@@ -545,16 +613,18 @@ class _Unclosed(Exception):
 
 
 def split_equation(text):
-    """Split an equation's text at its top-level ``=`` signs
+    """Split an equation's text at its top-level ``=`` and ``~=`` signs
 
     :mod:`tokenize` finds them, so ``f(x=1)``, ``==`` and ``<=`` are left
-    alone, and a ``#`` in a string isn't a comment. Each side must be a
-    Python expression.
+    alone, and a ``#`` in a string isn't a comment. ``$…$`` is raw LaTeX
+    (roadmap D42): an ``=`` or a ``#`` in it is part of it. Each side must
+    be a Python expression, an atom counting as a name.
 
     :param text: the text after ``#=``, possibly over several lines
-    :returns: ``(sides, marker, marker_line)``: the code of each side, the
-        comment that ends the text (without its ``#``) or ``None``, and
-        the line of `text` it's on (counting from 0)
+    :returns: ``(sides, marker, marker_line)``: the code of each side, as
+        :class:`Sides` (with the relations between them), the comment that
+        ends the text (without its ``#``) or ``None``, and the line of
+        `text` it's on (counting from 0)
     :raises SyntaxError: if a side is empty or isn't an expression
     :raises _Unclosed: if a bracket is left open
     """
@@ -566,19 +636,27 @@ def split_equation(text):
     def position(row, col):
         return offsets[row - 1] + col
 
-    cuts, depth, marker, marker_line, end = [], 0, None, None, len(text)
+    cuts, relations, depth, marker, marker_line, end = [], [], 0, None, None, len(text)
+    previous = None
     try:
-        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+        for tok in tokenize.generate_tokens(io.StringIO(masked_atoms(text)).readline):
             if tok.type == tokenize.OP:
                 if tok.string in "([{":
                     depth += 1
                 elif tok.string in ")]}":
                     depth -= 1
                 elif tok.string == "=" and depth == 0:
-                    cuts.append((position(*tok.start), position(*tok.end)))
+                    if previous is not None and previous.string == "~" and previous.end == tok.start:
+                        # `~=`, which Python hasn't got: approximately equal
+                        cuts.append((position(*previous.start), position(*tok.end)))
+                        relations.append("~=")
+                    else:
+                        cuts.append((position(*tok.start), position(*tok.end)))
+                        relations.append("=")
             elif tok.type == tokenize.COMMENT and marker is None:
                 marker, marker_line = tok.string[1:], tok.start[0] - 1
                 end = position(*tok.start)
+            previous = tok
     except tokenize.TokenError as error:
         if "multi-line" in str(error):
             raise _Unclosed() from None
@@ -586,11 +664,11 @@ def split_equation(text):
     except IndentationError as error:
         raise SyntaxError(str(error)) from None
     bounds = [0] + [p for cut in cuts for p in cut] + [end]
-    sides = tuple(text[bounds[i] : bounds[i + 1]].strip() for i in range(0, len(bounds), 2))
+    sides = Sides((text[bounds[i] : bounds[i + 1]].strip() for i in range(0, len(bounds), 2)), relations)
     for side in sides:
         if not side:
             raise SyntaxError("a side of the equation is empty")
-        ast.parse(side, mode="eval")
+        parse_side(side)
     return sides, marker, marker_line
 
 

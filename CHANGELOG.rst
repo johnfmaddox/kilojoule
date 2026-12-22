@@ -4,6 +4,18 @@ Changelog
 
 Unreleased
 ==========
+- Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``
+  strikes a term out (``cancel(x, 0, "steady")`` with the value it
+  cancels to above it and a reason under it), ``d(E_cv)/d(t)`` is a
+  derivative (``delta(Q)``, ``partial(p)``, ``d(T, 2)``; the d upright by
+  default, ``params["display.differential"] = "italic"`` otherwise),
+  ``(partial(s)/partial(p))[T]`` holds ``T`` constant, and ``Sum``,
+  ``Product``, ``Integral`` and ``Limit`` take sympy's arguments;
+  ``at(f, x=a)``, ``underbrace(x, "label")`` and ``tex.vec(V)`` too.
+  With values substituted, a canceled term is left out (or is its value)
+  and a sum's index or an integral's variable stays a symbol. ``$…$`` in
+  an equation is raw LaTeX, a whole ``#= $…$`` line included, and
+  ``a ~= b`` is shown as a ≈ b. See docs/rubrics.md.
 - ``kilojoule.formulas``: ready-made laws, definitions and correlations,
   each with its source, assumptions, range, notes and cases.
   ``formulas.hilpert(Re_D=..., Pr=...)`` gives its output,

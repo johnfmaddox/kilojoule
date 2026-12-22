@@ -277,6 +277,16 @@ There are three layers, each one a step further from Python:
 - Not proposed: a generated row with the canceled terms removed. A worked solution writes that step as the chain's next side (`… = Qdot + mdot*(h[1] - h[2])`), which is what students should write.
 - Checks when built: every form through VS Code's KaTeX (the prototype's method, feature 1) and pdflatex. The corpus has no `#=` lines, so no golden output changes. The six notebooks above can move to `#=` lines, or have their LaTeX fixed, in the notebook pass.
 
+**Built 2026-12-22.** Documented in [rubrics.md](rubrics.md#display-forms).
+
+- `kilojoule/_showcalc/forms.py` renders the forms (`form_name`, `render`) when the renderer has `forms=True` (`Renderer(..., forms=True)`), which only `equations.render` sets: `#=` lines, `Equation("…")` and formulas' display text. `Renderer.binding` binds a form's variables, which are shown as written on the `n` row (`_form_bound`) and are never `known`; `_render_held` gives `(expr)[T]`; a product with a differential gets `\,`.
+- D43: `forms.without_cancels` copies the sides without their canceled terms, and the `n` row is rendered from the copy: dropped from a sum or product, `1/V` for `cancel(m)/V`, 0 for a side canceled whole, the value for `cancel(x, v)`.
+- D42 and D46: `split_equation` masks `$…$` atoms before `tokenize` (`_markers.masked_atoms`) and splits at an adjacent `~` `=` pair. It returns `_markers.Sides`, a tuple with `.relations`; `equation_text` writes it back with `~=`. `parse_sides` parses an atom as a name (`__kj_atom0__`), which the renderer shows as the LaTeX. A side that's a comparison renders without parentheses (`equations._side`).
+- Added while building: `cancel(x, "reason")` (a reason, no value); `oo` is ∞ in a form, as in sympy; `Limit`'s `dir=` keyword. A form written otherwise raises `TypeError` with how it's written.
+- A form on a calculation or a `==` statement: its name is an undefined name there, so the unknowns summary lists it as before, adding "if it's meant as `cancel(…)`, a display form, write it on a `#=` line" (`unknowns._is_display_form`). That's a note in the output rather than a logged warning, and it's conditional because `d` and `delta` are also ordinary variable names (a diameter, a thickness).
+- `display.differential` (`"upright"` default, `"italic"`) is a new parameter.
+- Checks: VS Code's KaTeX 0.16.47 rendered 20 blocks covering every form (the bundle's KaTeX object exposed from a scratch copy, `renderToString` with `throwOnError`); it caught `\textcolor{ gray }` (no spaces in a color's name), so `tex.NAME` arguments have none. The same blocks compile with pdflatex and the export's packages (amsmath, cancel, xcolor). No golden output changed (core: 63 passed). `tests/test_equations.py` has 162 tests (47 new).
+
 #### Styles by role
 
 The renderer tags each symbol with a role: `known`, `unknown`, `solved`, `result`, or `emphasis`. A style maps a role to LaTeX in one place:

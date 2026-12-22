@@ -365,6 +365,11 @@ def _parameters():
             "how a shown equation (a %%showcalc #= line, or Equation(...)) is shown (s, n letters), "
             "unless its #[show=...] or show= says otherwise",
             _attribute("kilojoule.display", "equation_stages")),
+        "display.differential": _Parameter(
+            "upright", _choice("upright", "italic"),
+            "how the d of a differential on a %%showcalc #= line (d(T)) is set: 'upright' (ISO 80000-2) "
+            "or 'italic'",
+            _attribute("kilojoule.display", "differential")),
         "display.check_tolerance": _Parameter(
             1e-6, _fraction,
             "how closely the sides of a %%showcalc `lhs == rhs` statement must agree to be checked: "

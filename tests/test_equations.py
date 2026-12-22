@@ -814,3 +814,231 @@ def test_the_pdf_export_restores_a_label_after_tex_after(_labels_fresh):
     assert restore_equation_labels(nb) == 1
     restored = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
     assert r"\quad\text{(a)}" in restored and r"\label{eq:x}" in restored and r"\tag" not in restored
+
+
+# ---------------------------------------- richer #= lines (D41, D42, D46)
+
+
+def _rows(source, namespace=None):
+    """The math rows a cell shows, squeezed (:func:`_squeezed`), without
+    their line breaks"""
+    return [_squeezed(line).removesuffix("\\\\") for line in _math_lines(_calc(source, namespace).cell_output)]
+
+
+def test_approximately_equal_splits_an_equation():
+    sides, _, _ = _markers.split_equation(" W ~= m*c*dT = Q")
+    assert sides == ("W", "m*c*dT", "Q") and sides.relations == ("~=", "=")
+    assert _markers.equation_text(sides) == "W ~= m*c*dT = Q"
+
+
+def test_a_tilde_that_isnt_part_of_approximately_equal_is_left_alone():
+    sides, _, _ = _markers.split_equation(" a = ~b")
+    assert sides == ("a", "~b") and sides.relations == ("=",)
+
+
+def test_approximately_equal_is_shown_as_approx():
+    assert _rows("#= W ~= m*c = Q\n") == [r"W&\approxm\cdotc=Q"]
+
+
+def test_an_atoms_equals_sign_and_hash_are_part_of_it():
+    sides, marker, _ = _markers.split_equation(r" q = $a = b \# c$  #[box]")
+    assert sides == ("q", r"$a = b \# c$") and marker == "[box]"
+
+
+def test_atoms_are_shown_as_written():
+    assert _rows("#= q = k*$-\\nabla T$ + $x$\n") == [r"q&=k\cdot-\nablaT+x"]
+
+
+def test_a_whole_line_of_latex_is_one_side_and_takes_markers():
+    output = _calc("#= $\\oint \\frac{\\delta Q}{T} \\le 0$  #[box]\n").cell_output
+    assert r"\boxed{ \oint \frac{\delta Q}{T} \le 0 }" in output
+
+
+def test_show_n_on_a_whole_line_of_latex_warns(caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        output = _calc("#= $a \\ne b$  #[show=n]\n").cell_output
+    assert r"a \ne b" in output and "no values to substitute" in caplog.text
+
+
+def test_a_comparison_side_has_no_parentheses():
+    assert _rows("#= a + b <= c\n") == [r"a+b\lec"]
+
+
+def test_cancel():
+    assert _rows("#= Q - cancel(W) = cancel(m, 0)*u + cancel(KE, 0, 'steady') + cancel(PE, 'small')\n") == [
+        r"Q-\cancel{W}&=\overset{0}{\cancel{m}}\cdotu+\underset{\text{steady}}{\overset{0}{\cancel{\mathrm{KE}}}}"
+        r"+\underset{\text{small}}{\cancel{\mathrm{PE}}}"
+    ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["cancel()", "cancel(x, 0, 1)", "cancel(x, 'a', 'b')", "cancel(x, to=0)", "d(x, 2, 3)", "delta(x, 2)",
+     "at(x)", "at(x, 3)", "Sum()", "Sum(f, (i, 1))", "Integral(f, closed=1)", "Integral(f, x, y, closed=True)",
+     "Limit(f, x)", "Limit(f, x, 0, 'up')", "underbrace(x)", "tex.vec(x, n=1)", "tex.my_macro(x)"],
+)
+def test_a_display_form_written_otherwise_is_an_error(text):
+    with pytest.raises(TypeError, match="on a #= line"):
+        _calc(f"#= y = {text}\n")
+
+
+def test_canceled_terms_are_left_out_of_the_substituted_form():
+    namespace = {"Quantity": Quantity, "m": Quantity(2, "kg"), "W": Quantity(5, "kJ")}
+    rows = _rows("#= Q - cancel(W) = m*(cancel(KE) + h) + cancel(m)*x/(cancel(m)*y) + cancel(Z, 7)  #[show=sn]\n", namespace)
+    assert rows == [
+        r"Q-\cancel{W}&=m\cdot\left(\cancel{\mathrm{KE}}+h\right)+\frac{\cancel{m}\cdotx}{\cancel{m}\cdoty}"
+        r"+\overset{7}{\cancel{Z}}",
+        # W and KE left out, the m's of the fraction too, Z as the 7 it cancels to
+        r"{\color{red}\underline{Q}}&=2\mathrm{kg}\cdot{\color{red}\underline{h}}"
+        r"+\frac{{\color{red}\underline{x}}}{{\color{red}\underline{y}}}+7",
+    ]
+
+
+@pytest.mark.parametrize(
+    "side, substituted",
+    [
+        ("cancel(m)/V", r"=\frac{1}{2\mathrm{m}^{3}}"),  # a numerator canceled: 1
+        ("x/cancel(m)", r"={\color{red}\underline{x}}"),  # a denominator canceled: left out
+        ("cancel(W) - x", r"=-\left({\color{red}\underline{x}}\right)"),
+        ("cancel(m) + cancel(W)", "=0"),  # canceled whole: 0
+    ],
+)
+def test_where_a_canceled_term_is_left_out(side, substituted):
+    # q is known, so there's a substituted form
+    rows = _rows(f"#= y = q = {side}  #[show=sn]\n", {"Quantity": Quantity, "V": Quantity(2, "m^3"), "q": 1})
+    assert rows[-1].replace("{\\color{red}\\underline{y}}", "y").endswith(substituted)
+
+
+def test_differentials_and_derivatives():
+    assert _rows("#= delta(W) = P*d(V)\n") == [r"\deltaW&=P\,\mathrm{d}V"]
+    assert _rows("#= d(T, 2)/d(x)**2 = partial(T, 2)/(partial(x)*partial(y))\n") == [
+        r"\frac{\mathrm{d}^{2}T}{{\mathrm{d}x}^{2}}&=\frac{\partial^{2}T}{\partialx\,\partialy}"
+    ]
+    assert _rows("#= d(E_cv)/d(t) = d(m*h)\n") == [
+        r"\frac{\mathrm{d}E_{\mathrm{cv}}}{\mathrm{d}t}&=\mathrm{d}\left(m\cdoth\right)"
+    ]
+
+
+def test_the_d_can_be_italic(monkeypatch):
+    monkeypatch.setattr(display, "differential", "italic")
+    assert _rows("#= Q = d(U)/d(t) + Integral(f, x)\n") == [r"Q&=\frac{dU}{dt}+\intf\,dx"]
+
+
+def test_the_d_is_a_setting():
+    from kilojoule import params
+    from kilojoule._params import ParameterError
+
+    assert params["display.differential"] == "upright"
+    with pytest.raises(ParameterError):
+        params["display.differential"] = "slanted"
+
+
+def test_a_differentials_variable_isnt_substituted():
+    rows = _rows("#= Q = m*c*d(T)/d(t)  #[show=sn]\n", {"Quantity": Quantity, "m": Quantity(2, "kg"), "T": 300, "t": 5})
+    assert r"\mathrm{d}T" in rows[1] and r"\mathrm{d}t" in rows[1] and "300" not in rows[1]
+
+
+def test_held_constant():
+    assert _rows("#= h_fg = T*(partial(p)/partial(T))['sat'] = (partial(s)/partial(p))[T, n]\n") == [
+        r"h_{fg}&=T\cdot{\left(\frac{\partialp}{\partialT}\right)}_{{\mathrm{sat}}}"
+        r"={\left(\frac{\partials}{\partialp}\right)}_{T,n}"
+    ]
+
+
+def test_at():
+    rows = _rows(
+        "#= y = at(c*T, T=T_1) = at(c*log(T), (T, T_1, T_2)) = at(f, 'forward')  #[show=sn]\n",
+        {"Quantity": Quantity, "T_1": Quantity(300, "K"), "T": Quantity(400, "K")},
+    )
+    assert rows[0] == (
+        r"y&=\left.c\cdotT\right|_{T=T_{1}}=\left.c\cdot\mathrm{log}\left(T\right)\right|_{T_{1}}^{T_{2}}"
+        r"=\left.f\right|_{\text{forward}}"
+    )
+    assert r"\right|_{T=300\mathrm{K}}" in rows[1] and "400" not in rows[1]  # T is the variable
+
+
+def test_sums_and_products():
+    rows = _rows(
+        "#= S = Sum(mdot[i]*s[i], i) + Sum(x[k], (k, 1, n)) - Sum(mdot*s, 'out') = Product(a + b, j)  #[show=sn]\n",
+        {"Quantity": Quantity, "n": 4},
+    )
+    assert rows[0] == (
+        r"S&=\sum_{i}{\dot{m}}_{i}\cdot{s}_{i}+\sum_{k=1}^{n}{x}_{k}-\sum_{\text{out}}\dot{m}\cdots"
+        r"=\prod_{j}\left(a+b\right)"
+    )
+    # the index stays a symbol, the bound is substituted
+    assert r"\sum_{k=1}^{4}{x}_{k}" in rows[1] and r"\sum_{i}{\dot{m}}_{i}" in rows[1]
+
+
+def test_integrals():
+    rows = _rows(
+        "#= s = Integral(c_p/T, (T, T_1, T_2)) + Integral(delta(Q)/T, closed=True) + Integral(f, x, (y, 0, oo))"
+        "  #[show=sn]\n",
+        {"Quantity": Quantity, "c_p": Quantity(1, "kJ/kg/K"), "T_1": Quantity(300, "K"), "T": Quantity(5, "K")},
+    )
+    assert rows[0] == (
+        r"s&=\int_{T_{1}}^{T_{2}}\frac{c_{p}}{T}\,\mathrm{d}T+\oint\frac{\deltaQ}{T}"
+        r"+\int_{0}^{\infty}\intf\,\mathrm{d}x\,\mathrm{d}y"
+    )
+    # the variable isn't substituted, the bound is; the closed integral has no variable, so T is a value there
+    assert r"\int_{300\mathrm{K}}^{" in rows[1] and r"}{T}\,\mathrm{d}T" in rows[1]
+    assert r"\oint\frac{\deltaQ}{5\mathrm{K}}" in rows[1]
+
+
+def test_limits():
+    assert _rows("#= L = Limit(sin(x)/x, x, 0, '+') = Limit(f + g, x, oo, dir='-') = Limit(f, x, a)\n") == [
+        r"L&=\lim_{x\to{0}^{+}}\frac{\mathrm{sin}\left(x\right)}{x}=\lim_{x\to{\infty}^{-}}\left(f+g\right)"
+        r"=\lim_{x\to{a}}f"
+    ]
+
+
+def test_braces():
+    rows = _rows(
+        "#= Q = underbrace(m*c*(T_2 - T_1), 'sensible') + overbrace(m*h_fg, Q_L)  #[show=sn]\n",
+        {"Quantity": Quantity, "m": Quantity(2, "kg")},
+    )
+    assert rows[0] == (
+        r"Q&=\underbrace{m\cdotc\cdot\left(T_{2}-T_{1}\right)}_{\text{sensible}}+\overbrace{m\cdoth_{fg}}^{Q_{L}}"
+    )
+    assert r"\overbrace{2\mathrm{kg}\cdot" in rows[1] and "}^{Q_{L}}" in rows[1]  # the label as written
+
+
+def test_tex_commands():
+    rows = _rows("#= F = m*tex.vec(a) + tex.textcolor($gray$, x) + tex.overset('net', W)  #[show=sn]\n",
+                 {"Quantity": Quantity, "a": 3, "x": 4, "W": 5})
+    assert rows[0] == r"F&=m\cdot\vec{a}+\textcolor{gray}{x}+\overset{\text{net}}{W}"
+    # the arguments aren't substituted
+    assert rows[1].endswith(r"\cdot\vec{a}+\textcolor{gray}{x}+\overset{\text{net}}{W}")
+
+
+def test_display_forms_are_rendered_only_on_equation_lines():
+    output = _calc("x = 2\ny = cancel(x)\n").cell_output
+    assert r"\cancel" not in output and r"\mathrm{ cancel }" in output
+    assert "if it's meant as `cancel(…)`, a display form, write it on a `#=` line" in output
+
+
+def test_a_display_forms_variables_outside_it_are_values():
+    # T is Integral's variable inside it, and a value outside it
+    rows = _rows("#= y = T + Integral(T, T)  #[show=sn]\n", {"Quantity": Quantity, "T": 7})
+    assert rows[1].startswith("{\\color{red}\\underline{y}}&=7+\\intT\\,\\mathrm{d}T")
+
+
+def test_equation_text_takes_the_same_grammar(shown):
+    equation = display.Equation("Wdot ~= cancel(Qdot, 'adiabatic') + mdot*d(h)", namespace={})
+    assert equation.relations == ("~=",)
+    assert repr(equation) == "Equation(\"Wdot ~= cancel(Qdot, 'adiabatic') + mdot*d(h)\")"
+    row = _squeezed(equation.rows()[0])
+    assert row == r"\dot{W}&\approx\underset{\text{adiabatic}}{\cancel{\dot{Q}}}+\dot{m}\,\mathrm{d}h"
+
+
+def test_a_rubric_item_has_the_display_forms():
+    _calc("#= y = cancel(x) + z  #[2] simplified\n")
+    (run,) = list(_markers.SESSION_RUNS.values())[-1:]
+    (item,) = run[0]["items"]
+    assert _squeezed(item["math"]) == r"y&=\cancel{x}+z"
+
+
+def test_a_display_form_in_a_loop_body():
+    rows = _rows("for i in range(1, 3):\n    #= y[i] = cancel(a[i]) + b  #[show=sn]\n    pass\n",
+                 {"Quantity": Quantity, "b": 5})
+    assert any(r"\cancel" in row for row in rows) and any(row.endswith("=5") or "&=5" in row for row in rows)

@@ -9,6 +9,7 @@ together.
 """
 
 import ast
+import contextlib
 import contextvars
 import copy
 import logging
@@ -254,9 +255,12 @@ class Renderer:
     :param roles: highlight names and table entries in the symbolic form
         by their roles (:mod:`kilojoule.styles`): ``unknown`` (also in the
         substituted form, where unknowns always are) and ``known``
+    :param forms: render display forms (:mod:`.forms`: ``cancel(x)``,
+        ``d(T)/d(t)``, ``Sum(f, i)``, ...) and ``$…$`` atoms
+        (:attr:`atoms`), as on a ``#=`` line (roadmap D41, D42)
     """
 
-    def __init__(self, evaluator, lines: list, roles: bool = True):
+    def __init__(self, evaluator, lines: list, roles: bool = True, forms: bool = False):
         # the display settings (multiplication_symbol, upright_multichar_names,
         # ...) and naming helpers live in kilojoule.display and are read at
         # render time, so changing them there takes effect
@@ -276,6 +280,31 @@ class Renderer:
         self._absolute_other = False
         #: the conversion factors to show (:mod:`.conversions`), or None
         self.plan = None
+        self.forms = forms
+        #: a ``$…$`` atom's LaTeX by the name it's parsed as (roadmap D42)
+        self.atoms = {}
+        # the variables of the display forms being rendered (a sum's index,
+        # an integral's variable): shown as written in the substituted form
+        self._form_bound = frozenset()
+
+    @contextlib.contextmanager
+    def binding(self, names):
+        """Render with `names` bound by a display form (:mod:`.forms`):
+        never in the ``known`` role, and shown as written in the
+        substituted form"""
+        names = frozenset(names)
+        saved = self._bound, self._form_bound
+        self._bound, self._form_bound = self._bound | names, self._form_bound | names
+        try:
+            yield
+        finally:
+            self._bound, self._form_bound = saved
+
+    def _mentions_bound(self, node) -> bool:
+        """Whether `node` reads a variable a display form binds"""
+        return bool(self._form_bound) and any(
+            isinstance(name, ast.Name) and name.id in self._form_bound for name in ast.walk(node)
+        )
 
     @property
     def shows_absolute(self) -> bool:
@@ -473,6 +502,11 @@ class Renderer:
             self._not_known -= 1
 
     def _render_name(self, node):
+        if self.forms:
+            if node.id in self.atoms:
+                return Rendered(self.atoms[node.id], self.atoms[node.id])
+            if node.id == "oo" and "oo" not in self.evaluator.namespace:
+                return Rendered("\\infty", "\\infty")  # sympy's name
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
         symbolic = self.name_latex(code, outcome)
@@ -480,6 +514,8 @@ class Renderer:
             symbolic = unknowns.style(symbolic, outcome.value)
         elif node.id not in self._bound and self._is_known(outcome):
             symbolic = styles.apply("known", symbolic)
+        if node.id in self._form_bound:
+            return Rendered(symbolic, symbolic)
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
 
     def _is_known(self, outcome) -> bool:
@@ -499,6 +535,8 @@ class Renderer:
         """``T[2]``: the base with the index as a subscript; ``A[i, j]``
         has the indices separated by commas"""
         display = self._display
+        if self.forms and not isinstance(node.value, (ast.Name, ast.Subscript, ast.Attribute)):
+            return self._render_held(node)
         base = self.render(node.value)
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         self._not_known += 1
@@ -524,8 +562,26 @@ class Renderer:
         ):
             # y[i] in sum(y[i] for i in ...) has no one value
             symbolic = styles.apply("known", symbolic)
+        if self._mentions_bound(node):
+            return Rendered(symbolic, symbolic)  # mdot[i] in Sum(mdot[i]*h[i], i)
         numeric = self.numeric_text(outcome, self.source(node), node)
         return Rendered(symbolic, numeric)
+
+    def _render_held(self, node):
+        """``(expr)[T]`` on a ``#=`` line: `expr` in parentheses, with the
+        index as a subscript, as a property held constant is written,
+        (∂s/∂p)_T (roadmap D41)"""
+        inner = self.render(node.value)
+        indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        self._not_known += 1
+        try:
+            subscript = ",".join(self._index_latex(index) for index in indices)
+        finally:
+            self._not_known -= 1
+        return Rendered(
+            f"{{\\left( {inner.symbolic} \\right)}}_{{ {subscript} }}",
+            f"{{\\left( {inner.numeric} \\right)}}_{{ {subscript} }}",
+        )
 
     def _index_latex(self, node) -> str:
         """One index of a subscript: each word of it that is more than one
@@ -571,6 +627,11 @@ class Renderer:
                     rs = f"\\left( {rs} \\right)"
                     rn = f"\\left( {rn} \\right)"
                 times = self._display.multiplication_symbol
+                if self.forms:
+                    from . import forms
+
+                    if forms.is_differential(node.left) or forms.is_differential(node.right):
+                        times = "\\,"  # P dV, not P · dV
                 return Rendered(f" {ls} {times} {rs} ", f" {ln} {times} {rn} ")
             case ast.Div():
                 return Rendered(f"\\frac{{ {ls} }}{{ {rs} }}", f"\\frac{{ {ln} }}{{ {rn} }}")
@@ -821,6 +882,11 @@ class Renderer:
         return Rendered(" + ".join(symbolic), " + ".join(numeric))
 
     def _render_call(self, node):
+        if self.forms:
+            from . import forms
+
+            if (name := forms.form_name(node)) is not None:
+                return forms.render(self, node, name)
         if (net := self._render_net(node)) is not None:
             return net
         if _is_conversion(node):

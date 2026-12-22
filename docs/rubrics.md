@@ -127,7 +127,52 @@ Wdot = mdot*(h[1] - h[2])
 
 - A `#=` comment that ends a line of code, that's in any other statement (a `def`, a `with`, a `try`), or that's where no statement could be written (unindented between an `if`'s body and its `else`) isn't shown, and kilojoule warns.
 
-`Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%showcalc`:
+#### Display forms
+
+A `#=` line is never run, so it can show what Python can't write: a canceled term, a sum over inlets, an integral, a derivative. These calls are shown, never looked up, so `d` or `Sum` can still be a variable elsewhere:
+
+```python
+%%showcalc
+#= cancel(d(E_cv)/d(t), 0) = Qdot - cancel(Wdot) + mdot*(h[1] - h[2] + cancel((Vel[1]**2 - Vel[2]**2)/2))
+#= eta_c = cancel(mdot)*(h['2s'] - h[1])/(cancel(mdot)*(h[2] - h[1]))
+#= cancel(d(S_cv)/d(t), 0, "steady") = Sum(Qdot[j]/T[j], j) + Sum(mdot[i]*s[i], i) - Sum(mdot[e]*s[e], e) + Sdot_gen
+#= s[2] - s[1] = Integral(c_p/T, (T, T[1], T[2])) - R*log(p[2]/p[1])
+#= h_fg = T*v_fg*(partial(p)/partial(T))["sat"]
+#= Integral(delta(Q)/T, closed=True) <= 0
+#= Wdot ~= mdot*c_p*(T[1] - T[2])
+```
+
+| Written                                                    | Shown                                                                        | With values substituted (`show=n`)                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| `cancel(x)`                                                | `x` struck through                                                           | left out: as 0 in a sum, as 1 in a product         |
+| `cancel(x, 0)`                                             | struck through, the value above it                                           | the value                                          |
+| `cancel(x, 0, "steady")`, `cancel(x, "adiabatic")`         | the same, with the reason under it                                           | the value, or left out                             |
+| `d(x)`, `delta(x)`, `partial(x)`                           | dx, δx, ∂x; `d(E_cv)/d(t)` is the fraction dE/dt                             | as written                                         |
+| `d(T, 2)/d(x)**2`, `partial(T, 2)/(partial(x)*partial(y))` | d²T/dx², ∂²T/∂x∂y                                                            | as written                                         |
+| `P*d(V)`                                                   | P dV, with a thin space before the differential                             | `P`'s value                                        |
+| `(expr)[T]`, `(expr)[T, n]`, `(expr)["sat"]`               | `(expr)` with a subscript: a property held constant                          | `expr`'s values                                    |
+| `at(f, x=a)`, `at(f, "forward")`                           | `f` evaluated at x = a, or with the label under the bar                      | `a`'s value                                        |
+| `at(F, (x, a, b))`                                         | `F` between `a` and `b`                                                      | `a`'s and `b`'s values                             |
+| `Sum(f, i)`, `Sum(f, (i, 1, n))`, `Sum(f, "in")`           | ∑ over `i`, from `i = 1` to `n`, or with the text under it                   | the bounds' and `f`'s values, not `i`              |
+| `Product(…)`                                               | the same, with ∏                                                             | as `Sum`                                           |
+| `Integral(f, x)`, `Integral(f, (x, a, b))`                 | ∫ f dx, with the bounds                                                      | the bounds' and `f`'s values, not `x`              |
+| `Integral(f)`, `closed=True`                               | no dx (`f` has its own differential, `delta(Q)/T`); ∮ for a closed path      | `f`'s values                                       |
+| `Limit(f, x, a)`, `Limit(f, x, a, "+")` or `"-"`           | lim as x → a, or from above or below (also `dir="+"`); `oo` is ∞             | `a`'s and `f`'s values, not `x`                    |
+| `underbrace(x, "label")`, `overbrace(x, label)`            | a brace under or over `x`, with text, or an expression's symbol              | `x`'s values; the label as written                 |
+| `tex.NAME(a, b)`                                           | the LaTeX command `\NAME{a}{b}`: `tex.vec(V)`, `tex.bar(x)`, `tex.hat(n)`    | as written (an accent over a number means nothing) |
+| `a ~= b`                                                   | a ≈ b; `~=` splits the sides as `=` does                                     | ≈                                                  |
+
+- A string in a display form is text, so a reason or a label can have spaces.
+- A form's variables (a sum's index, an integral's or a limit's variable, what a differential applies to, what `at` evaluates at) stay symbols when values are substituted, even if the notebook has a value under that name. Outside the form the same name is a value as usual.
+- The d of a differential is upright (ISO 80000-2, `\mathrm{d}`). The `display.differential` setting, `"italic"`, gives the italic d many textbooks use.
+- `Sum`, `Product`, `Integral` and `Limit` take sympy's arguments, in sympy's order.
+- A side that's a comparison (`#= Integral(delta(Q)/T, closed=True) <= 0`) has no parentheses around it.
+- A form written another way (`cancel()`, `Limit(f, x)`) is an error that shows how it's written.
+- Display forms work only on `#=` lines and in `Equation("…")`. On a calculation or a `==` statement they're ordinary calls: plain Python raises `NameError`, and `%%showcalc` lists the name as undefined, with a note to write it on a `#=` line.
+
+**Raw LaTeX in an equation.** `$…$` inside a side is shown as written, on both lines: `#= q = $-k\nabla T$`. A whole line of it, `#= $\oint \frac{\delta Q}{T} \le 0$`, takes markers (`box`, labels, rubric points, `tex.*`), which a raw string can't. It has no values to substitute, so `show=n` on it shows it as written, with a warning. An `=` or a `#` inside `$…$` is part of the LaTeX. A `$…$` that's an argument of `tex.NAME` is passed as written: `tex.textcolor($gray$, x)`. The LaTeX has to work in KaTeX (VS Code) and in LaTeX (the PDF), as for [raw LaTeX options](#raw-latex).
+
+`Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%showcalc`, display forms and `~=` included:
 
 ```python
 Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")

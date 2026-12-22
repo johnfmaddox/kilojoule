@@ -16,6 +16,10 @@ equation shows its symbolic form only (``display.equation_show``); with
 ``n`` (``#[show=sn]``) a line below has the known values substituted and
 everything else left as a symbol, highlighted as an unknown.
 
+A ``#=`` line can show more than Python can write (roadmap D41, D42, D46):
+display forms (:mod:`.forms`: ``cancel(x)``, ``d(T)/d(t)``,
+``Sum(f, i)``, ...), raw LaTeX between ``$`` signs, and ``~=`` for ≈.
+
 Python never runs a ``#=`` line, and showing one runs nothing that could
 change anything: a value is read only from an expression whose calls only
 calculate (:func:`~.unknowns.only_calculates`), a name nothing defines is
@@ -224,16 +228,34 @@ def letters(show) -> str:
 
 
 def parse_sides(sides) -> tuple:
-    """``(nodes, lines)``: each side's expression, and the source they
+    """``(nodes, lines, atoms)``: each side's expression, the source they
     are parsed from (each side on lines of its own), for the renderer's
-    source text"""
-    nodes, lines = [], []
+    source text, and the LaTeX of each ``$…$`` atom by the name it's
+    parsed as (roadmap D42)"""
+    from ..rubric import _markers
+
+    nodes, lines, atoms = [], [], {}
+
+    def atom(match):
+        key = _markers.atom_name(len(atoms))  # numbered across the sides
+        atoms[key] = match.group(1).strip()
+        return f" {key} "
+
     for side in sides:
-        tree = ast.parse(side, mode="eval")
+        code = _markers.ATOM_RE.sub(atom, side).strip()
+        tree = ast.parse(code, mode="eval")
         ast.increment_lineno(tree, len(lines))
         nodes.append(tree.body)
-        lines += side.split("\n")
-    return nodes, lines
+        lines += code.split("\n")
+    return nodes, lines, atoms
+
+
+def is_atom(side) -> bool:
+    """Whether a side is one ``$…$`` atom, raw LaTeX (roadmap D42)"""
+    from ..rubric import _markers
+
+    match = _markers.ATOM_RE.fullmatch(side.strip())
+    return match is not None
 
 
 def stages_shown(show=None) -> str:
@@ -258,21 +280,48 @@ def render(sides, namespace, transform=None) -> tuple:
         (unknowns not highlighted: they're an equation's general
         symbols), their substituted forms (unknowns highlighted), and
         whether any value was substituted
+
+    Display forms (:mod:`.forms`, roadmap D41) are rendered; the
+    substituted form leaves a canceled term out, or has the value it
+    cancels to (D43). A side that's a comparison (``… <= 0``) has no
+    parentheses around it.
     """
-    nodes, lines = parse_sides(sides)
+    from . import forms
+
+    nodes, lines, atoms = parse_sides(sides)
     evaluator = EquationEvaluator(namespace, nodes)
     if transform is not None:
         nodes = [transform(node, evaluator) for node in nodes]
         evaluator._alone = _names_alone(nodes)  # the new nodes
-    renderer = Renderer(evaluator, lines, roles=False)
-    rendered = [renderer.render(node) for node in nodes]
-    return [r.symbolic for r in rendered], [r.numeric for r in rendered], evaluator.known
+    renderer = Renderer(evaluator, lines, roles=False, forms=True)
+    renderer.atoms = atoms
+    rendered = [_side(renderer, node) for node in nodes]
+    symbolic = [r.symbolic for r in rendered]
+    if forms.has_cancel(nodes):
+        # the substituted form from the sides without their canceled terms
+        stripped = [forms.without_cancels(node) for node in nodes]
+        evaluator._alone = evaluator._alone | _names_alone(stripped)
+        rendered = [_side(renderer, node) for node in stripped]
+    return symbolic, [r.numeric for r in rendered], evaluator.known
 
 
-def rows(symbolic, numeric, known, stages) -> list:
-    """The rows an equation shows, each its sides with ``&=`` after the
-    first: the symbolic form for ``s``, and the substituted form for
-    ``n`` unless it's the same (with ``s`` too, nothing substituted)"""
+def _side(renderer, node):
+    """One side of an equation, rendered: a comparison without the
+    parentheses it has inside an expression"""
+    if isinstance(node, ast.Compare):
+        return renderer._render_compare(node)
+    return renderer.render(node)
+
+
+def rows(symbolic, numeric, known, stages, relations=None) -> list:
+    """The rows an equation shows, each its sides with ``&=`` (or its
+    relation, `relations`: ``=`` or ``~=``) after the first: the symbolic
+    form for ``s``, and the substituted form for ``n`` unless it's the
+    same (with ``s`` too, nothing substituted)"""
+    from ..rubric import _markers
+
+    relations = list(relations or ())
+    relations += ["="] * (len(symbolic) - 1 - len(relations))
     forms = []
     if "s" in stages:
         forms.append(symbolic)
@@ -280,7 +329,15 @@ def rows(symbolic, numeric, known, stages) -> list:
         squeezed = " = ".join(numeric).replace(" ", "")
         if not forms or squeezed != " = ".join(symbolic).replace(" ", ""):
             forms.append(numeric)
-    return [f"{sides[0]} &= " + " = ".join(sides[1:]) if len(sides) > 1 else sides[0] for sides in forms]
+
+    def row(sides):
+        text = sides[0]
+        for i, (relation, side) in enumerate(zip(relations, sides[1:])):
+            symbol = _markers.RELATIONS[relation]
+            text += f" &{symbol} {side}" if i == 0 else f" {symbol} {side}"
+        return text
+
+    return [row(sides) for sides in forms]
 
 
 def boxed_row(row) -> str:

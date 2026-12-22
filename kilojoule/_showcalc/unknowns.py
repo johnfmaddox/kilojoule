@@ -1158,6 +1158,10 @@ class Session:
                     text += f" (did you mean `{match}`?)"
                 text += f"; used on {lines(used_on)}"
                 text += "; " + _units_note(entry)
+                if isinstance(name, str) and _is_display_form(name):
+                    # cancel(x) on a calculation: a #= line's display form
+                    call = "tex.NAME(…)" if name == "tex" else f"{name}(…)"
+                    text += f"; if it's meant as `{call}`, a display form, write it on a `#=` line"
             else:
                 text = f"{symbol(name)}, from an earlier cell"
                 if entry.depends:
@@ -1282,6 +1286,14 @@ def only_calculates(node, namespace) -> bool:
             case _:
                 return False
     return True
+
+
+def _is_display_form(name) -> bool:
+    """Whether `name` is a ``#=`` line's display form (``cancel``,
+    ``Sum``, ``tex``, ...: :mod:`.forms`)"""
+    from . import forms
+
+    return name in forms.FORMS or name == "tex"
 
 
 def _units_for(name):
