@@ -458,7 +458,7 @@ class Renderer:
         outcome = self.evaluator.outcome(node)
         symbolic = self.name_latex(code, outcome)
         if self.roles and outcome.ok and unknowns.is_unknown(outcome.value):
-            symbolic = unknowns.style(symbolic)
+            symbolic = unknowns.style(symbolic, outcome.value)
         elif node.id not in self._bound and self._is_known(outcome):
             symbolic = styles.apply("known", symbolic)
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
@@ -495,7 +495,7 @@ class Renderer:
         ):
             # a table entry that's an unknown, or an element of an
             # undefined name (cp[3], cp[i])
-            symbolic = unknowns.styled(symbolic)
+            symbolic = unknowns.styled(symbolic, outcome.value if outcome.ok else None)
         elif self._is_known(outcome) and not any(
             isinstance(name, ast.Name) and name.id in self._bound for name in ast.walk(node)
         ):

@@ -86,10 +86,17 @@ def test_style_is_exported():
 def test_defaults_pair_color_with_a_second_cue():
     assert params["styles.unknown"] == Style("red", "underline")
     assert params["styles.emphasis"] == Style("blue", "double underline")
+    assert params["styles.design"] == Style("purple", "boxed")
     assert params["styles.known"] == Style() and params["styles.result"] == Style()
     for role in styles.ROLES:
         default = params[f"styles.{role}"]
         assert default.color is None or default.decoration is not None, role
+
+
+def test_defaults_differ_in_grayscale():
+    # without its color, each highlighted role still reads differently
+    decorations = [params[f"styles.{role}"].decoration for role in styles.ROLES if params[f"styles.{role}"]]
+    assert len(decorations) == len(set(decorations))
 
 
 def test_styles_are_set_checked_and_reset():

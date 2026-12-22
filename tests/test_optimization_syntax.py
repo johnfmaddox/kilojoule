@@ -249,9 +249,52 @@ CYCLE = (
 
 def test_showcalc_lists_design_variables():
     output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
-    assert r"${\color{red}\underline{r_{p}}}$ is a design variable on line 2; no units; between $2$ and $30$" in output
+    assert r"${\color{purple}\boxed{r_{p}}}$ is a design variable on line 2; no units; between $2$ and $30$" in output
     assert "is a design variable on line 3; no units; one of $0$, $1$, $2$" in output
     assert "Unknown('units')" not in output
+
+
+DESIGN = r"{\color{purple}\boxed{%s}}"
+UNKNOWN = r"{\color{red}\underline{%s}}"
+
+
+def test_design_variables_are_in_the_design_style():
+    output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
+    # the line that declares it, and the lines that use it
+    assert DESIGN % "r_{p}" + r" &=  \text{design variable}" in output
+    assert UNKNOWN % "p_{2}" + " &=   " + DESIGN % "r_{p}" + r"  \cdot  p_{1}" in output
+    assert UNKNOWN % "W" + " &=   " + UNKNOWN % "p_{2}" + r"  \cdot  " + DESIGN % "n" in output
+    # the closing list, where a line depends on one
+    assert "depends on $" + DESIGN % "n" + "$ and $" + UNKNOWN % "p_{2}" + "$" in output
+    assert UNKNOWN % "r_{p}" not in output and DESIGN % "p_{2}" not in output
+
+
+def test_a_design_variables_line_gives_its_units():
+    output = _calc("D = Design('in', values=[1, 2, 4])\n").cell_output
+    assert DESIGN % "D" + r" &=  \text{design variable}\ \left[ \mathrm{in} \right]" in output
+
+
+def test_a_substituted_form_keeps_the_design_style():
+    output = _calc("r_p = Design(bounds=(2, 30))\np_2 = r_p*p_1 #[show=sn]\n", p_1=Quantity(100, "kPa")).cell_output
+    assert output.count(DESIGN % "r_{p}") >= 3  # its line, the symbolic form and the substituted one
+
+
+def test_an_unknown_with_bounds_isnt_a_design_variable():
+    output = _calc("T = Unknown('K', bounds=(300, 400))\nh = 2*T\n").cell_output
+    assert UNKNOWN % "T" + r" &=  \text{unknown}" in output
+    assert "purple" not in output
+
+
+def test_the_design_style_is_a_setting():
+    from kilojoule import Style, params
+
+    with params.context(styles={"design": {"color": "teal", "decoration": "double underline"}}):
+        output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
+    assert r"{\color{teal}\underline{\underline{r_{p}}}}" in output and "purple" not in output
+    with params.context(styles={"design": None}):
+        output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
+    assert r"$r_{p}$ is a design variable" in output
+    assert params["styles.design"] == Style("purple", "boxed")
 
 
 def test_many_values_are_shortened_in_the_list():

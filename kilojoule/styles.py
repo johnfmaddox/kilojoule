@@ -21,6 +21,9 @@
 
     - ``unknown``: a name or table entry with no value yet (red and
       underlined)
+    - ``design``: a design variable, ``Design(...)``, that the optimizer
+      picks but hasn't yet (purple and boxed), so "the optimizer picks
+      this" reads differently from "this is missing"
     - ``known``: a name or table entry with a value, in a calculation's
       symbolic form (no style)
     - ``result``: a calculation's result, the ``r`` stage (no style)
@@ -33,8 +36,9 @@
     draw, so the notebook and the PDF match. The colors are the names all
     three know (:data:`COLORS`). Printed in grayscale, or read by someone
     who can't tell the colors apart, a color alone is lost, so each
-    default pairs its color with a decoration. Bold is offered, but isn't
-    a default: a bold symbol usually means a vector.
+    default pairs its color with a decoration, and no two defaults share
+    one. Bold is offered, but isn't a default: a bold symbol usually means
+    a vector.
 """
 
 import difflib
@@ -46,6 +50,7 @@ __all__ = ["Style", "ROLES", "COLORS", "DECORATIONS", "style", "apply", "applied
 #: the roles a style can be set for, and what each highlights
 ROLES = {
     "unknown": "a name or table entry with no value yet, in %%showcalc output",
+    "design": "a design variable (Design(...)) the optimizer hasn't picked yet, in %%showcalc output",
     "known": "a name or table entry with a value, in a calculation's symbolic form",
     "result": "a calculation's result (the r stage)",
     "emphasis": "a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box",
@@ -148,6 +153,7 @@ class Style:
 #: each role's style unless :data:`kilojoule.params` says otherwise
 DEFAULTS = {
     "unknown": Style(color="red", decoration="underline"),
+    "design": Style(color="purple", decoration="boxed"),
     "known": Style(),
     "result": Style(),
     "emphasis": Style(color="blue", decoration="double underline"),

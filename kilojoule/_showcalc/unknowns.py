@@ -1073,10 +1073,13 @@ class Session:
         return text + f". Plain Python needs `{line}` first."
 
     def _unknowns_summary(self) -> str:
+        from .. import styles
         from ..display import name_to_latex
 
         def symbol(name):
-            return f"${style(name_to_latex(name))}$"
+            entry = entries.get(name)
+            design = entry is not None and entry.declaration is not None and entry.declaration.design
+            return f"${styles.apply('design' if design else 'unknown', name_to_latex(name))}$"
 
         def joined(items):
             items = list(items)
@@ -1298,17 +1301,19 @@ def is_declaration(value) -> bool:
 
 
 def declaration_latex(value) -> str:
-    """``Unknown("degC")`` as LaTeX: *unknown*, with its units"""
+    """``Unknown("degC")`` as LaTeX: *unknown*, with its units;
+    ``Design(...)``, *design variable*"""
     from ..units import display_units
 
+    word = "design variable" if is_design(value) else "unknown"
     units = getattr(value, "units", None)
     if units is None:
-        return "\\text{unknown}"
+        return f"\\text{{{word}}}"
     shown = display_units(value)
     unit_text = f"{value._REGISTRY.Unit(shown):~L}" if shown else f"{units:~L}"
     if not unit_text:
-        return "\\text{unknown}"
-    return f"\\text{{unknown}}\\ \\left[ {unit_text} \\right]"
+        return f"\\text{{{word}}}"
+    return f"\\text{{{word}}}\\ \\left[ {unit_text} \\right]"
 
 
 def _is_dummy(value) -> bool:
@@ -1366,19 +1371,26 @@ def _unit_text(units) -> str:
 
 # ------------------------------------------------------------------ display
 
-def style(latex: str) -> str:
-    """`latex` styled as an unknown (``params["styles.unknown"]``, red
-    and underlined unless changed; :mod:`kilojoule.styles`)"""
+def role(value=None) -> str:
+    """The style role of the unknown `value` (:mod:`kilojoule.styles`):
+    ``design`` for a design variable, else ``unknown``"""
+    return "design" if is_design(value) else "unknown"
+
+
+def style(latex: str, value=None) -> str:
+    """`latex` styled as the unknown `value`: in ``params["styles.unknown"]``
+    (red and underlined unless changed), or ``params["styles.design"]``
+    for a design variable (purple and boxed; :mod:`kilojoule.styles`)"""
     from .. import styles
 
-    return styles.apply("unknown", latex)
+    return styles.apply(role(value), latex)
 
 
-def styled(latex: str) -> str:
-    """`latex` styled as an unknown, unless it already is"""
+def styled(latex: str, value=None) -> str:
+    """`latex` styled as the unknown `value`, unless it already is"""
     from .. import styles
 
-    return styles.applied("unknown", latex)
+    return styles.applied(role(value), latex)
 
 
 def value_latex(value, significant_figures=5) -> str:
@@ -1389,7 +1401,7 @@ def value_latex(value, significant_figures=5) -> str:
 
     sympy = _sympy()
     magnitude = _magnitude(value)
-    names = {s: style(name_to_latex(s.name)) for s in _unknown_symbols(magnitude)}
+    names = {s: style(name_to_latex(s.name), s) for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):
         return names[magnitude]
     rounded = magnitude.xreplace({f: sympy.Float(f, significant_figures) for f in magnitude.atoms(sympy.Float)})

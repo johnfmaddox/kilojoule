@@ -12,7 +12,10 @@ Unreleased
   their arguments, and until the optimizer is added warn and change
   nothing. kiloJoule's ``minimize`` takes a quantity: scipy's is
   ``scipy.optimize.minimize``. ``#[plot]`` and ``#[table]`` are marker
-  options for these calls' lines.
+  options for these calls' lines. A design variable has a style role of
+  its own, ``params["styles.design"]`` (purple and boxed), so in
+  ``%%showcalc`` output it reads differently from an unknown, and its
+  line reads *design variable*.
 - In ``%%showcalc``, a ``<``, ``<=``, ``>`` or ``>=`` statement
   (``x[4] >= 0.88``, ``0 <= x <= 1``) is a limit: shown and checked, as
   ``==`` statements are (✓, or the failed relation and by how much),

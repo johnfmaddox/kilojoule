@@ -1050,7 +1050,7 @@ class FormatCalculation:
         source = None if declaration else ast.unparse(node.value)
         for target in node.targets:
             self._make_unknown(evaluator, target, value, depends, source)
-        targets = [_unknowns.styled(renderer.target(t).symbolic) for t in node.targets]
+        targets = [_unknowns.styled(renderer.target(t).symbolic, value) for t in node.targets]
         lhs_symbolic = targets[0]
         mid_symbolic = "".join(t + " = " for t in targets[1:])
         result = ""
