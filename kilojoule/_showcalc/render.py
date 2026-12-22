@@ -603,6 +603,11 @@ class Renderer:
 
     def _render_binop(self, node):
         self.iscomplex = True
+        if self.forms and isinstance(node.op, ast.Div):
+            from . import forms
+
+            if forms.is_operator_derivative(node):
+                return forms.operator_derivative(self, node)
         left = self.render(node.left)
         right = self.render(node.right)
         if isinstance(node.op, (ast.Add, ast.Sub)):
@@ -632,6 +637,8 @@ class Renderer:
 
                     if forms.is_differential(node.left) or forms.is_differential(node.right):
                         times = "\\,"  # P dV, not P · dV
+                    elif forms.is_operator_derivative(node.right):
+                        times = "\\,"  # 1/r ∂/∂r(…), not 1/r · ∂/∂r(…)
                 return Rendered(f" {ls} {times} {rs} ", f" {ln} {times} {rn} ")
             case ast.Div():
                 return Rendered(f"\\frac{{ {ls} }}{{ {rs} }}", f"\\frac{{ {ln} }}{{ {rn} }}")

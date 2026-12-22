@@ -919,6 +919,16 @@ def test_differentials_and_derivatives():
     ]
 
 
+def test_a_derivative_of_an_operation_is_an_operator():
+    assert _rows("#= 1/r*(partial(k*r*(partial(T)/partial(r)))/partial(r)) = d(m*h)/d(t)\n") == [
+        r"\frac{1}{r}\,\frac{\partial}{\partialr}\left(k\cdotr\cdot\frac{\partialT}{\partialr}\right)"
+        r"&=\frac{\mathrm{d}}{\mathrm{d}t}\left(m\cdoth\right)"
+    ]
+    assert _rows("#= y = partial(u + v, 2)/(partial(x)*partial(y))\n") == [
+        r"y&=\frac{\partial^{2}}{\partialx\,\partialy}\left(u+v\right)"
+    ]
+
+
 def test_the_d_can_be_italic(monkeypatch):
     monkeypatch.setattr(display, "differential", "italic")
     assert _rows("#= Q = d(U)/d(t) + Integral(f, x)\n") == [r"Q&=\frac{dU}{dt}+\intf\,dx"]

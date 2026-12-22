@@ -149,6 +149,7 @@ A `#=` line is never run, so it can show what Python can't write: a canceled ter
 | `cancel(x, 0, "steady")`, `cancel(x, "adiabatic")`         | the same, with the reason under it                                           | the value, or left out                             |
 | `d(x)`, `delta(x)`, `partial(x)`                           | dx, δx, ∂x; `d(E_cv)/d(t)` is the fraction dE/dt                             | as written                                         |
 | `d(T, 2)/d(x)**2`, `partial(T, 2)/(partial(x)*partial(y))` | d²T/dx², ∂²T/∂x∂y                                                            | as written                                         |
+| `partial(k*r*(partial(T)/partial(r)))/partial(r)`          | ∂/∂r (k r ∂T/∂r): the derivative of an operation is an operator              | as written                                         |
 | `P*d(V)`                                                   | P dV, with a thin space before the differential                             | `P`'s value                                        |
 | `(expr)[T]`, `(expr)[T, n]`, `(expr)["sat"]`               | `(expr)` with a subscript: a property held constant                          | `expr`'s values                                    |
 | `at(f, x=a)`, `at(f, "forward")`                           | `f` evaluated at x = a, or with the label under the bar                      | `a`'s value                                        |

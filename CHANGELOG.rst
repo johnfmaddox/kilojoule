@@ -8,7 +8,9 @@ Unreleased
   strikes a term out (``cancel(x, 0, "steady")`` with the value it
   cancels to above it and a reason under it), ``d(E_cv)/d(t)`` is a
   derivative (``delta(Q)``, ``partial(p)``, ``d(T, 2)``; the d upright by
-  default, ``params["display.differential"] = "italic"`` otherwise),
+  default, ``params["display.differential"] = "italic"`` otherwise; the
+  derivative of an operation, ``d(m*h)/d(t)``, is the operator d/dt
+  applied to (m h)),
   ``(partial(s)/partial(p))[T]`` holds ``T`` constant, and ``Sum``,
   ``Product``, ``Integral`` and ``Limit`` take sympy's arguments;
   ``at(f, x=a)``, ``underbrace(x, "label")`` and ``tex.vec(V)`` too.

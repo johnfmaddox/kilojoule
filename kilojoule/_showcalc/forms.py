@@ -132,11 +132,7 @@ def _label(renderer, node) -> str:
 def _grouped(node, text) -> str:
     """`text` in parentheses if `node` is an operation (not a power,
     shown as a superscript), so what follows applies to all of it"""
-    if (isinstance(node, ast.BinOp) and not isinstance(node.op, ast.Pow)) or isinstance(
-        node, (ast.UnaryOp, ast.Compare, ast.BoolOp)
-    ):
-        return f"\\left( {text} \\right)"
-    return text
+    return f"\\left( {text} \\right)" if _is_compound(node) else text
 
 
 def _differential_d(renderer) -> str:
@@ -188,15 +184,63 @@ def _cancel(renderer, node, name):
     return Rendered(symbolic, numeric)
 
 
-def _differential(renderer, node, name):
+def _differential_symbol(renderer, node, name) -> str:
+    """The d, δ or ∂ of a differential, with its order"""
     most = 1 if name == "delta" else 2
     if node.keywords or not 1 <= len(node.args) <= most:
         raise _wrong(name)
     symbol = {"d": _differential_d(renderer), "delta": "\\delta", "partial": "\\partial"}[name]
     if len(node.args) == 2:
         symbol = f"{symbol}^{{ {_written(renderer, node.args[1])} }}"
+    return symbol
+
+
+def _differential(renderer, node, name):
+    symbol = _differential_symbol(renderer, node, name)
     target = _grouped(node.args[0], _written(renderer, node.args[0]))
     text = f"{symbol} {target}"
+    return Rendered(text, text)
+
+
+def _is_compound(node) -> bool:
+    """Whether `node` is an operation that a differential puts in
+    parentheses (not a power, shown as a superscript)"""
+    return (isinstance(node, ast.BinOp) and not isinstance(node.op, ast.Pow)) or isinstance(
+        node, (ast.UnaryOp, ast.Compare, ast.BoolOp)
+    )
+
+
+def _is_denominator(node) -> bool:
+    """Whether `node` is what a derivative is taken with respect to: a
+    differential, a power of one, or a product of those"""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+        return _is_denominator(node.left) and _is_denominator(node.right)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+        return is_differential(node.left)
+    return is_differential(node)
+
+
+def is_operator_derivative(node) -> bool:
+    """Whether `node` is ``d(expr)/d(x)`` or ``partial(expr)/partial(x)``
+    with `expr` an operation: shown as the operator d/dx applied to
+    ``(expr)``, as a derivation writes it"""
+    return (
+        isinstance(node, ast.BinOp)
+        and isinstance(node.op, ast.Div)
+        and form_name(node.left) in ("d", "partial")
+        and len(node.left.args) >= 1
+        and _is_compound(node.left.args[0])
+        and _is_denominator(node.right)
+    )
+
+
+def operator_derivative(renderer, node) -> Rendered:
+    """``partial(k*r*partial(T)/partial(r))/partial(r)`` as
+    ∂/∂r (k r ∂T/∂r)"""
+    symbol = _differential_symbol(renderer, node.left, form_name(node.left))
+    of = renderer.render(node.right).symbolic
+    target = _written(renderer, node.left.args[0])
+    text = f"\\frac{{ {symbol} }}{{ {of} }} \\left( {target} \\right)"
     return Rendered(text, text)
 
 
