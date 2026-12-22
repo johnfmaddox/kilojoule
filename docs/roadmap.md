@@ -85,6 +85,7 @@ Dependencies:
 | `hide`                                 | run the line but don't display it                                                |
 | `show=sr`                              | stages shown in the notebook (s symbolic, n numbers, r result); rubric default   |
 | `passes=8`, `passes=all`               | passes of a loop shown (feature 13)                                              |
+| `factors=off`, `factors=on`            | unit conversions as factors in the substituted form (feature 16)                 |
 | `tex.before="…"`, `tex.after="…"`      | raw LaTeX added before or after the equation, taken literally                    |
 | `tex.symbolic="…"`                     | raw LaTeX that replaces the generated symbolic form                              |
 
@@ -1015,6 +1016,45 @@ maximize(rho)    #[plot]
 - **Waiting for the optimizer** (additive, so not reserved): the search itself, what `tradeoff` returns, `method=` and `tol=`, the `[optimize]` settings, and `--no-solve` skipping the search.
 - No golden output changed: all 250 notebooks replay as at the parent commit (the same 47 stale entries fail at both), since no course notebook has a limit statement, these names or these markers. `tests/test_optimization_syntax.py` has 69 tests; one test in `tests/test_equations.py` that expected `True` from `x < 3` now expects the check.
 
+### 16. Unit conversion factors
+
+**Goal.** Show each unit conversion in the substituted form as a factor equal to one, as it's written on paper, so a reader can follow every number from the substituted line to the result. Asked for 2026-12-22.
+
+**Today.** pint converts without saying so, and the result jumps:
+
+```
+w = v·(p₂ − p₁)
+  = 0.001 m³/kg · (5 MPa − 100 kPa)
+  = 4.9 kJ/kg                          .to('kJ/kg'): MPa·m³/kg → kJ/kg, ×1000
+```
+
+Conversions happen in four places: a `.to()` (or `to_base_units()`, …) ending the right side; a table column storing the value in its own units; one term of a sum converted into the other's units; and a math function (`np.log`) turning a ratio such as MPa/kPa into a plain number.
+
+**Design (decided 2026-12-22: D55).**
+
+```
+w = 0.001 m³/kg · (5 MPa · (1000 kPa / 1 MPa) − 100 kPa) · (1 kJ / 1 kPa·m³)
+  = 4.9 kJ/kg
+h₂ = 250 kJ/kg + (30 m/s)²/2 · (1 kJ/kg / 1000 m²/s²) = 250.45 kJ/kg
+p₃ = 100 kPa + 1000 kg/m³ · 9.81 m/s² · 10 m · (1 kPa / 1000 kg/(m·s²)) = 198.1 kPa
+V₂ = √(2 · 250 kJ/kg · (1000 m²/s² / 1 kJ/kg)) = 707.11 m/s
+r = ln(5 MPa · (1000 kPa / 1 MPa) / 100 kPa) = 3.912
+```
+
+- **The factor** is a fraction equal to one: the units converted to over those converted from, with the units both share cancelled (MPa·m³/kg → kJ/kg is (1000 kJ / 1 MPa·m³)). One side is 1, the other the simpler number, preferring one of at least 1: (1 kJ/kg / 1000 m²/s²), (3.6 kJ / 1 W·h), (1 ft / 0.3048 m), (1 lb/ft³ / 16.018 kg/m³). Units inside it are written inline (kJ/kg), not as nested fractions, and a side with nothing above its line moves below the other's: (60 s / 1 min), not (60 min⁻¹ / 1 s⁻¹). A conversion constant is written exactly, up to 7 digits, whatever the value's significant figures (101.325 kPa / 1 atm). A unit renamed with no change of size is shown too, (1 kW / 1 kJ/s), since (1 kJ / 1 kPa·m³) is the one students most need. A substance's units only label a value (feature 5), so kg to kg_w is no conversion, and a factor is written without the labels, (1000 J / 1 kJ) for kJ/kg_a to J/kg; only a conversion through the molar mass keeps them, (18.01528 kg_w / 1 kmol_w).
+- **Where it goes.** The whole right side is wanted in the result's units: those of a conversion that ends it, of the table column it's stored in, or else its value's own. A part that reads in other units gets the factor right after it.
+- **Sums (the user's choice, 2026-12-22: toward the result).** Every term of a sum is shown in one unit, each term in another unit with a factor. A sum the result needs in some units (the whole right side, a term of another sum) takes those. Any other sum takes whichever of its terms' units makes the factors after it simplest, pint's own (the first term's) on a tie. So `v*(p_2 - p_1)` converted to kJ/kg adds in kPa (a kPa·m³ is a kJ), and `m*v*(p_2 - p_1)`, left in MPa·m³, adds in MPa and needs no factor at the end. Considered: always pint's direction (sometimes two factors where paper has one), and the converted value inline without a factor (5000 kPa − 100 kPa).
+- **A conversion inside an expression** (`p.to('kPa')*A`) shows the value before it, with a factor, where it showed the converted value (since 2026-12-12).
+- **Square roots and plain numbers.** The argument of `sqrt` is wanted in the square of the units the root is wanted in, so the factor goes under the root. The argument of `log`, `exp` and their relatives is wanted as a plain number, and a ratio wanted as a plain number has its numerator converted to the denominator's units.
+- **Temperatures get no factor.** An offset unit (°C) can't be multiplied, Δ°C is the size of a kelvin (and cancels against K inside a factor), and an absolute temperature is already shown in K where it's calculated with (feature 10).
+- **On by default (the user's choice, 2026-12-22).** `params["display.conversion_factors"]` (in `[display]` of a config file or profile) turns it off for a notebook, and `#[factors=off]` or `#[factors=on]` decides for one statement. It applies to assignments, loop lines and the sides of a `==` or limit check. Lines with unknowns and `#=` equations don't have factors yet.
+- **Guideline 2 (no hidden surprises).** This removes one: a conversion is now on the page. The factor is worked out from the same units pint uses, and the value shown is pint's, so the display can't disagree with the calculation. Guidelines 1 and 3 aren't touched: it's display only.
+
+**Done (2026-12-22).** `kilojoule/_showcalc/conversions.py`: a `Plan` for each expression, made before it's rendered, holds the factor after each part that needs one and the units each sum adds in. It reads a value only where that can't change anything: names, entries and constants, and expressions whose calls only calculate or are a kiloJoule object's methods (property lookups). `Renderer.plan` adds the factors to the substituted form (`with_factor`). `FormatCalculation` plans the right side in the units it's wanted in (`Plan.wanted_units`), and after the statement runs adds a last factor if the stored value's units still differ (`final_factor`). Anything the plan can't work out gets no factor, never an error. The marker option is `_markers._FACTORS_RE` (`DisplayOptions.factors`).
+
+- Tests: 35 in `tests/test_showcalc.py` (the factor's form and side, inline units, each place a conversion happens, temperatures, the marker and the setting). The test for conversions inside an expression runs with factors off.
+- **Golden corpus, all 250 notebooks**, replayed at the parent commit and with this work. With factors off (a config file's `conversion_factors = false`) all 250 match, so nothing else changed. With factors on, 188 change, by 587 factors (161 distinct; the most common are (1 kW / 1 kJ/s), (1 kJ / 1 kPa·m³), (1 kJ / 1000 J), (1 m³ / 1 kJ/kPa) and (100 kPa / 1 bar)), with no new errors and no `??`. The first replay found substance labels shown as factors ((1 kg⁻¹ / 1 kg_a⁻¹), 400 times), fixed as above. 62 entries were already stale at the parent commit and aren't re-recorded with this work.
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -1268,6 +1308,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D38 | How the solver solves (feature 4) | **Decided** (2026-12-21): symbolic first, then numeric, by default (`solver.method = "auto"`); `"symbolic"` only or `"numeric"` only for a notebook (setting, profile) or a cell (`--solve METHOD`). The same choice will apply to differential and integral equations |
 | D39 | What iterating a column gives (Refactor C) | **Decided** (2026-12-22): its values, in the table's order of states (`for v in h`, `max(T)`); `h.items()` gives `(state, value)` pairs and `h.states` the IDs; `1 in h` still asks about states, as for a pandas Series |
 | D40 | The table classes' names (Refactor C) | **Decided** (2026-12-22): `PropertyDict` becomes `Column` (`QuantityDict` removed); `QuantityTable` stays, since a table can hold processes (work, heat transfer, changes in enthalpy) as well as states |
+| D55 | Unit conversions in the substituted form (feature 16) | **Done** (2026-12-22): a factor equal to one, (1 kJ / 1 kPa·m³), after each part that reads in other units; a sum adds in the units the result needs, or else those that make the factors after it simplest; on by default (`display.conversion_factors`, `#[factors=off]`) |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

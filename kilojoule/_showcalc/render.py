@@ -272,6 +272,8 @@ class Renderer:
         # (degR), and whether anything else does
         self._absolute_leaves = set()
         self._absolute_other = False
+        #: the conversion factors to show (:mod:`.conversions`), or None
+        self.plan = None
 
     @property
     def shows_absolute(self) -> bool:
@@ -434,6 +436,8 @@ class Renderer:
                 # comprehensions, ...), with its value
                 code = self.source(node)
                 result = Rendered(_code_latex(code), self.numeric_text(self.evaluator.outcome(node), code))
+        if self.plan is not None:
+            result = self.with_factor(node, result)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(
                 "render %s %s -> symbolic %r, numeric %r",
@@ -443,6 +447,19 @@ class Renderer:
                 result.numeric,
             )
         return result
+
+    def with_factor(self, node: ast.AST, rendered: Rendered, factor: str | None = None) -> Rendered:
+        """`rendered`, with the conversion factor the plan gives `node`
+        (or `factor`, LaTeX) after its substituted form, which is in
+        parentheses if it is a sum"""
+        if factor is None:
+            factor = self.plan.factor_latex(node, self._display.significant_figures)
+        if factor is None:
+            return rendered
+        numeric = rendered.numeric.strip()
+        if _is_sum(node) or isinstance(node, ast.IfExp):
+            numeric = f"\\left( {numeric} \\right)"
+        return Rendered(rendered.symbolic, f"{numeric} {self._display.multiplication_symbol.strip()} {factor}")
 
     def target(self, node: ast.AST) -> Rendered:
         """Render an assignment's target: as :meth:`render`, but never in
@@ -803,6 +820,9 @@ class Renderer:
         """
         receiver = node.func.value
         shown = self.render(receiver)
+        if self.plan is not None and receiver in self.plan.factors:
+            # the value before it, with a factor (5 MPa · (1000 kPa / 1 MPa))
+            return shown
         if _shown_as_value(receiver):
             return Rendered(shown.symbolic, self.numeric_text(self.evaluator.outcome(node), self.code(node)))
         return shown

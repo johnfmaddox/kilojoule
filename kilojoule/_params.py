@@ -370,6 +370,11 @@ def _parameters():
             "how closely the sides of a %%showcalc `lhs == rhs` statement must agree to be checked: "
             "the largest fraction of the largest term on any side they may differ by",
             _attribute("kilojoule.display", "check_tolerance")),
+        "display.conversion_factors": _Parameter(
+            True, _boolean,
+            "show unit conversions in a calculation's substituted form as factors equal to one, "
+            "(1 kJ / 1 kPa*m^3), unless its #[factors=off] or #[factors=on] says otherwise",
+            _attribute("kilojoule.display", "conversion_factors")),
         "display.rubric": _Parameter(
             None, _rubric_letters,
             "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell",

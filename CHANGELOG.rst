@@ -11,6 +11,15 @@ Unreleased
 - **Breaking:** the column class ``kilojoule.organization.PropertyDict`` is
   now ``Column``, and its alias ``QuantityDict`` is gone. ``QuantityTable``
   keeps its name.
+- In ``%%showcalc``, each unit conversion is shown in the substituted
+  form as a factor equal to one, as on paper:
+  ``0.001 m³/kg · (5 MPa · (1000 kPa / 1 MPa) − 100 kPa) · (1 kJ / 1 kPa·m³)``.
+  It covers a ``.to()`` ending the right side, a table column's units,
+  terms of a sum in different units (the sum adds in the units the result
+  needs), conversions inside an expression, square roots and the
+  arguments of ``log``/``exp``. Temperatures get none. On by default;
+  ``params["display.conversion_factors"] = False`` turns it off, and
+  ``#[factors=off]`` or ``#[factors=on]`` decides for one line.
 - The optimizer's syntax is reserved, ahead of the optimizer itself:
   ``Design(units, bounds=(low, high))`` or ``Design(units, values=[...])``
   declares a design variable, checked and listed with the cell's

@@ -36,6 +36,7 @@ More options change how a line looks in the notebook. They work in `%%showcalc` 
 | `emph`     | put the last stage of the equation in the emphasis style (see [Styles by role](styles.md))     |
 | `show=sr`  | the stages of the equation shown: `s` symbolic, `n` numbers substituted, `r` result            |
 | `passes=8` | on a `for` or `while` line: how many passes of the loop are shown (`passes=all` for every one) |
+| `factors=off` | show this line's unit conversions as converted values, not factors (`factors=on` shows them where `display.conversion_factors` is off) |
 | `eq:first-law` | label the equation, which numbers it (see [Equation labels](#equation-labels))              |
 | `tex.before="…"`, `tex.after="…"` | raw LaTeX at the start or end of the equation (see [Raw LaTeX](#raw-latex)) |
 | `tex.symbolic="…"` | raw LaTeX in place of the generated symbolic form (see [Raw LaTeX](#raw-latex))         |

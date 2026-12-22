@@ -60,6 +60,9 @@ _FLAGS = ("hide", "box", "emph", "plot", "table")
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
 _PASSES_RE = re.compile(r"^passes=(?P<count>.*)$", re.I)
+# factors=off, factors=on: show unit conversions as factors (feature 16)
+_FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
+_FACTOR_CHOICES = {"on": True, "off": False}
 # eq:first-law: an equation's label, referenced as \eqref{eq:first-law}
 _LABEL_START_RE = re.compile(r"^eq:", re.I)
 #: what a label can be: ``eq:`` then letters, digits, ``-``, ``.`` and
@@ -80,6 +83,7 @@ def _is_option(token):
         low in _FLAGS
         or _SHOW_RE.match(low) is not None
         or _PASSES_RE.match(low) is not None
+        or _FACTORS_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
     )
@@ -209,6 +213,9 @@ class Marker:
         loop are shown, or ``None`` for the cell's
     :ivar label: ``eq:first-law``: the equation's label, which numbers
         it, or ``None``
+    :ivar factors: ``factors=on`` or ``factors=off``: show unit
+        conversions in the substituted form as factors, or ``None`` for
+        the notebook's setting (``display.conversion_factors``)
     :ivar tex: ``tex.before="…"``, ``tex.after="…"`` and
         ``tex.symbolic="…"``: raw LaTeX by key (:data:`TEX_KEYS`), as
         written
@@ -227,6 +234,7 @@ class Marker:
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
+    factors: Optional[bool] = None
     tex: dict = field(default_factory=dict)
 
     @property
@@ -234,7 +242,7 @@ class Marker:
         """Whether the marker sets any display option"""
         return (
             self.hide or self.box or self.emph or self.plot or self.table or self.show is not None
-            or self.passes is not None
+            or self.passes is not None or self.factors is not None
             or self.label is not None or bool(self.tex)
         )
 
@@ -356,6 +364,15 @@ def _parse(text):
                 marker.passes = normalize_passes(passes.group("count"))
             except ValueError:
                 return None, f"`{tok}` needs a number of passes, as in `passes=8`, or `passes=all`"
+            continue
+        factors = _FACTORS_RE.match(tok)
+        if factors:
+            if marker.factors is not None:
+                return None, f"`{tok}` repeats `factors=`, which can appear once"
+            choice = factors.group("choice").lower()
+            if choice not in _FACTOR_CHOICES:
+                return None, f"`{tok}` needs on or off, as in `factors=off`"
+            marker.factors = _FACTOR_CHOICES[choice]
             continue
         if marker.kind is not None:
             if marker.display is None and set(low) <= set(DISPLAY_LETTERS):
@@ -970,6 +987,8 @@ class DisplayOptions:
     label: Optional[str] = None
     label_row: Optional[int] = None
     """the row of the marker that gave the label"""
+    factors: Optional[bool] = None
+    """show unit conversions as factors, or None for the notebook's setting"""
     tex: dict = field(default_factory=dict)
     """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
 
@@ -1053,6 +1072,11 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
                     (row, f"`passes={marker.passes}` replaces `passes={current.passes}` from an earlier marker")
                 )
             current.passes = marker.passes
+        if marker.factors is not None:
+            if current.factors is not None and current.factors != marker.factors:
+                old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
+                problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
+            current.factors = marker.factors
         if marker.label is not None:
             if current.label is not None and current.label != marker.label:
                 problems.append((row, f"`{marker.label}` replaces `{current.label}` from an earlier marker"))

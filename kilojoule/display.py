@@ -33,6 +33,7 @@ from ._showcalc import (
     debug_logging,
     parse_cell,
 )
+from ._showcalc import conversions as _conversions
 from ._showcalc import equations as _equations
 from . import _optimize
 from ._showcalc import labels as _labels
@@ -819,6 +820,7 @@ class FormatCalculation:
         raise_errors=True,
         lenient=None,
         tex=None,
+        factors=None,
         **kwargs,
     ):
         """
@@ -845,6 +847,9 @@ class FormatCalculation:
             ``symbolic`` replaces the right side's symbolic form, ``before``
             starts the first line and ``after`` ends the last, here and in
             `rubric_parts` (Default value = None)
+        :param factors: show unit conversions in the substituted form as
+            factors, from a ``#[factors=on]`` or ``#[factors=off]`` marker,
+            or ``None`` for `conversion_factors` (Default value = None)
         :param raise_errors: if running the statement raises, display the
             equation so far and raise the error; with ``False``, keep it in
             `self.error` for the caller (Default value = True)
@@ -870,6 +875,7 @@ class FormatCalculation:
         self.box = box
         self.emph = emph
         self.tex = dict(tex or {})
+        self.factors = conversion_factors if factors is None else factors
         self.raise_errors = raise_errors
         self.error = None
         self.kwargs = kwargs
@@ -958,6 +964,10 @@ class FormatCalculation:
         # a conversion ending the right side (x.to('kPa')) shows in the
         # result, so the substituted form has the value before it
         value_node = without_conversion(node.value)
+        if self.factors:
+            # unit conversions shown as factors (feature 16)
+            renderer.plan = _conversions.plan(evaluator, self.namespace)
+            renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
         rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)))
         self._shows_absolute = renderer.shows_absolute
@@ -984,6 +994,11 @@ class FormatCalculation:
                 if isinstance(target, ast.Subscript) and (cell := self._target_cell(evaluator, target)) is not None:
                     lenient.forget(cell)
         lhs = renderer.target(node.targets[0])
+        if renderer.plan is not None and not error:
+            # a conversion the plan couldn't foresee (a table column's)
+            final = _conversions.final_factor(renderer.plan, value_node, evaluator.outcome(node.targets[0]).value)
+            if final is not None:
+                rhs = renderer.with_factor(value_node, rhs, final.latex(significant_figures))
         lhs_numeric = "??" if error else self._result_text(
             evaluator.outcome(node.targets[0]), lhs.numeric, rhs, typed)
         mid_symbolic = "".join(renderer.target(t).symbolic + " = " for t in node.targets[1:])
@@ -1178,6 +1193,12 @@ equation_stages = "s"
 #: agree to be checked (✓): the largest fraction of the largest term on
 #: any side they may differ by (see :mod:`kilojoule._showcalc.equations`)
 check_tolerance = 1e-6
+
+#: show unit conversions in a calculation's substituted form as factors
+#: equal to one, (1 kJ / 1 kPa·m³); a ``#[factors=off]`` or
+#: ``#[factors=on]`` marker decides for one statement (roadmap feature 16;
+#: see :mod:`kilojoule._showcalc.conversions`)
+conversion_factors = True
 
 # how many passes of a for loop %%showcalc shows, unless told otherwise
 DEFAULT_PASSES = 5
@@ -1808,6 +1829,7 @@ class Calculations:
             box=options is not None and options.box,
             emph=options is not None and options.emph,
             tex=options.tex if options is not None else None,
+            factors=options.factors if options is not None else None,
             raise_errors=False,
             lenient=lenient,
             **self.kwargs,
@@ -1839,6 +1861,12 @@ class Calculations:
             for name in sorted(missing):
                 lenient.supply(name)
             unknown = bool(missing)
+        factors = options.factors if options is not None and options.factors is not None else conversion_factors
+        if factors and not unknown:
+            # each side's conversions as factors, in its own units (feature 16)
+            renderer.plan = _conversions.plan(evaluator, self.namespace)
+            for side in sides:
+                renderer.plan.add(side, renderer.plan.value_units(side))
         rendered = [renderer.displayed(side, renderer.render(side)) for side in sides]
         values = None
         if not unknown or _unknowns.only_calculates(node.value, self.namespace):

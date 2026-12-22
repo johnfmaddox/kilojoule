@@ -177,9 +177,11 @@ def _substituted(source):
         ("p = 2*p_mmHg.to(ureg.kPa)", "101.33", "??"),
     ],
 )
-def test_a_value_converted_inside_an_expression_is_shown_converted(source, shown, not_shown):
+def test_a_value_converted_inside_an_expression_is_shown_converted(source, shown, not_shown, monkeypatch):
     """`.to()` used to convert the shown value only when it was called on
-    a plain name, and took the units from the argument's code"""
+    a plain name, and took the units from the argument's code (with
+    conversion factors off: with them on, it is shown with a factor)"""
+    monkeypatch.setattr(display, "conversion_factors", False)
     substituted = _substituted(source)
     assert shown in substituted and not_shown not in substituted
 
@@ -1255,4 +1257,202 @@ def test_a_bad_substitution_pattern_is_reported_once(monkeypatch, caplog):
         display.name_to_latex("x_2")
     messages = [r.getMessage() for r in caplog.records if "(?<!a|bc)x" in r.getMessage()]
     assert len(messages) == 1
+
+
+# ------------------------------------------------------- conversion factors
+
+
+def _factor_namespace():
+    import numpy as np
+    from kilojoule.organization import Column
+
+    return {
+        "np": np,
+        "Quantity": Quantity,
+        "h": Column("h", units="kJ/kg"),
+        "v": Quantity(0.001, "m^3/kg"),
+        "m": Quantity(2, "kg"),
+        "p_1": Quantity(100, "kPa"),
+        "p_2": Quantity(5, "MPa"),
+        "dh": Quantity(250, "kJ/kg"),
+        "Vel": Quantity(30, "m/s"),
+        "rho": Quantity(1000, "kg/m^3"),
+        "g": Quantity(9.81, "m/s^2"),
+        "z": Quantity(10, "m"),
+        "P": Quantity(500, "W"),
+        "t": Quantity(2, "hr"),
+        "T_1": Quantity(300, "K"),
+        "dT": Quantity(10, "delta_degC"),
+    }
+
+
+def _factored(source, namespace=None):
+    """The substituted line of an assignment's equation"""
+    output = _calc(source + "\n", namespace or _factor_namespace()).cell_output
+    lines = [line for line in output.splitlines() if line.strip().startswith("&=")]
+    return lines[0] if len(lines) > 1 else output
+
+
+def _unit(text):
+    return f"\\mathrm{{{text}}}"
+
+
+@pytest.mark.parametrize(
+    "from_units, to_units, top, bottom, to_text, from_text",
+    [
+        # cancelled: kg on both sides
+        ("MPa*m^3/kg", "kJ/kg", 1000, 1, "kJ", "MPa*m^3"),
+        ("kPa*m^3", "kJ", 1, 1, "kJ", "kPa*m^3"),
+        # the side with the simpler number, at least 1
+        ("m^2/s^2", "kJ/kg", 1, 1000, "kJ/kg", "m^2/s^2"),
+        ("W*hr", "kJ", 3.6, 1, "kJ", "W*hr"),
+        ("m", "ft", 1, 0.3048, "ft", "m"),
+        ("kJ/s", "kW", 1, 1, "kW", "kJ/s"),
+        # a side with nothing above its line: moved to the other side
+        ("1/min", "1/s", 1, 60, "min", "s"),
+        ("kPa*m^3/kJ", "", 1, 1, "kJ", "kPa*m^3"),
+        ("mm^2/m^2", "", 1, 1e6, "m^2", "mm^2"),
+        # substance labels don't change the number; Δ°C is a kelvin
+        ("kJ/kg_air", "J/kg", 1000, 1, "J", "kJ"),
+        ("1/(delta_degC*mm)", "1/(K*m)", 1000, 1, "mm", "m"),
+        # through the molar mass: the labels stay
+        ("kmol_water", "kg_water", 18.01528, 1, "kg_water", "kmol_water"),
+    ],
+)
+def test_a_conversion_factor_equals_one_with_shared_units_cancelled(from_units, to_units, top, bottom, to_text, from_text):
+    from kilojoule._showcalc.conversions import conversion
+
+    factor = conversion(Quantity(1, from_units)._units, Quantity(1, to_units)._units)
+    assert factor.top == pytest.approx(top) and factor.bottom == pytest.approx(bottom)
+    assert factor.to_units == Quantity(1, to_text)._units
+    assert factor.from_units == Quantity(1, from_text)._units
+
+
+@pytest.mark.parametrize(
+    "from_units, to_units",
+    [
+        ("kJ/kg", "kJ/kg"),
+        ("delta_degC", "K"),  # the same size
+        ("kJ/kg/delta_degC", "kJ/kg/K"),
+        ("degC", "K"),  # an offset unit isn't multiplied
+        ("kPa", "kJ"),  # doesn't convert
+        ("kg", "kg_water"),  # a label
+        ("kJ/kg_air", "kJ/kg"),
+    ],
+)
+def test_no_conversion_factor_where_there_is_nothing_to_show(from_units, to_units):
+    from kilojoule._showcalc.conversions import conversion
+
+    assert conversion(Quantity(1, from_units)._units, Quantity(1, to_units)._units) is None
+
+
+def test_a_conversion_constant_is_written_exactly():
+    from kilojoule._showcalc.conversions import conversion
+
+    factor = conversion(Quantity(1, "atm")._units, Quantity(1, "kPa")._units)
+    assert factor.latex(significant_figures=3).startswith("\\left( \\frac{ 101.325\\ ")
+
+
+def test_a_factors_units_are_written_inline():
+    from kilojoule._showcalc.conversions import units_latex
+
+    assert units_latex(Quantity(1, "kg/(m*s^2)")._units) == (
+        "\\mathrm{kg}/\\left(\\mathrm{m} \\cdot \\mathrm{s}^{2}\\right)")
+    assert units_latex(Quantity(1, "kJ/kg")._units) == "\\mathrm{kJ}/\\mathrm{kg}"
+    assert units_latex(Quantity(1, "1/s")._units) == "\\mathrm{s}^{-1}"
+
+
+def test_a_conversion_that_ends_the_right_side_is_shown_as_a_factor():
+    line = _factored("E = (P*t).to('kJ')")
+    assert line.rstrip("\\ ").endswith(
+        f"\\left( \\frac{{ 3.6\\ {_unit('kJ')} }}{{ 1\\ {_unit('h')} \\cdot {_unit('W')} }} \\right)")
+
+
+def test_a_sum_adds_in_the_units_that_make_the_last_factor_simplest():
+    """v*(p_2 - p_1) in kJ/kg adds in kPa, since a kPa·m³ is a kJ"""
+    line = _factored("w = (v*(p_2 - p_1)).to('kJ/kg')")
+    assert f"5\\ {_unit('MPa')} \\cdot \\left( \\frac{{ 1000\\ {_unit('kPa')} }}{{ 1\\ {_unit('MPa')} }} \\right)" in line
+    assert f"\\frac{{ 1\\ {_unit('kJ')} }}{{ 1\\ {_unit('kPa')} \\cdot \\mathrm{{m}}^{{3}} }}" in line
+
+
+def test_a_sum_not_converted_after_adds_in_its_own_units():
+    """m*v*(p_2 - p_1) stays in MPa·m³, so it adds in MPa (as pint does)
+    and needs no factor at the end"""
+    line = _factored("W = m*v*(p_2 - p_1)")
+    assert f"100\\ {_unit('kPa')} \\cdot \\left( \\frac{{ 1\\ {_unit('MPa')} }}{{ 1000\\ {_unit('kPa')} }} \\right)" in line
+    assert line.count("\\frac{ 1") == 1
+
+
+def test_a_term_of_a_sum_in_other_units_gets_a_factor():
+    line = _factored("h_2 = dh + Vel**2/2")
+    assert line.rstrip("\\ ").endswith(
+        f"\\left( \\frac{{ 1\\ {_unit('kJ')}/{_unit('kg')} }}{{ 1000\\ \\mathrm{{m}}^{{2}}/\\mathrm{{s}}^{{2}} }} \\right)")
+    line = _factored("p_3 = p_1 + rho*g*z")
+    assert f"\\frac{{ 1\\ {_unit('kPa')} }}{{ 1000\\ {_unit('kg')}/" in line
+
+
+def test_a_table_columns_units_are_shown_as_a_factor():
+    namespace = _factor_namespace()
+    line = _factored("h[2] = v*(p_2 - p_1)", namespace)
+    assert f"\\frac{{ 1\\ {_unit('kJ')} }}{{ 1\\ {_unit('kPa')} \\cdot \\mathrm{{m}}^{{3}} }}" in line
+    assert namespace["h"][2].units == ureg.Unit("kJ/kg")
+
+
+def test_a_conversion_inside_an_expression_shows_the_value_before_it():
+    line = _factored("y = p_2.to('kPa') - p_1")
+    assert f"5\\ {_unit('MPa')} \\cdot \\left( \\frac{{ 1000\\ {_unit('kPa')} }}" in line
+
+
+def test_the_factor_of_a_square_root_goes_under_it():
+    line = _factored("Vel_2 = np.sqrt(2*dh).to('m/s')")
+    assert line.strip().startswith("&= \\sqrt{")
+    assert line.rstrip("\\ ").endswith("\\right)}")
+
+
+def test_a_ratio_that_has_to_be_a_number_converts_its_numerator():
+    line = _factored("r = np.log(p_2/p_1)")
+    assert f"\\frac{{ 5\\ {_unit('MPa')} \\cdot \\left( \\frac{{ 1000\\ {_unit('kPa')} }}{{ 1\\ {_unit('MPa')} }} \\right) }}{{ 100\\ {_unit('kPa')} }}" in line
+
+
+def test_temperatures_get_no_factor():
+    line = _factored("T_3 = T_1 + dT")
+    assert "\\frac" not in line
+
+
+def test_a_line_without_conversions_is_unchanged():
+    line = _factored("Wdot = m*dh")
+    assert "\\frac{ 1" not in line and "left( \\frac" not in line
+
+
+def test_the_sides_of_a_check_show_their_conversions():
+    output = _calc("dh == dh + Vel**2/2\n", _factor_namespace()).cell_output
+    assert f"\\left( \\frac{{ 1\\ {_unit('kJ')}/{_unit('kg')} }}" in output
+
+
+def test_factors_off_by_marker_or_setting(monkeypatch):
+    marked = _calc("w = (v*(p_2 - p_1)).to('kJ/kg')  #[factors=off]\n", _factor_namespace()).cell_output
+    assert "left( \\frac" not in marked
+    monkeypatch.setattr(display, "conversion_factors", False)
+    assert "left( \\frac" not in _factored("w = (v*(p_2 - p_1)).to('kJ/kg')")
+    marked = _calc("w = (v*(p_2 - p_1)).to('kJ/kg')  #[factors=on]\n", _factor_namespace()).cell_output
+    assert "left( \\frac" in marked
+
+
+def test_factors_parameter_sets_the_display_setting():
+    import kilojoule
+
+    try:
+        kilojoule.params["display.conversion_factors"] = False
+        assert display.conversion_factors is False
+    finally:
+        kilojoule.params.reset()
+    assert display.conversion_factors is True
+
+
+def test_factors_marker_option_is_parsed():
+    from kilojoule.rubric._markers import parse_marker, marker_problem
+
+    assert parse_marker("[factors=off]").factors is False
+    assert parse_marker("[3 factors=on]").factors is True
+    assert "on or off" in marker_problem("[factors=maybe]")
 
