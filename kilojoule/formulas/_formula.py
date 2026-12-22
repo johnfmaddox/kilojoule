@@ -10,6 +10,8 @@ its symbols, checked against its range, and copied out as plain Python.
 
 import ast
 import builtins
+import contextlib
+import contextvars
 import difflib
 import io
 import keyword
@@ -940,6 +942,11 @@ class Formula:
                    f"{shown}")
         if mode == "error":
             raise FormulaRangeError(message)
+        collected = _RANGE_NOTES.get()
+        if collected is not None:
+            # %%showcalc puts it under the line (see range_notes)
+            collected.append(RangeNote(self, tuple(failures), dict(values), message))
+            return
         warnings.warn(message, FormulaRangeWarning, skip_file_prefixes=_skip_prefixes())
 
     # ----------------------------------------------------------- rearranging
@@ -1100,12 +1107,33 @@ class Formula:
         return text, shown, latex, (self._note_line(case) if note else None)
 
     def _note_line(self, case=None):
-        """The line under it: its name and source, the case used, its notes"""
+        """The line under it: its name and source, the case used, its
+        notes; with cases and none chosen, the cases table under that"""
         parts = [f"{self.name}" + (f", from {self.source}" if self.citations else "")]
         if case is not None:
             parts.append(self._case_latex(case))
         parts += self.notes
-        return _markdown_text(". ".join(p.rstrip(".") for p in parts) + ".")
+        line = _markdown_text(". ".join(p.rstrip(".") for p in parts) + ".")
+        if case is None and self.cases:
+            line += "\n\n" + self._cases_table()
+        return line
+
+    def _cases_table(self):
+        """Its cases as a Markdown table: when each applies, and its
+        coefficients"""
+        latex_names = self._latex_names()
+        header = ["When", *self.params]
+        lines = ["| " + " | ".join(f"${_render_latex(h, latex_names)}$" if i else h
+                                   for i, h in enumerate(header)) + " |",
+                 "|" + "---|" * len(header)]
+        for case in self.cases:
+            when = []
+            if case.condition is not None:
+                when.append(f"${case.condition.latex(latex_names)}$")
+            when += [f"{k} = {v}" for k, v in case.options.items()]
+            lines.append("| " + ", ".join(when) + " | "
+                         + " | ".join(_format_value(case.params[p]) for p in self.params) + " |")
+        return "\n".join(lines)
 
     def _case_latex(self, case):
         """A case as Markdown with math: ``$4000 \\le Re_D < 40000$: $C = 0.193$``"""
@@ -1129,18 +1157,7 @@ class Formula:
         for note in self.notes:
             lines += [_markdown_text(note), ""]
         if self.cases:
-            header = ["When", *self.params]
-            lines += ["| " + " | ".join(f"${_render_latex(h, latex_names)}$" if i else h
-                                         for i, h in enumerate(header)) + " |",
-                      "|" + "---|" * len(header)]
-            for case in self.cases:
-                when = []
-                if case.condition is not None:
-                    when.append(f"${case.condition.latex(latex_names)}$")
-                when += [f"{k} = {v}" for k, v in case.options.items()]
-                lines.append("| " + ", ".join(when) + " | "
-                             + " | ".join(_format_value(case.params[p]) for p in self.params) + " |")
-            lines.append("")
+            lines += [self._cases_table(), ""]
         if self.valid:
             lines += ["**Valid:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.valid), ""]
         if self.assumptions:
@@ -1189,6 +1206,54 @@ class Formula:
         from ._code import code
 
         return code(self, target=target, names=names or {}, style=style, options=options)
+
+
+# ------------------------------------------------------- range in showcalc
+
+_RANGE_NOTES = contextvars.ContextVar("kilojoule_formula_range_notes", default=None)
+
+
+@contextlib.contextmanager
+def range_notes():
+    """Collect the range warnings formulas give inside it, rather than
+    warn: ``%%showcalc`` shows each under the line that gave it
+    (:attr:`RangeNote.markdown`), or warns after all if the line isn't
+    shown (:meth:`RangeNote.warn`)
+
+    Yields the list the :class:`RangeNote` objects go in. An ``"error"``
+    setting still raises, and ``"ignore"`` collects nothing.
+    """
+    collected = []
+    token = _RANGE_NOTES.set(collected)
+    try:
+        yield collected
+    finally:
+        _RANGE_NOTES.reset(token)
+
+
+@dataclass(frozen=True)
+class RangeNote:
+    """A formula used outside its range, kept by :func:`range_notes`"""
+
+    formula: object
+    failures: tuple
+    values: dict
+    message: str
+
+    @property
+    def markdown(self):
+        """``**Outside its range:** Dittus–Boelter holds for $Re_D ≥ 10000$; here $Re_D = 5000$.``"""
+        latex = self.formula._latex_names()
+        holds = "; ".join(f"${c.latex(latex)}$" for c in self.failures)
+        names = [n for c in self.failures for n in sorted(c.names) if n in self.values]
+        here = ", ".join(f"${_render_latex(n, latex)} = {_format_value(self.values[n])}$"
+                         for n in dict.fromkeys(names))
+        text = f"**Outside its range:** {self.formula.name} holds for {holds}"
+        return _markdown_text(text + (f"; here {here}." if here else "."))
+
+    def warn(self):
+        """Warn, as outside ``%%showcalc``"""
+        warnings.warn(self.message, FormulaRangeWarning, skip_file_prefixes=_skip_prefixes())
 
 
 # ------------------------------------------------------------ check results

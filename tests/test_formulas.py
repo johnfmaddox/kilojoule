@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule.formulas (roadmap feature 15, step 1): formula
-files and sets, evaluating, rearranging, ranges and cases, showing, and
-code to paste."""
+"""Tests for kilojoule.formulas (roadmap feature 15): formula files and
+sets, evaluating, rearranging, ranges and cases, showing, and code to
+paste (step 1); formulas in %%showcalc (step 2)."""
 
 import math
 import subprocess
@@ -425,3 +425,194 @@ def test_sets_load_on_first_use():
             "assert library._sets is None; kilojoule.formulas.hilpert; assert library._sets")
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+# ----------------------------------------------------- in %%showcalc (step 2)
+
+
+@pytest.fixture
+def notebook():
+    """A notebook's namespace, as `from kilojoule import *` leaves it"""
+    from kilojoule._showcalc import unknowns
+
+    unknowns.reset()
+    namespace = {}
+    exec("from kilojoule import *", namespace)
+    yield namespace
+    unknowns.reset()
+
+
+def _cell(source, namespace, **kwargs):
+    from kilojoule.display import Calculations
+
+    return Calculations(namespace=namespace, input_string=textwrap.dedent(source), **kwargs).cell_output
+
+
+def test_a_calculation_shows_the_formula_expanded(notebook):
+    output = _cell("""\
+        Re_air = 5e4
+        Pr_air = 0.7
+        Nu_air = formulas.dittus_boelter(Re_D=Re_air, Pr=Pr_air, process="cooling")
+        """, notebook)
+    block = output.split("Nu_{\\mathrm{air}} &=")[1]
+    assert "0.023" in block and "{Re_{\\mathrm{air}}}^{\\frac{ 4 }{ 5 }}" in block
+    assert "{Pr_{\\mathrm{air}}}^{0.3}" in block  # the case's coefficient, as a number
+    assert "Dittus–Boelter, from Dittus and Boelter (1930)" in output
+    assert "process = cooling: $n = 0.3$" in output
+    # the statement as written ran: the formula's value
+    expected = formulas.dittus_boelter(Re_D=5e4, Pr=0.7, process="cooling")
+    assert notebook["Nu_air"].to("").magnitude == pytest.approx(expected.magnitude)
+
+
+def test_a_case_chosen_by_a_value_is_named(notebook):
+    output = _cell("Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
+    assert "0.193" in output and "0.618" in output
+    assert r"$4000 \le \mathrm{Re}_D < 40000$: $C = 0.193$, $m = 0.618$" in output
+
+
+def test_the_notebooks_names_dont_replace_the_formulas_own(notebook):
+    # m is a column of states, and C could be anything
+    notebook["C"] = 99
+    _cell("Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
+    assert notebook["Nu"].magnitude == pytest.approx(formulas.hilpert(Re_D=2e4, Pr=0.7).magnitude)
+    assert not [name for name in notebook if name.startswith("__kj_formula_")]
+
+
+def test_outside_its_range_is_a_note_under_the_line(notebook):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FormulaRangeWarning)
+        output = _cell("Nu = formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')\n", notebook)
+    assert r"**Outside its range:** Dittus–Boelter holds for $\mathrm{Re}_D \ge 10000$" in output
+    assert r"here $\mathrm{Re}_D = 2000$" in output
+
+
+def test_a_hidden_line_outside_its_range_warns(notebook):
+    with pytest.warns(FormulaRangeWarning):
+        _cell("Nu = formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')  #[hide]\n", notebook)
+
+
+def test_an_unknown_keeps_the_expanded_formula(notebook):
+    from kilojoule._showcalc import unknowns
+
+    output = _cell("Nu = formulas.dittus_boelter(Re_D=Re_x, Pr=0.7, process='heating')\n", notebook)
+    assert r"{\color{red}\underline{Re_{x}}}" in output and "0.023" in output
+    source = unknowns.registry(notebook).entries["Nu"].source
+    assert "0.023" in source and "Re_x" in source and "formulas" not in source
+
+
+def test_a_case_an_unknown_decides_isnt_expanded(notebook):
+    output = _cell("Nu = formulas.hilpert(Re_D=Re_x, Pr=0.7)\n", notebook)
+    assert "hilpert" in output  # shown as the call
+    assert "| When |" in output  # with the cases under it
+
+
+def test_an_implicit_formula_is_shown_as_the_call(notebook):
+    output = _cell("f = formulas.colebrook(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), D=Quantity(10, 'cm'))\n",
+                   notebook)
+    assert "colebrook" in output and "Colebrook, from Colebrook (1939)" in output
+    assert notebook["f"].magnitude == pytest.approx(0.0185, rel=0.01)
+
+
+def test_a_formula_in_an_equals_statement(notebook):
+    output = _cell("""\
+        Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)
+        Nu == formulas.hilpert(Re_D=2e4, Pr=0.7)
+        """, notebook)
+    second = output.split(r"\end{align}")[1]
+    assert "0.193" in second and r"\checkmark" in second
+
+
+STEADY_FLOW = """\
+    mdot = Quantity(2, "kg/s")
+    h_1 = Quantity(3000, "kJ/kg")
+    h_2 = Quantity(2500, "kJ/kg")
+    V = Quantity(0, "m/s")
+    z = Quantity(0, "m")
+    Qdot = Quantity(0, "kW")
+    Wdot = Quantity(1000, "kW")
+    """
+
+
+def test_a_bare_call_giving_every_symbol_is_an_equation(notebook):
+    output = _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
+                   "Vel_i=V, Vel_e=V, z_i=z, z_e=z)\n", notebook)
+    block = output.split(r"\dot{Q} - \dot{W}")[1]
+    assert "g" in block and "9.8066" in block  # the constant, as a symbol then its value
+    assert r"-1000\ \mathrm{kW} &= -1000" in block and r"\mathrm{kW} \quad \checkmark" in block
+    assert "First law, steady flow" in output
+
+
+def test_a_bare_call_that_doesnt_balance_shows_the_residual(notebook):
+    output = _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
+                   "Vel_i=V, Vel_e=V, z_i=z, z_e=Quantity(10, 'm'))\n", notebook)
+    assert r"\neq -999.8\ \mathrm{kW}" in output and "residual" in output
+
+
+def test_a_bare_call_with_an_unknown_isnt_checked(notebook):
+    output = _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=W_x, mdot=mdot, h_i=h_1, h_e=h_2, "
+                   "Vel_i=V, Vel_e=V, z_i=z, z_e=z)\n", notebook)
+    assert r"{\color{red}\underline{W_{x}}}" in output and r"\checkmark" not in output
+
+
+def test_a_bare_call_leaving_a_symbol_out_of_a_law_raises(notebook):
+    with pytest.raises(TypeError, match="no single output"):
+        _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2)\n",
+              notebook)
+
+
+def test_strict_mode_raises_for_an_undefined_name(notebook):
+    with pytest.raises(NameError):
+        _cell("Nu = formulas.dittus_boelter(Re_D=Re_q, Pr=0.7, process='heating')\n", notebook, strict=True)
+
+
+def test_an_equation_line_shows_a_formula(notebook):
+    output = _cell("#= formulas.hilpert\n", notebook)
+    assert r"\overline{\mathrm{Nu}}_D" in output and "| When |" in output
+    assert "Hilpert, from Hilpert (1933)" in output
+
+
+def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
+    output = _cell("""\
+        Re_air = 5e4
+        #= formulas.dittus_boelter(Nu_D=Nu_air, Re_D=Re_air, Pr=Pr_air, process="cooling")  #[show=sn]
+        """, notebook)
+    assert "Re_{\\mathrm{air}}" in output and "5e+04" in output and "{ 0.3 }" not in output.split("&=")[1]
+    assert "Nu_air" not in notebook  # nothing ran
+    assert "process = cooling: $n = 0.3$" in output
+
+
+def test_an_equation_line_shows_a_formula_solved_for_a_symbol(notebook):
+    output = _cell('#= formulas.carnot_efficiency.solved_for("T_L")  #[box]\n', notebook)
+    assert r"\boxed{" in output and "T_{L}" in output and "solved for T\\_L" in output
+
+
+@pytest.mark.parametrize("line, message", [
+    ("#= formulas.hilbert", "did you mean 'hilpert'"),
+    ("#= formulas.heat_transfer", "is a set of formulas"),
+    ("#= formulas.hilpert(2e4)", "given by name"),
+])
+def test_an_equation_line_naming_no_formula_raises(notebook, line, message):
+    with pytest.raises((LookupError, TypeError), match=message):
+        _cell(line + "\n", notebook)
+
+
+def test_an_equation_line_in_a_loop_shows_a_formula(notebook):
+    output = _cell("""\
+        for i in [1, 2]:
+            #= formulas.reynolds_number
+            x = i
+        """, notebook)
+    assert r"\mathrm{Re}" in output
+
+
+def test_a_range_warning_in_a_loop_stays_a_warning(notebook):
+    with pytest.warns(FormulaRangeWarning):
+        _cell("""\
+            for Re_i in [2e3, 3e3]:
+                Nu_i = formulas.dittus_boelter(Re_D=Re_i, Pr=0.7, process="heating")
+            """, notebook)
+
+
+def test_equation_of_a_formula_with_cases_lists_them():
+    eq = Equation(formulas.hilpert, hide=True)
+    assert "| When |" in eq.note and "0.193" in eq.note

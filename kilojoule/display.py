@@ -10,6 +10,7 @@ file or copying to an external document.
 
 import ast
 import collections.abc
+import contextlib
 import inspect
 import logging
 import re
@@ -35,6 +36,7 @@ from ._showcalc import (
 )
 from ._showcalc import conversions as _conversions
 from ._showcalc import equations as _equations
+from ._showcalc import formulas as _formulas
 from . import _optimize
 from ._showcalc import labels as _labels
 from ._showcalc import text as _text
@@ -856,6 +858,7 @@ class FormatCalculation:
         lenient=None,
         tex=None,
         factors=None,
+        solver_source=None,
         **kwargs,
     ):
         """
@@ -894,6 +897,10 @@ class FormatCalculation:
             does. A line whose right side uses an unknown makes its target
             an unknown (`self.unknown`), shown by default with its symbolic
             form only (`unknown_stages`). (Default value = None)
+        :param solver_source: gives the right side as code for an
+            unknown the line makes (the solver's), from its node, when
+            that isn't ``ast.unparse`` (a formula expanded, see
+            :mod:`kilojoule._showcalc.formulas`) (Default value = None)
         :param **kwargs: unused
         """
         self.namespace = get_caller_namespace() if namespace is None else namespace
@@ -911,6 +918,7 @@ class FormatCalculation:
         self.emph = emph
         self.tex = dict(tex or {})
         self.factors = conversion_factors if factors is None else factors
+        self.solver_source = solver_source or ast.unparse
         self.raise_errors = raise_errors
         self.error = None
         self.kwargs = kwargs
@@ -1097,7 +1105,7 @@ class FormatCalculation:
         else:
             rhs = renderer.displayed(value_node, renderer.render(value_node))
         rhs = self._with_tex(rhs)
-        source = None if declaration else ast.unparse(node.value)
+        source = None if declaration else self.solver_source(node.value)
         for target in node.targets:
             self._make_unknown(evaluator, target, value, depends, source)
         targets = [_unknowns.styled(renderer.target(t).symbolic, value) for t in node.targets]
@@ -1560,7 +1568,12 @@ class Calculations:
         row = line.row + 1  # the cell's first line is the %%showcalc line
         if options is not None and options.passes:
             logger.warning("%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
-        return self._show_equation(Equation._of_sides(line.sides, self.namespace), options, row)
+        try:
+            equation = Equation._of_line(line.sides, self.namespace)
+        except Exception as e:
+            e.add_note(f"in this %%showcalc line:\n{row}\t#= {' = '.join(line.sides)}")
+            raise
+        return self._show_equation(equation, options, row)
 
     def _show_equation(self, equation, options, row):
         """Add `equation` (a ``#=`` line's, or an ``Equation(...)``
@@ -1770,21 +1783,69 @@ class Calculations:
     def _format_statement(self, node, source_code, options=None):
         """Run an assignment or expression statement and format it
 
+        A formula it calls (:mod:`kilojoule.formulas`) is shown expanded
+        where it can be (:mod:`kilojoule._showcalc.formulas`), with a
+        line under it naming the formula, its source and case; a formula
+        used outside its range has a note under the line rather than a
+        warning (a warning if the line isn't shown).
+
         :returns: ``(markdown, value)``: its output (``""`` for none) and
             the :class:`FormatCalculation` for an assignment (whose `error`
             is set if running it raised) or the expression's value; for
             ``Equation(...)`` or ``e = Equation(...)``, the :class:`Equation`
         """
+        from .formulas._formula import range_notes
+
+        expansion = _formulas.expand(node, self.namespace, self.input_lines)
+        # in a loop or an if, a range warning stays a warning: a loop's
+        # lines don't show the notes under a statement
+        collect = contextlib.nullcontext([]) if self._in_compound else range_notes()
+        with collect as outside:
+            if expansion is None:
+                markdown, value = self._format_plain(node, source_code, options)
+            else:
+                with expansion.bound():
+                    markdown, value = self._format_plain(node, source_code, options, expansion)
+        shown_with = isinstance(value, (FormatCalculation, Equation))
+        notes = (expansion.notes() if expansion is not None and shown_with else [])
+        notes += [note.markdown for note in outside]
+        if notes:
+            markdown = self._with_notes(markdown, value, notes)
+        if outside and (not markdown or (options is not None and options.hide)):
+            for note in outside:
+                note.warn()
+        return markdown, value
+
+    @staticmethod
+    def _with_notes(markdown, value, notes):
+        """`markdown` with `notes` (Markdown lines) under it, and in the
+        equation or calculation `value`, so it keeps them"""
+        text = "\n\n".join(notes)
+        if isinstance(value, Equation):
+            value.note = f"{value.note}\n\n{text}" if value.note else text
+            return "" if value.hide else value.markdown()
+        if isinstance(value, FormatCalculation):
+            value.output_string = f"{value.output_string.rstrip()}\n\n{text}\n"
+            return value.output_string
+        return f"{markdown}\n\n{text}" if markdown else markdown
+
+    def _format_plain(self, node, source_code, options=None, expansion=None):
+        """:meth:`_format_statement`, with the formula calls in `expansion`
+        (an :class:`~kilojoule._showcalc.formulas.Expansion`) shown
+        expanded, if given"""
         lenient = None if self._in_compound else self.lenient
         call = self._optimization_call(node)
         if call is not None:
             # maximize(eta_th): runs with the cell's unknowns as symbols
             return self._optimization(node, call, source_code, lenient)
+        if expansion is not None and expansion.bare is not None:
+            # formulas.NAME(...) giving every symbol: an equation
+            return self._formula_equation(node, source_code, lenient, options, expansion)
         if isinstance(node, ast.Expr) and (_equations.is_comparison(node.value)
                                            or _equations.is_limit(node.value)):
             # lhs == rhs: an equation, checked when its values are known;
             # x >= 0.88: a limit, checked the same way
-            equation = self._comparison(node, source_code, lenient, options)
+            equation = self._comparison(node, source_code, lenient, options, expansion)
             return ("" if equation.hide else equation.markdown()), equation
         if isinstance(node, ast.Expr):
             if lenient is not None and isinstance(node.value, ast.TemplateStr):
@@ -1851,15 +1912,17 @@ class Calculations:
                     raise
                 equation = Evaluator(self.namespace).outcome(target).value
                 return ("" if equation.hide else equation.markdown()), equation
+        shown = node if expansion is None else expansion.node
         formatted_calc = FormatCalculation(
-            as_assignment(node) if isinstance(node, ast.AugAssign) else node,
+            as_assignment(shown) if isinstance(shown, ast.AugAssign) else shown,
             namespace=self.namespace,
             progression=self.progression,
             verbose=self.verbose,
             symbolic=self.symbolic,
             numeric=self.numeric,
             source_code=source_code,
-            input_lines=self.input_lines,
+            input_lines=self.input_lines if expansion is None else expansion.lines,
+            solver_source=None if expansion is None or not expansion.expanded else expansion.source,
             show=options.show if options is not None else None,
             box=options is not None and options.box,
             emph=options is not None and options.emph,
@@ -1871,7 +1934,7 @@ class Calculations:
         )
         return formatted_calc.output_string, formatted_calc
 
-    def _comparison(self, node, source_code, lenient, options=None):
+    def _comparison(self, node, source_code, lenient, options=None, expansion=None):
         """A ``lhs == rhs`` statement (or a chain, ``a == b == c``) as a
         :class:`_CheckedEquation`
 
@@ -1882,13 +1945,23 @@ class Calculations:
         shown with it highlighted, by default in its symbolic form only
         (`unknown_stages`), and isn't checked. Nothing is assigned.
 
+        :param expansion: the statement with the formula calls in it
+            expanded (:mod:`kilojoule._showcalc.formulas`): its sides
+            are rendered, and the sides as written give the values; for
+            a bare call giving every symbol, its sides are the formula's,
+            and the values those the call gives
         :raises Exception: what evaluating a side raised, as Python would
             (an undefined name, in strict mode), with the statement's
             cell lines in a note
         """
-        sides = [node.value.left, *node.value.comparators]
+        bare = expansion is not None and expansion.equation is not None
+        compare = node.value
+        if expansion is not None:
+            compare = expansion.equation if bare else expansion.node.value
+        shown = [compare.left, *compare.comparators]
+        sides = shown if bare else [node.value.left, *node.value.comparators]
         evaluator = Evaluator(self.namespace, lenient)
-        renderer = Renderer(evaluator, self.input_lines)
+        renderer = Renderer(evaluator, self.input_lines if expansion is None else expansion.lines)
         unknown = False
         if lenient is not None:
             lenient.begin(node.lineno + 1, node)
@@ -1900,11 +1973,26 @@ class Calculations:
         if factors and not unknown:
             # each side's conversions as factors, in its own units (feature 16)
             renderer.plan = _conversions.plan(evaluator, self.namespace)
-            for side in sides:
+            for side in shown:
                 renderer.plan.add(side, renderer.plan.value_units(side))
-        rendered = [renderer.displayed(side, renderer.render(side)) for side in sides]
+        rendered = [renderer.displayed(side, renderer.render(side)) for side in shown]
         values = None
-        if not unknown or _unknowns.only_calculates(node.value, self.namespace):
+        if bare and not unknown:
+            # the values the call gives (a Balance), in the formula's units
+            outcome = evaluator.outcome(node.value)
+            if outcome.ok:
+                lhs, rhs = outcome.value.lhs, outcome.value.rhs
+                try:
+                    rhs = rhs.to(lhs.units)  # kJ/s -> kW
+                except Exception:
+                    pass
+                values = [lhs, rhs]
+            elif lenient is not None and (lenient.supplied or lenient.families):
+                unknown = True
+            else:
+                outcome.error.add_note(_source_note(node, source_code))
+                raise outcome.error
+        elif not unknown or _unknowns.only_calculates(node.value, self.namespace):
             outcomes = [evaluator.outcome(side) for side in sides]
             failed = next((o for o in outcomes if not o.ok), None)
             if failed is not None and lenient is not None and (lenient.supplied or lenient.families):
@@ -1915,14 +2003,14 @@ class Calculations:
             else:
                 values = [o.value for o in outcomes]
                 unknown = unknown or any(_unknowns.contains_unknown(v) for v in values)
-        limit = _equations.is_limit(node.value)
+        limit = _equations.is_limit(compare)
         check = None
         if values is not None and not unknown:
             size = _equations.scale(evaluator, sides, values)
             if limit:
                 relations = [_equations.check_limit(a, op, b, size, check_tolerance)
-                             for a, op, b in zip(values, node.value.ops, values[1:])]
-                check = _equations.limit_row(values, node.value.ops, relations, numeric_to_string)
+                             for a, op, b in zip(values, compare.ops, values[1:])]
+                check = _equations.limit_row(values, compare.ops, relations, numeric_to_string)
             else:
                 relations = [_equations.compare(a, b, size, check_tolerance) for a, b in zip(values, values[1:])]
                 check = _equations.check_row(values, relations, numeric_to_string)
@@ -1937,8 +2025,39 @@ class Calculations:
             stages or default,
             box=options is not None and options.box,
             emph=options is not None and options.emph,
-            operators=[_equations.LIMITS[type(op)] for op in node.value.ops] if limit else None,
+            operators=[_equations.LIMITS[type(op)] for op in compare.ops] if limit else None,
         )
+
+    def _formula_equation(self, node, source_code, lenient, options, expansion):
+        """A bare call of a formula giving every symbol
+        (``formulas.steady_flow_energy(Qdot=..., ...)``): its sides,
+        expanded, checked as a ``==`` statement is (:meth:`_comparison`)
+
+        If it can't be expanded (which case applies depends on a value
+        not known yet), it's shown as a ``#=`` line shows it, with the
+        cell's names, and checked by the call when every value is known.
+        """
+        if expansion.equation is not None:
+            equation = self._comparison(node, source_code, lenient, options, expansion)
+            return ("" if equation.hide else equation.markdown()), equation
+        formula, symbols = expansion.bare
+        unknown = False
+        if lenient is not None:
+            lenient.begin(node.lineno + 1, node)
+            missing = lenient.missing(node.value)
+            for name in sorted(missing):
+                lenient.supply(name)
+            unknown = bool(missing)
+        if not unknown:
+            # the call checks it, and raises what it would raise
+            outcome = Evaluator(self.namespace, lenient).outcome(node.value)
+            if not outcome.ok:
+                outcome.error.add_note(_source_note(node, source_code))
+                raise outcome.error
+        equation = Equation._of_formula(formula, symbols, self.namespace, note=False)
+        if options is not None and options.show:
+            equation.stages = equation._stages_for(options.show)
+        return ("" if equation.hide else equation.markdown()), equation
 
     def _optimization_call(self, node):
         """The call, if statement `node` is one of the optimizer's
@@ -2174,14 +2293,7 @@ class Equation:
             finally:
                 del frame
         if formula is not None:
-            from .formulas._formula import _name_latex
-
-            text, namespace, latex, note_line = formula._equation_source(symbols, namespace, note)
-            sides = _equations.text_sides(text)
-            with _name_latex(latex):
-                self._render(sides, namespace, stages, box, hide)
-            self.formula = formula
-            self.note = note_line
+            text = self._render_formula(formula, symbols, namespace, stages, box, hide, note)
         else:
             self._render(sides, namespace, stages, box, hide)
         self.text = text
@@ -2192,6 +2304,41 @@ class Equation:
             self.number = _labels.registry(namespace).number(label)
         if not hide and not _in_calculations.get():
             self.display()
+
+    def _render_formula(self, formula, symbols, namespace, stages, box, hide, note=True, transform=None):
+        """Render `formula` with the notebook's expressions or values for
+        its `symbols`, its note under it if `note`
+
+        :returns: its text, with those expressions
+        """
+        from .formulas._formula import _name_latex
+
+        text, namespace, latex, note_line = formula._equation_source(symbols, namespace, note)
+        sides = _equations.text_sides(text)
+        with _name_latex(latex):
+            self._render(sides, namespace, stages, box, hide, transform)
+        self.formula = formula
+        self.note = note_line
+        return text
+
+    @classmethod
+    def _of_formula(cls, formula, symbols, namespace, transform=None, note=True):
+        """`formula` as an equation, not shown, with the notebook's
+        expressions or values for its `symbols` (see :class:`Equation`)"""
+        equation = cls.__new__(cls)
+        equation.text = equation._render_formula(formula, symbols, namespace, None, False, False, note, transform)
+        return equation
+
+    @classmethod
+    def _of_line(cls, sides, namespace, transform=None):
+        """A ``#=`` line's equation, not shown: a formula for
+        ``#= formulas.NAME(...)`` (:func:`~kilojoule._showcalc.formulas.display_form`),
+        else its sides (:meth:`_of_sides`)"""
+        form = _formulas.display_form(sides)
+        if form is None:
+            return cls._of_sides(sides, namespace, transform)
+        formula, symbols = form
+        return cls._of_formula(formula, symbols, namespace, transform)
 
     @classmethod
     def _of_sides(cls, sides, namespace, transform=None):
@@ -2766,7 +2913,7 @@ class _Hooks:
             names = set(loop.outside_names if site.header else loop.all_names)
             if names:
                 transform = lambda node, evaluator: with_index_values(node, names, evaluator)  # noqa: E731
-        equation = calc._apply_options(Equation._of_sides(line.sides, calc.namespace, transform), options, row + 1)
+        equation = calc._apply_options(Equation._of_line(line.sides, calc.namespace, transform), options, row + 1)
         self.shown.equations.setdefault(row, equation)
         if equation.hide:
             if first:
@@ -2792,7 +2939,7 @@ class _Hooks:
             loop.root.header[index] = None if general is None else (general, loop.chain)
         if loop.rendering and "n" in stages:
             names = set(loop.all_names)
-            values = Equation._of_sides(
+            values = Equation._of_line(
                 line.sides, calc.namespace, lambda node, evaluator: with_index_values(node, names, evaluator)
             )
             (substituted,) = values.rows("n")

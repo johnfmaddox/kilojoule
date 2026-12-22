@@ -1,0 +1,449 @@
+"""Formulas (roadmap feature 15) in ``%%showcalc``
+
+A formula is used the way any other function is (D49): ``#=`` lines show,
+code calculates.
+
+- **A calculation expands it.** In
+  ``Nu_D_air = formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")``
+  the call is shown as the formula's other side, with the notebook's
+  expressions in place of its symbols and the case's coefficients as
+  numbers: ``Nu_D_air = 0.023 Re_D_air^{4/5} Pr_air^{0.3}``. The
+  substituted form and the result follow as for any calculation, and a
+  line under it gives the formula's name, source, case and note. What
+  runs is the statement as written, so the result is the formula's.
+- **``lhs == formulas.NAME(...)``** is a ``==`` statement with the right
+  side expanded the same way.
+- **A bare call that gives every symbol** is an equation: its two sides,
+  each expanded, checked as a ``==`` statement is, with the values the
+  call itself gives (:class:`~kilojoule.formulas.Balance`).
+- **``#= formulas.NAME``**, with or without arguments, or
+  ``.solved_for("x")``, shows the formula as
+  :class:`~kilojoule.display.Equation` does (:func:`display_form`).
+  ``formulas`` there is the library, not a name in the notebook.
+
+A call is expanded only when what it computes is a side by itself (not
+Colebrook's ``f``, which is on both sides), every other symbol of the
+equation is given, and which case applies is known from the options and
+the values. Otherwise it's shown as the call it is, with the line under
+it. A case chosen by a value the cell doesn't know yet waits for the
+solver (feature 4).
+
+The formula's constants are shown as symbols, read from names bound in
+the namespace while the line is shown (:meth:`Expansion.bound`); a
+function the formula calls (``log``) that the notebook hasn't is bound
+the same way.
+"""
+
+import ast
+import builtins
+import contextlib
+import copy
+import math
+import numbers
+import textwrap
+from dataclasses import dataclass
+
+#: names a formula's constants are bound to while a line is shown
+HIDDEN = "__kj_formula_"
+
+_UNDECIDED = object()
+_MISSING = object()
+
+
+def resolve(func, namespace):
+    """The formula a call's function is (``formulas.hilpert``,
+    ``formulas.heat_transfer.hilpert``, ``f``), or ``None``
+
+    Only a name, or attributes of one, is looked at; nothing is called.
+    """
+    root = func
+    while isinstance(root, ast.Attribute):
+        root = root.value
+    if not isinstance(root, ast.Name) or root.id not in namespace:
+        return None
+    try:
+        expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(func)))
+        value = eval(compile(expression, "<showcalc>", "eval"), namespace)
+    except Exception:
+        return None
+    return value if getattr(value, "_kj_formula", False) else None
+
+
+def _value(node, namespace):
+    """`node`'s value, or ``_MISSING`` if evaluating it fails (a name the
+    cell hasn't defined yet)"""
+    try:
+        expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(node)))
+        return eval(compile(expression, "<showcalc>", "eval"), namespace)
+    except Exception:
+        return _MISSING
+
+
+@dataclass
+class Use:
+    """A formula a line calls, and the case it uses if that's known"""
+
+    formula: object
+    case: object = None
+    expanded: bool = False
+
+
+class Expansion:
+    """A statement with the formula calls it makes expanded
+
+    :ivar node: the statement, expanded (the original's nodes where they
+        aren't changed, so their positions are the cell's)
+    :ivar lines: the cell's lines, then the text of each formula side
+        used, which the new nodes' positions point into
+    :ivar equation: for a bare call giving every symbol, the ``==``
+        comparison of its expanded sides, else ``None``
+    :ivar bare: for a bare call giving every symbol, ``(formula,
+        symbols)`` as :class:`~kilojoule.display.Equation` takes them
+    :ivar uses: the formulas called, in order
+    """
+
+    def __init__(self, namespace, lines):
+        self.namespace = namespace
+        self.lines = list(lines)
+        self.bindings = {}  # hidden name -> a constant's value
+        self.functions = {}  # name -> a function the formula calls that the notebook hasn't
+        self.uses = []
+        self.node = None
+        self.equation = None
+        #: for a bare call giving every symbol: ``(formula, symbols)`` as
+        #: Equation takes them, to show it when it can't be expanded
+        self.bare = None
+
+    @property
+    def expanded(self):
+        return any(use.expanded for use in self.uses)
+
+    @contextlib.contextmanager
+    def bound(self):
+        """The constants' hidden names, and functions the notebook hasn't,
+        in the namespace while the line is shown"""
+        added = []
+        for name, value in {**self.bindings, **self.functions}.items():
+            if name not in self.namespace:
+                self.namespace[name] = value
+                added.append(name)
+        try:
+            yield self
+        finally:
+            for name in added:
+                self.namespace.pop(name, None)
+
+    def notes(self):
+        """The line under it for each formula used: its name, source, case
+        and note (each once)"""
+        seen, notes = set(), []
+        for use in self.uses:
+            note = use.formula._note_line(use.case)
+            if note not in seen:
+                seen.add(note)
+                notes.append(note)
+        return notes
+
+    def source(self, node):
+        """`node` as Python, each constant as a quantity, for an unknown
+        the solver will read (the hidden names aren't there then)"""
+        bindings = self.bindings
+
+        class Written(ast.NodeTransformer):
+            def visit_Name(self, name):
+                if name.id in bindings:
+                    value = bindings[name.id]
+                    text = f"Quantity({value.magnitude!r}, {str(value.units)!r})"
+                    return ast.parse(text, mode="eval").body
+                return name
+
+        return ast.unparse(Written().visit(copy.deepcopy(node)))
+
+    # ------------------------------------------------------------- expanding
+
+    def expression(self, node):
+        """`node` (an expression) with each formula call in it expanded"""
+        return _Expander(self).visit(copy.deepcopy(node))
+
+    def _given(self, formula, call):
+        """The call's keyword arguments, name -> node, if they're names the
+        formula takes, else ``None``"""
+        if call.args or any(k.arg is None for k in call.keywords):
+            return None
+        given = {k.arg: k.value for k in call.keywords}
+        if not given.keys() <= set(formula.symbols) | set(formula.options):
+            return None
+        return given
+
+    def plan(self, formula, call):
+        """``(side, given, case)`` to expand `call`: the side its output is
+        alone on, the arguments, and the case; ``None`` if it can't be
+        expanded"""
+        if not formula.sides or formula.output is None:
+            return None
+        given = self._given(formula, call)
+        if given is None or formula.output in given:
+            return None
+        side = next((i for i, n in enumerate(formula._nodes)
+                     if isinstance(n, ast.Name) and n.id == formula.output), None)
+        if side is None:
+            return None
+        if not set(formula.equation_symbols) - {formula.output} <= given.keys():
+            return None
+        case = self.case(formula, given)
+        if case is _UNDECIDED or not self._functions(formula):
+            return None
+        return side, given, case
+
+    def case(self, formula, given):
+        """The case the arguments `given` decide, ``None`` for a formula
+        without cases, or ``_UNDECIDED``"""
+        if not formula.cases:
+            return None
+        values, options = {}, {}
+        for name, node in given.items():
+            value = _value(node, self.namespace)
+            if name in formula.options:
+                if value is _MISSING or value not in formula.options[name]:
+                    return _UNDECIDED
+                options[name] = value
+            elif value is not _MISSING:
+                try:
+                    values[name] = formula._convert(name, value)
+                except TypeError:
+                    pass  # an unknown, or a value the call will refuse
+        try:
+            found = formula._candidates(values, options)
+        except (TypeError, ValueError):
+            return _UNDECIDED
+        return found[0] if len(found) == 1 else _UNDECIDED
+
+    def _functions(self, formula):
+        """Whether each function the formula calls (and ``pi``) is the
+        notebook's own, or one it hasn't (bound while shown)"""
+        from ..formulas._formula import _NUMPY, FUNCTIONS
+
+        used = {n.func.id for node in formula._nodes for n in ast.walk(node) if isinstance(n, ast.Call)}
+        used |= {n.id for node in formula._nodes for n in ast.walk(node)
+                 if isinstance(n, ast.Name) and n.id == "pi"}
+        for name in used:
+            expected = _NUMPY[name]
+            present = self.namespace.get(name, getattr(builtins, name, _MISSING))
+            if present is _MISSING:
+                self.functions[name] = expected
+            elif name == "pi":
+                if not (isinstance(present, numbers.Real) and present == math.pi):
+                    return False
+            elif present is not expected and present is not getattr(math, FUNCTIONS[name][2], None):
+                return False
+        return True
+
+    def side(self, formula, index, given, case):
+        """The formula's side `index` as a node: its text added to `lines`,
+        its symbols replaced by the argument nodes in `given`, the case's
+        coefficients by numbers, and its constants by hidden names"""
+        from ..formulas._formula import _is_quantity, _plain_number
+
+        text = formula.sides[index]
+        row = len(self.lines)
+        self.lines.append(text)
+        tree = ast.parse(text, mode="eval").body
+        ast.increment_lineno(tree, row)
+        expansion = self
+
+        class Names(ast.NodeTransformer):
+            def visit_Name(self, node):
+                if node.id in given:
+                    return copy.deepcopy(given[node.id])
+                if case is not None and node.id in case.params:
+                    value = case.params[node.id]
+                    if not _is_quantity(value):
+                        return _number(_plain_number(value), node)
+                    return expansion._hidden(node, value)
+                if node.id in formula.constants:
+                    return expansion._hidden(node, formula.constants[node.id])
+                return node
+
+        return Names().visit(tree)
+
+    def _hidden(self, node, value):
+        name = f"{HIDDEN}{len(self.bindings)}_{node.id}"
+        self.bindings[name] = value
+        # the source text at its position is the formula's own name (g)
+        return ast.copy_location(ast.Name(id=name, ctx=ast.Load()), node)
+
+    def bare_equation(self, call):
+        """The ``==`` comparison of a bare call's two sides, expanded, if it
+        gives every symbol of the equation, else ``None``"""
+        formula = resolve(call.func, self.namespace)
+        if formula is None or not formula.sides:
+            return None
+        given = self._given(formula, call)
+        if given is None or not set(formula.equation_symbols) <= given.keys():
+            return None
+        use = Use(formula)
+        self.uses.append(use)
+        # shown as a #= line would show it, if it can't be expanded
+        source = "\n".join(self.lines)
+        self.bare = (formula, {name: (node.value if isinstance(node, ast.Constant)
+                                      else ast.get_source_segment(source, node))
+                               for name, node in given.items()})
+        case = self.case(formula, given)
+        if case is _UNDECIDED or not self._functions(formula):
+            return None
+        expander = _Expander(self)
+        given = {name: expander.visit(copy.deepcopy(node)) for name, node in given.items()}
+        left, right = (self.side(formula, i, given, case) for i in (0, 1))
+        use.case, use.expanded = case, True
+        return ast.copy_location(ast.Compare(left=left, ops=[ast.Eq()], comparators=[right]), call)
+
+
+def _number(value, node):
+    """A number as a node at `node`'s position: a constant, or ``-`` and
+    one"""
+    if value < 0:
+        inner = ast.copy_location(ast.Constant(value=-value), node)
+        return ast.copy_location(ast.UnaryOp(op=ast.USub(), operand=inner), node)
+    return ast.copy_location(ast.Constant(value=value), node)
+
+
+class _Expander(ast.NodeTransformer):
+    """Replaces each formula call it can expand (:meth:`Expansion.plan`)
+    by the formula's other side, and records each formula called"""
+
+    def __init__(self, expansion):
+        self.expansion = expansion
+
+    def visit_Call(self, node):
+        expansion = self.expansion
+        formula = resolve(node.func, expansion.namespace)
+        if formula is None:
+            return self.generic_visit(node)
+        use = Use(formula)
+        expansion.uses.append(use)
+        plan = expansion.plan(formula, node)  # its arguments as written
+        node = self.generic_visit(node)  # a formula in an argument
+        if plan is None:
+            # shown as the call; the case, if the call decides it
+            given = expansion._given(formula, node)
+            if given is not None:
+                case = expansion.case(formula, given)
+                use.case = None if case is _UNDECIDED else case
+            return node
+        side, given, case = plan
+        given = {k.arg: k.value for k in node.keywords}  # expanded
+        use.case, use.expanded = case, True
+        return expansion.side(formula, 1 - side, given, case)
+
+
+def _calls_formula(node, namespace):
+    return any(isinstance(n, ast.Call) and resolve(n.func, namespace) is not None for n in ast.walk(node))
+
+
+def expand(node, namespace, lines):
+    """An :class:`Expansion` of statement `node` (an assignment, an
+    augmented one, or an expression), or ``None`` if it calls no formula
+
+    :param lines: the cell's lines, which `node`'s positions point into
+    """
+    if not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
+        return None
+    if not _calls_formula(node.value, namespace):
+        return None
+    expansion = Expansion(namespace, lines)
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+        expansion.equation = expansion.bare_equation(node.value)
+        if expansion.bare is not None:
+            expansion.node = node
+            return expansion
+    new = copy.copy(node)
+    new.value = expansion.expression(node.value)
+    expansion.node = new
+    return expansion
+
+
+# ----------------------------------------------------------- #= lines
+
+
+def _root(node):
+    """The name an attribute chain or method call starts from"""
+    while True:
+        match node:
+            case ast.Attribute(value=inner) | ast.Call(func=inner):
+                node = inner
+            case _:
+                return node
+
+
+def _is_solved_for(node):
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "solved_for"
+
+
+def _formula_of(node, text):
+    """The formula a ``#=`` line names: ``formulas.NAME``,
+    ``formulas.SET.NAME``, either with ``.solved_for("x")``"""
+    from .. import formulas as library
+
+    match node:
+        case ast.Name(id="formulas"):
+            return library
+        case ast.Attribute(value=inner, attr=attr):
+            owner = _formula_of(inner, text)
+            try:
+                return getattr(owner, attr)
+            except AttributeError as error:
+                raise LookupError(f"{ast.unparse(node)}: {error}") from None
+        case ast.Call(func=ast.Attribute(value=inner, attr="solved_for"),
+                      args=[ast.Constant(value=str() as target)], keywords=[]):
+            formula = _formula_of(inner, text)
+            solved = formula.solved_for(target)
+            if isinstance(solved, list):
+                raise ValueError(
+                    f"{ast.unparse(node)} has {len(solved)} roots; show it with Equation(...) "
+                    "for each, or the general form")
+            return solved
+    raise SyntaxError(
+        f"#= {text}: a formula is shown as formulas.NAME, formulas.NAME(symbol=expression, ...) "
+        "or formulas.NAME.solved_for('x')")
+
+
+def display_form(sides):
+    """``(formula, symbols)`` for a ``#=`` line that shows a formula
+    (``#= formulas.NAME``, ``#= formulas.NAME(Re_D=Re_D_air, ...)``,
+    ``#= formulas.NAME.solved_for("x")``), else ``None``
+
+    `symbols` are as :class:`~kilojoule.display.Equation` takes them: an
+    argument's expression as text, a number as itself, an option's
+    choice.
+
+    :raises LookupError: for a name the library hasn't
+    :raises SyntaxError: for a form it doesn't read
+    """
+    if len(sides) != 1:
+        return None
+    text = textwrap.dedent(sides[0]).strip()
+    try:
+        node = ast.parse(text, mode="eval").body
+    except SyntaxError:
+        return None
+    root = _root(node)
+    if not (isinstance(root, ast.Name) and root.id == "formulas"):
+        return None
+    call = None
+    if isinstance(node, ast.Call) and not _is_solved_for(node):
+        call, node = node, node.func
+    formula = _formula_of(node, text)
+    if not getattr(formula, "_kj_formula", False):
+        raise LookupError(f"#= {text}: {ast.unparse(node)} is a set of formulas; name one of them")
+    symbols = {}
+    if call is not None:
+        if call.args or any(k.arg is None for k in call.keywords):
+            raise TypeError(f"#= {text}: a formula's symbols are given by name (Re_D=Re_D_air)")
+        for keyword in call.keywords:
+            value = keyword.value
+            if isinstance(value, ast.Constant) and isinstance(value.value, (str, int, float)) \
+                    and not isinstance(value.value, bool):
+                symbols[keyword.arg] = value.value
+            else:
+                symbols[keyword.arg] = ast.get_source_segment(text, value)
+    return formula, symbols

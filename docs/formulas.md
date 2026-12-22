@@ -19,7 +19,7 @@ formulas.heat_transfer                                    # a set, its formulas 
 ```
 
 > [!note] Coming next
-> Showing a formula on a `%%showcalc` `#=` line, expanding it in a calculation, and searching with `formulas.search("Nusselt").where(...)` are steps 2 and 3 of [roadmap feature 15](roadmap.md#15-formula-library). Until then, list a set (`formulas.heat_transfer`) to see what's there.
+> Searching with `formulas.search("Nusselt").where(...)` is step 3 of [roadmap feature 15](roadmap.md#15-formula-library). Until then, list a set (`formulas.heat_transfer`) to see what's there.
 
 ## Using a formula
 
@@ -45,6 +45,30 @@ Equation(formulas.hilpert, Nubar_D="Nubar_D_water", Re_D="Re_D_water", Pr="Pr_wa
 ```
 
 `show=`, `box=`, `emph=`, `label=` and `hide=` work as they do for any `Equation`, and `note=False` leaves the line underneath out. A symbol you don't name stays the formula's own: a `C` in your notebook is never substituted for Hilpert's `C`.
+
+## In a `%%showcalc` cell
+
+A `#=` line shows a formula, and a calculation uses it. That's the rule for every equation: `#=` lines never run, and code does.
+
+```python
+%%showcalc
+#= formulas.dittus_boelter                                              # the general form, its note and cases
+#= formulas.dittus_boelter(Nu_D=Nu_D_air, Re_D=Re_D_air, Pr=Pr_air)     #[show=sn] with this problem's names
+#= formulas.carnot_efficiency.solved_for("T_L")                          #[box]
+Nu_D_air = formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")
+Nubar_D_water == formulas.hilpert(Re_D=Re_D_water, Pr=Pr_water)
+formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2],
+                            Vel_i=Vel[1], Vel_e=Vel[2], z_i=z[1], z_e=z[2])
+```
+
+- **`#= formulas.NAME`** shows the formula, with or without arguments, or solved for a symbol. An argument is your expression for that symbol, read from the notebook, and nothing on the line runs. `formulas` here is always the library, whatever the notebook calls `formulas`. Markers work as on any `#=` line: `show=`, `box`, `emph`, labels and `tex.*`.
+- **A calculation** shows the formula written out with your names in place of its symbols and the coefficients for the case as numbers, `Nu_D_air = 0.023 Re_D_air^{4/5} Pr_air^{0.3}`. Then come the substituted values and the result, as for any calculation. The result is the formula's own, from the line as written. A formula's constants, such as `g`, appear as symbols and then their values.
+- **The line underneath** gives the formula's name, its source, the case used and its note. When no case is chosen yet, the cases table is shown instead.
+- **Outside its range**, the line underneath says so, rather than a warning. A hidden line (`#[hide]`) and a line in a loop still warn.
+- **`==`** compares a value with the formula, written out, and checks it (✓, or the residual).
+- **A bare call that gives every symbol** is an equation. Its two sides are written out and checked with the values the call gives. This is how a law with no single output is used, such as the steady-flow energy equation.
+- **Unknowns.** A calculation with a name the cell hasn't defined is shown with that name highlighted, and the formula written out is kept for the solver. When the case depends on that name (Hilpert's `Re_D`), it's shown as the call, with the cases table underneath, until the value is known.
+- **Shown as the call.** A formula whose output isn't a side by itself, such as Colebrook's `f`, is shown as the call, with the line underneath. Use a `#=` line to show its equation.
 
 ## Copying a formula out
 

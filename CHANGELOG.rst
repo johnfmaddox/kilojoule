@@ -17,6 +17,13 @@ Unreleased
   heat transfer, friction factors), plus your own in kiloJoule's config
   folder or a course folder next to its ``kilojoule.toml``; ``python -m
   kilojoule.formulas validate`` checks a set. See docs/formulas.md.
+- Formulas in ``%%showcalc``: ``#= formulas.NAME(...)`` shows one (with
+  the cell's names, or ``.solved_for("x")``) and runs nothing; a
+  calculation ``Nu_D = formulas.dittus_boelter(...)`` shows it written
+  out, ``0.023 Re_D^{4/5} Pr^{0.3}``, with its name, source and case on
+  a line underneath; ``x == formulas.NAME(...)`` checks it, and a bare
+  call giving every symbol is an equation, checked. A value outside the
+  formula's range is a note under the line rather than a warning.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid
