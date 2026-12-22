@@ -295,7 +295,7 @@ def configure_states(table, preset_name, system, T):
             continue  # a column the notebook added itself; keep its units
         column.unit_system = legacy_unit_system(system, T)
         column.set_units(_units_for(preset, system, T, name, kind))
-    table.columns[:] = [name for name in preset.columns if name in table.dict]
+    table._shown[:] = [name for name in preset.columns if name in table.dict]
     table._removed.clear()
     table.unit_system = legacy_unit_system(system, T)
     table.property_source = None

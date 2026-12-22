@@ -203,15 +203,23 @@ def hashq(
     return hexa_value, str_rep, hash_dict
 
 
-def str_to_sol_list(sol_list):
+def str_to_sol_list(sol_list, namespace=None):
     """Split a delimited string of variable names into a list, if given one
 
     Tries comma, then semicolon, then space as the delimiter (first one
-    found in the string wins). Passes non-string input through unchanged.
+    found in the string wins). A column's range (``h[1:4]``), alone or in
+    a list, gives its entries' names (D37). Passes other input through
+    unchanged.
 
-    :param sol_list: a delimited string of names, or an already-built list/dict
+    :param sol_list: a delimited string of names, a column's range, or an
+        already-built list/dict
+    :param namespace: where to find a range's column name (Default value = None)
     :returns: a list of name strings (or `sol_list` unchanged if not a string)
     """
+    from .organization import ColumnRange, entry_names
+
+    if isinstance(sol_list, (ColumnRange, list, tuple)):
+        return entry_names(sol_list, namespace)
     # if the first argument is a string rather than a list, convert it to a list of variable names by splitting
     # on delimeters in the order: comma (","), semicolon (";"), or space (" ")
     if isinstance(sol_list, str):
@@ -246,7 +254,7 @@ def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
     kwargs["namespace"] = namespace
     n = 1
     result_str = r"\begin{align} "
-    sol_list = str_to_sol_list(sol_list)
+    sol_list = str_to_sol_list(sol_list, namespace)
     used_kinds = set()
     for sol in sol_list:
         if isinstance(sol, str):
@@ -444,7 +452,7 @@ def store_solutions(
     namespace = namespace or get_caller_namespace()
     kwargs["namespace"] = namespace
     kwargs["filename"] = filename
-    sol_list = str_to_sol_list(sol_list)
+    sol_list = str_to_sol_list(sol_list, namespace)
     missing = []
     for sol in sol_list:
         item = {"name": sol} if isinstance(sol, str) else dict(sol)

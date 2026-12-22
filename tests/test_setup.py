@@ -41,7 +41,7 @@ def test_star_import_gives_every_column_as_the_table_column():
 
 
 def test_before_setup_the_table_is_the_default_template():
-    assert kilojoule.states.columns[0] == "T"
+    assert list(kilojoule.states.columns)[0] == "T"
     assert kilojoule.T.units == "K" and kilojoule.p.units == "kPa"
     assert "gamma" in kilojoule.states.columns and "k" not in kilojoule.states.columns
 
@@ -205,7 +205,7 @@ def test_a_column_outside_the_preset_appears_with_a_value():
     kilojoule.states["1", "omega"] = 0.01
     kilojoule.omega[2] = 0.02
     assert kilojoule.states.dict["omega"] is omega  # the same object as the name
-    assert kilojoule.states.columns[-1] == "omega"
+    assert list(kilojoule.states.columns)[-1] == "omega"
     assert set(omega.dict) == {"1", "2"}
     setup("thermo", quiet=True)
     assert "omega" not in kilojoule.states.columns and omega.dict == {}

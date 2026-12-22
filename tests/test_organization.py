@@ -4,6 +4,10 @@ added so the same caption appears in both the HTML and PDF export of a
 state table (see kilojoule._pdf_export.html_table_to_latex, which reads it
 back out of the <caption> tag added here)."""
 
+import re
+
+import pytest
+
 from kilojoule.organization import QuantityTable, default_table_caption
 from kilojoule.units import Quantity
 
@@ -145,3 +149,102 @@ def test_table_header_units_show_substance_subscripts():
     t["1", "omega"] = Quantity(0.01, "kg_water/kg_dry_air")
     columns = list(t.to_pandas().columns)
     assert columns[2].endswith(r"[kg$_\mathrm{w}$/kg$_\mathrm{a}$]")  # two: kept
+
+
+# -- the table API (Refactor C, D34-D37)
+
+
+def _water_table():
+    from kilojoule import realfluid
+
+    water = realfluid.Properties("water")
+    t = QuantityTable(["T", "p", "h", "s", "x"], unit_system="kSI_C")
+    t[1, "T"] = Quantity(50, "degC")
+    t[1, "p"] = Quantity(100, "kPa")
+    return t, water
+
+
+def test_fix_takes_the_state_then_the_property_object_then_known_properties():
+    import pytest
+
+    t, water = _water_table()
+    namespace = {"states": t, "water": water, "p": t.dict["p"], "h": t.dict["h"]}
+    for call, written in [("states.fix(1, p, h, water)", "states.fix(1, water, p, h)"),
+                          ("states.fix(water, p, h, 1)", "states.fix(1, water, p, h)")]:
+        with pytest.raises(TypeError, match=r"Write it " + re.escape(written)):
+            eval(call, namespace)
+    with pytest.raises(TypeError, match="give a plain number by name"):
+        t.fix(1, water, 0.5)
+    with pytest.raises(TypeError, match="needs a property object"):
+        t.fix(1)
+
+
+def test_fix_says_which_properties_it_used_and_which_it_could_not_find():
+    from kilojoule.organization import FixReport
+
+    t, water = _water_table()
+    report = t.fix(1, water)
+    assert isinstance(report, FixReport) and report._repr_markdown_() == str(report)
+    assert report.startswith("Fixing state $1$ as water from ${ T }_{ 1 }$ and ${ p }_{ 1 }$")
+    assert "Not found" not in report
+    t[2, "T"] = Quantity(200, "degC")
+    report = t.fix(2, water)
+    assert "Not found: ${ p }_{ 2 }$" in report and "(not enough known properties: T)" in report
+
+
+def test_fix_recomputes_what_a_state_already_has():
+    t, water = _water_table()
+    t[1, "h"] = Quantity(999, "kJ/kg")
+    t.fix(1, water, T=t[1, "T"], p=t[1, "p"])
+    assert t[1, "h"].magnitude == pytest.approx(209.4, abs=0.1)  # D35: replaced
+
+
+def test_a_table_iterates_its_states_and_maps_its_columns():
+    t, water = _water_table()
+    t["2s", "T"] = Quantity(60, "degC")
+    assert list(t) == ["1", "2s"] and len(t) == 2 and "2s" in t and 1 in t and 3 not in t
+    assert t.columns["T"] is t.dict["T"] and list(t.columns) == ["T", "p", "h", "s", "x"]
+    assert t.properties["p"] is t.dict["p"]
+    with pytest.raises(KeyError):
+        t.columns["mdot"]
+
+
+def test_ranges_of_states_include_both_ends_by_id():
+    t = QuantityTable(["T"])
+    for state in ["1", "2", "2s", "3", "10"]:
+        t[state, "T"] = Quantity(300, "K")
+    assert [row["ID"] for row in t[1:3]] == ["1", "2", "2s", "3"]
+    assert [row["ID"] for row in t["2s":]] == ["2s", "3", "10"]
+    assert [row["ID"] for row in t[:2]] == ["1", "2"]
+    with pytest.raises(KeyError, match="no state '4'"):
+        t[1:4]
+    T = t.dict["T"]
+    assert T[2:3].states == ["2", "2s", "3"] and len(list(T[2:3])) == 3
+
+
+def test_summary_and_check_solutions_take_a_columns_range():
+    from kilojoule.display import Summary
+    from kilojoule.solution_hash import str_to_sol_list
+
+    t = QuantityTable()
+    c_v = t.add_property("cv", units="kJ/kg/K")
+    t[1, "cv"] = Quantity(0.718, "kJ/kg/K")
+    t["2s", "cv"] = Quantity(0.72, "kJ/kg/K")
+    namespace = {"states": t, "c_v": c_v}
+    assert c_v[1:"2s"].names(namespace) == ["c_v[1]", "c_v['2s']"]  # the notebook's name
+    assert str_to_sol_list([c_v[1:"2s"], "eta"], namespace) == ["c_v[1]", "c_v['2s']", "eta"]
+    latex = str(Summary(c_v[1:"2s"], namespace=namespace, show=False))
+    assert "0.718" in latex and "0.72" in latex
+
+
+def test_removing_entries():
+    t, water = _water_table()
+    T = t.dict["T"]
+    assert 1 in T and "1" in T
+    del T[1]
+    assert "1" not in T.dict and 1 not in T
+    t[1, "p"] = None
+    assert "p" not in t[1]
+    t[2, "T"] = Quantity(300, "K")
+    del t[2]
+    assert 2 not in t

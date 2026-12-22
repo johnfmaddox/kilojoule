@@ -412,6 +412,7 @@ The display forms are independent of the highlighting:
 - HW8C Combustion (cell 8), HW8 15.45 Enthalpy of Combustion (cell 6), HW8 15.17 Air-to-fuel Ratio (cell 6, molar mass from atom counts)
 - Final Exam Q3 Combustion: Fa21, Fa22, Fa24, Su23, Su23-alt, Su24 (cell 4), and the Exam Archive copy of Su23
 - Added with Refactor C (2026-12-21): Ex8.3 Heat Exchanger Analysis (`mdot[4] = mdot[1]` should be `mdot[3]`) and Ex13.2 Mixing Gases (`N['Ar'] + N['He']`, D19: `.to('lbmol')` until mixtures are decided)
+- Added with the table API (2026-12-21): ME321 Design Project Part 2, Bottom Cycle (2026 Fall, and its pdf-export copy; cell 6, `states.fix(12,p,x,water)` and later calls with the property object last, D34: `states.fix(12, water, p, x)`)
 
 **Step 3, done 2026-12-21: table columns per state** (Refactor C, first step). See [C](#c-quantitytable-on-pandas).
 
@@ -1141,6 +1142,63 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
   - Dropping the substance from single-substance headers changed the humid-air preset's tables (`h [Btu/lb_a]` is now `h [Btu/lb]`; `omega [lb_w/lb_a]` is kept): 16 HVAC and psychrometrics entries, re-recorded.
 - Fixed on the way: `fix()` without a property source raised `UnboundLocalError` instead of using the table's.
 
+#### The table API (decided 2026-12-21: D34–D37; done 2026-12-21)
+
+**Done 2026-12-21** (`kilojoule/organization.py`: `fix`, `FixReport`, `ColumnRange`, `_Columns`, `_id_range`; `display.Quantities` and `solution_hash.str_to_sol_list` take ranges; tests in `tests/test_organization.py`; user guide [tables.md](tables.md)). Items 1–7 below are in.
+
+- `fix()` gives the properties it was given in the call's order (positional, then by name), where it put keywords first.
+- A column answers `1 in h` (it used to index from 0 and raise `KeyError: '0'`). Iterating a column directly (`for v in h`) is still undecided; a range (`h[1:4]`) gives values.
+- **Golden corpus, all 250 notebooks**, replayed at the parent commit and with this work: 205 unchanged, 45 changed. 43 are fix reports only ("from $p_1$ and $x_1$" in place of "using previously defined values", symbols written as the renderer writes them, the given properties in the call's order). In 8 humid-air notebooks the report lists `h_w` and `s_w` as not found, until humid air's `h_w` and `s_w` are deprecated (planned 2026-12-22: realfluid water values carry their substance now). The two Part 2 Bottom Cycle copies raise `TypeError` at `states.fix(12,p,x,water)` (D34; on the rewrite list). The 37 that weren't already stale were re-recorded (backup in `backups/golden-2026-12-21-table-api`); 8 were stale from earlier commits and were left.
+
+**Goal.** Settle what notebooks write to fill, read and show a `states` table before the spring term, so the internals can move to pandas later without changing it.
+
+**Today.** A survey of the 556 notebooks under `Courses/` (2026-12-21):
+
+| Use | Calls | Notebooks |
+| --- | ---: | ---: |
+| `T[1]`, `h['2s']`: a column indexed by state (int 9,629, string 1,532, name 136, expression 60) | 11,357 | 249 |
+| `states.fix(…)` | 886 | 125 |
+| `plot_process(states[1], states[2], …)`, `plot_state(states[i])` | 2,210 | — |
+| `Summary(…)` / `check_solutions(…)`, often naming entries by string (`[f'h[{i}]' for i in range(1, 5)]`) | 952 / 313 | — |
+| `states.display()` | 42 | 15 |
+| `states.add_property(…)` | 23 | 11 |
+| `states.dict['T']` (the column) / `for property in states.properties` | 21 / 8 | 9 / 1 |
+| `T.set_units('degF')` | 77 | 30 |
+| `QuantityTable(…)` written out | 9 | 3 |
+| a slice, `states['1':'4']` | 1 | 1 |
+
+`fix()` takes its arguments in any order and sorts them by type:
+
+| Form | Calls |
+| --- | ---: |
+| `fix(4, water)`: from what the state already has | 308 |
+| `fix(1, air, T, p)`: columns | 199 |
+| `fix(2, air, p[2], h=h[2])` / `fix(4, water, T[4], p[4])`: values, by units or keyword | 142 / 132 |
+| other keyword mixes (`T=T[1], rel_hum=phi[1]`) | 45 |
+| the source after the properties, `fix(12, p, x, water)` | 49 |
+| the state last, `fix(air, p, h, 2)` | 2 |
+
+What it does that guideline 2 warns about (checked 2026-12-21):
+
+- Given properties, it **overwrites** every other column it can look up, so a value the notebook set (h = 999 kJ/kg) is silently replaced.
+- A property it can't find (out of range, not enough known properties, a column the source doesn't have) is **skipped without a word**: `fix(2, water)` with only T known fills nothing and says nothing.
+- With no properties given it picks a pair itself (T and p last) and doesn't say which.
+- It returns its report as a string. `%%showcalc` shows it; a plain cell shows the string's repr.
+
+Other rough edges: `del T[1]` raises `KeyError` (the column stores the key as `'1'`). A slice by ID leaves out its end (`states['3':'5']` is 3 and 4) and switches to positions when an ID isn't found. `for name in states` gives every column the table holds, hidden ones included, while `states[1]` is a state.
+
+**Proposal.**
+
+1. **Keep** what most notebooks write: `T[1] = …` and `T['2s']`, with the state ID as text (`T[1]` is `T['1']`); `states[1, 'T']`; `states[1]` as a state's row for plots; the columns `setup()` names; `add_property`, `set_units`, `display()`.
+2. **`fix(state, source=None, *known, **known)`** (D34): the state first, then the property object (or the table's), then the known properties as columns (`T, p`), values found by their units (`T[4]`), or keywords (`h=h[2]`). Other orders raise `TypeError` with the call written the right way. The 51 calls in other orders are rewritten in the notebook pass.
+3. **`fix()` and values a state already has** (D35): given properties, it recomputes every other column it can look up and replaces what was there, as today. (Considered: fill only empty cells and check the rest, as `==` statements are; or replace and list what changed.)
+4. **`fix()` says what it did:** with no properties given, which pair it used ("from p and h"); and each property it couldn't find, with the reason ("x: T and p fix a two-phase state only with x"). It returns an object that displays as its report in a plain cell too (`_repr_markdown_`).
+5. **A table iterates its states** (D36): `for state in states`, `len(states)` and `'2s' in states` are about states, as `states[1]` is. `states.columns` becomes a mapping of the shown columns, so `states.columns['T']` replaces `states.dict['T']`, and `for name in states.columns` replaces `states.properties`.
+6. **Ranges of states by ID, ends included** (D37): `states[1:4]` gives states 1 to 4 in the table's order, as pandas' `.loc` does, and an ID that isn't in the table is an error, not a position. A column's range, `h[1:4]`, is a view that `Summary` and `check_solutions` take in place of strings: `Summary(h[1:4], n_col=4)` instead of `Summary([f'h[{i}]' for i in range(1, 5)], n_col=4)` (one of the two items parked for the API review).
+7. **Removing:** `del T[1]` and `del states[1]` work; `T[1] = None` removes the entry.
+
+Not in this pass: the class names (`QuantityTable`, `PropertyDict`; notebooks write `QuantityTable(` in 3 places), and `T_0 = T[0] = …` (still parked).
+
 ## Sequencing
 
 | When                          | Work                                                                                                                                           | Breaking |
@@ -1190,6 +1248,10 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D31 | Assigning a value to a name that's an unknown from an earlier line (feature 4) | **Decided** (2026-12-21): both lines are equations; the solver uses the earlier one with the new value (`h = c_p*(T_2 - T_1)`, then `h = 100*kJ/kg`, solves for `T_2`) and lists every line it combined |
 | D32 | How the solver's report refers to equations (feature 4) | **Decided** (2026-12-21): by an `eq:` label's number, else by line (and cell); no automatic numbering |
 | D33 | The solver on by default when it lands mid-term (feature 4) | **Decided** (2026-12-21): no; `solver.enabled` (default off) and `%%showcalc --solve`/`--no-solve`, reserved in 0.7; on by default at 1.0 |
+| D34 | `fix()`'s arguments (Refactor C) | **Decided** (2026-12-21): a fixed order, `fix(state, source, *known, **known)`; other orders raise `TypeError` with the call written the right way; 51 course calls are rewritten in the notebook pass |
+| D35 | `fix()` and values a state already has (Refactor C) | **Decided** (2026-12-21): it recomputes and replaces them, as today |
+| D36 | What iterating a table gives (Refactor C) | **Decided** (2026-12-21): its states (`for state in states`, `len`, `in`); `states.columns` is a mapping of the shown columns, replacing `states.dict[…]` and `states.properties` |
+| D37 | Ranges of states (Refactor C) | **Decided** (2026-12-21): `states[1:4]` and `h[1:4]` by ID, both ends included; `Summary` and `check_solutions` take a column's range in place of strings |
 | D38 | How the solver solves (feature 4) | **Decided** (2026-12-21): symbolic first, then numeric, by default (`solver.method = "auto"`); `"symbolic"` only or `"numeric"` only for a notebook (setting, profile) or a cell (`--solve METHOD`). The same choice will apply to differential and integral equations |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.

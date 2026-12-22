@@ -59,6 +59,24 @@ Unreleased
   mixtures are settled; ``.to('lbmol')`` drops the substances.
 - Fixed: ``states.fix(state)`` without a property source raised
   ``UnboundLocalError`` instead of using the table's.
+- ``states.fix()`` takes its arguments in one order: the state, the
+  property object, then the known properties, as columns (``p, h``),
+  values (``p[2]``) or by name (``h=h[2]``). Its report says which
+  properties it used ("from p₂ and h₂") and lists the ones it couldn't
+  find, with the reason, where it used to say "using previously defined
+  values". A property not defined at a state (the quality of a
+  superheated vapor) is left empty. **Breaking:** another order
+  (``states.fix(12, p, x, water)``) raises ``TypeError`` with the call
+  written the right way.
+- A table iterates its states (``for state in states``, ``len(states)``,
+  ``'2s' in states``), and ``states.columns`` maps the columns shown by
+  name. Ranges take states by ID, with both ends included:
+  ``states[1:4]`` gives state dicts, and ``h[1:4]`` is the h column for
+  states 1 to 4, which ``Summary`` and ``check_solutions`` take
+  (``Summary(h[1:4])``). ``T[1] = None`` and ``del T[1]`` remove an
+  entry, and ``1 in T`` says whether state 1 has one. **Breaking:**
+  ``states.columns`` is a mapping, not a list, and iterating ``states``
+  gives state IDs. See docs/tables.md.
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).

@@ -633,7 +633,7 @@ class Registry:
                 del table.dict[auto.name]
                 table._removed.discard(auto.name)
             if auto.name in table.columns and (auto.created or not auto.column.dict):
-                table.columns.remove(auto.name)
+                table._shown.remove(auto.name)
         self.columns.clear()
 
 

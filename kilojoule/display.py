@@ -2822,7 +2822,9 @@ class Quantities:
         **kwargs,
     ):
         """
-        :param variables: names of the variables to display (Default value = None, displays every `Quantity`/`Measurement` found in `namespace`)
+        :param variables: names of the variables to display, and a
+            column's ranges (``h[1:4]``) for its entries (Default value =
+            None, displays every `Quantity`/`Measurement` found in `namespace`)
         :param n_col: number of `symbol = value` entries per row (Default value = 3)
         :param style: one of "box"/"boxed"/"sol"/"solution" to box each value, or `None` for no boxing (Default value = None)
         :param namespace: namespace to look variables up in (Default value = None, uses the caller's namespace)
@@ -2838,7 +2840,10 @@ class Quantities:
         self.entries = []  # (symbol, value) LaTeX pairs, for the rubric
         self.latex_string = f"{math_delim_begin}\\begin{{{math_latex_environment}}}{{ "
         if variables is not None:
-            for variable in variables:
+            # a column's range, h[1:4], gives its entries' names (D37)
+            from .organization import entry_names
+
+            for variable in entry_names(variables, self.namespace):
                 self.add_variable(variable, **kwargs)
         else:
             for k, v in sorted(self.namespace.items()):

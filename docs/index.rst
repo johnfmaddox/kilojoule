@@ -34,6 +34,7 @@ notebooks.
    :maxdepth: 1
    :caption: Guides
 
+   State tables <tables>
    Substances <substances>
    Property conventions <conventions>
    Combustion tables <combustion-tables>

@@ -33,6 +33,8 @@ import html
 import logging
 import math
 import numbers
+from collections import Counter, defaultdict
+from collections.abc import Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -222,7 +224,13 @@ class PropertyDict:
         """Look up the value for a state, by ID (coerced to `str`)
 
         In a ``%%showcalc`` cell, the cell's code gets an unknown for a
-        state the column has no value for (roadmap feature 3)."""
+        state the column has no value for (roadmap feature 3).
+
+        A range, ``h[1:4]``, is a :class:`ColumnRange` of the states from 1
+        to 4, both included, in the table's order (D37)."""
+        if isinstance(item, slice):
+            states = self.table.rows if self.table is not None else sorted(self.dict, key=_natural_key)
+            return ColumnRange(self, _id_range(states, item, self.property_symbol))
         try:
             return self.dict[str(item)]
         except KeyError:
@@ -238,8 +246,12 @@ class PropertyDict:
         to `self.units` if a Quantity, or wraps it as one, if `self.units` is set
 
         In a ``%%showcalc`` cell, a value that holds an unknown isn't
-        stored: the entry is an unknown (roadmap feature 3)."""
+        stored: the entry is an unknown (roadmap feature 3). `None` removes
+        the entry."""
         if _unknowns.is_unknown(value) and _unknowns.table_store(self, item, value):
+            return
+        if value is None:
+            self.dict.pop(str(item), None)
             return
         result = value
         if value is not None:
@@ -256,11 +268,114 @@ class PropertyDict:
             self.table._show(self.property_symbol)
 
     def __delitem__(self, item):
-        """Remove the value for a state, by ID"""
-        del self.dict[item]
+        """Remove the value for a state, by ID (coerced to `str`)"""
+        del self.dict[str(item)]
+
+    def __contains__(self, item):
+        """Whether the column has a value for a state: ``1 in h``"""
+        return str(item) in self.dict
 
 
 QuantityDict = PropertyDict
+
+
+def _natural_key(text):
+    """Sort key that orders state IDs as a person would: ``2`` before
+    ``10``, and ``2`` before ``2s``"""
+    return [int(c) if c.isdigit() else c for c in re.split(r"(\d+)", text)]
+
+
+def _index_text(state):
+    """A state ID as it's written in an index: ``1`` or ``'2s'``"""
+    return state if re.fullmatch(r"0|[1-9]\d*", state) else repr(state)
+
+
+def _id_range(states, key, what):
+    """The IDs in `states` (in order) from `key.start` to `key.stop`, both
+    included, by ID (D37); an open end runs to the first or last state"""
+    if key.step is not None:
+        raise TypeError(f"A range of states has no step: {what}[{key.start}:{key.stop}]")
+
+    def position(bound, default):
+        if bound is None:
+            return default
+        try:
+            return states.index(str(bound))
+        except ValueError:
+            raise KeyError(f"{what} has no state {str(bound)!r} to start or end a range at; "
+                           f"its states are {', '.join(states) or 'none yet'}") from None
+
+    first = position(key.start, 0)
+    last = position(key.stop, len(states) - 1)
+    return states[first : last + 1]
+
+
+def _column_name(column, namespace=None):
+    """The name a notebook knows `column` by: its symbol, unless the
+    namespace binds the column to another name (``c_v`` for ``cv``)"""
+    symbol = column.property_symbol
+    if namespace is None or namespace.get(symbol) is column:
+        return symbol
+    for name, value in namespace.items():
+        if value is column and not name.startswith("_"):
+            return name
+    return symbol
+
+
+class ColumnRange:
+    """A column's entries for a range of states: ``h[1:4]`` is states 1 to
+    4, both included, in the table's order (D37)
+
+    It iterates the values (a state without one raises ``KeyError``, as
+    ``h[3]`` does), and :func:`entry_names` turns it into the names
+    ``Summary`` and ``check_solutions`` take: ``Summary(h[1:4])`` shows
+    ``h[1]`` to ``h[4]``.
+    """
+
+    def __init__(self, column, states):
+        self.column = column
+        self.states = list(states)
+
+    def __iter__(self):
+        return (self.column[state] for state in self.states)
+
+    def __len__(self):
+        return len(self.states)
+
+    def items(self):
+        """``(state, value)`` pairs"""
+        return [(state, self.column[state]) for state in self.states]
+
+    def names(self, namespace=None):
+        """The entries' names, ``["h[1]", "h['2s']", …]``
+
+        :param namespace: where to find the column's name (Default value =
+            None: its symbol)
+        """
+        name = _column_name(self.column, namespace)
+        return [f"{name}[{_index_text(state)}]" for state in self.states]
+
+    def __repr__(self):
+        span = f"{self.states[0]} to {self.states[-1]}" if self.states else "no states"
+        return f"<{self.column.property_symbol}, states {span}>"
+
+
+def entry_names(variables, namespace=None):
+    """`variables` as a list of names: each :class:`ColumnRange` becomes
+    its entries' names, and names stay as they are
+
+    :param variables: a name, a :class:`ColumnRange`, or a list of them
+    :param namespace: where to find each column's name (Default value = None)
+    """
+    if isinstance(variables, ColumnRange):
+        variables = [variables]
+    names = []
+    for item in variables:
+        if isinstance(item, ColumnRange):
+            names.extend(item.names(namespace))
+        else:
+            names.append(item)
+    return names
 
 
 def _header_units(units):
@@ -381,8 +496,8 @@ class SubstanceColumn(PropertyDict):
             self.table._set_state_substance(state, substance)
 
     def __delitem__(self, item):
-        del self.dict[item]
-        self.inferred.discard(item)
+        del self.dict[str(item)]
+        self.inferred.discard(str(item))
 
 
 def _is_temperature_unit(units) -> bool:
@@ -393,6 +508,78 @@ def _is_temperature_unit(units) -> bool:
     except Exception:
         return False
     return quantity.dimensionality == {"[temperature]": 1} and "delta" not in str(quantity.units)
+
+
+class FixReport(str):
+    """What :meth:`QuantityTable.fix` did, as Markdown with the state's
+    row: ``%%showcalc`` shows it, and so does a plain cell"""
+
+    def _repr_markdown_(self):
+        return str(self)
+
+
+def _is_property_source(value):
+    """Whether `value` is a property object (``realfluid.Properties``, …)"""
+    if value is None or isinstance(value, (Quantity, PropertyDict, QuantityTable, str, numbers.Number)):
+        return False
+    return type(value).__name__.endswith("Properties") or callable(getattr(value, "T", None))
+
+
+def _fix_order_ok(state, source, known):
+    """Whether ``fix()``'s arguments are in order (D34)"""
+    if state is None or _is_property_source(state) or isinstance(state, (Quantity, PropertyDict)):
+        return False
+    if source is not None and not _is_property_source(source):
+        return False
+    return all(isinstance(item, (Quantity, PropertyDict)) for item in known)
+
+
+def _lookup_method(source, name):
+    """`source`'s method for the property `name`, or None for a column it
+    can't look up (``mdot``) or a constant (``M``)"""
+    method = getattr(source, name, None)
+    return method if callable(method) else None
+
+
+def _lookup_failure(error, known):
+    """Why a lookup failed, briefly"""
+    text = str(error).strip()
+    if error is None or not text or "incompatible function arguments" in text or len(known) < 2:
+        return f"not enough known properties: {', '.join(known) or 'none'}"
+    line = text.splitlines()[0]
+    return line if len(line) <= 120 else line[:117] + "..."
+
+
+def _name_in(value, namespace, default):
+    """The name `namespace` binds `value` to, or `default`"""
+    for name, bound in (namespace or {}).items():
+        if bound is value and not name.startswith("_"):
+            return name
+    return default
+
+
+class _Columns(Mapping):
+    """A table's shown columns, by name, in order (D36)"""
+
+    def __init__(self, table):
+        self._table = table
+
+    def __getitem__(self, name):
+        if name in self._table._shown:
+            return self._table.dict[name]
+        raise KeyError(f"The table shows no column {name!r}; it shows {', '.join(self._table._shown)}")
+
+    def __iter__(self):
+        return iter(list(self._table._shown))
+
+    def __len__(self):
+        return len(self._table._shown)
+
+    def __contains__(self, name):
+        return name in self._table._shown
+
+    def __repr__(self):
+        return f"<columns: {', '.join(self._table._shown)}>"
 
 
 class QuantityTable:
@@ -428,14 +615,13 @@ class QuantityTable:
         :param add_to_namespace: if given, also bind each column as a
             variable in this namespace (or the caller's namespace if `True`) (Default value = None)
         """
-        self.columns = []
+        self._shown = []  # the names of the columns shown, in order
         self.dict = {}
         self._removed = set()  # columns remove_property() took out
         self.dict[SUBSTANCE] = SubstanceColumn()  # shown once a state has one
         self.dict[SUBSTANCE].table = self
         self.unit_system = unit_system
         self.property_source = property_source
-        self.properties = self.columns
         if add_to_namespace is not None:
             self.parent_namespace = get_caller_namespace()
         else:
@@ -453,11 +639,32 @@ class QuantityTable:
         else:
             raise ValueError("Expected properties to be a list, tuple, or dict")
 
+    @property
+    def columns(self):
+        """The columns shown, in order, by name: ``states.columns['T']`` is
+        the T column, and ``for name in states.columns`` gives their names
+        (D36)"""
+        return _Columns(self)
+
+    properties = columns
+
+    def __iter__(self):
+        """The states' IDs, in order (D36): ``for state in states``"""
+        return iter(self.rows)
+
+    def __len__(self):
+        """The number of states"""
+        return len(self.rows)
+
+    def __contains__(self, state):
+        """Whether the table has a state: ``'2s' in states``"""
+        return str(state) in self.rows
+
     def add_to_namespace(self, namespace=None):
         """Add table column names to local namespace as primary variables"""
         if namespace is None:
             namespace = get_caller_namespace()
-        for column in self.columns:
+        for column in self._shown:
             namespace[column] = self.dict[column]
 
     def add_property(
@@ -479,7 +686,7 @@ class QuantityTable:
             self._removed.discard(property)
             self._show(property)
             return self.dict[property]
-        self.columns.append(property)
+        self._shown.append(property)
         if units is not None:
             self.dict[property] = PropertyDict(property, units=units)
         elif unit_system is not None:
@@ -498,11 +705,11 @@ class QuantityTable:
     def _show(self, property):
         """Add a column the table holds to the columns it shows (and
         :meth:`fix` fills), unless :meth:`remove_property` removed it"""
-        if property not in self.columns and property not in self._removed:
+        if property not in self._shown and property not in self._removed:
             if property == SUBSTANCE:
-                self.columns.insert(0, property)  # a label for the row
+                self._shown.insert(0, property)  # a label for the row
             else:
-                self.columns.append(property)
+                self._shown.append(property)
 
     # -- each state's substance (Refactor C)
 
@@ -594,7 +801,7 @@ class QuantityTable:
         """
         property = str(property)
         try:
-            self.columns.remove(property)
+            self._shown.remove(property)
         except ValueError:
             pass
         else:
@@ -676,7 +883,7 @@ class QuantityTable:
 
     def to_dict(self):
         """Plain `{column: {state: value}}` nested dict of the table's contents"""
-        return {i: self.dict[i].dict for i in self.columns}
+        return {i: self.dict[i].dict for i in self._shown}
 
     def _atoi(self, text):
         """`int(text)` if `text` is all digits, else `text` unchanged; used by
@@ -800,137 +1007,148 @@ class QuantityTable:
             raise ValueError
 
     @verbose_logging
-    def fix(self, *args, **kwargs):
-        """Fix a state based on known properties
+    def fix(self, state=None, source=None, *known, **known_by_name):
+        """Fix a state: look up the state's other properties from ones it
+        knows, with a property object
 
-        Use the known properties at a state to evaluate all unknown
-        properties at that state using the property tables store in
-        property_source.  If a default property source has been
-        defined for the table, it will be used for property
-        evaluation.  If a default property source has not been set, or
-        if the table contains multiple fluids, the property table that
-        should be used to fix the state needs to be provided as an
-        argument.  There must already be enough independent properties
-        defined for the state to evaluate the unknown properties (1,
-        2, or 3 depending on the fluid).
+        ``states.fix(2, water)`` uses the properties state 2 already has.
+        ``states.fix(2, water, p, h)`` uses the p and h columns' values for
+        state 2, ``states.fix(2, water, p[2], h=h[2])`` values (by their
+        units, or by keyword). Given properties are stored, and every other
+        column the property object can look up is (re)computed (D35).
 
-        Args:
-          state (str): state to fix
-          property_source (property_table): table to use when evaluating properties
-                 (Default = None)
+        The arguments come in this order (D34): the state, the property
+        object, then the known properties. Another order raises
+        ``TypeError`` with the call written the right way.
 
-          **kwargs:
-
+        :param state: the state's ID
+        :param source: the property object (Default value = None: the
+            table's `property_source`)
+        :param *known: known properties: columns (``p``) or values with
+            units (``p[2]``)
+        :param **known_by_name: known properties by name (``h=h[2]``)
+        :returns: a :class:`FixReport`: the state's row, with the
+            properties used and any it couldn't find
         """
-        from .display import numeric_to_string
+        from .display import numeric_to_string, to_latex
 
-        result = ""
-        property_source = None
-        arg_props = []
-        prop_dicts = []
-        for arg in args:
-            if ".Properties" in str(type(arg)):
-                property_source = arg
-            elif isinstance(arg, Quantity):
-                arg_props.append(arg)
-            elif isinstance(arg, PropertyDict):
-                prop_dicts.append(arg)
-            else:
-                state = str(arg)
-        kwarg_props = {}
-        for key, value in kwargs.items():
-            if key in self.columns:
-                kwarg_props[key] = value
-            elif key == "property_source":
-                property_source = value
-            elif key == "state":
-                state = value
-        for prop_dict in prop_dicts:
-            kwarg_props[prop_dict.property_symbol] = prop_dict.dict[str(state)]
-
-        property_source = property_source or self.property_source
+        if not _fix_order_ok(state, source, known):
+            raise self._fix_order_error((state, source, *known), known_by_name)
+        source = self.property_source if source is None else source
+        if source is None:
+            raise TypeError(f"states.fix({_index_text(str(state))}) needs a property object: "
+                            f"states.fix({_index_text(str(state))}, water), or a table with a "
+                            "property_source")
         state = str(state)
-        substance = getattr(property_source, "substance", None)
+        substance = getattr(source, "substance", None)
         if substance is not None:
             # as for any property lookup (Refactor C)
             self._lookup_substance(state, substance, f"fix({state!r})")
-        known_props = [p for p in self[state].keys() if p != SUBSTANCE]
+        given = {}
+        for item in known:
+            if isinstance(item, PropertyDict):
+                if state not in item.dict:
+                    raise KeyError(f"{item.property_symbol}[{_index_text(state)}] has no value "
+                                   "for fix() to use")
+                given[item.property_symbol] = item.dict[state]
+            else:
+                given[self._identify_symbol(item, source)] = item
+        given.update(known_by_name)
+        fluid = getattr(source, "fluid", source)
 
-        for arg in arg_props:
-            kwarg_props[self._identify_symbol(arg, property_source)] = arg
-        if kwarg_props:
-            result += f'\n\nFixing state ${state}$ as {property_source.fluid} at {", ".join([f"${key}_{{{state}}}={numeric_to_string(val)}$" for key,val in kwarg_props.items()])}'
-            result += "\n"
-            for prop,value in kwarg_props.items():
+        def entry(prop):  # h_{2}, as Summary writes it
+            return "$" + to_latex(f"{prop}[{_index_text(state)}]") + "$"
+
+        failed = {}
+        if given:
+            head = (f"\n\nFixing state ${state}$ as {fluid} at "
+                    + ", ".join(f"{entry(key)[:-1]}={numeric_to_string(val)}$"
+                                for key, val in given.items())
+                    + "\n")
+            for prop, value in given.items():
                 self.__setitem__([state, prop], value)
-            for col in [col for col in self.columns
-                        if col not in kwarg_props.keys() and col != SUBSTANCE]:
+            for col in [c for c in self._shown if c not in given and c != SUBSTANCE]:
+                method = _lookup_method(source, col)
+                if method is None:
+                    continue
                 try:
-                    value = getattr(property_source, col)(**kwarg_props)
-                    self.__setitem__([state, col], value)
-                except Exception as e:
-                    pass
+                    value = method(**given)
+                    if not isinstance(value, str):  # "N/A": not defined here (x of a vapor)
+                        self.__setitem__([state, col], value)
+                except Exception as error:
+                    failed[col] = _lookup_failure(error, list(given))
         else:
-            result += f"Fixing state ${state}$ as {property_source.fluid} using previously defined values "
-            unknown_props = [
-                i
-                for i in self.columns
-                if i not in known_props and i != SUBSTANCE and hasattr(property_source, i)
-            ]
-            indep_props_comb = [
-                [i, j] for i in known_props for j in known_props if i != j
-            ]
-            depri_comb = [
-                ["T", "p"],
-                ["p", "T"],
-                ["T", "h"],
-                ["h", "T"],
-                ["T", "u"],
-                ["u", "T"],
-            ]
-            for comb in depri_comb:
-                try:
-                    indep_props_comb.append(
-                        indep_props_comb.pop(indep_props_comb.index(comb))
-                    )
-                except:
-                    pass
-            logger.debug(
-                "property_source: %s; known_props: %s; unknown_props: %s",
-                property_source,
-                known_props,
-                unknown_props,
-            )
-            for up in unknown_props:
-                exit_loop = False
-                logger.debug("trying to fix %s", up)
-                for ipc in indep_props_comb:
-                    if exit_loop:
-
+            known_now = [p for p in self[state] if p not in (SUBSTANCE, "ID")]
+            unknown = [c for c in self._shown
+                       if c not in known_now and c != SUBSTANCE and _lookup_method(source, c)]
+            pairs = [[i, j] for i in known_now for j in known_now if i != j]
+            for last in (["T", "p"], ["p", "T"], ["T", "h"], ["h", "T"], ["T", "u"], ["u", "T"]):
+                if last in pairs:  # T and p don't fix a two-phase state
+                    pairs.append(pairs.pop(pairs.index(last)))
+            logger.debug("property_source: %s; known: %s; unknown: %s", source, known_now, unknown)
+            used = {}
+            for prop in unknown:
+                method = _lookup_method(source, prop)
+                error = None
+                for a, b in pairs:
+                    try:
+                        value = method(**{a: self.dict[a].dict[state], b: self.dict[b].dict[state]})
+                        if not isinstance(value, str):  # "N/A": not defined here (x of a vapor)
+                            self.__setitem__([state, prop], value)
+                    except Exception as e:
+                        logger.debug("%s from %s and %s failed: %s", prop, a, b, e)
+                        error = e
+                    else:
+                        used[prop] = (a, b)
                         break
-                    if "ID" not in ipc:
-                        try:
-                            indep_dict = {
-                                ipc[0]: self[state][ipc[0]],
-                                ipc[1]: self[state][ipc[1]],
-                            }
-                            logger.debug("using: %s", indep_dict)
-                            value = getattr(property_source, up)(**indep_dict)
-                            # if 'unknown' in value:
-                            #     raise
-                            self.__setitem__([state, up], value)
-                            logger.debug("%s for %s: %s", up, state, value)
-                            exit_loop = True
-                            break
-                        except Exception as e:
-                            logger.debug("%s from %s failed: %s", up, ipc, e)
-
                 else:
-                    logger.debug("unable to fix %s for state %s", up, state)
-        result += self.display(row=state, show=False, transpose=True)
-        result += "\n"
+                    failed[prop] = _lookup_failure(error, known_now)
+            head = f"Fixing state ${state}$ as {fluid}"
+            if used:
+                (main, _), = Counter(used.values()).most_common(1)
+                head += f" from {entry(main[0])} and {entry(main[1])}"
+                others = [f"{entry(p)} from {entry(a)} and {entry(b)}"
+                          for p, (a, b) in used.items() if (a, b) != main]
+                if others:
+                    head += " (" + "; ".join(others) + ")"
+            elif not unknown:
+                head += ": every property it can look up is known"
+            head += " "
+        result = head + self.display(row=state, show=False, transpose=True) + "\n"
+        if failed:
+            by_reason = defaultdict(list)
+            for prop, reason in failed.items():
+                by_reason[reason].append(entry(prop))
+            result += "\n" + "\n\n".join(
+                f"Not found: {', '.join(props)} ({reason})" for reason, props in by_reason.items()
+            ) + "\n"
         result += r"<br />"
-        return result
+        return FixReport(result)
+
+    def _fix_order_error(self, args, known_by_name):
+        """``TypeError`` for a ``fix()`` call whose arguments are out of
+        order, with the call written the right way when it can tell"""
+        namespace = get_caller_namespace(3)
+        states = [a for a in args if isinstance(a, (str, numbers.Integral)) and not isinstance(a, bool)]
+        sources = [a for a in args if _is_property_source(a)]
+        known = [a for a in args if isinstance(a, (Quantity, PropertyDict))]
+        message = ("fix() takes the state, then the property object, then the known properties: "
+                   "states.fix(2, water, p, h)")
+        if len(states) == 1 and len(sources) <= 1 and len(states) + len(sources) + len(known) == len(
+                [a for a in args if a is not None]):
+            parts = [_index_text(str(states[0]))]
+            parts += [_name_in(sources[0], namespace, "water")] if sources else []
+            for item in known:
+                parts.append(_column_name(item, namespace) if isinstance(item, PropertyDict)
+                             else f"Quantity({item.magnitude!r}, '{item.units:~}')")
+            parts += [f"{key}={_name_in(value, namespace, '…')}" for key, value in known_by_name.items()]
+            table = _name_in(self, namespace, "states")
+            message += f". Write it {table}.fix({', '.join(parts)})"
+        elif any(not isinstance(a, (Quantity, PropertyDict)) and not _is_property_source(a)
+                 for a in args[2:]):
+            message += ". A known property given by position is a column (p) or a value with units " \
+                       "(p[2]); give a plain number by name (x=0)"
+        return TypeError(message)
 
     @property
     def rows(self):
@@ -944,52 +1162,22 @@ class QuantityTable:
         sts.sort(key=self._natural_keys)
         return sts
 
-    # `states` was previously a plain attribute snapshotted once in
-    # __init__ (`self.states = self.rows`), which froze it at whatever
-    # `rows` was at construction time -- typically empty. Aliasing the
-    # property here keeps it live, matching `self.properties = self.columns`.
     states = rows
 
-    def __getitem__(self, key, include_all=None):
+    def __getitem__(self, key):
         """Look up a state, a single property/state cell, or a range of states
 
         - `table[state]`: a dict of every column's value for that state, plus `"ID"`
         - `table[state, property]`: the single value at that cell (matching
           :meth:`__setitem__`'s `table[state, property] = value`)
-        - `table[start:stop]`: a list of state dicts for the states between
-          `start` and `stop` (by state ID, or by position if not found/`None`)
+        - `table[1:4]`: a list of state dicts, for states 1 to 4, both
+          included, in the table's order (D37)
 
-        :param key: a state ID, a `(state, property)` pair, or a slice of state IDs
-        :param include_all: for slices, use `range(start, stop)` (ignoring
-            `key.step`) instead of `range(start, stop, key.step or 1)` (Default value = None)
+        :param key: a state ID, a `(state, property)` pair, or a range of state IDs
         :returns: a state dict, a single value, or a list of state dicts
         """
         if isinstance(key, slice):
-            states = self.states
-            len_states = len(states)
-            try:
-                start = states.index(str(key.start))
-            except:
-                if key.start is None:
-                    start = 0
-                elif key.start < 0:
-                    start = len_states + key.start + 1
-                else:
-                    start = key.start
-            try:
-                stop = states.index(str(key.stop))
-            except:
-                if key.stop is None:
-                    stop = len_states
-                elif key.stop < 0:
-                    stop = len_states + key.stop + 1
-                else:
-                    stop = key.stop
-            if include_all:
-                return [self[states[i]] for i in range(start, stop)]
-            else:
-                step = key.step or 1
-                return [self[states[i]] for i in range(start, stop, step)]
+            return [self[state] for state in _id_range(self.rows, key, "states")]
 
         if self._list_like(key):
             len_var = len(key)
@@ -999,7 +1187,7 @@ class QuantityTable:
                 key = str(key)
                 state_dict = {
                     i: self.dict[i][key]
-                    for i in self.columns
+                    for i in self._shown
                     if key in self.dict[i].dict.keys()
                 }
                 state_dict["ID"] = key
@@ -1024,7 +1212,7 @@ class QuantityTable:
             key = str(key)
             state_dict = {
                 i: self.dict[i][key]
-                for i in self.columns
+                for i in self._shown
                 if key in self.dict[i].dict.keys()
             }
             if "ID" not in state_dict.keys():
@@ -1057,7 +1245,7 @@ class QuantityTable:
                     # in a %%showcalc cell, not stored (see PropertyDict)
                     if _unknowns.table_store(self.dict[property], state, value):
                         return
-                if property not in self.columns:
+                if property not in self._shown:
                     self.add_property(property)
                 self.dict[property][state] = value
             else:
@@ -1065,14 +1253,10 @@ class QuantityTable:
         else:
             raise IndexError("Recieved index of level 1: Not implemented yet")
 
-    def __iter__(self):
-        """Iterate over column (property) names"""
-        return iter(self.dict)
-
     def __delitem__(self, item):
         """Delete a state, by ID, from every column"""
         item = str(item)
-        for column in self.columns:
+        for column in self._shown:
             if item in self.dict[column].dict:
                 del self.dict[column][item]
 
