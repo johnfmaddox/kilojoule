@@ -1103,6 +1103,11 @@ class FormatCalculation:
             text = _unknowns.declaration_latex(value)
             rhs = Rendered(text, text)
         else:
+            if self.factors:
+                # unit conversions as factors (feature 16), in the units of
+                # the result shown: the value's, or a conversion's ending it
+                renderer.plan = _conversions.plan(evaluator, self.namespace)
+                renderer.plan.add(value_node, renderer.plan.wanted_units(node.value))
             rhs = renderer.displayed(value_node, renderer.render(value_node))
         rhs = self._with_tex(rhs)
         source = None if declaration else self.solver_source(node.value)
@@ -1246,6 +1251,16 @@ check_tolerance = 1e-6
 #: ``#[factors=on]`` marker decides for one statement (roadmap feature 16;
 #: see :mod:`kilojoule._showcalc.conversions`)
 conversion_factors = True
+
+
+def _factors_option(options) -> bool:
+    """Whether a statement with markers' `options` shows its unit
+    conversions as factors: its ``factors=`` marker, else
+    `conversion_factors`"""
+    if options is not None and options.factors is not None:
+        return options.factors
+    return conversion_factors
+
 
 # how many passes of a for loop %%showcalc shows, unless told otherwise
 DEFAULT_PASSES = 5
@@ -1573,7 +1588,7 @@ class Calculations:
         if options is not None and options.passes:
             logger.warning("%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
         try:
-            equation = Equation._of_line(line.sides, self.namespace)
+            equation = Equation._of_line(line.sides, self.namespace, factors=_factors_option(options))
         except Exception as e:
             e.add_note(f"in this %%showcalc line:\n{row}\t#= {_rubric_markers.equation_text(line.sides)}")
             raise
@@ -1978,8 +1993,7 @@ class Calculations:
             for name in sorted(missing):
                 lenient.supply(name)
             unknown = bool(missing)
-        factors = options.factors if options is not None and options.factors is not None else conversion_factors
-        if factors and not unknown:
+        if _factors_option(options):
             # each side's conversions as factors, in its own units (feature 16)
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             for side in shown:
@@ -2314,7 +2328,7 @@ class Equation:
         if not hide and not _in_calculations.get():
             self.display()
 
-    def _render_formula(self, formula, symbols, namespace, stages, box, hide, note=True, transform=None):
+    def _render_formula(self, formula, symbols, namespace, stages, box, hide, note=True, transform=None, factors=None):
         """Render `formula` with the notebook's expressions or values for
         its `symbols`, its note under it if `note`
 
@@ -2325,32 +2339,34 @@ class Equation:
         text, namespace, latex, note_line = formula._equation_source(symbols, namespace, note)
         sides = _equations.text_sides(text)
         with _name_latex(latex):
-            self._render(sides, namespace, stages, box, hide, transform)
+            self._render(sides, namespace, stages, box, hide, transform, factors)
         self.formula = formula
         self.note = note_line
         return text
 
     @classmethod
-    def _of_formula(cls, formula, symbols, namespace, transform=None, note=True):
+    def _of_formula(cls, formula, symbols, namespace, transform=None, note=True, factors=None):
         """`formula` as an equation, not shown, with the notebook's
         expressions or values for its `symbols` (see :class:`Equation`)"""
         equation = cls.__new__(cls)
-        equation.text = equation._render_formula(formula, symbols, namespace, None, False, False, note, transform)
+        equation.text = equation._render_formula(
+            formula, symbols, namespace, None, False, False, note, transform, factors
+        )
         return equation
 
     @classmethod
-    def _of_line(cls, sides, namespace, transform=None):
+    def _of_line(cls, sides, namespace, transform=None, factors=None):
         """A ``#=`` line's equation, not shown: a formula for
         ``#= formulas.NAME(...)`` (:func:`~kilojoule._showcalc.formulas.display_form`),
-        else its sides (:meth:`_of_sides`)"""
+        else its sides (:meth:`_of_sides`); `factors` as for :meth:`_render`"""
         form = _formulas.display_form(sides)
         if form is None:
-            return cls._of_sides(sides, namespace, transform)
+            return cls._of_sides(sides, namespace, transform, factors)
         formula, symbols = form
-        return cls._of_formula(formula, symbols, namespace, transform)
+        return cls._of_formula(formula, symbols, namespace, transform, factors=factors)
 
     @classmethod
-    def _of_sides(cls, sides, namespace, transform=None):
+    def _of_sides(cls, sides, namespace, transform=None, factors=None):
         """A ``#=`` line's equation, from its sides, not shown
 
         :param transform: called with each side's expression and the
@@ -2359,15 +2375,19 @@ class Equation:
         """
         equation = cls.__new__(cls)
         equation.text = _rubric_markers.equation_text(sides)
-        equation._render(sides, namespace, None, False, False, transform)
+        equation._render(sides, namespace, None, False, False, transform, factors)
         return equation
 
-    def _render(self, sides, namespace, stages, box, hide, transform=None):
+    def _render(self, sides, namespace, stages, box, hide, transform=None, factors=None):
+        """Render `sides`; `factors` shows unit conversions in the
+        substituted form as factors (roadmap feature 16), by default as
+        ``display.conversion_factors`` says"""
         #: the relation between each side and the next: ``=``, or ``~=``
         #: for ≈ (roadmap D46)
         self.relations = _rubric_markers.relations_of(sides)
         self.sides = tuple(sides)
-        self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace, transform)
+        factors = conversion_factors if factors is None else factors
+        self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace, transform, factors)
         #: the stages shown, ``s`` and ``n`` letters
         self.stages = _equations.stages_shown(stages)
         self.box = box
@@ -2926,7 +2946,10 @@ class _Hooks:
             names = set(loop.outside_names if site.header else loop.all_names)
             if names:
                 transform = lambda node, evaluator: with_index_values(node, names, evaluator)  # noqa: E731
-        equation = calc._apply_options(Equation._of_line(line.sides, calc.namespace, transform), options, row + 1)
+        factors = _factors_option(options)
+        equation = calc._apply_options(
+            Equation._of_line(line.sides, calc.namespace, transform, factors), options, row + 1
+        )
         self.shown.equations.setdefault(row, equation)
         if equation.hide:
             if first:
@@ -2953,7 +2976,7 @@ class _Hooks:
         if loop.rendering and "n" in stages:
             names = set(loop.all_names)
             values = Equation._of_line(
-                line.sides, calc.namespace, lambda node, evaluator: with_index_values(node, names, evaluator)
+                line.sides, calc.namespace, lambda node, evaluator: with_index_values(node, names, evaluator), factors
             )
             (substituted,) = values.rows("n")
             if equation.emph and "s" not in stages:

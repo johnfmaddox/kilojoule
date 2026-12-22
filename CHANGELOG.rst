@@ -85,7 +85,9 @@ Unreleased
   needs), conversions inside an expression, square roots and the
   arguments of ``log``/``exp``. Temperatures get none. On by default;
   ``params["display.conversion_factors"] = False`` turns it off, and
-  ``#[factors=off]`` or ``#[factors=on]`` decides for one line.
+  ``#[factors=off]`` or ``#[factors=on]`` decides for one line. Lines with
+  unknowns (with ``#[show=snr]``), ``==`` checks, ``#=`` equations and
+  ``Equation(...)`` show them too.
 - The optimizer's syntax is reserved, ahead of the optimizer itself:
   ``Design(units, bounds=(low, high))`` or ``Design(units, values=[...])``
   declares a design variable, checked and listed with the cell's

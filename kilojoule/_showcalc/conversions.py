@@ -433,6 +433,17 @@ class Plan:
     def _plan_sum(self, node, wanted):
         parts = terms(node)
         total = self.value_units(node)
+        if total is None:
+            # no value because of a symbol without units (an equation's
+            # h[2] - h[1]): the terms with units are shown in the units
+            # wanted, else in the first's. A sum that fails with every
+            # term's units known (kJ/kg_w + kJ/kg_a) gets no factors.
+            known = [units for units in map(self.shown_units, parts) if units is not None]
+            if known and len(known) < len(parts) and not any(map(_is_temperature, known)):
+                fits = wanted is not None and any(
+                    _normalized(units) == _normalized(wanted) or conversion(units, wanted) for units in known
+                )
+                total = wanted if fits else known[0]
         if total is None or _is_temperature(total):
             for part in parts:
                 self.walk(part)

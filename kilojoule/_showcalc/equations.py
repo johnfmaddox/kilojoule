@@ -268,7 +268,7 @@ def stages_shown(show=None) -> str:
     return "".join(c for c in letters if c in LETTERS) or "s"
 
 
-def render(sides, namespace, transform=None) -> tuple:
+def render(sides, namespace, transform=None, factors=False) -> tuple:
     """Render an equation's sides
 
     :param sides: each side's code
@@ -276,6 +276,8 @@ def render(sides, namespace, transform=None) -> tuple:
         evaluator, returns the expression to render (with a loop's index
         values in its subscripts, say), or ``None`` to render them as
         written
+    :param factors: show unit conversions in the substituted form as
+        factors, each side in its own units (roadmap feature 16)
     :returns: ``(symbolic, numeric, known)``: the sides' symbolic forms
         (unknowns not highlighted: they're an equation's general
         symbols), their substituted forms (unknowns highlighted), and
@@ -286,7 +288,7 @@ def render(sides, namespace, transform=None) -> tuple:
     cancels to (D43). A side that's a comparison (``… <= 0``) has no
     parentheses around it.
     """
-    from . import forms
+    from . import conversions, forms
 
     nodes, lines, atoms = parse_sides(sides)
     evaluator = EquationEvaluator(namespace, nodes)
@@ -295,12 +297,24 @@ def render(sides, namespace, transform=None) -> tuple:
         evaluator._alone = _names_alone(nodes)  # the new nodes
     renderer = Renderer(evaluator, lines, roles=False, forms=True)
     renderer.atoms = atoms
+
+    def plan(substituted):
+        # each side's conversions as factors, in its own units (feature 16)
+        renderer.plan = conversions.plan(evaluator, namespace)
+        for node in substituted:
+            renderer.plan.add(node, renderer.plan.value_units(node))
+
+    cancels = forms.has_cancel(nodes)
+    if factors and not cancels:
+        plan(nodes)
     rendered = [_side(renderer, node) for node in nodes]
     symbolic = [r.symbolic for r in rendered]
-    if forms.has_cancel(nodes):
+    if cancels:
         # the substituted form from the sides without their canceled terms
         stripped = [forms.without_cancels(node) for node in nodes]
         evaluator._alone = evaluator._alone | _names_alone(stripped)
+        if factors:
+            plan(stripped)
         rendered = [_side(renderer, node) for node in stripped]
     return symbolic, [r.numeric for r in rendered], evaluator.known
 

@@ -1436,6 +1436,56 @@ def test_the_sides_of_a_check_show_their_conversions():
     assert f"\\left( \\frac{{ 1\\ {_unit('kJ')}/{_unit('kg')} }}" in output
 
 
+_KE_FACTOR = f"\\left( \\frac{{ 1\\ {_unit('kJ')}/{_unit('kg')} }}{{ 1000\\ {_unit('m')}^{{2}}/{_unit('s')}^{{2}} }} \\right)"
+
+
+def test_an_equation_line_shows_its_conversions():
+    output = _calc("#= h_2 = dh + Vel**2/2  #[show=sn]\n", _factor_namespace()).cell_output
+    assert _KE_FACTOR in output
+
+
+def test_an_equation_side_with_a_symbol_converts_toward_its_known_terms():
+    # h_e has no value and no units: the sum is shown in dh's units
+    output = _calc("#= q = h_e - dh + Vel**2/2  #[show=sn]\n", _factor_namespace()).cell_output
+    assert _KE_FACTOR in output
+
+
+def test_a_sum_that_fails_with_its_units_known_has_no_factors():
+    # per kg of two substances don't add (D27): no units to convert toward
+    namespace = {**_factor_namespace(), "h_a": Quantity(300, "kJ/kg_air"), "h_v": Quantity(2.5e6, "J/kg_water")}
+    output = _calc("#= q = h_a + h_v  #[show=sn]\n", namespace).cell_output
+    assert "left( \\frac" not in output
+
+
+def test_an_equation_line_takes_the_factors_marker_and_setting(monkeypatch):
+    marked = _calc("#= h_2 = dh + Vel**2/2  #[show=sn, factors=off]\n", _factor_namespace()).cell_output
+    assert "left( \\frac" not in marked
+    monkeypatch.setattr(display, "conversion_factors", False)
+    equation = display.Equation("h_2 = dh + Vel**2/2", show="sn", hide=True, namespace=_factor_namespace())
+    assert "left( \\frac" not in " ".join(equation.rows())
+    marked = _calc("#= h_2 = dh + Vel**2/2  #[show=sn, factors=on]\n", _factor_namespace()).cell_output
+    assert _KE_FACTOR in marked
+
+
+def test_a_line_with_an_unknown_shows_its_conversions():
+    # the unknown h_x keeps its symbol; the known term and the product convert
+    output = _calc("q_x = h_x + Vel**2/2  #[show=snr]\n", _factor_namespace()).cell_output
+    assert _KE_FACTOR in output
+    output = _calc("w_x = v*(p_2 - p_x)  #[show=snr]\n", _factor_namespace()).cell_output
+    # p_x is in kPa by its name, shown in the sum's MPa
+    assert f"\\left( \\frac{{ 1\\ {_unit('MPa')} }}{{ 1000\\ {_unit('kPa')} }} \\right)" in output
+
+
+def test_a_line_with_an_unknown_shows_factors_only_with_its_substituted_form():
+    output = _calc("q_x = h_x + Vel**2/2\n", _factor_namespace()).cell_output
+    assert "left( \\frac" not in output
+
+
+def test_a_check_with_an_unknown_shows_its_conversions():
+    output = _calc("dh == h_x + Vel**2/2  #[show=sn]\n", _factor_namespace()).cell_output
+    assert _KE_FACTOR in output
+
+
 def test_factors_off_by_marker_or_setting(monkeypatch):
     marked = _calc("w = (v*(p_2 - p_1)).to('kJ/kg')  #[factors=off]\n", _factor_namespace()).cell_output
     assert "left( \\frac" not in marked
