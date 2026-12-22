@@ -16,10 +16,36 @@ formulas.dittus_boelter.solved_for("Re_D")                # a formula, rearrange
 formulas.dittus_boelter.check(Re_D=Re_D, Pr=Pr)           # which conditions hold
 print(formulas.hilpert.code())                            # Python to paste
 formulas.heat_transfer                                    # a set, its formulas listed
+formulas.search("Nusselt").where(flow="external", Re_D=2e4)   # find one
 ```
 
-> [!note] Coming next
-> Searching with `formulas.search("Nusselt").where(...)` is step 3 of [roadmap feature 15](roadmap.md#15-formula-library). Until then, list a set (`formulas.heat_transfer`) to see what's there.
+Every built-in formula is listed, with everything about it, on the [formula sets](formulas/index.md) pages.
+
+## Finding a formula
+
+```python
+formulas.search("Nusselt")
+formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")
+formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
+```
+
+- **`formulas.search(words)`** finds the formulas that have every word, in any order, in their name, aliases, ID, output, description, facets or assumptions. Case, accents and the kind of dash don't matter. Those that match by name come first, and `formulas.search()` lists every formula.
+- **The result is a table** of each formula's name and ID, what it gives, what it applies to, its range and its source. Under the table it lists what's left to narrow by, with counts:
+
+  ```text
+  6 formulas for "Nusselt"
+  Narrow with .where(…):
+    flow: internal (4), external (2)
+    regime: laminar (2), transition (1), turbulent (2)
+    geometry: circular tube (4), circular cylinder (2)
+    surface: isothermal (5), isoflux (3)
+    ranges: Re_D, Pr, e.g. .where(Re_D=…)
+  ```
+
+- **`.where(facet=value)`** keeps the formulas with that value, and a list of values keeps those with any of them. A value the sets don't have is an error that suggests the closest one.
+- **`.where(symbol=value)`** keeps the formulas whose range admits the value, in their own units (a quantity converts). A column "Here" says which case applies, and marks a range the source doesn't state or a condition that needs another value. A formula outside its range is listed under "Left out", saying why. One that doesn't use the symbol is dropped.
+- **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `formulas.heat_transfer.where(geometry="circular tube")`.
+- **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%showcalc` cell it shows as the table.
 
 ## Using a formula
 
@@ -192,6 +218,10 @@ note = "In homework, take n = 0.4 for heating and 0.3 for cooling."
 ### Names that clash
 
 A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `hilpert`. Once two do, it's an error that lists both, and you write `formulas.heat_transfer.hilpert` or `formulas.me325.hilpert`. No set silently replaces another's formula.
+
+### Pages for a set
+
+`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with its facets, a table of its formulas and a section for each, plus an index, into the folder `OUT`. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 

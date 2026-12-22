@@ -14,10 +14,21 @@
         Equation(formulas.hilpert, Re_D="Re_D_water", Pr="Pr_water", show="sn")
         print(formulas.hilpert.code())          # plain Python to paste
         formulas.heat_transfer                  # a set, with its formulas listed
+        formulas.search("Nusselt").where(flow="external", Re_D=2e4)
 
     A formula is reached by its ID (``formulas.hilpert``) when only one set
     has it, else through its set (``formulas.heat_transfer.hilpert``), or
     by name with :func:`get` (``formulas.get("Dittus–Boelter")``).
+
+    Finding formulas
+    ----------------
+    :func:`search` matches words against each formula's name, aliases,
+    output, description, facets and assumptions, and gives a
+    :class:`FormulaList`: a table, with the facets and ranges left to
+    narrow it by listed under it. ``.where(flow="external")`` keeps the
+    formulas with a facet value, and ``.where(Re_D=2e4)`` those whose
+    range admits a value, showing which case applies. A set has
+    ``search`` and ``where`` too (``formulas.heat_transfer.where(...)``).
 
     Adding formulas
     ---------------
@@ -45,12 +56,13 @@ from ._formula import (
     Balance, Case, Citation, Condition, Formula, FormulaError, FormulaRangeError,
     FormulaRangeWarning, RangeCheck, Symbol,
 )
+from ._search import FormulaList
 from ._sets import FormulaFileWarning, FormulaSet, library as _library, read_root
 
 __all__ = [
-    "Formula", "FormulaSet", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
+    "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
     "FormulaFileWarning", "Balance", "RangeCheck", "Case", "Symbol", "Condition", "Citation",
-    "get", "add", "reload", "sets", "ids", "problems", "validate",
+    "get", "add", "reload", "sets", "ids", "problems", "validate", "search",
 ]
 
 
@@ -61,6 +73,23 @@ def get(name):
     :raises KeyError: if there's none, or more than one set has it
     """
     return _library.get(name)
+
+
+def search(text="", **conditions):
+    """The formulas whose name, aliases, ID, output, description, facets
+    or assumptions have every word of `text` (any order, case and accents
+    ignored), narrowed by `conditions` as :meth:`FormulaList.where`
+    narrows: ``facet=value`` or ``symbol=value``
+
+    ``formulas.search()`` lists every formula. Shown, the result is a
+    table with the facets and ranges left to narrow by under it.
+
+    :returns: a :class:`FormulaList`
+    """
+    from ._search import search as _search
+
+    every = [f for s in _library.sets().values() for f in s]
+    return _search(every, text, **conditions)
 
 
 def add(formula):

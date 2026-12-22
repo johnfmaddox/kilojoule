@@ -43,7 +43,7 @@ _REFERENCE_FIELDS = ("key", "authors", "year", "title", "publication", "volume",
 #: names the library itself uses, so no set or formula can have them
 RESERVED_NAMES = frozenset({
     "get", "add", "reload", "sets", "ids", "problems", "validate", "search", "where", "browse",
-    "Formula", "FormulaSet", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
+    "docs", "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
     "FormulaFileWarning", "Balance", "RangeCheck", "Case", "Symbol", "Condition", "Citation",
 })
 
@@ -100,6 +100,18 @@ class FormulaSet:
 
     def __repr__(self):
         return f"<FormulaSet {self.name!r} ({self.place}): {len(self)} formulas>"
+
+    def search(self, text=""):
+        """Its formulas matching `text`, as :func:`kilojoule.formulas.search` finds them"""
+        from ._search import FormulaList
+
+        return FormulaList(self).search(text)
+
+    def where(self, **conditions):
+        """Its formulas that fit `conditions`: see :meth:`FormulaList.where`"""
+        from ._search import FormulaList
+
+        return FormulaList(self).where(**conditions)
 
     def _repr_markdown_(self):
         lines = [f"**{self.title}** · `{self.name}` · {self.place}", ""]

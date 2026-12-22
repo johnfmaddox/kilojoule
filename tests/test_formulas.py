@@ -628,3 +628,153 @@ def test_a_range_warning_in_a_loop_stays_a_warning(notebook):
 def test_equation_of_a_formula_with_cases_lists_them():
     eq = Equation(formulas.hilpert, hide=True)
     assert "| When |" in eq.note and "0.193" in eq.note
+
+
+# ------------------------------------------------- finding formulas (step 3)
+
+
+def test_search_matches_every_word_in_any_order():
+    found = formulas.search("cylinder nusselt")
+    assert set(found.ids) == {"heat_transfer.hilpert", "heat_transfer.churchill_bernstein"}
+    assert formulas.search("NUSSELT CYLINDER").ids == found.ids
+
+
+def test_search_ignores_accents_and_the_kind_of_dash():
+    assert formulas.search("Dittus-Boelter").ids == ["heat_transfer.dittus_boelter"]
+    assert formulas.search("dittus–boelter").ids == ["heat_transfer.dittus_boelter"]
+
+
+def test_search_puts_matches_in_the_name_first():
+    found = formulas.search("Colebrook")  # Haaland's description names it
+    assert found.ids == ["fluids.colebrook", "fluids.haaland"]
+
+
+def test_search_with_nothing_lists_every_formula():
+    assert len(formulas.search()) == len(formulas.ids())
+
+
+def test_a_formula_list_is_a_list_reached_by_id_too():
+    found = formulas.search("Nusselt")
+    assert found.hilpert is formulas.hilpert and found["heat_transfer.hilpert"] is formulas.hilpert
+    assert "hilpert" in found and formulas.hilpert in found
+    assert isinstance(found[:2], type(found)) and len(found[:2]) == 2
+    assert list(found) == [found[i] for i in range(len(found))]
+    with pytest.raises(AttributeError, match="did you mean 'hilpert'"):
+        found.hilbert
+
+
+def test_where_keeps_a_facet_value():
+    found = formulas.search("Nusselt").where(flow="external")
+    assert set(found.ids) == {"heat_transfer.hilpert", "heat_transfer.churchill_bernstein"}
+    either = formulas.search("Nusselt").where(regime=["laminar", "transition"])
+    assert "heat_transfer.gnielinski" in either.ids and "heat_transfer.laminar_isoflux_tube" in either.ids
+    assert "heat_transfer.dittus_boelter" not in either.ids
+
+
+def test_where_refuses_a_value_or_a_name_it_doesnt_know():
+    with pytest.raises(ValueError, match="did you mean 'external'"):
+        formulas.search("Nusselt").where(flow="externall")
+    with pytest.raises(ValueError, match="Did you mean 'flow'"):
+        formulas.search("Nusselt").where(flo="external")
+
+
+def test_where_a_value_keeps_the_formulas_whose_range_admits_it():
+    found = formulas.search("Nusselt").where(Re_D=2e3)
+    assert "heat_transfer.laminar_isothermal_tube" in found.ids
+    left_out = {f.id: why for f, why in found.left_out}
+    assert "outside its range" in left_out["dittus_boelter"]
+    assert "gnielinski" in left_out
+
+
+def test_where_a_value_shows_the_case_that_applies():
+    found = formulas.search("cylinder").where(Re_D=2e4)
+    text = found.markdown()
+    assert r"$4000 \le \mathrm{Re}_D < 40000$: $C = 0.193$" in text
+    assert "not checked" in text  # Churchill–Bernstein's Re_D*Pr needs Pr too
+
+
+def test_where_a_value_without_a_stated_range_stays_marked():
+    found = formulas.search("convection").where(T_s=Quantity(80, "degC"))
+    assert found.ids == ["heat_transfer.newton_cooling"]
+    assert "not stated" in found.markdown()
+
+
+def test_where_a_value_in_other_units_leaves_the_formula_out():
+    found = formulas.search("convection").where(T_s=Quantity(2, "m"))
+    assert not found and "doesn't convert" in found.left_out[0][1]
+
+
+def test_where_drops_formulas_that_dont_use_the_symbol():
+    found = formulas.search().where(Re_D=2e4)
+    assert all("Re_D" in f.symbols for f in found)
+
+
+def test_a_formula_list_shows_what_narrows_it():
+    found = formulas.search("Nusselt")
+    text = found.markdown()
+    assert '**6 formulas for "Nusselt"**' in text
+    assert "- flow: internal (4), external (2)" in text
+    assert "ranges: Re\\_D" in text
+    assert "convection:" not in text  # every one is forced: nothing to narrow by
+    assert "flow: internal (4), external (2)" in repr(found)
+
+
+def test_a_set_searches_and_narrows():
+    assert formulas.heat_transfer.where(geometry="circular cylinder").ids == [
+        "heat_transfer.churchill_bernstein", "heat_transfer.hilpert"]
+    assert formulas.fluids.search("Haaland").ids == ["fluids.haaland"]
+
+
+def test_a_search_in_a_showcalc_cell_shows_the_table(notebook):
+    output = _cell('formulas.search("Nusselt").where(flow="external")\n', notebook)
+    assert "| Formula | Gives |" in output and "Hilpert" in output
+
+
+# --------------------------------------------------- generated docs (step 3)
+
+
+def test_a_set_page_has_its_facets_and_every_formula():
+    from kilojoule.formulas._docs import set_page
+
+    page = set_page(formulas.heat_transfer)
+    assert page.startswith("---\ntitle: Heat transfer formulas\n")
+    assert "| `flow` | internal (4), external (2) |" in page
+    for formula in formulas.heat_transfer:
+        assert f"## {formula.name}\n" in page
+    hilpert = page.split("## Hilpert\n")[1].split("\n## ")[0]
+    assert "$$\n\\begin{aligned}" in hilpert and "| When |" in hilpert
+    assert "formulas.hilpert(Re_D=..., Pr=...)" in hilpert
+    assert "Hilpert (1933)" in hilpert and "elif" in hilpert  # its sources, and its code
+
+
+def test_docs_are_written_only_when_they_change(tmp_path):
+    from kilojoule.formulas._docs import write
+
+    sets = list(formulas.sets().values())
+    written = write(tmp_path, sets)
+    assert {p.name for p in written} == {"index.md", *(f"{s.name}.md" for s in sets)}
+    assert write(tmp_path, sets) == []
+    (tmp_path / "notes.md").write_text("mine", encoding="utf-8")
+    write(tmp_path, sets[:1])  # a set gone: its page goes, a page of yours stays
+    assert not (tmp_path / f"{sets[1].name}.md").exists() and (tmp_path / "notes.md").exists()
+
+
+def test_command_line_docs(tmp_path):
+    folder = tmp_path / "set"
+    _write(folder, "doubling.toml", SIMPLE)
+    out = tmp_path / "out"
+    result = subprocess.run([sys.executable, "-m", "kilojoule.formulas", "docs", str(out), str(folder)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (out / "set.md").is_file() and "set.md" in (out / "index.md").read_text(encoding="utf-8")
+
+
+def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
+    from types import SimpleNamespace
+
+    from kilojoule.formulas import _sphinx
+
+    app = SimpleNamespace(srcdir=str(tmp_path), config=SimpleNamespace(kilojoule_formulas_dir="formulas"))
+    _sphinx._generate(app)
+    assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
+        "index.md", "fluids.md", "heat_transfer.md", "thermo.md"}

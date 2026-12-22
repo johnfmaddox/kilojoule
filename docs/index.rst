@@ -41,6 +41,7 @@ notebooks.
    Property names <property-names>
    Heat-transfer properties <heat-transfer-properties>
    Formulas <formulas>
+   Formula sets <formulas/index>
    Styles by role <styles>
    Grading rubrics <rubrics>
    Migrating notebooks <migrating>

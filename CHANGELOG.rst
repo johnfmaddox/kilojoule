@@ -24,6 +24,13 @@ Unreleased
   a line underneath; ``x == formulas.NAME(...)`` checks it, and a bare
   call giving every symbol is an equation, checked. A value outside the
   formula's range is a note under the line rather than a warning.
+- ``formulas.search("Nusselt")`` finds formulas by words in their name,
+  output, description, facets and assumptions, as a table with the
+  facets and ranges left to narrow by; ``.where(flow="external")`` keeps
+  a facet value and ``.where(Re_D=2e4)`` the formulas whose range admits
+  a value, showing the case that applies. ``python -m kilojoule.formulas
+  docs OUT`` writes a page per set; the docs have a page for each
+  built-in set, generated from the formula files at each build.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid

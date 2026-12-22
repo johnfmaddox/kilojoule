@@ -1,0 +1,206 @@
+"""Documentation pages for formula sets (roadmap feature 15)
+
+:func:`write` writes a Markdown page for each set, with its facets as a
+table at the top and then a section for each formula: the general form,
+note, cases, range, assumptions, symbols, options, instructions, sources
+and the code it copies out as. An index page lists the sets.
+
+The pages are MyST Markdown (math in ``$…$`` and ``$$…$$``), which Sphinx,
+Obsidian and GitHub all show. Two things write them:
+
+- the Sphinx extension :mod:`kilojoule.formulas._sphinx`, for the built-in
+  sets, each time kiloJoule's docs are built, so the docs can't disagree
+  with the files;
+- ``python -m kilojoule.formulas docs OUT [PATH ...]``, for any set (a
+  user's or a course's).
+"""
+
+from pathlib import Path
+
+from ._formula import _format_value, _markdown_text, _render_latex, _units_text
+
+#: the front matter line that marks a page this module wrote
+GENERATED = "generated: python -m kilojoule.formulas docs (don't edit; edit the formula files)"
+
+
+def _equation_latex(formula):
+    """The formula's general form as a ``$$`` block (``aligned``, which
+    every renderer takes inside ``$$``)"""
+    from .. import display
+
+    equation = display.Equation(formula, hide=True, namespace={}, note=False)
+    rows = equation._plain_rows("s")
+    body = " \\\\\n".join(rows)
+    if "&" not in body:
+        body = body.replace("=", "&=", 1)
+    return f"$$\n\\begin{{aligned}}\n{body}\n\\end{{aligned}}\n$$"
+
+
+def _text(value):
+    return _markdown_text(str(value)).replace("|", "\\|")
+
+
+def _call(formula):
+    """How a notebook calls it: ``formulas.hilpert(Re_D=..., Pr=...)``"""
+    if not formula.sides:
+        return None
+    given = [n for n in formula.equation_symbols if n != formula.output]
+    if formula.output is None:
+        given = list(formula.equation_symbols)
+    parts = [f"{n}=..." for n in given]
+    parts += [f"{n}={choices[0]!r}" for n, choices in formula.options.items()]
+    return f"formulas.{formula.id}({', '.join(parts)})"
+
+
+def formula_section(formula, level=2):
+    """A formula's section: everything about it"""
+    latex = formula._latex_names()
+    lines = [f"{'#' * level} {formula.name}", ""]
+    about = [f"`{formula.qualified_id}`", formula.kind]
+    if formula.aliases:
+        about.append("also " + ", ".join(formula.aliases))
+    lines += [" · ".join(_text(a) if not a.startswith("`") else a for a in about), ""]
+    if formula.description:
+        lines += [_text(formula.description) + ".", ""]
+    lines += [_equation_latex(formula), ""]
+    for note in formula.notes:
+        lines += [_text(note), ""]
+    if formula.cases:
+        lines += [formula._cases_table(), ""]
+    facts = []
+    if formula.valid:
+        facts.append("**Valid:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.valid))
+    if formula.assumptions:
+        facts.append("**Assumes:** " + _text("; ".join(formula.assumptions)))
+    if formula.facets:
+        facts.append("**Applies to:** " + _text("; ".join(
+            f"{k} = {', '.join(v)}" for k, v in formula.facets.items())))
+    for name, choices in formula.options.items():
+        facts.append(f"**Option** `{name}`: " + ", ".join(f"`{c!r}`" for c in choices))
+    if formula.constants:
+        facts.append("**Constants:** " + ", ".join(
+            f"${_render_latex(n, latex)} = {_format_value(v)}$" for n, v in formula.constants.items()))
+    lines += ["\n\n".join(facts), ""] if facts else []
+    if formula.symbols:
+        lines += ["| Symbol | | Units |", "|---|---|---|"]
+        for name, symbol in formula.symbols.items():
+            what = _text(symbol.quantity or symbol.description)
+            units = _units_text(symbol.units) if symbol.units else "—"
+            lines.append(f"| ${_render_latex(name, latex)}$ `{name}` | {what} | {units} |")
+        lines.append("")
+    for text in formula.all_instructions:
+        lines += [_text(text), ""]
+    if formula.see_also:
+        lines += ["**See also:** " + ", ".join(f"`{name}`" for name in formula.see_also), ""]
+    if formula.citations:
+        lines += ["**Sources:**", ""]
+        for citation in formula.citations:
+            text = str(citation.reference) if citation.reference is not None else f"{citation.key}?"
+            if citation.where:
+                text += f" ({citation.where})"
+            if citation.added_by:
+                text += f" [added by {citation.added_by}]"
+            lines.append(f"- {_text(text)}")
+        lines.append("")
+    call = _call(formula)
+    if call is not None:
+        lines += ["In a notebook:", "", "```python", call, "```", ""]
+        if formula.output is not None:
+            try:
+                code = formula.code().rstrip()
+            except Exception:  # a formula code() can't write is still documented
+                code = None
+            if code:
+                lines += [f"`formulas.{formula.id}.code()` writes it as Python to paste:", "",
+                          "```python", code, "```", ""]
+    return "\n".join(lines)
+
+
+def set_page(formula_set):
+    """A set's page: its description, its facets as a table, a table of
+    its formulas, then a section for each"""
+    title = f"{formula_set.title} formulas" if formula_set.title != formula_set.name else formula_set.name
+    lines = ["---", f"title: {title}", f"set: {formula_set.name}", GENERATED, "---", "",
+             f"# {title}", ""]
+    if formula_set.description:
+        lines += [_text(formula_set.description), ""]
+    lines += [f"The set `{formula_set.name}`"
+              + (f", version {formula_set.version}" if formula_set.version else "")
+              + f": {len(formula_set)} formula{'s' if len(formula_set) != 1 else ''}. "
+              f"`formulas.{formula_set.name}.where(...)` narrows it by the facets below, "
+              "or by a symbol's value.", ""]
+    used = {}
+    for formula in formula_set:
+        for facet, values in formula.facets.items():
+            for value in values:
+                used.setdefault(facet, {}).setdefault(value, 0)
+                used[facet][value] += 1
+    facets = dict(formula_set.facets)
+    for facet in used:
+        facets.setdefault(facet, tuple(used[facet]))
+    if used:
+        lines += ["| Facet | Values (formulas) |", "|---|---|"]
+        for facet, values in facets.items():
+            counts = used.get(facet, {})
+            shown = ", ".join(f"{v} ({counts[v]})" for v in values if counts.get(v))
+            if shown:
+                lines.append(f"| `{facet}` | {_text(shown)} |")
+        lines.append("")
+    lines += ["| Formula | ID | Gives | Description |", "|---|---|---|---|"]
+    for formula in formula_set:
+        gives = f"${_render_latex(formula.output, formula._latex_names())}$" if formula.output else "—"
+        lines.append(f"| {_text(formula.name)} | `{formula.id}` | {gives} | {_text(formula.description)} |")
+    lines.append("")
+    for formula in formula_set:
+        lines += [formula_section(formula), ""]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def index_page(sets, title="Formula sets", guide=None):
+    """The page listing the sets, linking each one's page
+
+    :param guide: a link to the guide to formulas, if there is one
+    """
+    intro = "Every formula in these sets, generated from the formula files."
+    if guide:
+        intro += f" See [Formulas]({guide}) for how to use and add them."
+    lines = ["---", f"title: {title}", GENERATED, "---", "", f"# {title}", "", intro, "",
+             "| Set | Formulas | Description |", "|---|---|---|"]
+    for formula_set in sets:
+        lines.append(f"| [{_text(formula_set.title)}]({formula_set.name}.md) `{formula_set.name}` "
+                     f"| {len(formula_set)} | {_text(formula_set.description)} |")
+    lines.append("")
+    names = "\n".join(s.name for s in sets)
+    lines += ["```{toctree}", ":hidden:", "", names, "```", ""]
+    return "\n".join(lines)
+
+
+def write(out, sets, title="Formula sets", guide=None):
+    """Write `sets`' pages and the index into the folder `out`, each only
+    if it changed (so Sphinx doesn't rebuild what didn't), and remove
+    pages this module wrote for sets that are gone
+
+    :returns: the paths written
+    """
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    sets = list(sets)
+    pages = {f"{s.name}.md": set_page(s) for s in sets}
+    pages["index.md"] = index_page(sets, title, guide)
+    written = []
+    for name, text in pages.items():
+        path = out / name
+        if path.is_file() and path.read_text(encoding="utf-8") == text:
+            continue
+        path.write_text(text, encoding="utf-8", newline="\n")
+        written.append(path)
+    for path in out.glob("*.md"):
+        if path.name not in pages and _generated(path):
+            path.unlink()
+    return written
+
+
+def _generated(path):
+    """Whether this module wrote the page at `path` (its front matter says so)"""
+    text = path.read_text(encoding="utf-8")
+    return text.startswith("---") and GENERATED in text.split("---", 2)[1]

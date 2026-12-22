@@ -58,6 +58,8 @@ extensions = [
     "sphinx.ext.napoleon",
     "myst_parser",
     "sphinxcontrib.mermaid",
+    # a page per built-in formula set, written into formulas/ each build
+    "kilojoule.formulas._sphinx",
 ]
 
 # Add any paths that contain templates here, relative to this directory.
