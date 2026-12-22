@@ -1151,7 +1151,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 
 - `fix()` gives the properties it was given in the call's order (positional, then by name), where it put keywords first.
 - A column answers `1 in h` (it used to index from 0 and raise `KeyError: '0'`). Iterating a column directly (`for v in h`) is still undecided; a range (`h[1:4]`) gives values.
-- **Golden corpus, all 250 notebooks**, replayed at the parent commit and with this work: 205 unchanged, 45 changed. 43 are fix reports only ("from $p_1$ and $x_1$" in place of "using previously defined values", symbols written as the renderer writes them, the given properties in the call's order). In 8 humid-air notebooks the report lists `h_w` and `s_w` as not found, until humid air's `h_w` and `s_w` are deprecated (planned 2026-12-22: realfluid water values carry their substance now). The two Part 2 Bottom Cycle copies raise `TypeError` at `states.fix(12,p,x,water)` (D34; on the rewrite list). The 37 that weren't already stale were re-recorded (backup in `backups/golden-2026-12-21-table-api`); 8 were stale from earlier commits and were left.
+- **Golden corpus, all 250 notebooks**, replayed at the parent commit and with this work: 205 unchanged, 45 changed. 43 are fix reports only ("from $p_1$ and $x_1$" in place of "using previously defined values", symbols written as the renderer writes them, the given properties in the call's order). In 8 humid-air notebooks the report listed `h_w` and `s_w` as not found, until they left the humid-air preset (2026-12-22, below). The two Part 2 Bottom Cycle copies raise `TypeError` at `states.fix(12,p,x,water)` (D34; on the rewrite list). The 37 that weren't already stale were re-recorded (backup in `backups/golden-2026-12-21-table-api`); 8 were stale from earlier commits and were left.
 
 **Goal.** Settle what notebooks write to fill, read and show a `states` table before the spring term, so the internals can move to pandas later without changing it.
 
@@ -1201,6 +1201,16 @@ Other rough edges: `del T[1]` raises `KeyError` (the column stores the key as `'
 7. **Removing:** `del T[1]` and `del states[1]` work; `T[1] = None` removes the entry.
 
 Not in this pass: the class names (`QuantityTable`, `PropertyDict`; notebooks write `QuantityTable(` in 3 places), and `T_0 = T[0] = …` (still parked).
+
+#### Humid air's water methods (deprecated 2026-12-22)
+
+`humidair.Properties`' `h_w`, `s_w` and `v_w` gave liquid or vapor water's properties, for a stream of condensate or spray water. With substance units, a `realfluid` water object's values say they're water's, so the user deprecated them (2026-12-22); they're removed at 1.0. The warning names the replacement, `realfluid.Properties("water")`, with the humid air's convention when it has one, so h and s keep one zero.
+
+The user chose (2026-12-22) to write the water stream as a state of its own: `states.fix('w', water, T, x=0)` or `h['w'] = water.h(T=T['w'], x=0)`. For that, the humid-air preset's `v`, `h`, `s`, `psi`, `c_p` and `c_v` columns are generic, as in the thermo preset, and its `h_w` and `s_w` columns are gone (so are the `…, dry air` and `…, water` kinds they used, apart from masses and flow rates). Cost, accepted: a plain value typed into `h` at a humid-air state stays plain, where the column's kJ/kg_a took it as dry air's.
+
+Course notebooks that use them (16, rewritten in the notebook pass): the HVAC exam problems (Exam 2 Fa21, Su23 and its archive copy, Su24; Final Exam Q2 Fa21, Fa22, Fa24 and its v1 and v2, Su23, Su23-alt, Su24, and the Final Su23 archive copy), Ex14.4 Heating with Humidification, Ex14.5 Cooling with Dehumidification, and HW7 HVAC. Most write `h_w['w'] = air.h_w(T[2], x=0)`.
+
+- **Golden corpus, all 250 notebooks**, replayed against the run for the table API: 235 unchanged, 15 changed, all humid-air notebooks, none already stale, and no new errors. The `h_w` and `s_w` columns are gone from their tables, with the "Not found" notes for them; in 7, `fix()` had filled them at humid-air states with liquid water's h and s at the air's T and p. In Ex14.5, `h_w['w'] = air.h_w(...)` now adds a column through `%%showcalc`, in the method's kJ/kg_water. The 15 were re-recorded (backup in `backups/golden-2026-12-22-humidair-water`). The deprecation warning goes to stderr, which the corpus doesn't record.
 
 ## Sequencing
 

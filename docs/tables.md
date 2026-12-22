@@ -74,7 +74,7 @@ Another order raises `TypeError` with the call written the right way: `states.fi
 
 ## Substances
 
-Each state records its substance, in a `substance` column shown first. A property lookup or `fix()` sets it, or you can: `states[1, 'substance'] = 'water'`. A state's values keep its substance (kJ/kg_water), and headers show the column's unit without one (`h [kJ/kg]`). See [Substances](substances.md#units-of-a-substance).
+Each state records its substance, in a `substance` column shown first. A property lookup or `fix()` sets it, or you can: `states[1, 'substance'] = 'water'`. A state's values keep its substance (kJ/kg_water), and headers show the column's unit without one (`h [kJ/kg]`). So one table holds states of different substances: in a humid-air table, condensate or spray water is a water state of its own (`states.fix('w', water, T, x=0)`), in the same `h` and `s` columns as the air. See [Substances](substances.md#units-of-a-substance).
 
 ## Showing a table
 

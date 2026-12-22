@@ -14,11 +14,13 @@
     ratio times water's.
 """
 import logging
+import warnings
 
 from . import units
 from .units import Quantity, ureg
 from .aliases import PropertyNames, keywords
 from .common import (
+    KilojouleDeprecationWarning,
     invert_dict,
     CP_symbUpper_to_units,
     preferred_units_from_type,
@@ -394,6 +396,20 @@ class Properties(PropertyNames):
         """The name of the convention that sets where h and s are zero"""
         return self._convention.name
 
+    def _warn_water_method(self, short, prop):
+        """Warn that `short` (``h_w``, ``s_w``, ``v_w``) is deprecated, with
+        its replacement: a realfluid water object with this object's
+        convention, so h and s have the same zero as the humid air's"""
+        options = "" if self.convention == conventions.get().name else f", convention={self.convention!r}"
+        warnings.warn(
+            f"humidair's {short}() is deprecated and will be removed in kiloJoule 1.0. Use a "
+            f'water object, water = realfluid.Properties("water"{options}), and '
+            f"water.{prop}(T=..., x=0). In a states table the water is a state of its own: "
+            f"{prop}['w'] = water.{prop}(T=T['w'], x=0), or states.fix('w', water, T, x=0).",
+            KilojouleDeprecationWarning,
+            stacklevel=3,
+        )
+
     def __repr__(self):
         return f"<{self._label}: humid air at {self.pressure}>"
 
@@ -617,15 +633,12 @@ class Properties(PropertyNames):
         return self._lookup("v_ha", **kwargs)
 
     def water_specific_volume(self, *args, **kwargs):
-        """
-        specific volume of water per unit of humid water from two independent intensive properties
-
-        example:
-        >> fluid.v_w(T=T_1, x=x_1)
-
-        :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,u_molar,h_molar,s_molar,d_molar
-        :returns: specific volume per unit humid air as a dimensional quantity
-        """
+        """Deprecated: specific volume of liquid or vapor water, from two of its own
+        properties (``v_w(T=T_1, x=0)``). Use a water object,
+        ``realfluid.Properties("water")``, whose values carry their
+        substance; in a ``states`` table, the water is a state of its own
+        (``v['w'] = water.v(T=T['w'], x=0)``)."""
+        self._warn_water_method("v_w", "v")
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.v(**kwargs).to("m^3/kg").magnitude, "m^3/kg_water")
 
@@ -656,15 +669,12 @@ class Properties(PropertyNames):
         return self._lookup("h_ha", **kwargs)
 
     def water_specific_enthalpy(self, *args, **kwargs):
-        """
-        specific enthalpy of water per unit of humid water from two independent intensive properties
-
-        example:
-        >> fluid.h_w(T=T_1, x=x_1)
-
-        :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,u_molar,h_molar,s_molar,d_molar
-        :returns: specific volume per unit humid air as a dimensional quantity
-        """
+        """Deprecated: specific enthalpy of liquid or vapor water, from two of its own
+        properties (``h_w(T=T_1, x=0)``). Use a water object,
+        ``realfluid.Properties("water")``, whose values carry their
+        substance; in a ``states`` table, the water is a state of its own
+        (``h['w'] = water.h(T=T['w'], x=0)``)."""
+        self._warn_water_method("h_w", "h")
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.h(**kwargs).to("kJ/kg").magnitude, "kJ/kg_water")
 
@@ -695,15 +705,12 @@ class Properties(PropertyNames):
         return self._lookup("s_ha", **kwargs)
 
     def water_specific_entropy(self, *args, **kwargs):
-        """
-        specific entropy of water per unit of humid water from two independent intensive properties
-
-        example:
-        >> fluid.s_w(T=T_1, x=x_1)
-
-        :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,u_molar,h_molar,s_molar,d_molar
-        :returns: specific volume per unit humid air as a dimensional quantity
-        """
+        """Deprecated: specific entropy of liquid or vapor water, from two of its own
+        properties (``s_w(T=T_1, x=0)``). Use a water object,
+        ``realfluid.Properties("water")``, whose values carry their
+        substance; in a ``states`` table, the water is a state of its own
+        (``s['w'] = water.s(T=T['w'], x=0)``)."""
+        self._warn_water_method("s_w", "s")
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.s(**kwargs).to("kJ/kg/K").magnitude, "kJ/kg_water/K")
 

@@ -136,7 +136,8 @@ def test_humid_air_moves_with_its_humidity_ratio():
     # dry air's formation value plus w times water vapor's
     assert mag(h, "kJ/kg_dry_air") == pytest.approx(-137.8, abs=0.2)
     assert mag(formation.T(h=h, w=w), "K") == pytest.approx(298.15, rel=1e-6)
-    assert mag(formation.h_w(T=T25, x=1), "kJ/kg_water") == pytest.approx(-13425, abs=2)
+    water = realfluid.Properties("water", convention="formation")
+    assert mag(water.h(T=T25, x=1), "kJ/kg_water") == pytest.approx(-13425, abs=2)
     with pytest.raises(ValueError, match="needs w as well"):
         formation.T(h=h, rel_hum=0.5)
 
@@ -229,3 +230,20 @@ def test_coolprop_strings_pass_through_under_coolprops_zero():
     assert mag(water.h(T=T25, x=0), "kJ/kg") == pytest.approx(104.83, abs=0.01)
     with pytest.raises(ConventionError, match="only the 'standard' and 'legacy'"):
         realfluid.Properties("HEOS::Water", convention="formation")
+
+
+def test_humid_airs_water_methods_are_deprecated_with_a_matching_water_object():
+    from kilojoule.common import KilojouleDeprecationWarning
+
+    T25 = Quantity(25, "degC")
+    formation = humidair.Properties(convention="formation")
+    with pytest.warns(KilojouleDeprecationWarning, match=r"humidair's h_w\(\) is deprecated") as caught:
+        h_w = formation.h_w(T=T25, x=1)
+    assert "realfluid.Properties(\"water\", convention='formation')" in str(caught[0].message)
+    water = realfluid.Properties("water", convention="formation")
+    assert mag(h_w, "kJ/kg_water") == pytest.approx(mag(water.h(T=T25, x=1), "kJ/kg_water"))
+    with pytest.warns(KilojouleDeprecationWarning, match=r"s_w\(\)") as caught:
+        humidair.Properties().s_w(T=T25, x=0)
+    assert 'realfluid.Properties("water")' in str(caught[0].message)
+    with pytest.warns(KilojouleDeprecationWarning, match=r"v_w\(\)"):
+        humidair.Properties().v_w(T=T25, x=0)

@@ -80,6 +80,16 @@ Unreleased
   entry, and ``1 in T`` says whether state 1 has one. **Breaking:**
   ``states.columns`` is a mapping, not a list, and iterating ``states``
   gives state IDs. See docs/tables.md.
+- Deprecated: humid air's ``h_w``, ``s_w`` and ``v_w`` (liquid or vapor
+  water's properties), to be removed in 1.0. A ``realfluid`` water object
+  gives the same values, in water's units; the warning names one with the
+  humid air's convention. The humid-air preset's ``h``, ``s``, ``v``,
+  ``psi``, ``c_p`` and ``c_v`` columns are generic (kJ/kg), so a water
+  stream is a state of its own in them (``states.fix('w', water, T,
+  x=0)``). **Breaking:** the preset has no ``h_w`` and ``s_w`` columns,
+  and ``from kilojoule import *`` no longer gives those names; a plain
+  value typed into ``h`` at a humid-air state stays plain, where it was
+  taken as per kg of dry air.
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).

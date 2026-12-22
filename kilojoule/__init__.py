@@ -116,11 +116,11 @@ states = _make_states()
 # against kilojoule._setup.COLUMNS
 (
     T, p, v, u, h, s, x, phase, m, mdot, Vol, Vdot, Vel, X, Xdot, phi, psi, y, mf, M, N, R,
-    c_v, c_p, gamma, h_w, s_w, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
+    c_v, c_p, gamma, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
     density, volume,
 ) = (states.dict[_name] for _name in (
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
-    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "h_w", "s_w", "m_a", "m_w",
+    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
     "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
 ))
 
@@ -199,6 +199,6 @@ __all__ = [
     "states",
     "properties_dict",
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
-    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "h_w", "s_w", "m_a", "m_w",
+    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
     "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
 ]

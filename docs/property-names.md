@@ -110,8 +110,8 @@ Shortcuts marked * are the adjustable defaults. Specific values in `humidair` ar
 | `humid_air_specific_entropy`        | `s_ha`                            | specific entropy per kg of humid air                | humidair                                      |
 | `humid_air_isobaric_specific_heat`  | `cp_ha`                           | constant-pressure specific heat per kg of humid air | humidair                                      |
 | `humid_air_isochoric_specific_heat` | `cv_ha`                           | constant-volume specific heat per kg of humid air   | humidair                                      |
-| `water_specific_volume`             | `v_w`                             | specific volume of water                            | humidair                                      |
-| `water_specific_enthalpy`           | `h_w`                             | specific enthalpy of water                          | humidair                                      |
-| `water_specific_entropy`            | `s_w`                             | specific entropy of water                           | humidair                                      |
+| `water_specific_volume`             | `v_w`                             | specific volume of water (deprecated)               | humidair                                      |
+| `water_specific_enthalpy`           | `h_w`                             | specific enthalpy of water (deprecated)             | humidair                                      |
+| `water_specific_entropy`            | `s_w`                             | specific entropy of water (deprecated)              | humidair                                      |
 
 `electrical_conductivity` has a name but no data in kiloJoule yet.

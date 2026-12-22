@@ -77,8 +77,25 @@ def test_humid_air_columns():
     assert kilojoule.phi.units == ""  # relative humidity here
     assert kilojoule.k.units == "Btu/hr/ft/degR"
     assert kilojoule.omega.units == "lb_water/lb_dry_air"
+    assert kilojoule.h.units == "Btu/lb"  # generic: humid air and water states share it
+    assert "h_w" not in kilojoule.states.columns
     setup("thermo", quiet=True)
     assert kilojoule.phi.units == "kJ/kg"  # specific exergy in thermo
+
+
+def test_a_water_stream_is_a_state_in_the_humid_air_table():
+    setup("humid air", units="USCS", quiet=True)
+    states, T, h = kilojoule.states, kilojoule.T, kilojoule.h
+    air, water = humidair.Properties(), realfluid.Properties("water")
+    T[1] = Quantity(70, "degF")
+    states.fix(1, air, T, rel_hum=Quantity(0.6, ""))
+    T["w"] = Quantity(60, "degF")
+    states.fix("w", water, T, x=Quantity(0, ""))
+    assert states["w", "substance"].name == "water" and states[1, "substance"].name == "humid air"
+    assert h[1].check("[energy]/[mass_dry_air]") and h["w"].check("[energy]/[mass_water]")
+    assert "$h$ [Btu/lb]" in states.to_pandas().columns
+    total = Quantity(10, "lb_a/s") * h[1] + Quantity(0.05, "lb_w/s") * h["w"]
+    assert total.check("[power]")
 
 
 def test_property_objects_follow_setup():
