@@ -107,6 +107,15 @@ pointprops_default = dict(markersize=4)
     
     
 
+
+def _same(begin_state, end_state, symbol):
+    """Whether two states both have `symbol` and it's the same"""
+    try:
+        return symbol in begin_state and symbol in end_state and begin_state[symbol] == end_state[symbol]
+    except Exception:  # values that can't be compared
+        return False
+
+
 class PropertyPlot:
     """A matplotlib-backed property diagram (e.g. T-s, p-v) for a fluid.
 
@@ -764,8 +773,14 @@ class PropertyPlot:
         omega) plots, `'simple heating'`/`'simple cooling'` (constant
         humidity ratio until/unless saturation is reached).
 
-        :param begin_state: starting state (dict-like row with the plot's x/y symbols, plus whatever properties are needed for `path`) (Default value = None)
-        :param end_state: ending state, same requirements as `begin_state` (Default value = None)
+        A process from the ``processes`` table, ``Ts.plot_process(processes[2, 3])``,
+        is drawn from its states, along its path if it has one
+        (``processes[2, 3, 'path'] = 'isentropic'``), else along the path
+        its states show (D59). Two states with the same entropy and no
+        other matching property are drawn as an isentropic process.
+
+        :param begin_state: starting state (dict-like row with the plot's x/y symbols, plus whatever properties are needed for `path`), or a process (Default value = None)
+        :param end_state: ending state, same requirements as `begin_state`; not given with a process (Default value = None)
         :param path: process type, or `None` to infer it from matching properties (Default value = None)
         :param iso_symb: symbol to hold constant, used with `path='iso_symb'` or inferred automatically (Default value = None)
         :param color: line color (Default value = "black")
@@ -779,6 +794,17 @@ class PropertyPlot:
         :param **kwargs: passed through to the underlying plotting call
         :returns: the process line (`Line2D` or list of `Line2D`, depending on the path taken)
         """
+        from .organization import ProcessRow
+
+        if isinstance(begin_state, ProcessRow):
+            if end_state is not None:
+                raise TypeError("plot_process() takes a process, or its first and last states: "
+                                "plot_process(processes[2, 3]) or plot_process(states[2], states[3])")
+            process = begin_state
+            if path is None and iso_symb is None:
+                path = process.get("path")
+            begin_state, end_state = process.begin, process.end
+
         x1 = begin_state[self.x_symb]
         x2 = end_state[self.x_symb]
         y1 = begin_state[self.y_symb]
@@ -807,6 +833,8 @@ class PropertyPlot:
                             iso_dict[k] = begin_state[k]
                 if self.x_symb in iso_dict.keys() or self.y_symb in iso_dict.keys():
                     path = "straight"
+                elif not iso_dict and _same(begin_state, end_state, "s"):
+                    path = "isentropic"  # s[2] = s[1] (D59)
                 elif not iso_dict:
                     path = "unknown"
                 else:

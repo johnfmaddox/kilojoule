@@ -243,6 +243,9 @@ def html_table_to_latex(html):
     for row in body_rows:
         row = row + [""] * (ncols - len(row))
         escaped = [c if c in ("", "-") else escape_latex(c) for c in row]
+        if row[0]:
+            # a row's label may be math: a process, $1 \to 2$ (D57)
+            escaped[0] = escape_latex_outside_math(row[0])
         lines.append(" & ".join(escaped) + r" \\")
 
     lines.append(r"\bottomrule")

@@ -32,7 +32,7 @@ import kilojoule.humidair as humidair
 import kilojoule.solid as solid
 import kilojoule.constants as constants
 from kilojoule import aliases
-from kilojoule.organization import QuantityTable
+from kilojoule.organization import QuantityTable, ProcessTable
 from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
 from kilojoule._showcalc.unknowns import Design, Unknown
 from kilojoule._optimize import maximize, minimize, target, tradeoff
@@ -126,6 +126,30 @@ states = _make_states()
     "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
 ))
 
+# The processes table (D57): heat transfer and work by process, q[2, 3]
+# for 2->3, Wdot['comp'] for a named one; setup() chooses its columns too.
+from kilojoule._setup import make_processes as _make_processes
+
+processes = _make_processes(states)
+# written out for editors, as above; tests check the list against
+# kilojoule._setup.PROCESS_COLUMNS
+q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W", "Qdot", "Wdot"))
+# the change over a process in each states column with units, other than
+# a substance's constants M, R, c_v and c_p (D60):
+# Delta_h[2, 3] is h[3] - h[2]; tests check the list against
+# kilojoule._setup.DIFFERENCE_COLUMNS
+(
+    Delta_T, Delta_p, Delta_v, Delta_u, Delta_h, Delta_s, Delta_m, Delta_mdot, Delta_Vol,
+    Delta_Vdot, Delta_Vel, Delta_X, Delta_Xdot, Delta_phi, Delta_psi, Delta_N, Delta_m_a,
+    Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
+    Delta_omega, Delta_density, Delta_volume,
+) = (processes.dict[_name] for _name in (
+    "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
+    "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
+    "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
+    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
+))
+
 # kept for old code; the columns' units live in states
 properties_dict = {name: column.units for name, column in states.dict.items()}
 
@@ -162,6 +186,7 @@ __all__ = [
     "Calculations",
     "set_latex",
     "QuantityTable",
+    "ProcessTable",
     "Image",
     "check_solutions",
     "store_solutions",
@@ -205,4 +230,11 @@ __all__ = [
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
     "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
     "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
+    # the processes table and its columns (D57)
+    "processes",
+    "q", "w", "Q", "W", "Qdot", "Wdot",
+    "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
+    "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
+    "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
+    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
 ]

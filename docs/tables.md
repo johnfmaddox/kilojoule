@@ -1,10 +1,10 @@
 ---
-title: State tables
+title: State and process tables
 status: draft
 updated: 2026-12-22
 ---
 
-# State tables
+# State and process tables
 
 A notebook keeps its states in one table, `states`, with a row per state and a column per property. `setup()` makes it, with the columns its preset names, and binds each column to its name, so `T`, `p` and `h` are the table's columns. The table is a `QuantityTable` and each column a `Column` (`kilojoule.organization`):
 
@@ -83,3 +83,60 @@ Each state records its substance, in a `substance` column shown first. A propert
 ## Showing a table
 
 `states.display()` shows the table, `Summary()` shows it with the notebook's other values, and `states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `states.display(decimals={"T": 1})` or `T.decimals = 1` changes it.
+
+## Processes
+
+A second table, `processes`, holds what happens between states: heat transfer and work, a row per process. `setup("thermo")` and `setup("humid air")` give it the columns `q` and `w` (per unit mass), `Q` and `W`, and `Qdot` and `Wdot`, bound to those names as the state columns are. Other presets show none, but any column appears once it gets a value.
+
+```python
+q[2, 3] = u[3] - u[2]            # process 2→3, shown as q₂→₃
+w[1, 2] = u[1] - u[2]
+Wdot['comp'] = mdot[1]*(h[1] - h[2])   # a process named for its equipment
+```
+
+| Write | Gives |
+| --- | --- |
+| `q[2, 3]`, `q['2-3']` | process 2→3's value; its ID is `'2-3'` |
+| `Wdot['comp']` | a process named for its equipment |
+| `processes[2, 3]` | the process as a dict, with its `ID` |
+| `processes[2, 3, 'q']`, `processes['comp', 'Wdot']` | one entry |
+| `processes[2, 3, 'path'] = 'isentropic'` | how the process goes, for plots |
+| `processes.add('comp', 1, 2)` | gives a named process its first and last states |
+| `(2, 3) in q`, `list(q)`, `q.items()` | as for a state column, in the table's order |
+| `q[:]` | every process the column has, for `Summary` and `check_solutions` |
+
+A process table has no substance column: its values keep the units they come with (kJ/kg_a from air's enthalpies). It has no ranges either, other than `q[:]`.
+
+In `%%showcalc`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the table is an unknown as a missing state's value is, and an undefined name used with two states, `Qdot_loss[2, 3] = …`, adds a column to `processes` (D6). A name that starts like a column the table shows, `q_in` or `w_net`, takes that column's units when it's an unknown.
+
+### Changes in state properties
+
+With `setup("thermo")`, the table also has a `Delta_` column for each states column with units: `Delta_h[2, 3]` is `h[3] - h[2]`. It's filled in for each of the table's processes whose two states both have the property, and worked out again each time it's read or shown, so it follows the states, as `fix()` fills in what it can look up. A temperature's change is in Δ°C (Δ°F) when temperatures are shown in °C (°F), else in K (°R). Dimensionless columns (`x`, `phase`, `y`, `mf`, `gamma`) have none, and neither do a substance's constants (`M`, `R`, `c_v`, `c_p`).
+
+```python
+w[1, 2] = u[1] - u[2]
+Delta_u[1, 2]                  # u[2] - u[1], from the states
+q[2, 3] = Delta_u[2, 3] + w[2, 3]
+processes.add(3, 4)            # a process with no heat or work, for its Δ columns
+```
+
+A value set by hand, `Delta_u[3, 4] = q[3, 4] - w[3, 4]`, is kept until both states have u; then their difference replaces it. Reading `Delta_h[1, 3]` gives the difference for any two states, but only the table's processes are shown. Other presets have the same columns, empty unless you set them.
+
+### Net sums
+
+`q.net(1, 2, 3, 4)` adds a column's entries around a cycle, from the first state back to it: q₁→₂ + q₂→₃ + q₃→₄ + q₄→₁. The entries keep their signs, so give heat transfer out and work in as negative values. A process with no entry adds nothing. `%%showcalc` writes the sum out, with a 0 for each process that has no entry, so a wrong sign shows:
+
+```python
+w_net = w.net(1, 2, 3, 4)
+```
+
+$$w_{\mathrm{net}} = w_{1\to2} + w_{2\to3} + w_{3\to4} + w_{4\to1} = -250\ \mathrm{kJ/kg} + 0 + 600\ \mathrm{kJ/kg} + 0 = 350\ \mathrm{kJ/kg}$$
+
+### Plotting a process
+
+A plot draws a process from its states: `Ts.plot_process(processes[2, 3])` is `Ts.plot_process(states[2], states[3])`, along the process's path if it has one. Without one, the path comes from the states, as it does for two states: a property that's the same at both (`p[3] = p[2]`) is held constant, and two states with the same entropy (`s[2] = s[1]`) are joined by an isentropic line. A named process needs its states first, from `processes.add('comp', 1, 2)`.
+
+### Showing the table
+
+`processes.display()` shows it, with processes as $1\to2$ and the `path` column first. `Summary()` shows it after the states table, once it has a process.
+

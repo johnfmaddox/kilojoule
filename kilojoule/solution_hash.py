@@ -203,6 +203,14 @@ def hashq(
     return hexa_value, str_rep, hash_dict
 
 
+def _is_column(value):
+    """Whether `value` is a whole table column, such as ``Wdot`` from
+    ``from kilojoule import *`` before the notebook gives it a value"""
+    from .organization import Column
+
+    return isinstance(value, Column)
+
+
 def str_to_sol_list(sol_list, namespace=None):
     """Split a delimited string of variable names into a list, if given one
 
@@ -335,6 +343,8 @@ def check_solution(
     try:
         if value is None:  # not `value or ...`: a temperature in degC has no truth value
             value = eval(name, namespace)
+            if _is_column(value):
+                raise NameError(name)  # Wdot from the import, not yet a value
     except (NameError, KeyError):
         # NameError if undefined variable
         # KeyError if undefined index in a dict
@@ -459,6 +469,8 @@ def store_solutions(
         if item.get("value") is None:
             try:
                 item["value"] = eval(item["name"], namespace)
+                if _is_column(item["value"]):
+                    raise NameError(item["name"])
             except (NameError, KeyError):
                 missing.append(item["name"])
                 continue

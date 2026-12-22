@@ -52,7 +52,7 @@ from ._showcalc.render import (
     without_conversion,
 )
 from .common import get_caller_namespace
-from .organization import QuantityTable
+from .organization import Column, ProcessTable, QuantityTable
 from .rubric import _markers as _rubric_markers
 from .units import ureg, Quantity, Measurement, display_units, is_offset_temperature
 
@@ -359,6 +359,10 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
     if isinstance(code, str):
         try:
             numeric_num = eval(code, namespace)
+            if isinstance(numeric_num, Column):
+                # a name that's still a whole column (Wdot from the
+                # import, not yet a value): shown as an undefined name is
+                raise NameError(code)
             if to_units is not None:
                 numeric_num = numeric_num.to(to_units)
             numeric = numeric_to_string(numeric_num)
@@ -586,13 +590,44 @@ def subscript_base(symbol):
     return symbol + "{}" if "_" in symbol else symbol
 
 
+def _process_index(var, slc):
+    """``(first, last)`` if `slc` is the index of a process column's
+    entry from one state to another (``q[2, 3]``, ``q['2-3']``), else
+    ``None`` (D57)"""
+    from .organization import process_states, process_symbols
+
+    if var.strip() not in process_symbols:
+        return None
+    text = slc.strip()
+    if len(text) > 1 and text[0] == text[-1] and text[0] in "'\"":
+        text = text[1:-1]
+        pair = process_states(text)
+    else:
+        parts = [part.strip() for part in text.split(",")]
+        pair = tuple(parts) if len(parts) == 2 and all(parts) else None
+    if pair is None:
+        return None
+    return tuple(part.strip("'\"") for part in pair)
+
+
+def process_subscript(first, last):
+    r"""The subscript of a process from state `first` to `last`: 2\to{}3"""
+    return f"{first}\\to{{}}{last}"
+
+
 def index_to_latex(code, check_italics=None):
-    """Format a variable name with the index in the subscript"""
+    """Format a variable name with the index in the subscript; a process
+    column's entry from one state to another, ``q[2, 3]``, as
+    :math:`q_{2\\to 3}`"""
     var, slc = code.split("[", 1)
     if check_italics is None:
         check_italics = upright_multichar_names
     var_sym = to_latex(var, check_italics=check_italics)
     slc = slc[:-1]
+    if (pair := _process_index(var, slc)) is not None:
+        first, last = (adjust_italics(part, in_subscript=True) if check_italics else part
+                       for part in pair)
+        return f"{{ {subscript_base(var_sym)} }}_{{ {process_subscript(first, last)} }}"
     try:
         # rendered on its own, so apply the subscript italics rules here
         slc_sym = to_latex(slc, check_italics=False)
@@ -1139,8 +1174,8 @@ class FormatCalculation:
                 for i, element in enumerate(elements):
                     self._add_column(evaluator, element, values[i] if values else None, statement)
             case ast.Subscript(value=ast.Name(id=base)) if not lenient.defined(base):
-                if self._target_element(evaluator, target) is not None:
-                    lenient.add_column(base, value, statement)
+                if (element := self._target_element(evaluator, target)) is not None:
+                    lenient.add_column(base, value, statement, element.index)
             case ast.Subscript(value=ast.Name(id=base)):
                 lenient.added_before(base, statement)
 
@@ -2852,10 +2887,15 @@ class QuantityTables:
         self.namespace = get_caller_namespace() if namespace is None else namespace
 
         self.output_string = ""
-        for k, v in sorted(self.namespace.items()):
-            if not k.startswith("_"):
-                if isinstance(v, QuantityTable):
-                    self.output_string += v.display(show=show)
+        tables = [(k, v) for k, v in self.namespace.items()
+                  if not k.startswith("_") and isinstance(v, QuantityTable)]
+        # states before processes, and a processes table only once it
+        # has a process (D57)
+        tables.sort(key=lambda item: (isinstance(item[1], ProcessTable), item[0]))
+        for k, v in tables:
+            if isinstance(v, ProcessTable) and not len(v):
+                continue
+            self.output_string += v.display(show=show)
 
     def __str__(self):
         """Concatenated display output of every table found"""

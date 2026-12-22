@@ -212,6 +212,8 @@ def _renders_binop(node: ast.AST) -> bool:
             return _renders_binop(node.value) or _renders_binop(node.slice)
         case ast.UnaryOp():
             return _renders_binop(node.operand)
+        case ast.Call(func=ast.Attribute(attr="net"), args=[_, _, *_], keywords=[]):
+            return True  # q.net(1, 2, 3) is shown as a sum (D58)
         case ast.Call():
             parts = [*node.args, *(kw.value for kw in node.keywords)]
             if isinstance(node.func, ast.Attribute):
@@ -501,7 +503,11 @@ class Renderer:
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         self._not_known += 1
         try:
-            subscript = ",".join(self._index_latex(index) for index in indices)
+            if len(indices) == 2 and self._process_column(node.value) is not None:
+                # q[2, 3]: process 2 -> 3 (D57)
+                subscript = display.process_subscript(*(self._index_latex(index) for index in indices))
+            else:
+                subscript = ",".join(self._index_latex(index) for index in indices)
         finally:
             self._not_known -= 1
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
@@ -764,7 +770,59 @@ class Renderer:
         # `{:}` so the colon isn't spaced as a relation
         return Rendered("{:}".join(p.symbolic for p in parts), "{:}".join(p.numeric for p in parts))
 
+    def _process_column(self, node):
+        """The process column `node` gives (``q``), or ``None``"""
+        from ..organization import ProcessColumn
+
+        outcome = self.evaluator.outcome(node)
+        return outcome.value if outcome.ok and isinstance(outcome.value, ProcessColumn) else None
+
+    def _render_net(self, node):
+        """``q.net(1, 2, 3)``: the cycle's entries added,
+        q_{1→2} + q_{2→3} + q_{3→1}, with their values, and 0 for a
+        process the column has no entry for (D58); or ``None`` if it isn't
+        a process column's net sum of states that have values"""
+        if not (isinstance(node.func, ast.Attribute) and node.func.attr == "net" and not node.keywords):
+            return None
+        column = self._process_column(node.func.value)
+        if column is None:
+            return None
+        from ..organization import process_states
+
+        states = []
+        for arg in node.args:
+            outcome = self.evaluator.outcome(arg)
+            if not outcome.ok:
+                return None
+            states.append(outcome.value)
+        try:
+            ids = column.cycle(*states)
+        except TypeError:
+            return None
+        self.iscomplex = True
+        display = self._display
+        base = display.subscript_base(self.render(node.func.value).symbolic)
+        entries = unknowns.registry(self.evaluator.namespace).entries
+        symbolic, numeric = [], []
+        for pid in ids:
+            symbol = f"{{{base}}}_{{ {display.process_subscript(*process_states(pid))} }}"
+            if pid in column.dict:
+                value = display.numeric_to_string(column.dict[pid])
+                symbol = styles.apply("known", symbol)
+            elif (entry := entries.get(unknowns.Cell(column, pid))) is not None:
+                value = unknowns.value_latex(entry.value, display.significant_figures)
+                symbol = unknowns.styled(symbol, entry.value)
+            else:
+                value = "0"
+            if numeric and value.lstrip().startswith("-"):
+                value = f"\\left( {value} \\right)"
+            symbolic.append(symbol)
+            numeric.append(value)
+        return Rendered(" + ".join(symbolic), " + ".join(numeric))
+
     def _render_call(self, node):
+        if (net := self._render_net(node)) is not None:
+            return net
         if _is_conversion(node):
             return self._render_conversion(node)
         if (reduction := _reduction(node)) is not None:

@@ -232,12 +232,13 @@ class Column:
         if isinstance(item, slice):
             states = self.table.rows if self.table is not None else sorted(self.dict, key=_natural_key)
             return ColumnRange(self, _id_range(states, item, self.property_symbol))
+        key = self._key(item)
         try:
-            return self.dict[str(item)]
+            return self.dict[key]
         except KeyError:
             from ._showcalc.unknowns import table_unknown
 
-            unknown = table_unknown(self, item)
+            unknown = table_unknown(self, key)
             if unknown is None:
                 raise
             return unknown
@@ -249,32 +250,47 @@ class Column:
         In a ``%%showcalc`` cell, a value that holds an unknown isn't
         stored: the entry is an unknown (roadmap feature 3). `None` removes
         the entry."""
-        if _unknowns.is_unknown(value) and _unknowns.table_store(self, item, value):
+        key = self._key(item)
+        if _unknowns.is_unknown(value) and _unknowns.table_store(self, key, value):
             return
         if value is None:
-            self.dict.pop(str(item), None)
+            self.dict.pop(key, None)
             return
         result = value
         if value is not None:
             if self.table is not None:
                 # the state's substance (Refactor C)
-                value = self.table._fit_to_state(str(item), value, self.property_symbol)
+                value = self.table._fit_to_state(key, value, self.property_symbol)
             if self.units is not None:
                 result = self._store(value)
             else:
                 result = value
                 result.property_symbol = self.property_symbol
-        self.dict[str(item)] = result
+        self.dict[key] = result
         if self.table is not None:
             self.table._show(self.property_symbol)
 
     def __delitem__(self, item):
         """Remove the value for a state, by ID (coerced to `str`)"""
-        del self.dict[str(item)]
+        del self.dict[self._key(item)]
 
     def __contains__(self, item):
         """Whether the column has a value for a state: ``1 in h``"""
-        return str(item) in self.dict
+        return self._key(item) in self.dict
+
+    def _key(self, item):
+        """The ID an index names: a state's ID is its text, so ``T[1]`` is
+        ``T['1']``"""
+        return str(item)
+
+    def index_text(self, key):
+        """How an entry's ID is written in its name, ``T[2s]``: the ID
+        itself"""
+        return key
+
+    def entry_index(self, key):
+        """An entry's index as Python code: ``1`` or ``'2s'``"""
+        return _index_text(key)
 
     @property
     def states(self):
@@ -372,7 +388,7 @@ class ColumnRange:
             None: its symbol)
         """
         name = _column_name(self.column, namespace)
-        return [f"{name}[{_index_text(state)}]" for state in self.states]
+        return [f"{name}[{self.column.entry_index(state)}]" for state in self.states]
 
     def __repr__(self):
         span = f"{self.states[0]} to {self.states[-1]}" if self.states else "no states"
@@ -613,6 +629,14 @@ class QuantityTable:
     enough independent properties (:meth:`fix`).
     """
 
+    column_class = Column
+    """The class of the columns :meth:`add_property` makes"""
+
+    @property
+    def caption(self):
+        """The caption :meth:`display` shows, `default_table_caption`"""
+        return default_table_caption
+
     def __init__(
         self,
         # properties=default_property_dict,
@@ -707,11 +731,11 @@ class QuantityTable:
             return self.dict[property]
         self._shown.append(property)
         if units is not None:
-            self.dict[property] = Column(property, units=units)
+            self.dict[property] = self.column_class(property, units=units)
         elif unit_system is not None:
-            self.dict[property] = Column(property, unit_system=unit_system)
+            self.dict[property] = self.column_class(property, unit_system=unit_system)
         else:
-            self.dict[property] = Column(property, unit_system=self.unit_system)
+            self.dict[property] = self.column_class(property, unit_system=self.unit_system)
         self.dict[property].table = self
         if add_to_namespace is not None:
             if add_to_namespace is True:
@@ -888,7 +912,7 @@ class QuantityTable:
 
         result = df.to_html(**kwargs).replace("NaN", "-")
         if caption is None:
-            caption = default_table_caption
+            caption = self.caption
         if caption:
             result = re.sub(
                 r"(<table\b[^>]*>)",
@@ -1284,3 +1308,564 @@ class QuantityTable:
         return self.to_pandas(
             *args, plainstr=True, formatted=True, **kwargs
         ).to_string()
+
+
+# ---------------------------------------------------------------- processes
+
+default_process_caption = "Processes"
+"""Caption shown above a :meth:`ProcessTable.display` table"""
+
+PATH = "path"
+"""The name of a :class:`ProcessTable`'s column of paths"""
+
+_SEPARATOR = "-"
+
+
+def process_id(key):
+    """The ID a process index names: ``'2-3'`` for ``(2, 3)`` or
+    ``'2-3'``, the name itself for a process named for its equipment
+    (``'comp'``)"""
+    if isinstance(key, tuple):
+        if len(key) != 2:
+            raise KeyError(f"A process goes from one state to another, q[2, 3]; got {key!r}")
+        return _SEPARATOR.join(str(state) for state in key)
+    return str(key)
+
+
+def process_states(pid):
+    """The two states a process ID names, ``('2', '3')`` for ``'2-3'``,
+    or ``None`` for a name such as ``'comp'``"""
+    parts = pid.split(_SEPARATOR)
+    if len(parts) == 2 and all(parts):
+        return tuple(parts)
+    return None
+
+
+def _process_text(pid):
+    """A process ID as it's written in an index: ``2, 3`` or ``'comp'``"""
+    pair = process_states(pid)
+    if pair is None:
+        return _index_text(pid)
+    return ", ".join(_index_text(state) for state in pair)
+
+
+def _process_label(pid):
+    """A process ID as the table shows it: $2\\to 3$, or its name"""
+    pair = process_states(pid)
+    if pair is None:
+        return pid
+    return f"${pair[0]} \\to {pair[1]}$"
+
+
+#: the names of the columns of every :class:`ProcessTable`, so a name
+#: such as ``q[2,3]`` is written with an arrow wherever it's shown
+process_symbols = set()
+
+
+class ProcessColumn(Column):
+    """A column of a :class:`ProcessTable` (``q``, ``Wdot``): values by
+    process. ``q[2, 3]`` is process 2→3, the same entry as ``q['2-3']``;
+    ``Wdot['comp']`` is a process named for its equipment.
+
+    ``q.net(1, 2, 3, 4)`` adds a cycle's entries, with their signs.
+    """
+
+    def __init__(self, property_symbol=None, units=None, unit_system="SI_C"):
+        super().__init__(property_symbol, units=units, unit_system=unit_system)
+        if property_symbol is not None:
+            process_symbols.add(str(property_symbol))
+
+    def __repr__(self):
+        return f"<kilojoule.ProcessColumn for {self.property_symbol}>"
+
+    def set_units(self, units=None, display=None):
+        """As for :class:`Column`; the units of a column ``setup()`` gives
+        the processes table (``q``, ``Wdot``) come from its kind of
+        quantity when not given"""
+        if units is None and self.property_symbol is not None:
+            from ._setup import process_units
+
+            units = process_units(str(self.property_symbol), self.unit_system)
+        super().set_units(units, display)
+
+    def __getitem__(self, item):
+        """A process's value, ``q[2, 3]``; ``q[:]`` is every process the
+        column has a value for, as a :class:`ColumnRange`"""
+        if isinstance(item, slice):
+            if item != slice(None):
+                raise TypeError(f"A process column has no ranges: name its processes, "
+                                f"{self.property_symbol}[1, 2], or take them all, "
+                                f"{self.property_symbol}[:]")
+            return ColumnRange(self, self.states)
+        return super().__getitem__(item)
+
+    def entry_index(self, key):
+        """An entry's index as Python code: ``2, 3`` or ``'comp'``"""
+        return _process_text(key)
+
+    def _key(self, item):
+        return process_id(item)
+
+    def index_text(self, key):
+        """``2,3`` for process ``'2-3'``, as in ``q[2,3]``"""
+        pair = process_states(key)
+        return key if pair is None else ",".join(pair)
+
+    @property
+    def states(self):
+        """The processes the column has a value for, in the table's order"""
+        if self.table is not None:
+            return [pid for pid in self.table.rows if pid in self.dict]
+        return sorted(self.dict, key=_natural_key)
+
+    processes = states
+
+    def cycle(self, *states):
+        """The process IDs of a cycle through `states`, back to the first:
+        ``['1-2', '2-3', '3-1']`` for ``cycle(1, 2, 3)``"""
+        if len(states) < 2:
+            raise TypeError(f"net() takes a cycle's states, in order: "
+                            f"{self.property_symbol}.net(1, 2, 3, 4)")
+        ids = [str(state) for state in states]
+        return [process_id(pair) for pair in zip(ids, ids[1:] + ids[:1])]
+
+    def net(self, *states):
+        """The sum of the column's entries around a cycle through `states`:
+        ``q.net(1, 2, 3, 4)`` is q[1,2] + q[2,3] + q[3,4] + q[4,1]
+
+        Each entry keeps its sign, so heat transfer out is negative. A
+        process with no entry adds nothing; ``%%showcalc`` shows it as a
+        0 in the sum.
+
+        :param *states: the cycle's states, in order; the last process
+            goes from the last state back to the first
+        """
+        from ._showcalc.unknowns import entry_unknown
+
+        total = None
+        for pid in self.cycle(*states):
+            value = self.dict.get(pid)
+            if value is None:
+                value = entry_unknown(self, pid)
+            if value is None:
+                continue
+            total = value if total is None else total + value
+        if total is None:
+            return Quantity(0, self.units) if self.units is not None else 0
+        return total
+
+
+DIFFERENCE_PREFIX = "Delta_"
+"""The start of a difference column's name: ``Delta_h`` for ``h``"""
+
+
+def _difference_units(column):
+    """The units of the change in a states column's property: its own,
+    or for a temperature shown in degC (degF), delta_degC (delta_degF)"""
+    if column.display_units in ("degC", "degF"):
+        return "delta_" + column.display_units
+    return column.units
+
+
+def has_difference(column) -> bool:
+    """Whether a states column's property has a change over a process:
+    a column with units that aren't dimensionless, other than a
+    substance's constants (M, R, c_v, c_p)"""
+    from ._setup import CONSTANT_PROPERTIES
+
+    if column.units is None or column.property_symbol == SUBSTANCE:
+        return False
+    if column.property_symbol in CONSTANT_PROPERTIES:
+        return False
+    try:
+        return not Quantity(1, column.units).dimensionless
+    except Exception:
+        return False
+
+
+class DifferenceColumn(ProcessColumn):
+    """``Delta_h``: the change in a state property over each process,
+    ``Delta_h[2, 3]`` = ``h[3] - h[2]``
+
+    In a table that fills them in (``setup("thermo")``), a process whose
+    two states both have the property gets the difference, worked out
+    again each time it's read or shown, so it follows the states. A value
+    set by hand (``Delta_u[1, 2] = q[1, 2] - w[1, 2]``) is kept until both
+    states have the property; then their difference replaces it, as
+    ``fix()`` replaces values it can look up (D60).
+    """
+
+    def __init__(self, source, units=None, unit_system="SI_C"):
+        self.source = str(source)
+        """The states column it's the change in: ``"h"``"""
+        self.computed = set()
+        """Processes whose value is the states' difference"""
+        super().__init__(DIFFERENCE_PREFIX + self.source, units=units, unit_system=unit_system)
+
+    def __repr__(self):
+        return f"<kilojoule.DifferenceColumn for {self.property_symbol}>"
+
+    def _source(self):
+        table = self.table
+        if table is None or not table.differences or table.states_table is None:
+            return None
+        return table.states_table.dict.get(self.source)
+
+    def difference(self, process):
+        """The states' difference for a process, ``h[3] - h[2]``, or
+        ``None`` if a state doesn't have the property (or the table
+        doesn't fill differences in)"""
+        source = self._source()
+        if source is None:
+            return None
+        ids = self.table.state_ids(process_id(process))
+        if ids is None:
+            return None
+        begin, end = (source.dict.get(state) for state in ids)
+        if begin is None or end is None:
+            return None
+        value = end - begin
+        return self._store(value) if self.units is not None else value
+
+    def refresh(self):
+        """Fill in the states' difference for each process of the table"""
+        for pid in self.computed:
+            self.dict.pop(pid, None)
+        self.computed.clear()
+        if self._source() is None:
+            return
+        for pid in self.table._process_ids():
+            value = self.difference(pid)
+            if value is not None:
+                self.dict[pid] = value
+                self.computed.add(pid)
+        if self.computed:
+            self.table._show(self.property_symbol)
+
+    def __getitem__(self, item):
+        """The change over a process: the states' difference where both
+        have the property, else a value set by hand"""
+        if not isinstance(item, slice):
+            value = self.difference(item)
+            if value is not None:
+                return value
+            self._forget(self._key(item))
+        else:
+            self.refresh()
+        return super().__getitem__(item)
+
+    def _forget(self, pid):
+        """Drop a difference the states no longer give"""
+        if pid in self.computed:
+            self.computed.discard(pid)
+            self.dict.pop(pid, None)
+
+    def __setitem__(self, item, value):
+        self.computed.discard(self._key(item))
+        super().__setitem__(item, value)
+
+    def __delitem__(self, item):
+        self.computed.discard(self._key(item))
+        super().__delitem__(item)
+
+    def __contains__(self, item):
+        if self.difference(item) is not None:
+            return True
+        self._forget(self._key(item))
+        return super().__contains__(item)
+
+    @property
+    def states(self):
+        self.refresh()
+        return super().states
+
+    processes = states
+
+    def items(self):
+        self.refresh()
+        return super().items()
+
+
+class PathColumn(Column):
+    """A :class:`ProcessTable`'s ``path`` column: how a process goes from
+    its first state to its last, as plots draw it (``'isentropic'``,
+    ``'isobaric'``)"""
+
+    def __init__(self):
+        super().__init__(PATH)
+
+    def set_units(self, units=None, display=None):
+        self.units = None
+        self.display_units = None
+
+    def __repr__(self):
+        return "<kilojoule.PathColumn>"
+
+    _key = staticmethod(process_id)
+
+    def __setitem__(self, item, value):
+        key = self._key(item)
+        if value is None:
+            self.dict.pop(key, None)
+            return
+        if not isinstance(value, str):
+            raise TypeError(f"A process's path is text, such as 'isentropic'; got {value!r}")
+        self.dict[key] = value
+        if self.table is not None:
+            self.table._show(PATH)
+
+
+class ProcessRow(dict):
+    """One process of a :class:`ProcessTable`, as a dict of its entries
+    with its ``ID``. A plot draws it from its states:
+    ``Ts.plot_process(processes[2, 3])``."""
+
+    def __init__(self, table, pid, entries):
+        super().__init__(entries)
+        self.table = table
+        self.process = pid
+
+    @property
+    def state_ids(self):
+        """The IDs of its first and last states, ``('2', '3')``, or
+        ``None`` for a named process given none (:meth:`ProcessTable.add`)"""
+        return self.table.state_ids(self.process)
+
+    def _state(self, which):
+        ids = self.state_ids
+        if ids is None:
+            raise KeyError(f"Process {self.process!r} has no states: give them with "
+                           f"processes.add({self.process!r}, 1, 2)")
+        states = self.table.states_table
+        if states is None:
+            raise KeyError(f"Process {self.process!r} has no states table to find its states in")
+        state = ids[which]
+        if state not in states:
+            raise KeyError(f"Process {_process_label(self.process).strip('$')} goes from state "
+                           f"{ids[0]} to state {ids[1]}, and the states table has no state {state}")
+        return states[state]
+
+    @property
+    def begin(self):
+        """Its first state, as a dict (``states[2]``)"""
+        return self._state(0)
+
+    @property
+    def end(self):
+        """Its last state, as a dict (``states[3]``)"""
+        return self._state(1)
+
+
+class ProcessTable(QuantityTable):
+    """A table of processes (rows) by quantity (columns): the heat
+    transfer and work of each step of a cycle, next to the ``states``
+    table.
+
+    A process is named by its states, ``q[2, 3]`` for 2→3 (its ID is
+    ``'2-3'``, so ``q['2-3']`` is the same entry), or for its equipment,
+    ``Wdot['comp']``. ``processes[2, 3]`` is the process as a dict, which a
+    plot draws, and ``processes[2, 3, 'path'] = 'isentropic'`` says how.
+    ``processes.add('comp', 1, 2)`` gives a named process its states.
+    """
+
+    column_class = ProcessColumn
+
+    @property
+    def caption(self):
+        """The caption :meth:`display` shows, `default_process_caption`"""
+        return default_process_caption
+
+    def __init__(self, properties=None, states=None, unit_system="kSI_C", add_to_namespace=None):
+        """
+        :param properties: columns to create up front, as for
+            :class:`QuantityTable` (Default value = None)
+        :param states: the :class:`QuantityTable` of the processes'
+            states (Default value = None)
+        :param unit_system: as for :class:`QuantityTable` (Default value = "kSI_C")
+        :param add_to_namespace: as for :class:`QuantityTable` (Default value = None)
+        """
+        super().__init__(properties=properties, unit_system=unit_system,
+                         add_to_namespace=add_to_namespace)
+        del self.dict[SUBSTANCE]  # a process has no substance of its own
+        self.dict[PATH] = PathColumn()
+        self.dict[PATH].table = self
+        self.states_table = states
+        self._states = {}
+        """process ID -> (first state, last state), for named processes"""
+        self.differences = False
+        """Whether ``Delta_`` columns are filled in from the states table
+        (D60); ``setup("thermo")`` turns it on"""
+
+    def _show(self, property):
+        if property not in self._shown and property not in self._removed:
+            if property == PATH:
+                self._shown.insert(0, property)  # describes the row
+            else:
+                self._shown.append(property)
+
+    def _fit_to_state(self, state, value, what=None):
+        """A process has no substance: its values are stored as they are"""
+        return value
+
+    def add(self, process, begin=None, end=None, path=None):
+        """Add a process, or say what a process's states and path are
+
+        ``processes.add('comp', 1, 2)`` names the compressor's process
+        from state 1 to state 2, so ``Ts.plot_process(processes['comp'])``
+        can draw it; ``processes.add(2, 3, path='isobaric')`` gives 2→3 its
+        path.
+
+        :param process: a name, or the first state if `begin` and `end`
+            aren't both given
+        :param begin: the first state, or the last if `process` is the first
+        :param end: the last state, with `process` a name
+        :param path: how the process goes, ``'isentropic'`` (Default value = None)
+        :returns: the process, a :class:`ProcessRow`
+        """
+        if end is None and begin is not None:
+            pid = process_id((process, begin))
+        elif begin is None and end is None:
+            pid = process_id(process)
+        else:
+            pid = process_id(process)
+            if process_states(pid) is not None:
+                raise ValueError(f"A process named for its states, {pid!r}, has those states")
+            self._states[pid] = (str(begin), str(end))
+        self._states.setdefault(pid, None)
+        if path is not None:
+            self.dict[PATH][pid] = path
+        return self[pid]
+
+    def state_ids(self, process):
+        """The IDs of a process's first and last states, ``('2', '3')``,
+        or ``None``"""
+        pid = process_id(process)
+        return self._states.get(pid) or process_states(pid)
+
+    @property
+    def rows(self):
+        """The process IDs, in natural order: ``1-2``, ``2-3``, ``10-11``,
+        then named processes"""
+        return sorted(self._process_ids(), key=self._natural_keys)
+
+    def _process_ids(self):
+        """The processes the table has: named by :meth:`add`, or with a
+        value that isn't only the states' difference"""
+        ids = set(self._states)
+        for column in self.dict.values():
+            computed = getattr(column, "computed", ())
+            ids.update(pid for pid in column.dict if pid not in computed)
+        return ids
+
+    def add_property(self, property, units=None, unit_system=None, add_to_namespace=None):
+        """As for :class:`QuantityTable`; ``Delta_h`` is the change in the
+        states column ``h`` over each process (a :class:`DifferenceColumn`)"""
+        property = str(property)
+        source = property[len(DIFFERENCE_PREFIX):] if property.startswith(DIFFERENCE_PREFIX) else None
+        if property not in self.dict and source:
+            states = self.states_table
+            if units is None and states is not None and source in states.dict:
+                units = _difference_units(states.dict[source])
+            column = DifferenceColumn(source, units=units, unit_system=unit_system or self.unit_system)
+            column.table = self
+            self.dict[property] = column
+            self._shown.append(property)
+            if add_to_namespace is not None:
+                namespace = get_caller_namespace() if add_to_namespace is True else add_to_namespace
+                namespace[property] = column
+            return column
+        return super().add_property(property, units=units, unit_system=unit_system,
+                                    add_to_namespace=add_to_namespace)
+
+    def refresh(self):
+        """Fill in the ``Delta_`` columns from the states table, for each
+        states column with units (D60), with a column for any the table
+        doesn't have yet; a no-op unless `differences` is on"""
+        if not self.differences or self.states_table is None:
+            return
+        for name, column in list(self.states_table.dict.items()):
+            if not has_difference(column):
+                continue
+            delta = self.dict.get(DIFFERENCE_PREFIX + name)
+            if delta is None:
+                delta = self.add_property(DIFFERENCE_PREFIX + name)
+                self._shown.remove(delta.property_symbol)
+            if not isinstance(delta, DifferenceColumn):
+                continue
+            units = _difference_units(column)
+            if delta.units != units:
+                delta.set_units(units)
+            delta.refresh()
+
+    states = rows
+    processes = rows
+
+    def _split(self, key):
+        """``(process ID, column name or None)`` for an index:
+        ``processes[2, 3]``, ``processes[2, 3, 'q']``, ``processes['comp', 'q']``"""
+        if isinstance(key, tuple) and len(key) >= 2 and isinstance(key[-1], str) and key[-1] in self.dict:
+            rest = key[:-1]
+            return process_id(rest[0] if len(rest) == 1 else rest), key[-1]
+        return process_id(key), None
+
+    def __contains__(self, process):
+        return process_id(process) in self.rows
+
+    def __getitem__(self, key):
+        """A process as a :class:`ProcessRow` (``processes[2, 3]``,
+        ``processes['comp']``), or one entry (``processes[2, 3, 'q']``)"""
+        if isinstance(key, slice):
+            raise TypeError("A process table has no ranges: name its processes, processes[1, 2]")
+        self.refresh()
+        pid, name = self._split(key)
+        if name is not None:
+            return self.dict[name][pid]
+        entries = {column: self.dict[column].dict[pid]
+                   for column in self._shown if pid in self.dict[column].dict}
+        entries["ID"] = pid
+        return ProcessRow(self, pid, entries)
+
+    def __setitem__(self, index, value):
+        """One entry: ``processes[2, 3, 'path'] = 'isentropic'``,
+        ``processes['comp', 'Wdot'] = …``"""
+        if not (isinstance(index, tuple) and len(index) >= 2 and isinstance(index[-1], str)):
+            raise IndexError("Set one entry of a process: processes[2, 3, 'q'] = …")
+        name, rest = index[-1], index[:-1]
+        pid = process_id(rest[0] if len(rest) == 1 else rest)
+        if _unknowns.is_unknown(value) and name in self.dict:
+            if _unknowns.table_store(self.dict[name], pid, value):
+                return
+        if name not in self._shown:
+            self.add_property(name)
+        self.dict[name][pid] = value
+
+    def __delitem__(self, item):
+        """Delete a process from every column"""
+        pid = process_id(item)
+        for column in self.dict.values():
+            column.dict.pop(pid, None)
+        self._states.pop(pid, None)
+
+    def clear(self):
+        """Empty every column, and forget the processes' states"""
+        for column in self.dict.values():
+            column.dict.clear()
+            if isinstance(column, DifferenceColumn):
+                column.computed.clear()
+        self._states.clear()
+
+    def to_dict(self):
+        self.refresh()
+        return super().to_dict()
+
+    def to_pandas(self, *args, **kwargs):
+        self.refresh()
+        df = super().to_pandas(*args, **kwargs)
+        if not kwargs.get("plainstr"):
+            df.index = df.index.map(_process_label)
+        return df
+
+    def display(self, *args, row=None, **kwargs):
+        if row is not None:
+            row = _process_label(process_id(row))
+        return super().display(*args, row=row, **kwargs)

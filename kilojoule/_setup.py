@@ -8,8 +8,8 @@
         setup("thermo", units="kSI", T="degC")
 
     It resets kiloJoule's settings (:data:`kilojoule.params`), empties
-    the ``states`` table and gives it the preset's columns in the
-    chosen units, forgets the notebook's unknowns and equation numbers
+    the ``states`` and ``processes`` tables and gives them the preset's
+    columns in the chosen units, forgets the notebook's unknowns and equation numbers
     (``%%showcalc``), and prints one line saying what it set up.
     Property objects created afterwards answer in the same units, unless
     given ``unit_system=``. Re-running the cell starts clean.
@@ -21,7 +21,8 @@ from pathlib import Path
 
 from ._params import ParameterError, find_definition, params
 
-__all__ = ["setup", "PRESETS", "COLUMNS"]
+__all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
+           "CONSTANT_PROPERTIES"]
 
 # ------------------------------------------------------------------ units
 
@@ -39,6 +40,7 @@ _UNITS = {
         "velocity": "m/s",
         "energy": "J",
         "power": "W",
+        "heat transfer rate": "W",
         "molar mass": "kg/kmol",
         "amount": "mol",
         "density": "kg/m^3",
@@ -62,6 +64,7 @@ _UNITS = {
         "velocity": "ft/s",
         "energy": "Btu",
         "power": "hp",
+        "heat transfer rate": "Btu/s",
         "molar mass": "lb/lbmol",
         "amount": "lbmol",
         "density": "lb/ft^3",
@@ -80,6 +83,7 @@ _UNITS["kSI"] = {
     "specific entropy": "kJ/kg/K",
     "energy": "kJ",
     "power": "kW",
+    "heat transfer rate": "kW",
     "amount": "kmol",
 }
 
@@ -204,34 +208,49 @@ _FLUIDS_POST_RULES = {
 }
 
 
+# the processes table's columns: heat transfer and work, per unit mass, in
+# all and per unit time (D57)
+_PROCESSES = {
+    "q": "specific energy",
+    "w": "specific energy",
+    "Q": "energy",
+    "W": "energy",
+    "Qdot": "heat transfer rate",
+    "Wdot": "power",
+}
+
+
 @dataclass(frozen=True)
 class Preset:
     """What ``setup(name)`` sets up"""
 
     columns: dict  # column: kind of quantity, in display order
+    processes: dict  # the processes table's columns, as `columns`
     units: str  # default unit system
     temperature: dict  # default temperature unit, per unit system
     overrides: dict = field(default_factory=dict)  # (system, column): units
     settings: dict = field(default_factory=dict)  # params, as for params.update
     description: str = ""
+    differences: bool = False  # fill in the processes table's Delta_ columns (D60)
 
 
 _ABSOLUTE = {"SI": "K", "kSI": "K", "USCS": "degR"}
 
 PRESETS = {
     "thermo": Preset(
-        _THERMO, "kSI", _ABSOLUTE,
-        description="thermodynamics: states of real fluids and ideal gases"),
+        _THERMO, _PROCESSES, "kSI", _ABSOLUTE,
+        description="thermodynamics: states of real fluids and ideal gases",
+        differences=True),
     "humid air": Preset(
-        _HUMID_AIR, "kSI", {"SI": "degC", "kSI": "degC", "USCS": "degF"},
+        _HUMID_AIR, _PROCESSES, "kSI", {"SI": "degC", "kSI": "degC", "USCS": "degF"},
         overrides={("USCS", "Vdot"): "ft^3/min"},
         description="psychrometrics: humid air and water"),
     "fluids": Preset(
-        _FLUIDS, "SI", _ABSOLUTE,
+        _FLUIDS, {}, "SI", _ABSOLUTE,
         settings={"display.latex_post_rules": _FLUIDS_POST_RULES},
         description="fluid mechanics"),
     "heat transfer": Preset(
-        _FLUIDS, "SI", _ABSOLUTE,
+        _FLUIDS, {}, "SI", _ABSOLUTE,
         description="heat transfer: solids and fluid properties"),
 }
 
@@ -242,6 +261,21 @@ COLUMNS = {}
 for _preset in PRESETS.values():
     for _name, _kind in _preset.columns.items():
         COLUMNS.setdefault(_name, _kind)
+
+#: Every column of the processes table, as `COLUMNS`
+PROCESS_COLUMNS = dict(_PROCESSES)
+
+#: States columns for a substance's constants, which have no ``Delta_``
+#: column: their change over a process is noise, or zero (D60)
+CONSTANT_PROPERTIES = frozenset({"M", "R", "c_v", "c_p"})
+
+#: The processes table's ``Delta_`` columns: the change over a process in
+#: each states column with units, other than the constants (D60)
+DIFFERENCE_COLUMNS = [
+    f"Delta_{name}"
+    for name, kind in COLUMNS.items()
+    if kind != "dimensionless" and name not in CONSTANT_PROPERTIES
+]
 
 
 def _units_for(preset, system, T, column, kind):
@@ -265,6 +299,59 @@ def make_states():
         table.add_property(name, units="")
     configure_states(table, "thermo", "kSI", "K")
     return table
+
+
+def make_processes(states):
+    """The ``processes`` table that ``import kilojoule`` creates, with
+    every column, and the thermo preset's columns shown, in kSI units
+    (D57)
+
+    :param states: the ``states`` table, where its processes' states are
+    """
+    from .organization import ProcessTable
+
+    table = ProcessTable(states=states, unit_system="kSI")
+    for name in [*PROCESS_COLUMNS, *DIFFERENCE_COLUMNS]:
+        table.add_property(name, units="")
+    configure_processes(table, "thermo", "kSI", "K")
+    return table
+
+
+def process_units(column, unit_system):
+    """The units of process column `column` (``"q"``, ``"Qdot_in"``,
+    by its first part) in a property module's unit system (``"kSI_C"``),
+    or ``None`` if it isn't one of :data:`PROCESS_COLUMNS`"""
+    kind = PROCESS_COLUMNS.get(column) or PROCESS_COLUMNS.get(column.split("_")[0])
+    system = str(unit_system).split("_")[0]
+    if kind is None or system not in _UNITS:
+        return None
+    return _UNITS[system][kind]
+
+
+def configure_processes(table, preset_name, system, T):
+    """Empty `table`, and give it the preset's process columns in
+    `system`'s units, as :func:`configure_states` does for states"""
+    from .organization import DifferenceColumn, _difference_units
+
+    preset = PRESETS[preset_name]
+    table.clear()
+    table.differences = preset.differences
+    for name, column in table.dict.items():
+        if isinstance(column, DifferenceColumn):
+            # in the units of its states column, as configure_states left it
+            states = table.states_table
+            if states is not None and column.source in states.dict:
+                column.unit_system = legacy_unit_system(system, T)
+                column.set_units(_difference_units(states.dict[column.source]))
+            continue
+        kind = preset.processes.get(name, PROCESS_COLUMNS.get(name))
+        if kind is None:
+            continue  # the path, or a column the notebook added
+        column.unit_system = legacy_unit_system(system, T)
+        column.set_units(_units_for(preset, system, T, name, kind))
+    table._shown[:] = [name for name in preset.processes if name in table.dict]
+    table._removed.clear()
+    table.unit_system = legacy_unit_system(system, T)
 
 
 def configure_states(table, preset_name, system, T):
@@ -363,8 +450,8 @@ def _convention(name, config):
 def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
           aliases=None, display=None, styles=None, names=None, matplotlib=None, solver=None,
           quiet=False):
-    """Set up a notebook: kiloJoule's settings, the ``states`` table, and
-    the units property objects answer in
+    """Set up a notebook: kiloJoule's settings, the ``states`` and
+    ``processes`` tables, and the units property objects answer in
 
     ::
 
@@ -377,7 +464,7 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     Everything starts from kiloJoule's defaults each time, plus the
     display settings of your own ``kilojoule.toml``, so deleting an
     argument and re-running the cell takes effect. The ``states``
-    table is emptied.
+    and ``processes`` tables are emptied.
 
     :param preset: ``"thermo"``, ``"humid air"``, ``"fluids"`` or
         ``"heat transfer"``: the table's columns, and the units and
@@ -463,6 +550,7 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         params._restore(saved)
         raise
     configure_states(kilojoule.states, name, system, temperature)
+    configure_processes(kilojoule.processes, name, system, temperature)
     from ._showcalc import labels, unknowns
 
     unknowns.reset()
@@ -488,7 +576,7 @@ def _summary(name, system, T, profile, profile_path, user_file):
     from kilojoule.units import ureg
 
     symbol = {"K": "K", "degC": "°C", "degF": "°F", "degR": "°R"}[T]
-    parts = [f"kiloJoule set up for {name}: {system} units, T in {symbol}, states table empty"]
+    parts = [f"kiloJoule set up for {name}: {system} units, T in {symbol}, states and processes tables empty"]
     if profile:
         parts.append(f"profile {profile!r} from {_short(profile_path)}")
     if user_file:

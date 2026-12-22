@@ -17,6 +17,33 @@ Unreleased
   heat transfer, friction factors), plus your own in kiloJoule's config
   folder or a course folder next to its ``kilojoule.toml``; ``python -m
   kilojoule.formulas validate`` checks a set. See docs/formulas.md.
+- A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
+  the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
+  a process named for its equipment. ``setup("thermo")`` and ``setup("humid
+  air")`` give it the columns ``q``, ``w``, ``Q``, ``W``, ``Qdot`` and
+  ``Wdot``, which ``from kilojoule import *`` binds; ``%%showcalc`` writes
+  them :math:`q_{2\to3}`, and ``Summary()`` shows the table after the
+  states. ``q.net(1, 2, 3, 4)`` adds a column's signed entries around a
+  cycle, written out term by term in ``%%showcalc``. A process can have a
+  path (``processes[2, 3, 'path'] = 'isentropic'``), and
+  ``Ts.plot_process(processes[2, 3])`` draws it from its states.
+- With ``setup("thermo")``, the processes table has the change in each
+  state property with units other than ``M``, ``R``, ``c_v`` and ``c_p``:
+  ``Delta_h[2, 3]`` is ``h[3] - h[2]``, filled in from the states for
+  each process whose states both have it, and worked out again whenever
+  it's read or shown. ``from kilojoule import *``
+  binds ``Delta_T``, ``Delta_p``, ``Delta_h``, ``Delta_s`` and the others.
+- ``plot_process`` draws two states with the same entropy, and no other
+  property in common, as an isentropic process, where it drew a dashed
+  straight line.
+- ``setup()``'s line says it empties the states and processes tables.
+- In ``%%showcalc``, an undefined name that starts like a column the
+  processes table shows takes its units: ``q_in`` kJ/kg, ``Qdot_out``
+  Btu/s in USCS (it was hp, from the exergy rate column).
+- ``Summary`` and ``check_solutions`` show a name that is still a whole
+  table column (``Wdot`` from ``from kilojoule import *`` before the
+  notebook gives it a value) as they show an undefined name, where they
+  showed the column's ``repr``.
 - A table's column iterates its values, in the table's order of states:
   ``for v in h``, ``list(h)``, ``max(T)``. ``h.items()`` gives ``(state,
   value)`` pairs and ``h.states`` the states' IDs. ``1 in h`` still asks

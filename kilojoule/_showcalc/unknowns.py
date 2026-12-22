@@ -410,18 +410,24 @@ def units_from_name(name):
 
     The name is tried whole, then without its last ``_`` part, and so
     on; a first part's trailing digits (``T2``) are dropped. ``Q`` and
-    ``W`` (``Qdot``, ``Wdot``) take the energy (power) column's units.
+    ``W`` (``Qdot``, ``Wdot``) take the energy (power) column's units,
+    and a name that starts like a column the ``processes`` table shows
+    (``q_in``, ``w_net``) that column's (D57).
     """
     import kilojoule
 
     columns = getattr(kilojoule, "states", None)
     columns = columns.dict if columns is not None else {}
+    processes = getattr(kilojoule, "processes", None)
+    shown = {} if processes is None else {name: processes.dict[name] for name in processes.columns}
     parts = name.split("_")
     bases = ["_".join(parts[:n]) for n in range(len(parts), 0, -1)]
     if (stripped := re.sub(r"\d+$", "", parts[0])) and stripped != parts[0]:
         bases.append(stripped)
     for base in bases:
-        column = columns.get(_ENERGY_NAMES.get(base, base))
+        column = shown.get(base)
+        if column is None:
+            column = columns.get(_ENERGY_NAMES.get(base, base))
         if column is not None and base not in _NOT_QUANTITIES and column.units is not None:
             return column.units, column.display_units
     return None, None
@@ -469,17 +475,21 @@ class Cell(str):
     state: str
 
     def __new__(cls, column, state, symbol=None):
-        state = str(state)
+        key = getattr(column, "_key", str)
+        state = key(state)
         symbol = getattr(column, "property_symbol", None) or symbol or "?"
-        cell = super().__new__(cls, f"{symbol}[{state}]")
+        index = column.index_text(state) if hasattr(column, "index_text") else state
+        cell = super().__new__(cls, f"{symbol}[{index}]")
         cell.column = column
         cell.state = state
         return cell
 
     @property
     def held(self) -> bool:
-        """Whether the table has a value for it"""
-        return self.state in self.column.dict
+        """Whether the table has a value for it (``Delta_h[2, 3]``: or its
+        states have the property)"""
+        return self.state in self.column.dict or (
+            hasattr(self.column, "difference") and self.column.difference(self.state) is not None)
 
 
 class Indexed(str):
@@ -538,11 +548,21 @@ def table_cell(container, key, symbol=None):
     :param symbol: the name `container` has in the notebook, for a column
         with no property symbol
     """
-    from ..organization import Column, QuantityTable
+    from ..organization import Column, ProcessColumn, ProcessTable, QuantityTable
 
-    if isinstance(container, Column):
+    if isinstance(container, ProcessColumn):
+        # q[2, 3], q['comp']
+        parts = key if isinstance(key, tuple) else (key,)
+        if len(parts) in (1, 2) and all(isinstance(k, (str, int)) and not isinstance(k, bool) for k in parts):
+            return Cell(container, key, symbol)
+    elif isinstance(container, Column):
         if isinstance(key, (str, int)) and not isinstance(key, bool):
             return Cell(container, key, symbol)
+    elif isinstance(container, ProcessTable) and isinstance(key, tuple):
+        # processes[2, 3, 'q'], processes['comp', 'q']
+        pid, name = container._split(key) if len(key) in (2, 3) else (None, None)
+        if name is not None:
+            return Cell(container.dict[name], pid, name)
     elif isinstance(container, QuantityTable) and isinstance(key, tuple) and len(key) == 2:
         column = container.dict.get(str(key[1]))
         if column is not None:
@@ -576,6 +596,23 @@ def table_unknown(column, state, depth=2):
     return session.supply(Cell(column, state))
 
 
+def entry_unknown(column, state, depth=2):
+    """The unknown table entry ``column[state]`` already is, if a
+    ``%%showcalc`` cell's code reads it and an earlier line made it one,
+    else ``None``: a sum such as ``q.net(1, 2, 3)`` leaves out an entry
+    that isn't there, but not one that's unknown
+
+    :param depth: how far up the stack the reading code is, from here
+    """
+    session = _cell_session(sys._getframe(depth))
+    if session is None:
+        return None
+    cell = Cell(column, state)
+    if cell not in session.registry.entries:
+        return None
+    return session.supply(cell)
+
+
 def table_store(column, state, value, depth=2) -> bool:
     """Whether storing `value` in table entry ``column[state]`` was taken
     over: in lenient mode, a value holding an unknown makes the entry an
@@ -590,6 +627,13 @@ def table_store(column, state, value, depth=2) -> bool:
         return False
     session.make_unknown(Cell(column, state), value)
     return True
+
+
+def _table_name(table) -> str:
+    """What a notebook calls `table`: ``processes`` or ``states``"""
+    from ..organization import ProcessTable
+
+    return "processes" if isinstance(table, ProcessTable) else "states"
 
 
 @dataclass
@@ -946,7 +990,7 @@ class Session:
 
     # ---------------------------------------------------------- auto columns
 
-    def add_column(self, name, value, statement):
+    def add_column(self, name, value, statement, index=None):
         """The column of ``states`` for undefined `name`, which `statement`
         stores `value` in (``cp[3] = 4.18``), added and bound to `name`
         in the namespace; or ``None`` if there's no column to add, and the
@@ -961,11 +1005,20 @@ class Session:
 
         Elements of `name` that were unknowns (``cp[2]``, from step 2b)
         are now entries of the column the table doesn't have.
+
+        An index of two states (``Qdot_loss[2, 3] = …``) adds the column
+        to the ``processes`` table instead.
+
+        :param index: the target's index (Default value = None)
         """
-        from ..organization import QuantityTable
+        from ..organization import ProcessTable, QuantityTable
         from ..units import Quantity
 
         table = self.namespace.get("states")
+        if isinstance(index, tuple) and len(index) == 2:
+            table = self.namespace.get("processes")
+            if not isinstance(table, ProcessTable):
+                return None
         if not isinstance(table, QuantityTable) or name in self.registry.entries or self.defined(name):
             return None
         if isinstance(value, bool) or not isinstance(value, Quantity | numbers.Number):
@@ -981,7 +1034,7 @@ class Session:
         entries = self.registry.entries
         for key in [k for k in entries if isinstance(k, Indexed) and k.base == name]:
             entry = entries.pop(key)
-            if isinstance(key.index, str | int) and not isinstance(key.index, bool):
+            if table_cell(column, key.index) is not None:
                 cell = Cell(column, key.index)
                 entry.name, entry.base, entry.index = cell, None, None
                 entry.column, entry.state = column, cell.state
@@ -989,7 +1042,7 @@ class Session:
         self.registry.columns[name] = AutoColumn(name, column, table, self.line, statement, units_from, created, match)
         if name not in self.columns:
             self.columns.append(name)
-        logger.debug("column %s added to states, units %s (%s)", name, column.units, units_from)
+        logger.debug("column %s added to %s, units %s (%s)", name, _table_name(table), column.units, units_from)
         return column
 
     def added_before(self, name, statement):
@@ -1052,10 +1105,11 @@ class Session:
         auto = self.registry.columns[name]
         column = auto.column
         where = f"line {auto.line}" if auto.line is not None else "a statement"
+        table = _table_name(auto.table)
         if auto.units_from == "column":
-            text = f"`{name}` wasn't defined, so {where} uses the `states` column ${name_to_latex(name)}$"
+            text = f"`{name}` wasn't defined, so {where} uses the `{table}` column ${name_to_latex(name)}$"
         else:
-            text = f"`{name}` wasn't defined, so {where} adds a column ${name_to_latex(name)}$ to `states`"
+            text = f"`{name}` wasn't defined, so {where} adds a column ${name_to_latex(name)}$ to `{table}`"
         shown = column.shown_units
         units = _unit_text(shown) if shown in ("degC", "degF") else (
             f"{_pint_units(shown):~P}" if shown else "")
@@ -1066,10 +1120,10 @@ class Session:
         if auto.match:
             text += f" (did you mean `{auto.match}`?)"
         if auto.units_from == "column":
-            line = f"{name} = states.add_property('{name}')"
+            line = f"{name} = {table}.add_property('{name}')"
         else:
             written = shown if shown in ("degC", "degF") else (f"{_pint_units(shown):~C}" if shown else "")
-            line = f"{name} = states.add_property('{name}', units='{written}')"
+            line = f"{name} = {table}.add_property('{name}', units='{written}')"
         return text + f". Plain Python needs `{line}` first."
 
     def _unknowns_summary(self) -> str:
