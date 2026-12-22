@@ -1200,7 +1200,7 @@ Other rough edges: `del T[1]` raises `KeyError` (the column stores the key as `'
 6. **Ranges of states by ID, ends included** (D37): `states[1:4]` gives states 1 to 4 in the table's order, as pandas' `.loc` does, and an ID that isn't in the table is an error, not a position. A column's range, `h[1:4]`, is a view that `Summary` and `check_solutions` take in place of strings: `Summary(h[1:4], n_col=4)` instead of `Summary([f'h[{i}]' for i in range(1, 5)], n_col=4)` (one of the two items parked for the API review).
 7. **Removing:** `del T[1]` and `del states[1]` work; `T[1] = None` removes the entry.
 
-Class names (D40, done 2026-12-22): `PropertyDict` is now `Column`, and its old alias `QuantityDict` is gone; the 3 copies of `me321project.py` that import them are fixed in the notebook pass. `QuantityTable` stays: `states` is the only table `setup()` makes, but the class also suits a table of processes, with columns such as work, heat transfer and changes in enthalpy. Not in this pass: `T_0 = T[0] = …` (still parked).
+Class names (D40, done 2026-12-22): `PropertyDict` is now `Column`, and its old alias `QuantityDict` is gone; the 3 copies of `me321project.py` that imported them now import `Column` (fixed 2026-12-22). `QuantityTable` stays: `states` is the only table `setup()` makes, but the class also suits a table of processes, with columns such as work, heat transfer and changes in enthalpy. Not in this pass: `T_0 = T[0] = …` (still parked).
 
 #### Humid air's water methods (deprecated 2026-12-22)
 
