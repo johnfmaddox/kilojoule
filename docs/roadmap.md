@@ -1,7 +1,7 @@
 ---
 title: kiloJoule roadmap to 1.0
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # kiloJoule roadmap to 1.0
@@ -461,7 +461,7 @@ Also open:
 - `eta_fin = tanh(m*L)/(m*L)` renders the substituted line as `tanh(12.0 1/m · 0.05 m) / (12.0 1/m · 0.05 m)`.
 - `water.h(T=T_1, p=p_1)` and `I_0(m*L)` behave the same way.
 
-**Needed:** an example where it doesn't work, to scope the fix. Noticed while testing: `I_0` renders as `\mathrm{I\_0}` rather than $I_0$.
+**Dropped for now (2026-12-22, D10).** It would need an example where it doesn't work, to scope a fix. Noticed while testing: `I_0` renders as `\mathrm{I\_0}` rather than $I_0$.
 
 ### 7. Text with live values (template strings)
 
@@ -1150,7 +1150,7 @@ If a Quantity subclass is wanted later, pint supports one through a custom regis
 **Done 2026-12-21** (`kilojoule/organization.py`: `fix`, `FixReport`, `ColumnRange`, `_Columns`, `_id_range`; `display.Quantities` and `solution_hash.str_to_sol_list` take ranges; tests in `tests/test_organization.py`; user guide [tables.md](tables.md)). Items 1–7 below are in.
 
 - `fix()` gives the properties it was given in the call's order (positional, then by name), where it put keywords first.
-- A column answers `1 in h` (it used to index from 0 and raise `KeyError: '0'`). Iterating a column directly (`for v in h`) is still undecided; a range (`h[1:4]`) gives values.
+- A column answers `1 in h` (it used to index from 0 and raise `KeyError: '0'`). Iterating a column (`for v in h`, `max(T)`) gives its values in the table's order of states, as a range (`h[1:4]`) does; `h.items()` gives `(state, value)` pairs and `h.states` the IDs (D39, done 2026-12-22). As with a pandas Series, `in` asks about states while iterating gives values.
 - **Golden corpus, all 250 notebooks**, replayed at the parent commit and with this work: 205 unchanged, 45 changed. 43 are fix reports only ("from $p_1$ and $x_1$" in place of "using previously defined values", symbols written as the renderer writes them, the given properties in the call's order). In 8 humid-air notebooks the report listed `h_w` and `s_w` as not found, until they left the humid-air preset (2026-12-22, below). The two Part 2 Bottom Cycle copies raise `TypeError` at `states.fix(12,p,x,water)` (D34; on the rewrite list). The 37 that weren't already stale were re-recorded (backup in `backups/golden-2026-12-21-table-api`); 8 were stale from earlier commits and were left.
 
 **Goal.** Settle what notebooks write to fill, read and show a `states` table before the spring term, so the internals can move to pandas later without changing it.
@@ -1200,7 +1200,7 @@ Other rough edges: `del T[1]` raises `KeyError` (the column stores the key as `'
 6. **Ranges of states by ID, ends included** (D37): `states[1:4]` gives states 1 to 4 in the table's order, as pandas' `.loc` does, and an ID that isn't in the table is an error, not a position. A column's range, `h[1:4]`, is a view that `Summary` and `check_solutions` take in place of strings: `Summary(h[1:4], n_col=4)` instead of `Summary([f'h[{i}]' for i in range(1, 5)], n_col=4)` (one of the two items parked for the API review).
 7. **Removing:** `del T[1]` and `del states[1]` work; `T[1] = None` removes the entry.
 
-Not in this pass: the class names (`QuantityTable`, `PropertyDict`; notebooks write `QuantityTable(` in 3 places), and `T_0 = T[0] = …` (still parked).
+Class names (D40, done 2026-12-22): `PropertyDict` is now `Column`, and its old alias `QuantityDict` is gone; the 3 copies of `me321project.py` that import them are fixed in the notebook pass. `QuantityTable` stays: `states` is the only table `setup()` makes, but the class also suits a table of processes, with columns such as work, heat transfer and changes in enthalpy. Not in this pass: `T_0 = T[0] = …` (still parked).
 
 #### Humid air's water methods (deprecated 2026-12-22)
 
@@ -1218,7 +1218,7 @@ Course notebooks that use them (16, rewritten in the notebook pass): the HVAC ex
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | ~~Refactor A~~ (done); ~~feature 1~~ (metadata; done: `hide`, `box`, `show=`, `eq:` labels, `tex.*`, `emph`); ~~loops and branches (13)~~ (done); ~~styles by role~~ (done); ~~feature 3~~ (unknowns, `Unknown`; done); ~~feature 2~~ (done: `#=` lines, in bodies too, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); ~~t-strings (7)~~ (done); ~~substance registry and native NASA backend as new modules (11)~~ (done) | yes      |
-| Late December – early January | ~~substance units (5) on the registry~~ (done; mixtures deferred, D19); table API (C); ~~reserve solver and optimization syntax (`Design`, `maximize`, `minimize`, `target`, `tradeoff`, limits)~~ (done); ~~registry behind idealgas, realfluid and humidair, with conventions (11, 12)~~ (done); ~~template shims~~ (done); release 0.7 before classes | yes      |
+| Late December – early January | ~~substance units (5) on the registry~~ (done; mixtures deferred, D19); ~~table API (C)~~ (done); ~~reserve solver and optimization syntax (`Design`, `maximize`, `minimize`, `target`, `tradeoff`, limits)~~ (done); ~~registry behind idealgas, realfluid and humidair, with conventions (11, 12)~~ (done); ~~template shims~~ (done); release 0.7 before classes | yes      |
 | Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass (with kmol amounts in the 16 combustion, equilibrium and psychrometry notebooks, D27); course `kilojoule.toml` | —        |
 | Spring term                   | Solver (4); optimization (14), after the solver; pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17)                          | no       |
 
@@ -1237,7 +1237,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D7  | Remove a cell's stale names when it re-runs                                                                        | **Decided:** remove when the editor sends a cell ID (VS Code, JupyterLab); warn only on CoCalc, which doesn't (details below)                                                                                                                               |
 | D8  | Substance units: separate dimensions or labels; before January or after 1.0                                        | **Decided:** separate dimensions for everything from property objects and tables, defined on first use (`kg_R134a`); one dimension per substance by InChIKey; one display abbreviation per substance, settable on the property object; plain kg and kmol are generic and take on a substance. Mixtures deferred (D19) |
 | D9  | Version for the spring release                                                                                     | **Decided:** 0.7 with the syntax frozen for the term; 1.0 once the solver has landed and the syntax has held up for a semester                                                                                                                              |
-| D10 | Function-call display (feature 6)                                                                                  | **Pending:** an example that fails today                                                                                                                                                                                                                    |
+| D10 | Function-call display (feature 6)                                                                                  | **Dropped for now** (2026-12-22) |
 | D11 | `from kilojoule import *` plus `setup(preset, units=…, T=…)` (feature 9)                                           | **Decided:** adopt; template shims through the spring term, removed at 1.0                                                                                                                                                                                  |
 | D12 | Temperatures stored as absolute values with a °C/°F display unit; no `autoconvert_offset_to_baseunit` (feature 10) | **Done** (2026-12-17): differences are Δ°C in the value; property temperatures are absolute, shown in °C; `SI_C`/`kSI_C`/`USCS_F` are the absolute systems with a display unit |
 | D13 | Template strings for text with live values, `{x}` and `{x=}` (feature 7)                                           | **Done** (2026-12-17): in showcalc and with `Text(t"…")`; format spec `.N` and a unit |
@@ -1266,6 +1266,8 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D36 | What iterating a table gives (Refactor C) | **Decided** (2026-12-21): its states (`for state in states`, `len`, `in`); `states.columns` is a mapping of the shown columns, replacing `states.dict[…]` and `states.properties` |
 | D37 | Ranges of states (Refactor C) | **Decided** (2026-12-21): `states[1:4]` and `h[1:4]` by ID, both ends included; `Summary` and `check_solutions` take a column's range in place of strings |
 | D38 | How the solver solves (feature 4) | **Decided** (2026-12-21): symbolic first, then numeric, by default (`solver.method = "auto"`); `"symbolic"` only or `"numeric"` only for a notebook (setting, profile) or a cell (`--solve METHOD`). The same choice will apply to differential and integral equations |
+| D39 | What iterating a column gives (Refactor C) | **Decided** (2026-12-22): its values, in the table's order of states (`for v in h`, `max(T)`); `h.items()` gives `(state, value)` pairs and `h.states` the IDs; `1 in h` still asks about states, as for a pandas Series |
+| D40 | The table classes' names (Refactor C) | **Decided** (2026-12-22): `PropertyDict` becomes `Column` (`QuantityDict` removed); `QuantityTable` stays, since a table can hold processes (work, heat transfer, changes in enthalpy) as well as states |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

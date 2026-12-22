@@ -162,9 +162,9 @@ def _names_alone(nodes) -> set:
 def _is_table(value) -> bool:
     """Whether `value` is a table or one of its columns (``states``,
     ``T``), which a name alone in an equation doesn't show"""
-    from ..organization import PropertyDict, QuantityTable
+    from ..organization import Column, QuantityTable
 
-    return isinstance(value, (PropertyDict, QuantityTable))
+    return isinstance(value, (Column, QuantityTable))
 
 
 def _is_value(value) -> bool:

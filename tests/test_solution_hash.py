@@ -171,12 +171,12 @@ def test_check_solutions_no_legend_when_nothing_checkable(hash_db):
 
 
 def _states(**columns):
-    """PropertyDicts like a notebook's T, x, ... with the given states"""
-    from kilojoule.organization import PropertyDict
+    """columns like a notebook's T, x, ... with the given states"""
+    from kilojoule.organization import Column
 
     namespace = {}
     for symbol, (units, values) in columns.items():
-        prop = PropertyDict(symbol, units=units)
+        prop = Column(symbol, units=units)
         for state, value in values.items():
             prop[state] = value
         namespace[symbol] = prop

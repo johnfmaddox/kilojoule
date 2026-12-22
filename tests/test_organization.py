@@ -248,3 +248,33 @@ def test_removing_entries():
     t[2, "T"] = Quantity(300, "K")
     del t[2]
     assert 2 not in t
+
+
+def test_a_column_iterates_its_values_in_the_tables_order():
+    states = QuantityTable(properties={"T": "K", "h": "kJ/kg"})
+    h = states.dict["h"]
+    h[10] = 3
+    h[2] = 1
+    h["2s"] = 2
+    states.dict["T"][1] = 300  # a state h has no value for
+    assert h.states == ["2", "2s", "10"]
+    assert [v.magnitude for v in h] == [1, 2, 3]
+    assert [(state, v.magnitude) for state, v in h.items()] == [("2", 1), ("2s", 2), ("10", 3)]
+    assert max(h) == Quantity(3, "kJ/kg")
+    assert 2 in h and 1 not in h  # in asks about states, as for a pandas Series
+
+
+def test_a_column_without_a_table_iterates_in_natural_order():
+    from kilojoule.organization import Column
+
+    c = Column("h", units="kJ/kg")
+    c["10"] = 3
+    c["2"] = 1
+    assert c.states == ["2", "10"] and [v.magnitude for v in c] == [1, 3]
+    assert repr(c) == "<kilojoule.Column for h>"
+
+
+def test_the_old_column_class_names_are_gone():
+    import kilojoule.organization as organization
+
+    assert not hasattr(organization, "PropertyDict") and not hasattr(organization, "QuantityDict")

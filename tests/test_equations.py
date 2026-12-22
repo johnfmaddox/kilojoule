@@ -9,7 +9,7 @@ import kilojoule.display as display
 from kilojoule._showcalc import parse_cell, unknowns
 from kilojoule._showcalc.parse import CommentBlock, EquationPart, Statement
 from kilojoule.display import Calculations
-from kilojoule.organization import PropertyDict
+from kilojoule.organization import Column
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
@@ -189,7 +189,7 @@ def test_a_call_that_might_do_more_than_calculate_isnt_run():
 
 
 def test_a_table_entry_the_table_doesnt_have_is_a_symbol():
-    T = PropertyDict("T", units="K")
+    T = Column("T", units="K")
     T["1"] = Quantity(310, "K")
     output = _calc("#= T[1] = T[5]  #[show=n]\n", {"T": T}).cell_output
     assert "310" in output and UNKNOWN in output
@@ -249,12 +249,12 @@ def test_export_rubric_warns_about_an_equation_that_isnt_shown():
 
 
 def test_a_columns_name_alone_is_a_symbol():
-    m = PropertyDict("m", units="kg")
-    Vol = PropertyDict("Vol", units="m^3")
+    m = Column("m", units="kg")
+    Vol = Column("Vol", units="m^3")
     Vol["1"] = Quantity(3, "m^3")
     namespace = {"m": m, "Vol": Vol, "rho": Quantity(2, "kg/m^3"), "Quantity": Quantity}
     output = _calc("#= m = rho*Vol[1]  #[show=n]\n", namespace).cell_output
-    assert "PropertyDict" not in output and UNKNOWN + "m}}" in output and "3" in output
+    assert "Column" not in output and UNKNOWN + "m}}" in output and "3" in output
 
 
 # ------------------------------------------------------ Equation("...")

@@ -4,6 +4,13 @@ Changelog
 
 Unreleased
 ==========
+- A table's column iterates its values, in the table's order of states:
+  ``for v in h``, ``list(h)``, ``max(T)``. ``h.items()`` gives ``(state,
+  value)`` pairs and ``h.states`` the states' IDs. ``1 in h`` still asks
+  whether state 1 has a value, as for a pandas Series.
+- **Breaking:** the column class ``kilojoule.organization.PropertyDict`` is
+  now ``Column``, and its alias ``QuantityDict`` is gone. ``QuantityTable``
+  keeps its name.
 - The optimizer's syntax is reserved, ahead of the optimizer itself:
   ``Design(units, bounds=(low, high))`` or ``Design(units, values=[...])``
   declares a design variable, checked and listed with the cell's

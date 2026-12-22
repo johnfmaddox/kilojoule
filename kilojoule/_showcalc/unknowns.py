@@ -449,7 +449,7 @@ class Entry:
     ``None`` if it couldn't be (a property lookup)"""
     column: object = None
     """for a table entry (``T[2]``), its column (a
-    :class:`~kilojoule.organization.PropertyDict`)"""
+    :class:`~kilojoule.organization.Column`)"""
     state: str | None = None
     """for a table entry, its state (``"2"``)"""
     base: str | None = None
@@ -538,9 +538,9 @@ def table_cell(container, key, symbol=None):
     :param symbol: the name `container` has in the notebook, for a column
         with no property symbol
     """
-    from ..organization import PropertyDict, QuantityTable
+    from ..organization import Column, QuantityTable
 
-    if isinstance(container, PropertyDict):
+    if isinstance(container, Column):
         if isinstance(key, (str, int)) and not isinstance(key, bool):
             return Cell(container, key, symbol)
     elif isinstance(container, QuantityTable) and isinstance(key, tuple) and len(key) == 2:

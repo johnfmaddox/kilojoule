@@ -3,7 +3,7 @@
     ~~~~~~~~~~~~
     Storage and tabular display for sets of thermodynamic states. See
     :class:`QuantityTable` for the main entry point, backed by a
-    :class:`PropertyDict` per property column.
+    :class:`Column` per property column.
 """
 from .units import (
     ureg,
@@ -127,10 +127,11 @@ default_property_dict = {
 }
 
 
-class PropertyDict:
-    """A single property column of a :class:`QuantityTable`: a dict of
-    per-state values (keyed by state ID, e.g. `"1"`, `"2"`), all held in a
-    common unit.
+class Column:
+    """A single property column of a :class:`QuantityTable` (``T``,
+    ``h``): per-state values keyed by state ID (``"1"``, ``"2s"``), all held
+    in a common unit. ``h[1]`` is a value, ``1 in h`` asks whether state 1
+    has one, and ``for v in h`` gives the values in the table's order.
 
     Values are coerced to `self.units` on assignment, and re-converted in
     bulk if `self.units` is changed via :meth:`set_units`.
@@ -217,8 +218,8 @@ class PropertyDict:
                 self.dict[k] = self._store(v)
 
     def __repr__(self):
-        """`<kilojoule.PropertyDict for {property_symbol}>`"""
-        return f"<kilojoule.PropertyDict for {self.property_symbol}>"
+        """`<kilojoule.Column for {property_symbol}>`"""
+        return f"<kilojoule.Column for {self.property_symbol}>"
 
     def __getitem__(self, item):
         """Look up the value for a state, by ID (coerced to `str`)
@@ -275,8 +276,26 @@ class PropertyDict:
         """Whether the column has a value for a state: ``1 in h``"""
         return str(item) in self.dict
 
+    @property
+    def states(self):
+        """The IDs of the states the column has a value for, in the
+        table's order (natural order without a table: ``2`` before ``10``,
+        ``2`` before ``2s``)"""
+        if self.table is not None:
+            return [state for state in self.table.rows if state in self.dict]
+        return sorted(self.dict, key=_natural_key)
 
-QuantityDict = PropertyDict
+    def __iter__(self):
+        """The column's values, in the table's order of states: ``max(T)``,
+        ``for v in h``. As with a pandas Series, ``in`` asks about states
+        (``1 in h``) while iterating gives values; :meth:`items` gives
+        ``(state, value)`` pairs and :attr:`states` the IDs."""
+        return (self.dict[state] for state in self.states)
+
+    def items(self):
+        """``(state, value)`` pairs, in the table's order of states"""
+        return [(state, self.dict[state]) for state in self.states]
+
 
 
 def _natural_key(text):
@@ -456,7 +475,7 @@ def _check_fits(state, substance, value, what="the value"):
     raise error
 
 
-class SubstanceColumn(PropertyDict):
+class SubstanceColumn(Column):
     """A :class:`QuantityTable`'s ``substance`` column: each state's
     registry substance (Refactor C)
 
@@ -520,18 +539,18 @@ class FixReport(str):
 
 def _is_property_source(value):
     """Whether `value` is a property object (``realfluid.Properties``, …)"""
-    if value is None or isinstance(value, (Quantity, PropertyDict, QuantityTable, str, numbers.Number)):
+    if value is None or isinstance(value, (Quantity, Column, QuantityTable, str, numbers.Number)):
         return False
     return type(value).__name__.endswith("Properties") or callable(getattr(value, "T", None))
 
 
 def _fix_order_ok(state, source, known):
     """Whether ``fix()``'s arguments are in order (D34)"""
-    if state is None or _is_property_source(state) or isinstance(state, (Quantity, PropertyDict)):
+    if state is None or _is_property_source(state) or isinstance(state, (Quantity, Column)):
         return False
     if source is not None and not _is_property_source(source):
         return False
-    return all(isinstance(item, (Quantity, PropertyDict)) for item in known)
+    return all(isinstance(item, (Quantity, Column)) for item in known)
 
 
 def _lookup_method(source, name):
@@ -584,7 +603,7 @@ class _Columns(Mapping):
 
 class QuantityTable:
     """A table of thermodynamic states (rows) by property (columns), backed
-    by a :class:`PropertyDict` per column.
+    by a :class:`Column` per column.
 
     States are keyed by an ID string (e.g. `"1"`, `"2"`), set via
     `table[state, property] = value`; a whole state's properties are read
@@ -677,7 +696,7 @@ class QuantityTable:
         :param unit_system: unit system to infer units from if `units` is not given -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None, falls back to `self.unit_system`)
         :param add_to_namespace: if given, also bind the new column as a
             variable in this namespace (or the caller's namespace if `True`) (Default value = None)
-        :returns: the new column's `PropertyDict`
+        :returns: the new column's `Column`
         """
         property = str(property)
         if property in self.dict:
@@ -688,11 +707,11 @@ class QuantityTable:
             return self.dict[property]
         self._shown.append(property)
         if units is not None:
-            self.dict[property] = PropertyDict(property, units=units)
+            self.dict[property] = Column(property, units=units)
         elif unit_system is not None:
-            self.dict[property] = PropertyDict(property, unit_system=unit_system)
+            self.dict[property] = Column(property, unit_system=unit_system)
         else:
-            self.dict[property] = PropertyDict(property, unit_system=self.unit_system)
+            self.dict[property] = Column(property, unit_system=self.unit_system)
         self.dict[property].table = self
         if add_to_namespace is not None:
             if add_to_namespace is True:
@@ -794,7 +813,7 @@ class QuantityTable:
         """Remove a column from `self.columns` (silently a no-op if not present)
 
         .. note:: only removes the name from `self.columns` -- the
-           underlying `PropertyDict` is left in `self.dict`, just no longer
+           underlying `Column` is left in `self.dict`, just no longer
            iterated over.
 
         :param property: property symbol of the column to remove
@@ -1046,7 +1065,7 @@ class QuantityTable:
             self._lookup_substance(state, substance, f"fix({state!r})")
         given = {}
         for item in known:
-            if isinstance(item, PropertyDict):
+            if isinstance(item, Column):
                 if state not in item.dict:
                     raise KeyError(f"{item.property_symbol}[{_index_text(state)}] has no value "
                                    "for fix() to use")
@@ -1131,7 +1150,7 @@ class QuantityTable:
         namespace = get_caller_namespace(3)
         states = [a for a in args if isinstance(a, (str, numbers.Integral)) and not isinstance(a, bool)]
         sources = [a for a in args if _is_property_source(a)]
-        known = [a for a in args if isinstance(a, (Quantity, PropertyDict))]
+        known = [a for a in args if isinstance(a, (Quantity, Column))]
         message = ("fix() takes the state, then the property object, then the known properties: "
                    "states.fix(2, water, p, h)")
         if len(states) == 1 and len(sources) <= 1 and len(states) + len(sources) + len(known) == len(
@@ -1139,12 +1158,12 @@ class QuantityTable:
             parts = [_index_text(str(states[0]))]
             parts += [_name_in(sources[0], namespace, "water")] if sources else []
             for item in known:
-                parts.append(_column_name(item, namespace) if isinstance(item, PropertyDict)
+                parts.append(_column_name(item, namespace) if isinstance(item, Column)
                              else f"Quantity({item.magnitude!r}, '{item.units:~}')")
             parts += [f"{key}={_name_in(value, namespace, '…')}" for key, value in known_by_name.items()]
             table = _name_in(self, namespace, "states")
             message += f". Write it {table}.fix({', '.join(parts)})"
-        elif any(not isinstance(a, (Quantity, PropertyDict)) and not _is_property_source(a)
+        elif any(not isinstance(a, (Quantity, Column)) and not _is_property_source(a)
                  for a in args[2:]):
             message += ". A known property given by position is a column (p) or a value with units " \
                        "(p[2]); give a plain number by name (x=0)"
@@ -1199,7 +1218,7 @@ class QuantityTable:
                 try:
                     return column.dict[state]
                 except KeyError:
-                    # in a %%showcalc cell, an unknown (see PropertyDict)
+                    # in a %%showcalc cell, an unknown (see Column)
                     from ._showcalc.unknowns import table_unknown
 
                     unknown = table_unknown(column, state)
@@ -1242,7 +1261,7 @@ class QuantityTable:
                 state = str(index[0])
                 property = str(index[1])
                 if _unknowns.is_unknown(value) and property in self.dict:
-                    # in a %%showcalc cell, not stored (see PropertyDict)
+                    # in a %%showcalc cell, not stored (see Column)
                     if _unknowns.table_store(self.dict[property], state, value):
                         return
                 if property not in self._shown:

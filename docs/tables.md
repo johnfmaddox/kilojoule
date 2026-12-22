@@ -1,12 +1,12 @@
 ---
 title: State tables
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # State tables
 
-A notebook keeps its states in one table, `states`, with a row per state and a column per property. `setup()` makes it, with the columns its preset names, and binds each column to its name, so `T`, `p` and `h` are the table's columns:
+A notebook keeps its states in one table, `states`, with a row per state and a column per property. `setup()` makes it, with the columns its preset names, and binds each column to its name, so `T`, `p` and `h` are the table's columns. The table is a `QuantityTable` and each column a `Column` (`kilojoule.organization`):
 
 ```python
 from kilojoule import *
@@ -39,6 +39,10 @@ Each column has one unit, and a value is converted to it as it's stored. A tempe
 | `len(states)`, `'2s' in states` | how many states there are, whether there's a state 2s |
 | `states[1]` | state 1 as a dict, with its `ID`; plots take it: `Ts.plot_state(states[1])` |
 | `states.columns` | the columns shown, by name: `states.columns['T']` is the T column, and `for name in states.columns` gives their names |
+| `for v in h`, `list(h)`, `max(T)` | column h's values, in the table's order of states |
+| `h.items()`, `h.states` | `(state, value)` pairs; the IDs of the states h has a value for |
+
+As with a pandas Series, `in` asks about states (`1 in h`) while iterating a column gives its values.
 
 ## Ranges
 
