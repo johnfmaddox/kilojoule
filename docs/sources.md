@@ -20,7 +20,9 @@ kj.Sources()
 > **Properties**
 >
 > - B. J. McBride, M. J. Zehe and S. Gordon (2002). NASA Glenn Coefficients for Calculating Thermodynamic Properties of Individual Species. … *Used for: air (h, s).*
-> - W. Wagner and A. Pruß (2002). The IAPWS Formulation 1995 for the Thermodynamic Properties of Ordinary Water Substance for General and Scientific Use. *J. Phys. Chem. Ref. Data* 31, 387-535. <https://doi.org/10.1063/1.1461829> *Used for: water (T, h, s, x).*
+> - W. Wagner and A. Pruß (2002). The IAPWS Formulation 1995 for the Thermodynamic Properties of Ordinary Water Substance for General and Scientific Use. *J. Phys. Chem. Ref. Data* 31, 387-535. <https://doi.org/10.1063/1.1461829>\
+>   *Used for: water (h, s).*\
+>   *States table only: water (v, u, x).*
 >
 > **Software**
 >
@@ -34,6 +36,18 @@ kiloJoule keeps a record as the notebook runs. `kj.setup()` clears it, so a note
 - **Properties.** Each property a property object evaluated, with the source of that property. CoolProp fluids cite the papers CoolProp implements for each fluid: water's equation of state is Wagner and Pruß (2002), and its viscosity is Huber et al. (2009), listed only if a viscosity was evaluated. Ideal gases cite NASA Glenn's coefficients, solids and kiloJoule's own liquids cite the correlation for each property, and humid air cites ASHRAE RP-1485. A property kiloJoule works out from others (a Prandtl number, a kinematic viscosity) cites the sources of each part.
 - **Equations and correlations.** Each formula from `kj.formulas` that's called, inside `%%showcalc` or out, or shown by a `#= formulas.NAME` line, with every source it cites. That includes those a course set adds, such as a textbook's equation number. Looking a formula up, with `kj.formulas.search(...)` or by displaying it, cites nothing.
 - **Software.** kiloJoule, plus CoolProp and PYroMat when they supplied values, each with its version and the paper its authors ask users to cite. `kj.Sources(software="all")` adds the rest of kiloJoule's stack that's loaded (Pint, NumPy, SymPy, SciPy, pandas, Matplotlib), and `software=None` leaves software out.
+
+## Used, or only in the states table
+
+`states.fix()` looks up every property the table shows, so the table holds values the solution never uses. Those are listed apart: each entry has a line for what was used and a line, *States table only*, for what `fix()` looked up and nothing read.
+
+A value `fix()` stored counts as used once:
+
+- the notebook's own code reads it: `h[2]` in a calculation, a `%%showcalc` line, a print or a check; `states[2, 'h']`; a range or a whole column iterated (`sum(v[1:4])`, `for v in h`);
+- the notebook reads a change made from it: `Delta_h[2, 3]` uses `h[2]` and `h[3]`;
+- the state is drawn on a property diagram (`plot_state`, `plot_process`): the diagram's two axes.
+
+kiloJoule's own displays don't count: `kj.Summary()`, `Summary(h[1:4])`, a table shown, the report `fix()` prints. A value the notebook sets itself (`T[1] = …`, a property given to `fix()`) has no source to cite. If the notebook replaces a value `fix()` stored, the old value's source drops out.
 
 Entries are sorted by first author within each section, and cited author–year, the way the notes under `%%showcalc` lines cite them.
 

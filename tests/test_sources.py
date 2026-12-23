@@ -69,7 +69,7 @@ def test_ideal_gases_cite_nasa_glenn_or_pyromat_as_software():
     kj.idealgas.Properties("Air").h(T=Quantity(300, "K"))
     assert _uses("McBride2002") == {"air": ["h"]}
     kj.idealgas.Properties("N2O").h(T=Quantity(400, "K"))
-    software = {name: subjects for name, _, _, subjects in kj.Sources().software}
+    software = {s.name: s.used for s in kj.Sources().software}
     assert software["PYroMat"] == ["nitrous oxide"]
     assert "Martin2015" not in _keys()  # under Software only
 
@@ -80,7 +80,7 @@ def test_solids_and_humid_air():
     ha = kj.humidair.Properties()
     ha.h(T=Quantity(25, "degC"), rel_hum=0.5)
     assert _uses("Herrmann-2009") == {"humid air": ["h"]}
-    assert dict((n, s) for n, _, _, s in kj.Sources().software)["CoolProp"] == ["humid air"]
+    assert {s.name: s.used for s in kj.Sources().software}["CoolProp"] == ["humid air"]
 
 
 def test_setup_clears_the_record():
@@ -239,3 +239,88 @@ def test_recording_never_breaks_a_calculation(monkeypatch):
     monkeypatch.setattr(_sources, "coolprop_reference", broken)
     water = kj.realfluid.Properties("water")
     assert water.h(T=Quantity(100, "degC"), x=0).magnitude > 0
+
+
+# ------------------------------------------------- the states table (D77, D78)
+
+
+@pytest.fixture
+def table():
+    """Two water states fixed by states.fix(), in a fresh notebook"""
+    namespace = {}
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *\n"
+         "kj.setup('thermo', quiet=True)\n"
+         "water = kj.realfluid.Properties('water')\n"
+         "T[1] = qty('100 degC'); x[1] = 0; kj.states.fix(1, water, T, x)\n"
+         "T[2] = qty('200 degC'); p[2] = qty('100 kPa'); kj.states.fix(2, water, T, p)\n",
+         namespace)
+    yield namespace
+    kj.setup("thermo", quiet=True)
+
+
+def _wagner():
+    sources = kj.Sources()
+    [use] = [u for u in sources.sections["Properties"] if u.reference.key == "Wagner-JPCRD-2002"]
+    return use
+
+
+def test_fix_values_are_table_only_until_read(table):
+    use = _wagner()
+    assert use.uses == {}
+    assert set(use.table["water"]) >= {"h", "s", "v", "u", "p"}
+    assert "M" not in use.table["water"]  # fix() asks for M, doesn't store it
+    exec("q_in = h[2] - h[1]", table)
+    use = _wagner()
+    assert use.uses == {"water": ["h"]}
+    assert "h" not in use.table["water"]  # used for one state: not "only" in the table
+    [coolprop] = [s for s in kj.Sources().software if s.name == "CoolProp"]
+    assert coolprop.used == ["water"] and coolprop.table_only == []
+
+
+def test_displays_dont_count(table):
+    exec("kj.Summary(); kj.Summary(s[1:2]); repr(kj.states); kj.states.display(show=False)",
+         table)
+    assert _wagner().uses == {}
+
+
+def test_other_reads_by_the_notebook(table):
+    exec("total = sum(v[1:2])", table)
+    assert _wagner().uses == {"water": ["v"]}
+    exec("u_2 = kj.states[2, 'u']", table)
+    exec("dS = Delta_s[1, 2]", table)
+    assert _wagner().uses == {"water": ["v", "u", "s"]}
+
+
+def test_showcalc_reads_count(table):
+    from kilojoule.display import Calculations
+
+    Calculations(namespace=table, input_string="dh = h[2] - u[2]\n")
+    assert _wagner().uses == {"water": ["h", "u"]}  # p[2] was given: no source
+
+
+def test_a_diagram_uses_its_axes(table):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    exec("Ts = water.Ts_diagram(); Ts.plot_state(kj.states[2])", table)
+    assert {"s"} <= set(_wagner().uses["water"])
+
+
+def test_an_overwritten_value_drops_out(table):
+    exec("v[1] = qty('1 m^3/kg')", table)  # the notebook's own value now
+    assert "v" in _wagner().table["water"]  # still state 2's
+    exec("v[2] = qty('2 m^3/kg')", table)
+    assert "v" not in _wagner().table["water"]
+
+
+def test_table_only_is_shown_on_its_own_line(table):
+    exec("q_in = h[2] - h[1]", table)
+    text = kj.Sources().markdown()
+    assert "\\\n  *Used for: water (h).*\\\n  *States table only: water (" in text
+    assert "    States table only: water (" in str(kj.Sources())
+
+
+def test_from_notebook():
+    assert _sources.from_notebook(1)  # this test file is the notebook's code
+    code = compile("_sources.from_notebook(1)", "<showcalc>", "eval")
+    assert eval(code, {"_sources": _sources})

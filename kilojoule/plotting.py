@@ -14,6 +14,7 @@ from .common import (
 from .units import ureg, Quantity, units_text
 from ._lazy import pyplot as plt, call_after_import
 from ._logging import verbose_logging
+from . import _sources
 from IPython.display import display as mpldisplay
 from IPython.display import clear_output, HTML
 import numpy as np
@@ -515,6 +516,7 @@ class PropertyPlot:
         pointprops = {**pointprops, **pointprops_default}
         x = state_dict[self.x_symb]
         y = state_dict[self.y_symb]
+        _sources.used_all((x, y))  # drawn on a diagram: used (feature 19, D78)
         if "label" not in kwargs.keys():
             kwargs["label"] = state_dict["ID"]
         self.plot_point(x, y, *args, **kwargs, **pointprops)
@@ -809,6 +811,7 @@ class PropertyPlot:
         x2 = end_state[self.x_symb]
         y1 = begin_state[self.y_symb]
         y2 = end_state[self.y_symb]
+        _sources.used_all((x1, x2, y1, y2))  # drawn on a diagram (feature 19, D78)
 
         if iso_symb is None:
             if path is None:

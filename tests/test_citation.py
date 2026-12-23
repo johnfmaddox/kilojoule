@@ -43,7 +43,7 @@ def test_reference():
 
 
 def test_sources_lists_kilojoule_from_the_file():
-    name, version, ref, _ = kj.Sources().software[0]
+    name, version, ref, _, _ = kj.Sources().software[0]
     assert (name, version) == ("kiloJoule", kj.__version__)
     assert ref == _citation.reference()
 

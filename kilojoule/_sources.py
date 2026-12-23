@@ -23,16 +23,26 @@
       with every source it cites, a course set's included.
     - **Software** (D75): kiloJoule, and the libraries that supplied
       values (CoolProp, PYroMat), each with its version.
+    - **States table only** (D77, D78): a value ``states.fix()`` stores
+      carries its sources, pending (:func:`capturing`, :func:`pending`).
+      They're recorded as used once the notebook reads the entry (``h[2]``
+      in its own code, :func:`from_notebook`), draws the state on a
+      property diagram, or reads a ``Delta_`` entry made from it
+      (:func:`used`). Those still pending are listed as "States table
+      only".
 
     Recording never stops a calculation: a source that can't be worked
     out is logged and left out.
 """
 
+import contextlib
 import contextvars
 import functools
 import logging
+import os
 import re
 import sys
+from collections import namedtuple
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -42,6 +52,10 @@ __all__ = ["Sources", "clear", "record", "record_formula", "record_software", "r
 
 #: how deep inside property methods the current call is (0: not inside one)
 _DEPTH = contextvars.ContextVar("kilojoule_sources_depth", default=0)
+#: a list collecting records instead of the ledger, inside :func:`capturing`
+_CAPTURE = contextvars.ContextVar("kilojoule_sources_capture", default=None)
+#: the package's folder, to tell a notebook's code from kiloJoule's own
+_PACKAGE = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
 
 PROPERTY = "property"
 FORMULA = "formula"
@@ -58,9 +72,11 @@ class _Use:
     kind: str
     #: subject (``"water"``, ``"Dittus–Boelter equation"``) -> its details, in order
     uses: dict = field(default_factory=dict)
+    #: the same, for values only in the states table (D77)
+    table: dict = field(default_factory=dict)
 
-    def add(self, subject, detail):
-        details = self.uses.setdefault(subject, [])
+    def add(self, subject, detail, table=False):
+        details = (self.table if table else self.uses).setdefault(subject, [])
         if detail and detail not in details:
             details.append(detail)
 
@@ -69,6 +85,9 @@ class _Use:
 _USED = {}
 #: software name -> {subject: None}, in the order first used
 _SOFTWARE = {}
+#: (id(column), state) -> (column, state, value): values fix() stored with
+#: their sources pending (D77)
+_TABLE = {}
 
 
 def clear():
@@ -76,6 +95,7 @@ def clear():
     this, so a notebook run from the top lists what that run used)"""
     _USED.clear()
     _SOFTWARE.clear()
+    _TABLE.clear()
 
 
 def record(reference, subject, detail="", kind=PROPERTY):
@@ -89,6 +109,10 @@ def record(reference, subject, detail="", kind=PROPERTY):
     :param kind: ``"property"`` or ``"formula"``, its section
         (Default value = "property")
     """
+    captured = _CAPTURE.get()
+    if captured is not None:
+        captured.append((reference, str(subject), detail, kind))
+        return
     use = _USED.get(reference.key)
     if use is None:
         use = _USED[reference.key] = _Use(reference, kind)
@@ -98,6 +122,10 @@ def record(reference, subject, detail="", kind=PROPERTY):
 def record_software(name, subject=""):
     """Note that the notebook used the library `name` (one of
     :data:`SOFTWARE`), for `subject` (a substance) if given"""
+    captured = _CAPTURE.get()
+    if captured is not None:
+        captured.append((name, str(subject)))
+        return
     subjects = _SOFTWARE.setdefault(name, {})
     if subject:
         subjects[str(subject)] = None
@@ -149,6 +177,98 @@ def recorded(func, name):
     return wrapper
 
 
+# ------------------------------------------------------------ the states table
+
+
+@contextlib.contextmanager
+def capturing():
+    """Records made inside go into the list this yields, not the ledger:
+    ``states.fix()`` keeps a looked-up value's sources with the value"""
+    records = []
+    token = _CAPTURE.set(records)
+    try:
+        yield records
+    finally:
+        _CAPTURE.reset(token)
+
+
+def pending(column, state, value, records):
+    """`value`, stored in `column` for `state` by ``fix()``, has the sources
+    in `records` (from :func:`capturing`), not yet used"""
+    if not records:
+        return
+    try:
+        value._kj_sources = list(records)
+    except (AttributeError, TypeError):  # a value that takes no attributes
+        _replay(records)
+        return
+    _TABLE[(id(column), state)] = (column, state, value)
+
+
+def has_pending(value):
+    """Whether `value` has sources ``fix()`` kept with it, not yet used
+    (read from its ``__dict__``: pint's lookup of a missing attribute is
+    slow, and every table read asks)"""
+    try:
+        return bool(value.__dict__.get("_kj_sources"))
+    except AttributeError:
+        return False
+
+
+def used(value):
+    """The notebook used `value`: record the sources ``fix()`` kept with
+    it, if it has any still pending"""
+    if has_pending(value):
+        records = value._kj_sources
+        value._kj_sources = []
+        _replay(records)
+
+
+def used_all(values):
+    """:func:`used` for each of `values`"""
+    for value in values:
+        used(value)
+
+
+def _replay(records):
+    token = _CAPTURE.set(None)
+    try:
+        for item in records:
+            if len(item) == 4:
+                record(*item)
+            else:
+                record_software(*item)
+    finally:
+        _CAPTURE.reset(token)
+
+
+def from_notebook(depth=2):
+    """Whether the code `depth` frames up (by default, whatever called the
+    function that asks) is the notebook's, not kiloJoule's: a cell, a
+    ``%%showcalc`` line or a script, not a table display or a fix() report"""
+    try:
+        frame = sys._getframe(depth)
+    except ValueError:
+        return False
+    name = frame.f_code.co_filename
+    if name == "<showcalc>":  # a %%showcalc cell's own statements
+        return True
+    if os.path.normcase(name).startswith(_PACKAGE):
+        return False
+    if name.startswith("<") and frame.f_back is not None:
+        # code kiloJoule compiled and ran itself (a table's LaTeX, a text's
+        # values) is kiloJoule's; a notebook cell is run by IPython
+        return not os.path.normcase(frame.f_back.f_code.co_filename).startswith(_PACKAGE)
+    return True
+
+
+def _table_only():
+    """``(records)`` still pending on values the tables still hold"""
+    for column, state, value in list(_TABLE.values()):
+        if has_pending(value) and column.dict.get(state) is value:
+            yield from value._kj_sources
+
+
 @lru_cache(maxsize=None)
 def symbol(name):
     """How a property is named in the list: ``"h"`` for
@@ -196,8 +316,15 @@ def _version(distribution, module):
         return ""
 
 
-def _software(which):
-    """``[(name, version, reference, subjects)]`` for ``Sources(software=which)``"""
+#: a library in the list: its uses, and the substances it gave values for
+#: that are only in the states table
+Software = namedtuple("Software", "name version reference used table_only")
+
+
+def _software(which, table_software=None):
+    """:class:`Software` entries for ``Sources(software=which)``;
+    `table_software` maps a library to the subjects it served only in the
+    states table"""
     from . import _citation
     from .references import get
 
@@ -205,14 +332,17 @@ def _software(which):
         return []
     if which not in ("data", "all", True):
         raise ValueError(f"software is 'data', 'all' or None, not {which!r}")
+    table_software = table_software or {}
     found = []
     for name, (dist, module, key, group) in SOFTWARE.items():
-        if group == "data" and name not in _SOFTWARE:
+        if group == "data" and name not in _SOFTWARE and name not in table_software:
             continue
         if group == "stack" and (which != "all" or module not in sys.modules):
             continue
         ref = _citation.reference() if key is None else get(key)
-        found.append((name, _version(dist, module), ref, list(_SOFTWARE.get(name, ()))))
+        subjects = list(_SOFTWARE.get(name, ()))
+        table = [s for s in table_software.get(name, ()) if s not in subjects]
+        found.append(Software(name, _version(dist, module), ref, subjects, table))
     return found
 
 
@@ -390,10 +520,23 @@ class Sources:
     """
 
     def __init__(self, software="data"):
-        self.software = _software(software)
+        entries = {key: _Use(u.reference, u.kind, {s: list(d) for s, d in u.uses.items()})
+                   for key, u in _USED.items()}
+        table_software = {}
+        for item in _table_only():
+            if len(item) == 2:  # (library, subject)
+                table_software.setdefault(item[0], {})[item[1]] = None
+                continue
+            reference, subject, detail, kind = item
+            entry = entries.get(reference.key)
+            if entry is None:
+                entry = entries[reference.key] = _Use(reference, kind)
+            if detail not in entry.uses.get(subject, ()):  # used elsewhere: not "only"
+                entry.add(subject, detail, table=True)
+        self.software = _software(software, table_software)
         self.sections = {}
         for kind, heading in _SECTIONS.items():
-            uses = [u for u in _USED.values() if u.kind == kind]
+            uses = [u for u in entries.values() if u.kind == kind and (u.uses or u.table)]
             if uses:
                 self.sections[heading] = sorted(uses, key=_sort_key)
 
@@ -402,7 +545,7 @@ class Sources:
         """Every :class:`~kilojoule.references.Reference` in the list, in
         the order shown, software last"""
         refs = [u.reference for uses in self.sections.values() for u in uses]
-        return refs + [ref for _, _, ref, _ in self.software if ref not in refs]
+        return refs + [s.reference for s in self.software if s.reference not in refs]
 
     def __len__(self):
         return len(self.references)
@@ -421,15 +564,15 @@ class Sources:
             return "\n".join(lines + ["No sources used since `kj.setup()`."])
         for title, uses in self.sections.items():
             lines += [f"**{title}**", ""]
-            lines += [f"- {_markdown_reference(u.reference)} {_used_for(u.uses)}" for u in uses]
+            lines += [_markdown_item(_markdown_reference(u.reference), u.uses, u.table)
+                      for u in uses]
             lines.append("")
         if self.software:
             lines += ["**Software**", ""]
-            for name, version, ref, subjects in self.software:
-                text = f"- {name} {version}".rstrip() + f": {_markdown_reference(ref)}"
-                if subjects:
-                    text += f" {_used_for(dict.fromkeys(subjects, []))}"
-                lines.append(text)
+            for s in self.software:
+                head = f"{s.name} {s.version}".rstrip() + f": {_markdown_reference(s.reference)}"
+                lines.append(_markdown_item(head, dict.fromkeys(s.used, []),
+                                            dict.fromkeys(s.table_only, [])))
             lines.append("")
         return "\n".join(lines).rstrip() + "\n"
 
@@ -439,15 +582,15 @@ class Sources:
     def __str__(self):
         lines = ["Sources", ""]
         for title, uses in self.sections.items():
-            lines += [title] + [f"  {u.reference} {_used_for(u.uses, markdown=False)}"
-                                for u in uses] + [""]
+            lines.append(title)
+            for u in uses:
+                lines += [f"  {u.reference}"] + _plain_uses(u.uses, u.table)
+            lines.append("")
         if self.software:
             lines.append("Software")
-            for name, version, ref, subjects in self.software:
-                text = f"  {name} {version}".rstrip() + f": {ref}"
-                if subjects:
-                    text += f" {_used_for(dict.fromkeys(subjects, []), markdown=False)}"
-                lines.append(text)
+            for s in self.software:
+                lines.append(f"  {s.name} {s.version}".rstrip() + f": {s.reference}")
+                lines += _plain_uses(dict.fromkeys(s.used, []), dict.fromkeys(s.table_only, []))
         return "\n".join(lines).rstrip()
 
     def __repr__(self):
@@ -462,12 +605,36 @@ def _sort_key(use):
     return (_surname(first).lower(), str(ref.cited_year), ref.title.lower())
 
 
-def _used_for(uses, markdown=True):
+def _used_for(uses, markdown=True, label="Used for"):
     """``"Used for: water (h, s); air (c_p)."``"""
     parts = [f"{subject} ({', '.join(details)})" if details else subject
              for subject, details in uses.items()]
-    text = "Used for: " + "; ".join(parts) + "."
+    text = f"{label}: " + "; ".join(parts) + "."
     return f"*{_escape(text)}*" if markdown else text
+
+
+#: the label for values only in the states table (D77)
+TABLE_ONLY = "States table only"
+
+
+def _markdown_item(head, uses, table):
+    """A list item: `head`, then a line for each kind of use, joined by
+    hard line breaks"""
+    lines = [head]
+    if uses:
+        lines.append(_used_for(uses))
+    if table:
+        lines.append(_used_for(table, label=TABLE_ONLY))
+    return "- " + "\\\n  ".join(lines)
+
+
+def _plain_uses(uses, table):
+    lines = []
+    if uses:
+        lines.append("    " + _used_for(uses, markdown=False))
+    if table:
+        lines.append("    " + _used_for(table, markdown=False, label=TABLE_ONLY))
+    return lines
 
 
 def _escape(text):

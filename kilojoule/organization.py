@@ -27,6 +27,7 @@ from .common import (
 from ._lazy import LazyModule
 from ._showcalc import unknowns as _unknowns
 from ._logging import verbose_logging
+from . import _sources
 from IPython.display import display, HTML, Math, Latex, Markdown
 import re
 import html
@@ -242,7 +243,7 @@ class Column:
         if isinstance(key, SpeciesKey):
             return self._species_value(key)
         try:
-            return self.dict[key]
+            value = self.dict[key]
         except KeyError:
             from ._showcalc.unknowns import table_unknown
 
@@ -250,6 +251,9 @@ class Column:
             if unknown is None:
                 raise
             return unknown
+        if _sources.has_pending(value) and _sources.from_notebook():
+            _sources.used(value)  # feature 19: a fix() value the notebook uses
+        return value
 
     def __setitem__(self, item, value):
         """Set the value for a state, by ID (coerced to `str`); converts `value`
@@ -402,10 +406,14 @@ class Column:
         ``for v in h``. As with a pandas Series, ``in`` asks about states
         (``1 in h``) while iterating gives values; :meth:`items` gives
         ``(state, value)`` pairs and :attr:`states` the IDs."""
+        if _sources.from_notebook():
+            _sources.used_all(self.dict.values())
         return (self.dict[state] for state in self.states)
 
     def items(self):
         """``(state, value)`` pairs, in the table's order of states"""
+        if _sources.from_notebook():
+            _sources.used_all(self.dict.values())
         return [(state, self.dict[state]) for state in self.states]
 
 
@@ -468,6 +476,8 @@ class ColumnRange:
         self.states = list(states)
 
     def __iter__(self):
+        if _sources.from_notebook():
+            self._used()
         return (self.column[state] for state in self.states)
 
     def __len__(self):
@@ -475,7 +485,14 @@ class ColumnRange:
 
     def items(self):
         """``(state, value)`` pairs"""
+        if _sources.from_notebook():
+            self._used()
         return [(state, self.column[state]) for state in self.states]
+
+    def _used(self):
+        """The notebook iterates the range: its values count as used
+        (feature 19); ``Summary(h[1:4])``, iterating inside kiloJoule, doesn't"""
+        _sources.used_all(self.column.dict.get(state) for state in self.states)
 
     def names(self, namespace=None):
         """The entries' names, ``["h[1]", "h['2s']", …]``
@@ -818,8 +835,12 @@ def _fix_order_ok(state, source, known):
 
 def _lookup_method(source, name):
     """`source`'s method for the property `name`, or None for a column it
-    can't look up (``mdot``) or a constant (``M``)"""
-    method = getattr(source, name, None)
+    can't look up (``mdot``) or a constant (``M``)
+
+    Asking evaluates a constant, which isn't a use: what that records is
+    dropped (feature 19)."""
+    with _sources.capturing():
+        method = getattr(source, name, None)
     return method if callable(method) else None
 
 
@@ -1578,9 +1599,11 @@ class QuantityTable:
                 if method is None:
                     continue
                 try:
-                    value = method(**given)
+                    with _sources.capturing() as records:
+                        value = method(**given)
                     if not isinstance(value, str):  # "N/A": not defined here (x of a vapor)
                         self.__setitem__([state, col], value)
+                        self._keep_sources(col, state, records)
                 except Exception as error:
                     failed[col] = _lookup_failure(error, list(given))
         else:
@@ -1598,9 +1621,12 @@ class QuantityTable:
                 error = None
                 for a, b in pairs:
                     try:
-                        value = method(**{a: self.dict[a].dict[state], b: self.dict[b].dict[state]})
+                        with _sources.capturing() as records:
+                            value = method(**{a: self.dict[a].dict[state],
+                                              b: self.dict[b].dict[state]})
                         if not isinstance(value, str):  # "N/A": not defined here (x of a vapor)
                             self.__setitem__([state, prop], value)
+                            self._keep_sources(prop, state, records)
                     except Exception as e:
                         logger.debug("%s from %s and %s failed: %s", prop, a, b, e)
                         error = e
@@ -1631,6 +1657,14 @@ class QuantityTable:
             ) + "\n"
         result += r"<br />"
         return FixReport(result)
+
+    def _keep_sources(self, prop, state, records):
+        """Keep the sources of the value fix() just stored with it, for
+        ``kj.Sources()``: used once the notebook reads it, else listed as
+        in the states table only (D77)"""
+        column = self.dict.get(prop)
+        if column is not None and state in column.dict:
+            _sources.pending(column, state, column.dict[state], records)
 
     def _fix_order_error(self, args, known_by_name):
         """``TypeError`` for a ``fix()`` call whose arguments are out of
@@ -1705,7 +1739,10 @@ class QuantityTable:
                 property = str(key[1])
                 column = self.dict[property]
                 try:
-                    return column.dict[state]
+                    value = column.dict[state]
+                    if _sources.has_pending(value) and _sources.from_notebook():
+                        _sources.used(value)
+                    return value
                 except KeyError:
                     # in a %%showcalc cell, an unknown (see Column)
                     from ._showcalc.unknowns import table_unknown
@@ -2125,11 +2162,21 @@ class DifferenceColumn(ProcessColumn):
         if not isinstance(item, slice):
             value = self.difference(item)
             if value is not None:
+                if _sources.from_notebook():
+                    self._used(item)
                 return value
             self._forget(self._key(item))
         else:
             self.refresh()
         return super().__getitem__(item)
+
+    def _used(self, process):
+        """The notebook read this process's change: the states' values it's
+        made from count as used (feature 19)"""
+        source = self._source()
+        ids = self.table.state_ids(process_id(process)) if source is not None else None
+        if ids:
+            _sources.used_all(source.dict.get(state) for state in ids)
 
     def _forget(self, pid):
         """Drop a difference the states no longer give"""

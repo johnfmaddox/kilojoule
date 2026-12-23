@@ -12,6 +12,12 @@ Unreleased
   values, with versions), each with what it was used for.
   ``software="all"`` adds Pint, NumPy, SymPy, SciPy, pandas and
   Matplotlib; ``.bibtex()`` gives BibTeX. See docs/sources.md.
+- ``kj.Sources()`` tells properties the solution used from those
+  ``states.fix()`` only put in the states table: each entry gets a
+  "States table only" line. A stored value counts as used when the
+  notebook's code reads it (``h[2]``, ``states[2, 'h']``, iterating a
+  column or range), reads a ``Delta_`` entry made from it, or draws the
+  state on a property diagram; ``Summary()`` and table displays don't.
 - ``CITATION.cff`` says how to cite kiloJoule (GitHub's "Cite this
   repository", Zenodo); ``kj.Sources()`` reads kiloJoule's entry from it.
   Update its ``version`` and ``date-released`` with each release.
