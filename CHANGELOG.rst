@@ -54,9 +54,11 @@ Unreleased
   itself shows them under its general form, a search result's
   ``.figures`` shows those of the formulas it lists, and the docs pages
   have them; ``%%showcalc`` never shows them. A file with ``extends``
-  can add figures. Tube flow, a rough tube, a cylinder in cross flow and
-  a flat plate come with the built-in friction factor and convection
-  correlations.
+  can add figures. The built-in friction factors and convection
+  correlations come with schematics: tube flow, a rough tube, a cylinder
+  and a sphere in cross flow, a flat plate, and free convection from a
+  vertical plate, a horizontal cylinder and a horizontal plate (with a
+  second figure for its length, A_s/P).
 - The built-in formula sets cover the rest of an introductory course:
   Sieder–Tate, flat plates (laminar, turbulent, mixed), Zukauskas,
   Whitaker's sphere, Churchill–Chu, horizontal plates, Morgan, and the

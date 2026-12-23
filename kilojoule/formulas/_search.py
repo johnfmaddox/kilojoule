@@ -271,7 +271,7 @@ class FormulaList:
                     order.append(figure)
                     users[figure.path] = []
                 users[figure.path].append(formula)
-        labels = ["**" + _markdown_text(", ".join(f.name for f in users[figure.path])) + "**"
+        labels = ["**" + _markdown_text("; ".join(f.name for f in users[figure.path])) + "**"
                   for figure in order]
         return Figures(order, labels)
 

@@ -32,3 +32,8 @@ surface = "isothermal"
 [symbols]
 Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
 Ra_D = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_D', positive = true }
+
+[[figures]]
+file = "figures/horizontal_cylinder_free_convection.svg"
+caption = "Free convection from a long horizontal cylinder of diameter D at T_s in still fluid at T_inf, in cross section (a hot cylinder shown): the boundary layer leaves the top as a plume, and Ra_D uses the diameter D"
+credit = "Drawn for kiloJoule, MIT license"

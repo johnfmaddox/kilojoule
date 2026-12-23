@@ -1026,14 +1026,18 @@ def test_a_calculation_never_shows_figures(notebook):
 
 
 def test_search_results_show_their_formulas_figures(shown):
-    found = formulas.search("nusselt cylinder")
+    found = formulas.search("nusselt cylinder").where(convection="forced")
     figures = found.figures
     assert len(figures) == 1  # three formulas share it
-    assert figures.labels == ("**Churchill–Bernstein, Hilpert, Zukauskas**",)
+    assert figures.labels == ("**Churchill–Bernstein; Hilpert; Zukauskas**",)
     assert "`.figures` shows the figure of these formulas." in found.markdown()
     assert "figures" not in formulas.search("carnot").markdown()
     figures._ipython_display_()
-    assert shown[0].data == "**Churchill–Bernstein, Hilpert, Zukauskas**"
+    assert shown[0].data == "**Churchill–Bernstein; Hilpert; Zukauskas**"
+    # a formula can have more than one; the formulas sharing one head it once
+    free = formulas.search("free convection").figures
+    assert free.labels[:2] == ("**Horizontal plate, free convection**",) * 2
+    assert "**Churchill–Chu, vertical plate; Churchill–Chu, vertical plate, laminar**" in free.labels
 
 
 def test_a_figure_of_ones_own(tmp_path, monkeypatch):
