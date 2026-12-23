@@ -716,6 +716,17 @@ def test_a_course_profile_names_the_textbook(tmp_path, monkeypatch, setup_undone
         kj.setup("heat transfer", profile="wrong", quiet=True)
 
 
+def test_tube_banks_and_jets():
+    bank = dict(Re_D_max=Quantity(1e4, ""), Pr=0.7, Pr_s=0.69, C_2=0.86,
+                S_T=Quantity(24, "mm"), S_L=Quantity(24, "mm"), arrangement="aligned")
+    assert formulas.zukauskas_tube_bank(**bank).magnitude == pytest.approx(67.867, rel=1e-4)
+    # Table 7.5 sends 100 < Re_D_max < 1000 to the single-cylinder form
+    with pytest.raises(ValueError, match="no case of Zukauskas, tube bank applies"):
+        formulas.zukauskas_tube_bank(**{**bank, "Re_D_max": 500})
+    jet = formulas.martin_round_nozzle(Re_D=1e4, Pr=0.7, A_r=0.01, H=Quantity(10, "mm"), D=Quantity(2, "mm"))
+    assert jet.magnitude == pytest.approx(36.694, rel=1e-4)
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
     params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks
@@ -876,6 +887,10 @@ def test_a_template_has_a_placeholder_for_every_argument():
     moody = formulas.moody_friction_factor.template()
     assert "    epsilon=...,   # roughness height (m); only when Re_D > Re_cr\n" in moody
     assert "    # Re_cr=2300,  # critical Reynolds number; optional, default 2300\n" in moody
+    # a symbol a case's condition tests is needed to choose the case, even
+    # when only one case's equation uses it
+    bank = formulas.zukauskas_tube_bank.template()
+    assert "    S_T=...,          # transverse pitch (m)\n" in bank and "only when" not in bank
     # no output: evaluate, finding its first symbol; another target likewise
     gas = formulas.ideal_gas_law.template()
     assert 'p = kj.formulas.ideal_gas_law.evaluate(\n    "p",\n    v=...,' in gas

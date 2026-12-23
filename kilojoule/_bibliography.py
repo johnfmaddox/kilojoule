@@ -318,6 +318,14 @@ REFERENCES = (
         doi="10.1021/ie50324a027", access=_PAYWALLED,
     ),
     Reference(
+        key="Blasius1908", authors=("H. Blasius",), year=1908,
+        title="Grenzschichten in Flüssigkeiten mit kleiner Reibung",
+        publication="Z. Math. Phys.", volume="56", pages="1-37",
+        url="https://ntrs.nasa.gov/citations/20050028493", access=_PUBLIC,
+        note="the link is the English translation, The Boundary Layers in Fluids with Little "
+             "Friction, NACA TM 1256 (1950)",
+    ),
+    Reference(
         key="Pohlhausen1921", authors=("E. Pohlhausen",), year=1921,
         title="Der Wärmeaustausch zwischen festen Körpern und Flüssigkeiten mit kleiner "
               "Reibung und kleiner Wärmeleitung",
@@ -349,6 +357,12 @@ REFERENCES = (
         title="Heat Transfer from Tubes in Crossflow",
         publication="Adv. Heat Transfer", volume="8", pages="93-160",
         doi="10.1016/S0065-2717(08)70038-8", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Martin1977", authors=("H. Martin",), year=1977,
+        title="Heat and Mass Transfer between Impinging Gas Jets and Solid Surfaces",
+        publication="Adv. Heat Transfer", volume="13", pages="1-60",
+        doi="10.1016/S0065-2717(08)70221-1", access=_PAYWALLED,
     ),
     Reference(
         key="Whitaker1972", authors=("S. Whitaker",), year=1972,

@@ -1,0 +1,26 @@
+schema = 1
+name = "Flat plate, laminar, thermal boundary layer thickness"
+kind = "correlation"
+description = "Thickness of a laminar thermal boundary layer on a flat plate, from the velocity boundary layer's"
+equation = "delta_t = delta/Pr**(1/3)"
+output = "delta_t"
+note = "Both layers start at the leading edge. For a gas (Pr near 1) they are about the same thickness; for an oil the thermal layer is much thinner."
+instructions = "Find delta with the laminar boundary layer thickness formula. The ratio comes from Pohlhausen's solution of the energy equation."
+assumptions = ["laminar boundary layer", "heated from the leading edge", "steady, incompressible flow", "constant properties"]
+range = ["Pr >= 0.6"]
+references = [{ key = "Pohlhausen1921" }]
+see_also = ["flat_plate_laminar_boundary_layer", "flat_plate_laminar_local"]
+examples = [
+  { given = { delta = "10 mm", Pr = 0.7 }, expect = { delta_t = "11.262 mm" } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+regime = "laminar"
+geometry = "flat plate"
+
+[symbols]
+delta_t = { quantity = "thermal boundary layer thickness", units = "m", latex = '\delta_t', positive = true }
+delta = { quantity = "velocity boundary layer thickness", units = "m", latex = '\delta', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

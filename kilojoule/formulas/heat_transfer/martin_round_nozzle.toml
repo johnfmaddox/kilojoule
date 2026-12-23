@@ -1,0 +1,29 @@
+schema = 1
+name = "Martin, single round nozzle"
+aliases = ["Martin impinging jet", "jet impingement, round nozzle"]
+kind = "correlation"
+description = "Average Nusselt number over a circular area centered under a single round gas jet impinging on a surface"
+equation = "Nubar_D = Pr**0.42*2*A_r**(1/2)*(1 - 2.2*A_r**(1/2))/(1 + 0.2*(H/D - 6)*A_r**(1/2))*2*Re_D**(1/2)*(1 + 0.005*Re_D**0.55)**(1/2)"
+output = "Nubar_D"
+note = "D is the nozzle diameter, which Nubar_D and Re_D are based on (Re_D = V_e*D/nu, V_e the jet's exit velocity); H is the distance from the nozzle to the surface. A_r is the nozzle's area over the heated area, D**2/(4*r**2) for a disk of radius r."
+instructions = "The average is over the disk of radius r under the jet. Martin also gives forms for slot nozzles and arrays of nozzles, which this formula doesn't cover."
+assumptions = ["single round nozzle, normal to the surface", "uniform surface temperature", "gas jet"]
+range = ["2000 <= Re_D <= 4e5", "2 <= H/D <= 12", "0.004 <= A_r <= 0.04"]
+references = [{ key = "Martin1977" }]
+examples = [
+  { given = { Re_D = 1e4, Pr = 0.7, A_r = 0.01, H = "10 mm", D = "2 mm" }, expect = { Nubar_D = 36.694 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number, based on the nozzle diameter", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+A_r = { quantity = "area ratio, nozzle area over heated area", latex = 'A_r', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }

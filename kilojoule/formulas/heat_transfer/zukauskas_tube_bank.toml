@@ -1,0 +1,73 @@
+schema = 1
+name = "Zukauskas, tube bank"
+aliases = ["Žukauskas tube bank", "tube bank"]
+kind = "correlation"
+description = "Average Nusselt number for a bank of tubes in cross flow, aligned or staggered"
+equation = "Nubar_D = C_2*C_1*Re_D_max**m*Pr**0.36*(Pr/Pr_s)**(1/4)"
+output = "Nubar_D"
+note = "Properties at the mean of the inlet and outlet temperatures, (T_i + T_o)/2, except Pr_s at the surface temperature. Re_D_max uses the largest velocity in the bank, in the narrowest gap between tubes."
+instructions = "C_2 corrects for a bank fewer than 20 rows deep (Re_D_max >= 1000): for N_L = 1, 2, 3, 4, 5, 7, 10, 13, 16 it is 0.70, 0.80, 0.86, 0.90, 0.92, 0.95, 0.97, 0.98, 0.99 aligned and 0.64, 0.76, 0.84, 0.89, 0.92, 0.95, 0.97, 0.98, 0.99 staggered; C_2 = 1 for N_L >= 20. For 100 < Re_D_max < 1000, treat each tube as a single cylinder (zukauskas). Aligned tubes with S_T/S_L <= 0.7 transfer heat poorly and aren't covered."
+assumptions = ["circular tubes", "uniform surface temperature", "cross flow"]
+range = ["10 <= Re_D_max <= 100 or 1000 <= Re_D_max <= 2e6", "0.7 <= Pr <= 500", "0 < C_2 <= 1"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["zukauskas"]
+examples = [
+  { given = { Re_D_max = 1e4, Pr = 0.7, Pr_s = 0.69, C_2 = 1, S_T = "24 mm", S_L = "24 mm", arrangement = "aligned" }, expect = { Nubar_D = 78.915 } },
+  { given = { Re_D_max = 1e4, Pr = 0.7, Pr_s = 0.69, C_2 = 0.86, S_T = "24 mm", S_L = "24 mm", arrangement = "aligned" }, expect = { Nubar_D = 67.867 } },
+  { given = { Re_D_max = 1e4, Pr = 0.7, Pr_s = 0.69, C_2 = 1, S_T = "30 mm", S_L = "20 mm", arrangement = "staggered" }, expect = { Nubar_D = 84.156 } },
+  { given = { Re_D_max = 1e4, Pr = 0.7, Pr_s = 0.69, C_2 = 1, S_T = "50 mm", S_L = "20 mm", arrangement = "staggered" }, expect = { Nubar_D = 88.687 } },
+  { given = { Re_D_max = 50, Pr = 0.7, Pr_s = 0.69, C_2 = 1, S_T = "24 mm", S_L = "24 mm", arrangement = "aligned" }, expect = { Nubar_D = 3.3766 } },
+  { given = { Re_D_max = 5e5, Pr = 0.7, Pr_s = 0.69, C_2 = 1, S_T = "24 mm", S_L = "24 mm", arrangement = "staggered" }, expect = { Nubar_D = 1189.5 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "tube bank"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number for the bank", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D_max = { quantity = "Reynolds number at the largest velocity in the bank", latex = '\mathrm{Re}_{D,\max}', positive = true }
+Pr = { quantity = "Prandtl number at the mean fluid temperature", latex = '\mathrm{Pr}', positive = true }
+Pr_s = { quantity = "Prandtl number at the surface temperature", latex = '\mathrm{Pr}_s', positive = true }
+C_2 = { quantity = "correction for fewer than 20 rows (1 for 20 or more)", latex = 'C_2', positive = true }
+S_T = { quantity = "transverse pitch", units = "m", latex = 'S_T', positive = true }
+S_L = { quantity = "longitudinal pitch", units = "m", latex = 'S_L', positive = true }
+
+[options]
+arrangement = ["aligned", "staggered"]
+
+[[cases]]
+when = { arrangement = "aligned", condition = "10 <= Re_D_max <= 100" }
+C_1 = 0.80
+m = 0.40
+
+[[cases]]
+when = { arrangement = "aligned", condition = "1000 <= Re_D_max < 2e5 and S_T/S_L > 0.7" }
+C_1 = 0.27
+m = 0.63
+
+[[cases]]
+when = { arrangement = "aligned", condition = "2e5 <= Re_D_max <= 2e6" }
+C_1 = 0.021
+m = 0.84
+
+[[cases]]
+when = { arrangement = "staggered", condition = "10 <= Re_D_max <= 100" }
+C_1 = 0.90
+m = 0.40
+
+[[cases]]
+when = { arrangement = "staggered", condition = "1000 <= Re_D_max < 2e5 and S_T/S_L < 2" }
+equation = "Nubar_D = C_2*0.35*(S_T/S_L)**(1/5)*Re_D_max**0.60*Pr**0.36*(Pr/Pr_s)**(1/4)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "1000 <= Re_D_max < 2e5 and S_T/S_L >= 2" }
+C_1 = 0.40
+m = 0.60
+
+[[cases]]
+when = { arrangement = "staggered", condition = "2e5 <= Re_D_max <= 2e6" }
+C_1 = 0.022
+m = 0.84

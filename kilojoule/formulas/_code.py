@@ -198,8 +198,10 @@ def template(formula, target=None, prefix="kj.formulas"):
         if name == target or name in formula.defaults:
             continue
         comment = _about(formula, name)
-        if formula.per_case:
-            # a symbol only some cases' equations use
+        picks = any(c.condition is not None and name in c.condition.names for c in formula.cases)
+        if formula.per_case and not picks:
+            # a symbol only some cases' equations use (one a case's condition
+            # tests is needed to choose the case, so every call gives it)
             needing = [c for c in formula.cases if name in formula._symbols_of(c)]
             if len(needing) < len(formula.cases):
                 comment += "; only when " + " or ".join(c.when for c in needing)

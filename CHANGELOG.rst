@@ -240,6 +240,16 @@ Unreleased
   2 doesn't take ``\color`` as a switch. A colored symbol is now written
   ``{\color{red}{\underline{x}}}``, which MathJax 2 and 3, KaTeX and
   LaTeX all draw.
+- New built-in formulas: the laminar flat plate's boundary layer
+  thicknesses (velocity and thermal) and friction coefficients (local
+  and average), from Blasius and Pohlhausen; Zukauskas for tube banks
+  (``zukauskas_tube_bank``, aligned or staggered, with C_1 and m chosen
+  from his table by the case and C_2 for fewer than 20 rows given); and
+  Martin's correlation for a single round impinging jet
+  (``martin_round_nozzle``). Blasius (1908, with NACA's public
+  translation) and Martin (1977) join the bibliography. A template no
+  longer marks a symbol "only when" a case uses it if a case's condition
+  tests it, since every call needs it to choose the case.
 - A notebook can cite its course's textbook:
   ``kj.setup("heat transfer", textbook="bergman7")`` makes a Hilpert
   calculation cite "Bergman et al. (2011), Eq. (7.52)" too. Without
