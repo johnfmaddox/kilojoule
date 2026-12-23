@@ -75,7 +75,7 @@ FIELDS = (
     "instructions", "assumptions", "valid", "references", "applies_to", "symbols", "constants",
     "options", "cases", "examples", "aliases", "variants", "see_also", "figures",
 )
-_SYMBOL_FIELDS = ("quantity", "description", "units", "latex", "positive")
+_SYMBOL_FIELDS = ("quantity", "description", "units", "latex", "positive", "default")
 _REFERENCE_FIELDS = ("key", "where")
 _EXAMPLE_FIELDS = ("given", "expect", "tolerance", "note")
 _IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
@@ -246,6 +246,9 @@ class Symbol:
         ``r"\\mathrm{Re}_D"``
     :param positive: always positive, so rearranging can drop the other
         roots
+    :param default: its value when a call doesn't give it, as written: a
+        number in its units, or a string with units (``"0 m"``); ``None``
+        if it has none, so a call must give it
     """
 
     name: str
@@ -254,6 +257,7 @@ class Symbol:
     units: str = ""
     latex: str = ""
     positive: bool = False
+    default: object = None
 
     @property
     def label(self):
@@ -289,11 +293,13 @@ class Condition:
                       {"__builtins__": {}}, namespace)
         return bool(np.all(result))
 
-    def bounds(self, name):
+    def bounds(self, name, known=None):
         """``(low, high)`` this condition gives `name` when it's a chain
         of numbers and `name` alone (``0.4 <= Re_D < 4``), each ``None``
         where open; ``(None, None)`` otherwise, and for comparisons
-        joined with ``or``, which leave a gap rather than bound it"""
+        joined with ``or``, which leave a gap rather than bound it.
+        `known` (name -> number) gives other symbols' values, such as
+        defaults: ``Re_D <= Re_cr`` bounds ``Re_D`` once ``Re_cr`` is known"""
         low = high = None
         if _is_or(self.node):
             return low, high
@@ -306,6 +312,8 @@ class Condition:
                 if not (isinstance(symbol, ast.Name) and symbol.id == name):
                     continue
                 number = _constant(value)
+                if number is None and isinstance(value, ast.Name) and known and value.id in known:
+                    number = known[value.id]
                 if number is None:
                     continue
                 less = isinstance(op, (ast.Lt, ast.LtE))
@@ -621,6 +629,9 @@ class Formula:
                 raise FormulaError(f"{where}: its display {display!r}: {error}") from None
 
         self.symbols = _symbols(symbols or {}, where)
+        #: name -> its default, a quantity in its declared units, for the
+        #: symbols that have one
+        self.defaults = {n: _default(s, where) for n, s in self.symbols.items() if s.default is not None}
         self.constants = {}
         for cname, value in (constants or {}).items():
             _check_name(cname, "a constant", where)
@@ -672,6 +683,8 @@ class Formula:
         bad = sorted(condition_names - self.symbols.keys())
         if bad:
             raise FormulaError(f"{where}: a condition uses {', '.join(bad)}, which isn't a symbol")
+        for condition in [*self.valid, *(c.condition for c in self.cases if c.condition is not None)]:
+            _same_units(condition, self.symbols, where)
         unused = sorted(self.symbols.keys() - names - condition_names)
         if unused:
             raise FormulaError(f"{where}: the symbol {', '.join(unused)} isn't in the equation "
@@ -806,7 +819,13 @@ class Formula:
                 raise TypeError(
                     f"{self.name} has no symbol or option {name!r}; it takes "
                     f"{', '.join(accepted)}.{_did_you_mean(name, accepted)}")
-        return values, options
+        return self.with_defaults(values, target), options
+
+    def with_defaults(self, values, target=None):
+        """`values` (name -> quantity) with each symbol's default added
+        where it isn't given, except for `target`"""
+        added = {n: v for n, v in self.defaults.items() if n not in values and n != target}
+        return {**values, **added} if added else dict(values)
 
     def _convert(self, name, value):
         """`value` as a quantity in `name`'s declared units"""
@@ -897,8 +916,9 @@ class Formula:
         return self.evaluate(self.output, **given)
 
     def _all_given(self, given):
-        """Whether `given` has every symbol of the equation it decides"""
-        if set(self.equation_symbols) <= given.keys():
+        """Whether `given` has every symbol of the equation it decides
+        (a symbol with a default counts as given)"""
+        if set(self.equation_symbols) <= given.keys() | self.defaults.keys():
             return True
         if not self.per_case:
             return False
@@ -906,7 +926,7 @@ class Formula:
             found = self._candidates(*self._split(given))
         except (TypeError, ValueError):
             return False
-        return all(set(self._symbols_of(c)) <= given.keys() for c in found)
+        return all(set(self._symbols_of(c)) <= given.keys() | self.defaults.keys() for c in found)
 
     def evaluate(self, target, /, *, bounds=None, **given):
         """The value of `target`, any symbol of the equation, from the
@@ -1086,8 +1106,9 @@ class Formula:
                          for b in bounds)
             return low, high
         low = high = None
+        known = self._magnitudes({n: v for n, v in self.defaults.items() if n != target})
         for condition in self.valid:
-            lo, hi = condition.bounds(target)
+            lo, hi = condition.bounds(target, known)
             low = lo if low is None or (lo is not None and lo > low) else low
             high = hi if high is None or (hi is not None and hi < high) else high
         return low, high
@@ -1313,7 +1334,7 @@ class Formula:
         else:
             sides, _ = self.equation_of(case)
             text = rename(f"{sides[0]} = {sides[1]}", mapping)
-        return text, shown, latex, (self._note_line(case) if note else None)
+        return text, shown, latex, (self._note_line(case, given=set(symbols)) if note else None)
 
     def _piecewise(self, mapping=None, latex_names=None):
         """Its cases' equations, each with when it applies, as raw LaTeX
@@ -1338,12 +1359,14 @@ class Formula:
             return ",\\ ".join(condition + [f"\\text{{{o}}}" for o in options])
         return ", ".join([f"${c}$" for c in condition] + options)
 
-    def _note_line(self, case=None):
-        """The line under it: its name and source, the case used, its
-        notes; with cases and none chosen, the cases table under that"""
+    def _note_line(self, case=None, given=None):
+        """The line under it: its name and source, the case used (with the
+        defaults it used, when `given`, the names given, leaves them
+        out), its notes; with cases and none chosen, the cases table
+        under that"""
         parts = [f"{self.name}" + (f", from {self.source}" if self.citations else "")]
         if case is not None:
-            parts.append(self._case_latex(case))
+            parts.append(self._case_latex(case) + self._defaults_used(case, given))
         parts += self.notes
         line = _markdown_text(". ".join(p.rstrip(".") for p in parts) + ".")
         if case is None and self.cases and self.params:
@@ -1362,6 +1385,19 @@ class Formula:
             lines.append("| " + self._when_latex(case) + " | " + " | ".join(
                 _format_value(case.params[p]) if p in case.params else "—" for p in self.params) + " |")
         return "\n".join(lines)
+
+    def _defaults_used(self, case, given):
+        r"""``", with $\mathrm{Re}_{cr} = 2300$ (its default)"``: the
+        defaults `case` uses that `given` (names) leaves out"""
+        if given is None or not self.defaults:
+            return ""
+        used = set(self._symbols_of(case)) | (case.condition.names if case.condition is not None else set())
+        names = [n for n in self.defaults if n in used and n not in given]
+        if not names:
+            return ""
+        latex = self._latex_names()
+        shown = ", ".join(f"${_render_latex(n, latex)} = {_format_value(self.defaults[n])}$" for n in names)
+        return f", with {shown} ({'its default' if len(names) == 1 else 'their defaults'})"
 
     def _case_latex(self, case):
         """A case as Markdown with math: ``$4000 \\le Re_D < 40000$: $C = 0.193$``"""
@@ -1418,6 +1454,8 @@ class Formula:
         for n, s in self.symbols.items():
             what = " ".join(filter(None, [_markdown_text(s.quantity or s.description),
                                           _figures.reference(figures.numbers(n))]))
+            if n in self.defaults:
+                what = "; ".join(filter(None, [what, f"default {_markdown_text(_format_value(self.defaults[n]))}"]))
             rows.append(f"| ${_render_latex(n, latex_names)}$ | {what} | {_units_text(s.units) if s.units else '—'} |")
         if rows:
             lines += ["| Symbol | | Units |", "|---|---|---|", *rows, ""]
@@ -1668,6 +1706,47 @@ def _symbols(symbols, where):
             raise FormulaError(f"{where}: symbol {name}'s units {units!r}: {error}") from None
         found[name] = Symbol(name, **spec)
     return found
+
+
+def _default(symbol, where):
+    """A symbol's default as a quantity in its declared units: a number is
+    in those units, a string has units of its own"""
+    value = symbol.default
+    if isinstance(value, bool) or not isinstance(value, (numbers.Number, str)):
+        raise FormulaError(f"{where}: symbol {symbol.name}'s default is a number (in its units) "
+                           f"or a string with units, not {value!r}")
+    try:
+        quantity = _quantity(value, symbol.units)
+    except Exception as error:
+        raise FormulaError(f"{where}: symbol {symbol.name}'s default {value!r}: {error}") from None
+    try:
+        return quantity.to(symbol.units)
+    except Exception:
+        raise FormulaError(f"{where}: symbol {symbol.name}'s default {value!r} doesn't convert to "
+                           f"its units, {_units_text(symbol.units)}") from None
+
+
+def _same_units(condition, symbols, where):
+    """Refuses a comparison of two symbols declared in different units: a
+    condition compares numbers in each symbol's declared units, so
+    ``T_s <= T_max`` needs both in K (or both in °C)"""
+    for node in _comparisons(condition.node):
+        operands = [node.left, *node.comparators]
+        for a, b in zip(operands, operands[1:]):
+            if not (isinstance(a, ast.Name) and isinstance(b, ast.Name)):
+                continue
+            if a.id not in symbols or b.id not in symbols:
+                continue
+            ua, ub = symbols[a.id].units, symbols[b.id].units
+            try:
+                same = _quantity(1, ua).to(ub).magnitude == 1
+            except Exception:
+                same = False
+            if not same:
+                raise FormulaError(f"{where}: the condition {condition.text!r} compares {a.id} "
+                                   f"({_units_text(ua)}) with {b.id} ({_units_text(ub)}); a "
+                                   "condition compares numbers in each symbol's units, so "
+                                   "declare both in the same units")
 
 
 def _options(options, where):

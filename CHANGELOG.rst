@@ -110,6 +110,14 @@ Unreleased
   of their own: ``formulas.laminar_friction_factor``,
   ``formulas.colebrook``, ``"Hagen–Poiseuille friction factor"`` and
   ``"Colebrook–White"`` reach it as aliases.
+- A formula's symbol can have a default (``default = 2300``, a number in
+  its units or a string with units), used when a call leaves it out:
+  ``moody_friction_factor`` changes from laminar to Colebrook at
+  ``Re_cr``, 2300 unless given (``Re_cr=2000``), as the old function's
+  ``Re_cr`` argument did, and its range follows it. A calculation's line
+  underneath says which defaults it used; the symbol table, the docs
+  pages and ``code()`` show them. A condition can compare two symbols
+  (``"Re_D <= Re_cr"``), declared in the same units.
   A condition can join comparisons with ``or``: its range is ``Re_D <=
   2300 or Re_D >= 4000``, so a transitional Re_D warns.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is

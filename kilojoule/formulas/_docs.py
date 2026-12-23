@@ -48,6 +48,7 @@ def _call(formula):
     given = [n for n in formula.equation_symbols if n != formula.output]
     if formula.output is None:
         given = list(formula.equation_symbols)
+    given = [n for n in given if n not in formula.defaults]  # a default needn't be given
     parts = [f"{n}=..." for n in given]
     parts += [f"{n}={choices[0]!r}" for n, choices in formula.options.items()]
     return f"formulas.{formula.id}({', '.join(parts)})"
@@ -108,6 +109,8 @@ def formula_section(formula, level=2, figure_paths=None):
         lines += ["| Symbol | | Units |", "|---|---|---|"]
         for name, symbol in formula.symbols.items():
             what = _text(symbol.quantity or symbol.description) + refer(name)
+            if name in formula.defaults:
+                what = "; ".join(filter(None, [what, f"default {_text(_format_value(formula.defaults[name]))}"]))
             units = _units_text(symbol.units) if symbol.units else "—"
             lines.append(f"| ${_render_latex(name, latex)}$ `{name}` | {what} | {units} |")
         lines.append("")

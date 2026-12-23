@@ -171,7 +171,7 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `kind` | yes | `"law"`, `"definition"`, `"correlation"` or `"model"` |
 | `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi` |
 | `output` | no | the symbol it's usually used for; without one, use `evaluate("symbol", …)` |
-| `symbols` | yes | every symbol: `quantity`, `description`, `units` (none means dimensionless), `latex`, `positive` (lets rearranging drop negative roots) |
+| `symbols` | yes | every symbol: `quantity`, `description`, `units` (none means dimensionless), `latex`, `positive` (lets rearranging drop negative roots), `default` (its value when a call leaves it out: a number in its units, or a string with units) |
 | `description` | no | what it gives, in a sentence |
 | `note` | no | shown every time it's shown: what a user mustn't miss |
 | `instructions` | no | how to use it, what to use instead |
@@ -187,7 +187,20 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
 | `figures` | no | images of it, each a `[[figures]]` table with `file` (an SVG, PNG or JPEG in the set's folder, relative to the formula file) and optionally `caption`, `alt` (for someone who can't see it; default the caption), `credit`, and `symbols`, the symbols and options it shows, which the symbol table refers to it for |
 
-A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and` or with `or`, not both: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`, and the Moody friction factor's range `"Re_D <= 2300 or Re_D >= 4000"`, leaving out the transitional flow between. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
+A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and` or with `or`, not both: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`, and the Moody friction factor's range `"Re_D <= Re_cr or Re_D >= 4000"`, leaving out the transitional flow between. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked. A condition can compare two symbols declared in the same units (`"Re_D <= Re_cr"`).
+
+A symbol with a `default` needn't be given. The Moody friction factor changes from laminar to Colebrook at a critical Reynolds number, 2300 unless a call gives another:
+
+```toml
+[symbols]
+Re_cr = { quantity = "critical Reynolds number", latex = '\mathrm{Re}_{cr}', positive = true, default = 2300 }
+
+[[cases]]
+when = "Re_D <= Re_cr"
+equation = "f = 64/Re_D"
+```
+
+`moody_friction_factor(Re_D=2200, Re_cr=2000, …)` uses Colebrook. Under a calculation, the line underneath says which defaults it used ("with Re_cr = 2300 (its default)").
 
 A case can have an equation of its own, as the Moody friction factor's two do; with no coefficients, a case is a table of `when` and `equation`:
 
@@ -195,11 +208,11 @@ A case can have an equation of its own, as the Moody friction factor's two do; w
 output = "f"
 
 [[cases]]
-when = "Re_D <= 2300"
+when = "Re_D <= Re_cr"
 equation = "f = 64/Re_D"
 
 [[cases]]
-when = "Re_D > 2300"
+when = "Re_D > Re_cr"
 equation = "1/sqrt(f) = -2.0*log10(epsilon/D/3.7 + 2.51/(Re_D*sqrt(f)))"
 ```
 

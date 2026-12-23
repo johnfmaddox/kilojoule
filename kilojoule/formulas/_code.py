@@ -61,13 +61,20 @@ def code(formula, target=None, names=None, style="python", options=None):
              and n in formula.equation_symbols]
     if units:
         lines.append(f"{comment} Units: " + ", ".join(units))
-    inputs = [n for n in formula.equation_symbols if n != target]
+    inputs = [n for n in formula.equation_symbols if n != target and n not in formula.defaults]
     lines.append(f"{comment} Inputs: " + ", ".join(
         f"{name_of(n)} ({formula.symbols[n].label})" for n in inputs))
 
     body = []
     for name, value in formula.constants.items():
         body.append(f"{name} = {_plain_number(value.magnitude)!r}  # {value.units:~P}")
+    # symbols with a default, set to it: the equation's, and those a case's
+    # condition tests
+    tested = {n for c in cases if c.condition is not None for n in c.condition.names}
+    for name, value in formula.defaults.items():
+        if name != target and (name in formula.equation_symbols or name in tested):
+            body.append(f"{name_of(name)} = {_plain_number(value.magnitude)!r}  "
+                        f"# {formula.symbols[name].label}, its default; change it if needed")
     if formula.per_case:
         # each case computes the target from its own equation
         compute = lambda case: _computing(formula, case, target, mapping, name_of)  # noqa: E731
@@ -113,7 +120,8 @@ def _computing(formula, case, target, mapping, name_of):
             return [f"{t} = {rename(texts[0], mapping)}"], False
     low, high = formula._bounds(target, None)
     if case is not None and case.condition is not None:
-        lo, hi = case.condition.bounds(target)
+        known = formula._magnitudes({n: v for n, v in formula.defaults.items() if n != target})
+        lo, hi = case.condition.bounds(target, known)
         low = lo if low is None or (lo is not None and lo > low) else low
         high = hi if high is None or (hi is not None and hi < high) else high
     lo = repr(_plain_number(low)) if low is not None else "..."

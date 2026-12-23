@@ -150,8 +150,8 @@ def test_a_condition_joins_comparisons_with_and():
 def test_a_condition_joins_comparisons_with_or():
     m = formulas.moody_friction_factor
     gap = m.valid[0]
-    assert gap.text == "Re_D <= 2300 or Re_D >= 4000"
-    assert gap.latex(m._latex_names()) == r"\mathrm{Re}_D \le 2300\ \text{or}\ \mathrm{Re}_D \ge 4000"
+    assert gap.text == "Re_D <= Re_cr or Re_D >= 4000"
+    assert gap.latex(m._latex_names()) == r"\mathrm{Re}_D \le \mathrm{Re}_{cr}\ \text{or}\ \mathrm{Re}_D \ge 4000"
     assert gap.bounds("Re_D") == (None, None)  # a gap, not a bound
     smooth = dict(epsilon=Quantity(0, "m"), D=Quantity(5, "cm"))
     assert [met for _, met in m.check(Re_D=3000, **smooth).results] == [False, True]
@@ -159,6 +159,93 @@ def test_a_condition_joins_comparisons_with_or():
     with pytest.warns(UserWarning, match="outside its range"):
         m(Re_D=3000, **smooth)
     assert "fluids.moody_friction_factor" not in formulas.search("friction").where(Re_D=3000).ids
+
+
+def _line(**symbols):
+    """y = a*x + b, with b = 1 unless given"""
+    spec = {"y": {"units": "m"}, "a": {"units": "m/s"}, "x": {"units": "s"},
+            "b": {"units": "m", "default": 1}}
+    for name, extra in symbols.items():
+        spec[name] = {**spec[name], **extra}
+    return Formula("line", name="Line", kind="model", equation="y = a*x + b", output="y", symbols=spec)
+
+
+def test_a_symbol_with_a_default_needn_t_be_given():
+    f = _line()
+    assert f.defaults == {"b": Quantity(1, "m")}
+    assert f(a=Quantity(2, "m/s"), x=Quantity(3, "s")) == Quantity(7, "m")
+    assert f(a=Quantity(2, "m/s"), x=Quantity(3, "s"), b=Quantity(50, "cm")) == Quantity(6.5, "m")
+    # finding another symbol uses it; finding it ignores the default
+    assert f.evaluate("x", y=Quantity(7, "m"), a=Quantity(2, "m/s")).magnitude == pytest.approx(3)
+    assert f.evaluate("b", y=Quantity(7, "m"), a=Quantity(2, "m/s"), x=Quantity(3, "s")).magnitude == pytest.approx(1)
+    # every other symbol given, with the default: a check
+    assert f(y=Quantity(7, "m"), a=Quantity(2, "m/s"), x=Quantity(3, "s"))
+    # a string with units, converted to the symbol's
+    assert _line(b={"default": "20 cm"}).defaults["b"] == Quantity(0.2, "m")
+    # kept when rearranged, shown in the symbol table, set in code
+    assert f.solved_for("x").defaults == f.defaults
+    assert "| $b$ | default 1 m | m |" in f.markdown()
+    assert "| $b$ | length; default 1 m | m |" in _line(b={"quantity": "length"}).markdown()
+    code = f.code()
+    assert "b = 1  # b, its default; change it if needed" in code and "Inputs: a (a), x (x)\n" in code
+    assert _run(code, a=2, x=3)["y"] == 7
+
+
+@pytest.mark.parametrize("default, message", [
+    (True, "is a number"),
+    ([1], "is a number"),
+    ("1 s", "doesn't convert"),
+    ("1 parsec parsec", "doesn't convert"),
+])
+def test_a_default_is_a_number_or_a_string_with_units(default, message):
+    with pytest.raises(FormulaError, match=message):
+        _line(b={"default": default})
+
+
+def test_a_condition_compares_symbols_in_the_same_units():
+    spec = {"y": {}, "x": {"units": "K"}, "x_max": {"units": "degC", "default": 100}}
+    with pytest.raises(FormulaError, match="compares x .K. with x_max .degC."):
+        Formula("bad", name="Bad", kind="model", equation="y = x", symbols=spec, valid=["x <= x_max"])
+    spec["x_max"]["units"] = "K"
+    assert Formula("ok", name="OK", kind="model", equation="y = x", symbols=spec, valid=["x <= x_max"])
+
+
+def test_the_moody_friction_factor_takes_a_critical_reynolds_number():
+    m = formulas.moody_friction_factor
+    assert m.defaults == {"Re_cr": Quantity(2300, "")}
+    smooth = dict(epsilon=Quantity(0, "m"), D=Quantity(5, "cm"))
+    assert m.case(Re_D=2200).equation == "f = 64/Re_D"
+    assert m.case(Re_D=2200, Re_cr=2000).equation != "f = 64/Re_D"  # Colebrook from 2000
+    assert m(Re_D=2500, Re_cr=3000).magnitude == pytest.approx(0.0256)
+    # the range follows it: laminar to Re_cr, then Colebrook from 4000
+    assert m.check(Re_D=2500, Re_cr=3000, **smooth)
+    assert not m.check(Re_D=2500, **smooth)
+    with pytest.warns(UserWarning, match="Re_cr = 2300"):
+        m(Re_D=2500, **smooth)
+    assert m.valid[0].bounds("Re_D", {"Re_cr": 2300}) == (None, None)  # still a gap
+    assert formulas.hilpert.valid[0].bounds("Re_D", {"Re_cr": 1}) == (0.4, 4e5)
+    # it's set, not searched by
+    assert "Re_cr" not in formulas.search("friction").ranges()
+    assert "Re_cr = 2300  # critical Reynolds number, its default" in m.code()
+    from kilojoule.formulas import _docs
+
+    page = _docs.formula_section(m)
+    assert "critical Reynolds number; default 2300 |" in page
+    assert "Re_cr=" not in page  # the call leaves it out
+
+
+def test_a_calculation_with_a_default_symbol(notebook):
+    formula = _line()
+    notebook["line"] = formula
+    output = _cell("""\
+        y_1 = line(a=Quantity(2, 'm/s'), x=Quantity(3, 's'))
+        y_2 = line(a=Quantity(2, 'm/s'), x=Quantity(3, 's'), b=Quantity(2, 'm'))
+        """, notebook)
+    first, second = output.split("y_{2}")
+    assert r"1\ \mathrm{m}" in first and "with $b = 1 m$ (its default)" not in first  # no case
+    assert notebook["y_1"] == Quantity(7, "m") and notebook["y_2"] == Quantity(8, "m")
+    output = _cell("f_lam = kj.formulas.moody_friction_factor(Re_D=1000, Re_cr=3000)\n", notebook)
+    assert "its default" not in output and r"\frac{ 64 }{ 1000 }" in output
 
 
 def test_colebrook_is_a_case_of_the_moody_friction_factor():
@@ -216,24 +303,24 @@ def test_a_case_can_have_its_own_equation():
     for_re = moody.solved_for("Re_D")
     assert for_re.equation is None and for_re.cases[0].equation == "Re_D = 64/f"
     assert for_re(f=0.064).magnitude == pytest.approx(1000)
-    with pytest.raises(ValueError, match="epsilon isn't in the equation for Re_D <= 2300"):
+    with pytest.raises(ValueError, match="epsilon isn't in the equation for Re_D <= Re_cr"):
         moody.solved_for("epsilon")
 
 
 def test_a_formula_whose_cases_have_equations_is_shown_piecewise():
     moody = formulas.moody_friction_factor
     text = moody.markdown()
-    assert r"\begin{cases} f = \frac{ 64 }{ \mathrm{Re}_D } & \mathrm{Re}_D \le 2300 \\ " in text
-    assert r"& \mathrm{Re}_D > 2300 \end{cases}" in text
+    assert r"\begin{cases} f = \frac{ 64 }{ \mathrm{Re}_D } & \mathrm{Re}_D \le \mathrm{Re}_{cr} \\ " in text
+    assert r"& \mathrm{Re}_D > \mathrm{Re}_{cr} \end{cases}" in text
     assert "| When |" not in text  # no coefficients: the cases are in the equation
-    assert moody.cases[0].describe() == "Re_D <= 2300: f = 64/Re_D"
-    assert r"$\mathrm{Re}_D \le 2300$: $f = \frac{ 64 }{ \mathrm{Re}_D }$" in moody._note_line(moody.cases[0])
+    assert moody.cases[0].describe() == "Re_D <= Re_cr: f = 64/Re_D"
+    assert r"$\mathrm{Re}_D \le \mathrm{Re}_{cr}$: $f = \frac{ 64 }{ \mathrm{Re}_D }$" in moody._note_line(moody.cases[0])
 
 
 def test_code_for_cases_with_their_own_equations():
     moody = formulas.moody_friction_factor
     code = moody.code()
-    assert "if Re_D <= 2300:\n    f = 64/Re_D\nelif Re_D > 2300:\n    def _residual(f):" in code
+    assert "if Re_D <= Re_cr:\n    f = 64/Re_D\nelif Re_D > Re_cr:\n    def _residual(f):" in code
     assert "from scipy.optimize import brentq" in code
     assert _run(code, Re_D=1000)["f"] == pytest.approx(0.064)
     turbulent = code.replace("brentq(_residual, ..., ...)", "brentq(_residual, 1e-3, 1)")
@@ -687,7 +774,7 @@ def test_an_implicit_formula_is_shown_as_the_call(notebook):
     output = _cell("f = kj.formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), "
                    "D=Quantity(10, 'cm'))\n", notebook)
     assert r"moody\_friction\_factor" in output and "Moody friction factor, from Moody (1944)" in output
-    assert r"$\mathrm{Re}_D > 2300$: $\frac{ 1 }{ \sqrt{f} }" in output  # the case that applies
+    assert r"$\mathrm{Re}_D > \mathrm{Re}_{cr}$: $\frac{ 1 }{ \sqrt{f} }" in output  # the case that applies
     assert notebook["f"].magnitude == pytest.approx(0.0185, rel=0.01)
 
 
@@ -773,7 +860,8 @@ def test_a_calculation_expands_the_equation_of_the_case_it_decides(notebook):
     lam, turbulent = output.split("f_{t}")
     assert r"\frac{ 64 }{ 1000 }" in lam
     # Colebrook is implicit: the call, and its equation underneath
-    assert "moody" in turbulent and r"$\mathrm{Re}_D > 2300$: $\frac{ 1 }{ \sqrt{f} }" in turbulent
+    assert "moody" in turbulent and r"$\mathrm{Re}_D > \mathrm{Re}_{cr}$: $\frac{ 1 }{ \sqrt{f} }" in turbulent
+    assert r"with $\mathrm{Re}_{cr} = 2300$ (its default)" in turbulent
 
 
 def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):

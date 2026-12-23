@@ -87,6 +87,9 @@ class Use:
     formula: object
     case: object = None
     expanded: bool = False
+    #: the names the call gives, so the line underneath can say which
+    #: defaults it used
+    given: frozenset = frozenset()
 
 
 class Expansion:
@@ -139,7 +142,7 @@ class Expansion:
         and note (each once)"""
         seen, notes = set(), []
         for use in self.uses:
-            note = use.formula._note_line(use.case)
+            note = use.formula._note_line(use.case, given=use.given)
             if note not in seen:
                 seen.add(note)
                 notes.append(note)
@@ -194,7 +197,7 @@ class Expansion:
         if side is None:
             return None
         needed = formula._symbols_of(case) if formula.per_case else formula.equation_symbols
-        if not set(needed) - {formula.output} <= given.keys():
+        if not set(needed) - {formula.output} <= given.keys() | formula.defaults.keys():
             return None
         if not self._functions(formula, case):
             return None
@@ -218,7 +221,7 @@ class Expansion:
                 except TypeError:
                     pass  # an unknown, or a value the call will refuse
         try:
-            found = formula._candidates(values, options)
+            found = formula._candidates(formula.with_defaults(values), options)
         except (TypeError, ValueError):
             return _UNDECIDED
         return found[0] if len(found) == 1 else _UNDECIDED
@@ -268,6 +271,12 @@ class Expansion:
                     return expansion._hidden(node, value)
                 if node.id in formula.constants:
                     return expansion._hidden(node, formula.constants[node.id])
+                if node.id in formula.defaults:
+                    # a symbol with a default the call leaves out: its value
+                    value = formula.defaults[node.id]
+                    if value.dimensionless:
+                        return _number(_plain_number(value.to("").magnitude), node)
+                    return expansion._hidden(node, value)
                 return node
 
         return Names().visit(tree)
@@ -287,12 +296,13 @@ class Expansion:
         given = self._given(formula, call)
         if given is None:
             return None
-        if not set(formula.equation_symbols) <= given.keys():
+        have = given.keys() | formula.defaults.keys()
+        if not set(formula.equation_symbols) <= have:
             # with cases of their own, every symbol of the case's equation
             case = self.case(formula, given) if formula.per_case else _UNDECIDED
-            if case is _UNDECIDED or not set(formula._symbols_of(case)) <= given.keys():
+            if case is _UNDECIDED or not set(formula._symbols_of(case)) <= have:
                 return None
-        use = Use(formula)
+        use = Use(formula, given=frozenset(given))
         self.uses.append(use)
         # shown as a #= line would show it, if it can't be expanded
         source = "\n".join(self.lines)
@@ -340,9 +350,11 @@ class _Expander(ast.NodeTransformer):
             if given is not None:
                 case = expansion.case(formula, given)
                 use.case = None if case is _UNDECIDED else case
+                use.given = frozenset(given)
             return node
         side, given, case = plan
         given = {k.arg: k.value for k in node.keywords}  # expanded
+        use.given = frozenset(given)
         use.case, use.expanded = case, True
         return expansion.side(formula, 1 - side, given, case)
 

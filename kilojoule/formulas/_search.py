@@ -196,14 +196,14 @@ class FormulaList:
                     why = str(error).removeprefix(f"{formula.name}: ")
                     break
             if why is None:
-                magnitudes = formula._magnitudes(values)
+                magnitudes = formula._magnitudes(formula.with_defaults(values))
                 failed = [c for c in formula.valid if c.holds(magnitudes) is False]
                 if failed:
                     why = "outside its range: " + "; ".join(f"${c.latex(formula._latex_names())}$" for c in failed)
             status = []
             if why is None and formula.cases:
                 # the cases the values allow; an option isn't given here
-                magnitudes = formula._magnitudes(values)
+                magnitudes = formula._magnitudes(formula.with_defaults(values))
                 possible = [c for c in formula.cases
                             if c.condition is None or c.condition.holds(magnitudes) is not False]
                 if not possible:
@@ -219,7 +219,8 @@ class FormulaList:
                 if not about:
                     status.append(f"range of {_latex(formula, name)} not stated")
                 else:
-                    unchecked = [c for c in about if c.holds(formula._magnitudes(values)) is None]
+                    unchecked = [c for c in about
+                                 if c.holds(formula._magnitudes(formula.with_defaults(values))) is None]
                     if unchecked:
                         status.append("not checked: " + "; ".join(
                             f"${c.latex(formula._latex_names())}$" for c in unchecked))
@@ -280,9 +281,11 @@ class FormulaList:
         what ``.where(symbol=value)`` can narrow by"""
         counter = Counter()
         for formula in self:
-            names = {n for c in formula.valid for n in c.names if any(c.bounds(n))}
+            known = formula._magnitudes(formula.defaults)
+            names = {n for c in formula.valid for n in c.names if any(c.bounds(n, known))}
             names |= {n for case in formula.cases if case.condition for n in case.condition.names}
-            counter.update(names - set(self.given))
+            # a symbol with a default is set, not narrowed by
+            counter.update(names - set(self.given) - formula.defaults.keys())
         return [n for n, _ in counter.most_common()]
 
     def _heading(self):
