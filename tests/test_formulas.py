@@ -694,6 +694,27 @@ def test_setup_says_which_textbook(capsys, setup_undone):
     assert "equation numbers from bergman7" in capsys.readouterr().out
 
 
+def test_a_course_profile_names_the_textbook(tmp_path, monkeypatch, setup_undone):
+    _write(tmp_path, "kilojoule.toml", """\
+        [profiles.me325]
+        textbook = "bergman7"
+        [profiles.both]
+        textbook = ["textbooks.bergman7"]
+        [profiles.wrong]
+        textbook = "bergman6"
+    """)
+    monkeypatch.chdir(tmp_path)
+    kj.setup("heat transfer", profile="me325", quiet=True)
+    assert params["formulas.textbooks"] == ("bergman7",)
+    assert "Bergman" in formulas.hilpert.source
+    kj.setup("heat transfer", profile="both", quiet=True)
+    assert params["formulas.textbooks"] == ("bergman7",)
+    kj.setup("heat transfer", profile="me325", textbook=[], quiet=True)  # the notebook's choice wins
+    assert params["formulas.textbooks"] == () and "Bergman" not in formulas.hilpert.source
+    with pytest.raises(ParameterError, match=r"profile 'wrong' \(.*\): textbook: there's no textbook 'bergman6'"):
+        kj.setup("heat transfer", profile="wrong", quiet=True)
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
     params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks

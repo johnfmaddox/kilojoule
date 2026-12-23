@@ -477,8 +477,8 @@ def _temperature(value, system):
     return value
 
 
-_PROFILE_KEYS = ("preset", "units", "convention", "display", "styles", "names", "matplotlib",
-                 "aliases", "properties", "solver")
+_PROFILE_KEYS = ("preset", "units", "convention", "textbook", "display", "styles", "names",
+                 "matplotlib", "aliases", "properties", "solver")
 
 
 def _profile_settings(name, config):
@@ -509,6 +509,11 @@ def _profile_settings(name, config):
         settings["properties.aliases"] = definition["aliases"]
     if "convention" in definition:
         settings["properties.convention"] = _convention(definition["convention"], config).name
+    if "textbook" in definition:  # textbook = "bergman7", or a list
+        try:
+            settings["formulas.textbooks"] = _textbooks(definition["textbook"])
+        except ParameterError as error:
+            raise ParameterError(f"profile {name!r} ({path}): textbook: {error}") from None
     for key in settings:
         try:
             params._locate(key)
@@ -573,8 +578,10 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         profile's or ``"standard"``)
     :param textbook: the course's textbook, by its subset of the formula
         set ``textbooks`` (``"bergman7"``), or a list of them: formulas
-        cite its equation numbers, and no other book's (Default value =
-        None: none)
+        cite its equation numbers, and no other book's. A profile can
+        name it too (``textbook = "bergman7"`` under
+        ``[profiles.<name>]``); this argument replaces the profile's
+        (Default value = None: the profile's, or none)
     :param aliases: property shortcuts to change from the defaults,
         e.g. ``{"k": "heat_capacity_ratio"}`` (``None`` as a value
         removes one)

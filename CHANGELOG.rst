@@ -233,7 +233,9 @@ Unreleased
   calculation cite "Bergman et al. (2011), Eq. (7.52)" too. Without
   ``textbook=`` formulas cite no textbook, so a course with another book
   never sees these numbers (``params["formulas.textbooks"]``, a list for
-  several). The books ship with kiloJoule, in the built-in set
+  several). A course profile names it once for every notebook,
+  ``textbook = "bergman7"`` under ``[profiles.me325]``; ``textbook=``
+  replaces the profile's. The books ship with kiloJoule, in the built-in set
   ``textbooks``, a subset for each book and edition:
   ``textbooks.bergman7`` (Bergman, Lavine, Incropera and DeWitt, 7th
   ed.) numbers Hilpert, Zukauskas, Churchill–Bernstein, the local

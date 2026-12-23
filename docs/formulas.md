@@ -294,6 +294,17 @@ kj.setup("heat transfer", textbook="bergman7")
 
 Then the line under a Hilpert calculation reads "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)", and `setup` says "equation numbers from bergman7". Without `textbook=`, formulas cite no textbook, so a course using another book never sees Bergman's numbers. A list names more than one book (`textbook=["bergman7", "bergman8"]`, for a class with both editions), and deleting the argument and re-running the cell takes the book away again.
 
+A course profile can name the book instead, so its notebooks don't each repeat it:
+
+```toml
+# Courses/ME325/kilojoule.toml
+[profiles.me325]
+units = { system = "kSI", T = "degC" }
+textbook = "bergman7"            # or a list, ["bergman7", "bergman8"]
+```
+
+Then `kj.setup("heat transfer", profile="me325")` cites Bergman, and `textbook=` in a notebook replaces the profile's choice for that notebook. A notebook copied away from the course's `kilojoule.toml` loses the profile, and with it the book (`setup` warns that the profile wasn't found); a notebook that must cite the book wherever it goes names it with `textbook=`.
+
 The books are the subsets of the built-in set `textbooks`, one for each book and edition, so instructors don't write them: `textbooks.bergman7` (Bergman, Lavine, Incropera and DeWitt, 7th ed., 2011) is the first. Each holds an `extends` file for each formula the book has, adding its equation number. A new edition is a new subset beside the old one (`bergman8`), since its numbers differ; copy the files whose numbers didn't change. `kj.formulas.textbooks` lists the books, and the docs pages give every book's number under each formula ("In textbooks"), whichever the notebook names.
 
 Until a book ships with kiloJoule, put it in a course's `formulas/textbooks/` folder, named for the book and edition (a `set.toml` as above, with `extends` files beside it). It joins the built-in set, and a notebook names it the same way. Please send it in, so the next course using the book has it too.
