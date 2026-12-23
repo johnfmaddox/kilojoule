@@ -1,0 +1,32 @@
+schema = 1
+name = "Flat plate, turbulent, boundary layer thickness"
+kind = "correlation"
+description = "Thickness of a turbulent velocity boundary layer on a flat plate in parallel flow"
+equation = "delta = 0.37*x/Re_x**(1/5)"
+output = "delta"
+note = "x is measured from the leading edge, and Re_x = u_inf*x/nu."
+instructions = "From von Kármán's momentum integral with a 1/7-power velocity profile. It treats the boundary layer as turbulent from the leading edge, so just past transition it overestimates delta; it grows as x**(4/5), faster than the laminar x**(1/2)."
+assumptions = ["turbulent boundary layer from the leading edge", "zero pressure gradient", "smooth surface", "steady, incompressible flow", "constant properties"]
+range = ["Re_x <= 1e8"]
+references = [{ key = "Karman1921" }]
+see_also = ["flat_plate_laminar_boundary_layer", "flat_plate_turbulent_local"]
+examples = [
+  { given = { x = "1 m", Re_x = 1e7 }, expect = { delta = "0.014730 m" } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+regime = "turbulent"
+geometry = "flat plate"
+
+[symbols]
+delta = { quantity = "velocity boundary layer thickness", units = "m", latex = '\delta', positive = true }
+x = { quantity = "distance from the leading edge", units = "m", positive = true }
+Re_x = { quantity = "local Reynolds number", latex = '\mathrm{Re}_x', positive = true }
+
+[[figures]]
+file = "figures/flat_plate.svg"
+symbols = ["x", "Re_x"]
+caption = "Parallel flow over a flat plate of length L at T_s, free stream u_inf and T_inf: x is measured from the leading edge, and the boundary layer turns turbulent at x_c"
+credit = "Drawn for kiloJoule, MIT license"

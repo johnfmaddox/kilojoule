@@ -10,7 +10,7 @@ instructions = "From Blasius's similarity solution, which reaches 0.992 u_inf at
 assumptions = ["laminar boundary layer", "zero pressure gradient", "steady, incompressible flow", "constant properties"]
 range = ["Re_x <= 5e5"]
 references = [{ key = "Blasius1908" }]
-see_also = ["flat_plate_laminar_thermal_boundary_layer", "flat_plate_laminar_friction_local"]
+see_also = ["flat_plate_laminar_thermal_boundary_layer", "flat_plate_laminar_friction_local", "flat_plate_turbulent_boundary_layer"]
 examples = [
   { given = { x = "1 m", Re_x = 1e5 }, expect = { delta = "0.015811 m" } },
 ]

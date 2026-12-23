@@ -262,6 +262,10 @@ Unreleased
   translation) and Martin (1977) join the bibliography. A template no
   longer marks a symbol "only when" a case uses it if a case's condition
   tests it, since every call needs it to choose the case.
+- New built-in formula: the turbulent flat plate's boundary layer
+  thickness (``flat_plate_turbulent_boundary_layer``, 0.37 x Re_x^-1/5),
+  from von Kármán (1921), who joins the bibliography; Bergman's Eq.
+  (7.35) with ``textbook="bergman7"``.
 - A notebook can cite its course's textbook:
   ``kj.setup("heat transfer", textbook="bergman7")`` makes a Hilpert
   calculation cite "Bergman et al. (2011), Eq. (7.52)" too. Without

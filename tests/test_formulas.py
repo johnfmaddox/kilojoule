@@ -727,6 +727,14 @@ def test_tube_banks_and_jets():
     assert jet.magnitude == pytest.approx(36.694, rel=1e-4)
 
 
+def test_turbulent_boundary_layer_grows_faster_than_laminar():
+    x = Quantity(1, "m")
+    laminar = formulas.flat_plate_laminar_boundary_layer(x=x, Re_x=Quantity(5e5, ""))
+    turbulent = formulas.flat_plate_turbulent_boundary_layer(x=x, Re_x=Quantity(5e5, ""))
+    assert turbulent.to("mm").magnitude == pytest.approx(26.817, rel=1e-4)
+    assert turbulent > laminar  # 0.37 Re**(4/5) vs 5 Re**(1/2) at the same x
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
     params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks

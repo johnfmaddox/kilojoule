@@ -333,6 +333,12 @@ REFERENCES = (
         doi="10.1002/zamm.19210010205", access=_PAYWALLED,
     ),
     Reference(
+        key="Karman1921", authors=("Th. von Kármán",), year=1921,
+        title="Über laminare und turbulente Reibung",
+        publication="Z. Angew. Math. Mech.", volume="1", pages="233-252",
+        doi="10.1002/zamm.19210010401", access=_PAYWALLED,
+    ),
+    Reference(
         key="Colburn1933", authors=("A. P. Colburn",), year=1933,
         title="A Method of Correlating Forced Convection Heat-Transfer Data and a Comparison "
               "with Fluid Friction",
