@@ -133,10 +133,10 @@ A formula is one TOML file, named for its ID (a Python name), in a **set** folde
 | Where | For |
 | --- | --- |
 | `formulas/` in your kiloJoule config folder (`%APPDATA%\kilojoule` on Windows, `~/.config/kilojoule` elsewhere) | your own formulas, in every notebook |
-| `formulas/` next to a `kilojoule.toml` in the notebook's folder or a folder above it | a course's formulas: `Courses/ME325/formulas/` |
+| `formulas/` next to a `kilojoule.toml` in the notebook's folder or a folder above it | formulas for the notebooks under that folder: `Courses/formulas/` |
 | a package with a `kilojoule.formulas` entry point | sets shared with `pip install` |
 
-A `formulas/` folder holds set folders (`formulas/me325/…`), or is a set itself when it has a `set.toml`. Formula files directly in it make the set `user` (your config folder) or `local` (a course folder).
+A `formulas/` folder holds set folders (`formulas/bergman7/…`), or is a set itself when it has a `set.toml`. Formula files directly in it make the set `user` (your config folder) or `local` (a course folder).
 
 After adding or editing a file, run `kj.formulas.reload()`. A file with a mistake is skipped with a warning that names it, and the other formulas still load.
 
@@ -253,11 +253,11 @@ SVG keeps lines sharp at any size. Give it a white background, since a notebook 
 
 ```toml
 schema = 1
-name = "me325"              # default: the folder's name
-title = "ME 325 Heat Transfer"
-description = "Correlations as the course textbook numbers them."
+name = "bergman7"           # default: the folder's name
+title = "Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed."
+description = "Where kiloJoule's built-in formulas are in the textbook."
 version = "2027.01"
-docs = "https://example.edu/me325/formulas/me325.html"  # its page, if it has one: search results link to it
+docs = "https://example.edu/formulas/bergman7.html"  # its page, if it has one: search results link to it
 
 [applies_to]                # values its formulas may use; validate checks them
 flow = ["internal", "external"]
@@ -276,14 +276,15 @@ A file with `extends` adds references, a note, instructions or figures to a form
 
 ```toml
 schema = 1
-extends = "heat_transfer.dittus_boelter"
-references = [{ key = "Bergman2011", where = "Eq. (8.60)" }]
-note = "In homework, take n = 0.4 for heating and 0.3 for cooling."
+extends = "heat_transfer.hilpert"
+references = [{ key = "Bergman2011", where = "Eq. (7.52)" }]
 ```
+
+The line under a calculation then cites the book too: "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (bergman7)". Keep a textbook's numbers in a set for that book and edition, named for it (`bergman7`), rather than in a course's set: every course that uses the book shares it, and a new edition is a new set. A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
 
 ### Names that clash
 
-A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `hilpert`. Once two do, it's an error that lists both, and you write `formulas.heat_transfer.hilpert` or `formulas.me325.hilpert`. No set silently replaces another's formula.
+A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `hilpert`. Once two do, it's an error that lists both, and you write `formulas.heat_transfer.hilpert` or `formulas.mine.hilpert`. No set silently replaces another's formula.
 
 ### Pages for a set
 
@@ -292,7 +293,7 @@ A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `h
 ### Checking a set
 
 ```bash
-python -m kilojoule.formulas validate Courses/ME325/formulas
+python -m kilojoule.formulas validate Courses/formulas
 ```
 
 This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, `applies_to` values are ones the set declares, and every example gives the value it expects. `kj.formulas.validate(path)` does the same in a notebook, and `kj.formulas.validate()` checks every set found.
