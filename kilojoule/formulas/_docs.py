@@ -55,7 +55,9 @@ def _call(formula):
 def formula_section(formula, level=2):
     """A formula's section: everything about it"""
     latex = formula._latex_names()
-    lines = [f"{'#' * level} {formula.name}", ""]
+    # an anchor search results and formulas link to (formula.docs_url),
+    # invisible where the page is read as Markdown
+    lines = [f'<a id="{formula.anchor}"></a>', "", f"{'#' * level} {formula.name}", ""]
     about = [f"`{formula.qualified_id}`", formula.kind]
     if formula.aliases:
         about.append("also " + ", ".join(formula.aliases))

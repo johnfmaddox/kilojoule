@@ -41,10 +41,13 @@ Unreleased
 - ``formulas.search("Nusselt")`` finds formulas by words in their name,
   output, description, what they apply to and assumptions, as a table
   with the ``applies_to`` keys and ranges left to narrow by;
-  ``.where(flow="external")`` keeps the formulas that apply to a value and ``.where(Re_D=2e4)`` the formulas whose range admits
-  a value, showing the case that applies. ``python -m kilojoule.formulas
-  docs OUT`` writes a page per set; the docs have a page for each
-  built-in set, generated from the formula files at each build.
+  ``.where(flow="external")`` keeps the formulas that apply to a value
+  and ``.where(Re_D=2e4)`` the formulas whose range admits a value,
+  showing the case that applies. Each formula's name links to its
+  section in the docs. ``python -m kilojoule.formulas docs OUT`` writes
+  a page per set; the docs have a page for each built-in set, generated
+  from the formula files at each build. A set of one's own links to its
+  pages when its ``set.toml`` gives ``docs``.
 - The built-in formula sets cover the rest of an introductory course:
   Sieder–Tate, flat plates (laminar, turbulent, mixed), Zukauskas,
   Whitaker's sphere, Churchill–Chu, horizontal plates, Morgan, and the

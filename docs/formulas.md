@@ -44,6 +44,7 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 
 - **`.where(key=value)`**, for a key of `applies_to` (`flow`, `geometry`), keeps the formulas that apply to that value, and a list of values keeps those with any of them. A value the sets don't have is an error that suggests the closest one.
 - **`.where(symbol=value)`** keeps the formulas whose range admits the value, in their own units (a quantity converts). A column "Here" says which case applies, and marks a range the source doesn't state or a condition that needs another value. A formula outside its range is listed under "Left out", saying why. One that doesn't use the symbol is dropped.
+- **Each name links to the formula's section in the docs.** The built-in formulas link to kiloJoule's docs (`params["formulas.docs_url"]` says where those are); a set of your own links when its `set.toml` gives `docs`.
 - **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `formulas.heat_transfer.where(geometry="circular tube")`.
 - **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%showcalc` cell it shows as the table.
 
@@ -59,7 +60,7 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 
 ## Showing a formula
 
-The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, range, assumptions, symbols, instructions and sources. When its cases have equations of their own, the general form is each case's equation beside when it applies, in a brace (`\begin{cases}`); once the values decide the case, that case's equation is shown.
+The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, range, assumptions, symbols, instructions, sources and a link to its docs (`f.docs_url`). When its cases have equations of their own, the general form is each case's equation beside when it applies, in a brace (`\begin{cases}`); once the values decide the case, that case's equation is shown.
 
 `f.show(...)`, or `Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
 
@@ -209,6 +210,7 @@ name = "me325"              # default: the folder's name
 title = "ME 325 Heat Transfer"
 description = "Correlations as the course textbook numbers them."
 version = "2027.01"
+docs = "https://example.edu/me325/formulas/me325.html"  # its page, if it has one: search results link to it
 
 [applies_to]                # values its formulas may use; validate checks them
 flow = ["internal", "external"]
@@ -238,7 +240,7 @@ A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `h
 
 ### Pages for a set
 
-`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index, into the folder `OUT`. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
+`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index, into the folder `OUT`. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 

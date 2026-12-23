@@ -1377,10 +1377,31 @@ class Formula:
             lines += [_markdown_text(text), ""]
         if self.citations:
             lines += ["**Source:** " + _markdown_text(self.source), ""]
+        url = self.docs_url
+        if url:
+            lines += [f"[Docs]({url})", ""]
         return "\n".join(lines).rstrip() + "\n"
 
     def _repr_markdown_(self):
         return self.markdown()
+
+    @property
+    def anchor(self):
+        """The ID of its section on its set's docs page
+        (``formula-fluids-moody-friction-factor``)"""
+        return re.sub(r"[^a-z0-9]+", "-", f"formula-{self.set}-{self.id}".lower()).strip("-")
+
+    @property
+    def docs_url(self):
+        """The web address of its section in its set's docs, or ``None``
+        if the set has no docs page (set.toml's ``docs``)"""
+        from ._sets import library
+
+        formula_set = library.sets().get(self.set)
+        if formula_set is None or formula_set.formulas.get(self.id) is not self:
+            return None
+        page = formula_set.docs_url
+        return f"{page}#{self.anchor}" if page else None
 
     def info(self):
         """Print everything about it"""

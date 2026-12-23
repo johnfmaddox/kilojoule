@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 SET_FILE = "set.toml"
 ENTRY_POINT_GROUP = "kilojoule.formulas"
-_SET_FIELDS = ("schema", "name", "title", "description", "version", "applies_to", "references")
+_SET_FIELDS = ("schema", "name", "title", "description", "version", "docs", "applies_to", "references")
 _EXTEND_FIELDS = ("schema", "extends", "references", "note", "instructions")
 _REFERENCE_FIELDS = ("key", "authors", "year", "title", "publication", "volume", "pages", "doi",
                      "url", "label", "access", "note")
@@ -60,7 +60,7 @@ class FormulaSet:
     """
 
     def __init__(self, name, place, path=None, title="", description="", version="",
-                 applies_to=None, references=None):
+                 applies_to=None, references=None, docs=""):
         self.name = name
         #: ``"built-in"``, ``"package"``, ``"user"``, ``"project"`` or ``"session"``
         self.place = place
@@ -74,6 +74,20 @@ class FormulaSet:
         self.references = references or {}
         #: id -> Formula
         self.formulas = {}
+        self._docs = docs
+
+    @property
+    def docs_url(self):
+        """The web address of its docs page: set.toml's ``docs``, or for a
+        built-in set its page in kiloJoule's docs (``params["formulas.docs_url"]``);
+        ``None`` if it has none"""
+        if self._docs:
+            return self._docs
+        if self.place == "built-in":
+            from .._params import params
+
+            return params["formulas.docs_url"].rstrip("/") + f"/formulas/{self.name}.html"
+        return None
 
     def __getattr__(self, name):
         if name.startswith("_"):
@@ -329,7 +343,7 @@ def read_set(folder, place, default_name, files=None):
         return None, [(set_file, str(error))], []
     found = FormulaSet(name, place, folder, data.get("title", ""), data.get("description", ""),
                        data.get("version", ""), {k: tuple(v) for k, v in data.get("applies_to", {}).items()},
-                       references)
+                       references, data.get("docs", ""))
     for path in files if files is not None else sorted(folder.glob("*.toml")):
         if path.name == SET_FILE:
             continue
@@ -386,6 +400,8 @@ def _check_set(data, path):
         raise FormulaError(f"{path}: applies_to is a table, key = [values]")
     if not isinstance(data.get("references", []), list):
         raise FormulaError(f"{path}: references is a list of tables, [[references]]")
+    if not isinstance(data.get("docs", ""), str):
+        raise FormulaError(f"{path}: docs is the web address of the set's docs page, as a string")
 
 
 def _reference(fields, path):

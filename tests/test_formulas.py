@@ -17,6 +17,7 @@ from kilojoule.formulas import (
     FormulaError, FormulaFileWarning, FormulaRangeError, FormulaRangeWarning,
 )
 from kilojoule.formulas._sets import library
+from kilojoule.formulas._docs import formula_section
 
 
 @pytest.fixture(autouse=True)
@@ -499,6 +500,31 @@ def test_course_set_next_to_kilojoule_toml(tmp_path, monkeypatch):
     formulas.reload()
     assert formulas.me325.doubling.set == "me325"
     assert formulas.sets()["me325"].place == "project"
+
+
+def test_search_results_and_formulas_link_to_their_docs(tmp_path, monkeypatch):
+    m = formulas.moody_friction_factor
+    page = "https://kilojoule.readthedocs.io/en/latest/formulas/fluids.html"
+    assert m.docs_url == page + "#formula-fluids-moody-friction-factor"
+    assert f"[**Moody friction factor**]({m.docs_url}) `fluids.moody_friction_factor`" in (
+        formulas.search("friction").markdown())
+    assert f"[Docs]({m.docs_url})" in m.markdown()
+    assert f'<a id="{m.anchor}"></a>' in formula_section(m)
+    default = params["formulas.docs_url"]
+    try:
+        params["formulas.docs_url"] = "https://example.org/kj/"
+        assert m.docs_url == "https://example.org/kj/formulas/fluids.html#formula-fluids-moody-friction-factor"
+    finally:
+        params["formulas.docs_url"] = default
+    # a set of one's own links only if its set.toml says where its page is
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    _write(tmp_path / "formulas" / "mine", "doubling.toml", SIMPLE)
+    _write(tmp_path / "formulas" / "theirs", "set.toml", 'schema = 1\ndocs = "https://example.org/theirs.html"\n')
+    _write(tmp_path / "formulas" / "theirs", "tripling.toml", SIMPLE.replace("2*x", "3*x"))
+    formulas.reload()
+    assert formulas.doubling.docs_url is None
+    assert "| **Doubling** `mine.doubling` |" in formulas.search("doubling").markdown()
+    assert formulas.tripling.docs_url == "https://example.org/theirs.html#formula-theirs-tripling"
 
 
 def test_same_id_in_two_sets_needs_the_full_name(tmp_path, monkeypatch):

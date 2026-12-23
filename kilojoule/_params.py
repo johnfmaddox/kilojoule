@@ -414,6 +414,10 @@ def _parameters():
             "warn", _choice("warn", "error", "ignore"),
             "what a value outside a formula's stated range does: 'warn' (default), 'error' or "
             "'ignore' (kilojoule.formulas)"),
+        "formulas.docs_url": _Parameter(
+            "https://kilojoule.readthedocs.io/en/latest/", _text,
+            "where kiloJoule's docs are, for the links from search results and formulas to "
+            "the built-in formulas' pages (kilojoule.formulas)"),
         "solver.enabled": _Parameter(
             False, _solver_switch,
             "solve the equations of %%showcalc cells for their unknowns, unless a cell's "

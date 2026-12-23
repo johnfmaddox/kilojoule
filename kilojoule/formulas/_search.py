@@ -289,7 +289,8 @@ class FormulaList:
             for f in self:
                 latex = f._latex_names()
                 row = [
-                    f"**{_cell(f.name)}** `{f.qualified_id}`",
+                    (f"[**{_cell(f.name)}**]({f.docs_url})" if f.docs_url else f"**{_cell(f.name)}**")
+                    + f" `{f.qualified_id}`",
                     f"${_render_latex(f.output, latex)}$" if f.output else "—",
                     _cell(", ".join(v for values in f.applies_to.values() for v in values)) or "—",
                     "; ".join(f"${c.latex(latex)}$" for c in f.valid) or "not stated",
