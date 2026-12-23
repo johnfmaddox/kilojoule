@@ -142,7 +142,7 @@ In `%%showcalc`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the t
 
 ### Changes in state properties
 
-With `kj.setup("thermo")`, the table also has a `Delta_` column for each states column with units: `Delta_h[2, 3]` is `h[3] - h[2]`. It's filled in for each of the table's processes whose two states both have the property, and worked out again each time it's read or shown, so it follows the states, as `fix()` fills in what it can look up. A temperature's change is in Δ°C (Δ°F) when temperatures are shown in °C (°F), else in K (°R). Dimensionless columns (`x`, `phase`, `y`, `mf`, `gamma`) have none, and neither do a substance's constants (`M`, `R`, `c_v`, `c_p`).
+With `kj.setup("thermo")` or `kj.setup("humid air")`, the table also has a `Delta_` column for each states column with units: `Delta_h[2, 3]` is `h[3] - h[2]`. It's filled in for each of the table's processes whose two states both have the property, and worked out again each time it's read or shown, so it follows the states, as `fix()` fills in what it can look up. A temperature's change is in Δ°C (Δ°F) when temperatures are shown in °C (°F), else in K (°R). Dimensionless columns (`x`, `phase`, `y`, `mf`, `gamma`) have none, and neither do a substance's constants (`M`, `R`, `c_v`, `c_p`).
 
 ```python
 w[1, 2] = u[1] - u[2]
@@ -177,7 +177,7 @@ Every process, with one stream or several, also has columns that weight each sta
 
 - **Each state's own amount**: `Delta_U[1, 2]` is `m[2]*u[2] - m[1]*u[1]`, right for a closed system and for a tank filling or emptying.
 - **The amount** is the first of `m_a`, `m_w`, `m` and `N` (as N·M) that the state has and that fits the value, or of `mdot_a`, `mdot_w` and `mdot`, so humid air's h, per kg of dry air, is weighted by m_a.
-- **Filled** like the `Delta_` columns, with `kj.setup("thermo")`, when every state the column uses has the value and an amount, and worked out again when read. `Delta_G` needs the states' `g`, which isn't filled unless it's shown (see [Species](#species)).
+- **Filled** like the `Delta_` columns, with `kj.setup("thermo")` or `kj.setup("humid air")`, when every state the column uses has the value and an amount, and worked out again when read. For `Delta_G` and `Delta_Gdot`, a state with no `g` of its own uses h − T s, with T absolute whatever it's shown in.
 - **Shown**: a `Delta_` column once it has a value, as the others are; `H_in`, `H_out`, `Hdot_in` and `Hdot_out` once the notebook reads or sets one, so a cycle's table doesn't show m·h for each state.
 - `Delta_Vol`, `Delta_Vdot`, `Delta_X` and `Delta_Xdot` take m·v, mdot·v, m·phi and mdot·psi for a state with no value of its own in `Vol`, `Vdot`, `X` or `Xdot`.
 

@@ -258,7 +258,8 @@ PRESETS = {
     "humid air": Preset(
         _HUMID_AIR, _PROCESSES, "kSI", {"SI": "degC", "kSI": "degC", "USCS": "degF"},
         overrides={("USCS", "Vdot"): "ft^3/min"},
-        description="psychrometrics: humid air and water"),
+        description="psychrometrics: humid air and water",
+        differences=True),
     "fluids": Preset(
         _FLUIDS, {}, "SI", _ABSOLUTE,
         settings={"display.latex_post_rules": _FLUIDS_POST_RULES},

@@ -91,8 +91,10 @@ Unreleased
   ``H_in``, ``H_out``, ``Hdot_in``, ``Hdot_out``. ``Delta_Vol``,
   ``Delta_Vdot``, ``Delta_X`` and ``Delta_Xdot`` use m·v, mdot·v, m·phi
   and mdot·psi for a state with no value of its own. A cycle whose states
-  have mdot now shows ``Delta_Udot``, ``Delta_Hdot`` and ``Delta_Sdot``
-  in its processes table.
+  have mdot now shows ``Delta_Udot``, ``Delta_Hdot``, ``Delta_Sdot`` and
+  ``Delta_Gdot`` in its processes table; a state with no ``g`` uses
+  h − T s. ``setup("humid air")`` now fills the ``Delta_`` columns too,
+  as ``setup("thermo")`` does.
 - The property modules give the Gibbs function: ``specific_gibbs_energy``
   (``g``) and ``molar_gibbs_energy`` (``g_molar``).
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``

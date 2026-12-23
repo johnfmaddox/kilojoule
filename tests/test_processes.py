@@ -567,8 +567,12 @@ def test_a_difference_set_by_hand_holds_until_the_states_have_it(air_states):
     assert Delta_u[3, 4] == Quantity(-50, "kJ/kg_a")  # the states' difference replaces it
 
 
-def test_only_thermo_fills_in_differences():
+def test_thermo_and_humid_air_fill_in_differences():
     setup("humid air", quiet=True)
+    kilojoule.T[1], kilojoule.T[2] = Quantity(20, "degC"), Quantity(30, "degC")
+    kilojoule.processes.add(1, 2)
+    assert kilojoule.Delta_T[1, 2] == Quantity(10, "delta_degC")
+    setup("fluids", quiet=True)
     kilojoule.T[1], kilojoule.T[2] = Quantity(20, "degC"), Quantity(30, "degC")
     kilojoule.processes.add(1, 2)
     assert (1, 2) not in kilojoule.Delta_T
@@ -702,15 +706,17 @@ def test_a_change_needs_every_states_amount(air_states):
         kilojoule.Delta_U[1, 2]
 
 
-def test_gibbs_needs_the_states_g():
-    setup("thermo", quiet=True)
+def test_gibbs_is_h_minus_T_s_for_a_state_with_no_g():
+    setup("thermo", T="degC", quiet=True)
     namespace, _ = run(
         "T[1] = Quantity(300, 'K')\nT[2] = Quantity(400, 'K')\nm[1] = Quantity(1, 'kg')\n"
         "m[2] = Quantity(1, 'kg')\nh[1] = Quantity(300, 'kJ/kg')\nh[2] = Quantity(400, 'kJ/kg')\n"
         "s[1] = Quantity(1.7, 'kJ/kg/K')\ns[2] = Quantity(2, 'kJ/kg/K')\nq[1, 2] = Quantity(1, 'kJ/kg')")
-    assert (1, 2) not in kilojoule.Delta_G
-    kilojoule.g[1], kilojoule.g[2] = Quantity(-210, "kJ/kg"), Quantity(-400, "kJ/kg")
-    assert kilojoule.Delta_G[1, 2] == Quantity(-190, "kJ")
+    # g = 300 - 300(1.7) = -210 and 400 - 400(2) = -400, with T absolute though shown in °C
+    assert close(kilojoule.Delta_G[1, 2], Quantity(-190, "kJ"))
+    kilojoule.g[1] = Quantity(-200, "kJ/kg")  # a state's own g wins
+    assert close(kilojoule.Delta_G[1, 2], Quantity(-200, "kJ"))
+    assert (1, 2) not in kilojoule.Delta_Gdot  # no mdot
 
 
 def test_a_mixing_chamber_sums_its_streams(water_mixing):
@@ -791,3 +797,23 @@ def test_showcalc_writes_the_sums():
         "kj.processes.add('mix', [1, 2], 3)\n"
         "Qdot_loss = Hdot_out['mix'] - Hdot_in['mix']")
     assert r"\dot{H}_{\mathrm{out}}" in text and r"\mathrm{mix}" in text
+
+
+def test_a_humid_air_mixing_chamber_is_weighted_by_dry_air():
+    setup("humid air", quiet=True)
+    air = kilojoule.humidair.Properties()
+    T, p, mdot_a, h, s, omega = (kilojoule.T, kilojoule.p, kilojoule.mdot_a, kilojoule.h,
+                                 kilojoule.s, kilojoule.omega)
+    for state, T_C, rel_hum, flow in [(1, 10, 0.4, 1), (2, 30, 0.6, 2)]:
+        T[state], p[state] = Quantity(T_C, "degC"), Quantity(101.325, "kPa")
+        kilojoule.rel_hum[state], mdot_a[state] = rel_hum, Quantity(flow, "kg_dry_air/s")
+        kilojoule.states.fix(state, air)
+    mdot_a[3], p[3] = mdot_a[1] + mdot_a[2], Quantity(101.325, "kPa")
+    omega[3] = (mdot_a[1] * omega[1] + mdot_a[2] * omega[2]) / mdot_a[3]
+    h[3] = (mdot_a[1] * h[1] + mdot_a[2] * h[2]) / mdot_a[3]
+    kilojoule.states.fix(3, air)
+    kilojoule.processes.add("mix", [1, 2], 3)
+    assert close(kilojoule.Hdot_in["mix"], (mdot_a[1] * h[1] + mdot_a[2] * h[2]).to("kW"))
+    assert kilojoule.Delta_Hdot["mix"].to("kW").magnitude == pytest.approx(0, abs=1e-9)
+    assert kilojoule.Delta_Sdot["mix"].to("kW/K").magnitude > 0  # entropy generated
+    assert kilojoule.Delta_mdot_a["mix"].magnitude == pytest.approx(0)

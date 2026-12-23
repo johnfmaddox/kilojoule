@@ -2241,6 +2241,21 @@ class FlowColumn(DifferenceColumn):
         cycle's processes don't each show m·h of their states"""
         return self.flow.side == "net"
 
+    def _state_value(self, source, state):
+        """A state's value in `source`; for g, h − T s from the state's
+        h, T and s when it has no g of its own"""
+        value = source.dict.get(state)
+        if value is None and self.flow.source == "g":
+            states = self.table.states_table
+            h, T, s = (states.dict[name].dict.get(state) if name in states.dict else None
+                       for name in ("h", "T", "s"))
+            if all(isinstance(q, Quantity) for q in (h, T, s)):
+                try:
+                    value = h - T.to("K") * s  # an absolute T, whatever it's shown in
+                except pint.DimensionalityError:
+                    return None
+        return value
+
     def __getitem__(self, item):
         value = super().__getitem__(item)
         if not isinstance(item, slice) and self.table is not None:
@@ -2264,7 +2279,8 @@ class FlowColumn(DifferenceColumn):
                 continue
             total = None
             for state in ids:
-                value = weighted(states, state, source.dict.get(state), self.flow.basis, units)
+                value = weighted(states, state, self._state_value(source, state), self.flow.basis,
+                                 units)
                 if value is None:
                     return None
                 total = value if total is None else total + value
