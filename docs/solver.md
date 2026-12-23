@@ -1,0 +1,86 @@
+---
+title: Solving equations
+status: draft
+updated: 2026-12-23
+---
+
+# Solving equations
+
+A `%%showcalc` cell can solve its equations for its unknowns. Write what you know in any order. When the equations with unknowns include a set that can be solved, kiloJoule solves it and shows what it combined and the values it found.
+
+The solver is off by default until kiloJoule 1.0. Turn it on for a notebook, or for one cell:
+
+```python
+kj.setup("thermo", solver={"enabled": True})
+```
+
+```python
+%%showcalc --solve
+h = c_p*(T_2 - T_1)
+h = Quantity(100, 'kJ/kg')
+```
+
+> [!example] Output
+> $h = c_p\,(\underline{T_2} - T_1)$
+>
+> $h = 100\ \mathrm{kJ/kg}$
+>
+> **Solved** lines 2 and 3 for $T_2$, symbolically:
+> $T_2 = 126.35\ \mathrm{^\circ C}$
+
+## Equations
+
+The solver's equations are:
+
+- `lhs == rhs` statements with an unknown: `Qdot_in - Wdot_out - mdot*(h[2] - h[1]) == 0`.
+- Assignments whose right side uses an unknown: `h = c_p*(T_2 - T_1)` is the equation $h - c_p(T_2 - T_1) = 0$, in $h$ and $T_2$. A table entry works the same way: `h[2] = water.h(T=T[2], x=0)`.
+- An assignment of a value to a name that is an unknown from an earlier line. In the example above, line 3 doesn't replace line 2: both are equations, and together they give $T_2$. The report lists every line it combined, so a name reused for something else shows up there.
+
+`#=` lines are shown, never solved. In plain Python, outside `%%showcalc`, nothing is solved: a `==` statement does nothing, and an undefined name raises `NameError`.
+
+## When it solves
+
+After each statement, kiloJoule matches the equations to the unknowns and splits them into the smallest groups that can be solved one after another. A group is solved as soon as it has as many equations as unknowns, so later lines use the values it found as ordinary numbers. An equation left over once its unknowns are solved is checked like any `==` statement (✓, or ≠ with the residual).
+
+Equations from earlier cells count too. A cell can leave $T_2$ unknown, with its equation, and a later cell can supply the equation that completes it. The report names an equation by its `eq:` label's number, or else by its line, with its cell when that's another one: "line 2 of cell [4]".
+
+## How it solves
+
+`solver.method` chooses, for a notebook (`kj.setup(..., solver={"method": "numeric"})`) or a cell (`%%showcalc --solve numeric`):
+
+| Method | What it does |
+| --- | --- |
+| `"auto"` (default) | Symbolically first, with SymPy, for up to 5 seconds; numerically if there's no symbolic solution. |
+| `"symbolic"` | Symbolically only. A group with no symbolic solution stays unsolved, with a note saying why. |
+| `"numeric"` | Numerically only. |
+
+A property call, such as `water.h(T=T[2], x=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
+
+## More than one solution
+
+kiloJoule never picks a solution without telling you. When a symbolic solution has more than one root, the group stays unsolved and the note lists the roots, unless a guess or bounds pick one:
+
+```python
+a = Unknown(guess=1)                     # the root nearest 1
+T_s = Unknown('degC', bounds=(0, 100))   # between 0 and 100 °C
+```
+
+Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `x[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them.
+
+A numeric solution starts from the guess, or a typical value for the unknown's kind (300 K, 1 atm), and tries a few other starting points if that fails. It finds one root, so give a guess where more than one is possible.
+
+## Solved values
+
+A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`T[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it's highlighted in the `solved` style ([Styles by role](styles.md)).
+
+kiloJoule keeps where each value came from: the equations, and so the cells. Running one of those cells again clears the value first, so the cell shows it as an unknown again and solves it again. A re-run gives the same output as the first run. When the value also took equations from another cell, the cleared cell says so: run that cell again to solve it.
+
+kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab send with it. CoCalc sends none, so there a cell is recognized by its statements: if you edit every statement of a cell, its old solved values stay until `kj.setup()` runs.
+
+`kj.setup()` clears every solved value, so a notebook run from the top starts clean.
+
+## What isn't solved yet
+
+- Differential and integral equations.
+- Choosing a method for one group of equations rather than a whole cell.
+- Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.

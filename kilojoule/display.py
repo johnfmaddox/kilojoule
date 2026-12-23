@@ -40,6 +40,7 @@ from ._showcalc import formulas as _formulas
 from . import _optimize
 from ._showcalc import labels as _labels
 from ._showcalc import text as _text
+from ._showcalc import solver as _solver
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
 from ._showcalc.parse import get_node_source
@@ -1069,6 +1070,7 @@ class FormatCalculation:
             # a table entry that has a value now isn't an unknown
             for target in node.targets:
                 if isinstance(target, ast.Subscript) and (cell := self._target_cell(evaluator, target)) is not None:
+                    # (an unknown of an equation: this line is one too, D31)
                     lenient.forget(cell)
         lhs = renderer.target(node.targets[0])
         if renderer.plan is not None and not error:
@@ -1186,7 +1188,7 @@ class FormatCalculation:
         lenient = self.lenient
         match target:
             case ast.Name(id=name):
-                lenient.make_unknown(name, value, depends, source)
+                self._relate(target, lenient.make_unknown(name, value, depends, source), value, depends, source)
             case ast.Tuple(elts=elements) | ast.List(elts=elements):
                 values = value if isinstance(value, (tuple, list)) and len(value) == len(elements) else None
                 for i, element in enumerate(elements):
@@ -1194,15 +1196,22 @@ class FormatCalculation:
                     self._make_unknown(evaluator, element, values[i] if values else None, depends, part)
             case ast.Subscript() if (cell := self._target_cell(evaluator, target)) is not None:
                 # T[2] = ...: the entry is an unknown; the table isn't changed
-                lenient.make_unknown(cell, value, depends, source)
+                self._relate(target, lenient.make_unknown(cell, value, depends, source), value, depends, source)
             case ast.Subscript(value=ast.Name(id=base)) if (
                 not lenient.defined(base) and (element := self._target_element(evaluator, target)) is not None
             ):
                 # h[4] = ... with no h: the unknown h[4]
-                lenient.make_unknown(element, value, depends, source)
+                self._relate(target, lenient.make_unknown(element, value, depends, source), value, depends, source)
             case _:
                 # x.y = ...: not changed
                 lenient.skip(depends)
+
+    def _relate(self, target, entry, value, depends, source):
+        """Keep the line as an equation for the solver (roadmap feature
+        4): its target, now the unknown `entry`, equals its right side"""
+        if source is None or entry is None or entry.kind != "depends":
+            return
+        self.lenient.relate(target, source, entry.name, value, depends)
 
     def _add_column(self, evaluator, target, value, statement):
         """Auto columns (roadmap D6): if assignment target `target` is an
@@ -1363,9 +1372,10 @@ class Calculations:
             feature 4): ``True`` or ``False``, ``None`` for the
             ``solver.enabled`` setting, or a method, ``"auto"`` (symbolic
             first, then numeric), ``"symbolic"`` or ``"numeric"``, to solve
-            that way rather than the ``solver.method`` setting's. The
-            solver isn't in this version yet, so solving gives a warning
-            and changes nothing. (Default value = None)
+            that way rather than the ``solver.method`` setting's. After
+            each statement, the equations with unknowns that can be solved
+            are, and the output says which and gives the values (see
+            :mod:`kilojoule._showcalc.solver`). (Default value = None)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         :raises TypeError: for `repeat_for` or `repeat_n`, which were
             removed: a ``for`` loop in the cell does what they did
@@ -1398,16 +1408,13 @@ class Calculations:
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
         self.strict = strict
-        from ._params import SOLVER_METHODS, SOLVER_NOTE, params, solver_warning
+        from ._params import SOLVER_METHODS, params
 
         if solve is not None and not isinstance(solve, bool) and solve not in SOLVER_METHODS:
             raise TypeError(
                 f"solve must be True, False, None or one of {', '.join(map(repr, SOLVER_METHODS))}, "
                 f"not {solve!r}")
-        if solve:
-            solver_warning(f"%%showcalc --solve: {SOLVER_NOTE}")
-        # whether the solver (roadmap feature 4) runs on this cell, and how;
-        # nothing reads them yet
+        # whether the solver (roadmap feature 4) runs on this cell, and how
         self.solve = params["solver.enabled"] if solve is None else bool(solve)
         self.solve_method = solve if isinstance(solve, str) else params["solver.method"]
         self.lenient = None  # the cell's unknowns, while it runs
@@ -1449,6 +1456,12 @@ class Calculations:
         self.lenient = None if self.strict else _unknowns.Session(self.namespace)
         cell = parse_cell(self.cell_string)
         self.tree = cell.tree
+        # values its last run solved are unknowns again (D94, D95)
+        self._cell = _solver.current_cell(cell.tree)
+        registry = _unknowns.registry(self.namespace)
+        self._cleared = []
+        if registry.relations or registry.solved or registry.given:
+            self._cleared = _solver.forget_cell(registry, self.namespace, self._cell, given=self.solve)
         for row, message in cell.marker_problems:
             # the cell's first line is the %%showcalc line
             logger.warning("%%%%showcalc cell, line %d: %s", row + 1, message)
@@ -1464,6 +1477,7 @@ class Calculations:
                 match part:
                     case Statement(index=index, node=node):
                         result = self.process_node(node, options.get(index))
+                        self._after_statement(options.get(index))
                         if index in marked_stmts:
                             captured[index] = result
                         if isinstance(result, _Shown):
@@ -1483,6 +1497,8 @@ class Calculations:
             raise
         if self.lenient is not None:
             self._add_markdown(self.lenient.summary())
+        if self._cleared:
+            self._add_markdown(self._cleared_note())
         if IN_COLAB:
             enable_mathjax_colab()
         rubric = self._rubric_payload(rubric_markers, captured, options)
@@ -1490,6 +1506,78 @@ class Calculations:
             display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
         else:
             display(Markdown(self.cell_output))
+
+    def _after_statement(self, options):
+        """Keep the equations the statement made for the solver, with its
+        label's number and the cell, and solve what can be solved now if
+        the solver is on (roadmap feature 4), adding the report"""
+        lenient = self.lenient
+        if lenient is None:
+            return
+        registry = lenient.registry
+        problems = []
+        if lenient.pending:
+            label = options.label if options is not None else None
+            number = self._labels.get(label) if label else None
+            for rel in lenient.pending:
+                rel.cell, rel.label = self._cell, number
+                if rel.given is not None:
+                    registry.given[rel.target] = rel
+                else:
+                    registry.relations.append(rel)
+                if rel.problem is not None:
+                    problems.append(rel)
+            lenient.pending = []
+        if not self.solve:
+            return
+        for rel in problems:
+            self._add_markdown(f"**Not used by the solver:** {rel.reference()}: {rel.problem}.")
+        try:
+            blocks = _solver.solve(registry, self.namespace, self.solve_method, self._cell,
+                                   add_column=lambda base, value, index: lenient.add_column(
+                                       base, value, f"{base}[{index!r}] (solved)", index))
+        except Exception as error:
+            # a fault in the solver: shown, and the cell goes on
+            logger.exception("the solver failed after line %s", lenient.line)
+            self._add_markdown(f"**The solver failed** after line {lenient.line}: "
+                               f"{type(error).__name__}: {error}")
+            return
+        if blocks:
+            self._add_markdown(self._solver_report(blocks))
+
+    def _solver_report(self, blocks) -> str:
+        """What the solver did after a statement, as Markdown: for each
+        block, the equations (D32) and the values, or why not"""
+        from . import styles
+
+        parts = []
+        for block in blocks:
+            used = list(block.relations) + list(block.given) + list(block.checks)
+            refs = _solver.references(used, self._cell)
+            names = ", ".join(f"${_solver.name_latex(v)}$" for v in block.variables)
+            if not block.solved:
+                parts.append(f"**Not solved:** {refs} for {names}: {block.note}.")
+                continue
+            how = {"symbolic": "symbolically", "numeric": "numerically"}[block.method]
+            text = f"**Solved** {refs} for {names}, {how}"
+            if block.note:
+                text += f" ({block.note})"
+            rows = [
+                f"  {styles.apply('solved', _solver.name_latex(name))} &= {numeric_to_string(value)}"
+                for name, value in block.values.items()
+            ]
+            parts.append(text + ":\n\n\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
+        return "\n\n".join(parts)
+
+    def _cleared_note(self) -> str:
+        """Values the cell cleared that other cells' equations helped
+        solve: those cells need to run again"""
+        lines = []
+        for name, cells in self._cleared:
+            where = ", ".join(c.text() for c in cells)
+            lines.append(f"- ${_solver.name_latex(name)}$ was solved with equations from {where} too: "
+                         f"run {'it' if len(cells) == 1 else 'them'} again to solve it")
+        return "**Solved values cleared**\n\n" + "\n".join(lines)
 
     def _number_labels(self, cell, options):
         """Number the cell's labels (``#[eq:first-law]``) in the order they're
@@ -2061,6 +2149,15 @@ class Calculations:
                 values = [o.value for o in outcomes]
                 unknown = unknown or any(_unknowns.contains_unknown(v) for v in values)
         limit = _equations.is_limit(compare)
+        if unknown and lenient is not None and not limit and not bare:
+            # lhs == rhs with unknowns: an equation for the solver
+            written = [node.value.left, *node.value.comparators]
+            for i, (a, b) in enumerate(zip(written, written[1:])):
+                if not isinstance(node.value.ops[i], ast.Eq):
+                    continue
+                depends = lenient.missing(a) | lenient.missing(b)
+                pair = (values[i], values[i + 1]) if values is not None else None
+                lenient.relate(a, b, value=pair, depends=depends)
         check = None
         if values is not None and not unknown:
             size = _equations.scale(evaluator, sides, values)

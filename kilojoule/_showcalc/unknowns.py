@@ -179,10 +179,10 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None):
     lists it at the end. It works in plain Python too, as a pint Quantity
     whose magnitude is a sympy symbol.
 
-    `guess` and `bounds` are for the solver: where to start looking for
-    the unknown's value, and the range it must be in. The solver isn't
-    in this version of kiloJoule yet; until it is, they're checked here
-    and listed with the cell's unknowns.
+    `guess` and `bounds` are for the solver (roadmap feature 4): where
+    to start looking for the unknown's value, and the range it must be
+    in. They're checked here and listed with the cell's unknowns. A
+    guess also picks between solutions: the one nearest it.
 
     :param units: the units, e.g. ``"kJ/kg"``; a temperature in ``"degC"``
         (``"degF"``) is an absolute temperature, in K (°R), shown in °C
@@ -598,7 +598,13 @@ def table_unknown(column, state, depth=2):
 
     :param depth: how far up the stack the reading code is, from here
     """
-    session = _cell_session(sys._getframe(depth))
+    frame = sys._getframe(depth)
+    from .solver import trial_entry
+
+    trial = trial_entry(column, state, frame)
+    if trial is not None:
+        return trial
+    session = _cell_session(frame)
     if session is None:
         return None
     return session.supply(Cell(column, state))
@@ -612,7 +618,13 @@ def entry_unknown(column, state, depth=2):
 
     :param depth: how far up the stack the reading code is, from here
     """
-    session = _cell_session(sys._getframe(depth))
+    frame = sys._getframe(depth)
+    from .solver import trial_entry
+
+    trial = trial_entry(column, state, frame)
+    if trial is not None:
+        return trial
+    session = _cell_session(frame)
     if session is None:
         return None
     cell = Cell(column, state)
@@ -703,19 +715,49 @@ class Registry:
         self.entries = {}
         self.columns = {}
         """name -> :class:`AutoColumn`, the columns statements added"""
+        self.relations = []
+        """the equations the solver can use, in the order they were
+        entered (:class:`~kilojoule._showcalc.solver.Relation`)"""
+        self.given = {}
+        """name -> the relation that gave an unknown a value (D31)"""
+        self.solved = {}
+        """name -> where its solved value came from
+        (:class:`~kilojoule._showcalc.solver.Solved`)"""
+        self.failed = {}
+        """blocks tried and not solved, so they aren't tried again until
+        their relations change: key -> why not"""
+
+    def is_variable(self, name) -> bool:
+        """Whether `name` is an unknown of a relation the solver hasn't
+        solved"""
+        return any(name in rel.variables for rel in self.relations if rel.given is None)
+
+    def drop_solved(self):
+        """Take the solved values out of the namespace and their tables"""
+        from . import solver
+
+        for name, solved in self.solved.items():
+            if solver.holds(name, solved, self.namespace):
+                solver.clear(name, self.namespace)
+        self.solved.clear()
 
     def drop_columns(self):
         """Take the added columns out of their tables and the namespace"""
-        for auto in self.columns.values():
-            if self.namespace.get(auto.name) is auto.column:
-                del self.namespace[auto.name]
-            table = auto.table
-            if auto.created and table.dict.get(auto.name) is auto.column:
-                del table.dict[auto.name]
-                table._removed.discard(auto.name)
-            if auto.name in table.columns and (auto.created or not auto.column.dict):
-                table._shown.remove(auto.name)
-        self.columns.clear()
+        for name in list(self.columns):
+            self.drop_column(name)
+
+    def drop_column(self, name):
+        """Take the column a statement added for `name` out of its table
+        and the namespace"""
+        auto = self.columns.pop(name)
+        if self.namespace.get(auto.name) is auto.column:
+            del self.namespace[auto.name]
+        table = auto.table
+        if auto.created and table.dict.get(auto.name) is auto.column:
+            del table.dict[auto.name]
+            table._removed.discard(auto.name)
+        if auto.name in table.columns and (auto.created or not auto.column.dict):
+            table._shown.remove(auto.name)
 
 
 _REGISTRIES = {}
@@ -733,6 +775,7 @@ def reset():
     """Forget every namespace's unknowns, and take away the columns
     statements added to ``states`` (:func:`kilojoule.setup` does)"""
     for found in _REGISTRIES.values():
+        found.drop_solved()
         found.drop_columns()
     _REGISTRIES.clear()
 
@@ -812,6 +855,11 @@ class Session:
     comprehension's index, a lambda's arguments): the renderer evaluates
     the parts of a comprehension on their own, where they aren't defined,
     and they aren't unknowns"""
+    node: object = None
+    """the current statement"""
+    pending: list = field(default_factory=list)
+    """the relations the current statement made, for the solver: the
+    cell adds them to the registry once it has run"""
     _locals: LenientLocals = None
 
     def __post_init__(self):
@@ -828,6 +876,7 @@ class Session:
     def begin(self, line, node=None):
         """Start statement `node`, on cell line `line`"""
         self.line = line
+        self.node = node
         self.supplied = set()
         self.families = set()
         self.bound = _nested_bindings(node) if node is not None else frozenset()
@@ -956,8 +1005,14 @@ class Session:
             return None
         return key
 
-    def forget(self, name):
-        """`name` has a value now: it isn't an unknown"""
+    def forget(self, name, value=None):
+        """`name` has a value now, `value`: it isn't an unknown
+
+        If it was an unknown of an equation, the assignment that gave it
+        the value is an equation too (D31): the solver uses both.
+        """
+        if name in self.registry.entries:
+            self._given(name, value)
         self.registry.entries.pop(name, None)
 
     def store(self, name, value):
@@ -965,8 +1020,55 @@ class Session:
         if contains_unknown(value):
             self.make_unknown(name, value)
         else:
+            if name in self.registry.entries:
+                self._given(name, value)
             self.namespace[name] = value
             self.registry.entries.pop(name, None)
+
+    def _given(self, name, value):
+        """Keep the assignment giving unknown `name` the known `value`,
+        if an equation uses `name` (D31)"""
+        if not self.registry.is_variable(name):
+            return
+        from . import solver
+
+        statement = ast.unparse(self.node) if self.node is not None else name
+        if value is None:
+            value = solver.current(name, self.namespace)
+        self.pending.append(solver.given(name, value, self.line, statement))
+
+    def relate(self, lhs, rhs, name=None, value=None, depends=()):
+        """Keep equation ``lhs == rhs`` for the solver, made by the
+        current statement
+
+        :param lhs: the left side, an expression node (an assignment's
+            target)
+        :param rhs: the right side, an expression node or its code
+        :param name: an assignment's target, a registry name: an unknown
+            of the equation
+        :param value: the right side worked out with the unknowns as
+            symbols, if it could be; with `name`, the target's unknown is
+            the left side's. For ``==``, the sides' values, a pair.
+        :param depends: the unknowns the right side uses
+        """
+        from . import solver
+
+        keys = {key: key for key in self.registry.entries}
+        variables = []
+        for v in ([name] if name is not None else []) + sorted(set(depends) | unknown_names(value), key=str):
+            v = keys.get(v, v)
+            if v not in variables:
+                variables.append(v)
+        if name is not None:
+            entry = self.registry.entries.get(keys.get(name, name))
+            values = (entry.value, value) if entry is not None and is_unknown(value) else None
+        else:
+            values = value
+        statement = ast.unparse(self.node) if self.node is not None else ""
+        found = solver.relation(lhs, rhs, variables, self.namespace, self.registry, self.line, statement,
+                                values=values, target=keys.get(name, name))
+        self.pending.append(found)
+        return found
 
     def make_unknown(self, name, value=None, depends=(), source=None):
         """Make `name` an unknown, from the line's value if it has one
@@ -1133,10 +1235,11 @@ class Session:
         added to ``states``; ``""`` if none"""
         blocks = []
         if self.used or self.made or self.skipped:
+            # (empty if the solver gave them all values)
             blocks.append(self._unknowns_summary())
         if self.columns:
             blocks.append("**New columns**\n\n" + "\n".join(f"- {self._column_note(n)}" for n in self.columns))
-        return "\n\n".join(blocks)
+        return "\n\n".join(b for b in blocks if b)
 
     def _column_note(self, name) -> str:
         from ..display import name_to_latex
@@ -1238,6 +1341,8 @@ class Session:
             if skipped.uses:
                 text += ": it uses " + joined(symbol(n) for n in skipped.uses)
             rows.append(text)
+        if not rows:
+            return ""
         return "**Unknowns**\n\n" + "\n".join(f"- {row}" for row in rows)
 
     def _close_match(self, name):
@@ -1514,6 +1619,16 @@ def _unit_text(units) -> str:
 
 
 # ------------------------------------------------------------------ display
+
+def known_role(namespace, value) -> str:
+    """The style role of a name or table entry with `value`: ``solved``
+    if the solver gave it (roadmap feature 4), else ``known``"""
+    found = _REGISTRIES.get(id(namespace))
+    if found is not None and found.namespace is namespace and any(
+            solved.value is value for solved in found.solved.values()):
+        return "solved"
+    return "known"
+
 
 def role(value=None) -> str:
     """The style role of the unknown `value` (:mod:`kilojoule.styles`):

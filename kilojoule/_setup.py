@@ -591,8 +591,8 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     :param names: variable names' LaTeX, e.g. ``{"mdot": r"\\dot{m}"}``
     :param matplotlib: matplotlib ``rcParams`` to set
     :param solver: solver settings, ``{"enabled": True}`` to solve
-        ``%%showcalc`` cells' equations for their unknowns. The solver
-        isn't in this version yet: the setting is kept, with a warning.
+        ``%%showcalc`` cells' equations for their unknowns, or
+        ``{"method": "numeric"}`` to solve them only numerically
     :param quiet: don't print the line saying what was set up
         (Default value = False)
     :raises ParameterError: for a preset, unit, profile or setting

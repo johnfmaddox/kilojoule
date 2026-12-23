@@ -16,6 +16,27 @@ Unreleased
   is labeled in the unit temperatures are shown in, as a known one is:
   ``kj.Summary()`` of a Find section showed "unknown K" in a notebook
   set up with T in degC. An expression of unknowns keeps K.
+- The solver (roadmap feature 4). With ``solver.enabled`` on
+  (``kj.setup(..., solver={"enabled": True})``) or ``%%showcalc
+  --solve``, a cell's equations with unknowns are solved after each
+  statement: ``==`` statements, assignments whose right side uses an
+  unknown, and an assignment of a value to a name that's an unknown from
+  an earlier line, which keeps both lines (D31). Equations from earlier
+  cells count. Each solvable group is solved symbolically (SymPy, up to
+  5 s), then numerically with the notebook's own expressions, so a
+  property call such as ``water.h(T=T[2], x=0)`` works
+  (``solver.method``: ``"auto"``, ``"symbolic"``, ``"numeric"``). The
+  output says which lines it combined (by ``eq:`` label number, else by
+  line) and gives the values. A root is never picked quietly: more than
+  one, within the bounds, needs a guess or bounds
+  (``Unknown(..., guess=..., bounds=...)``); temperatures, pressures,
+  masses and the like are positive, and a quality is between 0 and 1,
+  by default. Solved values are ordinary values in the namespace or the
+  table, highlighted in the new ``solved`` style (shaded lime) where
+  later lines use them, and running a cell whose equations gave one
+  clears it first, so a re-run shows what the first run showed. See
+  docs/solver.md. Turning the solver on no longer warns. With it off,
+  nothing changes.
 - ``setup(profile=...)`` with a profile no settings file defines warns
   (``ProfileNotFoundWarning``, with where it looked and any near-miss
   name) and goes on with the preset's defaults, instead of stopping, so

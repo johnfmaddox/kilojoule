@@ -1,6 +1,5 @@
-"""Tests for the solver's reserved syntax (roadmap feature 4): the
-solver isn't built yet, but what a notebook writes for it is fixed and
-checked now. ``Unknown(units, guess=, bounds=)``; the ``solver.enabled``
+"""Tests for the solver's syntax (roadmap feature 4), reserved before
+the solver was built: what a notebook writes for it, checked. ``Unknown(units, guess=, bounds=)``; the ``solver.enabled``
 and ``solver.method`` settings, through ``params``, ``setup(solver=)`` and a profile's
 ``[solver]``; and ``%%showcalc --solve`` and ``--no-solve``."""
 
@@ -14,9 +13,6 @@ from kilojoule._params import ParameterError
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
-
-NOT_YET = "solver isn't in this version"
-
 
 @pytest.fixture(autouse=True)
 def _fresh(tmp_path, monkeypatch):
@@ -129,8 +125,8 @@ def test_the_solver_is_off_by_default():
     assert Calculations(namespace=_namespace(), input_string="a = 1\n").solve is False
 
 
-def test_turning_it_on_is_kept_with_a_warning():
-    with pytest.warns(UserWarning, match=NOT_YET):
+def test_turning_it_on_is_kept():
+    with warnings.catch_warnings(action="error"):  # no warning now
         params["solver.enabled"] = True
     assert params["solver.enabled"] is True
     with warnings.catch_warnings():
@@ -143,7 +139,7 @@ def test_turning_it_on_is_kept_with_a_warning():
 
 
 def test_setup_takes_solver_settings_and_resets_them():
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with warnings.catch_warnings(action="error"):  # no warning now
         setup("thermo", solver={"enabled": True}, quiet=True)
     assert params["solver.enabled"] is True
     assert Calculations(namespace=_namespace(), input_string="a = 1\n").solve is True
@@ -156,7 +152,7 @@ def test_setup_takes_solver_settings_and_resets_them():
 def test_a_profile_can_turn_it_on(tmp_path):
     (tmp_path / "kilojoule.toml").write_text(
         '[profiles.p]\npreset = "thermo"\nsolver = { enabled = true }\n', encoding="utf-8")
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with warnings.catch_warnings(action="error"):  # no warning now
         setup(profile="p", quiet=True)
     assert params["solver.enabled"] is True
 
@@ -171,7 +167,7 @@ def test_the_users_own_file_can_not_turn_it_on_for_every_notebook(tmp_path):
 
 def test_a_cell_can_say_otherwise():
     params["solver.enabled"] = False
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with warnings.catch_warnings(action="error"):  # no warning now
         calc = Calculations(namespace=_namespace(), input_string="a = 1\n", solve=True)
     assert calc.solve is True
     with warnings.catch_warnings():
@@ -180,16 +176,6 @@ def test_a_cell_can_say_otherwise():
     assert Calculations(namespace=_namespace(), input_string="a = 1\n", solve=False).solve is False
     with pytest.raises(TypeError, match="True, False, None or one of"):
         Calculations(namespace=_namespace(), input_string="a = 1\n", solve="yes")
-
-
-def test_solving_changes_nothing_yet():
-    source = "h = c_p*(T_2 - T_1)\nh == Quantity(100, 'kJ/kg')\n"
-    values = {"c_p": Quantity(1.005, "kJ/kg/K"), "T_1": Quantity(300, "K")}
-    plain = Calculations(namespace=_namespace(**values), input_string=source).cell_output
-    unknowns.reset()
-    with pytest.warns(UserWarning, match=NOT_YET):
-        solved = Calculations(namespace=_namespace(**values), input_string=source, solve=True).cell_output
-    assert solved == plain
 
 
 def test_the_magic_flags():
@@ -238,7 +224,7 @@ def test_setup_and_profiles_take_the_method(tmp_path):
     (tmp_path / "kilojoule.toml").write_text(
         '[profiles.p]\npreset = "thermo"\nsolver = { enabled = true, method = "symbolic" }\n',
         encoding="utf-8")
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with warnings.catch_warnings(action="error"):  # no warning now
         setup(profile="p", quiet=True)
     assert (params["solver.enabled"], params["solver.method"]) == (True, "symbolic")
 
@@ -246,7 +232,7 @@ def test_setup_and_profiles_take_the_method(tmp_path):
 @pytest.mark.parametrize("method", ["auto", "symbolic", "numeric"])
 def test_a_cell_can_solve_its_own_way(method):
     params["solver.method"] = "auto"
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with warnings.catch_warnings(action="error"):  # no warning now
         calc = Calculations(namespace=_namespace(), input_string="a = 1\n", solve=method)
     assert (calc.solve, calc.solve_method) == (True, method)
 

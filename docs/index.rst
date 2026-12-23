@@ -43,6 +43,7 @@ notebooks.
    Formulas <formulas>
    Formula sets <formulas/index>
    Sources <sources>
+   Solving equations <solver>
    Styles by role <styles>
    Grading rubrics <rubrics>
    Migrating notebooks <migrating>

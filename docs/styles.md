@@ -6,12 +6,13 @@ updated: 2026-12-22
 
 # Styles by role
 
-`%%showcalc` highlights a symbol or a line by its *role*: an unknown, a design variable, a known value, a result, or a line you marked for emphasis. Each role has one style, set in one place, so the notebook and the PDF look the same everywhere.
+`%%showcalc` highlights a symbol or a line by its *role*: an unknown, a design variable, a value the solver found, a known value, a result, or a line you marked for emphasis. Each role has one style, set in one place, so the notebook and the PDF look the same everywhere.
 
 | Role       | What it highlights                                                                                  | Default                  |
 | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------ |
 | `unknown`  | a name or table entry with no value yet, wherever it's shown                                         | red, underlined          |
 | `design`   | a design variable, `kj.Design(...)`, that the optimizer picks but hasn't yet                            | purple, boxed            |
+| `solved`   | a name or table entry whose value the solver found ([Solving equations](solver.md)), in its report and where later lines use it | lime, shaded             |
 | `known`    | a name or table entry with a value, in a calculation's symbolic form                                 | none                     |
 | `result`   | a calculation's result (the `r` stage), and each pass's result in a loop                             | none                     |
 | `emphasis` | a line marked `#[emph]`, or `kj.Equation(..., emph=True)`: what `#[box]` would box                      | blue, double underlined  |
@@ -39,7 +40,7 @@ Printed in grayscale, or read by someone who can't tell red from green, a color 
 
 ## Setting styles
 
-Styles are settings (`styles.unknown`, `styles.design`, `styles.known`, `styles.result`, `styles.emphasis`), so they're set like any other:
+Styles are settings (`styles.unknown`, `styles.design`, `styles.solved`, `styles.known`, `styles.result`, `styles.emphasis`), so they're set like any other:
 
 ```python
 kj.setup("thermo", styles={"unknown": {"color": "blue", "decoration": "boxed"}})

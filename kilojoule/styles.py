@@ -26,6 +26,9 @@
       this" reads differently from "this is missing"
     - ``known``: a name or table entry with a value, in a calculation's
       symbolic form (no style)
+    - ``solved``: a name or table entry whose value the solver found
+      (roadmap feature 4), in the solver's report and where later lines
+      use it (shaded lime, like a highlighter)
     - ``result``: a calculation's result, the ``r`` stage (no style)
     - ``emphasis``: a line marked ``#[emph]``, or ``Equation(...,
       emph=True)``: what ``#[box]`` would box (blue and double
@@ -52,6 +55,7 @@ ROLES = {
     "unknown": "a name or table entry with no value yet, in %%showcalc output",
     "design": "a design variable (Design(...)) the optimizer hasn't picked yet, in %%showcalc output",
     "known": "a name or table entry with a value, in a calculation's symbolic form",
+    "solved": "a name or table entry whose value the solver found, in %%showcalc output",
     "result": "a calculation's result (the r stage)",
     "emphasis": "a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box",
 }
@@ -193,6 +197,7 @@ DEFAULTS = {
     "unknown": Style(color="red", decoration="underline"),
     "design": Style(color="purple", decoration="boxed"),
     "known": Style(),
+    "solved": Style(color="lime", decoration="shaded"),
     "result": Style(),
     "emphasis": Style(color="blue", decoration="double underline"),
 }

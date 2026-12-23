@@ -141,8 +141,7 @@ class ShowCalcMagics(Magics):
         help=(
             "Solve this cell's equations for its unknowns, whatever the solver.enabled "
             "setting says; with a METHOD (auto, symbolic or numeric), that way rather "
-            "than the solver.method setting's. The solver isn't in this version yet: "
-            "the flag gives a warning"
+            "than the solver.method setting's"
         ),
     )
     @argument(

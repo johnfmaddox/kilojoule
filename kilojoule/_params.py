@@ -103,25 +103,11 @@ def _boolean(value):
 #: default); symbolic only; numeric only
 SOLVER_METHODS = ("auto", "symbolic", "numeric")
 
-SOLVER_NOTE = (
-    "kiloJoule's solver isn't in this version yet: equations with unknowns are shown, "
-    "not solved."
-)
-
-
 def solver_warning(message):
-    """Warn that the solver isn't here yet, at the user's line"""
+    """Warn at the user's line (the optimizer isn't here yet)"""
     import warnings
 
     warnings.warn(message, skip_file_prefixes=(os.path.dirname(__file__),))
-
-
-def _solver_switch(value):
-    value = _boolean(value)
-    if value:
-        solver_warning(f"solver.enabled: {SOLVER_NOTE} The setting is kept, and takes effect "
-                       "in the version that adds the solver.")
-    return value
 
 
 def _text(value):
@@ -450,9 +436,9 @@ def _parameters():
             "show small copies of formulas' figures in a search result's table in a notebook "
             "(kilojoule.formulas)"),
         "solver.enabled": _Parameter(
-            False, _solver_switch,
+            False, _boolean,
             "solve the equations of %%showcalc cells for their unknowns, unless a cell's "
-            "--solve or --no-solve says otherwise (the solver isn't in this version yet)"),
+            "--solve or --no-solve says otherwise"),
         "solver.method": _Parameter(
             "auto", _choice(*SOLVER_METHODS),
             "how the solver works: 'auto' tries a symbolic solution first and solves numerically "

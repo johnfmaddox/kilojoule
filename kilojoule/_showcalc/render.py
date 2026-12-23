@@ -513,7 +513,7 @@ class Renderer:
         if self.roles and outcome.ok and unknowns.is_unknown(outcome.value):
             symbolic = unknowns.style(symbolic, outcome.value)
         elif node.id not in self._bound and self._is_known(outcome):
-            symbolic = styles.apply("known", symbolic)
+            symbolic = styles.apply(unknowns.known_role(self.evaluator.namespace, outcome.value), symbolic)
         if node.id in self._form_bound:
             return Rendered(symbolic, symbolic)
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
@@ -575,7 +575,7 @@ class Renderer:
             isinstance(name, ast.Name) and name.id in self._bound for name in ast.walk(node)
         ):
             # y[i] in sum(y[i] for i in ...) has no one value
-            symbolic = styles.apply("known", symbolic)
+            symbolic = styles.apply(unknowns.known_role(self.evaluator.namespace, outcome.value), symbolic)
         if self._mentions_bound(node):
             return Rendered(symbolic, symbolic)  # mdot[i] in Sum(mdot[i]*h[i], i)
         numeric = self.numeric_text(outcome, self.source(node), node)

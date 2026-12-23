@@ -1,0 +1,1100 @@
+"""The solver (roadmap feature 4): equations with unknowns, solved
+
+A ``%%showcalc`` cell's equations are its ``lhs == rhs`` statements and
+its assignments whose right side uses an unknown (``h = c_p*(T_2 -
+T_1)`` with ``T_2`` undefined). Assigning a value to a name that's an
+unknown from an earlier line keeps both lines (D31): ``h = 100*kJ/kg``
+after the line above gives ``T_2``. Each is a :class:`Relation`, kept in
+the namespace's registry (:class:`~kilojoule._showcalc.unknowns.Registry`)
+with the cell it came from.
+
+After each statement, :func:`solve` looks for equations it can solve.
+The relations and their unknowns are matched (each relation to an
+unknown it determines) and split into the smallest blocks that can be
+solved in order, as EES and Modelica tools do (a Dulmage–Mendelsohn
+decomposition, then strongly connected components). A block is solved
+symbolically (``sympy.solve``, with a time limit) or numerically (the
+notebook's own expressions evaluated with trial values, so a property
+call such as ``water.h(T=T[2], x=0)`` works), as ``solver.method`` says
+(D38). Relations left over in a part with more equations than unknowns
+are checked against the solution: a conflict solves nothing there.
+
+Solved values go into the namespace or their table as ordinary values
+(D94), so plain cells, plots and ``Summary()`` see them. The registry
+keeps where each came from (:class:`Solved`: the relations, and so the
+cells), and running one of those cells again clears it first, so the
+cell shows it as an unknown again and solves again (guideline 3). A
+cell is recognized by the ID the editor sends (VS Code, JupyterLab), or
+on CoCalc, which sends none, by its statements' text (D95).
+
+Nothing here runs unless the solver is on: ``solver.enabled``, or
+``%%showcalc --solve`` (D33).
+"""
+
+import ast
+import contextvars
+import logging
+import math
+import threading
+from dataclasses import dataclass, field
+
+from . import unknowns as _unknowns
+
+logger = logging.getLogger(__name__)
+
+#: how long a symbolic solution may take, in seconds, before the block
+#: is solved numerically (or, with ``"symbolic"``, left unsolved)
+time_limit = 5.0
+
+
+# ---------------------------------------------------------------- cells
+
+
+@dataclass(frozen=True, eq=False)
+class CellRef:
+    """A run of a ``%%showcalc`` cell, for telling relations' cells apart"""
+
+    key: str | None = None
+    """the cell's ID, if the editor sends one"""
+    count: int | None = None
+    """its execution count (``In [12]``), if it has one"""
+    statements: frozenset = frozenset()
+    """its statements, unparsed: how a cell is recognized without an ID"""
+
+    def same(self, other: "CellRef", statement: str | None = None) -> bool:
+        """Whether `other`, the cell a relation came from, is a run of
+        this cell. Without IDs, it is if this cell holds the relation's
+        `statement`."""
+        if other is None:
+            return False
+        if other is self:
+            return True
+        if self.key is not None and other.key is not None:
+            return self.key == other.key
+        return statement is not None and statement in self.statements
+
+    def text(self) -> str:
+        return f"cell [{self.count}]" if self.count is not None else "another cell"
+
+
+def current_cell(tree) -> CellRef:
+    """The :class:`CellRef` of the cell running now, whose parsed code
+    is `tree`"""
+    key = count = None
+    try:
+        from IPython import get_ipython
+
+        shell = get_ipython()
+    except Exception:
+        shell = None
+    if shell is not None:
+        count = getattr(shell, "execution_count", None)
+        result = getattr(getattr(shell, "displayhook", None), "exec_result", None)
+        key = getattr(getattr(result, "info", None), "cell_id", None) or None
+    statements = frozenset(ast.unparse(node) for node in getattr(tree, "body", ()))
+    return CellRef(key, count, statements)
+
+
+# ---------------------------------------------------------------- relations
+
+
+@dataclass(eq=False)
+class Relation:
+    """An equation the solver can use: ``lhs == rhs``
+
+    An assignment's left side is its target, as an expression.
+    """
+
+    lhs: ast.expr | None
+    rhs: ast.expr | None
+    variables: tuple
+    """the registry names of the unknowns it had when entered"""
+    symbols: dict
+    """name -> ``(symbol, units)`` of each of them then"""
+    residual: object = None
+    """``lhs - rhs`` in base SI units, a sympy expression in the
+    variables' symbols, or ``None`` if a side couldn't be worked out with
+    symbols (a property lookup)"""
+    bindings: dict = field(default_factory=dict)
+    """the names the sides read that had values then, and the values"""
+    line: int | None = None
+    statement: str = ""
+    """the statement, unparsed"""
+    source: str = ""
+    """the equation, as written"""
+    target: object = None
+    """an assignment's target, a registry name"""
+    given: object = None
+    """a value an assignment gave a name that was an unknown (D31): the
+    relation is a known value, kept for the report and the cell's
+    re-run"""
+    label: int | None = None
+    """its ``eq:`` label's number, if it has one"""
+    cell: CellRef | None = None
+    problem: str | None = None
+    """why it can't be used (its sides' units differ), if it can't"""
+    _code: tuple = None
+
+    def reference(self, cell: CellRef | None = None) -> str:
+        """How the report names it (D32): ``(3)`` for a labeled one, else
+        ``line 7``, with its cell when that isn't `cell`"""
+        if self.label is not None:
+            return f"({self.label})"
+        text = f"line {self.line}"
+        if cell is not None and self.cell is not None and not cell.same(self.cell, self.statement):
+            text += f" of {self.cell.text()}"
+        return text
+
+    def codes(self):
+        if self._code is None:
+            self._code = tuple(
+                None if side is None else compile(ast.Expression(side), "<solver>", "eval")
+                for side in (self.lhs, self.rhs))
+        return self._code
+
+
+def _load(node):
+    """`node`, an assignment target, as an expression that reads it"""
+    node = ast.parse(ast.unparse(node), mode="eval").body
+    return node
+
+
+def relation(lhs, rhs, variables, namespace, registry, line, statement, values=None, target=None):
+    """A :class:`Relation` ``lhs == rhs``, with the unknowns `variables`
+
+    :param lhs: the left side, an expression (an assignment's target)
+    :param rhs: the right side, an expression, or its code as text
+    :param values: the sides worked out with the unknowns as symbols, if
+        they could be: ``(lhs, rhs)``
+    """
+    if isinstance(rhs, str):
+        rhs = ast.parse(rhs, mode="eval").body
+    lhs = _load(lhs) if lhs is not None else None
+    symbols = {}
+    for name in variables:
+        entry = registry.entries.get(name)
+        if entry is None:
+            continue
+        magnitude = _unknowns._magnitude(entry.value)
+        symbols[name] = (magnitude, getattr(entry.value, "units", None))
+    read = {
+        node.id for side in (lhs, rhs) if side is not None for node in ast.walk(side)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+    }
+    bindings = {name: namespace[name] for name in read if name in namespace}
+    found = Relation(lhs, rhs, tuple(variables), symbols, bindings=bindings, line=line, statement=statement,
+                     source=f"{ast.unparse(lhs)} == {ast.unparse(rhs)}" if lhs is not None else ast.unparse(rhs),
+                     target=target)
+    if values is not None:
+        try:
+            found.residual = _difference(*values)
+        except Exception as error:
+            if _is_dimension_error(error):
+                found.problem = f"its sides' units don't match ({error})"
+            found.residual = None
+    return found
+
+
+def given(name, value, line, statement) -> Relation:
+    """The relation of an assignment that gave `name`, an unknown from an
+    earlier line, the known `value` (D31)"""
+    return Relation(None, None, (name,), {}, line=line, statement=statement, source=statement,
+                    target=name, given=value)
+
+
+def _is_dimension_error(error) -> bool:
+    return type(error).__name__ == "DimensionalityError"
+
+
+def _magnitudes(lhs, rhs):
+    """The magnitudes of `lhs` and `rhs` in the same units, `lhs`'s in
+    base SI units; an absolute temperature in K, and an amount of a
+    substance as one of the generic kind (kJ/kg as kJ/kg_water) where
+    the other side is
+
+    :raises DimensionalityError: if their units don't match
+    """
+    from pint import DimensionalityError
+
+    from ..units import Quantity
+
+    if not hasattr(lhs, "units") and not hasattr(rhs, "units"):
+        return lhs, rhs
+    a = lhs.to_base_units() if hasattr(lhs, "units") else Quantity(lhs, "")
+    b = rhs.to_base_units() if hasattr(rhs, "units") else Quantity(rhs, "")
+    try:
+        return a.magnitude, b.to(a.units).magnitude
+    except DimensionalityError:
+        raise
+    except Exception as error:
+        raise DimensionalityError(a.units, b.units, a.dimensionality, b.dimensionality) from error
+
+
+def _difference(lhs, rhs):
+    """``lhs - rhs`` in base SI units, as a magnitude (see
+    :func:`_magnitudes`)"""
+    a, b = _magnitudes(lhs, rhs)
+    return a - b
+
+
+def _sized(lhs, rhs):
+    """``(lhs - rhs, the larger side)``, magnitudes as numbers"""
+    a, b = _magnitudes(lhs, rhs)
+    a, b = float(a), float(b)
+    return a - b, max(abs(a), abs(b))
+
+
+# ---------------------------------------------------------------- reading values
+
+_MISSING = object()
+
+
+def current(name, namespace):
+    """The value variable `name` has now, or ``_MISSING``"""
+    if isinstance(name, _unknowns.Cell):
+        column = name.column
+        try:
+            if name.state in column.dict:
+                return column.dict[name.state]
+        except Exception:
+            return _MISSING
+        return _MISSING
+    if isinstance(name, _unknowns.Indexed):
+        container = namespace.get(name.base)
+        if container is None:
+            return _MISSING
+        try:
+            return container[name.index]
+        except Exception:
+            return _MISSING
+    return namespace.get(name, _MISSING)
+
+
+#: trial values for table entries while a residual is evaluated:
+#: ``(globals, {Cell: value})``
+_TRIAL = contextvars.ContextVar("kilojoule_solver_trial", default=None)
+
+
+def trial_entry(column, state, frame):
+    """The trial value of table entry ``column[state]`` if the code at
+    `frame` is a residual being evaluated, else ``None``"""
+    trial = _TRIAL.get()
+    if trial is None or frame is None or frame.f_globals is not trial[0]:
+        return None
+    return trial[1].get(_unknowns.Cell(column, state))
+
+
+class _Family:
+    """An undefined name's elements (``cp[3]``) with trial values"""
+
+    def __init__(self, name, values):
+        self.name = name
+        self.values = values
+
+    def __getitem__(self, index):
+        try:
+            return self.values[index]
+        except KeyError:
+            raise NameError(f"name {self.name!r} is not defined", name=self.name) from None
+
+
+# ---------------------------------------------------------------- variables
+
+
+@dataclass
+class Variable:
+    """An unknown the solver is solving for"""
+
+    name: object
+    symbol: object
+    units: object = None
+    display: str | None = None
+    guess: float = 1.0
+    low: float = -math.inf
+    high: float = math.inf
+    guessed: bool = False
+    """whether the guess was declared, rather than a default"""
+    kind: str | None = None
+    """what its default bounds come from (``"a quality"``), if it has
+    them and no declared ones"""
+
+    def quantity(self, magnitude):
+        """`magnitude` in this variable's units"""
+        if self.units is None:
+            return magnitude
+        return _unknowns._with_units(magnitude, self.units, self.display)
+
+    def latex(self) -> str:
+        from ..display import name_to_latex
+
+        return name_to_latex(str(self.name))
+
+
+def _variable(name, registry) -> Variable | None:
+    from ..units import display_units
+
+    entry = registry.entries.get(name)
+    if entry is None:
+        return None
+    value = entry.value
+    symbol = _unknowns._magnitude(value)
+    units = getattr(value, "units", None)
+    variable = Variable(name, symbol, units, display_units(value) if units is not None else None)
+    _default_range(variable)
+    declared = entry.declaration or _unknowns.declaration(value)
+    if declared is not None and (declared.low is not None or declared.high is not None):
+        variable.kind = None
+    if declared is not None:
+        def magnitude(v):
+            return float(v.to(units).magnitude) if hasattr(v, "to") and units is not None else float(
+                getattr(v, "magnitude", v))
+
+        if declared.low is not None:
+            variable.low = magnitude(declared.low)
+        if declared.high is not None:
+            variable.high = magnitude(declared.high)
+        if declared.guess is not None:
+            variable.guess, variable.guessed = magnitude(declared.guess), True
+        elif not (variable.low <= variable.guess <= variable.high):
+            variable.guess = _inside(variable.guess, variable.low, variable.high)
+    return variable
+
+
+def _inside(guess, low, high):
+    """A starting point between `low` and `high`, near `guess`"""
+    if math.isfinite(low) and math.isfinite(high):
+        return (low + high) / 2
+    if math.isfinite(low):
+        return low + max(abs(low), 1.0)
+    if math.isfinite(high):
+        return high - max(abs(high), 1.0)
+    return guess
+
+
+#: dimensionality -> (a typical value in base SI units, positive only,
+#: what it is)
+_TYPICAL = {
+    "[temperature]": (300.0, True, "an absolute temperature"),
+    "[mass] / [length] / [time] ** 2": (101325.0, True, "a pressure"),
+    "[length] ** 3 / [mass]": (1.0, True, "a specific volume"),
+    "[mass] / [length] ** 3": (1.0, True, "a density"),
+    "[mass]": (1.0, True, "a mass"),
+    "[length]": (1.0, True, "a length"),
+    "[length] ** 2": (1.0, True, "an area"),
+    "[length] ** 3": (1.0, True, "a volume"),
+    "[time]": (1.0, True, "a time"),
+    "[substance]": (1.0, True, "an amount"),
+}
+
+
+def _default_range(variable):
+    """A variable's default guess and bounds, from its kind: an absolute
+    temperature, a pressure, a specific volume or a density is positive,
+    and a quality (``x``) is between 0 and 1"""
+    units = variable.units
+    if units is None:
+        return
+    from ..units import Quantity
+
+    one = Quantity(1, units)
+    base = _base_name(variable.name)
+    if base == "x" and one.dimensionless:
+        variable.guess, variable.low, variable.high = 0.5, 0.0, 1.0
+        variable.kind = "a quality, between 0 and 1"
+        return
+    typical = _TYPICAL.get(str(one.dimensionality))
+    if typical is None:
+        return
+    value, positive, kind = typical
+    try:
+        variable.guess = float(Quantity(value, one.to_base_units().units).to(units).magnitude)
+    except Exception:
+        return
+    if positive:
+        variable.low = 0.0
+        variable.kind = f"{kind}, positive"
+
+
+def _base_name(name) -> str:
+    if isinstance(name, _unknowns.Cell):
+        return str(name).split("[")[0]
+    if isinstance(name, _unknowns.Indexed):
+        return name.base
+    return str(name).split("_")[0]
+
+
+# ---------------------------------------------------------------- the system
+
+
+@dataclass
+class Solved:
+    """Where a solved value came from (D94)"""
+
+    name: object
+    value: object
+    """the value written, as the namespace or table holds it"""
+    relations: list
+    """the relations it took: its block's, and those that gave or
+    solved the values they used"""
+    method: str
+    cell: CellRef | None = None
+    """the cell whose run solved it"""
+
+
+@dataclass
+class Block:
+    """Relations solved together, and what came of them"""
+
+    relations: list
+    variables: list
+    values: dict = field(default_factory=dict)
+    method: str | None = None
+    note: str | None = None
+    """why it isn't solved, or what to know about its solution"""
+    checks: list = field(default_factory=list)
+    """relations that weren't needed, checked against the solution"""
+    given: list = field(default_factory=list)
+    """the assignments that gave values its relations used (D31)"""
+    key: tuple | None = None
+    """what it's remembered by if it isn't solved"""
+
+    @property
+    def solved(self) -> bool:
+        return bool(self.values)
+
+
+def active(registry, namespace) -> list:
+    """The relations with an unknown left, whose other variables have
+    values"""
+    found = []
+    for rel in registry.relations:
+        if rel.given is not None or rel.problem is not None:
+            continue
+        unknown = [v for v in rel.variables if v in registry.entries]
+        if not unknown:
+            continue
+        if any(v not in registry.entries and current(v, namespace) is _MISSING for v in rel.variables):
+            continue
+        found.append(rel)
+    return found
+
+
+def _matching(relations, adjacency):
+    """A maximum matching of relations to variables (augmenting paths),
+    in the order given, so the same system always matches the same way"""
+    match_var = {}
+    match_rel = {}
+
+    def augment(rel, seen):
+        for var in adjacency[rel]:
+            if var in seen:
+                continue
+            seen.add(var)
+            if var not in match_var or augment(match_var[var], seen):
+                match_var[var] = rel
+                match_rel[rel] = var
+                return True
+        return False
+
+    for rel in relations:
+        augment(rel, set())
+    return match_rel, match_var
+
+
+def _strong_components(nodes, edges):
+    """Tarjan's strongly connected components of the graph `edges`, each
+    after the ones it reaches: a relation after those it needs"""
+    index = {}
+    low = {}
+    stack = []
+    on_stack = set()
+    found = []
+    counter = [0]
+
+    def visit(start):
+        work = [(start, iter(edges[start]))]
+        index[start] = low[start] = counter[0]
+        counter[0] += 1
+        stack.append(start)
+        on_stack.add(start)
+        while work:
+            node, children = work[-1]
+            for child in children:
+                if child not in index:
+                    index[child] = low[child] = counter[0]
+                    counter[0] += 1
+                    stack.append(child)
+                    on_stack.add(child)
+                    work.append((child, iter(edges[child])))
+                    break
+                if child in on_stack:
+                    low[node] = min(low[node], index[child])
+            else:
+                work.pop()
+                if work:
+                    parent = work[-1][0]
+                    low[parent] = min(low[parent], low[node])
+                if low[node] == index[node]:
+                    component = []
+                    while True:
+                        member = stack.pop()
+                        on_stack.discard(member)
+                        component.append(member)
+                        if member is node:
+                            break
+                    found.append(component)
+
+    for node in nodes:
+        if node not in index:
+            visit(node)
+    return found
+
+
+def decompose(relations, registry):
+    """``(over, square, checks)``: the blocks of the part with more
+    equations than unknowns, those of the part with as many, each in the
+    order they can be solved, and the relations of the first part left
+    over to check
+
+    The part with more unknowns than equations is left out: its unknowns
+    stay unknown.
+    """
+    adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in registry.entries] for rel in relations}
+    match_rel, match_var = _matching(relations, adjacency)
+    users = {}
+    for rel in relations:
+        for var in adjacency[rel]:
+            users.setdefault(var, []).append(rel)
+    # rows reachable from an unmatched relation: more equations than unknowns
+    over_rels, over_vars = set(), set()
+    queue = [rel for rel in relations if rel not in match_rel]
+    over_rels.update(queue)
+    while queue:
+        rel = queue.pop()
+        for var in adjacency[rel]:
+            if var in over_vars:
+                continue
+            over_vars.add(var)
+            partner = match_var.get(var)
+            if partner is not None and partner not in over_rels:
+                over_rels.add(partner)
+                queue.append(partner)
+    # columns reachable from an unmatched variable: more unknowns
+    under_rels, under_vars = set(), set()
+    queue = [var for var in users if var not in match_var]
+    under_vars.update(queue)
+    while queue:
+        var = queue.pop()
+        for rel in users.get(var, ()):
+            if rel in under_rels:
+                continue
+            under_rels.add(rel)
+            partner = match_rel.get(rel)
+            if partner is not None and partner not in under_vars:
+                under_vars.add(partner)
+                queue.append(partner)
+
+    def blocks(chosen):
+        chosen = [rel for rel in relations if rel in chosen and rel in match_rel]
+        member = set(chosen)
+        edges = {
+            rel: [match_var[v] for v in adjacency[rel]
+                  if v != match_rel[rel] and match_var.get(v) in member]
+            for rel in chosen
+        }
+        found = []
+        for component in _strong_components(chosen, edges):
+            component = sorted(component, key=relations.index)
+            mine = {match_rel[rel] for rel in component}
+            order = [v for rel in component for v in rel.variables if v in mine]
+            found.append(Block(component, list(dict.fromkeys(order))))
+        return found
+
+    square = set(relations) - over_rels - under_rels
+    checks = [rel for rel in relations if rel in over_rels and rel not in match_rel]
+    return blocks(over_rels - under_rels), blocks(square), checks
+
+
+# ---------------------------------------------------------------- solving
+
+
+def solve(registry, namespace, method="auto", cell=None, add_column=None) -> list:
+    """Solve what the registry's relations can give: the blocks tried,
+    solved or not, in order. Solved values are written to the namespace
+    or their tables, and the registry keeps where they came from
+    (:class:`Solved`)
+
+    A block already tried and not solved isn't tried again until its
+    relations, or the values they use, change.
+
+    :param add_column: ``add_column(name, value, index)`` adds a column
+        for an element of an undefined name (``cp[3]``) to be stored in,
+        as an assignment would (D6), and gives it, or ``None``
+    """
+    relations = active(registry, namespace)
+    if not relations:
+        return []
+    over, square, checks = decompose(relations, registry)
+    known = {}
+    tried = []
+    for group, group_checks in ((over, checks), (square, [])):
+        solved_here = {}
+        for block in group:
+            uses = {v for rel in block.relations for v in rel.variables} - set(block.variables)
+            key = (frozenset(block.relations), frozenset(block.variables),
+                   frozenset((v, id(_known_value(v, namespace, known))) for v in uses))
+            if any(v in registry.entries and v not in known for v in uses):
+                continue  # a block it needs wasn't solved
+            if key in registry.failed:
+                continue
+            block.key = key
+            _solve_block(block, namespace, registry, known, method)
+            tried.append(block)
+            if block.solved:
+                known.update(block.values)
+                solved_here.update(block.values)
+            else:
+                registry.failed[key] = block.note
+        if group_checks and solved_here:
+            conflict = _check(group_checks, namespace, registry, known)
+            last = next(b for b in reversed(tried) if b.solved)
+            if conflict is None:
+                last.checks = [rel for rel in group_checks if all(v not in registry.entries or v in known
+                                                                    for v in rel.variables)]
+            else:
+                for name in solved_here:
+                    known.pop(name, None)
+                for block in tried:
+                    if block in group:
+                        block.values, block.note = {}, conflict
+                        registry.failed[block.key] = conflict
+    for block in tried:
+        if block.solved:
+            _write(block, namespace, registry, known, cell, add_column)
+    return tried
+
+
+def _check(relations, namespace, registry, known):
+    """``None`` if each relation holds with the values solved, else why
+    not"""
+    from .. import display
+
+    for rel in relations:
+        if any(v in registry.entries and v not in known for v in rel.variables):
+            continue
+        try:
+            lhs, rhs = _evaluate(rel, namespace, registry, known, {})
+            difference, size = _sized(lhs, rhs)
+            difference = abs(difference)
+        except Exception as error:
+            return f"{rel.reference()} couldn't be checked: {error}"
+        if difference > display.check_tolerance * size and difference > 1e-12:
+            return (f"{rel.reference()} doesn't hold with that solution: there are more equations than "
+                    "unknowns, and they disagree")
+    return None
+
+
+def _solve_block(block, namespace, registry, known, method):
+    """Solve `block`, filling in its `values` and `method`, or its
+    `note` saying why it isn't solved"""
+    variables = [_variable(name, registry) for name in block.variables]
+    if any(v is None for v in variables):
+        block.note = "an unknown went away"
+        return
+    reasons = []
+    if method in ("auto", "symbolic"):
+        values, reason = _symbolic(block, variables, namespace, registry, known)
+        if values is not None:
+            block.values, block.method = values, "symbolic"
+            block.note = reason
+            return
+        reasons.append(reason)
+        if method == "symbolic" or isinstance(reason, _Exact):
+            block.note = reason
+            return
+    values, reason = _numeric(block, variables, namespace, registry, known)
+    if values is not None:
+        block.values, block.method = values, "numeric"
+        return
+    if isinstance(reason, _Exact) or not reasons or reasons[0] is None:
+        block.note = reason
+    else:
+        block.note = f"{reasons[0]}; {reason}"
+
+
+def _known_value(name, namespace, known):
+    value = known.get(name, _MISSING)
+    if value is _MISSING:
+        value = current(name, namespace)
+    return value
+
+
+def _symbolic(block, variables, namespace, registry, known):
+    """``(values, note)``: the block's solution worked out with sympy, or
+    ``(None, why not)``"""
+    import sympy
+
+    residuals = []
+    for rel in block.relations:
+        if rel.residual is None:
+            return None, f"{rel.reference()} can't be worked out with symbols (a function call, or units that don't match)"
+        expression = rel.residual
+        substitutions = {}
+        for name, (symbol, units) in rel.symbols.items():
+            if name in block.variables:
+                continue
+            value = _known_value(name, namespace, known)
+            if value is _MISSING:
+                return None, f"{name} has no value"
+            substitutions[symbol] = _magnitude_in(value, units)
+        residuals.append(sympy.sympify(expression).subs(substitutions))
+    symbols = [v.symbol for v in variables]
+    outcome = {}
+
+    def work():
+        try:
+            outcome["solutions"] = sympy.solve(residuals, symbols, dict=True)
+        except Exception as error:  # NotImplementedError and the like
+            outcome["error"] = error
+
+    thread = threading.Thread(target=work, daemon=True, name="kilojoule-solver")
+    thread.start()
+    thread.join(time_limit)
+    if thread.is_alive():
+        return None, f"no symbolic solution within {time_limit:g} s"
+    if "error" in outcome:
+        return None, "sympy found no symbolic solution"
+    solutions = []
+    rejected = []
+    for solution in outcome.get("solutions", []):
+        if any(s not in solution for s in symbols):
+            continue
+        try:
+            numbers = [complex(solution[s].evalf()) for s in symbols]
+        except (TypeError, ValueError):
+            continue
+        if any(abs(n.imag) > 1e-9 * max(abs(n.real), 1.0) for n in numbers):
+            continue
+        values = [n.real for n in numbers]
+        if all(v.low <= x <= v.high for v, x in zip(variables, values)):
+            solutions.append(values)
+        else:
+            rejected.append(values)
+    unique = []
+    for values in solutions:
+        if not any(all(math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12) for a, b in zip(values, u)) for u in unique):
+            unique.append(values)
+    if not unique:
+        if rejected:
+            return None, _Exact("its only solutions are outside the bounds: " + _roots(variables, rejected)
+                                + _bounds_text(variables))
+        return None, "sympy found no real symbolic solution"
+    note = None
+    if len(unique) > 1:
+        if not any(v.guessed for v in variables):
+            return None, _Exact("it has more than one solution, " + _roots(variables, unique)
+                                + ": give a guess or bounds, as Unknown(..., guess=...) or bounds=(low, high)")
+        chosen = min(unique, key=lambda u: _distance(variables, u))
+        note = "the solution nearest the guess; also " + _roots(variables, [u for u in unique if u is not chosen])
+        unique = [chosen]
+    elif rejected:
+        note = "also " + _roots(variables, rejected) + ", outside the bounds" + _bounds_text(variables)
+    return {v.name: v.quantity(x) for v, x in zip(variables, unique[0])}, note
+
+
+class _Exact(str):
+    """Why a block has no solution, found exactly: there's no point
+    looking numerically"""
+
+
+def _bounds_text(variables) -> str:
+    """The default bounds that applied, ``: x is a quality, between 0
+    and 1``"""
+    kinds = [f"${v.latex()}$ is {v.kind}" for v in variables if v.kind]
+    if not kinds:
+        return ""
+    return " (" + "; ".join(kinds) + "; declare bounds with Unknown(..., bounds=(low, high)) to change that)"
+
+
+def _roots(variables, solutions) -> str:
+    from ..display import numeric_to_string
+
+    parts = []
+    for values in solutions:
+        parts.append(", ".join(f"${v.latex()} = {numeric_to_string(v.quantity(x))}$" for v, x in zip(variables, values)))
+    return " or ".join(parts)
+
+
+def _distance(variables, values):
+    return sum(((x - v.guess) / max(abs(v.guess), 1e-12)) ** 2 for v, x in zip(variables, values))
+
+
+def _magnitude_in(value, units):
+    if units is None:
+        return float(getattr(value, "magnitude", value))
+    return float(value.to(units).magnitude)
+
+
+def _evaluate(rel, namespace, registry, known, trials):
+    """The relation's sides, with `trials` (variable -> value) for its
+    unknowns and `known` for values solved so far"""
+    globals_ = dict(namespace)
+    globals_.update(rel.bindings)
+    cells = {}
+    families = {}
+    for name, value in (*known.items(), *trials.items()):
+        if isinstance(name, _unknowns.Cell):
+            cells[name] = value
+        elif isinstance(name, _unknowns.Indexed):
+            families.setdefault(name.base, {})[name.index] = value
+        else:
+            globals_[name] = value
+    for base, values in families.items():
+        if base not in namespace:
+            globals_[base] = _Family(base, values)
+    token = _TRIAL.set((globals_, cells))
+    try:
+        lhs_code, rhs_code = rel.codes()
+        return eval(lhs_code, globals_), eval(rhs_code, globals_)
+    finally:
+        _TRIAL.reset(token)
+
+
+def _numeric(block, variables, namespace, registry, known):
+    """``(values, None)``: the block's solution found numerically, or
+    ``(None, why not)``"""
+    import numpy as np
+    from scipy.optimize import least_squares
+
+    from .. import display
+
+    n = len(variables)
+    low = np.array([v.low for v in variables])
+    high = np.array([v.high for v in variables])
+
+    def sides(x):
+        trials = {v.name: v.quantity(float(xi)) for v, xi in zip(variables, x)}
+        out = []
+        for rel in block.relations:
+            lhs, rhs = _evaluate(rel, namespace, registry, known, trials)
+            try:
+                out.append(_sized(lhs, rhs))
+            except Exception as error:
+                if _is_dimension_error(error):
+                    error.relation = rel
+                raise
+        return out
+
+    last_error = None
+    for start in _starts(variables):
+        try:
+            scales = [s if s > 0 else 1.0 for _, s in sides(start)]
+        except Exception as error:
+            if _is_dimension_error(error):
+                rel = getattr(error, "relation", None)
+                where = rel.reference() if rel is not None else "an equation"
+                return None, _Exact(f"the units in {where} don't match ({error})")
+            last_error = error
+            continue
+
+        def residuals(x):
+            try:
+                return np.array([d / s for (d, _), s in zip(sides(x), scales)])
+            except Exception:
+                return np.full(n, 1e3)
+
+        try:
+            result = least_squares(residuals, start, bounds=(low, high), x_scale="jac", xtol=1e-14,
+                                   ftol=1e-14, gtol=1e-14, max_nfev=200 * (n + 1))
+        except Exception as error:
+            last_error = error
+            continue
+        try:
+            final = sides(result.x)
+        except Exception as error:
+            last_error = error
+            continue
+        if all(abs(d) <= display.check_tolerance * max(size, 1e-300) or abs(d) < 1e-12 for d, size in final):
+            return {v.name: v.quantity(float(x)) for v, x in zip(variables, result.x)}, None
+    if last_error is not None:
+        return None, f"no numeric solution found ({type(last_error).__name__}: {last_error})"
+    return None, "no numeric solution found from the guesses tried: give a guess, as Unknown(..., guess=...)"
+
+
+def _starts(variables):
+    """Starting points: the guesses, then a few others, always the same"""
+    import numpy as np
+
+    first = np.array([_clip(v.guess, v) for v in variables])
+    yield first
+    for factor in (2.0, 0.5, 10.0, 0.1, -1.0):
+        point = np.array([_clip(v.guess * factor if v.guess else factor, v) for v in variables])
+        if not np.allclose(point, first):
+            yield point
+
+
+def _clip(x, variable):
+    """`x` strictly inside the variable's bounds"""
+    low, high = variable.low, variable.high
+    span = (high - low) if math.isfinite(high - low) else max(abs(x), 1.0)
+    margin = 1e-6 * span
+    if math.isfinite(low) and x <= low:
+        x = low + margin if not math.isfinite(high) else low + 0.01 * span
+    if math.isfinite(high) and x >= high:
+        x = high - margin if not math.isfinite(low) else high - 0.01 * span
+    return x
+
+
+# ---------------------------------------------------------------- results
+
+
+def name_latex(name) -> str:
+    """Variable `name` as LaTeX: ``T_{2}`` for ``T[2]``"""
+    from ..display import name_to_latex
+
+    return name_to_latex(str(name))
+
+
+def _join(parts) -> str:
+    if len(parts) <= 1:
+        return "".join(parts)
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def references(relations, cell: CellRef | None = None) -> str:
+    """How the report names `relations` (D32): ``(3), (5) and lines 7
+    and 9``, an equation by its label's number if it has one, else by its
+    line, with its cell when that isn't `cell`"""
+    labeled = []
+    lines = {}
+    for rel in sorted(relations, key=lambda r: (r.line or 0)):
+        if rel.label is not None:
+            if f"({rel.label})" not in labeled:
+                labeled.append(f"({rel.label})")
+            continue
+        other = cell is not None and rel.cell is not None and not cell.same(rel.cell, rel.statement)
+        where = rel.cell.text() if other else ""
+        found = lines.setdefault(where, [])
+        if rel.line is not None and rel.line not in found:
+            found.append(rel.line)
+    parts = list(labeled)
+    # this cell's lines first
+    for where, numbers in sorted(lines.items(), key=lambda item: item[0] != ""):
+        text = ("line " if len(numbers) == 1 else "lines ") + _join([str(n) for n in numbers])
+        parts.append(text + (f" of {where}" if where else ""))
+    return _join(parts)
+
+
+def _write(block, namespace, registry, known, cell, add_column=None):
+    """Put the block's values in the namespace or their tables, and keep
+    where they came from"""
+    provenance = list(block.relations) + list(block.checks)
+    for rel in block.relations:
+        for name in rel.variables:
+            if name in block.values:
+                continue
+            earlier = registry.solved.get(name)
+            if earlier is not None:
+                provenance.extend(r for r in earlier.relations if r not in provenance)
+            gave = registry.given.get(name)
+            if gave is not None and gave not in provenance:
+                provenance.append(gave)
+                block.given.append(gave)
+    for name, value in block.values.items():
+        stored = _store(name, value, namespace, add_column)
+        registry.entries.pop(name, None)
+        registry.solved[name] = Solved(name, stored, provenance, block.method, cell)
+        logger.debug("solved %s = %s (%s)", name, value, block.method)
+
+
+def _store(name, value, namespace, add_column=None):
+    """Store solved `value` for variable `name`: the value kept, as
+    reading it gives it"""
+    if isinstance(name, _unknowns.Cell):
+        name.column[name.state] = value
+    elif isinstance(name, _unknowns.Indexed):
+        if name.base not in namespace and add_column is not None:
+            # cp[3] with no cp: a column, as cp[3] = 4.18 adds (D6)
+            add_column(name.base, value, name.index)
+        namespace[name.base][name.index] = value
+    else:
+        namespace[name] = value
+    kept = current(name, namespace)
+    return value if kept is _MISSING else kept
+
+
+def holds(name, solved, namespace) -> bool:
+    """Whether variable `name` still holds the value the solver gave it"""
+    now = current(name, namespace)
+    return now is not _MISSING and now is solved.value
+
+
+def clear(name, namespace):
+    """Take solved variable `name`'s value away"""
+    if isinstance(name, _unknowns.Cell):
+        column = name.column
+        if hasattr(column, "_pop"):
+            column._pop(name.state)
+        else:
+            column.dict.pop(name.state, None)
+    elif isinstance(name, _unknowns.Indexed):
+        container = namespace.get(name.base)
+        if container is not None and hasattr(container, "dict"):
+            key = getattr(container, "_key", lambda k: k)(name.index)
+            if hasattr(container, "_pop"):
+                container._pop(key)
+            else:
+                container.dict.pop(key, None)
+    else:
+        namespace.pop(name, None)
+
+
+def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
+    """Before `cell` runs again: take away the values solved with its
+    relations, or given by them (D31), and drop its relations. The values
+    other cells' relations took part in are cleared too, and those
+    relations dropped until their cells run again.
+
+    :param given: take the values its assignments gave unknowns (D31)
+        away too, so it shows them as unknowns, as on its first run: only
+        when the cell solves, so that with the solver off a re-run shows
+        what it did before the solver (D33)
+
+    :returns: ``(name, cell)`` for each value cleared that another
+        cell's relations helped solve, for the note
+    """
+    def mine(rel):
+        return cell.same(rel.cell, rel.statement)
+
+    # the unknowns of this cell's equations, which it enters again
+    entered = {v for rel in registry.relations if mine(rel) for v in rel.variables}
+    others = []
+    stale = set()
+    for name, solved in list(registry.solved.items()):
+        if name not in entered and not any(mine(rel) for rel in solved.relations):
+            continue
+        if holds(name, solved, namespace):
+            clear(name, namespace)
+        del registry.solved[name]
+        auto = registry.columns.get(getattr(name, "base", None))
+        if auto is not None and auto.statement.endswith("(solved)") and not auto.column.dict:
+            # the column the solver added for cp[3]: added again if solved again
+            registry.drop_column(auto.name)
+        other = [rel for rel in solved.relations if not mine(rel)]
+        stale.update(map(id, other))
+        cells = []
+        for rel in other:
+            if rel.cell is not None and not any(rel.cell is c for c in cells):
+                cells.append(rel.cell)
+        if cells:
+            others.append((name, cells))
+    for name, rel in list(registry.given.items()):
+        if mine(rel):
+            if given and current(name, namespace) is rel.given:
+                clear(name, namespace)
+            del registry.given[name]
+    registry.relations = [rel for rel in registry.relations if not mine(rel) and id(rel) not in stale]
+    kept = set(registry.relations)
+    for key in [k for k in registry.failed if not k[0] <= kept]:
+        del registry.failed[key]
+    return others
