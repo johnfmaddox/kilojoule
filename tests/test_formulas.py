@@ -8,6 +8,7 @@ import subprocess
 import sys
 import textwrap
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -1295,8 +1296,9 @@ def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
     index = (tmp_path / "index.md").read_text(encoding="utf-8")
     assert "`textbooks` | 0 (1 subsets) |" in index and "`textbooks.bergman7` |" not in index
     books = (tmp_path / "textbooks.md").read_text(encoding="utf-8")
+    numbered = len(list((Path(formulas.__file__).parent / "textbooks" / "bergman7").glob("*.toml"))) - 1
     assert "[Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed.]" \
-           "(textbooks.bergman7.md) `textbooks.bergman7` | 0 | 6 |" in books
+           f"(textbooks.bergman7.md) `textbooks.bergman7` | 0 | {numbered} |" in books
     assert ":hidden:\n\ntextbooks.bergman7\n```" in books
     bergman = (tmp_path / "textbooks.bergman7.md").read_text(encoding="utf-8")
     assert "A subset of [Textbooks](textbooks.md) `textbooks`." in bergman

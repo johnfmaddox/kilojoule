@@ -238,8 +238,9 @@ Unreleased
   replaces the profile's. The books ship with kiloJoule, in the built-in set
   ``textbooks``, a subset for each book and edition:
   ``textbooks.bergman7`` (Bergman, Lavine, Incropera and DeWitt, 7th
-  ed.) numbers Hilpert, Zukauskas, Churchill–Bernstein, the local
-  flat-plate correlations and Colebrook so far. The docs pages list
+  ed.) numbers Hilpert, Zukauskas, Churchill–Bernstein, the flat-plate
+  correlations (local and average, laminar and mixed) and Colebrook so
+  far. The docs pages list
   every book's number under each formula, "In textbooks". A set's folder can
   hold subsets (``textbooks.bergman7``), which read their parent's
   ``applies_to`` and references; a folder of subsets alone joins the set
