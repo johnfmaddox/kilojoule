@@ -628,6 +628,12 @@ class Formula:
                 self.constants[cname] = _quantity(value)
             except Exception as error:
                 raise FormulaError(f"{where}: constant {cname} = {value!r}: {error}") from None
+        unknown = _figures.unknown_symbols(self._figures, {*self.symbols, *self.options})
+        if unknown:
+            number, name = unknown[0]
+            raise FormulaError(f"{where}: figure {number} shows {name}, which isn't one of its symbols "
+                               f"or options ({', '.join([*self.symbols, *self.options])})"
+                               + _did_you_mean(name, [*self.symbols, *self.options]))
         #: every coefficient a case gives, in order
         self.params = tuple(dict.fromkeys(p for c in self.cases for p in c.params))
         self.valid = tuple(Condition.parse(text, where) for text in _list_field(valid, "valid", where))
@@ -1408,14 +1414,18 @@ class Formula:
         if self.assumptions:
             lines += ["**Assumes:** " + _markdown_text("; ".join(self.assumptions)), ""]
         rows = []
+        figures = self.figures
         for n, s in self.symbols.items():
-            what = _markdown_text(s.quantity or s.description)
+            what = " ".join(filter(None, [_markdown_text(s.quantity or s.description),
+                                          _figures.reference(figures.numbers(n))]))
             rows.append(f"| ${_render_latex(n, latex_names)}$ | {what} | {_units_text(s.units) if s.units else '—'} |")
         if rows:
             lines += ["| Symbol | | Units |", "|---|---|---|", *rows, ""]
         if self.options:
             for n, choices in self.options.items():
-                lines += [f"**Option** `{n}`: " + ", ".join(f"`{c!r}`" for c in choices), ""]
+                shown = _figures.reference(figures.numbers(n))
+                lines += [f"**Option** `{n}`: " + ", ".join(f"`{c!r}`" for c in choices)
+                          + (f" {shown}" if shown else ""), ""]
         for text in self.all_instructions:
             lines += [_markdown_text(text), ""]
         if self.citations:

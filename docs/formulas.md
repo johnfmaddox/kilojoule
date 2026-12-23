@@ -62,7 +62,7 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 
 The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, its figures, range, assumptions, symbols, instructions, sources and a link to its docs (`f.docs_url`). When its cases have equations of their own, the general form is each case's equation beside when it applies, in a brace (`\begin{cases}`); once the values decide the case, that case's equation is shown.
 
-**Figures.** A formula can have figures, most often a schematic that shows what its symbols measure: the diameter `D` and roughness `epsilon` of a tube, `x` and `x_c` along a flat plate. `f.figures`, as a cell's last line, shows them with their captions, and the formula itself shows them under its general form. A search result's `.figures` shows the figures of the formulas it lists, each once, headed by the formulas that use it; the table says when there are any. They're for working out a solution, so a `%%showcalc` cell never shows them. The docs show them in each formula's section.
+**Figures.** A formula can have figures, most often a schematic that shows what its symbols measure: the diameter `D` and roughness `epsilon` of a tube, `x` and `x_c` along a flat plate. `f.figures`, as a cell's last line, shows them with their captions, and the formula itself shows them under its general form. Its symbol table says which figure shows each symbol, "Rayleigh number based on L = A_s/P (Figure 2)", and on the docs pages that's a link to the figure. A search result's `.figures` shows the figures of the formulas it lists, each once, headed by the formulas that use it; the table says when there are any. They're for working out a solution, so a `%%showcalc` cell never shows them. The docs show them in each formula's section.
 
 `f.show(...)`, or `Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
 
@@ -185,7 +185,7 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `examples` | no, but recommended | `given`, `expect` and optionally `tolerance` (relative, default 0.001); numbers are in the declared units. Use values the source prints where you can |
 | `aliases`, `variants`, `see_also` | no | other names, and IDs of related formulas |
 | `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
-| `figures` | no | images of it, each a `[[figures]]` table with `file` (an SVG, PNG or JPEG in the set's folder, relative to the formula file) and optionally `caption`, `alt` (for someone who can't see it; default the caption) and `credit` |
+| `figures` | no | images of it, each a `[[figures]]` table with `file` (an SVG, PNG or JPEG in the set's folder, relative to the formula file) and optionally `caption`, `alt` (for someone who can't see it; default the caption), `credit`, and `symbols`, the symbols and options it shows, which the symbol table refers to it for |
 
 A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and` or with `or`, not both: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`, and the Moody friction factor's range `"Re_D <= 2300 or Re_D >= 4000"`, leaving out the transitional flow between. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
 
@@ -212,7 +212,10 @@ Figures go in the set's folder, a `figures` folder by convention, and several fo
 file = "figures/cylinder_crossflow.svg"
 caption = "A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_inf"
 credit = "Drawn for kiloJoule, MIT license"
+symbols = ["Re_D", "Nubar_D"]
 ```
+
+`symbols` lists what the figure shows: a symbol it draws (`D`, `epsilon`), one whose length it draws (`Re_D` and `Nubar_D` for a figure of the diameter), or an option it pictures (`orientation`). Each must be one of the formula's symbols or options.
 
 SVG keeps lines sharp at any size. Give it a white background, since a notebook in a dark theme shows a transparent one dark, and give each `id` inside it a prefix of its own (`kj-tube-arrow`), since a notebook page holds every figure shown. A figure from a textbook needs the publisher's permission to share; a figure of your own doesn't.
 

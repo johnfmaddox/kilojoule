@@ -49,8 +49,9 @@ Unreleased
   from the formula files at each build. A set of one's own links to its
   pages when its ``set.toml`` gives ``docs``.
 - A formula can have figures (``[[figures]]`` with ``file``, ``caption``,
-  ``alt`` and ``credit``), schematics that show what its symbols
-  measure. ``formula.figures`` shows them in a notebook, the formula
+  ``alt``, ``credit`` and ``symbols``), schematics that show what its
+  symbols measure; the symbol table refers each symbol to the figure
+  that shows it, a link on the docs pages. ``formula.figures`` shows them in a notebook, the formula
   itself shows them under its general form, a search result's
   ``.figures`` shows those of the formulas it lists, and the docs pages
   have them; ``%%showcalc`` never shows them. A file with ``extends``

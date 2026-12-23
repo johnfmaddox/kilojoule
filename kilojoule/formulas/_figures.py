@@ -6,6 +6,7 @@ often to show what its geometric symbols measure::
     [[figures]]
     file = "figures/cylinder_crossflow.svg"
     caption = "A cylinder of diameter D in a cross flow of velocity V"
+    symbols = ["Re_D", "Nubar_D"]   # what it shows: the symbol table says so
 
 ``formula.figures`` shows them in a notebook (a cell's last line), and
 the formula itself, shown, puts them under its general form. They are
@@ -20,7 +21,8 @@ from pathlib import Path
 
 #: file suffix -> the MIME type it's shown as
 FORMATS = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
-FIELDS = ("file", "caption", "alt", "credit")
+FIELDS = ("file", "caption", "alt", "credit", "symbols")
+_TEXT_FIELDS = FIELDS[:4]
 
 
 class FigureError(ValueError):
@@ -44,6 +46,9 @@ class Figure:
     credit: str = ""
     #: the set that added it with ``extends`` ("" for the formula's own)
     added_by: str = ""
+    #: the formula's symbols and options it shows, or whose length it
+    #: shows (``Re_D`` for a figure of the diameter D)
+    symbols: tuple = ()
 
     @property
     def mimetype(self):
@@ -82,13 +87,18 @@ class Figure:
 
 
 class Figures(tuple):
-    """Figures, shown one after another with their captions; ``labels``
-    head each one (a search result's figures say which formulas use them)"""
+    """Figures, shown one after another with their captions, numbered as
+    a formula's symbol table refers to them; ``labels`` head each one
+    instead (a search result's figures say which formulas use them)"""
 
     def __new__(cls, figures=(), labels=()):
         made = super().__new__(cls, figures)
         made.labels = tuple(labels)
         return made
+
+    def numbers(self, name):
+        """The numbers of the figures that show the symbol or option `name`"""
+        return [number for number, figure in enumerate(self, 1) if name in figure.symbols]
 
     def _ipython_display_(self):
         from IPython.display import Markdown, display
@@ -100,7 +110,7 @@ class Figures(tuple):
             if number <= len(self.labels) and self.labels[number - 1]:
                 display(Markdown(self.labels[number - 1]))
             display(figure._repr_mimebundle_(), raw=True)
-            caption = figure.caption_markdown(number if len(self) > 1 else None)
+            caption = figure.caption_markdown(None if self.labels else number)
             if caption:
                 display(Markdown(caption))
 
@@ -139,9 +149,14 @@ def parse(entries, base, where, inside=None, added_by=""):
         extra = set(entry) - set(FIELDS)
         if extra:
             raise FigureError(f"{label} has {', '.join(sorted(extra))}; a figure takes {', '.join(FIELDS)}")
-        for name in FIELDS:
+        for name in _TEXT_FIELDS:
             if not isinstance(entry.get(name, ""), str):
                 raise FigureError(f"{label}: {name} is a string")
+        symbols = entry.get("symbols", [])
+        if isinstance(symbols, str):
+            symbols = [symbols]
+        if not isinstance(symbols, (list, tuple)) or not all(isinstance(n, str) for n in symbols):
+            raise FigureError(f"{label}: symbols is a list of the formula's symbols and options it shows")
         file = entry.get("file", "").strip()
         if not file:
             raise FigureError(f"{label} needs file, the image's path relative to the formula file")
@@ -155,14 +170,35 @@ def parse(entries, base, where, inside=None, added_by=""):
         if not path.is_file():
             raise FigureError(f"{label}: there's no file {file} (looked for {path})")
         found.append(Figure(file, path, entry.get("caption", "").strip(), entry.get("alt", "").strip(),
-                            entry.get("credit", "").strip(), added_by))
+                            entry.get("credit", "").strip(), added_by, tuple(symbols)))
     return tuple(found)
 
 
 def field(figure):
     """A figure as a formula file writes it"""
     entry = {"file": figure.file}
-    for name in FIELDS[1:]:
+    for name in _TEXT_FIELDS[1:]:
         if getattr(figure, name):
             entry[name] = getattr(figure, name)
+    if figure.symbols:
+        entry["symbols"] = list(figure.symbols)
     return entry
+
+
+def unknown_symbols(figures, names):
+    """``(number, name)`` for each symbol a figure says it shows that
+    isn't in `names`"""
+    return [(number, name) for number, figure in enumerate(figures, 1)
+            for name in figure.symbols if name not in names]
+
+
+def reference(numbers, link=None):
+    """``(Figure 1)``, ``(Figures 1, 2)``; each a link when `link`
+    (number -> address) is given"""
+    if not numbers:
+        return ""
+    if len(numbers) == 1:
+        text = f"Figure {numbers[0]}"
+        return f"([{text}]({link(numbers[0])}))" if link else f"({text})"
+    shown = [f"[{n}]({link(n)})" if link else str(n) for n in numbers]
+    return f"(Figures {', '.join(shown)})"

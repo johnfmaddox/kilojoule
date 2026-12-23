@@ -35,5 +35,6 @@ mu_s = { quantity = "dynamic viscosity at the surface temperature", units = "Pa*
 
 [[figures]]
 file = "figures/tube_flow.svg"
+symbols = ["D", "L", "Re_D", "Nubar_D"]
 caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
 credit = "Drawn for kiloJoule, MIT license"

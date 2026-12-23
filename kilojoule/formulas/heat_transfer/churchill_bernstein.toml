@@ -28,5 +28,6 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 
 [[figures]]
 file = "figures/cylinder_crossflow.svg"
+symbols = ["Re_D", "Nubar_D"]
 caption = "A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_inf (Re_D = V D/nu)"
 credit = "Drawn for kiloJoule, MIT license"

@@ -56,6 +56,7 @@ from ._formula import (
     Balance, Case, Citation, Condition, Formula, FormulaError, FormulaRangeError,
     FormulaRangeWarning, RangeCheck, Symbol,
 )
+from . import _figures
 from ._search import FormulaList
 from ._sets import FormulaFileWarning, FormulaSet, library as _library, read_root
 
@@ -174,6 +175,8 @@ def _formula_problems(formula, formula_set):
             for value in values:
                 if value not in formula_set.applies_to[key]:
                     found.append(f"applies_to {key} = {value!r} isn't one of {', '.join(formula_set.applies_to[key])}")
+    for number, name in _figures.unknown_symbols(formula.figures, {*formula.symbols, *formula.options}):
+        found.append(f"figure {number} shows {name}, which isn't one of its symbols or options")
     if formula.computes:
         for case in formula.cases or [None]:
             # distinct values, so a difference of two symbols isn't zero

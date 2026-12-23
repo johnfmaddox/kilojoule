@@ -30,5 +30,6 @@ mu_s = { quantity = "dynamic viscosity at the surface temperature", units = "Pa*
 
 [[figures]]
 file = "figures/sphere_crossflow.svg"
+symbols = ["Re_D", "Nubar_D"]
 caption = "A sphere of diameter D at surface temperature T_s in a flow of velocity V and temperature T_inf (Re_D = V D/nu)"
 credit = "Drawn for kiloJoule, MIT license"

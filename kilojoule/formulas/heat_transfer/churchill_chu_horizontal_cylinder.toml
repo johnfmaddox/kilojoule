@@ -27,5 +27,6 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 
 [[figures]]
 file = "figures/horizontal_cylinder_free_convection.svg"
+symbols = ["Ra_D", "Nubar_D"]
 caption = "Free convection from a long horizontal cylinder of diameter D at T_s in still fluid at T_inf, in cross section (a hot cylinder shown): the boundary layer leaves the top as a plume, and Ra_D uses the diameter D"
 credit = "Drawn for kiloJoule, MIT license"

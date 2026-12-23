@@ -46,10 +46,12 @@ m = 5
 
 [[figures]]
 file = "figures/horizontal_plate_free_convection.svg"
+symbols = ["orientation"]
 caption = "Free convection from a horizontal plate at T_s in still fluid at T_inf: a hot surface facing up (or a cold one facing down) sends a plume up from the middle; a hot surface facing down (or a cold one facing up) sends the fluid out under the plate and up past its edges"
 credit = "Drawn for kiloJoule, MIT license"
 
 [[figures]]
 file = "figures/horizontal_plate_length.svg"
+symbols = ["Ra_L", "Nubar_L"]
 caption = "The length in Ra_L is L = A_s/P, the surface area over the perimeter: ab/(2(a + b)) for an a by b rectangle, D/4 for a disk"
 credit = "Drawn for kiloJoule, MIT license"

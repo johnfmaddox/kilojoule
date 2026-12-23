@@ -17,6 +17,7 @@ Obsidian and GitHub all show. Two things write them:
 
 from pathlib import Path
 
+from . import _figures
 from ._formula import _format_value, _markdown_text, _render_latex, _units_text
 
 #: the front matter line that marks a page this module wrote
@@ -52,6 +53,11 @@ def _call(formula):
     return f"formulas.{formula.id}({', '.join(parts)})"
 
 
+def _figure_anchor(formula, number):
+    """The ID of a formula's figure on its set's page"""
+    return f"{formula.anchor}-figure-{number}"
+
+
 def formula_section(formula, level=2, figure_paths=None):
     """A formula's section: everything about it
 
@@ -76,10 +82,14 @@ def formula_section(formula, level=2, figure_paths=None):
     figures = formula.figures
     for number, figure in enumerate(figures, 1):
         link = (figure_paths or {}).get(figure.path, figure.file).replace(" ", "%20")
-        lines += [f"![{_text(figure.text)}]({link})", ""]
-        caption = figure.caption_markdown(number if len(figures) > 1 else None)
-        if caption:
-            lines += [caption, ""]
+        # an anchor the symbol table links to
+        lines += [f'<a id="{_figure_anchor(formula, number)}"></a>', "",
+                  f"![{_text(figure.text)}]({link})", "", figure.caption_markdown(number), ""]
+
+    def refer(name):
+        shown = _figures.reference(figures.numbers(name), lambda n: f"#{_figure_anchor(formula, n)}")
+        return f" {shown}" if shown else ""
+
     facts = []
     if formula.valid:
         facts.append("**Valid:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.valid))
@@ -89,7 +99,7 @@ def formula_section(formula, level=2, figure_paths=None):
         facts.append("**Applies to:** " + _text("; ".join(
             f"{k} = {', '.join(v)}" for k, v in formula.applies_to.items())))
     for name, choices in formula.options.items():
-        facts.append(f"**Option** `{name}`: " + ", ".join(f"`{c!r}`" for c in choices))
+        facts.append(f"**Option** `{name}`: " + ", ".join(f"`{c!r}`" for c in choices) + refer(name))
     if formula.constants:
         facts.append("**Constants:** " + ", ".join(
             f"${_render_latex(n, latex)} = {_format_value(v)}$" for n, v in formula.constants.items()))
@@ -97,7 +107,7 @@ def formula_section(formula, level=2, figure_paths=None):
     if formula.symbols:
         lines += ["| Symbol | | Units |", "|---|---|---|"]
         for name, symbol in formula.symbols.items():
-            what = _text(symbol.quantity or symbol.description)
+            what = _text(symbol.quantity or symbol.description) + refer(name)
             units = _units_text(symbol.units) if symbol.units else "—"
             lines.append(f"| ${_render_latex(name, latex)}$ `{name}` | {what} | {units} |")
         lines.append("")

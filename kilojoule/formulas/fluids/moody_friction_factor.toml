@@ -41,5 +41,6 @@ equation = "1/sqrt(f) = -2.0*log10(epsilon/D/3.7 + 2.51/(Re_D*sqrt(f)))"
 
 [[figures]]
 file = "figures/tube_roughness.svg"
+symbols = ["D", "epsilon", "Re_D"]
 caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
 credit = "Drawn for kiloJoule, MIT license"

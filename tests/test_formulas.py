@@ -1012,7 +1012,7 @@ def test_figures_are_shown_with_their_captions(shown):
     h = formulas.hilpert
     h.figures._ipython_display_()
     bundle, caption = shown
-    assert "image/svg+xml" in bundle and caption.data.startswith("A circular cylinder")
+    assert "image/svg+xml" in bundle and caption.data.startswith("*Figure 1.* A circular cylinder")
     shown.clear()
     h._ipython_display_()  # the formula: its figures under its general form
     head, bundle, caption, tail = shown
@@ -1110,4 +1110,43 @@ def test_docs_pages_have_the_figures(tmp_path):
     assert page.count("cylinder_crossflow.svg") == 3  # once in each formula's section
     assert not stale.exists() and not stale.parent.exists()
     assert write(tmp_path, builtin_sets()) == []  # nothing changed
+
+
+def test_the_symbol_table_refers_to_the_figures_that_show_each_symbol():
+    h = formulas.horizontal_plate_free_convection
+    assert h.figures.numbers("Ra_L") == [2] and h.figures.numbers("orientation") == [1]
+    text = h.markdown()
+    assert "| $\\mathrm{Ra}_L$ | Rayleigh number based on L = A\\_s/P (Figure 2) | — |" in text
+    assert "`'hot facing down'` (Figure 1)" in text
+    page = formula_section(h)
+    anchor = "formula-heat-transfer-horizontal-plate-free-convection-figure-2"
+    assert f'<a id="{anchor}"></a>' in page
+    assert f"Rayleigh number based on L = A\\_s/P ([Figure 2](#{anchor}))" in page
+    assert "| $f$ | Darcy friction factor | — |" in formulas.moody_friction_factor.markdown()  # not drawn
+    # a figure of a search result is headed by its formulas, not numbered
+    assert formulas.search("horizontal plate").figures.labels
+
+
+def test_a_figure_shows_only_symbols_the_formula_has(tmp_path, monkeypatch):
+    folder = tmp_path / "set"
+    (folder / "figures").mkdir(parents=True)
+    (folder / "figures" / "sketch.png").write_bytes(PNG)
+    with pytest.raises(FormulaError, match="figure 1 shows z, which isn't one of its symbols"):
+        Formula("doubling", name="Doubling", kind="definition", equation="y = 2*x", symbols={"y": {}, "x": {}},
+                figures=[{"file": "figures/sketch.png", "symbols": ["x", "z"]}], source=folder / "doubling.toml")
+    f = Formula("doubling", name="Doubling", kind="definition", equation="y = 2*x", symbols={"y": {}, "x": {}},
+                figures=[{"file": "figures/sketch.png", "symbols": ["x"]}], source=folder / "doubling.toml")
+    assert f._fields()["figures"] == [{"file": "figures/sketch.png", "symbols": ["x"]}]
+    # one an extends file adds is checked when the set is validated
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    course = tmp_path / "formulas" / "course"
+    (course / "figures").mkdir(parents=True)
+    (course / "figures" / "bank.png").write_bytes(PNG)
+    _write(course, "hilpert_course.toml", """\
+        schema = 1
+        extends = "heat_transfer.hilpert"
+        figures = [{ file = "figures/bank.png", symbols = ["S_T"] }]
+    """)
+    formulas.reload()
+    assert any("figure 2 shows S_T, which isn't one of its symbols or options" in m for m in formulas.validate())
 
