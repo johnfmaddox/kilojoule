@@ -119,6 +119,18 @@ Unreleased
   combustion with the air–fuel ratio. A pure substance's state takes its
   own species row (``N['F', 'C3H8']``). A value that doesn't fit a state
   no longer leaves the state's substance changed.
+- Chemical equilibrium (D67): ``kj.equilibrium('P', reactants=['F',
+  'A'], p=p['P'], T=T['P'])`` minimizes the Gibbs function under the
+  element balances, as NASA's CEA does (Gordon and McBride, NASA
+  RP-1311), over every neutral NASA gas of the reactants' elements (or
+  ``species=[…]``), for any reaction. It fills the state's species rows
+  down to a mole fraction of 5e-6 (``trace=``), its ``N``, ``T`` and
+  ``p``. ``h=H_in['burner']`` (kJ, or kJ/kg) in place of ``T`` finds the
+  adiabatic flame temperature. With no ``reactants`` the state's own
+  atoms shift to equilibrium. In ``%%showcalc`` it shows the problem and
+  the composition. ``kj.reactions`` and ``kj.equilibrium`` load on first
+  use. A reaction on a process run again now replaces all of its states'
+  species rows, not only the ones it filled.
 - The property modules give the Gibbs function: ``specific_gibbs_energy``
   (``g``) and ``molar_gibbs_energy`` (``g_molar``).
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``

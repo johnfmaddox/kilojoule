@@ -42,6 +42,11 @@
     outlets (``kj.processes.add(..., reaction=...)``, D66).
     :func:`complete` writes out complete combustion of a fuel with air.
 
+    :func:`equilibrium` (``kj.equilibrium``) finds a mixture's chemical
+    equilibrium by minimizing its Gibbs function under the element
+    balances, as NASA's CEA does, and fills a state's species rows with
+    it (D67).
+
     Source: the NASA Glenn thermodynamic database (McBride, Zehe and
     Gordon, NASA/TP-2002-211556) as distributed with NASA CEA, evaluated
     by :mod:`kilojoule._nasa`. The fits cover 200 K (or 298.15 K for most
@@ -384,3 +389,307 @@ def complete(fuel, air=1, p0=P_STANDARD):
     ratio = float(a) * M_air / molar_mass(sub)
     reaction.AF = with_substance(Quantity(ratio, "kg_a/kg"), sub)
     return reaction
+
+
+# ------------------------------------------------------------ equilibrium
+
+#: the smallest mole fraction :func:`equilibrium` puts in a state's rows,
+#: CEA's default for the species it prints
+TRACE = 5e-6
+
+
+def _atoms(states, ids):
+    """kmol of each element's atoms in states `ids`, and their kg: from
+    each state's N rows, or its amount (N, else m) and its substance"""
+    from kilojoule.mixtures import components_of
+    from kilojoule.units import to_keeping_substance
+
+    atoms, mass = {}, 0.0
+
+    def add(sub, kmol, where):
+        nonlocal mass
+        composition = sub.composition
+        if not composition:
+            raise ValueError(f"State {where}'s {sub.name} has no chemical formula to count its "
+                             f"atoms by")
+        for element, count in composition.items():
+            atoms[element] = atoms.get(element, 0.0) + kmol * float(count)
+        mass += kmol * sub.M.magnitude
+
+    N = states.dict.get("N")
+    for state in ids:
+        state = str(state)
+        rows = {key.substance: value for key, value in (N.species.items() if N else ())
+                if key.state == state and isinstance(value, Quantity)}
+        if rows:
+            for sub, value in rows.items():
+                add(sub, to_keeping_substance(value, "kmol").magnitude, state)
+            continue
+        sub = states._state_substance(state)
+        amount = N.dict.get(state) if N else None
+        m = states.dict["m"].dict.get(state) if "m" in states.dict else None
+        if sub is None or not isinstance(amount, Quantity) and not isinstance(m, Quantity):
+            raise ValueError(
+                f"State {state} needs its atoms: N rows (N[{state!r}, 'CO2']), or a substance "
+                f"and an amount, N[{state!r}] or m[{state!r}]")
+        parts = components_of(sub)
+        if parts is not None and any(y is None for y in parts.values()):
+            raise ValueError(f"State {state} is {sub.name}, whose composition depends on the "
+                             f"state; give its N rows")
+        parts = parts or {sub: 1.0}
+        M = sum(y * part.M.magnitude for part, y in parts.items())
+        kmol = (to_keeping_substance(amount, "kmol").magnitude if isinstance(amount, Quantity)
+                else to_keeping_substance(m, "kg").magnitude / M)
+        for part, y in parts.items():
+            add(part, kmol * y, state)
+    return {element: n for element, n in atoms.items() if n > 0}, mass
+
+
+def _candidates(elements, species, stacklevel):
+    """The NASA gases the equilibrium is over: `species`, or every
+    neutral gas made of `elements` only"""
+    if species is None:
+        found, seen = [], set()
+        for sub in _gases().values():
+            composition = sub.composition
+            key = sub.nasa("g")
+            if (composition and not sub.charge and key not in seen
+                    and set(composition) <= set(elements)):
+                seen.add(key)
+                found.append(sub)
+        return found
+    found = []
+    for name in species:
+        sub = name if isinstance(name, substances.Substance) else substances.get(
+            name, stacklevel=stacklevel)
+        if sub.name not in _gases() or sub.charge:
+            raise ValueError(f"species=: {sub} isn't a neutral gas NASA has fits for")
+        extra = set(sub.composition or {}) - set(elements)
+        if extra:
+            raise ValueError(f"species=: {sub.name} has {', '.join(sorted(extra))}, which the "
+                             f"reactants don't")
+        if sub not in found:
+            found.append(sub)
+    return found
+
+
+class Equilibrium:
+    """What :func:`equilibrium` found: shown as the problem and the
+    composition, in ``%%showcalc`` or at the end of a cell
+
+    Attributes: ``state``; ``T`` and ``p``; ``N`` and ``y``, each
+    species' amount and mole fraction, ``{Substance: value}``, largest
+    first (every species, the traces too); ``elements``, kmol of each
+    element's atoms; ``reactants``, the states the atoms came from;
+    ``problem``, ``"Tp"`` or ``"hp"``; ``iterations``.
+    """
+
+    def __init__(self, state, T, p, N, elements, reactants, problem, iterations, trace):
+        self.state = state
+        self.T = T
+        self.p = p
+        total = sum(N.values())
+        order = sorted(N, key=N.get, reverse=True)
+        self.N = {sub: Quantity(N[sub], "kmol") for sub in order}
+        self.y = {sub: N[sub] / total for sub in order}
+        self.elements = elements
+        self.reactants = reactants
+        self.problem = problem
+        self.iterations = iterations
+        self.trace = trace
+
+    def __repr__(self):
+        top = ", ".join(f"{sub.formula or sub.name}: {y:.4g}" for sub, y in list(self.y.items())[:4])
+        return f"<Equilibrium of state {self.state} at {self.T:.6g~P}, {self.p:.6g~P}: {top}, …>"
+
+    def markdown(self):
+        """The problem and the composition, as Markdown with LaTeX"""
+        from kilojoule.display import numeric_to_string
+        from kilojoule.organization import species_latex
+
+        source = (f"the atoms of {_and(self.reactants)}" if self.reactants
+                  else "its own atoms")
+        given = r"$h$ given" if self.problem == "hp" else "$T$ given"
+        lines = [
+            f"Chemical equilibrium of state {self.state} at $T = {numeric_to_string(self.T)}$ "
+            f"and $p = {numeric_to_string(self.p)}$ ({given}), from {source}: the minimum of its "
+            r"Gibbs function $G = \sum_j N_j \overline{g}_j$ over the ideal gases of "
+            f"{', '.join(self.elements)} under the element balances "
+            "(Gordon and McBride, NASA RP-1311).",
+            "",
+            r"| Species | $N$ (kmol) | $y$ |",
+            "|---|---:|---:|",
+        ]
+        shown = [(sub, y) for sub, y in self.y.items() if y >= self.trace]
+        for sub, y in shown:
+            lines.append(f"| ${species_latex(sub)}$ | {self.N[sub].magnitude:.5g} | {y:.5g} |")
+        rest = len(self.y) - len(shown)
+        if rest:
+            lines += ["", f"{rest} more species are below $y = {_latex_number(self.trace)}$ and "
+                          f"aren't in state {self.state}'s rows."]
+        return "\n".join(lines)
+
+    __str__ = markdown
+
+    def _repr_markdown_(self):
+        return self.markdown()
+
+
+def _latex_number(value):
+    """5e-06 as 5 \\times 10^{-6}"""
+    mantissa, _, exponent = f"{value:g}".partition("e")
+    if not exponent:
+        return mantissa
+    power = f"10^{{{int(exponent)}}}"
+    return power if mantissa == "1" else rf"{mantissa} \times {power}"
+
+
+def _and(items):
+    items = [str(item) for item in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def equilibrium(state, reactants=None, p=None, T=None, h=None, species=None, trace=TRACE,
+                table=None):
+    """Chemical equilibrium of an ideal-gas mixture, by minimizing its
+    Gibbs function under the element balances as NASA's CEA does
+    (Gordon and McBride, NASA RP-1311): fills state `state`'s species
+    rows, and its T given h (D67)::
+
+        kj.equilibrium('P', reactants=['F', 'A'], p=p['P'], T=T['P'])
+        kj.equilibrium('P', reactants=['F', 'A'], p=p['P'], h=H_in['burner'])   # adiabatic
+
+    Any reaction: the atoms come from the reactant states' N rows (or a
+    state's amount and its substance), and the equilibrium is over every
+    neutral NASA gas made of those elements, or the `species` given. With
+    no reactants, the atoms are the state's own, so a reaction's products
+    (``processes.add(..., reaction=...)``) shift to equilibrium where they
+    are. The state's composition rows are replaced by each species down
+    to a mole fraction of `trace`, and its substance becomes
+    ``kj.Mixture(species=state)`` if it had none.
+
+    :param state: the state the mixture is in
+    :param reactants: the states its atoms come from (Default value =
+        None: the state itself)
+    :param p: its pressure (Default value = None: the state's p)
+    :param T: its temperature (Default value = None: the state's T,
+        unless `h` is given)
+    :param h: its enthalpy on the formation basis, in place of T: kJ for
+        the whole mixture, as ``H_in['burner']`` gives, or kJ/kg; T is
+        then the temperature at which the equilibrium mixture has it (CEA's
+        "hp" problem)
+    :param species: the gases to consider, by name or formula (Default
+        value = None: every one of the reactants' elements)
+    :param trace: the smallest mole fraction put in the rows
+        (Default value = 5e-6)
+    :param table: the states table (Default value = None: ``kj.states``)
+    :returns: an :class:`Equilibrium`, which ``%%showcalc`` shows
+    :raises ValueError: for an amount, T or p that's missing, or a state
+        of another substance
+    """
+    from kilojoule import _gibbs, _sources, references
+    from kilojoule.mixtures import COMPOSITION_COLUMNS, Mixture
+    from kilojoule.organization import _mixture_name, _rows_define
+    from kilojoule.units import to_keeping_substance
+
+    if table is None:
+        import kilojoule
+
+        table = kilojoule.states
+    state = str(state)
+    if isinstance(reactants, (str, int)):
+        reactants = [reactants]
+    sources = [str(r) for r in reactants] if reactants is not None else [state]
+    if T is not None and h is not None:
+        raise ValueError("equilibrium() takes T or h, not both: with h it finds T")
+    current = table._state_substance(state)
+    if current is not None and not _rows_define(current, state):
+        raise ValueError(f"State {state} is {current.name}; give it no substance (equilibrium "
+                         f"makes it kj.Mixture(species={state!r})) or that mixture")
+    p = p if p is not None else table.dict["p"].dict.get(state)
+    if not isinstance(p, Quantity):
+        raise ValueError(f"equilibrium() needs the pressure: p=, or p[{state!r}]")
+    if h is None:
+        T = T if T is not None else table.dict["T"].dict.get(state)
+        if not isinstance(T, Quantity):
+            raise ValueError(f"equilibrium() needs T=, h=, or T[{state!r}]")
+    elements, mass = _atoms(table, sources)
+    if not elements:
+        raise ValueError(f"{_and(sources)} hold no atoms")
+    found = _candidates(elements, species, stacklevel=3)
+    names = sorted(elements)
+    held = {element for sub in found for element in sub.composition}
+    if set(names) - held:
+        raise ValueError(f"no species has {', '.join(sorted(set(names) - held))}: add one to "
+                         f"species=")
+    gases = [_nasa.species(sub.nasa("g")) for sub in found]
+    A = np.array([[float(sub.composition.get(e, 0)) for sub in found] for e in names])
+    b = np.array([elements[e] for e in names])
+    ln_p = math.log(to_keeping_substance(p, "kPa").magnitude / _nasa.P0)
+
+    def solve(T_K, ln_n=None):
+        g_RT = np.array([gas.h(T_K) / (R * T_K) - gas.s(T_K) / R for gas in gases])
+        return _gibbs.minimize(A, g_RT, b, ln_p, ln_n)
+
+    if h is None:
+        T_K = T.to("K").magnitude
+        found_gases = [(sub, gas) for sub, gas in zip(found, gases)
+                       if gas.T_min <= T_K <= gas.T_max]
+        if len(found_gases) < len(found):
+            found = [sub for sub, _ in found_gases]
+            gases = [gas for _, gas in found_gases]
+            A = np.array([[float(sub.composition.get(e, 0)) for sub in found] for e in names])
+        ln_n, iterations = solve(T_K)
+        problem = "Tp"
+    else:
+        try:
+            target = to_keeping_substance(h, "kJ").magnitude
+        except Exception:
+            try:
+                target = to_keeping_substance(h, "kJ/kg").magnitude * mass
+            except Exception:
+                raise ValueError(f"h= is the mixture's enthalpy in kJ (H_in['burner']) or kJ/kg; "
+                                 f"got {h!r}") from None
+        low = max(gas.T_min for gas in gases)
+        high = min(gas.T_max for gas in gases)
+        last = {"ln_n": None, "iterations": 0}
+
+        def excess(T_K):
+            ln_n, iterations = solve(T_K, last["ln_n"])
+            last.update(ln_n=ln_n, iterations=last["iterations"] + iterations)
+            return float(np.exp(ln_n) @ np.array([gas.h(T_K) for gas in gases])) - target
+
+        ends = excess(low), excess(high)
+        if ends[0] > 0 or ends[1] < 0:
+            side = "below" if ends[0] > 0 else "above"
+            raise ValueError(f"h= puts the equilibrium {side} the {low:g} to {high:g} K the "
+                             f"NASA fits cover")
+        T_K = brentq(excess, low, high, xtol=1e-9, rtol=1e-12)
+        ln_n, _ = solve(T_K, last["ln_n"])
+        iterations = last["iterations"]
+        T = Quantity(T_K, "K")
+        problem = "hp"
+    n = np.exp(ln_n)
+    total = n.sum()
+    amounts = dict(zip(found, n))
+    kept = {sub: value for sub, value in sorted(amounts.items(), key=lambda item: -item[1])
+            if value / total >= trace}
+
+    # the state's composition: its old rows go, the species above trace come in
+    for name in COMPOSITION_COLUMNS:
+        column = table.dict.get(name)
+        if column is not None:
+            for key in [key for key in column.species if key.state == state]:
+                column.species.pop(key)
+    if current is None:
+        Mixture(species=state, table=table, abbreviation=_mixture_name(state))
+    N = table.dict["N"]
+    for sub, value in kept.items():
+        N[state, sub] = Quantity(float(value), "kmol")
+    N[state] = Quantity(float(sum(kept.values())), "kmol")
+    table.dict["T"][state] = T
+    table.dict["p"][state] = p
+    _sources.record(references.get("Gordon1994"), "chemical equilibrium", kind=_sources.FORMULA)
+    _sources.record(references.get("McBride2002"), "equilibrium species", "g")
+    return Equilibrium(state, T, p, amounts, {e: Quantity(elements[e], "kmol") for e in names},
+                       reactants and sources, problem, iterations, trace)

@@ -2687,6 +2687,8 @@ class ProcessTable(QuantityTable):
         N = states.dict["N"]
         for key in self._reaction_rows.pop(pid, ()):
             N.species.pop(key, None)  # what the reaction filled before, if it changed
+        for key in [key for key in N.species if key.state in placed]:
+            N.species.pop(key)  # and any other species, e.g. from kj.equilibrium (D67)
         filled = []
         for state, group in placed.items():
             if states._state_substance(state) is None:

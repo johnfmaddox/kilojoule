@@ -199,9 +199,29 @@ q_fuel = Q['burner']/N['F']                       # kJ/kmol_C3H8
 - **Sums on the formation basis**: across a reaction, `H_in`, `H_out`, `Delta_H`, `Delta_U`, `Delta_S` and `Delta_G` (and their rates) add Σ N_i h̄_i over each state's species rows, whatever the convention, so the zeros of different substances agree. Each h̄_i, s̄_i and ḡ_i is the state's `h_molar`, `s_molar` or `g_molar` row if it has one (a value from a table, or one `fix()` filled), else the species as an ideal gas at the state's T, and at its partial pressure for s̄ and ḡ. ū_i is h̄_i − R̄T. The rates scale the amounts to the states' mdot.
 - **Per-kg changes** (`Delta_h`) across a reaction would compare different substances, so they stay empty; `Delta_T` and `Delta_p` don't.
 - **In `%%showcalc`**, `H_in['burner']` and `H_out['burner']` are written term by term: $\left( N_{\mathrm{CO_2},P}\,\bar h_{\mathrm{CO_2},P} + \dots \right)$, with their values.
-- **Running it again** with another reaction replaces the rows the first one filled. `processes['burner'].reaction` is the reaction.
+- **Running it again** with another reaction replaces its states' species rows, those `kj.equilibrium` filled too. `processes['burner'].reaction` is the reaction.
 
 `kj.reactions.complete("C3H8", air=1.5)` writes out complete combustion with 150 % of the theoretical air, `C3H8 + 7.5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 2.5 O2 + 28.2 N2`, with `.AF`, the air–fuel ratio (kg_a/kg_C3H8), and `.theoretical_O2`. Less than the theoretical air leaves CO or fuel in the products, so that reaction is written out by hand.
+
+### Equilibrium
+
+`kj.equilibrium` finds a mixture's chemical equilibrium (roadmap D67). It minimizes the Gibbs function, $G = \sum_j N_j \bar g_j$, under the element balances, as NASA's CEA program does (Gordon and McBride, NASA RP-1311). It works for any reaction, not only combustion:
+
+```python
+kj.processes.add('burner', ['F', 'A'], 'P', reaction=kj.reactions.complete('CH4'))
+T['F'] = T['A'] = Quantity(25, 'degC');  p['F'] = p['A'] = Quantity(1, 'atm')
+
+kj.equilibrium('P', reactants=['F', 'A'], p=p['F'], T=Quantity(2500, 'K'))
+kj.equilibrium('P', reactants=['F', 'A'], p=p['F'], h=H_in['burner'])   # adiabatic: finds T['P']
+Q['burner'] = H_out['burner'] - H_in['burner']                           # with the equilibrium products
+```
+
+- **Atoms**: the atoms come from the reactant states' `N` rows. A state with no rows uses its substance and its amount, `N` or else `m`, so air brings its argon. With no `reactants`, the state's own atoms are used, so a reaction's products shift to equilibrium where they are.
+- **Species**: the minimum is taken over every neutral NASA gas made of those elements: 160 for C, H, O and N, including CO, OH, NO, H and O. `species=['N2', 'H2', 'NH3']` limits it to the gases you list. Condensed species, such as H2O(L) and C(gr), aren't included yet.
+- **T or h**: give `T`, or `h` to find T, either as the whole mixture's enthalpy on the formation basis in kJ (`H_in['burner']`) or in kJ/kg. This is CEA's "hp" problem; the adiabatic flame temperature of methane with theoretical air (O2 + 3.76 N2) comes out 2224 K. With neither, it uses the state's T; `p` defaults to the state's p.
+- **What it fills**: the state's species rows down to a mole fraction of 5×10⁻⁶ (`trace=`, CEA's default), its `N`, `T` and `p`. The state's earlier composition rows are replaced. A state with no substance becomes `kj.Mixture(species='P')`; a state of another substance raises. The species left out hold about 2×10⁻⁵ of the enthalpy, so `H_out` differs from `h=` by that much; `trace=1e-10` keeps them.
+- **It's a black box**: `%%showcalc` shows the problem and the resulting composition as a table, not the steps. The result's `.y`, `.N`, `.T` and `.elements` hold every species, traces too.
+- **The textbook's method**, the extent of reaction with $K_p$ from `kj.reactions.Kp`, will come through the equation solver (roadmap feature 4), which isn't in this version yet.
 
 ### Net sums
 

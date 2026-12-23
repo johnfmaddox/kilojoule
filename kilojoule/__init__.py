@@ -134,3 +134,14 @@ params.reset()
 # come from ``from kilojoule.symbols import *``; the rest is kj.<name>.
 __all__ = ["Quantity", "qty", "Unknown"]
 __all__ += _math.__all__  # a form editors (Pylance) follow
+
+
+def __getattr__(name):
+    """kj.reactions and kj.equilibrium (D67) load on first use, since
+    kilojoule.reactions brings in scipy"""
+    if name in ("reactions", "equilibrium"):
+        import kilojoule.reactions as reactions
+
+        globals()["equilibrium"] = reactions.equilibrium
+        return globals()[name]
+    raise AttributeError(f"module 'kilojoule' has no attribute {name!r}")

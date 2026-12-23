@@ -37,6 +37,15 @@ REFERENCES = (
         note="thermo.inp as distributed with NASA CEA, commit 62ecfcc",
     ),
     Reference(
+        key="Gordon1994", authors=("S. Gordon", "B. J. McBride"), year=1994,
+        title="Computer Program for Calculation of Complex Chemical Equilibrium Compositions "
+              "and Applications. I. Analysis",
+        publication="NASA Lewis Research Center, Cleveland, OH", volume="NASA RP-1311",
+        url="https://ntrs.nasa.gov/citations/19950013764", label="NASA RP-1311",
+        access="public domain (US Government work)",
+        note="the Gibbs minimization of kj.equilibrium, sections 2.2, 2.3 and 3",
+    ),
+    Reference(
         key="Martin2015", authors=("C. R. Martin",), year="2015-2026",
         title="PYroMat: Thermodynamic Properties in Python", publication="pyromat.org",
         url="https://pyromat.org", label="PYroMat", access="GNU General Public License v3",
