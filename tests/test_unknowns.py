@@ -168,6 +168,17 @@ def test_unknown_works_in_plain_python():
     assert unknowns.is_unknown(Unknown())  # no units: a plain symbol
 
 
+def test_an_unknown_temperature_is_labeled_in_its_display_unit():
+    # kept in K, but shown in degC as a known temperature is (kj.Summary
+    # of a Find section showed "unknown K")
+    assert display.numeric_to_string(Unknown("degC")).endswith(
+        display.numeric_to_string(Quantity(1, "degC")).split("1", 1)[1].rstrip())
+    assert "{}^{\\circ}F" in display.numeric_to_string(Unknown("degF"))
+    assert display.numeric_to_string(Unknown("K")).endswith("\\mathrm{K}")
+    # an expression of unknowns has no number to relabel without the offset
+    assert display.numeric_to_string(Unknown("degC") + Quantity(5, "delta_degC")).endswith("\\mathrm{K}")
+
+
 def test_a_comprehension_index_isnt_an_unknown():
     namespace = _namespace(c_p=Quantity(1, "kJ/kg/K"))
     calc = _calc("w = sum(c_p*T_3 for i in range(2))\nv = [c_p*T_4 for j in range(2)]\n", namespace)

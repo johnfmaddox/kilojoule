@@ -4,6 +4,10 @@ Changelog
 
 Unreleased
 ==========
+- An unknown temperature (``Unknown("degC")``, or an undefined ``T_s``)
+  is labeled in the unit temperatures are shown in, as a known one is:
+  ``kj.Summary()`` of a Find section showed "unknown K" in a notebook
+  set up with T in degC. An expression of unknowns keeps K.
 - ``setup(profile=...)`` with a profile no settings file defines warns
   (``ProfileNotFoundWarning``, with where it looked and any near-miss
   name) and goes on with the preset's defaults, instead of stopping, so

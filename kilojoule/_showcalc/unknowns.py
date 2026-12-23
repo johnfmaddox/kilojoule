@@ -1553,6 +1553,15 @@ def value_latex(value, significant_figures=5) -> str:
     units = getattr(value, "units", None)
     if units is None:
         return text
+    from ..units import display_units
+
+    shown = display_units(value)
+    if shown and isinstance(magnitude, sympy.Symbol):
+        # a lone unknown temperature (Unknown("degC")) is kept in K but
+        # labeled in the unit it's shown in, as a known one is; it has no
+        # number to convert. An expression of unknowns keeps K, which
+        # can't be relabeled without the offset.
+        units = type(value)(1, shown).units
     unit_text = f"{units:~L}"
     if not unit_text:
         return text
