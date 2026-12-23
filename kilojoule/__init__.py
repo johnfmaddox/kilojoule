@@ -112,12 +112,17 @@ q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W"
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
     Delta_omega, Delta_density, Delta_volume, Delta_h_molar, Delta_s_molar,
     Delta_g_molar, Delta_g,
+    # flow-weighted, over a process's streams (FLOW_COLUMNS, D65)
+    Delta_U, Delta_H, Delta_S, Delta_G, Delta_Udot, Delta_Hdot, Delta_Sdot, Delta_Gdot,
+    H_in, H_out, Hdot_in, Hdot_out,
 ) = (processes.dict[_name] for _name in (
     "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
     "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
     "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
     "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
     "Delta_h_molar", "Delta_s_molar", "Delta_g_molar", "Delta_g",
+    "Delta_U", "Delta_H", "Delta_S", "Delta_G", "Delta_Udot", "Delta_Hdot", "Delta_Sdot",
+    "Delta_Gdot", "H_in", "H_out", "Hdot_in", "Hdot_out",
 ))
 
 # the settings' defaults, then the display settings of the user's own

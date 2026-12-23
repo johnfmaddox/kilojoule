@@ -44,12 +44,13 @@ def test_symbols_gives_every_column_as_the_table_column():
 
 
 def test_symbols_gives_what_the_package_star_import_gives_and_the_columns():
-    from kilojoule._setup import DIFFERENCE_COLUMNS, PROCESS_COLUMNS
+    from kilojoule._setup import DIFFERENCE_COLUMNS, FLOW_COLUMNS, PROCESS_COLUMNS
 
     package, symbols = star("kilojoule"), star()
     assert set(package) == set(kilojoule.__all__)
     assert set(symbols) - set(package) == (
-        set(COLUMNS) - UNEXPORTED_COLUMNS | set(PROCESS_COLUMNS) | set(DIFFERENCE_COLUMNS))
+        set(COLUMNS) - UNEXPORTED_COLUMNS | set(PROCESS_COLUMNS) | set(DIFFERENCE_COLUMNS)
+        | set(FLOW_COLUMNS))
     for name, value in package.items():
         assert symbols[name] is value, name
 

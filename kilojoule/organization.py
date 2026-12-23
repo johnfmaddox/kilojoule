@@ -1815,6 +1815,19 @@ def _process_text(pid):
     return ", ".join(_index_text(state) for state in pair)
 
 
+def _stream_ids(states, which):
+    """The state IDs of a process's inlets or outlets, from one state or
+    a list of them, as a tuple"""
+    if isinstance(states, (list, tuple, set)):
+        ids = tuple(str(state) for state in states)
+        if not ids:
+            raise ValueError(f"A process needs at least one {which}")
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"A process's {which}s are different states; got {list(states)!r}")
+        return ids
+    return (str(states),)
+
+
 def _process_label(pid):
     """A process ID as the table shows it: $2\\to 3$, or its name"""
     pair = process_states(pid)
@@ -1949,6 +1962,72 @@ def has_difference(column) -> bool:
         return False
 
 
+#: The states columns a state's amount is read from, in order, to weight
+#: a per-amount value: per unit of dry air or water (humid air, before m,
+#: since a plain kg times kJ/kg_a is kJ too), per unit mass (m), or per
+#: mole (N, through the molar mass); and their rates
+_WEIGHTS = {"amount": ("m_a", "m_w", "m", "N"), "rate": ("mdot_a", "mdot_w", "mdot")}
+
+#: Extensive states columns that are a weighted value too, for a state
+#: with no value of its own: m·v is Vol, mdot·v is Vdot, m·phi is X and
+#: mdot·psi is Xdot (D65)
+_WEIGHTED_SOURCES = {"Vol": ("v", "amount"), "Vdot": ("v", "rate"),
+                     "X": ("phi", "amount"), "Xdot": ("psi", "rate")}
+
+
+def _molar_mass(states, state):
+    """A state's molar mass: its M, else its substance's; or None"""
+    column = states.dict.get("M")
+    M = column.dict.get(state) if column is not None else None
+    if M is None:
+        substance = states._state_substance(state)
+        if isinstance(substance, str):
+            from . import substances
+
+            try:
+                substance = substances.get(substance)
+            except Exception:
+                substance = None
+        M = getattr(substance, "M", None)
+    return M if isinstance(M, Quantity) else None
+
+
+def weighted(states, state, value, basis, units=None):
+    """A per-amount `value` of `state` times the state's own amount,
+    ``m[2]*h[2]`` (`basis` ``"amount"``) or ``mdot[2]*h[2]`` (``"rate"``),
+    in `units`; or ``None`` if the state has no amount that fits
+
+    The amount is the first of m_a, m_w, m and N (as N·M), or of
+    mdot_a, mdot_w and mdot, that the state has and that gives `units`:
+    humid air's h, per kg of dry air, is weighted by m_a (D65).
+    """
+    if not isinstance(value, Quantity):
+        return None
+    for name in _WEIGHTS[basis]:
+        column = states.dict.get(name)
+        amount = column.dict.get(state) if column is not None else None
+        if not isinstance(amount, Quantity):
+            continue
+        if name == "N":
+            M = _molar_mass(states, state)
+            if M is None:
+                continue
+            amount = amount * M
+        product = amount * value
+        try:
+            return product.to(units) if units is not None else product.to_reduced_units()
+        except pint.DimensionalityError:
+            continue
+    return None
+
+
+def _extensive(column) -> bool:
+    """Whether a states column's values add over streams (D65)"""
+    from ._setup import COLUMNS, EXTENSIVE_KINDS
+
+    return COLUMNS.get(str(column.property_symbol)) in EXTENSIVE_KINDS
+
+
 class DifferenceColumn(ProcessColumn):
     """``Delta_h``: the change in a state property over each process,
     ``Delta_h[2, 3]`` = ``h[3] - h[2]``
@@ -1980,18 +2059,46 @@ class DifferenceColumn(ProcessColumn):
     def difference(self, process):
         """The states' difference for a process, ``h[3] - h[2]``, or
         ``None`` if a state doesn't have the property (or the table
-        doesn't fill differences in)"""
+        doesn't fill differences in)
+
+        A process with several inlets or outlets has Σ out − Σ in for a
+        column whose values add (m, Vol, X, …), and none for the others
+        (D65). Vol, Vdot, X and Xdot take m·v, mdot·v, m·phi and mdot·psi
+        for a state with no value of its own.
+        """
         source = self._source()
         if source is None:
             return None
-        ids = self.table.state_ids(process_id(process))
-        if ids is None:
+        streams = self.table.streams(process_id(process))
+        if streams is None:
             return None
-        begin, end = (source.dict.get(state) for state in ids)
-        if begin is None or end is None:
+        inlets, outlets = streams
+        single = len(inlets) == 1 and len(outlets) == 1
+        if not single and not _extensive(source):
             return None
-        value = end - begin
+        values = {}
+        for state in (*inlets, *outlets):
+            values[state] = self._state_value(source, state)
+            if values[state] is None:
+                return None
+        if single:
+            value = values[outlets[0]] - values[inlets[0]]
+        else:
+            value = sum(values[s] for s in outlets[1:]) + values[outlets[0]] - sum(
+                values[s] for s in inlets[1:]) - values[inlets[0]]
         return self._store(value) if self.units is not None else value
+
+    def _state_value(self, source, state):
+        """A state's value in `source`, or its weighted value (``m*v``
+        for Vol); ``None`` if it has neither"""
+        value = source.dict.get(state)
+        if value is None and self.source in _WEIGHTED_SOURCES:
+            name, basis = _WEIGHTED_SOURCES[self.source]
+            states = self.table.states_table
+            column = states.dict.get(name)
+            intensive = column.dict.get(state) if column is not None else None
+            value = weighted(states, state, intensive, basis, source.units)
+        return value
 
     def refresh(self):
         """Fill in the states' difference for each process of the table"""
@@ -2005,8 +2112,12 @@ class DifferenceColumn(ProcessColumn):
             if value is not None:
                 self.dict[pid] = value
                 self.computed.add(pid)
-        if self.computed:
+        if self.computed and self.shown_when_filled:
             self.table._show(self.property_symbol)
+
+    #: whether the table shows the column once it has a value, rather
+    #: than once the notebook uses it
+    shown_when_filled = True
 
     def __getitem__(self, item):
         """The change over a process: the states' difference where both
@@ -2052,6 +2163,72 @@ class DifferenceColumn(ProcessColumn):
         return super().items()
 
 
+class FlowColumn(DifferenceColumn):
+    """A processes column worked out from its states' values weighted by
+    each state's own amount (D65): ``Delta_H['mix']`` is Σ out m·h − Σ in
+    m·h, ``H_in['burner']`` is Σ in m·h, and ``Delta_Hdot`` and
+    ``Hdot_in`` the same with mdot. ``_setup.FLOW_COLUMNS`` lists them.
+
+    Filled, as a ``Delta_`` column is, when every state it uses has the
+    value and an amount: the first of m_a, m_w, m and N (as N·M), or of
+    mdot_a, mdot_w and mdot, whose product with the value has the
+    column's units. With each state's own amount, ``Delta_U[1, 2]`` is
+    ``m[2]*u[2] - m[1]*u[1]``, for a closed system or a tank filling.
+    """
+
+    def __init__(self, name, flow, units=None, unit_system="SI_C"):
+        self.flow = flow
+        """Its :class:`kilojoule._setup.Flow`: the value weighted, by
+        amount or rate, and which streams"""
+        self.source = flow.source
+        self.computed = set()
+        ProcessColumn.__init__(self, name, units=units, unit_system=unit_system)
+
+    def __repr__(self):
+        return f"<kilojoule.FlowColumn for {self.property_symbol}>"
+
+    @property
+    def shown_when_filled(self):
+        """A change (``Delta_H``) shows once filled, as D60's do; a sum
+        over inlets or outlets (``H_in``) once the notebook uses it, so a
+        cycle's processes don't each show m·h of their states"""
+        return self.flow.side == "net"
+
+    def __getitem__(self, item):
+        value = super().__getitem__(item)
+        if not isinstance(item, slice) and self.table is not None:
+            self.table._show(self.property_symbol)
+        return value
+
+    def difference(self, process):
+        """Its value for a process, from the states, or ``None``"""
+        source = self._source()
+        if source is None:
+            return None
+        streams = self.table.streams(process_id(process))
+        if streams is None:
+            return None
+        inlets, outlets = streams
+        states = self.table.states_table
+        units = self.units or None
+        totals = {}
+        for side, ids in (("in", inlets), ("out", outlets)):
+            if self.flow.side not in ("net", side):
+                continue
+            total = None
+            for state in ids:
+                value = weighted(states, state, source.dict.get(state), self.flow.basis, units)
+                if value is None:
+                    return None
+                total = value if total is None else total + value
+            totals[side] = total
+        if self.flow.side == "net":
+            value = totals["out"] - totals["in"]
+        else:
+            value = totals[self.flow.side]
+        return self._store(value) if self.units is not None else value
+
+
 class PathColumn(Column):
     """A :class:`ProcessTable`'s ``path`` column: how a process goes from
     its first state to its last, as plots draw it (``'isentropic'``,
@@ -2094,11 +2271,28 @@ class ProcessRow(dict):
     @property
     def state_ids(self):
         """The IDs of its first and last states, ``('2', '3')``, or
-        ``None`` for a named process given none (:meth:`ProcessTable.add`)"""
+        ``None`` for a named process given none (:meth:`ProcessTable.add`)
+        or one with several inlets or outlets"""
         return self.table.state_ids(self.process)
+
+    @property
+    def inlets(self):
+        """The IDs of its inlet states, ``('F', 'A')``, or ``()``"""
+        streams = self.table.streams(self.process)
+        return streams[0] if streams else ()
+
+    @property
+    def outlets(self):
+        """The IDs of its outlet states, ``('P',)``, or ``()``"""
+        streams = self.table.streams(self.process)
+        return streams[1] if streams else ()
 
     def _state(self, which):
         ids = self.state_ids
+        if ids is None and self.table.streams(self.process) is not None:
+            raise KeyError(f"Process {self.process!r} has {len(self.inlets)} inlet(s) and "
+                           f"{len(self.outlets)} outlet(s): its first and last states, and "
+                           f"plots of it, are for one stream in and one out")
         if ids is None:
             raise KeyError(f"Process {self.process!r} has no states: give them with "
                            f"processes.add({self.process!r}, 1, 2)")
@@ -2179,16 +2373,27 @@ class ProcessTable(QuantityTable):
         ``processes.add('comp', 1, 2)`` names the compressor's process
         from state 1 to state 2, so ``Ts.plot_process(processes['comp'])``
         can draw it; ``processes.add(2, 3, path='isobaric')`` gives 2→3 its
-        path.
+        path. A list gives several inlets or outlets (D65):
+        ``processes.add('mix', [1, 2], 3)`` for a mixing chamber,
+        ``processes.add('hx', [1, 3], [2, 4])`` for a heat exchanger.
 
         :param process: a name, or the first state if `begin` and `end`
             aren't both given
-        :param begin: the first state, or the last if `process` is the first
-        :param end: the last state, with `process` a name
-        :param path: how the process goes, ``'isentropic'`` (Default value = None)
+        :param begin: the first state, or the last if `process` is the
+            first; with `process` a name, the inlet or a list of inlets
+        :param end: the last state, or a list of outlets, with `process`
+            a name
+        :param path: how the process goes, ``'isentropic'``, for one
+            stream in and one out (Default value = None)
         :returns: the process, a :class:`ProcessRow`
         """
+        if isinstance(process, (list, tuple, set)):
+            raise TypeError("A process with several inlets or outlets needs a name: "
+                            "processes.add('mix', [1, 2], 3)")
         if end is None and begin is not None:
+            if isinstance(begin, (list, tuple, set)):
+                raise TypeError(f"Give a process's outlets too: processes.add({process!r}, "
+                                f"{list(begin)!r}, 3)")
             pid = process_id((process, begin))
         elif begin is None and end is None:
             pid = process_id(process)
@@ -2196,17 +2401,41 @@ class ProcessTable(QuantityTable):
             pid = process_id(process)
             if process_states(pid) is not None:
                 raise ValueError(f"A process named for its states, {pid!r}, has those states")
-            self._states[pid] = (str(begin), str(end))
+            streams = (_stream_ids(begin, "inlet"), _stream_ids(end, "outlet"))
+            shared = set(streams[0]) & set(streams[1])
+            if shared:
+                raise ValueError(f"Process {pid!r}: state {sorted(shared)[0]} can't be an inlet "
+                                 f"and an outlet")
+            if path is not None and not (len(streams[0]) == len(streams[1]) == 1):
+                raise ValueError(f"Process {pid!r} has several inlets or outlets: a path is "
+                                 f"for one stream in and one out")
+            self._states[pid] = streams
+        if path is not None and self.state_ids(pid) is None and self.streams(pid) is not None:
+            raise ValueError(f"Process {pid!r} has several inlets or outlets: a path is "
+                             f"for one stream in and one out")
         self._states.setdefault(pid, None)
         if path is not None:
             self.dict[PATH][pid] = path
         return self[pid]
 
+    def streams(self, process):
+        """A process's inlet and outlet states, ``(('1', '2'), ('3',))``,
+        or ``None`` for a named process given none (D65)"""
+        pid = process_id(process)
+        streams = self._states.get(pid)
+        if streams is not None:
+            return streams
+        pair = process_states(pid)
+        return None if pair is None else ((pair[0],), (pair[1],))
+
     def state_ids(self, process):
         """The IDs of a process's first and last states, ``('2', '3')``,
-        or ``None``"""
-        pid = process_id(process)
-        return self._states.get(pid) or process_states(pid)
+        or ``None`` for one given no states or with several inlets or
+        outlets"""
+        streams = self.streams(process)
+        if streams is None or len(streams[0]) != 1 or len(streams[1]) != 1:
+            return None
+        return streams[0][0], streams[1][0]
 
     @property
     def rows(self):
@@ -2226,7 +2455,19 @@ class ProcessTable(QuantityTable):
     def add_property(self, property, units=None, unit_system=None, add_to_namespace=None):
         """As for :class:`QuantityTable`; ``Delta_h`` is the change in the
         states column ``h`` over each process (a :class:`DifferenceColumn`)"""
+        from ._setup import FLOW_COLUMNS
+
         property = str(property)
+        if property not in self.dict and property in FLOW_COLUMNS:
+            column = FlowColumn(property, FLOW_COLUMNS[property], units=units,
+                                unit_system=unit_system or self.unit_system)
+            column.table = self
+            self.dict[property] = column
+            self._shown.append(property)
+            if add_to_namespace is not None:
+                namespace = get_caller_namespace() if add_to_namespace is True else add_to_namespace
+                namespace[property] = column
+            return column
         source = property[len(DIFFERENCE_PREFIX):] if property.startswith(DIFFERENCE_PREFIX) else None
         if property not in self.dict and source:
             states = self.states_table
@@ -2256,12 +2497,15 @@ class ProcessTable(QuantityTable):
             if delta is None:
                 delta = self.add_property(DIFFERENCE_PREFIX + name)
                 self._shown.remove(delta.property_symbol)
-            if not isinstance(delta, DifferenceColumn):
+            if not isinstance(delta, DifferenceColumn) or isinstance(delta, FlowColumn):
                 continue
             units = _difference_units(column)
             if delta.units != units:
                 delta.set_units(units)
             delta.refresh()
+        for column in list(self.dict.values()):
+            if isinstance(column, FlowColumn):
+                column.refresh()
 
     states = rows
     processes = rows

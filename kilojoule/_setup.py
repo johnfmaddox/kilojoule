@@ -23,7 +23,8 @@ from pathlib import Path
 from ._params import ParameterError, find_definition, params
 
 __all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
-           "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS"]
+           "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS",
+           "FLOW_COLUMNS", "EXTENSIVE_KINDS"]
 
 # ------------------------------------------------------------------ units
 
@@ -54,6 +55,8 @@ _UNITS = {
         "humidity ratio": "kg_water/kg_dry_air",
         "molar specific energy": "J/mol",
         "molar specific entropy": "J/mol/K",
+        "entropy": "J/K",
+        "entropy rate": "W/K",
     },
     "USCS": {
         "pressure": "psi",
@@ -79,6 +82,8 @@ _UNITS = {
         "humidity ratio": "lb_water/lb_dry_air",
         "molar specific energy": "Btu/lbmol",
         "molar specific entropy": "Btu/lbmol/degR",
+        "entropy": "Btu/degR",
+        "entropy rate": "Btu/s/degR",
     },
 }
 _UNITS["kSI"] = {
@@ -92,6 +97,8 @@ _UNITS["kSI"] = {
     "amount": "kmol",
     "molar specific energy": "kJ/kmol",
     "molar specific entropy": "kJ/kmol/K",
+    "entropy": "kJ/K",
+    "entropy rate": "kW/K",
 }
 
 SYSTEMS = ("SI", "kSI", "USCS")
@@ -308,6 +315,45 @@ DIFFERENCE_COLUMNS = [
     if kind != "dimensionless" and name not in CONSTANT_PROPERTIES and name != "p_i"
 ]
 
+#: Kinds of states columns that add over a process's streams: amounts,
+#: volumes and exergies. A process with several inlets or outlets gets
+#: Σ out − Σ in in their ``Delta_`` columns, and none in the others' (D65).
+EXTENSIVE_KINDS = frozenset({
+    "mass", "mass flow rate", "amount", "volume", "volumetric flow rate", "energy", "power",
+    "mass, dry air", "mass, water", "mass flow rate, dry air", "mass flow rate, water",
+})
+
+
+@dataclass(frozen=True)
+class Flow:
+    """A processes column worked out from its states' values, each
+    weighted by the state's own amount (D65)"""
+
+    source: str  # the states column weighted: "h"
+    basis: str  # "amount" (m, or N·M) or "rate" (mdot)
+    side: str  # "net" (Σ out − Σ in), "in" or "out"
+    kind: str  # kind of quantity, for its units
+
+
+#: The processes table's flow-weighted columns (D65): the change over a
+#: process, Σ out − Σ in, with each state's value weighted by its own
+#: amount, and the enthalpy flowing in and out. Filled, as the
+#: ``Delta_`` columns are, when every state has the amount and the value.
+FLOW_COLUMNS = {
+    "Delta_U": Flow("u", "amount", "net", "energy"),
+    "Delta_H": Flow("h", "amount", "net", "energy"),
+    "Delta_S": Flow("s", "amount", "net", "entropy"),
+    "Delta_G": Flow("g", "amount", "net", "energy"),
+    "Delta_Udot": Flow("u", "rate", "net", "heat transfer rate"),
+    "Delta_Hdot": Flow("h", "rate", "net", "heat transfer rate"),
+    "Delta_Sdot": Flow("s", "rate", "net", "entropy rate"),
+    "Delta_Gdot": Flow("g", "rate", "net", "heat transfer rate"),
+    "H_in": Flow("h", "amount", "in", "energy"),
+    "H_out": Flow("h", "amount", "out", "energy"),
+    "Hdot_in": Flow("h", "rate", "in", "heat transfer rate"),
+    "Hdot_out": Flow("h", "rate", "out", "heat transfer rate"),
+}
+
 
 def _units_for(preset, system, T, column, kind):
     if (system, column) in preset.overrides:
@@ -342,7 +388,7 @@ def make_processes(states):
     from .organization import ProcessTable
 
     table = ProcessTable(states=states, unit_system="kSI")
-    for name in [*PROCESS_COLUMNS, *DIFFERENCE_COLUMNS]:
+    for name in [*PROCESS_COLUMNS, *DIFFERENCE_COLUMNS, *FLOW_COLUMNS]:
         table.add_property(name, units="")
     configure_processes(table, "thermo", "kSI", "K")
     return table
@@ -362,12 +408,16 @@ def process_units(column, unit_system):
 def configure_processes(table, preset_name, system, T):
     """Empty `table`, and give it the preset's process columns in
     `system`'s units, as :func:`configure_states` does for states"""
-    from .organization import DifferenceColumn, _difference_units
+    from .organization import DifferenceColumn, FlowColumn, _difference_units
 
     preset = PRESETS[preset_name]
     table.clear()
     table.differences = preset.differences
     for name, column in table.dict.items():
+        if isinstance(column, FlowColumn):
+            column.unit_system = legacy_unit_system(system, T)
+            column.set_units(_units_for(preset, system, T, name, column.flow.kind))
+            continue
         if isinstance(column, DifferenceColumn):
             # in the units of its states column, as configure_states left it
             states = table.states_table

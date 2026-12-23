@@ -598,3 +598,196 @@ def test_showcalc_reads_a_difference_from_the_states():
     assert r"{\Delta{}T}_{ 1\to{}2 }" in text
     assert namespace["y_1"] == Quantity(200, "K")
     assert r"{ \Delta{}T }_{ 2\to{}3 }}}$ isn't in the table" in text
+
+
+# ------------------------------- several inlets and outlets (D65)
+
+
+def close(value, expected):
+    """Whether two Quantities agree, in the expected one's units"""
+    return value.to(expected.units).magnitude == pytest.approx(expected.magnitude)
+
+
+def kg(value):
+    return Quantity(value, "kg")
+
+
+def kg_s(value):
+    return Quantity(value, "kg/s")
+
+
+@pytest.fixture
+def water_mixing():
+    """A mixing chamber: water at 20 °C and steam at 150 °C, 200 kPa"""
+    setup("thermo", quiet=True)
+    water = kilojoule.realfluid.Properties("water")
+    for state, T_C, mdot in [(1, 20, 2), (2, 150, 0.5), (3, 60, 2.5)]:
+        kilojoule.T[state] = Quantity(T_C, "degC").to("K")
+        kilojoule.p[state] = Quantity(200, "kPa")
+        kilojoule.mdot[state] = kg_s(mdot)
+        kilojoule.states.fix(state, water)
+    kilojoule.processes.add("mix", [1, 2], 3)
+    return water
+
+
+def test_a_process_takes_lists_of_inlets_and_outlets():
+    processes = kilojoule.processes
+    mix = processes.add("mix", [1, 2], 3)
+    assert (mix.inlets, mix.outlets) == (("1", "2"), ("3",))
+    assert processes.streams("mix") == (("1", "2"), ("3",))
+    assert processes.state_ids("mix") is None and mix.state_ids is None
+    hx = processes.add("hx", [1, 3], [2, 4])
+    assert hx.outlets == ("2", "4")
+    assert processes.streams((2, 3)) == (("2",), ("3",))
+    assert processes.state_ids("comp") is None and processes.add("comp", [5], [6]).state_ids == ("5", "6")
+    assert {"mix", "hx", "comp"} <= set(processes.rows)
+
+
+@pytest.mark.parametrize("call, error, match", [
+    (lambda add: add([1, 2], 3), TypeError, "needs a name"),
+    (lambda add: add("mix", [1, 2]), TypeError, "outlets too"),
+    (lambda add: add("mix", [1, 3], 3), ValueError, "an inlet and an outlet"),
+    (lambda add: add("mix", [1, 1], 3), ValueError, "different states"),
+    (lambda add: add("mix", [], 3), ValueError, "at least one inlet"),
+    (lambda add: add("mix", [1, 2], 3, path="isobaric"), ValueError, "a path is for one stream"),
+])
+def test_a_process_with_streams_that_dont_fit_raises_and_isnt_added(call, error, match):
+    with pytest.raises(error, match=match):
+        call(kilojoule.processes.add)
+    assert "mix" not in kilojoule.processes.rows
+
+
+def test_a_multi_stream_process_has_no_first_and_last_state():
+    mix = kilojoule.processes.add("mix", [1, 2], 3)
+    with pytest.raises(KeyError, match="one stream in and one out"):
+        mix.begin
+
+
+def test_the_flow_columns_are_bound_by_the_star_import():
+    from kilojoule._setup import FLOW_COLUMNS
+    from kilojoule.organization import FlowColumn
+
+    names = star()
+    assert set(FLOW_COLUMNS) <= set(kilojoule.symbols.__all__)
+    for name in FLOW_COLUMNS:
+        assert isinstance(names[name], FlowColumn) and names[name] is kilojoule.processes.dict[name]
+
+
+def test_flow_columns_units():
+    processes = kilojoule.processes
+    units = {name: processes.dict[name].units
+             for name in ("Delta_U", "Delta_S", "Delta_Hdot", "Delta_Sdot", "H_in", "Hdot_out")}
+    assert units == {"Delta_U": "kJ", "Delta_S": "kJ/K", "Delta_Hdot": "kW", "Delta_Sdot": "kW/K",
+                     "H_in": "kJ", "Hdot_out": "kW"}
+    configure_processes(processes, "thermo", "USCS", "degR")
+    assert processes.dict["Delta_S"].units == "Btu/degR"
+
+
+def test_a_change_is_weighted_by_each_states_own_amount(air_states):
+    m = kilojoule.m
+    m[1], m[2] = kg(2), kg(2)
+    u, s = kilojoule.u, kilojoule.s
+    assert close(kilojoule.Delta_U[1, 2], (m[2] * u[2] - m[1] * u[1]).to("kJ"))
+    assert close(kilojoule.Delta_S[1, 2], (m[2] * s[2] - m[1] * s[1]).to("kJ/K"))
+    # a tank filling: each state's own mass
+    m[2] = kg(5)
+    assert close(kilojoule.Delta_U[1, 2], (kg(5) * u[2] - kg(2) * u[1]).to("kJ"))
+    assert "Delta_U" in kilojoule.processes.columns
+
+
+def test_a_change_needs_every_states_amount(air_states):
+    kilojoule.m[1] = kg(2)
+    assert (1, 2) not in kilojoule.Delta_U
+    with pytest.raises(KeyError):
+        kilojoule.Delta_U[1, 2]
+
+
+def test_gibbs_needs_the_states_g():
+    setup("thermo", quiet=True)
+    namespace, _ = run(
+        "T[1] = Quantity(300, 'K')\nT[2] = Quantity(400, 'K')\nm[1] = Quantity(1, 'kg')\n"
+        "m[2] = Quantity(1, 'kg')\nh[1] = Quantity(300, 'kJ/kg')\nh[2] = Quantity(400, 'kJ/kg')\n"
+        "s[1] = Quantity(1.7, 'kJ/kg/K')\ns[2] = Quantity(2, 'kJ/kg/K')\nq[1, 2] = Quantity(1, 'kJ/kg')")
+    assert (1, 2) not in kilojoule.Delta_G
+    kilojoule.g[1], kilojoule.g[2] = Quantity(-210, "kJ/kg"), Quantity(-400, "kJ/kg")
+    assert kilojoule.Delta_G[1, 2] == Quantity(-190, "kJ")
+
+
+def test_a_mixing_chamber_sums_its_streams(water_mixing):
+    mdot, h, s = kilojoule.mdot, kilojoule.h, kilojoule.s
+    H_in = (mdot[1] * h[1] + mdot[2] * h[2]).to("kW")
+    H_out = (mdot[3] * h[3]).to("kW")
+    assert close(kilojoule.Hdot_in["mix"], H_in)
+    assert close(kilojoule.Hdot_out["mix"], H_out)
+    assert close(kilojoule.Delta_Hdot["mix"], H_out - H_in)
+    assert close(kilojoule.Delta_Sdot["mix"], 
+        (mdot[3] * s[3] - mdot[1] * s[1] - mdot[2] * s[2]).to("kW/K"))
+    # amounts add over the streams; per-amount changes don't
+    assert kilojoule.Delta_mdot["mix"].magnitude == pytest.approx(0)
+    assert "mix" not in kilojoule.Delta_h and "mix" not in kilojoule.Delta_T
+    assert (close(kilojoule.Delta_Vdot["mix"], 
+        (mdot[3] * kilojoule.v[3] - mdot[1] * kilojoule.v[1] - mdot[2] * kilojoule.v[2]).to("m^3/s")))
+
+
+def test_a_heat_exchanger_has_two_streams(water_mixing):
+    for state, T_C in [(4, 90), (5, 40)]:
+        kilojoule.T[state] = Quantity(T_C, "degC").to("K")
+        kilojoule.p[state] = Quantity(200, "kPa")
+        kilojoule.mdot[state] = kg_s(1)
+        kilojoule.states.fix(state, water_mixing)
+    kilojoule.processes.add("hx", [3, 4], [1, 5])
+    mdot, h = kilojoule.mdot, kilojoule.h
+    expected = (mdot[1] * h[1] + mdot[5] * h[5] - mdot[3] * h[3] - mdot[4] * h[4]).to("kW")
+    assert close(kilojoule.Delta_Hdot["hx"], expected)
+
+
+def test_the_sums_show_once_used_and_the_changes_once_filled(water_mixing):
+    processes = kilojoule.processes
+    processes.display  # noqa: B018
+    str(processes)
+    assert "Delta_Hdot" in processes.columns
+    assert "Hdot_in" not in processes.columns
+    kilojoule.Hdot_in["mix"]
+    assert "Hdot_in" in processes.columns and "Hdot_out" not in processes.columns
+
+
+def test_a_mole_amount_weights_through_the_molar_mass():
+    from kilojoule.mixtures import Mixture
+
+    setup("thermo", quiet=True)
+    gas = idealgas.Properties(Mixture({"CO2": 1, "N2": 3}, abbreviation="P"))
+    for state, T_K in [("a", 300), ("b", 800)]:
+        kilojoule.T[state], kilojoule.p[state] = Quantity(T_K, "K"), Quantity(100, "kPa")
+        kilojoule.N[state] = Quantity(4, "kmol")
+        kilojoule.states.fix(state, gas)
+    kilojoule.processes.add("heater", "a", "b")
+    expected = Quantity(4, "kmol") * (gas.h_molar(T=Quantity(800, "K")) - gas.h_molar(T=Quantity(300, "K")))
+    assert close(kilojoule.Delta_H["heater"], expected.to("kJ"))
+    kilojoule.substances._DECLARED.clear()
+
+
+def test_humid_air_values_are_weighted_by_dry_air():
+    from kilojoule.organization import weighted
+
+    states = kilojoule.states
+    kilojoule.m_a[1] = Quantity(2, "kg_dry_air")
+    kilojoule.m[1] = kg(2.02)
+    value = weighted(states, "1", Quantity(50, "kJ/kg_dry_air"), "amount", "kJ")
+    assert close(value, Quantity(100, "kJ"))
+    assert weighted(states, "1", Quantity(50, "kJ/kg_dry_air"), "rate", "kW") is None
+
+
+def test_vol_is_m_times_v_for_a_state_without_one(air_states):
+    kilojoule.m[1], kilojoule.m[2] = kg(2), kg(2)
+    v = kilojoule.v
+    assert close(kilojoule.Delta_Vol[1, 2], (kg(2) * (v[2] - v[1])).to("m^3"))
+    kilojoule.Vol[2] = Quantity(1, "m^3")
+    assert close(kilojoule.Delta_Vol[1, 2], Quantity(1, "m^3") - (kg(2) * v[1]).to("m^3"))
+
+
+def test_showcalc_writes_the_sums():
+    setup("thermo", quiet=True)
+    namespace, text = run(
+        "kj.processes.add('mix', [1, 2], 3)\n"
+        "Qdot_loss = Hdot_out['mix'] - Hdot_in['mix']")
+    assert r"\dot{H}_{\mathrm{out}}" in text and r"\mathrm{mix}" in text

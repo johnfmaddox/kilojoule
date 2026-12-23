@@ -75,6 +75,18 @@ Unreleased
   ``Delta_g`` but not ``g``, which would replace a notebook's gravity:
   the column is ``kj.g``, and ``g[2] = …`` in a ``%%showcalc`` cell binds
   it.
+- Processes with several inlets and outlets (D65):
+  ``kj.processes.add('mix', [1, 2], 3)``, ``kj.processes.add('hx', [1,
+  3], [2, 4])``. Their ``Delta_`` columns of amounts, volumes and
+  exergies are Σ out − Σ in; the per-amount ones stay empty. New process
+  columns weight each state's value by its own amount, for every
+  process: ``Delta_U``, ``Delta_H``, ``Delta_S``, ``Delta_G`` (from m,
+  or N·M) and their rates ``Delta_Udot`` … (from mdot), and the sums
+  ``H_in``, ``H_out``, ``Hdot_in``, ``Hdot_out``. ``Delta_Vol``,
+  ``Delta_Vdot``, ``Delta_X`` and ``Delta_Xdot`` use m·v, mdot·v, m·phi
+  and mdot·psi for a state with no value of its own. A cycle whose states
+  have mdot now shows ``Delta_Udot``, ``Delta_Hdot`` and ``Delta_Sdot``
+  in its processes table.
 - The property modules give the Gibbs function: ``specific_gibbs_energy``
   (``g``) and ``molar_gibbs_energy`` (``g_molar``).
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``

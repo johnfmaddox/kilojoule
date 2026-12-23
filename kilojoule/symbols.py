@@ -48,6 +48,9 @@ from kilojoule import (
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
     Delta_omega, Delta_density, Delta_volume, Delta_h_molar, Delta_s_molar,
     Delta_g_molar, Delta_g,
+    # flow-weighted, over a process's streams (FLOW_COLUMNS, D65)
+    Delta_U, Delta_H, Delta_S, Delta_G, Delta_Udot, Delta_Hdot, Delta_Sdot, Delta_Gdot,
+    H_in, H_out, Hdot_in, Hdot_out,
 )
 
 __all__ = [
@@ -64,5 +67,7 @@ __all__ = [
     "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
     "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
     "Delta_h_molar", "Delta_s_molar", "Delta_g_molar", "Delta_g",
+    "Delta_U", "Delta_H", "Delta_S", "Delta_G", "Delta_Udot", "Delta_Hdot", "Delta_Sdot",
+    "Delta_Gdot", "H_in", "H_out", "Hdot_in", "Hdot_out",
 ]
 __all__ += _math.__all__  # a form editors (Pylance) follow

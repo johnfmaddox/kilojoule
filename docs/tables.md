@@ -132,6 +132,7 @@ Wdot['comp'] = mdot[1]*(h[1] - h[2])   # a process named for its equipment
 | `processes[2, 3, 'q']`, `processes['comp', 'Wdot']` | one entry |
 | `processes[2, 3, 'path'] = 'isentropic'` | how the process goes, for plots |
 | `kj.processes.add('comp', 1, 2)` | gives a named process its first and last states |
+| `kj.processes.add('mix', [1, 2], 3)` | a process with several inlets or outlets (see below) |
 | `(2, 3) in q`, `list(q)`, `q.items()` | as for a state column, in the table's order |
 | `q[:]` | every process the column has, for `Summary` and `check_solutions` |
 
@@ -151,6 +152,34 @@ kj.processes.add(3, 4)            # a process with no heat or work, for its Δ c
 ```
 
 A value set by hand, `Delta_u[3, 4] = q[3, 4] - w[3, 4]`, is kept until both states have u; then their difference replaces it. Reading `Delta_h[1, 3]` gives the difference for any two states, but only the table's processes are shown. Other presets have the same columns, empty unless you set them.
+
+### Several inlets and outlets
+
+A named process can have several inlets and outlets (roadmap D65): a mixing chamber, a heat exchanger's two streams, a burner's fuel and air.
+
+```python
+kj.processes.add('mix', [1, 2], 3)           # two inlets, one outlet
+kj.processes.add('hx', [1, 3], [2, 4])       # two streams through a heat exchanger
+Qdot['mix'] = Hdot_out['mix'] - Hdot_in['mix']
+```
+
+Its `Delta_` columns of amounts, volumes and exergies (`Delta_m`, `Delta_mdot`, `Delta_Vdot`, `Delta_X`, …) are Σ out − Σ in, so `Delta_mdot['mix']` is 0 for a steady mixing chamber. Those of per-amount properties (`Delta_h`, `Delta_T`) stay empty: a mixing chamber has no single change in h. `processes['mix'].inlets` and `.outlets` give its states. A path, `processes['mix'].begin` and `.end`, and plots are for one stream in and one out.
+
+### Changes weighted by amount
+
+Every process, with one stream or several, also has columns that weight each state's value by that state's own amount, Σ out − Σ in:
+
+| Column | Gives | Units (kSI) |
+| --- | --- | --- |
+| `Delta_U`, `Delta_H`, `Delta_S`, `Delta_G` | Σ m·u, m·h, m·s, m·g, out minus in | kJ, kJ/K |
+| `Delta_Udot`, `Delta_Hdot`, `Delta_Sdot`, `Delta_Gdot` | the same with mdot | kW, kW/K |
+| `H_in`, `H_out`, `Hdot_in`, `Hdot_out` | Σ m·h (Σ mdot·h) over the inlets or the outlets | kJ, kW |
+
+- **Each state's own amount**: `Delta_U[1, 2]` is `m[2]*u[2] - m[1]*u[1]`, right for a closed system and for a tank filling or emptying.
+- **The amount** is the first of `m_a`, `m_w`, `m` and `N` (as N·M) that the state has and that fits the value, or of `mdot_a`, `mdot_w` and `mdot`, so humid air's h, per kg of dry air, is weighted by m_a.
+- **Filled** like the `Delta_` columns, with `kj.setup("thermo")`, when every state the column uses has the value and an amount, and worked out again when read. `Delta_G` needs the states' `g`, which isn't filled unless it's shown (see [Species](#species)).
+- **Shown**: a `Delta_` column once it has a value, as the others are; `H_in`, `H_out`, `Hdot_in` and `Hdot_out` once the notebook reads or sets one, so a cycle's table doesn't show m·h for each state.
+- `Delta_Vol`, `Delta_Vdot`, `Delta_X` and `Delta_Xdot` take m·v, mdot·v, m·phi and mdot·psi for a state with no value of its own in `Vol`, `Vdot`, `X` or `Xdot`.
 
 ### Net sums
 
