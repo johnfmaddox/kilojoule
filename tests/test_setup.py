@@ -10,7 +10,7 @@ import kilojoule
 import kilojoule.symbols
 from kilojoule import aliases, display, humidair, idealgas, params, realfluid, setup, solid
 from kilojoule._params import ParameterError
-from kilojoule._setup import COLUMNS, PRESETS
+from kilojoule._setup import COLUMNS, PRESETS, UNEXPORTED_COLUMNS
 from kilojoule.units import Quantity
 
 
@@ -32,8 +32,9 @@ def star(module="kilojoule.symbols"):
 
 def test_symbols_gives_every_column_as_the_table_column():
     names = star()
-    assert set(COLUMNS) <= set(kilojoule.symbols.__all__)
-    for name in COLUMNS:
+    exported = set(COLUMNS) - UNEXPORTED_COLUMNS
+    assert exported <= set(kilojoule.symbols.__all__)
+    for name in exported:
         assert names[name] is kilojoule.states.dict[name], name
     for name in ("ln", "sec", "pi", "e", "J_1", "Quantity", "qty", "Unknown"):
         assert name in names, name
@@ -47,9 +48,20 @@ def test_symbols_gives_what_the_package_star_import_gives_and_the_columns():
 
     package, symbols = star("kilojoule"), star()
     assert set(package) == set(kilojoule.__all__)
-    assert set(symbols) - set(package) == set(COLUMNS) | set(PROCESS_COLUMNS) | set(DIFFERENCE_COLUMNS)
+    assert set(symbols) - set(package) == (
+        set(COLUMNS) - UNEXPORTED_COLUMNS | set(PROCESS_COLUMNS) | set(DIFFERENCE_COLUMNS))
     for name, value in package.items():
         assert symbols[name] is value, name
+
+
+def test_g_is_the_gibbs_column_but_no_star_import_binds_it():
+    # a notebook's g is gravity: re-running the import cell mustn't replace it
+    assert UNEXPORTED_COLUMNS == {"g"}
+    assert kilojoule.g is kilojoule.states.dict["g"]
+    for module in ("kilojoule", "kilojoule.symbols"):
+        assert "g" not in star(module), module
+    assert star()["Delta_g"] is kilojoule.processes.dict["Delta_g"]
+    assert "g" not in PRESETS["thermo"].columns
 
 
 def test_no_api_name_is_bare():

@@ -192,6 +192,8 @@ def _resolve(fluid):
     if isinstance(fluid, str) and any(mark in fluid for mark in ("::", "&", "[")):
         return None, fluid
     substance = substances.get(fluid, stacklevel=3)
+    if getattr(substance, "species_state", None) is not None:
+        return substance, None  # its rows give the composition, at each use (D64)
     if getattr(substance, "mole_fractions", None) is not None:  # kj.Mixture (D62)
         key = substance.coolprop
         _check_pairs(substance)
@@ -547,12 +549,18 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         self._set_aliases(aliases)
         self.substance, self._coolprop = _resolve(fluid)
-        self._mixture = self.substance is not None and self._coolprop.startswith("HEOS::")
+        # a mixture whose composition is a state's species rows (D64) gets
+        # its CoolProp name and offsets again whenever they change
+        self._dynamic = getattr(self.substance, "species_state", None) is not None
+        self._composition = None
+        self._mixture = self._dynamic or (
+            self.substance is not None and self._coolprop.startswith("HEOS::"))
         if abbreviation is not None:
             self.abbreviation = abbreviation
         self.fluid = fluid if isinstance(fluid, str) else self.substance.name
         self._convention = conventions.get(convention)
-        self._shift = self._offsets()
+        if not self._dynamic:
+            self._shift = self._offsets()
         self.unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self._units_to_independent_property = {
             "K": ["T"],
@@ -566,6 +574,33 @@ class Properties(PropertyNames, SubstanceUnits):
             "mol/m^3": ["d_molar"],
             "": ["x"],
         }
+
+    def _refresh(self):
+        if self._dynamic:
+            key = self.substance.composition_key()
+            if key != self._composition:
+                _check_pairs(self.substance)
+                self._coolprop_now = self.substance.coolprop
+                self._shift_now = self._offsets()
+                self._composition = key
+
+    @property
+    def _coolprop(self):
+        self._refresh()
+        return self._coolprop_now
+
+    @_coolprop.setter
+    def _coolprop(self, value):
+        self._coolprop_now = value
+
+    @property
+    def _shift(self):
+        self._refresh()
+        return self._shift_now
+
+    @_shift.setter
+    def _shift(self, value):
+        self._shift_now = value
 
     def _offsets(self):
         """The constants this object adds to CoolProp's h, u and s, by
@@ -595,6 +630,9 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._convention.name
 
     def __repr__(self):
+        if self._dynamic:
+            return (f"<{self._label}: {self.substance}, CoolProp, from state "
+                    f"{self.substance.species_state}'s species rows>")
         return f"<{self._label}: {self.substance or self._coolprop}, CoolProp {self._coolprop}>"
 
     @property

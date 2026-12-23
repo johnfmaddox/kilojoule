@@ -404,7 +404,7 @@ def declare(mixture):
             sub = _get(text, warn=False)
         except UnknownSubstanceError:
             continue
-        if sub in mixture.mole_fractions:
+        if sub in mixture._seen:
             raise ValueError(f"{text!r} is {sub.name}, a component of the mixture, so it can't be "
                              "the mixture's name or abbreviation too")
     before = _DECLARED.get(mixture.id)
@@ -421,7 +421,7 @@ def declare(mixture):
             del _DECLARED[key]
     for key in (mixture.id, abbreviation, name, normalize(name)):
         _DECLARED[key] = mixture
-    units.define_mixture(mixture, mixture.mole_fractions)
+    units.define_mixture(mixture, mixture._seen)
     return mixture
 
 

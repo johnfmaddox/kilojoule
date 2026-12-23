@@ -11,7 +11,7 @@ from kilojoule import display, idealgas, params, realfluid, setup, substances
 from kilojoule._setup import COLUMNS, DIFFERENCE_COLUMNS, configure_processes, configure_states
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations, to_latex
-from kilojoule.mixtures import Mixture, components_of
+from kilojoule.mixtures import Mixture, UnknownComposition, components_of
 from kilojoule.organization import QuantityTable
 from kilojoule.units import Quantity, substances_of
 
@@ -377,3 +377,182 @@ def test_a_state_named_like_a_substance_is_ambiguous_in_a_new_name():
     kilojoule.T["air"] = K(300)
     with pytest.raises(ValueError, match="a state and a substance"):
         unknowns._species_index((1, "air"), kilojoule.states)
+
+
+# --------------------------------------- a mixture from species rows (D64)
+
+
+def kmol(value, substance):
+    return Quantity(value, f"kmol_{substance}")
+
+
+def products_rows(state="P"):
+    """Products of methane with 100 % excess air, in state `state`'s N rows"""
+    N = kilojoule.N
+    N[state, "CO2"] = kmol(1, "CO2")
+    N[state, "H2O"] = kmol(2, "H2O")
+    N[state, "O2"] = kmol(2, "O2")
+    N[state, "N2"] = kmol(15.04, "N2")
+
+
+def fractions(mixture):
+    return {sub.formula: value for sub, value in mixture.mole_fractions.items()}
+
+
+def test_a_species_row_mixture_is_named_by_its_state_and_takes_its_substance():
+    P = Mixture(species="P")
+    assert P.abbreviation == "P" and P.species_state == "P"
+    assert kilojoule.states["P", "substance"] is P
+    assert "from state P's species rows" in repr(P)
+    assert Mixture(species="P") is P
+    with pytest.raises(TypeError):
+        Mixture({"CO2": 1}, species="P")
+
+
+def test_its_composition_is_read_from_the_rows_at_each_use():
+    P = Mixture(species="P")
+    products_rows()
+    assert fractions(P) == pytest.approx({"CO2": 1 / 20.04, "H2O": 2 / 20.04, "O2": 2 / 20.04,
+                                          "N2": 15.04 / 20.04})
+    fixed = Mixture({"CO2": 1, "H2O": 2, "O2": 2, "N2": 15.04}, abbreviation="Pf")
+    assert P.M.magnitude == pytest.approx(fixed.M.magnitude)
+    assert f"{P.M.units:~P}" == "kg_P/kmol_P"
+    kilojoule.N["P", "O2"] = kmol(0, "O2")  # stoichiometric now
+    assert "O2" not in fractions(P)
+    assert fractions(P)["CO2"] == pytest.approx(1 / 18.04)
+
+
+@pytest.mark.parametrize("column, values", [
+    ("y", {"CH4": 0.9, "C2H6": 0.1}),
+    ("mf", {"CH4": 0.9 * 16.043 / (0.9 * 16.043 + 0.1 * 30.069),
+            "C2H6": 0.1 * 30.069 / (0.9 * 16.043 + 0.1 * 30.069)}),
+    ("m", {"CH4": Quantity(0.9 * 16.043, "kg_CH4"), "C2H6": Quantity(0.1 * 30.069, "kg_C2H6")}),
+    ("N", {"CH4": kmol(9, "CH4"), "C2H6": kmol(1, "C2H6")}),
+])
+def test_the_composition_comes_from_amounts_or_fractions(column, values):
+    F = Mixture(species="F")
+    for name, value in values.items():
+        kilojoule.states.dict[column]["F", name] = value
+    assert fractions(F) == pytest.approx({"CH4": 0.9, "C2H6": 0.1}, rel=1e-4)
+
+
+def test_plain_fractions_of_its_state_take_its_units():
+    Mixture(species="F")
+    kilojoule.y["F", "CH4"] = 0.9
+    assert f"{kilojoule.y['F', 'CH4'].units:~P}" == "kmol_CH4/kmol_F"
+
+
+def test_its_components_follow_the_mixture_rules():
+    Mixture(species="P")
+    products_rows()
+    M = Quantity(4.4, "kg_CO2/kmol_P") + Quantity(20, "kg_N2/kmol_P")
+    assert f"{M.units:~P}" == "kg_P/kmol_P"
+    assert f"{(Quantity(0.1, 'kmol_O2/kmol_P') * kPa(100)).units:~P}" == "kPa"
+
+
+def test_with_no_rows_yet_it_has_no_composition():
+    P = Mixture(species="P")
+    with pytest.raises(ValueError, match=r"give them first, N\['P', 'CO2'\]"):
+        P.mole_fractions
+
+
+def test_rows_that_add_to_zero_or_less_raise():
+    P = Mixture(species="P")
+    kilojoule.N["P", "CO2"] = kmol(0, "CO2")
+    with pytest.raises(ValueError, match="add to zero"):
+        P.M
+    kilojoule.N["P", "CO2"] = kmol(-1, "CO2")
+    with pytest.raises(ValueError, match="negative"):
+        P.M
+
+
+def test_a_species_another_column_has_but_the_source_doesnt_raises():
+    P = Mixture(species="P")
+    products_rows()
+    kilojoule.y["P", "Ar"] = 0.01
+    with pytest.raises(ValueError, match=r"y\['P', 'Ar'\] is given.*no Ar"):
+        P.mole_fractions
+    kilojoule.y["P", "Ar"] = 0
+    assert "Ar" not in fractions(P)
+
+
+def test_its_ideal_gas_properties_follow_the_rows():
+    P = Mixture(species="P")
+    products_rows()
+    gas = idealgas.Properties(P)
+    fixed = idealgas.Properties(Mixture({"CO2": 1, "H2O": 2, "O2": 2, "N2": 15.04},
+                                        abbreviation="Pf"))
+    T, p = K(1200), kPa(100)
+    assert gas.h_molar(T=T).magnitude == pytest.approx(fixed.h_molar(T=T).magnitude)
+    assert gas.s(T=T, p=p).magnitude == pytest.approx(fixed.s(T=T, p=p).magnitude)
+    cp = gas.cp(T=T)
+    kilojoule.N["P", "N2"] = kmol(7.52, "N2")
+    assert gas.cp(T=T).magnitude != pytest.approx(cp.magnitude)
+    assert "from state P's species rows" in repr(gas)
+
+
+def test_its_real_fluid_properties_follow_the_rows():
+    P = Mixture(species="P")
+    kilojoule.N["P", "CO2"] = kmol(1, "CO2")
+    kilojoule.N["P", "N2"] = kmol(3, "N2")
+    real = realfluid.Properties(P)
+    fixed = realfluid.Properties(Mixture({"CO2": 1, "N2": 3}, abbreviation="Pf"))
+    T, p = K(400), kPa(100)
+    assert real.h(T=T, p=p).magnitude == pytest.approx(fixed.h(T=T, p=p).magnitude)
+    kilojoule.N["P", "N2"] = kmol(1, "N2")
+    half = realfluid.Properties(Mixture({"CO2": 1, "N2": 1}, abbreviation="Ph"))
+    assert real.h(T=T, p=p).magnitude == pytest.approx(half.h(T=T, p=p).magnitude)
+
+
+def test_fix_keeps_the_rows_and_fills_the_other_species_columns():
+    P = Mixture(species="P")
+    kilojoule.N["P", "CO2"] = kmol(1, "CO2")
+    kilojoule.N["P", "N2"] = kmol(3, "N2")
+    kilojoule.T["P"], kilojoule.p["P"] = K(400), kPa(100)
+    kilojoule.states.fix("P", idealgas.Properties(P))
+    assert kilojoule.N["P", "CO2"] == kmol(1, "CO2")
+    assert kilojoule.y["P", "N2"].magnitude == pytest.approx(0.75)
+    assert kilojoule.p_i["P", "CO2"] == kPa(25)
+    assert kilojoule.h["P"].units == idealgas.Properties(P).h(T=K(400)).units
+    # a species the rows don't have yet: any is the state's own
+    kilojoule.N["P", "Ar"] = kmol(0.1, "Ar")
+    assert "Ar" in fractions(P)
+
+
+def test_an_unknown_amount_leaves_its_properties_unknown_in_showcalc():
+    setup("thermo", quiet=True)
+    namespace = star()
+    P = Mixture(species="P")
+    namespace["gas"] = idealgas.Properties(P)
+    kilojoule.N["P", "CO2"] = kmol(1, "CO2")
+    kilojoule.T["P"] = K(400)
+    run("N['P','N2'] = n_air*3.76\nh['P'] = gas.h(T=T['P'])\nx = 2\n", namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["h[P]"].depends == ("N[P,'N2']",)
+    assert namespace["x"] == 2 and ("P" not in kilojoule.h.dict)
+    # outside a cell, its properties raise until the amount is given
+    with pytest.raises(UnknownComposition, match=r"depends on N\[P,'N2'\], which is unknown"):
+        P.mole_fractions
+    kilojoule.N["P", "N2"] = kmol(3, "N2")
+    assert fractions(P)["N2"] == pytest.approx(0.75)
+
+
+def test_the_gibbs_column_has_a_difference_column():
+    assert COLUMNS["g"] == "specific energy" and "Delta_g" in DIFFERENCE_COLUMNS
+    setup("thermo", quiet=True)
+    assert "g" not in kilojoule.states.columns
+
+
+def test_g_in_a_cell_is_the_gibbs_column_and_fix_fills_it():
+    setup("thermo", quiet=True)
+    namespace = star()
+    assert "g" not in namespace
+    air = idealgas.Properties("Air")
+    for state, T in ((1, K(300)), (2, K(600))):
+        kilojoule.T[state], kilojoule.p[state] = T, kPa(100)
+        kilojoule.states.fix(state, air)
+    run("g[1] = h[1] - T[1]*s[1]\n", namespace)
+    assert namespace["g"] is kilojoule.g and "g" in kilojoule.states.columns
+    kilojoule.states.fix(2, air)
+    assert kilojoule.g[2].magnitude == pytest.approx(air.g(T=K(600), p=kPa(100)).magnitude)
+    assert kilojoule.Delta_g[1, 2] == kilojoule.g[2] - kilojoule.g[1]

@@ -61,6 +61,17 @@ Unreleased
   columns but ``p_i``'s. Breaking: a states column's other two-part
   indices (``T[2, 3]``) raise ``KeyError`` instead of naming a state
   "(2, 3)".
+- ``kj.Mixture(species='P')`` (D64) reads its composition from state P's
+  species rows (``N``, else ``y``, ``m`` or ``mf``) each time it's used,
+  and becomes state P's substance. ``idealgas`` and ``realfluid`` objects
+  of it rebuild when the rows change. In ``%%showcalc``, an unknown
+  amount leaves its properties unknown and the cell carries on; outside,
+  ``kilojoule.mixtures.UnknownComposition`` names the unknown amounts.
+- A states column ``g``, the Gibbs function per unit mass, with
+  ``Delta_g``. Shown once used. ``from kilojoule.symbols import *`` binds
+  ``Delta_g`` but not ``g``, which would replace a notebook's gravity:
+  the column is ``kj.g``, and ``g[2] = …`` in a ``%%showcalc`` cell binds
+  it.
 - The property modules give the Gibbs function: ``specific_gibbs_energy``
   (``g``) and ``molar_gibbs_energy`` (``g_molar``).
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``

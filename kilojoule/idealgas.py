@@ -261,10 +261,37 @@ class Properties(PropertyNames, SubstanceUnits):
                              f"write {self.substance.nasa('g') or self.substance.name!r}")
         if abbreviation is not None:
             self.abbreviation = abbreviation
-        self._native = _backend(self.substance)
         self._convention = conventions.get(convention)
+        # a mixture whose composition is a state's species rows (D64) is
+        # built again whenever they change, at the next use
+        self._dynamic = getattr(self.substance, "species_state", None) is not None
+        self._composition = None
+        if not self._dynamic:
+            self._build()
+
+    def _build(self):
+        """The gas behind the substance, with the convention's offsets"""
+        native = _backend(self.substance)
         dh, ds = conventions.offset(self.substance, "idealgas", self._convention)
-        self._gas = _Shifted(self._native, dh, ds) if dh or ds else self._native
+        self._native_now = native
+        self._gas_now = _Shifted(native, dh, ds) if dh or ds else native
+
+    def _refresh(self):
+        if self._dynamic:
+            key = self.substance.composition_key()
+            if key != self._composition:
+                self._build()
+                self._composition = key
+
+    @property
+    def _native(self):
+        self._refresh()
+        return self._native_now
+
+    @property
+    def _gas(self):
+        self._refresh()
+        return self._gas_now
 
     @property
     def convention(self):
@@ -275,6 +302,9 @@ class Properties(PropertyNames, SubstanceUnits):
         return f"<{self._label}: {self._description()}>"
 
     def _description(self):
+        if self._dynamic:
+            return f"{self.substance}, ideal gas, NASA Glenn 2002, from state " \
+                   f"{self.substance.species_state}'s species rows"
         source = "PYroMat" if isinstance(self._native, _PyromatGas) else "NASA Glenn 2002"
         return f"{self.substance}, ideal gas, {source}"
 

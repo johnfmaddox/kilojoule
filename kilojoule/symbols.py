@@ -47,7 +47,7 @@ from kilojoule import (
     Delta_Vdot, Delta_Vel, Delta_X, Delta_Xdot, Delta_phi, Delta_psi, Delta_N, Delta_m_a,
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
     Delta_omega, Delta_density, Delta_volume, Delta_h_molar, Delta_s_molar,
-    Delta_g_molar,
+    Delta_g_molar, Delta_g,
 )
 
 __all__ = [
@@ -63,6 +63,6 @@ __all__ = [
     "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
     "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
     "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
-    "Delta_h_molar", "Delta_s_molar", "Delta_g_molar",
+    "Delta_h_molar", "Delta_s_molar", "Delta_g_molar", "Delta_g",
 ]
 __all__ += _math.__all__  # a form editors (Pylance) follow

@@ -590,6 +590,12 @@ def _check_fits(state, substance, value, what="the value"):
 _SPECIES_GASES = {}
 
 
+def _rows_define(substance, state):
+    """Whether `substance` is a mixture whose composition is `state`'s
+    species rows (``kj.Mixture(species=state)``, D64)"""
+    return substance is not None and getattr(substance, "species_state", None) == str(state)
+
+
 def _species_gas(species, unit_system):
     """The ideal gas of a species on the formation basis, or None"""
     key = (species.id, unit_system)
@@ -1069,9 +1075,12 @@ class QuantityTable:
         from .mixtures import components_of
 
         substance = substance or self._state_substance(key.state)
-        if substance is None:
+        if substance is None or _rows_define(substance, key.state):
+            return  # the state's rows give its composition (D64): any species
+        try:
+            parts = components_of(substance)
+        except ValueError:  # another state's rows, which can't be read yet
             return
-        parts = components_of(substance)
         if parts is None:
             raise ValueError(f"State {key.state} is {substance.name}, not a mixture, so it has no "
                              f"species such as {key.label}; a mixture's states do (kj.Mixture)")
@@ -1111,6 +1120,14 @@ class QuantityTable:
         shown = self._species_shown.setdefault(state, [])
         if key.substance not in shown:
             shown.append(key.substance)
+        substance = self._state_substance(state)
+        if _rows_define(substance, state):
+            substance._observe({key.substance})
+
+    def _species_in(self, state):
+        """The species the state has an entry for, in any column"""
+        return {key.substance for column in self.dict.values() for key in column.species
+                if key.state == str(state)}
 
     def _species_rows(self, state):
         """The species rows the state shows, in order: its mixture's
@@ -1139,9 +1156,20 @@ class QuantityTable:
             return
         from .mixtures import components_of
 
-        fractions = components_of(source.substance)
+        try:
+            fractions = components_of(source.substance)
+        except ValueError as error:  # rows not given yet, or unknown (D64)
+            logger.debug("species of state %s not filled: %s", state, error)
+            return
         if not fractions or None in fractions.values():
             return
+        # a composition from these rows: the column it's read from stays
+        from .mixtures import COMPOSITION_COLUMNS
+
+        kept = None
+        if _rows_define(source.substance, state):
+            held = self._species_in_columns(state)
+            kept = next((name for name in COMPOSITION_COLUMNS if name in held), None)
         masses = {sp: y * sp.M.to("kg/kmol").magnitude for sp, y in fractions.items()}
         total = sum(masses.values())
         own = {name: self.dict[name].dict.get(state) for name in ("T", "p", "N", "m", "mdot")
@@ -1164,8 +1192,13 @@ class QuantityTable:
                     values["g_molar"] = gas.g_molar(T=T, p=p_i)
             for name, value in values.items():
                 column = self.dict.get(name)
-                if column is not None:
+                if column is not None and name != kept:
                     column.species[key] = column._fit_species(key, value)
+
+    def _species_in_columns(self, state):
+        """The columns holding any of the state's species entries"""
+        return {name for name, column in self.dict.items()
+                if any(key.state == state for key in column.species)}
 
     def _forget_species(self, state):
         """Remove the state's species entries and rows"""
@@ -1190,7 +1223,10 @@ class QuantityTable:
         from .mixtures import components_of
 
         substance = getattr(source, "substance", None)
-        parts = components_of(substance) if substance is not None else None
+        try:
+            parts = components_of(substance) if substance is not None else None
+        except ValueError:  # rows not given yet: filled once they are (D64)
+            parts = {substance: 1.0} if _rows_define(substance, state) else None
         if not parts or None in parts.values() or not hasattr(source, "unit_system"):
             self._species_sources.pop(state, None)
             self._species_stale.discard(state)

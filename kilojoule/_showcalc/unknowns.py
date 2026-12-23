@@ -559,6 +559,13 @@ def table_cell(container, key, symbol=None):
     elif isinstance(container, Column):
         if isinstance(key, (str, int)) and not isinstance(key, bool):
             return Cell(container, key, symbol)
+        # N[2, 'CO2']: a state's species (D63)
+        if (isinstance(key, tuple) and len(key) == 2
+                and all(isinstance(k, (str, int)) and not isinstance(k, bool) for k in key)):
+            try:
+                return Cell(container, key, symbol)
+            except (KeyError, ValueError):
+                return None
     elif isinstance(container, ProcessTable) and isinstance(key, tuple):
         # processes[2, 3, 'q'], processes['comp', 'q']
         pid, name = container._split(key) if len(key) in (2, 3) else (None, None)

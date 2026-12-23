@@ -23,7 +23,7 @@ from pathlib import Path
 from ._params import ParameterError, find_definition, params
 
 __all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
-           "CONSTANT_PROPERTIES", "SPECIES_COLUMNS"]
+           "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS"]
 
 # ------------------------------------------------------------------ units
 
@@ -274,11 +274,23 @@ SPECIES_COLUMNS = {
     "g_molar": "molar specific energy",  # Gibbs function
 }
 
+#: Other columns every states table has but no preset shows: the Gibbs
+#: function per unit mass, g = h - T s (D65)
+UNSHOWN_COLUMNS = {
+    "g": "specific energy",
+}
+
+#: Columns ``from kilojoule.symbols import *`` doesn't bind: a notebook's
+#: ``g`` is gravity, which re-running the import cell would replace. The
+#: column is ``kj.g``, and ``g[2] = …`` in a ``%%showcalc`` cell binds it
+#: (D6); ``Delta_g`` is bound.
+UNEXPORTED_COLUMNS = frozenset({"g"})
+
 COLUMNS = {}
 for _preset in PRESETS.values():
     for _name, _kind in _preset.columns.items():
         COLUMNS.setdefault(_name, _kind)
-for _name, _kind in SPECIES_COLUMNS.items():
+for _name, _kind in [*SPECIES_COLUMNS.items(), *UNSHOWN_COLUMNS.items()]:
     COLUMNS.setdefault(_name, _kind)
 
 #: Every column of the processes table, as `COLUMNS`

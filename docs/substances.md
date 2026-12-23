@@ -131,7 +131,24 @@ gas = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P", model="idea
 - **Zero of h and s**: under every convention but `"legacy"`, h includes the components' enthalpies of formation and s is absolute, so a mixture's values add with other species' in a reacting mixture's energy balance. That's NASA's basis in `idealgas`; `realfluid` adds each component's offset weighted by its mole fraction, so the two agree at low pressure. Under `"legacy"`, each module's own zero.
 - **Real-fluid mixtures** go through CoolProp (`HEOS::CarbonDioxide[0.116]&…`). Only pairs with binary interaction parameters work; the combustion gases N2, O2, CO2 and H2O have them. A missing pair, or a component CoolProp doesn't have, is an error that says so when the object is made. Mixture flashes fail more often than a pure fluid's, especially in two phases, and an error then names the inputs and suggests T and p or `idealgas`.
 
-Air and humid air keep their own objects. A mixture whose composition comes from the species table (`kj.Mixture(species='P')`, D64) isn't built yet.
+Air and humid air keep their own objects.
+
+### A mixture from a state's species rows
+
+`kj.Mixture(species='P')` reads its composition from state P's species rows in [the states table](tables.md#species) each time it's used (roadmap D64), so it follows a reaction's amounts as the notebook works them out:
+
+```python
+P = kj.Mixture(species='P')                     # state P's substance, kg_P and kmol_P
+N['P','CO2'] = 1;  N['P','H2O'] = 2;  N['P','N2'] = 2*3.76*a_th
+gas = kj.idealgas.Properties(P)
+kj.states.fix('P', gas)                         # fills y, mf, p_i, …; N stays as given
+```
+
+- **The abbreviation** is the state's name, unless `abbreviation=` gives another. The mixture becomes the state's substance, so plain fractions of it take on its units (`y['P','CO2']` in kmol_CO2/kmol_P).
+- **The composition** comes from the first of `N`, `y`, `m` and `mf` that has rows for the state, normalized. Another of those columns may hold the same species, as fix() fills them; one that names a species the source column doesn't have (with a nonzero value) is an error, since the two can't both hold.
+- **Any species** may be added to the state's rows: they define the mixture, rather than being checked against it.
+- **The properties follow the rows**: `idealgas` and `realfluid` objects rebuild when the composition changes, and an object made before the rows exist works once they do. Until then, using it raises an error that says to give the rows first.
+- **An unknown amount** (`N['P','N2'] = 3.76*a` with `a` not known yet, in a `%%showcalc` cell) leaves the mixture's properties unknown: a line that uses them depends on the amount, and the cell carries on (D26). Outside a cell, `kilojoule.mixtures.UnknownComposition` names the unknown amounts.
 
 ## What an entry holds
 
