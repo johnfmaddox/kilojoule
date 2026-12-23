@@ -287,6 +287,18 @@ There are three layers, each one a step further from Python:
 - A form on a calculation or a `==` statement: its name is an undefined name there, so the unknowns summary lists it as before, adding "if it's meant as `cancel(…)`, a display form, write it on a `#=` line" (`unknowns._is_display_form`). That's a note in the output rather than a logged warning, and it's conditional because `d` and `delta` are also ordinary variable names (a diameter, a thickness).
 - `display.differential` (`"upright"` default, `"italic"`) is a new parameter.
 - Checks: VS Code's KaTeX 0.16.47 rendered 20 blocks covering every form (the bundle's KaTeX object exposed from a scratch copy, `renderToString` with `throwOnError`); it caught `\textcolor{ gray }` (no spaces in a color's name), so `tex.NAME` arguments have none. The same blocks compile with pdflatex and the export's packages (amsmath, cancel, xcolor). No golden output changed (core: 63 passed). `tests/test_equations.py` has 162 tests (47 new).
+- **Added 2026-12-22 (9dfcca8): the derivative of an operation is an operator.** `d(m*h)/d(t)` shows d/dt (m h), and `partial(k*r*(partial(T)/partial(r)))/partial(r)` shows ∂/∂r (k r ∂T/∂r), as a derivation writes it (`forms.is_operator_derivative`: the numerator a `d` or `partial` of an operation, the denominator a differential, a power of one, or a product of those). A factor before it gets `\,`, not `\cdot`. ME325 HW 3.2's heat equation needed it.
+- **Course notebooks converted 2026-12-22.** The six `\cancelto` notebooks were converted, and the experimental `#=` cell in Examples Ex0.3 was replaced:
+  - ME321 Ex0.2 and Ex0.3 (Examples and Examples-Blank)
+  - ME325 HW3.2-C (both copies; the new cells keep nbgrader `remove`)
+  - Ex16.1 (`\cancel` only)
+
+  Each derivation is now its Markdown intro, a `%%showcalc` cell of `#=` lines with the sentences between equations as strings, and any remaining text; outputs are saved. The 5 golden entries were re-recorded; their other cells were unchanged.
+- **Not converted, kept as Markdown:**
+  - Ex0.1: its derivation comes before the notebook introduces Python, and its first method uses only the standard library, so a `%%showcalc` cell there would need kiloJoule loaded first.
+  - Final Exam Fa21 Q3: a reaction in `\ce{…}` with an aligned atom balance, which `#=` lines can't express except as raw LaTeX.
+
+  Both use only `\cancel`, which KaTeX renders.
 
 #### Styles by role
 
