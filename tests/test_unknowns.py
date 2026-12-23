@@ -46,7 +46,7 @@ def _squeezed(text):
     return text.replace("\\ ", "").replace(" ", "")
 
 
-UNKNOWN = r"{\color{red}\underline{"
+UNKNOWN = r"{\color{red}{\underline{"
 
 
 def test_an_undefined_name_is_an_unknown_and_the_cell_carries_on():
@@ -71,7 +71,7 @@ def test_show_adds_the_substituted_form_and_the_result_with_unknowns_as_symbols(
     namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
     output = _squeezed(_calc("h = c_p*(T_2 - T_1)  #[show=snr]\n", namespace).cell_output)
     assert "300\\mathrm{K}" in output
-    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}-301.5" in output
+    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}}-301.5" in output
 
 
 def test_the_notebook_default_for_lines_with_unknowns_is_a_setting(monkeypatch):

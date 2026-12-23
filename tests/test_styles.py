@@ -13,7 +13,7 @@ from kilojoule.display import Calculations, Equation
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
-EMPHASIS = r"{\color{blue}\underline{\underline{"
+EMPHASIS = r"{\color{blue}{\underline{\underline{"
 
 
 @pytest.fixture(autouse=True)
@@ -39,11 +39,11 @@ def _lines(output):
 
 
 def test_a_style_is_a_color_and_a_decoration():
-    assert Style("red", "underline").apply("x") == r"{\color{red}\underline{x}}"
-    assert Style("blue").apply("x") == r"{\color{blue}x}"
+    assert Style("red", "underline").apply("x") == r"{\color{red}{\underline{x}}}"
+    assert Style("blue").apply("x") == r"{\color{blue}{x}}"
     assert Style(decoration="boxed").apply("x") == r"\boxed{x}"
     assert Style(decoration="double underline").apply("x") == r"\underline{\underline{x}}"
-    assert Style("teal", "bold").apply("x") == r"{\color{teal}\boldsymbol{x}}"
+    assert Style("teal", "bold").apply("x") == r"{\color{teal}{\boldsymbol{x}}}"
     assert Style().apply("x") == "x" and not Style()
     assert Style("red").apply("  ") == "  "  # nothing to style
 
@@ -189,7 +189,7 @@ def test_setup_and_profiles_set_styles(tmp_path, monkeypatch):
 def test_the_unknown_role_follows_its_style():
     params["styles.unknown"] = Style("blue", "boxed")
     output = _calc("y = 2*x\n").cell_output
-    assert r"{\color{blue}\boxed{x}}" in output and r"{\color{blue}\boxed{y}}" in output
+    assert r"{\color{blue}{\boxed{x}}}" in output and r"{\color{blue}{\boxed{y}}}" in output
     assert r"\color{red}" not in output
 
 
@@ -205,18 +205,18 @@ def test_the_known_role_styles_values_but_not_targets_or_indices():
         "a = 3\nb = 2*a\nc = T[1]*a\nfor j in range(2):\n    d = a*T[j]\ne = sum(a*T[i] for i in range(2))\n",
         namespace,
     ).cell_output
-    assert r"b &=   2  \cdot  {\color{teal}a}" in output  # the target isn't styled
-    assert r"{\color{teal}{T}_{ 1 }}" in output  # an entry, whole; its index isn't styled
-    assert r"j \in" in output or "j=0" in output and r"{\color{teal}j}" not in output
+    assert r"b &=   2  \cdot  {\color{teal}{a}}" in output  # the target isn't styled
+    assert r"{\color{teal}{{T}_{ 1 }}}" in output  # an entry, whole; its index isn't styled
+    assert r"j \in" in output or "j=0" in output and r"{\color{teal}{j}}" not in output
     # i is bound by the sum, whatever the namespace has under it
-    assert r"{\color{teal}i}" not in output and r"\sum_{i=0}^{1}  {\color{teal}a}  \cdot  {T}_{ i }" in output
+    assert r"{\color{teal}{i}}" not in output and r"\sum_{i=0}^{1}  {\color{teal}{a}}  \cdot  {T}_{ i }" in output
 
 
 def test_a_loop_variable_isnt_known():
     params["styles.known"] = {"color": "teal"}
     output = _calc("a = 3\nfor i in range(2):\n    for j in range(2):\n        d = a*i*j\n").cell_output
-    assert r"{\color{teal}a}" in output
-    assert r"{\color{teal}i}" not in output and r"{\color{teal}j}" not in output
+    assert r"{\color{teal}{a}}" in output
+    assert r"{\color{teal}{i}}" not in output and r"{\color{teal}{j}}" not in output
 
 
 def test_the_known_role_isnt_in_shown_equations():
@@ -228,9 +228,9 @@ def test_the_known_role_isnt_in_shown_equations():
 def test_the_result_role_styles_the_r_stage():
     params["styles.result"] = Style("purple", "bold")
     output = _calc("a = 3\nb = 2*a\nc = 4*a  #[show=sn]\nfor i in range(2):\n    d = a*i\n").cell_output
-    assert r"&= {\color{purple}\boldsymbol{6}}" in output
+    assert r"&= {\color{purple}{\boldsymbol{6}}}" in output
     assert r"\boldsymbol{12}" not in output  # c shows no result
-    assert r"d &= 3   \cdot   1 = {\color{purple}\boldsymbol{3}}" in output  # a pass's line
+    assert r"d &= 3   \cdot   1 = {\color{purple}{\boldsymbol{3}}}" in output  # a pass's line
 
 
 # ---------------------------------------------------------- the emph marker
@@ -257,8 +257,8 @@ def test_emph_attaches_and_combines():
 def test_emph_on_a_calculation_emphasizes_what_box_would_box():
     output = _calc("a = 3\nb = 2*a  #[emph]\nc = 2*a  #[emph box]\nd = 2*a  #[emph show=sn]\n").cell_output
     lines = _lines(output)
-    assert "&= " + EMPHASIS + "6}}}" in lines
-    assert r"&= \boxed{ " + EMPHASIS + "6}}} }" in lines  # inside the box
+    assert "&= " + EMPHASIS + "6}}}}" in lines
+    assert r"&= \boxed{ " + EMPHASIS + "6}}}} }" in lines  # inside the box
     assert "= " + EMPHASIS + r"2  \cdot   3}}}" in output  # the last stage shown
     assert "&=  6" in _lines(_calc("a = 3\nb = 2*a\n").cell_output)  # without, as it was
 
@@ -266,7 +266,7 @@ def test_emph_on_a_calculation_emphasizes_what_box_would_box():
 def test_emph_follows_the_emphasis_style():
     params["styles.emphasis"] = {"color": "violet", "decoration": "boxed"}
     output = _calc("b = 2  #[emph]\n").cell_output
-    assert r"{\color{violet}\boxed{2}}" in output
+    assert r"{\color{violet}{\boxed{2}}}" in output
 
 
 def test_emph_on_shown_and_checked_equations():
@@ -275,7 +275,7 @@ def test_emph_on_shown_and_checked_equations():
     output = _calc("a = 2\nb = 2\na == b  #[emph box]\n").cell_output
     (last,) = [line for line in _lines(output) if "checkmark" in line]
     # the whole row, inside the box; the check's mark stays outside
-    assert last == r"& \boxed{ " + EMPHASIS + r"2 = 2}}} } \quad \checkmark", last
+    assert last == r"& \boxed{ " + EMPHASIS + r"2 = 2}}}} } \quad \checkmark", last
 
 
 def test_equation_emph_argument():
@@ -289,7 +289,7 @@ def test_equation_emph_argument():
 
 def test_emph_in_a_loop_body():
     output = _calc("for i in range(2):\n    #= b = 2*i  #[emph]\n    y = i\n").cell_output
-    assert "& " + EMPHASIS + r"b =  2  \cdot  i}}} \qquad i=0" in output
+    assert "& " + EMPHASIS + r"b =  2  \cdot  i}}}} \qquad i=0" in output
     output = _calc("for i in range(2):\n    #= b = 2*i  #[emph show=n]\n    y = i\n").cell_output
     assert output.count(EMPHASIS) == 2  # each pass's line
 

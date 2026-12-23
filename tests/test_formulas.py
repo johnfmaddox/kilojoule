@@ -842,7 +842,7 @@ def test_an_unknown_keeps_the_expanded_formula(notebook):
     from kilojoule._showcalc import unknowns
 
     output = _cell("Nu = kj.formulas.dittus_boelter(Re_D=Re_x, Pr=0.7, process='heating')\n", notebook)
-    assert r"{\color{red}\underline{Re_{x}}}" in output and "0.023" in output
+    assert r"{\color{red}{\underline{Re_{x}}}}" in output and "0.023" in output
     source = unknowns.registry(notebook).entries["Nu"].source
     assert "0.023" in source and "Re_x" in source and "formulas" not in source
 
@@ -899,7 +899,7 @@ def test_a_bare_call_that_doesnt_balance_shows_the_residual(notebook):
 def test_a_bare_call_with_an_unknown_isnt_checked(notebook):
     output = _cell(STEADY_FLOW + "kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=W_x, mdot=mdot, h_i=h_1, h_e=h_2, "
                    "Vel_i=V, Vel_e=V, z_i=z, z_e=z)\n", notebook)
-    assert r"{\color{red}\underline{W_{x}}}" in output and r"\checkmark" not in output
+    assert r"{\color{red}{\underline{W_{x}}}}" in output and r"\checkmark" not in output
 
 
 def test_a_bare_call_leaving_a_symbol_out_of_a_law_raises(notebook):

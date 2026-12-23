@@ -8,7 +8,7 @@ from kilojoule.display import Calculations, Text
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\color{red}\underline{"
+UNKNOWN = r"{\color{red}{\underline{"
 
 
 @pytest.fixture(autouse=True)

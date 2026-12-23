@@ -145,7 +145,11 @@ class Style:
         decoration but ``shaded``"""
         before, after = _DECORATIONS.get(self.decoration) or ("", "")
         if self.color is not None:
-            before, after = f"{{\\color{{{self.color}}}{before}", f"{after}}}"
+            # the styled text is \color's own group, {\color{red}{...}}:
+            # MathJax 2 reads that group as \color's second argument, and
+            # MathJax 3, KaTeX and LaTeX as a group after the switch, so
+            # all four draw it ({\color{red}\underline{x}} fails in MathJax 2)
+            before, after = f"{{\\color{{{self.color}}}{{{before}", f"{after}}}}}"
         return before, after
 
     def _shaded(self, latex: str) -> str:

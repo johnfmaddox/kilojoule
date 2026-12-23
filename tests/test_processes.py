@@ -361,13 +361,13 @@ def test_showcalc_net_keeps_an_unknown_entry():
         "q[2,3] = c_v_x*Quantity(10, 'K')\n"
         "q_net = q.net(1, 2, 3)")
     assert "q_net" not in namespace  # an unknown, as q[2,3] is
-    assert r"depends on ${\color{red}\underline{{ q }_{ 2\to{}3 }}}$" in text
+    assert r"depends on ${\color{red}{\underline{{ q }_{ 2\to{}3 }}}}$" in text
 
 
 def test_showcalc_reading_a_missing_process_gives_an_unknown():
     setup("thermo", quiet=True)
     namespace, text = run("y_1 = q[3,1]")
-    assert r"{ q }_{ 3\to{}1 }}}$ isn't in the table" in text
+    assert r"{ q }_{ 3\to{}1 }}}}$ isn't in the table" in text
 
 
 def test_an_undefined_name_with_two_states_adds_a_process_column():
@@ -597,7 +597,7 @@ def test_showcalc_reads_a_difference_from_the_states():
         "y_2 = Delta_T[2, 3]")
     assert r"{\Delta{}T}_{ 1\to{}2 }" in text
     assert namespace["y_1"] == Quantity(200, "K")
-    assert r"{ \Delta{}T }_{ 2\to{}3 }}}$ isn't in the table" in text
+    assert r"{ \Delta{}T }_{ 2\to{}3 }}}}$ isn't in the table" in text
 
 
 # ------------------------------- several inlets and outlets (D65)
