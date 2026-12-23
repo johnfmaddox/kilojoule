@@ -406,7 +406,25 @@ def offset(substance, module, convention=None):
     `module` (``"idealgas"`` or ``"realfluid"``) adds to its own values
     of `substance` under `convention`"""
     convention = get(convention)
-    return _offset(substance, module, convention.choice(substance), convention.name)
+    choice = convention.choice(substance)
+    fractions = getattr(substance, "mole_fractions", None)
+    if fractions is not None and choice != _NATIVE:
+        # a declared mixture (kilojoule.Mixture, D62): on the formation
+        # basis, its components' offsets weighted by mole fraction (not
+        # cached: a mixture declared again may have another composition)
+        if choice == _FORMATION:
+            if module == "idealgas":
+                return 0.0, 0.0
+            parts = [(y, _offset(sub, module, _FORMATION, convention.name))
+                     for sub, y in fractions.items()]
+            return sum(y * dh for y, (dh, _) in parts), sum(y * ds for y, (_, ds) in parts)
+        if module == "idealgas":  # a reference state of its own
+            return _offset.__wrapped__(substance, module, choice, convention.name)
+        raise ConventionError(
+            f"A reference state for the real-fluid mixture {substance.name} isn't supported: its "
+            "h and s are zero on the formation basis, or at each component's CoolProp zero "
+            "with convention='legacy'")
+    return _offset(substance, module, choice, convention.name)
 
 
 def humid_air_offsets(convention=None):

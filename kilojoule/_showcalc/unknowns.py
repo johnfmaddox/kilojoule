@@ -488,7 +488,8 @@ class Cell(str):
     def held(self) -> bool:
         """Whether the table has a value for it (``Delta_h[2, 3]``: or its
         states have the property)"""
-        return self.state in self.column.dict or (
+        holds = getattr(self.column, "_holds", None)
+        return (holds(self.state) if holds else self.state in self.column.dict) or (
             hasattr(self.column, "difference") and self.column.difference(self.state) is not None)
 
 
@@ -626,6 +627,25 @@ def table_store(column, state, value, depth=2) -> bool:
     if session is None:
         return False
     session.make_unknown(Cell(column, state), value)
+    return True
+
+
+def _species_index(index, states) -> bool:
+    """Whether a two-part index of an undefined name is a state and a
+    species, ``x_i[2, 'CO2']`` (D63), not a process, ``Q_loss[2, 3]``
+
+    :raises ValueError: for a second index that is both a state of
+        `states` and a substance, whose meaning can't be told
+    """
+    from ..organization import QuantityTable, as_species
+
+    second = index[1]
+    if not isinstance(second, str) or as_species(second) is None:
+        return False
+    if isinstance(states, QuantityTable) and second in states:
+        raise ValueError(
+            f"[{index[0]!r}, {second!r}]: {second!r} is a state and a substance, so this could be "
+            f"a process or a species. Give the state another name, as 'A' for air.")
     return True
 
 
@@ -984,7 +1004,8 @@ class Session:
         if isinstance(name, Cell):
             if name.held:
                 # a value from an earlier run: the table doesn't keep it
-                self.removed[name] = _held(name.column.dict.pop(name.state))
+                self.removed[name] = _held(name.column._pop(name.state) if hasattr(name.column, "_pop")
+                                          else name.column.dict.pop(name.state))
         elif name in self.namespace:
             self.removed[name] = _held(self.namespace.pop(name))
         self.registry.entries[name] = entry
@@ -1028,7 +1049,7 @@ class Session:
 
         # kj.states and kj.processes, whatever the notebook's own names (D56)
         table = kilojoule.states
-        if isinstance(index, tuple) and len(index) == 2:
+        if isinstance(index, tuple) and len(index) == 2 and not _species_index(index, table):
             table = kilojoule.processes
         if not isinstance(table, QuantityTable) or name in self.registry.entries or self.defined(name):
             return None

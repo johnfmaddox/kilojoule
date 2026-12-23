@@ -27,6 +27,7 @@
 import functools
 import logging
 import os
+import re
 import warnings
 
 from .units import Quantity, SubstanceUnits, ureg
@@ -191,6 +192,10 @@ def _resolve(fluid):
     if isinstance(fluid, str) and any(mark in fluid for mark in ("::", "&", "[")):
         return None, fluid
     substance = substances.get(fluid, stacklevel=3)
+    if getattr(substance, "mole_fractions", None) is not None:  # kj.Mixture (D62)
+        key = substance.coolprop
+        _check_pairs(substance)
+        return substance, key
     key = substance.sources.get("coolprop")
     if key is None:
         if substance.name == "humid air":
@@ -202,6 +207,36 @@ def _resolve(fluid):
         raise ValueError(f"CoolProp has no equation of state for {substance}, so "
                          f"realfluid can't open it{hint}")
     return substance, key
+
+
+_PAIR = re.compile(r"binary pair \[([^,\]]+),([^\]]+)\]")
+
+
+def _check_pairs(mixture):
+    """Raise ValueError if CoolProp lacks the binary interaction
+    parameters of a pair of `mixture`'s components"""
+    import CoolProp
+
+    names = [sub.sources["coolprop"] for sub in mixture.mole_fractions]
+    if len(names) < 2:
+        return
+    try:
+        CoolProp.AbstractState("HEOS", "&".join(names))
+    except ValueError as error:
+        found = _PAIR.search(str(error))
+        if found is None:
+            raise ValueError(f"CoolProp can't open {mixture.name} ({' & '.join(names)}): "
+                             f"{error}") from None
+        pair = []
+        for cas in found.groups():
+            try:
+                pair.append(substances.get(cas.strip()).name)
+            except Exception:
+                pair.append(cas.strip())
+        raise ValueError(
+            f"CoolProp has no binary interaction parameters for {pair[0]} with {pair[1]}, so "
+            f"realfluid can't evaluate {mixture.name}. idealgas.Properties() evaluates it as an "
+            "ideal gas.") from None
 
 
 def fluids():
@@ -494,6 +529,7 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         self._set_aliases(aliases)
         self.substance, self._coolprop = _resolve(fluid)
+        self._mixture = self.substance is not None and self._coolprop.startswith("HEOS::")
         if abbreviation is not None:
             self.abbreviation = abbreviation
         self.fluid = fluid if isinstance(fluid, str) else self.substance.name
@@ -526,7 +562,8 @@ class Properties(PropertyNames, SubstanceUnits):
         dh, ds = conventions.offset(self.substance, "realfluid", self._convention)
         if not (dh or ds):
             return None
-        M = _CP.PropsSI("molarmass", self._coolprop) * 1000  # kg/kmol
+        M = (self.substance.M.to("kg/kmol").magnitude if self._mixture
+             else _CP.PropsSI("molarmass", self._coolprop) * 1000)  # kg/kmol
         return {
             "h": Quantity(dh / M, "kJ/kg"),
             "s": Quantity(ds / M, "kJ/kg/K"),
@@ -597,9 +634,18 @@ class Properties(PropertyNames, SubstanceUnits):
                 if not isinstance(value, Quantity):
                     value = Quantity(value, input_units_from_type(unit_type, self.unit_system))
                 kwargs[key] = value - shift[kind]
-        result = PropertyLookup(
-            desired, fluid=self._coolprop, unit_system=self.unit_system, **kwargs
-        )
+        try:
+            result = PropertyLookup(
+                desired, fluid=self._coolprop, unit_system=self.unit_system, **kwargs
+            )
+        except ValueError as error:
+            if not self._mixture:
+                raise
+            given = ", ".join(f"{k}={v}" for k, v in kwargs.items() if v is not None)
+            raise ValueError(
+                f"CoolProp's flash for {self.substance.name} at {given} failed: {error}. Mixture "
+                "flashes fail more often than a pure fluid's, especially in two phases; another "
+                "pair of inputs (T and p) or idealgas.Properties() may work.") from None
         kind = _SHIFTED_OUTPUTS.get(desired)
         if shift and kind:
             result = result + shift[kind]
@@ -1005,6 +1051,33 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("smolar", **kwargs)
+
+    def _gibbs(self, h_name, s_name, kwargs):
+        """h - T s, from the lookups `h_name` and `s_name`, with T in K"""
+        T = self._lookup("T", **kwargs) if "T" not in kwargs else kwargs["T"]
+        if not isinstance(T, Quantity):
+            T = Quantity(T, input_units_from_type("temperature", self.unit_system))
+        T = Quantity(T.to("K").magnitude, "K")
+        return self._in_substance_units(
+            self._lookup(h_name, **kwargs) - T * self._lookup(s_name, **kwargs))
+
+    def specific_gibbs_energy(self, *args, **kwargs):
+        """
+        specific Gibbs function, g = h - T s, from two independent
+        intensive properties: ``fluid.g(T=T1, p=p1)``
+
+        :returns: specific Gibbs function as a dimensional quantity
+        """
+        return self._gibbs("h", "s", self._update_kwargs(args, kwargs))
+
+    def molar_gibbs_energy(self, *args, **kwargs):
+        """
+        molar Gibbs function, h - T s, from two independent intensive
+        properties: ``fluid.g_molar(T=T1, p=p1)``
+
+        :returns: molar Gibbs function as a dimensional quantity
+        """
+        return self._gibbs("hmolar", "smolar", self._update_kwargs(args, kwargs))
 
     def molar_isobaric_heat_capacity(self, *args, **kwargs):
         """

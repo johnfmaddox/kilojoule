@@ -1,7 +1,7 @@
 ---
 title: Substances
 status: draft
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Substances
@@ -111,8 +111,27 @@ Once a state has a substance:
 - a value of another substance raises `DimensionalityError`, with a note on giving it another state
 - a humid-air state also holds dry air's and water's values (kJ/kg_a, kg_w/kg_a), and its plain values stay plain, since a plain kg could be dry air or humid air
 
-> [!note] Not yet
-> Declaring a mixture of your own (`kj.Mixture`, with a species table for its components) comes with roadmap feature 18. Until then, air and humid air are the mixtures the rules above know.
+## Mixtures of your own
+
+`kj.Mixture` declares a mixture at a fixed composition as a substance of its own (roadmap D62):
+
+```python
+products = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")
+gas = kj.idealgas.Properties(products)          # or kj.realfluid.Properties(products)
+kj.states.fix('P', gas, T, p)                   # h in kJ/kg_P
+
+gas = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P", model="idealgas")
+```
+
+- **Components** are written in any form this page lists, with mole amounts or fractions (normalized), mass amounts with `basis="mass"`, or Quantities in kmol or kg. A component that is a mixture itself, such as `"air"`, adds its own components.
+- **The abbreviation is required**, so two mixtures (lean and rich products) can't share a subscript by accident. It's the subscript of the mixture's units, `kg_P` and `kmol_P`, and the registry finds the mixture by it and by its `name=` (the abbreviation, by default). It may be a formula that means something else (P is phosphorus), but not a registry substance's name, an abbreviation already in use (w, a, ha), or one of the mixture's own components.
+- **Declaring it again** with the same composition, as a cell that runs again does, gives the same substance. Another composition under the same abbreviation replaces it and warns, since values already in kmol_P now belong to the new composition.
+- **Constants**: `products.M` (kg_P/kmol_P), `products.mole_fractions` and `products.mass_fractions` (by substance).
+- **The rules above know it**: kg_CO2/kmol_P + kg_N2/kmol_P is kg_P/kmol_P, y_CO2·p with y_CO2 in kmol_CO2/kmol_P is in kPa, and kg_Ar/kmol_P raises, argon not being a component.
+- **Zero of h and s**: under every convention but `"legacy"`, h includes the components' enthalpies of formation and s is absolute, so a mixture's values add with other species' in a reacting mixture's energy balance. That's NASA's basis in `idealgas`; `realfluid` adds each component's offset weighted by its mole fraction, so the two agree at low pressure. Under `"legacy"`, each module's own zero.
+- **Real-fluid mixtures** go through CoolProp (`HEOS::CarbonDioxide[0.116]&…`). Only pairs with binary interaction parameters work; the combustion gases N2, O2, CO2 and H2O have them. A missing pair, or a component CoolProp doesn't have, is an error that says so when the object is made. Mixture flashes fail more often than a pure fluid's, especially in two phases, and an error then names the inputs and suggests T and p or `idealgas`.
+
+Air and humid air keep their own objects. A mixture whose composition comes from the species table (`kj.Mixture(species='P')`, D64) isn't built yet.
 
 ## What an entry holds
 

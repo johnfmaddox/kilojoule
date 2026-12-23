@@ -60,6 +60,7 @@ _NAMES = {
     "specific_internal_energy": ("specific internal energy", ("u",)),
     "specific_enthalpy": ("specific enthalpy", ("h",)),
     "specific_entropy": ("specific entropy", ("s",)),
+    "specific_gibbs_energy": ("specific Gibbs function, h - T s", ("g",)),
     "quality": ("vapor quality", ("x",)),
     "phase": ("phase", ()),
     "isobaric_specific_heat": ("constant-pressure specific heat", ("c_p", "cp", "Cp", "c")),
@@ -96,6 +97,7 @@ _NAMES = {
     "molar_internal_energy": ("molar internal energy", ("u_molar",)),
     "molar_enthalpy": ("molar enthalpy", ("h_molar",)),
     "molar_entropy": ("molar entropy", ("s_molar",)),
+    "molar_gibbs_energy": ("molar Gibbs function, h - T s", ("g_molar",)),
     "molar_isobaric_heat_capacity": ("molar constant-pressure heat capacity", ("cp_molar",)),
     "molar_isochoric_heat_capacity": ("molar constant-volume heat capacity", ("cv_molar",)),
     # humid air (specific values are per kg of dry air unless named otherwise)

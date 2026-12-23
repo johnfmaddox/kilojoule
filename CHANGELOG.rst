@@ -30,6 +30,28 @@ Unreleased
   substances still don't add, and the error suggests weighting by
   fractions. Air and humid air are mixtures; ``units.define_mixture()``
   declares another. Comparisons don't mix substances.
+- ``kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")``
+  declares a mixture as a substance of its own (feature 18, D62), with
+  units kg_P and kmol_P; ``kj.idealgas.Properties(products)`` and
+  ``kj.realfluid.Properties(products)`` evaluate it, or ``model=`` in one
+  line. The abbreviation is required. Its h includes the components'
+  enthalpies of formation and s is absolute, in both modules. Real-fluid
+  mixtures go through CoolProp, with an error for a pair it has no
+  interaction parameters for and for a failed flash.
+- A species table (D63): a states column's second index is a species,
+  ``N[2, 'CO2']``, ``y[2, 'CO2']``, ``p_i[2, 'CO2']``, ``h_molar[2,
+  'CO2']``, written species first in ``%%showcalc`` (N_CO2,2). ``fix()``
+  fills a mixture state's species rows (fractions, molar masses, partial
+  pressures, amounts, and h̄, s̄ and ḡ for an ideal gas), and a state
+  shows them under its row once the notebook uses one. A plain fraction
+  there takes on the state's mixture (kmol_N2/kmol_P). New columns
+  ``p_i``, ``h_molar``, ``s_molar`` and ``g_molar``, shown once used;
+  ``from kilojoule.symbols import *`` binds them, and their ``Delta_``
+  columns but ``p_i``'s. Breaking: a states column's other two-part
+  indices (``T[2, 3]``) raise ``KeyError`` instead of naming a state
+  "(2, 3)".
+- The property modules give the Gibbs function: ``specific_gibbs_energy``
+  (``g``) and ``molar_gibbs_energy`` (``g_molar``).
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``
   strikes a term out (``cancel(x, 0, "steady")`` with the value it
   cancels to above it and a reason under it), ``d(E_cv)/d(t)`` is a

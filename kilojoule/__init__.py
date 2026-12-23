@@ -52,6 +52,7 @@ import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
 import kilojoule.formulas as formulas
 from kilojoule.formulas import Formula
+from kilojoule.mixtures import Mixture
 from IPython.display import Image
 import numpy as np
 
@@ -80,11 +81,12 @@ states = _make_states()
 (
     T, p, v, u, h, s, x, phase, m, mdot, Vol, Vdot, Vel, X, Xdot, phi, psi, y, mf, M, N, R,
     c_v, c_p, gamma, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
-    density, volume,
+    density, volume, p_i, h_molar, s_molar, g_molar,
 ) = (states.dict[_name] for _name in (
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
     "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
     "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
+    "p_i", "h_molar", "s_molar", "g_molar",
 ))
 
 # The processes table (D57): heat transfer and work by process, q[2, 3]
@@ -103,12 +105,14 @@ q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W"
     Delta_T, Delta_p, Delta_v, Delta_u, Delta_h, Delta_s, Delta_m, Delta_mdot, Delta_Vol,
     Delta_Vdot, Delta_Vel, Delta_X, Delta_Xdot, Delta_phi, Delta_psi, Delta_N, Delta_m_a,
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
-    Delta_omega, Delta_density, Delta_volume,
+    Delta_omega, Delta_density, Delta_volume, Delta_h_molar, Delta_s_molar,
+    Delta_g_molar,
 ) = (processes.dict[_name] for _name in (
     "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
     "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
     "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
     "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
+    "Delta_h_molar", "Delta_s_molar", "Delta_g_molar",
 ))
 
 # the settings' defaults, then the display settings of the user's own

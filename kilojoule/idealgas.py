@@ -156,6 +156,10 @@ def _backend(substance):
     source = substance.ideal_gas
     if source == "pyromat":
         return _PyromatGas(substance.sources["pyromat"])
+    if source is None and getattr(substance, "mole_fractions", None) is not None:
+        missing = [sub.name for sub in substance.mole_fractions if sub.nasa("g") is None]
+        raise ValueError(f"kiloJoule has no ideal-gas data for {', '.join(missing)}, a component "
+                         f"of {substance.name}")
     if source is None:
         hint = ""
         if substance.name == "humid air":
@@ -604,6 +608,18 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T, p = self._Tp(args, kwargs)
         return self._result(self._gas.s_molar(T, p) / self._gas.M, "kJ/kg/K", "specific entropy")
 
+    def specific_gibbs_energy(self, *args, **kwargs):
+        """
+        specific Gibbs function, g = h - T s, from two independent,
+        intensive properties: ``co2.g(T=T1, p=p1)``
+
+        :param **kwargs: two dimensional quantities of T,p,d,v,u,h,s
+        :returns: specific Gibbs function as a dimensional quantity
+        """
+        T, p = self._Tp(args, kwargs)
+        g = self._gas.h_molar(T) - T * self._gas.s_molar(T, p)
+        return self._result(g / self._gas.M, "kJ/kg", "specific energy")
+
     # -- molar
 
     def molar_density(self, *args, **kwargs):
@@ -632,6 +648,14 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T, p = self._Tp(args, kwargs)
         return self._result(self._gas.s_molar(T, p), "kJ/kmol/K",
                             _molar_entropy_type(self.unit_system))
+
+    def molar_gibbs_energy(self, *args, **kwargs):
+        """molar Gibbs function, h - T s, with the enthalpy of formation and
+        the absolute entropy, from two independent, intensive properties:
+        ``co2.g_molar(T=T1, p=p1)``"""
+        T, p = self._Tp(args, kwargs)
+        return self._result(self._gas.h_molar(T) - T * self._gas.s_molar(T, p), "kJ/kmol",
+                            "molar specific energy")
 
     def molar_isobaric_heat_capacity(self, *args, **kwargs):
         """molar c_p from one or two independent, intensive properties: ``air.cp_molar(T=T1)``"""

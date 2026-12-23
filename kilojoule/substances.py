@@ -53,7 +53,7 @@ from .common import AmbiguousSubstanceWarning, MissingPropertyError
 from .units import Quantity, with_substance
 
 __all__ = ["Substance", "Formation", "UnknownSubstanceError", "get", "search", "all_substances",
-           "defaults", "isomers", "normalize", "parse_formula", "hill"]
+           "defaults", "isomers", "normalize", "parse_formula", "hill", "declare", "declared"]
 
 
 class UnknownSubstanceError(ValueError):
@@ -369,6 +369,67 @@ def _registry():
     return subs, exact, names, {k: tuple(v) for k, v in groups.items()}, defaults
 
 
+#: the mixtures this session declared (kilojoule.Mixture, D62), by id,
+#: name and abbreviation as written; found before the registry's own
+_DECLARED = {}
+#: units a declared mixture's abbreviation can't be: those that already
+#: name a substance in unit names (kg_w, kg_a)
+_RESERVED = ("w", "a", "da", "ha")
+
+
+def declare(mixture):
+    """Make a :class:`~kilojoule.mixtures.Mixture` a substance of the
+    registry for the session, found by its id, name and abbreviation
+
+    The same abbreviation declared again gives the same substance: the
+    one declared before if the composition is the same, else the new one,
+    with a warning (a cell that runs again after an edit).
+
+    :returns: the substance to use, `mixture` or the one declared before
+    :raises ValueError: for a name or abbreviation that is a registry
+        substance's name, or another mixture's
+    """
+    from . import mixtures, units
+
+    abbreviation, name = mixture.abbreviation, mixture.name
+    _, exact, names, _, _ = _registry()
+    for text, what in ((abbreviation, "abbreviation"), (name, "name")):
+        sub = names.get(normalize(text))
+        if sub is not None or text in _RESERVED:
+            sub = sub or get({"w": "water", "a": "air", "da": "air", "ha": "humid air"}[text])
+            raise ValueError(f"{text!r} is {sub.name} in kiloJoule's registry, so it can't be a "
+                             f"mixture's {what}; choose another, such as 'P' for products")
+    for text in {abbreviation, name}:
+        try:
+            sub = _get(text, warn=False)
+        except UnknownSubstanceError:
+            continue
+        if sub in mixture.mole_fractions:
+            raise ValueError(f"{text!r} is {sub.name}, a component of the mixture, so it can't be "
+                             "the mixture's name or abbreviation too")
+    before = _DECLARED.get(mixture.id)
+    for text in (name, normalize(name)):
+        other = _DECLARED.get(text)
+        if other is not None and other.id != mixture.id:
+            raise ValueError(f"{name!r} is already the mixture {other.abbreviation!r}; give this "
+                             "one another name")
+    if before is not None:
+        if before.same_as(mixture) and before.name == name:
+            return before
+        mixtures._replaced(before, mixture)
+        for key in [k for k, v in _DECLARED.items() if v is before]:
+            del _DECLARED[key]
+    for key in (mixture.id, abbreviation, name, normalize(name)):
+        _DECLARED[key] = mixture
+    units.define_mixture(mixture, mixture.mole_fractions)
+    return mixture
+
+
+def declared():
+    """The mixtures this session declared, ``{abbreviation: Mixture}``"""
+    return {m.abbreviation: m for m in dict.fromkeys(_DECLARED.values())}
+
+
 def all_substances(kind=None):
     """Every substance in the registry, or those of one kind (``"pure"``,
     ``"mixture"`` or ``"blend"``)"""
@@ -421,8 +482,16 @@ def get(substance, *, warn=None, stacklevel=1):
         return substance
     if not isinstance(substance, str):
         raise TypeError(f"a substance is named by a string, not {substance!r}")
-    subs, exact, names, groups, defaults_ = _registry()
     text = substance.strip()
+    if _DECLARED and (text in _DECLARED or normalize(text) in _DECLARED):
+        return _DECLARED.get(text) or _DECLARED[normalize(text)]
+    return _get(text, warn=warn, stacklevel=stacklevel + 1)
+
+
+def _get(text, warn=None, stacklevel=1):
+    """:func:`get` of the registry's own substances, without the
+    mixtures the session declared"""
+    subs, exact, names, groups, defaults_ = _registry()
     if text in exact:
         return exact[text]
     if normalize(text) in names:

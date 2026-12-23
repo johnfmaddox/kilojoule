@@ -23,7 +23,7 @@ from pathlib import Path
 from ._params import ParameterError, find_definition, params
 
 __all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
-           "CONSTANT_PROPERTIES"]
+           "CONSTANT_PROPERTIES", "SPECIES_COLUMNS"]
 
 # ------------------------------------------------------------------ units
 
@@ -52,6 +52,8 @@ _UNITS = {
         "mass flow rate, dry air": "kg_dry_air/s",
         "mass flow rate, water": "kg_water/s",
         "humidity ratio": "kg_water/kg_dry_air",
+        "molar specific energy": "J/mol",
+        "molar specific entropy": "J/mol/K",
     },
     "USCS": {
         "pressure": "psi",
@@ -75,6 +77,8 @@ _UNITS = {
         "mass flow rate, dry air": "lb_dry_air/s",
         "mass flow rate, water": "lb_water/s",
         "humidity ratio": "lb_water/lb_dry_air",
+        "molar specific energy": "Btu/lbmol",
+        "molar specific entropy": "Btu/lbmol/degR",
     },
 }
 _UNITS["kSI"] = {
@@ -86,6 +90,8 @@ _UNITS["kSI"] = {
     "power": "kW",
     "heat transfer rate": "kW",
     "amount": "kmol",
+    "molar specific energy": "kJ/kmol",
+    "molar specific entropy": "kJ/kmol/K",
 }
 
 SYSTEMS = ("SI", "kSI", "USCS")
@@ -258,10 +264,22 @@ PRESETS = {
 #: Every column a preset uses, and its kind in the first preset that has it.
 #: ``from kilojoule.symbols import *`` binds them all, so a notebook's names
 #: don't depend on its preset.
+#: Columns every states table has but no preset shows until they get a
+#: value: a species' partial pressure and molar h, s and g, which fix()
+#: fills in a mixture state's species rows (D63)
+SPECIES_COLUMNS = {
+    "p_i": "pressure",  # partial pressure, p_i[2, 'CO2']
+    "h_molar": "molar specific energy",
+    "s_molar": "molar specific entropy",
+    "g_molar": "molar specific energy",  # Gibbs function
+}
+
 COLUMNS = {}
 for _preset in PRESETS.values():
     for _name, _kind in _preset.columns.items():
         COLUMNS.setdefault(_name, _kind)
+for _name, _kind in SPECIES_COLUMNS.items():
+    COLUMNS.setdefault(_name, _kind)
 
 #: Every column of the processes table, as `COLUMNS`
 PROCESS_COLUMNS = dict(_PROCESSES)
@@ -275,7 +293,7 @@ CONSTANT_PROPERTIES = frozenset({"M", "R", "c_v", "c_p"})
 DIFFERENCE_COLUMNS = [
     f"Delta_{name}"
     for name, kind in COLUMNS.items()
-    if kind != "dimensionless" and name not in CONSTANT_PROPERTIES
+    if kind != "dimensionless" and name not in CONSTANT_PROPERTIES and name != "p_i"
 ]
 
 
@@ -371,6 +389,7 @@ def configure_states(table, preset_name, system, T):
     table._removed.clear()
     table.unit_system = legacy_unit_system(system, T)
     table.property_source = None
+    table._clear_species()
 
 
 # ----------------------------------------------------------------- setup

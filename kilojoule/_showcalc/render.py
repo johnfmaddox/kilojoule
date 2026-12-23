@@ -542,11 +542,20 @@ class Renderer:
             return self._render_process_entry(node, *entry)
         base = self.render(node.value)
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        species = self._species(node.value, indices)
         self._not_known += 1
         try:
             if len(indices) == 2 and self._process_column(node.value) is not None:
                 # q[2, 3]: process 2 -> 3 (D57)
                 subscript = display.process_subscript(*(self._index_latex(index) for index in indices))
+            elif species is not None:
+                # y[2, 'CO2']: a state's species, species first, y_{CO2,2} (D63)
+                subscript = f"{species},{self._index_latex(indices[0])}"
+                if isinstance(node.value, ast.Name) and node.value.id.endswith("_i") \
+                        and len(node.value.id) > 2:
+                    # p_i[2, 'CO2'], a partial pressure: p_{CO2,2}
+                    symbol = display.name_to_latex(node.value.id[:-2])
+                    base = Rendered(symbol, symbol)
             else:
                 subscript = ",".join(self._index_latex(index) for index in indices)
         finally:
@@ -585,6 +594,20 @@ class Renderer:
             f"{{\\left( {inner.symbolic} \\right)}}_{{ {subscript} }}",
             f"{{\\left( {inner.numeric} \\right)}}_{{ {subscript} }}",
         )
+
+    def _species(self, value_node, indices):
+        """The species LaTeX if ``value[state, 'CO2']`` names a state's
+        species (a two-part index whose second part is a substance, of
+        anything but a process column), else ``None``"""
+        if len(indices) != 2 or not (isinstance(indices[1], ast.Constant)
+                                     and isinstance(indices[1].value, str)):
+            return None
+        if self._process_column(value_node) is not None:
+            return None
+        from ..organization import as_species, species_latex
+
+        species = as_species(indices[1].value)
+        return None if species is None else species_latex(species)
 
     def _index_latex(self, node) -> str:
         """One index of a subscript: each word of it that is more than one

@@ -1,7 +1,7 @@
 ---
 title: State and process tables
 status: draft
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # State and process tables
@@ -80,6 +80,34 @@ Another order raises `TypeError` with the call written the right way: `kj.states
 ## Substances
 
 Each state records its substance, in a `substance` column shown first. A property lookup or `fix()` sets it, or you can: `states[1, 'substance'] = 'water'`. A state's values keep its substance (kJ/kg_water), and headers show the column's unit without one (`h [kJ/kg]`). So one table holds states of different substances: in a humid-air table, condensate or spray water is a water state of its own (`kj.states.fix('w', water, T, x=0)`), in the same `h` and `s` columns as the air. See [Substances](substances.md#units-of-a-substance).
+
+## Species
+
+A state that is a mixture has a row per species under its own: a states column's second index is a species, by name or formula (roadmap D63). `N[2]` is state 2's amount and `N[2, 'CO2']` its carbon dioxide's; `%%showcalc` writes it species first, as the textbook does: $N_{\mathrm{CO_2},2}$.
+
+```python
+products = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")
+kj.states.fix('P', kj.idealgas.Properties(products), T, p)
+N['P'] = Quantity(25.8, 'kmol')
+p_CO2 = p_i['P', 'CO2']           # 11.6 kPa
+N['P', 'H2O']                     # 4 kmol_H2O
+y['P', 'N2']*h_molar['P', 'N2']   # kJ/kmol_P
+```
+
+| Entry | Holds |
+| --- | --- |
+| `y[2, 'CO2']`, `mf[2, 'CO2']` | mole and mass fractions, in kmol_CO2/kmol_P and kg_CO2/kg_P |
+| `N[2, 'CO2']`, `m[2, 'CO2']`, `mdot[2, 'CO2']` | the species' amount, in kmol_CO2, kg_CO2, kg_CO2/s |
+| `M[2, 'CO2']` | its molar mass |
+| `p_i[2, 'CO2']` | its partial pressure, y·p |
+| `h_molar[2, 'CO2']`, `s_molar[2, 'CO2']`, `g_molar[2, 'CO2']` | its molar h, s and Gibbs function at the state's T and its partial pressure |
+
+- **`fix()` fills them** for a mixture state (one of `kj.Mixture`, or air): the fractions, molar masses and partial pressures, the amounts from the state's own N, m or mdot, and, with `idealgas`, h̄, s̄ and ḡ on the formation basis whatever the convention, so they add up to the mixture's on that basis. `realfluid` fills the composition only. A value set after `fix()` replaces the one it filled.
+- **The rows show once used**: when the notebook sets or reads one of the state's species entries. The air states of a cycle stay one row each.
+- **A plain fraction takes on its state's mixture**: `y[2, 'N2'] = 0.66` is in kmol_N2/kmol_P once state 2 is P, so y·p is in kPa. A plain amount takes on its species: `N[2, 'CO2'] = 3` is 3 kmol_CO2. A fraction in a name of its own (`y_N2 = 0.66`) stays plain.
+- **A species must be one of the state's components**, once the state has a substance: `y[1, 'CO'] = 0.1` for an air state raises, and so does any species entry for a water state.
+- `p_i`, `h_molar`, `s_molar` and `g_molar` are columns of every table, shown once they hold a value; `p_i` has no `Delta_` column.
+- A name that isn't defined, given a state and a species (`x_i[2, 'CO2'] = 0.3`), becomes a states column, as `cp[3] = 4.18` does; given two states, a processes column. A state named after a substance (`'air'`) makes that ambiguous and is an error that asks for another name.
 
 ## Showing a table
 

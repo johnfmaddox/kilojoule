@@ -149,6 +149,9 @@ class Column:
         :param unit_system: unit system used to infer `units` when not given explicitly -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "SI_C")
         """
         self.dict = {}
+        self.species = {}
+        """Values of a state's species (D63), by :class:`SpeciesKey`:
+        ``N[2, 'CO2']``"""
         self.property_symbol = property_symbol
         self.unit_system = unit_system
         self.table = None
@@ -216,6 +219,9 @@ class Column:
         if self.units is not None:
             for k, v in self.dict.items():
                 self.dict[k] = self._store(v)
+            for k, v in getattr(self, "species", {}).items():
+                if self.property_symbol not in FRACTION_COLUMNS:
+                    self.species[k] = self._store(v)
 
     def __repr__(self):
         """`<kilojoule.Column for {property_symbol}>`"""
@@ -233,6 +239,8 @@ class Column:
             states = self.table.rows if self.table is not None else sorted(self.dict, key=_natural_key)
             return ColumnRange(self, _id_range(states, item, self.property_symbol))
         key = self._key(item)
+        if isinstance(key, SpeciesKey):
+            return self._species_value(key)
         try:
             return self.dict[key]
         except KeyError:
@@ -253,6 +261,9 @@ class Column:
         key = self._key(item)
         if _unknowns.is_unknown(value) and _unknowns.table_store(self, key, value):
             return
+        if isinstance(key, SpeciesKey):
+            self._set_species(key, value)
+            return
         if value is None:
             self.dict.pop(key, None)
             return
@@ -271,26 +282,111 @@ class Column:
             self.table._show(self.property_symbol)
 
     def __delitem__(self, item):
-        """Remove the value for a state, by ID (coerced to `str`)"""
-        del self.dict[self._key(item)]
+        """Remove the value for a state, by ID (coerced to `str`), or a
+        species' (``del N[2, 'CO2']``)"""
+        key = self._key(item)
+        if isinstance(key, SpeciesKey):
+            del self.species[key]
+        else:
+            del self.dict[key]
 
     def __contains__(self, item):
-        """Whether the column has a value for a state: ``1 in h``"""
-        return self._key(item) in self.dict
+        """Whether the column has a value for a state: ``1 in h``, or for
+        a state's species: ``(2, 'CO2') in N``"""
+        key = self._key(item)
+        if isinstance(key, SpeciesKey):
+            return key in self.species
+        return key in self.dict
+
+    def _holds(self, key):
+        """Whether the column has a value for an entry's key"""
+        return key in (self.species if isinstance(key, SpeciesKey) else self.dict)
+
+    def _pop(self, key, default=None):
+        """Remove an entry by its key, and return its value"""
+        return (self.species if isinstance(key, SpeciesKey) else self.dict).pop(key, default)
 
     def _key(self, item):
         """The ID an index names: a state's ID is its text, so ``T[1]`` is
-        ``T['1']``"""
+        ``T['1']``; a state and a substance, ``N[2, 'CO2']``, name the
+        state's species (a :class:`SpeciesKey`, D63)"""
+        if isinstance(item, SpeciesKey):
+            return item
+        if isinstance(item, tuple):
+            if len(item) == 2:
+                return species_key(*item)
+            raise KeyError(f"{self.property_symbol}{list(item)}: an entry of a states column is "
+                           f"a state, {self.property_symbol}[2], or a state's species, "
+                           f"{self.property_symbol}[2, 'CO2']")
         return str(item)
 
     def index_text(self, key):
         """How an entry's ID is written in its name, ``T[2s]``: the ID
-        itself"""
+        itself; a species', ``y[2,'CO2']``"""
+        if isinstance(key, SpeciesKey):
+            return f"{key.state},{key.label!r}"
         return key
 
     def entry_index(self, key):
-        """An entry's index as Python code: ``1`` or ``'2s'``"""
+        """An entry's index as Python code: ``1`` or ``'2s'``; a
+        species', ``2, 'CO2'``"""
+        if isinstance(key, SpeciesKey):
+            return f"{_index_text(key.state)}, {key.label!r}"
         return _index_text(key)
+
+    # -- a state's species (D63)
+
+    def _species_value(self, key):
+        """``N[2, 'CO2']``: the value, filling the state's species rows
+        from its fix() first, and showing them"""
+        table = self.table
+        if table is not None:
+            table._use_species(key)
+        try:
+            return self.species[key]
+        except KeyError:
+            from ._showcalc.unknowns import table_unknown
+
+            unknown = table_unknown(self, key, depth=3)
+            if unknown is None:
+                raise KeyError(f"{self.property_symbol}[{self.entry_index(key)}] has no "
+                               "value") from None
+            return unknown
+
+    def _set_species(self, key, value):
+        """``N[2, 'CO2'] = 3``: store a species' value"""
+        if value is None:
+            self.species.pop(key, None)
+            return
+        if self.table is not None:
+            self.table._check_species(key)
+            self.table._use_species(key)  # a fix()'s rows first, so this value wins
+        self.species[key] = self._fit_species(key, value)
+
+    def _fit_species(self, key, value):
+        """`value` for a state's species: a fraction (``y``, ``mf``) in
+        the species' units per the state's (kmol_CO2/kmol_P); anything
+        else in the column's units, a plain amount taking on the species
+        (kmol_CO2)"""
+        what = f"{self.property_symbol}[{self.entry_index(key)}]"
+        if self.property_symbol in FRACTION_COLUMNS:
+            mixture = self.table._state_substance(key.state) if self.table is not None else None
+            return _fraction(value, key.substance, mixture, FRACTION_COLUMNS[self.property_symbol],
+                             what)
+        if self.units is not None:
+            value = self._store(value)
+        elif not isinstance(value, Quantity):
+            return value
+        value = with_substance(value, key.substance)
+        others = substances_of(value) - {key.substance}
+        if others:
+            error = pint.DimensionalityError(
+                value.units, with_substance(without_substance(value), key.substance).units)
+            error.add_note(
+                f"{what} is a value of {key.substance.name}, and this one is in "
+                f"{value.units:~P}, for {', '.join(sorted(o.name for o in others))}.")
+            raise error
+        return value
 
     @property
     def states(self):
@@ -491,6 +587,24 @@ def _check_fits(state, substance, value, what="the value"):
     raise error
 
 
+_SPECIES_GASES = {}
+
+
+def _species_gas(species, unit_system):
+    """The ideal gas of a species on the formation basis, or None"""
+    key = (species.id, unit_system)
+    if key not in _SPECIES_GASES:
+        from . import idealgas
+
+        try:
+            _SPECIES_GASES[key] = idealgas.Properties(species, unit_system=unit_system,
+                                                      convention="formation")
+        except Exception as error:
+            logger.debug("no ideal gas for species %s: %s", species, error)
+            _SPECIES_GASES[key] = None
+    return _SPECIES_GASES[key]
+
+
 class SubstanceColumn(Column):
     """A :class:`QuantityTable`'s ``substance`` column: each state's
     registry substance (Refactor C)
@@ -533,6 +647,133 @@ class SubstanceColumn(Column):
     def __delitem__(self, item):
         del self.dict[str(item)]
         self.inferred.discard(str(item))
+
+
+# -------------------------------------------------------------- species
+
+#: The states columns whose species entries are fractions of the state's
+#: mixture, and what of: y[2, 'CO2'] in kmol_CO2/kmol_P, mf[2, 'CO2'] in
+#: kg_CO2/kg_P (D19 rule 4)
+FRACTION_COLUMNS = {"y": "kmol", "mf": "kg"}
+
+#: The states columns that fix() fills in a mixture state's species rows,
+#: besides the fractions: each species' molar mass, partial pressure, and
+#: amounts (from the state's), and, for an ideal gas, its molar h, s and
+#: g at the state's T and its partial pressure, on the formation basis
+SPECIES_FILLED = ("y", "mf", "M", "p_i", "N", "m", "mdot", "h_molar", "s_molar", "g_molar")
+
+
+class SpeciesKey(str):
+    """The key of a state's species in a states column, ``N[2, 'CO2']``
+    (D63): text unique to the state and substance, with both
+
+    ``state`` is the state's ID, ``substance`` the registry substance, and
+    ``label`` how the substance is written (its formula, CO2)."""
+
+    def __new__(cls, state, substance):
+        key = super().__new__(cls, f"{state}\x1f{substance.id}")
+        key.state = str(state)
+        key.substance = substance
+        return key
+
+    @property
+    def label(self):
+        return species_label(self.substance)
+
+    def __reduce__(self):
+        return SpeciesKey, (self.state, self.substance)
+
+
+def species_label(substance):
+    """How a species is written in an index and a row: a pure
+    substance's formula (CO2, H2O), else its abbreviation (a, P)"""
+    from .units import abbreviation
+
+    if substance.kind == "pure" and substance.formula and substance.formula.isidentifier():
+        return substance.formula
+    return abbreviation(substance)
+
+
+def species_latex(substance):
+    """A species as LaTeX: \\mathrm{CO}_{2}"""
+    from .units import _abbreviation_latex
+
+    return _abbreviation_latex(species_label(substance))
+
+
+def as_species(value):
+    """The registry substance a species index names, or None if it names
+    none: ``'CO2'``, ``'carbon dioxide'``, a Substance"""
+    from . import substances
+
+    if isinstance(value, substances.Substance):
+        return value
+    if not isinstance(value, str):
+        return None
+    try:
+        return substances.get(value, warn=False)
+    except substances.UnknownSubstanceError:
+        return None
+
+
+def species_key(state, species):
+    """The :class:`SpeciesKey` of ``column[state, species]``
+
+    :raises KeyError: if `species` names no substance"""
+    from . import substances
+
+    if isinstance(species, substances.Substance):
+        return SpeciesKey(state, species)
+    if not isinstance(species, str):
+        raise KeyError(f"[{_index_text(str(state))}, {species!r}]: the second index of a states "
+                       "column is a species, a substance's name or formula: N[2, 'CO2']")
+    try:
+        return SpeciesKey(state, substances.get(species, stacklevel=4))
+    except substances.UnknownSubstanceError as error:
+        error.add_note("The second index of a states column is a species, a substance's name or "
+                       "formula: N[2, 'CO2'].")
+        raise
+
+
+def _species_row_label(key, latex, indented):
+    """A species row's label: ``$\\quad\\mathrm{CO}_{2}$`` in a table
+    shown as HTML, ``  CO2`` as text, ``2, CO2`` in a DataFrame"""
+    if latex:
+        return f"$\\quad {species_latex(key.substance)}$"
+    if indented:
+        return f"  {key.label}"
+    return f"{key.state}, {key.label}"
+
+
+def _amount_unit(kind, substance):
+    """1 kmol or 1 kg of `substance`"""
+    return with_substance(Quantity(1, kind), substance)
+
+
+def _fraction(value, species, mixture, kind, what):
+    """A species' fraction of its state's mixture: a plain number in
+    kmol_CO2/kmol_P (`kind` ``"kmol"``) or kg_CO2/kg_P (``"kg"``), once
+    the state has a substance; a value with units kept, if they fit"""
+    if isinstance(value, Quantity) and not value.dimensionless:
+        named = substances_of(value)
+        allowed = {species} | ({mixture} if mixture is not None else set())
+        try:
+            value.to("")
+            fits = not (named - allowed)
+        except pint.DimensionalityError:
+            fits = False
+        if not fits:
+            error = pint.DimensionalityError(value.units, "")
+            error.add_note(f"{what} is a fraction of {species.name} in its state's mixture, a "
+                           f"plain number or in {kind}_{species_label(species)}/{kind} units.")
+            raise error
+        if mixture is not None and named != allowed:
+            value = value.to(_amount_unit(kind, species).units / _amount_unit(kind, mixture).units)
+        return value
+    if mixture is None:
+        return value if isinstance(value, Quantity) else Quantity(value, "")
+    number = value.to("").magnitude if isinstance(value, Quantity) else value
+    return Quantity(number, _amount_unit(kind, species).units / _amount_unit(kind, mixture).units)
 
 
 def _is_temperature_unit(units) -> bool:
@@ -661,6 +902,12 @@ class QuantityTable:
         self._shown = []  # the names of the columns shown, in order
         self.dict = {}
         self._removed = set()  # columns remove_property() took out
+        # each state's species rows (D63): the species shown, in order, and
+        # the property object of a mixture state's fix(), whose rows fill
+        # when first used
+        self._species_shown = {}
+        self._species_sources = {}
+        self._species_stale = set()
         self.dict[SUBSTANCE] = SubstanceColumn()  # shown once a state has one
         self.dict[SUBSTANCE].table = self
         self.unit_system = unit_system
@@ -780,12 +1027,14 @@ class QuantityTable:
                     f"can't be {substance.name}{why}. Give the new value another state, or "
                     f"remove the state's {name} first: del {name}[{state!r}].")
                 raise error
+        self._check_species_of(state, substance)
         column.dict[state] = substance
         if inferred:
             column.inferred.add(state)
         else:
             column.inferred.discard(state)
         self._show(SUBSTANCE)
+        self._fit_species_to_state(state)
         basis = _basis(substance)
         if basis is None:
             return
@@ -793,6 +1042,163 @@ class QuantityTable:
             value = values.dict.get(state) if name != SUBSTANCE else None
             if isinstance(value, Quantity):
                 values.dict[state] = with_substance(value, basis)
+
+    # -- each state's species (D63)
+
+    def _state_substance(self, state):
+        """The state's substance, or None"""
+        return self.dict[SUBSTANCE].dict.get(str(state))
+
+    def _components(self, state):
+        """The components of the state's mixture, ``{Substance: y}``
+        (y None for humid air's), or None for a state with no substance"""
+        from .mixtures import components_of
+
+        substance = self._state_substance(state)
+        if substance is None:
+            return None
+        parts = components_of(substance)
+        if parts is None:
+            raise ValueError(f"State {state} is {substance.name}, not a mixture, so it has no "
+                             "species; a mixture's states do (kj.Mixture)")
+        return parts
+
+    def _check_species(self, key, substance=None):
+        """Raise ValueError if `key`'s species isn't a component of its
+        state's mixture (or of `substance`'s, the state's to be)"""
+        from .mixtures import components_of
+
+        substance = substance or self._state_substance(key.state)
+        if substance is None:
+            return
+        parts = components_of(substance)
+        if parts is None:
+            raise ValueError(f"State {key.state} is {substance.name}, not a mixture, so it has no "
+                             f"species such as {key.label}; a mixture's states do (kj.Mixture)")
+        if key.substance in parts:
+            return
+        names = ", ".join(species_label(p) for p in parts)
+        raise ValueError(f"State {key.state} is {substance.name}, whose components are {names}; "
+                         f"it has no {key.substance.name}")
+
+    def _check_species_of(self, state, substance):
+        """Raise ValueError if the state's species entries don't fit
+        `substance`, the state's to be"""
+        for column in self.dict.values():
+            for key in column.species:
+                if key.state == state:
+                    self._check_species(key, substance)
+
+    def _fit_species_to_state(self, state):
+        """The state's species entries, once the state has a substance:
+        each a component, and plain fractions in its units"""
+        keys = [(column, key) for column in self.dict.values()
+                for key in list(column.species) if key.state == state]
+        mixture = self._state_substance(state)
+        for column, key in keys:
+            kind = FRACTION_COLUMNS.get(column.property_symbol)
+            value = column.species[key]
+            if kind is not None and isinstance(value, Quantity) and value.dimensionless:
+                column.species[key] = _fraction(value, key.substance, mixture, kind,
+                                                f"{column.property_symbol}[...]")
+
+    def _use_species(self, key):
+        """The notebook set or read `key`: its state shows its species
+        rows from now on, filled from its fix() first"""
+        state = key.state
+        if state in self._species_stale:
+            self._fill_species(state)
+        shown = self._species_shown.setdefault(state, [])
+        if key.substance not in shown:
+            shown.append(key.substance)
+
+    def _species_rows(self, state):
+        """The species rows the state shows, in order: its mixture's
+        components first"""
+        shown = self._species_shown.get(state)
+        if not shown:
+            return []
+        try:
+            parts = self._components(state) or {}
+        except ValueError:
+            parts = {}
+        held = {key.substance for column in self.dict.values() for key in column.species
+                if key.state == state}
+        order = [p for p in parts if p in held or p in shown]
+        order += [p for p in shown if p not in order and p in held]
+        return [SpeciesKey(state, p) for p in order]
+
+    def _fill_species(self, state):
+        """Fill the state's species rows from the property object of its
+        fix(): each species' fraction, molar mass, partial pressure and
+        amounts, and with an ideal gas, its molar h, s and g at the
+        state's T and its partial pressure (formation basis)"""
+        self._species_stale.discard(state)
+        source = self._species_sources.get(state)
+        if source is None:
+            return
+        from .mixtures import components_of
+
+        fractions = components_of(source.substance)
+        if not fractions or None in fractions.values():
+            return
+        masses = {sp: y * sp.M.to("kg/kmol").magnitude for sp, y in fractions.items()}
+        total = sum(masses.values())
+        own = {name: self.dict[name].dict.get(state) for name in ("T", "p", "N", "m", "mdot")
+               if name in self.dict}
+        ideal = type(source).__module__.endswith("idealgas")
+        for sp, y in fractions.items():
+            key = SpeciesKey(state, sp)
+            values = {"y": y, "mf": masses[sp] / total, "M": sp.M}
+            if own.get("p") is not None:
+                values["p_i"] = y * own["p"]
+            for name, fraction in (("N", "y"), ("m", "mf"), ("mdot", "mf")):
+                if isinstance(own.get(name), Quantity):
+                    values[name] = without_substance(own[name]) * values[fraction]
+            if ideal and own.get("T") is not None and values.get("p_i") is not None:
+                gas = _species_gas(sp, source.unit_system)
+                if gas is not None:
+                    T, p_i = own["T"], values["p_i"]
+                    values["h_molar"] = gas.h_molar(T=T)
+                    values["s_molar"] = gas.s_molar(T=T, p=p_i)
+                    values["g_molar"] = gas.g_molar(T=T, p=p_i)
+            for name, value in values.items():
+                column = self.dict.get(name)
+                if column is not None:
+                    column.species[key] = column._fit_species(key, value)
+
+    def _forget_species(self, state):
+        """Remove the state's species entries and rows"""
+        for column in self.dict.values():
+            for key in [k for k in column.species if k.state == state]:
+                del column.species[key]
+        self._species_shown.pop(state, None)
+        self._species_sources.pop(state, None)
+        self._species_stale.discard(state)
+
+    def _clear_species(self):
+        """Remove every species entry and row"""
+        for column in self.dict.values():
+            column.species.clear()
+        self._species_shown.clear()
+        self._species_sources.clear()
+        self._species_stale.clear()
+
+    def _record_species_source(self, state, source):
+        """fix() looked the state up with `source`: a mixture's states fill
+        their species rows from it, now if shown, else when first used"""
+        from .mixtures import components_of
+
+        substance = getattr(source, "substance", None)
+        parts = components_of(substance) if substance is not None else None
+        if not parts or None in parts.values() or not hasattr(source, "unit_system"):
+            self._species_sources.pop(state, None)
+            self._species_stale.discard(state)
+            return
+        self._species_sources[state] = source
+        self._species_stale.add(state)
+        if self._species_shown.get(state):
+            self._fill_species(state)
 
     def _lookup_substance(self, state, substance, what):
         """A property lookup of `substance` for the state: it sets the
@@ -963,7 +1369,20 @@ class QuantityTable:
         :param **kwargs: currently unused
         :returns: the resulting DataFrame
         """
-        df = pd.DataFrame(self.to_dict())
+        data = self.to_dict()
+        # each state's species rows (D63), under the state
+        species = {state: keys for state in self._species_shown
+                   if (keys := self._species_rows(state))}
+        species_keys = {str(key): key for keys in species.values() for key in keys}
+        if species_keys:
+            data = {name: dict(values) for name, values in data.items()}
+            for name, column in self.dict.items():
+                if name in self._removed or not column.species:
+                    continue
+                for text, key in species_keys.items():
+                    if key in column.species:
+                        data.setdefault(name, {})[text] = column.species[key]
+        df = pd.DataFrame(data)
         # Note to self: delaying the import of `display.to_latex()` until the .to_pandas()
         # method is called avoids a circular import race condition...but the library should
         # probably be restructured so this isn't needed
@@ -1000,9 +1419,16 @@ class QuantityTable:
         def natural_keys(text):
             return [atoi(c) for c in re.split(r"(\d+)", text)]
 
-        a = df.index.tolist()
+        a = [text for text in df.index.tolist() if text not in species_keys]
+        a += [state for state in species if state not in a]  # a state with only species values
         a.sort(key=self._natural_keys)
+        if species_keys:
+            a = [row for state in a for row in [state] + [str(k) for k in species.get(state, ())]
+                 if row == state or row in df.index]
         df = df.reindex(a)
+        if species_keys:
+            df.index = [_species_row_label(species_keys[text], formatted and not plainstr, plainstr)
+                        if text in species_keys else text for text in df.index]
         return df
 
     def _format_columns(self, df, decimals=None):
@@ -1087,6 +1513,7 @@ class QuantityTable:
         if substance is not None:
             # as for any property lookup (Refactor C)
             self._lookup_substance(state, substance, f"fix({state!r})")
+        self._species_stale.discard(state)  # filled below, once the state's row is
         given = {}
         for item in known:
             if isinstance(item, Column):
@@ -1157,6 +1584,7 @@ class QuantityTable:
             elif not unknown:
                 head += ": every property it can look up is known"
             head += " "
+        self._record_species_source(state, source)
         result = head + self.display(row=state, show=False, transpose=True) + "\n"
         if failed:
             by_reason = defaultdict(list)
@@ -1201,6 +1629,7 @@ class QuantityTable:
         for prop, prop_dict in self.dict.items():
             for state in prop_dict.dict.keys():
                 sts.append(state)
+            sts.extend(key.state for key in getattr(prop_dict, "species", ()))
         sts = list(set(sts))
         sts.sort(key=self._natural_keys)
         return sts
@@ -1297,11 +1726,12 @@ class QuantityTable:
             raise IndexError("Recieved index of level 1: Not implemented yet")
 
     def __delitem__(self, item):
-        """Delete a state, by ID, from every column"""
+        """Delete a state, by ID, from every column, with its species"""
         item = str(item)
         for column in self._shown:
             if item in self.dict[column].dict:
                 del self.dict[column][item]
+        self._forget_species(item)
 
     def __str__(self, *args, **kwargs):
         """Plain-text table via `to_pandas(plainstr=True, formatted=True).to_string()`"""

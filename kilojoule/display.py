@@ -613,6 +613,24 @@ def _process_index(var, slc):
     return tuple(part.strip("'\"") for part in pair)
 
 
+def _species_index(var, slc):
+    """``(state, species LaTeX)`` if `slc` is the index of a state's
+    species, ``y[2, 'CO2']``: two parts, the second a quoted substance
+    (D63); else ``None``"""
+    from .organization import as_species, species_latex
+
+    parts = [part.strip() for part in slc.split(",")]
+    if len(parts) != 2 or not all(parts):
+        return None
+    text = parts[1]
+    if len(text) < 2 or text[0] != text[-1] or text[0] not in "'\"":
+        return None
+    species = as_species(text[1:-1])
+    if species is None:
+        return None
+    return parts[0].strip("'\""), species_latex(species)
+
+
 def process_subscript(first, last):
     r"""The subscript of a process from state `first` to `last`: 2\to{}3"""
     return f"{first}\\to{{}}{last}"
@@ -631,6 +649,15 @@ def index_to_latex(code, check_italics=None):
         first, last = (adjust_italics(part, in_subscript=True) if check_italics else part
                        for part in pair)
         return f"{{ {subscript_base(var_sym)} }}_{{ {process_subscript(first, last)} }}"
+    if (found := _species_index(var, slc)) is not None:
+        # a state's species, shown species first, as y_{CO2,2} (D63)
+        state, species = found
+        if check_italics:
+            state = adjust_italics(state, in_subscript=True)
+        if var.endswith("_i") and len(var) > 2:
+            # p_i[2, 'CO2'], the partial pressure: p_{CO2,2}, the i being the species
+            var_sym = to_latex(var[:-2], check_italics=check_italics)
+        return f"{{ {subscript_base(var_sym)} }}_{{ {species},{state} }}"
     try:
         # rendered on its own, so apply the subscript italics rules here
         slc_sym = to_latex(slc, check_italics=False)
