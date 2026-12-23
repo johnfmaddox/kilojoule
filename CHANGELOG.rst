@@ -216,17 +216,22 @@ Unreleased
   2 doesn't take ``\color`` as a switch. A colored symbol is now written
   ``{\color{red}{\underline{x}}}``, which MathJax 2 and 3, KaTeX and
   LaTeX all draw.
-- The built-in set ``textbooks`` has a subset for each textbook and
-  edition, which adds the book's equation numbers to the formulas it
-  has: with ``textbooks.bergman7`` (Bergman, Lavine, Incropera and
-  DeWitt, 7th ed.), a Hilpert calculation cites "Bergman et al. (2011),
-  Eq. (7.52)". It numbers Hilpert, Zukauskas, Churchill–Bernstein, the
-  local flat-plate correlations and Colebrook so far. A set's folder can
+- A notebook can cite its course's textbook:
+  ``kj.setup("heat transfer", textbook="bergman7")`` makes a Hilpert
+  calculation cite "Bergman et al. (2011), Eq. (7.52)" too. Without
+  ``textbook=`` formulas cite no textbook, so a course with another book
+  never sees these numbers (``params["formulas.textbooks"]``, a list for
+  several). The books ship with kiloJoule, in the built-in set
+  ``textbooks``, a subset for each book and edition:
+  ``textbooks.bergman7`` (Bergman, Lavine, Incropera and DeWitt, 7th
+  ed.) numbers Hilpert, Zukauskas, Churchill–Bernstein, the local
+  flat-plate correlations and Colebrook so far. The docs pages list
+  every book's number under each formula, "In textbooks". A set's folder can
   hold subsets (``textbooks.bergman7``), which read their parent's
   ``applies_to`` and references; a folder of subsets alone joins the set
   of its name, so a course's ``formulas/textbooks/cengel6/`` adds a book
-  to the built-in set. The docs pages list a set's subsets, and a
-  book's page the formulas it numbers.
+  to the built-in set, named the same way. The docs pages list a set's
+  subsets, and a book's page the formulas it numbers.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid

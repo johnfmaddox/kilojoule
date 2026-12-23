@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import _figures
 from ._formula import _format_value, _markdown_text, _render_latex, _units_text
+from ._formula import textbook_of
 from ._sets import additions_text
 
 #: the front matter line that marks a page this module wrote
@@ -125,9 +126,12 @@ def formula_section(formula, level=2, figure_paths=None):
         lines += [_text(text), ""]
     if formula.see_also:
         lines += ["**See also:** " + ", ".join(_see_also(formula, name) for name in formula.see_also), ""]
-    if formula.citations:
+    # a page is for every course, so its sources leave out textbooks, which
+    # are listed apart, every one, whichever the docs were built with
+    sources = [c for c in formula.citations if textbook_of(c.added_by) is None]
+    if sources:
         lines += ["**Sources:**", ""]
-        for citation in formula.citations:
+        for citation in sources:
             text = str(citation.reference) if citation.reference is not None else f"{citation.key}?"
             if citation.where:
                 text += f" ({citation.where})"
@@ -135,6 +139,12 @@ def formula_section(formula, level=2, figure_paths=None):
                 text += f" [added by {citation.added_by}]"
             lines.append(f"- {_text(text)}")
         lines.append("")
+    books = formula.textbook_citations
+    if books:
+        lines += ["**In textbooks:** " + "; ".join(
+            _text(", ".join(filter(None, (c.reference.short if c.reference is not None else c.key, c.where))))
+            + f" (`{textbook_of(c.added_by)}`)" for c in books)
+            + ". A notebook cites one with `kj.setup(..., textbook=\"NAME\")`.", ""]
     if formula.computes:
         lines += ["In a notebook, replace each `...` (an argument commented out is optional; "
                   f"`kj.formulas.{formula.id}.template()` gives this too):", "",
@@ -176,6 +186,10 @@ def set_page(formula_set, figure_paths=None, pages=None):
                          f"| {len(sub.additions)} | {_text(sub.description)} |")
         lines += ["", "```{toctree}", ":hidden:", "", *(s.name for s in formula_set.subsets.values()),
                   "```", ""]
+    book = textbook_of(formula_set.name)
+    if book is not None and formula_set.parent is not None and formula_set.parent.name == "textbooks":
+        lines += [f"A notebook cites it with `kj.setup(..., textbook=\"{book}\")`; without that, "
+                  "the formulas cite no textbook.", ""]
     if formula_set.additions:
         lines += ["It adds to these formulas' sources, notes or figures:", "",
                   "| Formula | Adds |", "|---|---|"]

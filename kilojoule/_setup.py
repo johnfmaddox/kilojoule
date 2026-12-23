@@ -531,8 +531,8 @@ def _convention(name, config):
 
 
 def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
-          aliases=None, display=None, styles=None, names=None, matplotlib=None, solver=None,
-          quiet=False):
+          textbook=None, aliases=None, display=None, styles=None, names=None, matplotlib=None,
+          solver=None, quiet=False):
     """Set up a notebook: kiloJoule's settings, the ``states`` and
     ``processes`` tables, and the units property objects answer in
 
@@ -544,6 +544,7 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         kj.setup("humid air", units="USCS")        # T in degF, the preset's default
         kj.setup("thermo", profile="me321")        # a course's profile
         kj.setup("thermo", convention="formation") # h with the enthalpy of formation
+        kj.setup("heat transfer", textbook="bergman7")  # formulas cite the course's textbook
 
     Everything starts from kiloJoule's defaults each time, plus the
     display settings of your own ``kilojoule.toml``, so deleting an
@@ -570,6 +571,10 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         ``"standard"`` (the default), ``"formation"``, ``"legacy"``, or one
         defined in a ``kilojoule.toml`` (Default value = None, the
         profile's or ``"standard"``)
+    :param textbook: the course's textbook, by its subset of the formula
+        set ``textbooks`` (``"bergman7"``), or a list of them: formulas
+        cite its equation numbers, and no other book's (Default value =
+        None: none)
     :param aliases: property shortcuts to change from the defaults,
         e.g. ``{"k": "heat_capacity_ratio"}`` (``None`` as a value
         removes one)
@@ -635,6 +640,8 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
             arguments[section] = values
     if convention is not None:
         arguments["properties.convention"] = _convention(convention, config).name
+    if textbook is not None:
+        arguments["formulas.textbooks"] = _textbooks(textbook)
     for key in arguments:
         params._locate(key)
 
@@ -664,6 +671,24 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         print(_summary(name, system, temperature, profile, profile_path, user_file))
 
 
+def _textbooks(textbook):
+    """The books `textbook` names, checked against the formula set
+    ``textbooks`` (the built-in books and a course's own)"""
+    from ._params import _parameters
+    from .formulas._sets import library
+
+    books = _parameters()["formulas.textbooks"].check(textbook)
+    known = library.sets()["textbooks"].subsets if "textbooks" in library.sets() else {}
+    for book in books:
+        if book not in known:
+            hint = difflib.get_close_matches(book, known, n=1)
+            raise ParameterError(
+                f"there's no textbook {book!r}" + (f"; did you mean {hint[0]!r}?" if hint else "")
+                + f" Textbooks: {', '.join(known) or 'none'}. A course's own goes in "
+                "formulas/textbooks/<name>/ beside a kilojoule.toml (see the formulas guide).")
+    return books
+
+
 def _convention_note():
     """How setup()'s line names the convention: nothing for the default"""
     from . import conventions
@@ -690,6 +715,9 @@ def _summary(name, system, T, profile, profile_path, user_file):
     note = _convention_note()
     if note:
         parts.append(note)
+    books = params["formulas.textbooks"]
+    if books:
+        parts.append(f"equation numbers from {', '.join(books)}")
     shortcuts = params["properties.aliases"]
     from kilojoule import aliases
 

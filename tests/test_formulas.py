@@ -11,6 +11,7 @@ import warnings
 
 import pytest
 
+import kilojoule as kj
 from kilojoule import Equation, Formula, Quantity, formulas, params
 from kilojoule._params import ParameterError
 from kilojoule.formulas import (
@@ -25,9 +26,11 @@ def _clean_library(monkeypatch):
     """Each test starts from the built-in sets, and leaves them so"""
     library._session.clear()
     params["formulas.out_of_range"] = "warn"
+    params["formulas.textbooks"] = ()
     yield
     library._session.clear()
     params["formulas.out_of_range"] = "warn"
+    params["formulas.textbooks"] = ()
     monkeypatch.undo()
     library.reload()
 
@@ -81,8 +84,8 @@ def test_metadata():
     f = formulas.hilpert
     assert f.kind == "correlation"
     assert f.qualified_id == "heat_transfer.hilpert"
-    assert f.source == "Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)"
-    assert [r.key for r in f.references] == ["Hilpert1933", "Knudsen1958", "Bergman2011"]
+    assert f.source == "Hilpert (1933); Knudsen and Katz (1958)"
+    assert [r.key for r in f.references] == ["Hilpert1933", "Knudsen1958"]
     assert f.applies_to["flow"] == ("external",)
     assert f.output == "Nubar_D"
     assert f.params == ("C", "m")
@@ -524,7 +527,7 @@ def test_code_for_an_implicit_equation_uses_a_root_finder():
 
 def test_code_for_showcalc():
     lines = formulas.hilpert.code(style="showcalc").splitlines()
-    assert lines[0] == "'Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)'"
+    assert lines[0] == "'Hilpert, from Hilpert (1933); Knudsen and Katz (1958)'"
     assert lines[1] == "#= Nubar_D = C*Re_D**m*Pr**(1/3)"
 
 
@@ -659,7 +662,40 @@ def test_extends_adds_notes_and_references(tmp_path, monkeypatch):
     assert "Use n = 0.4 in homework" in f.markdown()
 
 
+@pytest.fixture
+def setup_undone():
+    """For a test that calls kj.setup(): kiloJoule's settings and the states
+    table as they were, after it, as test_setup's own tests leave them"""
+    saved = params._snapshot()
+    yield
+    params._restore(saved)
+    kj._setup.configure_states(kj.states, "thermo", "kSI", "K")
+
+
+def test_a_textbook_is_cited_only_in_a_notebook_that_names_it(setup_undone):
+    hilpert = formulas.hilpert
+    assert "Bergman" not in hilpert.source and "Bergman" not in hilpert.markdown()
+    kj.setup("heat transfer", textbook="bergman7", quiet=True)
+    assert hilpert.source.endswith("; Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)")
+    assert [r.key for r in hilpert.references][-1] == "Bergman2011"
+    kj.setup("heat transfer", quiet=True)  # deleting the argument and re-running takes it away
+    assert "Bergman" not in hilpert.source
+    for name in ("textbooks.bergman7", ["bergman7"], ("bergman7", "bergman7")):
+        params["formulas.textbooks"] = name
+        assert params["formulas.textbooks"] == ("bergman7",)
+    with pytest.raises(ParameterError, match="no textbook 'bergman6'; did you mean 'bergman7'"):
+        kj.setup("heat transfer", textbook="bergman6", quiet=True)
+    with pytest.raises(ParameterError, match="named by its subset"):
+        params["formulas.textbooks"] = ["Bergman 7th"]
+
+
+def test_setup_says_which_textbook(capsys, setup_undone):
+    kj.setup("heat transfer", textbook="bergman7")
+    assert "equation numbers from bergman7" in capsys.readouterr().out
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
+    params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks
     bergman = books.bergman7
     assert bergman is formulas.sets()["textbooks.bergman7"]
@@ -667,6 +703,9 @@ def test_the_textbooks_set_has_a_subset_for_each_book():
     assert len(books) == len(bergman) == 0
     assert formulas.hilpert.source.endswith("Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)")
     assert formulas.moody_friction_factor.citations[-1].where == "Eq. (8.20), Colebrook"
+    # every book is known, whichever the notebook's
+    assert [(c.key, c.where, c.added_by) for c in formulas.hilpert.textbook_citations] == [
+        ("Bergman2011", "Eq. (7.52)", "textbooks.bergman7")]
     assert (formulas.hilpert, {"schema": 1, "extends": "heat_transfer.hilpert",
                                "references": [{"key": "Bergman2011", "where": "Eq. (7.52)"}]}) in bergman.additions
     assert "| `textbooks.bergman7` |" in books._repr_markdown_()
@@ -677,7 +716,7 @@ def test_the_textbooks_set_has_a_subset_for_each_book():
     assert formulas.validate() == []
 
 
-def test_a_course_adds_a_book_to_the_textbooks_set(tmp_path, monkeypatch):
+def test_a_course_adds_a_book_to_the_textbooks_set(tmp_path, monkeypatch, setup_undone):
     course = tmp_path / "ME325"
     _write(course, "kilojoule.toml", "")
     book = course / "formulas" / "textbooks" / "text2"  # no set.toml for textbooks/: it joins the built-in one
@@ -701,6 +740,8 @@ def test_a_course_adds_a_book_to_the_textbooks_set(tmp_path, monkeypatch):
     formulas.reload()
     assert formulas.problems() == []
     assert set(formulas.textbooks.subsets) == {"bergman7", "text2"}
+    assert "Author" not in formulas.dittus_boelter.source
+    kj.setup("heat transfer", textbook="text2", quiet=True)
     assert formulas.textbooks.place == "built-in" and formulas.textbooks.text2.place == "project"
     assert formulas.dittus_boelter.source.endswith("Author (2020), Eq. (8.60) (textbooks.text2)")
     assert formulas.doubling.qualified_id == "textbooks.text2.doubling"
@@ -818,7 +859,7 @@ def test_a_template_has_a_placeholder_for_every_argument():
     assert 'p = kj.formulas.ideal_gas_law.evaluate(\n    "p",\n    v=...,' in gas
     assert "giving every symbol checks that the sides agree" in gas
     assert formulas.hilpert.template("Re_D").startswith(
-        '# Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)\nRe_D = kj.formulas.hilpert.evaluate(\n    "Re_D",\n    Nubar_D=...,')
+        '# Hilpert, from Hilpert (1933); Knudsen and Katz (1958)\nRe_D = kj.formulas.hilpert.evaluate(\n    "Re_D",\n    Nubar_D=...,')
     assert "kilojoule.formulas.hilpert(" in formulas.hilpert.template(prefix="kilojoule.formulas")
     with pytest.raises(ValueError, match="isn't a symbol"):
         formulas.hilpert.template("C")
@@ -1241,8 +1282,11 @@ def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
     assert ("| [Hilpert](heat_transfer.md#formula-heat-transfer-hilpert) `heat_transfer.hilpert` "
             "| Bergman et al. (2011), Eq. (7.52) |") in bergman
     assert "## " not in bergman  # no formulas of its own
+    assert 'A notebook cites it with `kj.setup(..., textbook="bergman7")`' in bergman
     heat = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
-    assert "(Eq. (7.52)) [added by textbooks.bergman7]" in heat
+    assert ("**In textbooks:** Bergman et al. (2011), Eq. (7.52) (`bergman7`). "
+            'A notebook cites one with `kj.setup(..., textbook="NAME")`.') in heat
+    assert "[added by textbooks" not in heat
 
 
 def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):

@@ -17,7 +17,9 @@ has a ``set.toml``; formula files directly in it, without one, are the
 set ``user`` (place 3) or ``local`` (place 4).
 
 A set's folder may hold folders of its own, its subsets: the built-in set
-``textbooks`` has one per textbook, ``textbooks.bergman7``. A subset's
+``textbooks`` has one per textbook and edition, ``textbooks.bergman7``,
+whose ``extends`` files apply only in a notebook that names the book
+(``kj.setup(..., textbook="bergman7")``). A subset's
 name is its parent's, a dot, and its own; it reads its parent's
 ``applies_to`` and references as well as its own. A folder holding only
 subsets needs no ``set.toml``: in a course's ``formulas/``, the folder

@@ -130,6 +130,25 @@ def _text(value):
     return value
 
 
+def _textbooks(value):
+    """Books by their subset of the formula set ``textbooks``:
+    ``"bergman7"``, ``"textbooks.bergman7"`` or a list of them"""
+    names = [value] if isinstance(value, str) else value
+    try:
+        names = list(names)
+    except TypeError:
+        raise ParameterError(f"must be a textbook's name, e.g. 'bergman7', or a list of them, "
+                             f"not {value!r}") from None
+    found = []
+    for name in names:
+        book = name.removeprefix("textbooks.") if isinstance(name, str) else None
+        if not book or not book.isidentifier():
+            raise ParameterError(f"a textbook is named by its subset of the formula set textbooks, "
+                                 f"e.g. 'bergman7', not {name!r}")
+        found.append(book)
+    return tuple(dict.fromkeys(found))
+
+
 def _words(value):
     if isinstance(value, str):
         raise ParameterError(
@@ -422,6 +441,10 @@ def _parameters():
             "https://kilojoule.readthedocs.io/en/latest/", _text,
             "where kiloJoule's docs are, for the links from search results and formulas to "
             "the built-in formulas' pages (kilojoule.formulas)"),
+        "formulas.textbooks": _Parameter(
+            (), _textbooks,
+            "the textbooks whose equation numbers formulas cite, by their subsets of the formula "
+            "set textbooks, e.g. ['bergman7']; none by default (kj.setup(..., textbook=...))"),
         "formulas.thumbnails": _Parameter(
             True, _boolean,
             "show small copies of formulas' figures in a search result's table in a notebook "

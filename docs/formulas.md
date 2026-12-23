@@ -282,13 +282,21 @@ extends = "heat_transfer.hilpert"
 references = [{ key = "Bergman2011", where = "Eq. (7.52)" }]
 ```
 
-The line under a calculation then cites the book too: "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)". A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
+The line under a calculation then cites the source too. A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
 
 ### Textbooks
 
-The built-in set `textbooks` has a subset for each book and edition, which adds the book's equation numbers to the formulas it has, so a calculation cites the book its reader uses. `textbooks.bergman7` (Bergman, Lavine, Incropera and DeWitt, 7th ed., 2011) is the first. A new edition is a new subset; a formula the book doesn't have gets no file.
+A notebook can cite the course's textbook. Name the book in `kj.setup`:
 
-Keep a textbook's numbers in a subset of `textbooks`, named for the book and edition, rather than in a course's set: every course that uses the book shares it. Until a book ships with kiloJoule, put it in a course's `formulas/textbooks/` folder (as in the `set.toml` above, with `extends` files beside it), and it joins the built-in set.
+```python
+kj.setup("heat transfer", textbook="bergman7")
+```
+
+Then the line under a Hilpert calculation reads "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)", and `setup` says "equation numbers from bergman7". Without `textbook=`, formulas cite no textbook, so a course using another book never sees Bergman's numbers. A list names more than one book (`textbook=["bergman7", "bergman8"]`, for a class with both editions), and deleting the argument and re-running the cell takes the book away again.
+
+The books are the subsets of the built-in set `textbooks`, one for each book and edition, so instructors don't write them: `textbooks.bergman7` (Bergman, Lavine, Incropera and DeWitt, 7th ed., 2011) is the first. Each holds an `extends` file for each formula the book has, adding its equation number. A new edition is a new subset beside the old one (`bergman8`), since its numbers differ; copy the files whose numbers didn't change. `kj.formulas.textbooks` lists the books, and the docs pages give every book's number under each formula ("In textbooks"), whichever the notebook names.
+
+Until a book ships with kiloJoule, put it in a course's `formulas/textbooks/` folder, named for the book and edition (a `set.toml` as above, with `extends` files beside it). It joins the built-in set, and a notebook names it the same way. Please send it in, so the next course using the book has it too.
 
 ### Names that clash
 

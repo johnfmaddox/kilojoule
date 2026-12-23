@@ -445,6 +445,18 @@ def _format_value(value):
     return str(value)
 
 
+#: the formula set whose subsets are textbooks: their ``extends`` apply
+#: only to a notebook that names the book (``params["formulas.textbooks"]``)
+TEXTBOOKS = "textbooks"
+
+
+def textbook_of(set_name):
+    """The book a set belongs to, ``"bergman7"`` for ``textbooks.bergman7``
+    (or a subset of it), or ``None`` if it isn't a textbook's"""
+    parent, _, rest = (set_name or "").partition(".")
+    return rest.split(".")[0] if parent == TEXTBOOKS and rest else None
+
+
 @dataclass(frozen=True)
 class Citation:
     """A formula's source: a :class:`~kilojoule.references.Reference` and
@@ -735,14 +747,33 @@ class Formula:
         return f"{self.set}.{self.id}"
 
     @property
+    def _shown_annotations(self):
+        """What other sets' ``extends`` files add, but a textbook's only when
+        it's the notebook's (``kj.setup(..., textbook="bergman7")``)"""
+        from .._params import params
+
+        chosen = params["formulas.textbooks"]
+        return [a for a in self._annotations if textbook_of(a[0]) in (None, *chosen)]
+
+    @property
     def citations(self):
         """Its sources as :class:`Citation` objects, its own first, then
-        those other sets added with ``extends``"""
+        those other sets added with ``extends`` (a textbook's only when
+        it's the notebook's)"""
+        return self._citations([("", self._references, self._set_references)] + [
+            (s, _references(f.get("references", ()), s), refs) for s, f, refs in self._shown_annotations])
+
+    @property
+    def textbook_citations(self):
+        """Where every textbook kiloJoule knows has it, whichever the
+        notebook's: :class:`Citation` objects, ``added_by`` the book's set"""
+        return self._citations([(s, _references(f.get("references", ()), s), refs)
+                                for s, f, refs in self._annotations if textbook_of(s) is not None])
+
+    def _citations(self, groups):
         from .. import references as _refs
 
         found = []
-        groups = [("", self._references, self._set_references)] + [
-            (s, _references(f.get("references", ()), s), refs) for s, f, refs in self._annotations]
         for added_by, entries, own in groups:
             for key, where in entries:
                 ref = own.get(key) or self._set_references.get(key)
@@ -769,18 +800,19 @@ class Formula:
     def figures(self):
         """Its figures, then those other sets added: a cell's last line,
         they're shown with their captions"""
-        added = [f for _, data, _ in self._annotations for f in data.get("figures", ())]
+        added = [f for _, data, _ in self._shown_annotations for f in data.get("figures", ())]
         return _figures.Figures([*self._figures, *added])
 
     @property
     def notes(self):
         """Its note, then notes other sets added"""
-        return [n for n in [self.note] + [f.get("note", "") for _, f, _ in self._annotations] if n]
+        return [n for n in [self.note] + [f.get("note", "") for _, f, _ in self._shown_annotations] if n]
 
     @property
     def all_instructions(self):
         """Its instructions, then instructions other sets added"""
-        return [n for n in [self.instructions] + [f.get("instructions", "") for _, f, _ in self._annotations] if n]
+        return [n for n in [self.instructions] + [f.get("instructions", "") for _, f, _ in self._shown_annotations]
+                if n]
 
     def related(self):
         """The formulas its ``see_also`` names, those the library finds"""
