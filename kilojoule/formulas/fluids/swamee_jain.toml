@@ -27,3 +27,8 @@ f = { quantity = "Darcy friction factor", positive = true }
 Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
 epsilon = { quantity = "roughness height", units = "m" }
 D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

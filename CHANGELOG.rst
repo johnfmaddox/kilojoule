@@ -48,6 +48,15 @@ Unreleased
   a page per set; the docs have a page for each built-in set, generated
   from the formula files at each build. A set of one's own links to its
   pages when its ``set.toml`` gives ``docs``.
+- A formula can have figures (``[[figures]]`` with ``file``, ``caption``,
+  ``alt`` and ``credit``), schematics that show what its symbols
+  measure. ``formula.figures`` shows them in a notebook, the formula
+  itself shows them under its general form, a search result's
+  ``.figures`` shows those of the formulas it lists, and the docs pages
+  have them; ``%%showcalc`` never shows them. A file with ``extends``
+  can add figures. Tube flow, a rough tube, a cylinder in cross flow and
+  a flat plate come with the built-in friction factor and convection
+  correlations.
 - The built-in formula sets cover the rest of an introductory course:
   Sieder–Tate, flat plates (laminar, turbulent, mixed), Zukauskas,
   Whitaker's sphere, Churchill–Chu, horizontal plates, Morgan, and the

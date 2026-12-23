@@ -258,6 +258,23 @@ class FormulaList:
                 counts[key] = Counter({v: counter[v] for v in values if counter[v]})
         return counts
 
+    @property
+    def figures(self):
+        """The figures of these formulas, each once, headed by the formulas
+        that have it: a cell's last line, they're shown"""
+        from ._figures import Figures
+
+        order, users = [], {}
+        for formula in self:
+            for figure in formula.figures:
+                if figure.path not in users:
+                    order.append(figure)
+                    users[figure.path] = []
+                users[figure.path].append(formula)
+        labels = ["**" + _markdown_text(", ".join(f.name for f in users[figure.path])) + "**"
+                  for figure in order]
+        return Figures(order, labels)
+
     def ranges(self):
         """The symbols these formulas state a range for, most used first:
         what ``.where(symbol=value)`` can narrow by"""
@@ -303,6 +320,10 @@ class FormulaList:
         hints = self._hints()
         if hints:
             lines += ["Narrow with `.where(…)`:", ""] + [f"- {_markdown_text(h)}" for h in hints] + [""]
+        drawn = len({figure.path for f in self for figure in f.figures})
+        if drawn:
+            which = "the figure" if drawn == 1 else f"the {drawn} figures"
+            lines += [f"`.figures` shows {which} of {'this formula' if len(self) == 1 else 'these formulas'}.", ""]
         if self.left_out:
             lines += ["Left out:", ""]
             lines += [f"- {_cell(f.name)} (`{f.qualified_id}`): {_cell(why)}" for f, why in self.left_out]

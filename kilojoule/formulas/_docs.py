@@ -52,8 +52,12 @@ def _call(formula):
     return f"formulas.{formula.id}({', '.join(parts)})"
 
 
-def formula_section(formula, level=2):
-    """A formula's section: everything about it"""
+def formula_section(formula, level=2, figure_paths=None):
+    """A formula's section: everything about it
+
+    :param figure_paths: figure path -> where the page finds it (default:
+        the file as the formula gives it)
+    """
     latex = formula._latex_names()
     # an anchor search results and formulas link to (formula.docs_url),
     # invisible where the page is read as Markdown
@@ -69,6 +73,13 @@ def formula_section(formula, level=2):
         lines += [_text(note), ""]
     if formula.cases and formula.params:
         lines += [formula._cases_table(), ""]
+    figures = formula.figures
+    for number, figure in enumerate(figures, 1):
+        link = (figure_paths or {}).get(figure.path, figure.file).replace(" ", "%20")
+        lines += [f"![{_text(figure.text)}]({link})", ""]
+        caption = figure.caption_markdown(number if len(figures) > 1 else None)
+        if caption:
+            lines += [caption, ""]
     facts = []
     if formula.valid:
         facts.append("**Valid:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.valid))
@@ -118,9 +129,12 @@ def formula_section(formula, level=2):
     return "\n".join(lines)
 
 
-def set_page(formula_set):
+def set_page(formula_set, figure_paths=None):
     """A set's page: its description, its ``applies_to`` values as a table, a table of
-    its formulas, then a section for each"""
+    its formulas, then a section for each
+
+    :param figure_paths: as :func:`formula_section` takes it
+    """
     title = f"{formula_set.title} formulas" if formula_set.title != formula_set.name else formula_set.name
     lines = ["---", f"title: {title}", f"set: {formula_set.name}", GENERATED, "---", "",
              f"# {title}", ""]
@@ -154,7 +168,7 @@ def set_page(formula_set):
         lines.append(f"| {_text(formula.name)} | `{formula.id}` | {gives} | {_text(formula.description)} |")
     lines.append("")
     for formula in formula_set:
-        lines += [formula_section(formula), ""]
+        lines += [formula_section(formula, figure_paths=figure_paths), ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -177,17 +191,38 @@ def index_page(sets, title="Formula sets", guide=None):
     return "\n".join(lines)
 
 
+#: the folder in `out` that :func:`write` copies figures into (all its own)
+FIGURES = "_figures"
+
+
 def write(out, sets, title="Formula sets", guide=None):
     """Write `sets`' pages and the index into the folder `out`, each only
-    if it changed (so Sphinx doesn't rebuild what didn't), and remove
-    pages this module wrote for sets that are gone
+    if it changed (so Sphinx doesn't rebuild what didn't), copy their
+    formulas' figures into ``out/_figures``, and remove pages and figures
+    this module wrote for sets that are gone
 
     :returns: the paths written
     """
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     sets = list(sets)
-    pages = {f"{s.name}.md": set_page(s) for s in sets}
+    figures = {}  # destination -> source, relative to `out`
+    pages = {}
+    for formula_set in sets:
+        figure_paths = {}
+        for formula in formula_set:
+            for figure in formula.figures:
+                if figure.path in figure_paths:
+                    continue
+                folder = Path(formula_set.path) if formula_set.path else None
+                if folder is not None and figure.path.is_relative_to(folder.resolve()):
+                    relative = figure.path.relative_to(folder.resolve()).as_posix()
+                else:  # added by another set
+                    relative = f"{figure.added_by or 'other'}/{figure.path.name}"
+                destination = f"{FIGURES}/{formula_set.name}/{relative}"
+                figures[destination] = figure.path
+                figure_paths[figure.path] = destination
+        pages[f"{formula_set.name}.md"] = set_page(formula_set, figure_paths)
     pages["index.md"] = index_page(sets, title, guide)
     written = []
     for name, text in pages.items():
@@ -196,9 +231,24 @@ def write(out, sets, title="Formula sets", guide=None):
             continue
         path.write_text(text, encoding="utf-8", newline="\n")
         written.append(path)
+    for name, source in figures.items():
+        path = out / name
+        data = source.read_bytes()
+        if path.is_file() and path.read_bytes() == data:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        written.append(path)
     for path in out.glob("*.md"):
         if path.name not in pages and _generated(path):
             path.unlink()
+    copied = {(out / name).resolve() for name in figures}
+    if (out / FIGURES).is_dir():
+        for path in sorted((out / FIGURES).rglob("*"), reverse=True):  # files before their folders
+            if path.is_file() and path.resolve() not in copied:
+                path.unlink()
+            elif path.is_dir() and not any(path.iterdir()):
+                path.rmdir()
     return written
 
 

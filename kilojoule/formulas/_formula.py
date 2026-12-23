@@ -25,8 +25,11 @@ import sys
 import tokenize
 import warnings
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
+
+from . import _figures
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +73,7 @@ RESERVED = frozenset({
 FIELDS = (
     "schema", "name", "kind", "description", "equation", "output", "display", "note",
     "instructions", "assumptions", "valid", "references", "applies_to", "symbols", "constants",
-    "options", "cases", "examples", "aliases", "variants", "see_also",
+    "options", "cases", "examples", "aliases", "variants", "see_also", "figures",
 )
 _SYMBOL_FIELDS = ("quantity", "description", "units", "latex", "positive")
 _REFERENCE_FIELDS = ("key", "where")
@@ -526,8 +529,8 @@ class Formula:
     :param references: its sources: keys of
         :func:`kilojoule.references.get` or of its set, or tables with
         ``key`` and ``where``
-    :param applies_to: what it applies to, for filtering: key -> value or list of values,
-        for filtering (``flow = "internal"``)
+    :param applies_to: what it applies to, for filtering: key -> value or
+        list of values (``flow = "internal"``)
     :param symbols: its symbols, name -> table with ``quantity``,
         ``description``, ``units``, ``latex`` and ``positive``
     :param constants: constants it uses, name -> a number or a string with
@@ -542,6 +545,10 @@ class Formula:
     :param aliases: other names it's known by
     :param variants: IDs of formulas that are forms of it
     :param see_also: IDs of related formulas
+    :param figures: images of it, schematics most often: tables with
+        ``file`` (relative to the formula file, or for one made in a
+        notebook to the working folder), and optionally ``caption``,
+        ``alt`` and ``credit``
     :param set: the name of the set it belongs to (default ``"session"``)
     :raises FormulaError: if a field isn't valid
     """
@@ -551,8 +558,8 @@ class Formula:
     def __init__(self, id, *, name, kind, equation=None, output=None, display=None,
                  description="", note="", instructions="", assumptions=(), valid=(),
                  references=(), applies_to=None, symbols=None, constants=None, options=None,
-                 cases=(), examples=(), aliases=(), variants=(), see_also=(), schema=SCHEMA,
-                 set="session", source=None):
+                 cases=(), examples=(), aliases=(), variants=(), see_also=(), figures=(),
+                 schema=SCHEMA, set="session", source=None):
         set_name, set = set, builtins.set  # the argument, then the builtin again
         where = str(source) if source else f"formula {id!r}"
         self.source_file = source
@@ -579,6 +586,11 @@ class Formula:
         self._references = _references(references, where)
         self._annotations = []  # (set name, fields, its references) from other sets' `extends`
         self._set_references = {}  # key -> Reference, from its set's set.toml
+        base = Path(source).parent if source else Path.cwd()
+        try:
+            self._figures = _figures.parse(figures, base, where, inside=base if source else None)
+        except _figures.FigureError as error:
+            raise FormulaError(str(error)) from None
 
         # the equation
         self.options = _options(options or {}, where)
@@ -715,6 +727,13 @@ class Formula:
     def source(self):
         """Its sources in short: ``"Hilpert (1933); Knudsen and Katz (1958)"``"""
         return "; ".join(c.short for c in self.citations)
+
+    @property
+    def figures(self):
+        """Its figures, then those other sets added: a cell's last line,
+        they're shown with their captions"""
+        added = [f for _, data, _ in self._annotations for f in data.get("figures", ())]
+        return _figures.Figures([*self._figures, *added])
 
     @property
     def notes(self):
@@ -1190,6 +1209,7 @@ class Formula:
             cases=[_case_field(c) for c in self.cases],
             examples=[dict(e) for e in self.examples], aliases=self.aliases,
             variants=self.variants, see_also=self.see_also,
+            figures=[_figures.field(f) for f in self._figures],
         )
 
     # --------------------------------------------------------------- showing
@@ -1347,7 +1367,29 @@ class Formula:
 
     def markdown(self):
         """Everything about it as Markdown: the general form, note, cases,
-        range, assumptions, symbols, instructions and sources"""
+        figures (as text: their captions and files), range, assumptions,
+        symbols, instructions, sources and a link to its docs"""
+        head, tail = self._markdown_parts()
+        figures = self.figures
+        if not figures:
+            return head + tail
+        heading = "**Figure** (`.figures` shows it)" if len(figures) == 1 else "**Figures** (`.figures` shows them)"
+        listed = heading + ":\n\n" + figures.markdown() + "\n\n"
+        return head + listed + tail
+
+    def _ipython_display_(self):
+        # its figures between the general form and the rest
+        from IPython.display import Markdown, display
+
+        head, tail = self._markdown_parts()
+        display(Markdown(head))
+        if self.figures:
+            self.figures._ipython_display_()
+        display(Markdown(tail))
+
+    def _markdown_parts(self):
+        """``(head, tail)``: the name, description, general form, notes and
+        cases; then the rest"""
         from .. import display
 
         latex_names = self._latex_names()
@@ -1360,6 +1402,7 @@ class Formula:
             lines += [_markdown_text(note), ""]
         if self.cases and self.params:
             lines += [self._cases_table(), ""]
+        head, lines = "\n".join(lines).rstrip() + "\n\n", []
         if self.valid:
             lines += ["**Valid:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.valid), ""]
         if self.assumptions:
@@ -1380,7 +1423,7 @@ class Formula:
         url = self.docs_url
         if url:
             lines += [f"[Docs]({url})", ""]
-        return "\n".join(lines).rstrip() + "\n"
+        return head, "\n".join(lines).rstrip() + "\n"
 
     def _repr_markdown_(self):
         return self.markdown()

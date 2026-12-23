@@ -26,3 +26,8 @@ surface = "isothermal"
 Nubar_L = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_L', positive = true }
 Re_L = { quantity = "Reynolds number at the trailing edge", latex = '\mathrm{Re}_L', positive = true }
 Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/flat_plate.svg"
+caption = "Parallel flow over a flat plate of length L at T_s, free stream u_inf and T_inf: x is measured from the leading edge, and the boundary layer turns turbulent at x_c"
+credit = "Drawn for kiloJoule, MIT license"

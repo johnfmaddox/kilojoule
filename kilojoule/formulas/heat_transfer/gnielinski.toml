@@ -30,3 +30,8 @@ D = { quantity = "tube diameter", units = "m", positive = true }
 [[examples]]
 given = { Re_D = 1e4, Pr = 0.7, f = 0.031480 }
 expect = { Nu_D = 29.817 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

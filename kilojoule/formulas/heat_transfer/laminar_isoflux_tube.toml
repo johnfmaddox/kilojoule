@@ -22,3 +22,8 @@ surface = "isoflux"
 [symbols]
 Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
 Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

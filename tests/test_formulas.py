@@ -950,7 +950,7 @@ def test_docs_are_written_only_when_they_change(tmp_path):
 
     sets = list(formulas.sets().values())
     written = write(tmp_path, sets)
-    assert {p.name for p in written} == {"index.md", *(f"{s.name}.md" for s in sets)}
+    assert {p.name for p in written if p.suffix == ".md"} == {"index.md", *(f"{s.name}.md" for s in sets)}
     assert write(tmp_path, sets) == []
     (tmp_path / "notes.md").write_text("mine", encoding="utf-8")
     write(tmp_path, sets[:1])  # a set gone: its page goes, a page of yours stays
@@ -975,4 +975,135 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     app = SimpleNamespace(srcdir=str(tmp_path), config=SimpleNamespace(kilojoule_formulas_dir="formulas"))
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
-        "index.md", "fluids.md", "heat_transfer.md", "thermo.md"}
+        "index.md", "fluids.md", "heat_transfer.md", "thermo.md", "_figures"}
+
+
+# ------------------------------------------------------------------ figures
+
+PNG = bytes.fromhex(  # 1 x 1 pixel
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360f8cf00000301010018dd8db00000000049454e44ae426082")
+
+
+@pytest.fixture
+def shown(monkeypatch):
+    """What IPython's display() is given, in order"""
+    import IPython.display
+
+    calls = []
+    monkeypatch.setattr(IPython.display, "display", lambda obj, raw=False: calls.append(obj))
+    return calls
+
+
+def test_a_formula_has_figures():
+    h = formulas.hilpert
+    [figure] = h.figures
+    assert figure.file == "figures/cylinder_crossflow.svg" and figure.path.is_file()
+    assert figure.caption.startswith("A circular cylinder of diameter D")
+    assert figure.mimetype == "image/svg+xml"
+    assert figure._repr_mimebundle_()["image/svg+xml"].startswith("<svg")
+    assert "**Figure** (`.figures` shows it):" in h.markdown()
+    assert "`figures/cylinder_crossflow.svg`" in h.markdown()
+    assert formulas.flat_plate_laminar_local.solved_for("Re_x").figures == formulas.flat_plate_laminar_local.figures
+    assert formulas.newton_cooling.figures == ()
+
+
+def test_figures_are_shown_with_their_captions(shown):
+    h = formulas.hilpert
+    h.figures._ipython_display_()
+    bundle, caption = shown
+    assert "image/svg+xml" in bundle and caption.data.startswith("A circular cylinder")
+    shown.clear()
+    h._ipython_display_()  # the formula: its figures under its general form
+    head, bundle, caption, tail = shown
+    assert "\\overline{\\mathrm{Nu}}_D" in head.data and "**Valid:**" not in head.data
+    assert "image/svg+xml" in bundle and "**Valid:**" in tail.data
+
+
+def test_a_calculation_never_shows_figures(notebook):
+    output = _cell("Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
+    assert "svg" not in output and "Figure" not in output
+
+
+def test_search_results_show_their_formulas_figures(shown):
+    found = formulas.search("nusselt cylinder")
+    figures = found.figures
+    assert len(figures) == 1  # three formulas share it
+    assert figures.labels == ("**Churchill–Bernstein, Hilpert, Zukauskas**",)
+    assert "`.figures` shows the figure of these formulas." in found.markdown()
+    assert "figures" not in formulas.search("carnot").markdown()
+    figures._ipython_display_()
+    assert shown[0].data == "**Churchill–Bernstein, Hilpert, Zukauskas**"
+
+
+def test_a_figure_of_ones_own(tmp_path, monkeypatch):
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    folder = tmp_path / "formulas" / "mine"
+    (folder / "figures").mkdir(parents=True)
+    (folder / "figures" / "sketch.png").write_bytes(PNG)
+    _write(folder, "doubling.toml", SIMPLE + """
+    [[figures]]
+    file = "figures/sketch.png"
+    caption = "What x and y measure"
+    alt = "A sketch"
+
+    [[figures]]
+    file = "figures/sketch.png"
+    """)
+    formulas.reload()
+    first, second = formulas.doubling.figures
+    assert first.mimetype == "image/png" and first.text == "A sketch" and second.text == "figures/sketch.png"
+    assert first._repr_mimebundle_()["image/png"] == "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNg+M8AAAMBAQAY3Y2wAAAAAElFTkSuQmCC"
+    assert "*Figure 2.*" in formulas.doubling.markdown()
+
+
+@pytest.mark.parametrize("entry, message", [
+    ({"file": "figures/none.svg"}, "there's no file figures/none.svg"),
+    ({"file": "../outside.svg"}, "outside the set's folder"),
+    ({"file": "figures/sketch.gif"}, "isn't one of the formats"),
+    ({"file": "figures/sketch.png", "size": 3}, "has size; a figure takes file, caption, alt, credit"),
+    ({"caption": "no file"}, "needs file"),
+])
+def test_invalid_figures_are_refused(tmp_path, entry, message):
+    folder = tmp_path / "set"
+    (folder / "figures").mkdir(parents=True)
+    for name in ("sketch.png", "sketch.gif"):
+        (folder / "figures" / name).write_bytes(PNG)
+    (tmp_path / "outside.svg").write_text("<svg/>")
+    with pytest.raises(FormulaError, match=message.replace("(", r"\(")):
+        Formula("doubling", name="Doubling", kind="definition", equation="y = 2*x", symbols={"y": {}, "x": {}},
+                figures=[entry], source=folder / "doubling.toml")
+
+
+def test_extends_adds_figures(tmp_path, monkeypatch):
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    folder = tmp_path / "formulas" / "course"
+    (folder / "figures").mkdir(parents=True)
+    (folder / "figures" / "bank.png").write_bytes(PNG)
+    _write(folder, "hilpert_course.toml", """\
+        schema = 1
+        extends = "heat_transfer.hilpert"
+        figures = [{ file = "figures/bank.png", caption = "The tube bank of homework 7" }]
+    """)
+    formulas.reload()
+    own, added = formulas.hilpert.figures
+    assert added.added_by == "course" and added.caption == "The tube bank of homework 7"
+    assert "[added by course]" in added.caption_markdown()
+
+
+def test_docs_pages_have_the_figures(tmp_path):
+    from kilojoule.formulas._docs import write
+    from kilojoule.formulas._sphinx import builtin_sets
+
+    stale = tmp_path / "_figures" / "gone" / "old.svg"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("<svg/>")
+    write(tmp_path, builtin_sets())
+    copied = tmp_path / "_figures" / "heat_transfer" / "figures" / "cylinder_crossflow.svg"
+    assert copied.read_bytes() == formulas.hilpert.figures[0].path.read_bytes()
+    page = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
+    assert "](_figures/heat_transfer/figures/cylinder_crossflow.svg)" in page
+    assert page.count("cylinder_crossflow.svg") == 3  # once in each formula's section
+    assert not stale.exists() and not stale.parent.exists()
+    assert write(tmp_path, builtin_sets()) == []  # nothing changed
+

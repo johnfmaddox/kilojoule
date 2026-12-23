@@ -39,3 +39,8 @@ Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}
 Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
 Pr = { quantity = "Prandtl number at the free-stream temperature", latex = '\mathrm{Pr}', positive = true }
 Pr_s = { quantity = "Prandtl number at the surface temperature", latex = '\mathrm{Pr}_s', positive = true }
+
+[[figures]]
+file = "figures/cylinder_crossflow.svg"
+caption = "A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_inf (Re_D = V D/nu)"
+credit = "Drawn for kiloJoule, MIT license"

@@ -30,6 +30,7 @@ import unicodedata
 import warnings
 from pathlib import Path
 
+from . import _figures
 from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references
 
 logger = logging.getLogger(__name__)
@@ -37,13 +38,13 @@ logger = logging.getLogger(__name__)
 SET_FILE = "set.toml"
 ENTRY_POINT_GROUP = "kilojoule.formulas"
 _SET_FIELDS = ("schema", "name", "title", "description", "version", "docs", "applies_to", "references")
-_EXTEND_FIELDS = ("schema", "extends", "references", "note", "instructions")
+_EXTEND_FIELDS = ("schema", "extends", "references", "note", "instructions", "figures")
 _REFERENCE_FIELDS = ("key", "authors", "year", "title", "publication", "volume", "pages", "doi",
                      "url", "label", "access", "note")
 #: names the library itself uses, so no set or formula can have them
 RESERVED_NAMES = frozenset({
     "get", "add", "reload", "sets", "ids", "problems", "validate", "search", "where", "browse",
-    "docs", "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
+    "docs", "figures", "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
     "FormulaFileWarning", "Balance", "RangeCheck", "Case", "Symbol", "Condition", "Citation",
 })
 
@@ -355,6 +356,12 @@ def read_set(folder, place, default_name, files=None):
                     raise FormulaError(f"{path}: a file that extends another formula only adds "
                                        f"{', '.join(_EXTEND_FIELDS[2:])}, not {', '.join(sorted(extra))}")
                 _references(fields.get("references", ()), path)
+                if "figures" in fields:
+                    try:
+                        fields["figures"] = _figures.parse(fields["figures"], path.parent, str(path),
+                                                           inside=folder, added_by=name)
+                    except _figures.FigureError as error:
+                        raise FormulaError(str(error)) from None
                 extends.append((name, path, fields, references))
                 continue
             extra = set(fields) - set(FIELDS)
