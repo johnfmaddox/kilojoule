@@ -467,6 +467,24 @@ def PropertyLookup(
     return result
 
 
+@functools.lru_cache(maxsize=None)
+def _cited(fluid, group):
+    """``((Reference, own), ...)`` behind CoolProp's `group` (``"EOS"``,
+    ``"VISCOSITY"``, ``"CONDUCTIVITY"``) for `fluid`: NASA's fit where
+    CoolProp has no transport model (`own` is ``"mu"`` or ``"k"``), else
+    the paper CoolProp cites (`own` empty); cached, as each property
+    call records them for ``kj.Sources()``"""
+    from ._sources import coolprop_reference
+
+    own = {"VISCOSITY": "mu", "CONDUCTIVITY": "k"}.get(group)
+    if own:
+        correlations = _gas_transport.correlations(_CP, fluid)
+        if own in correlations:
+            return ((correlations[own].reference, own),)
+    ref = coolprop_reference(fluid, group)
+    return ((ref, ""),) if ref is not None else ()
+
+
 class Properties(PropertyNames, SubstanceUnits):
     """
     A class to return thermodynamic properties for a real fluid
@@ -594,10 +612,35 @@ class Properties(PropertyNames, SubstanceUnits):
         from .references import get
 
         refs = [get("Bell2014")]
-        for corr in self.correlations.values():
-            if corr.reference not in refs:
-                refs.append(corr.reference)
+        for group in ("EOS", "VISCOSITY", "CONDUCTIVITY"):
+            for ref, _ in self._group_sources(group, ""):
+                if ref not in refs:
+                    refs.append(ref)
         return refs
+
+    def _group_sources(self, group, detail):
+        """``[(Reference, detail)]`` behind CoolProp's `group` for this
+        fluid: kiloJoule's own fit where CoolProp has no transport model
+        (its detail ``"mu"`` or ``"k"``), else the paper CoolProp cites
+        (none for a mixture)"""
+        return [(ref, own or detail) for ref, own in _cited(self._coolprop, group)]
+
+    def _sources_for(self, name):
+        """The sources of property `name` (a full name), for ``kj.Sources()``"""
+        from ._sources import COOLPROP_GROUPS, symbol
+
+        groups = COOLPROP_GROUPS.get(name, ("EOS",))
+        found = []
+        for group in groups:
+            detail = {"VISCOSITY": "mu", "CONDUCTIVITY": "k"}.get(group, symbol(name))
+            found += self._group_sources(group, detail)
+        return found
+
+    def _sources_subject(self):
+        return self.substance.name if self.substance else self._coolprop
+
+    def _sources_software(self, name):
+        return ("CoolProp",)
 
     @property
     def source(self):
@@ -606,6 +649,11 @@ class Properties(PropertyNames, SubstanceUnits):
 
         lines = [f"{self._coolprop}: CoolProp's reference equation of state and transport "
                  f"models ({get('Bell2014').short}; coolprop.org cites each fluid's)"]
+        cited = [(what, self._group_sources(group, "")) for what, group in (
+            ("equation of state", "EOS"), ("viscosity", "VISCOSITY"),
+            ("thermal conductivity", "CONDUCTIVITY"))]
+        lines += [f"{what}: {found[0][0].short}" for what, found in cited
+                  if found and not found[0][1]]  # NASA's fits are listed below
         correlations = self.correlations
         lines += [f"{p}: {c.citation}" for p, c in correlations.items()]
         if correlations:

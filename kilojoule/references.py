@@ -123,7 +123,7 @@ class Reference:
     def __str__(self):
         authors = _join(self.authors)
         text = f"{authors or self.label or self.publication} ({self.cited_year}). "
-        text += f"{self.title}. "
+        text += self.title + ("" if self.title.endswith((".", "?", "!")) else ".") + " "
         if self._is_article:
             text += f"{self.publication} {self.volume}" + (f", {self.pages}" if self.pages else "")
         else:
@@ -149,7 +149,7 @@ class Reference:
             kind = "misc"
             where = {"howpublished": self.publication}
         fields = {
-            "author": " and ".join(self.authors),
+            "author": " and ".join("others" if a == "et al." else a for a in self.authors),
             "title": "{" + self.title + "}",
             "year": str(self.year),
             **where,
@@ -264,6 +264,8 @@ def _surname(author):
 
 def _join(names):
     names = list(names)
+    if names and names[-1] == "et al." and len(names) > 1:
+        return ", ".join(names[:-1]) + " et al."
     if len(names) <= 2:
         return " and ".join(names)
     return ", ".join(names[:-1]) + " and " + names[-1]

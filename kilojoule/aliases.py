@@ -265,6 +265,28 @@ def _checked(shortcuts):
     return checked
 
 
+def _record_sources(cls):
+    """Wrap `cls`'s own property methods so each records its sources
+    for ``kj.Sources()`` (feature 19). A class says where a property
+    comes from with ``_sources_for(name)``.
+
+    The wrapper is one more frame between a notebook and the method: a
+    warning a property method gives should find the notebook's line with
+    ``skip_file_prefixes``, not ``stacklevel``."""
+    from . import _sources
+
+    if "_sources_for" not in {k for c in cls.__mro__ for k in vars(c)}:
+        return
+    for name in _NAMES:
+        attribute = vars(cls).get(name)
+        if isinstance(attribute, property) and attribute.fget is not None \
+                and not getattr(attribute.fget, "_kj_recorded", False):
+            setattr(cls, name, property(_sources.recorded(attribute.fget, name),
+                                        attribute.fset, attribute.fdel, attribute.__doc__))
+        elif inspect.isfunction(attribute) and not getattr(attribute, "_kj_recorded", False):
+            setattr(cls, name, _sources.recorded(attribute, name))
+
+
 def _static(cls, name):
     """`cls`'s own attribute `name`, without running it, or ``None``"""
     try:
@@ -294,6 +316,7 @@ class PropertyNames:
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         _classes.append(cls)
+        _record_sources(cls)
         for name, (_, shorts) in _NAMES.items():
             attribute = _static(cls, name)
             if attribute is None:
@@ -301,6 +324,17 @@ class PropertyNames:
             for short in shorts:
                 if _static(cls, short) is None:
                     setattr(cls, short, attribute)
+
+    def _sources_subject(self):
+        """What ``kj.Sources()`` says a source was used for: the substance"""
+        subject = self.__dict__.get("substance") or self.__dict__.get("name")
+        return str(getattr(subject, "name", subject)) if subject else (
+            self._label or type(self).__name__)
+
+    def _sources_software(self, name):
+        """The libraries (``kilojoule._sources.SOFTWARE``) that supplied
+        property `name`"""
+        return ()
 
     def _set_aliases(self, aliases):
         """Keep this object's own shortcuts, validated

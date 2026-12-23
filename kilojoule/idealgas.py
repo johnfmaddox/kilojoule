@@ -286,6 +286,16 @@ class Properties(PropertyNames, SubstanceUnits):
 
         return [get("Martin2015" if isinstance(self._native, _PyromatGas) else "McBride2002")]
 
+    def _sources_for(self, name):
+        """The sources of property `name`, for ``kj.Sources()``: NASA
+        Glenn's fits; a PYroMat gas is listed under its software only"""
+        from .references import get
+
+        return [] if isinstance(self._native, _PyromatGas) else [(get("McBride2002"), "")]
+
+    def _sources_software(self, name):
+        return ("PYroMat",) if isinstance(self._native, _PyromatGas) else ()
+
     @property
     def source(self):
         """Where this gas's properties come from"""

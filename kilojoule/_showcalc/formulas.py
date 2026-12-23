@@ -496,4 +496,7 @@ def display_form(sides, namespace=None):
                 symbols[keyword.arg] = value.value
             else:
                 symbols[keyword.arg] = ast.get_source_segment(text, value)
+    from .. import _sources
+
+    _sources.record_formula(formula)  # a formula shown in a solution is cited too
     return formula, symbols

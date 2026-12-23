@@ -48,7 +48,9 @@ def test_every_source_cited_in_code_and_data_is_in_the_bibliography():
                 cited.add(material[prop]["source"])
     for liquid in _liquids._liquids():
         cited |= {c.reference.key for c in liquid.correlations.values()}
-    cited |= {r.key for r in realfluid.Properties("CarbonMonoxide").references}
+    # (the papers CoolProp cites for a fluid come from CoolProp's own bibliography)
+    co = realfluid.Properties("CarbonMonoxide")
+    cited |= {"Bell2014"} | {c.reference.key for c in co.correlations.values()}
     cited.add(_gas_transport.correlation("Neon", "C").reference.key)
     assert cited <= known
     assert {"Powell1966", "McBride2002", "Swanson1953", "Assael2012", "Zabransky2001",

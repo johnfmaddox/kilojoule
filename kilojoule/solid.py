@@ -238,6 +238,17 @@ class Properties(PropertyNames):
                 refs.append(corr.reference)
         return refs
 
+    #: the correlations each property needs, by full name
+    _NEEDS = {"thermal_conductivity": ("k",), "isobaric_specific_heat": ("c_p",),
+              "density": ("rho",), "specific_volume": ("rho",),
+              "total_hemispherical_emissivity": ("emissivity",),
+              "thermal_diffusivity": ("k", "c_p", "rho")}
+
+    def _sources_for(self, name):
+        """The correlations behind property `name`, for ``kj.Sources()``"""
+        found = self.correlations
+        return [(found[key].reference, key) for key in self._NEEDS.get(name, ()) if key in found]
+
     @property
     def source(self):
         """Where each property comes from, with its range of temperature"""

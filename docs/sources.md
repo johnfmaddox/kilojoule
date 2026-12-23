@@ -1,0 +1,58 @@
+---
+title: Sources
+status: draft
+updated: 2026-12-23
+---
+
+# Sources
+
+A notebook's last cell can list every source its solution used: the equations and correlations, the property data and the software. Each entry says what it was used for.
+
+```python
+kj.Sources()
+```
+
+> [!example] A notebook with water, air and a Nusselt-number correlation
+> **Equations and correlations**
+>
+> - F. W. Dittus and L. M. K. Boelter (1930). Heat Transfer in Automobile Radiators of the Tubular Type. *University of California Publications in Engineering* 2, 443-461. <https://doi.org/10.1016/0735-1933(85)90003-X> *Used for: Dittus–Boelter.*
+>
+> **Properties**
+>
+> - B. J. McBride, M. J. Zehe and S. Gordon (2002). NASA Glenn Coefficients for Calculating Thermodynamic Properties of Individual Species. … *Used for: air (h, s).*
+> - W. Wagner and A. Pruß (2002). The IAPWS Formulation 1995 for the Thermodynamic Properties of Ordinary Water Substance for General and Scientific Use. *J. Phys. Chem. Ref. Data* 31, 387-535. <https://doi.org/10.1063/1.1461829> *Used for: water (T, h, s, x).*
+>
+> **Software**
+>
+> - kiloJoule 0.7.0: J. F. Maddox (2020-2026). kiloJoule: … <https://github.com/johnfmaddox/kilojoule>
+> - CoolProp 8.1.0: I. H. Bell, J. Wronski, S. Quoilin and V. Lemort (2014). … *Used for: water.*
+
+## What's listed
+
+kiloJoule keeps a record as the notebook runs. `kj.setup()` clears it, so a notebook run from the top lists what that run used.
+
+- **Properties.** Each property a property object evaluated, with the source of that property. CoolProp fluids cite the papers CoolProp implements for each fluid: water's equation of state is Wagner and Pruß (2002), and its viscosity is Huber et al. (2009), listed only if a viscosity was evaluated. Ideal gases cite NASA Glenn's coefficients, solids and kiloJoule's own liquids cite the correlation for each property, and humid air cites ASHRAE RP-1485. A property kiloJoule works out from others (a Prandtl number, a kinematic viscosity) cites the sources of each part.
+- **Equations and correlations.** Each formula from `kj.formulas` that's called, inside `%%showcalc` or out, or shown by a `#= formulas.NAME` line, with every source it cites. That includes those a course set adds, such as a textbook's equation number. Looking a formula up, with `kj.formulas.search(...)` or by displaying it, cites nothing.
+- **Software.** kiloJoule, plus CoolProp and PYroMat when they supplied values, each with its version and the paper its authors ask users to cite. `kj.Sources(software="all")` adds the rest of kiloJoule's stack that's loaded (Pint, NumPy, SymPy, SciPy, pandas, Matplotlib), and `software=None` leaves software out.
+
+Entries are sorted by first author within each section, and cited author–year, the way the notes under `%%showcalc` lines cite them.
+
+A value copied by hand from a table, or a constant typed into a cell, isn't recorded: cite it in the notebook's text.
+
+## Other forms
+
+| Call | Gives |
+| --- | --- |
+| `kj.Sources()` | the list, shown as Markdown in a notebook |
+| `print(kj.Sources())` | the same as plain text |
+| `kj.Sources().bibtex()` | every entry as BibTeX, for a `.bib` file |
+| `kj.Sources().references` | the `Reference` objects (see `kilojoule.references`) |
+
+`kj.Sources()` is a snapshot: sources used after the cell runs aren't in it until it runs again.
+
+A property object's own sources, whether or not they've been used, are in its `.source` (readable text) and `.references`:
+
+```python
+water = kj.realfluid.Properties("water")
+print(water.source)
+```

@@ -30,6 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from . import _figures
+from .. import _sources
 
 logger = logging.getLogger(__name__)
 
@@ -983,6 +984,7 @@ class Formula:
         :raises ValueError: if no case applies, or no root (or more than
             one) is found
         """
+        _sources.record_formula(self)
         self._need_equation()
         if target not in self.equation_symbols:
             raise ValueError(f"{self.name}: {target!r} isn't a symbol of its equation "
@@ -1040,6 +1042,7 @@ class Formula:
         """Whether the sides agree for `given`, every symbol's value: a
         :class:`Balance`, true when they agree within
         ``display.check_tolerance``"""
+        _sources.record_formula(self)
         self._need_equation()
         values, options = self._split(given)
         case = self._candidates(values, options)[0] if self.per_case else None

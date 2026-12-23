@@ -60,7 +60,9 @@ def test_the_fits_agree_with_coolprop_for_simple_gases(fluid, nasa):
 def test_coolprop_models_are_used_where_they_exist():
     N2 = realfluid.Properties("Nitrogen")
     assert N2.correlations == {}
-    assert [r.key for r in N2.references] == ["Bell2014"]
+    # CoolProp's paper, then the papers it cites for nitrogen (feature 19)
+    assert [r.key for r in N2.references] == [
+        "Bell2014", "Span-JPCRD-2000", "Huber-IJT-2024-nitrogen", "Sotiriadou-IJT-2025-nitrogen"]
     import CoolProp.CoolProp as CP
 
     mu = N2.mu(T=Quantity(300, "K"), p=ATM)
@@ -75,7 +77,8 @@ def test_only_the_missing_property_comes_from_nasa():
 
 def test_source_and_references():
     assert set(CO.correlations) == {"mu", "k"}
-    assert [r.key for r in CO.references] == ["Bell2014", "Svehla1995"]
+    # CoolProp's equation of state for CO, then NASA's fit for both transport properties
+    assert [r.key for r in CO.references] == ["Bell2014", "Lemmon-JCED-2006", "Svehla1995"]
     assert "mu: Svehla (1995), trans.inp, CO (fit by Svehla (1994)), 200 K to 15000 K" in CO.source
     assert "NASA states no uncertainty" in CO.source
     kr = realfluid.Properties("Krypton")

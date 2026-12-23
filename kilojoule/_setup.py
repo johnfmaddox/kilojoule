@@ -485,7 +485,8 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     Everything starts from kiloJoule's defaults each time, plus the
     display settings of your own ``kilojoule.toml``, so deleting an
     argument and re-running the cell takes effect. The ``states``
-    and ``processes`` tables are emptied.
+    and ``processes`` tables are emptied, and so is the record of
+    sources ``kj.Sources()`` lists.
 
     :param preset: ``"thermo"``, ``"humid air"``, ``"fluids"`` or
         ``"heat transfer"``: the table's columns, and the units and
@@ -574,6 +575,9 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     # kj.Summary() shows the table, empty or not, once setup() has run
     kilojoule.states._set_up = True
     configure_processes(kilojoule.processes, name, system, temperature)
+    from kilojoule import _sources
+
+    _sources.clear()  # kj.Sources() lists what this run uses (feature 19)
     from ._showcalc import labels, unknowns
 
     unknowns.reset()

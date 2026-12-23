@@ -4,6 +4,17 @@ Changelog
 
 Unreleased
 ==========
+- ``kj.Sources()``, for a notebook's last cell, lists the sources its
+  solution used since ``kj.setup()``: the equations and correlations of
+  ``kj.formulas``, the property data (by property: water's equation of
+  state, and its viscosity paper only if a viscosity was evaluated) and
+  the software (kiloJoule, and CoolProp and PYroMat when they supplied
+  values, with versions), each with what it was used for.
+  ``software="all"`` adds Pint, NumPy, SymPy, SciPy, pandas and
+  Matplotlib; ``.bibtex()`` gives BibTeX. See docs/sources.md.
+- ``realfluid.Properties(...).references`` and ``.source`` now include
+  the papers CoolProp cites for the fluid (equation of state, viscosity,
+  thermal conductivity), read from CoolProp's own bibliography.
 - **Breaking:** a notebook starts with ``import kilojoule as kj`` and
   ``from kilojoule.symbols import *``, then ``kj.setup(...)``.
   ``kilojoule.symbols`` binds the math functions, ``Quantity``, ``qty``,

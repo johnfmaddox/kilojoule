@@ -437,6 +437,15 @@ class LiquidProperties(PropertyNames):
                 refs.append(corr.reference)
         return refs
 
+    def _sources_for(self, name):
+        """The correlations behind property `name`, for ``kj.Sources()``"""
+        from ._sources import symbol
+
+        short = "rho" if name == "specific_volume" else symbol(name)
+        correlations = self._spec.correlations
+        return [(correlations[key].reference, key) for key in _NEEDS.get(short, ())
+                if key in correlations]
+
     @property
     def source(self):
         """Where each property comes from, with its range of temperature"""

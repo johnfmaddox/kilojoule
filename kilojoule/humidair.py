@@ -14,6 +14,7 @@
     ratio times water's.
 """
 import logging
+import os
 import warnings
 
 from . import units
@@ -396,6 +397,21 @@ class Properties(PropertyNames):
         """The name of the convention that sets where h and s are zero"""
         return self._convention.name
 
+    def _sources_for(self, name):
+        """The sources of property `name`, for ``kj.Sources()``: ASHRAE
+        RP-1485, which CoolProp's HAPropsSI implements, for all but the
+        transport properties, whose source isn't checked yet (they're
+        listed under CoolProp only)"""
+        from ._sources import _coolprop_library
+
+        if name in ("thermal_conductivity", "dynamic_viscosity", "kinematic_viscosity"):
+            return []
+        ref = _coolprop_library().get("Herrmann-2009")
+        return [(ref, "")] if ref is not None else []
+
+    def _sources_software(self, name):
+        return ("CoolProp",)
+
     def _warn_water_method(self, short, prop):
         """Warn that `short` (``h_w``, ``s_w``, ``v_w``) is deprecated, with
         its replacement: a realfluid water object with this object's
@@ -407,7 +423,7 @@ class Properties(PropertyNames):
             f"water.{prop}(T=..., x=0). In a states table the water is a state of its own: "
             f"{prop}['w'] = water.{prop}(T=T['w'], x=0), or states.fix('w', water, T, x=0).",
             KilojouleDeprecationWarning,
-            stacklevel=3,
+            skip_file_prefixes=(os.path.dirname(os.path.abspath(__file__)),),
         )
 
     def __repr__(self):

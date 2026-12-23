@@ -41,6 +41,7 @@ import kilojoule.constants as constants
 from kilojoule import aliases
 from kilojoule.organization import QuantityTable, ProcessTable
 from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
+from kilojoule._sources import Sources
 from kilojoule._showcalc.unknowns import Design, Unknown
 from kilojoule._optimize import maximize, minimize, target, tradeoff
 from kilojoule._logging import debug_logging

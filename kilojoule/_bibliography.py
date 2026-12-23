@@ -389,4 +389,49 @@ REFERENCES = (
         publication="Adv. Heat Transfer", volume="6", pages="503-564",
         doi="10.1016/S0065-2717(08)70153-9", access=_PAYWALLED,
     ),
+    # ---- software, for kj.Sources() (feature 19); keyed by name when there's
+    # no paper to cite. A long author list ends in "et al." (BibTeX "and others").
+    Reference(
+        key="Maddox2020", authors=("J. F. Maddox",), year="2020-2026",
+        title="kiloJoule: engineering calculations with units and property data for fluid "
+              "mechanics, thermodynamics and heat transfer",
+        publication="Python package", url="https://github.com/johnfmaddox/kilojoule",
+        access="MIT License",
+    ),
+    Reference(
+        key="Pint", authors=(), year="2012-2026", title="Pint: makes units easy",
+        publication="Python package", url="https://github.com/hgrecco/pint", label="Pint",
+        access="BSD 3-Clause License",
+    ),
+    Reference(
+        key="Harris2020",
+        authors=("C. R. Harris", "K. J. Millman", "S. J. van der Walt", "et al."), year=2020,
+        title="Array programming with NumPy", publication="Nature", volume="585",
+        pages="357-362", doi="10.1038/s41586-020-2649-2", access=_CC_BY,
+    ),
+    Reference(
+        key="Meurer2017", authors=("A. Meurer", "C. P. Smith", "M. Paprocki", "et al."),
+        year=2017, title="SymPy: symbolic computing in Python",
+        publication="PeerJ Comput. Sci.", volume="3", pages="e103",
+        doi="10.7717/peerj-cs.103", access=_CC_BY,
+    ),
+    Reference(
+        key="Virtanen2020", authors=("P. Virtanen", "R. Gommers", "T. E. Oliphant", "et al."),
+        year=2020,
+        title="SciPy 1.0: fundamental algorithms for scientific computing in Python",
+        publication="Nat. Methods", volume="17", pages="261-272",
+        doi="10.1038/s41592-019-0686-2", access=_CC_BY,
+    ),
+    Reference(
+        key="McKinney2010", authors=("W. McKinney",), year=2010,
+        title="Data Structures for Statistical Computing in Python",
+        publication="Proceedings of the 9th Python in Science Conference", pages="56-61",
+        doi="10.25080/Majora-92bf1922-00a", access="open access",
+    ),
+    Reference(
+        key="Hunter2007", authors=("J. D. Hunter",), year=2007,
+        title="Matplotlib: A 2D Graphics Environment",
+        publication="Comput. Sci. Eng.", volume="9", pages="90-95",
+        doi="10.1109/MCSE.2007.55", access=_PAYWALLED,
+    ),
 )
