@@ -27,7 +27,7 @@ Unreleased
   ``Equation(formulas.hilpert, Re_D="Re_D_water", ...)`` shows one with
   the notebook's names. A value outside a formula's range warns;
   ``params["formulas.out_of_range"]`` can make that an error or turn it
-  off. Formulas are TOML files in sets: 47 built in (thermodynamics,
+  off. Formulas are TOML files in sets: 46 built in (thermodynamics,
   heat transfer, friction factors), plus your own in kiloJoule's config
   folder or a course folder next to its ``kilojoule.toml``; ``python -m
   kilojoule.formulas validate`` checks a set. See docs/formulas.md.
@@ -63,8 +63,10 @@ Unreleased
   decide, ``solved_for`` rearranges each, and ``code()`` computes the
   target in each branch. ``code(target=...)`` refuses a target the case
   depends on (Hilpert's ``Re_D``), which it wrote unrunnable code for.
-  Colebrook is its turbulent case, not a formula of its own:
-  ``formulas.colebrook`` and ``"Colebrook–White"`` reach it as aliases.
+  The laminar friction factor and Colebrook are its cases, not formulas
+  of their own: ``formulas.laminar_friction_factor``,
+  ``formulas.colebrook``, ``"Hagen–Poiseuille friction factor"`` and
+  ``"Colebrook–White"`` reach it as aliases.
   A condition can join comparisons with ``or``: its range is ``Re_D <=
   2300 or Re_D >= 4000``, so a transitional Re_D warns.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is

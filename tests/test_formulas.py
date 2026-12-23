@@ -166,6 +166,13 @@ def test_colebrook_is_a_case_of_the_moody_friction_factor():
     assert "colebrook" not in formulas.fluids.formulas
 
 
+def test_the_laminar_friction_factor_is_a_case_of_the_moody_friction_factor():
+    m = formulas.moody_friction_factor
+    assert formulas.laminar_friction_factor is m and formulas.get("Hagen–Poiseuille friction factor") is m
+    assert "laminar_friction_factor" not in formulas.fluids.formulas
+    assert m(Re_D=1000).magnitude == pytest.approx(0.064)
+
+
 def test_a_case_takes_an_option_and_a_condition():
     h = formulas.horizontal_plate_free_convection
     assert h(Ra_L=1e6, orientation="hot facing up").magnitude == pytest.approx(0.54 * 1e6 ** 0.25)

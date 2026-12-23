@@ -1,6 +1,6 @@
 schema = 1
 name = "Moody friction factor"
-aliases = ["Moody", "Colebrook", "Colebrook–White", "Darcy friction factor"]
+aliases = ["Moody", "Colebrook", "Colebrook–White", "laminar friction factor", "Hagen–Poiseuille friction factor", "Darcy friction factor"]
 kind = "correlation"
 description = "Darcy friction factor for fully developed flow in a smooth or rough circular tube, laminar or turbulent"
 output = "f"
@@ -9,7 +9,6 @@ instructions = "From about Re_D = 2300 to 4000 the flow is transitional and neit
 assumptions = ["fully developed", "circular tube (the hydraulic diameter for other ducts)"]
 valid = ["Re_D <= 2300 or Re_D >= 4000", "0 <= epsilon/D <= 0.05"]
 references = [{ key = "Moody1944" }, { key = "Colebrook1939" }]
-variants = ["laminar_friction_factor"]
 see_also = ["haaland", "swamee_jain"]
 
 examples = [
