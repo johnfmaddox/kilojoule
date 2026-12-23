@@ -169,22 +169,28 @@ def _parse(text, what, where, compare=False):
             raise FormulaError(f"{where}: {what} {text!r} has {node.value!r}; only numbers")
     if compare and not _is_condition(tree.body):
         raise FormulaError(f"{where}: {what} {text!r} is a comparison, such as '0.6 <= Pr <= 160', "
-                           "or comparisons joined with and ('40 <= Re_D < 1000 and Pr <= 10')")
+                           "or comparisons joined with and ('40 <= Re_D < 1000 and Pr <= 10') "
+                           "or with or ('Re_D <= 2300 or Re_D >= 4000'), not both")
     if not compare and isinstance(tree.body, (ast.Compare, ast.BoolOp)):
         raise FormulaError(f"{where}: {what} {text!r} is a comparison; an equation's sides aren't")
     return tree.body
 
 
 def _is_condition(node):
-    """A comparison, or comparisons joined with ``and``"""
+    """A comparison, or comparisons joined with ``and`` or with ``or``"""
     if isinstance(node, ast.BoolOp):
-        return isinstance(node.op, ast.And) and all(isinstance(v, ast.Compare) for v in node.values)
+        return all(isinstance(v, ast.Compare) for v in node.values)
     return isinstance(node, ast.Compare)
 
 
 def _comparisons(node):
-    """The comparisons a condition joins with ``and`` (itself, if one)"""
+    """The comparisons a condition joins with ``and`` or ``or`` (itself,
+    if one)"""
     return list(node.values) if isinstance(node, ast.BoolOp) else [node]
+
+
+def _is_or(node):
+    return isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)
 
 
 def rename(text, mapping):
@@ -257,8 +263,9 @@ class Symbol:
 class Condition:
     """A comparison a formula's values must meet (its ``valid`` list) or
     that picks a case: ``"0.6 <= Pr <= 160"``, or comparisons joined with
-    ``and``: ``"40 <= Re_D < 1000 and Pr <= 10"``. Numbers are in each
-    symbol's declared units."""
+    ``and``, ``"40 <= Re_D < 1000 and Pr <= 10"``, or with ``or``,
+    ``"Re_D <= 2300 or Re_D >= 4000"``. Numbers are in each symbol's
+    declared units."""
 
     text: str
     node: ast.AST = field(compare=False, repr=False)
@@ -282,8 +289,11 @@ class Condition:
     def bounds(self, name):
         """``(low, high)`` this condition gives `name` when it's a chain
         of numbers and `name` alone (``0.4 <= Re_D < 4``), each ``None``
-        where open; ``(None, None)`` otherwise"""
+        where open; ``(None, None)`` otherwise, and for comparisons
+        joined with ``or``, which leave a gap rather than bound it"""
         low = high = None
+        if _is_or(self.node):
+            return low, high
         pairs = []
         for node in _comparisons(self.node):
             operands = [node.left, *node.comparators]
@@ -306,12 +316,12 @@ class Condition:
 
     def latex(self, latex_names=None):
         """The condition as LaTeX, its numbers written plainly; comparisons
-        joined with ``and`` separated by commas"""
+        joined with ``and`` separated by commas, with ``or`` by \\text{or}"""
         parts = []
         for comparison in _comparisons(self.node):
             text, powers = _powers_of_ten(comparison)
             parts.append(_render_latex(_tidy(text), {**(latex_names or {}), **powers}))
-        return ",\\ ".join(parts)
+        return ("\\ \\text{or}\\ " if _is_or(self.node) else ",\\ ").join(parts)
 
 
 def _powers_of_ten(node):

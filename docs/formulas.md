@@ -54,7 +54,7 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 - **Every symbol given** gives a check rather than a value: ✓, or the residual where the sides don't agree, as a `==` statement does.
 - **Units.** A symbol with units takes a quantity in anything that converts (`Quantity(27, "degC")` for a temperature in K). A plain number is refused, so a value in the wrong units can't slip through. A dimensionless symbol takes a number.
 - **Cases.** Coefficients that depend on a value are chosen from it: Hilpert's `C` and `m` from `Re_D`, and solving for `Re_D` tries each case. Coefficients that depend on something no value gives need an option: Dittus–Boelter's `process="heating"` or `"cooling"`. Leaving the option out is an error that lists the choices. `f.case(Re_D=2e4)` shows the case that applies.
-- **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above, so `formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
+- **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above (`formulas.colebrook` is an alias for it), so `formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
 - **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
 
 ## Showing a formula
@@ -183,7 +183,7 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `aliases`, `variants`, `see_also` | no | other names, and IDs of related formulas |
 | `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
 
-A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and`: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
+A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and` or with `or`, not both: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`, and the Moody friction factor's range `"Re_D <= 2300 or Re_D >= 4000"`, leaving out the transitional flow between. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
 
 A case can have an equation of its own, as the Moody friction factor's two do; with no coefficients, a case is a table of `when` and `equation`:
 

@@ -4,12 +4,12 @@ kind = "correlation"
 description = "Local Nusselt number for fully developed turbulent and transitional flow in a smooth circular tube"
 equation = "Nu_D = (f/8)*(Re_D - 1000)*Pr/(1 + 12.7*(f/8)**(1/2)*(Pr**(2/3) - 1))"
 output = "Nu_D"
-note = "Properties at the mean temperature T_m; f is the Darcy friction factor, from Petukhov for a smooth tube or from Colebrook for a rough one."
+note = "Properties at the mean temperature T_m; f is the Darcy friction factor, from Petukhov for a smooth tube or from the Moody friction factor (Colebrook) for a rough one."
 instructions = "Applies to uniform surface temperature and uniform heat flux alike."
 assumptions = ["fully developed", "smooth tube"]
 valid = ["3000 <= Re_D <= 5e6", "0.5 <= Pr <= 2000", "L/D >= 10"]
 references = [{ key = "Gnielinski1975" }]
-see_also = ["petukhov_friction_factor", "colebrook"]
+see_also = ["petukhov_friction_factor", "moody_friction_factor"]
 
 [facets]
 flow = "internal"

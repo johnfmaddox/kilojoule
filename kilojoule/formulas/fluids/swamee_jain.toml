@@ -9,7 +9,7 @@ note = "Within about 1 % of Colebrook over its range."
 assumptions = ["fully developed", "turbulent"]
 valid = ["5000 <= Re_D <= 1e8", "1e-6 <= epsilon/D <= 1e-2"]
 references = [{ key = "Swamee1976" }]
-see_also = ["colebrook", "haaland"]
+see_also = ["moody_friction_factor", "haaland"]
 
 examples = [
   { given = { Re_D = 1e5, epsilon = 5e-5, D = 0.05 }, expect = { f = 0.022342 } },

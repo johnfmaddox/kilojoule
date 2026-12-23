@@ -1,20 +1,21 @@
 schema = 1
 name = "Moody friction factor"
-aliases = ["Moody", "Darcy friction factor"]
+aliases = ["Moody", "Colebrook", "Colebrook–White", "Darcy friction factor"]
 kind = "correlation"
 description = "Darcy friction factor for fully developed flow in a smooth or rough circular tube, laminar or turbulent"
 output = "f"
-note = "Laminar, f = 64/Re_D, up to Re_D = 2300; Colebrook above, implicit in f (kiloJoule solves it numerically)."
-instructions = "From about Re_D = 2300 to 4000 the flow is transitional and neither form is reliable. Moody's chart plots these two equations. Haaland and Swamee–Jain are explicit approximations to Colebrook."
+note = "Laminar, f = 64/Re_D, up to Re_D = 2300; Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %."
+instructions = "From about Re_D = 2300 to 4000 the flow is transitional and neither form is reliable, so values there are outside the range. Moody's chart plots these two equations. Haaland and Swamee–Jain are explicit approximations to Colebrook."
 assumptions = ["fully developed", "circular tube (the hydraulic diameter for other ducts)"]
-valid = ["0 <= epsilon/D <= 0.05"]
+valid = ["Re_D <= 2300 or Re_D >= 4000", "0 <= epsilon/D <= 0.05"]
 references = [{ key = "Moody1944" }, { key = "Colebrook1939" }]
-variants = ["laminar_friction_factor", "colebrook"]
+variants = ["laminar_friction_factor"]
 see_also = ["haaland", "swamee_jain"]
 
 examples = [
   { given = { Re_D = 1000 }, expect = { f = 0.064 } },
   { given = { Re_D = 25000, epsilon = 0, D = 0.05 }, expect = { f = 0.0245207 } },
+  { given = { Re_D = 1e5, epsilon = 0, D = 0.05 }, expect = { f = 0.0180 }, tolerance = 0.005 },
   { given = { Re_D = 25000, epsilon = 0.001, D = 0.05 }, expect = { f = 0.0501568 } },
 ]
 

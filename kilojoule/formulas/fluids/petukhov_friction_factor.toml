@@ -4,11 +4,11 @@ kind = "correlation"
 description = "Darcy friction factor for fully developed turbulent flow in a smooth circular tube"
 equation = "f = (0.790*log(Re_D) - 1.64)**(-2)"
 output = "f"
-note = "Smooth tubes only; for a rough tube use Colebrook."
+note = "Smooth tubes only; for a rough tube use the Moody friction factor (Colebrook)."
 assumptions = ["fully developed", "turbulent", "smooth tube"]
 valid = ["3000 <= Re_D <= 5e6"]
 references = [{ key = "Petukhov1970" }]
-see_also = ["colebrook"]
+see_also = ["moody_friction_factor"]
 
 examples = [
   { given = { Re_D = 1e4 }, expect = { f = 0.031480 } },

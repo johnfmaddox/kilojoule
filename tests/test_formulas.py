@@ -106,10 +106,10 @@ def test_any_symbol_numerically():
 
 
 def test_implicit_equation_is_solved():
-    smooth = formulas.colebrook(Re_D=1e5, epsilon=Quantity(0, "m"), D=Quantity(5, "cm"))
+    smooth = formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0, "m"), D=Quantity(5, "cm"))
     assert smooth.magnitude == pytest.approx(0.0180, rel=5e-3)
     rough = dict(Re_D=1e5, epsilon=Quantity(0.05, "mm"), D=Quantity(5, "cm"))
-    f = formulas.colebrook(**rough).magnitude
+    f = formulas.moody_friction_factor(**rough).magnitude
     assert 1 / math.sqrt(f) == pytest.approx(-2 * math.log10(0.001 / 3.7 + 2.51 / (1e5 * math.sqrt(f))))
     assert formulas.haaland(**rough).magnitude == pytest.approx(f, rel=0.02)
 
@@ -141,9 +141,29 @@ def test_a_condition_joins_comparisons_with_and():
     assert r"$40 \le \mathrm{Re}_D < 1000,\ \mathrm{Pr} > 10$" in z._cases_table()
     assert "elif 40 <= Re_D < 1000 and Pr > 10:" in z.code()
     assert _run(z.code(), Re_D=500, Pr=20, Pr_s=10)["Nubar_D"] == pytest.approx(39.873, rel=1e-4)
-    with pytest.raises(FormulaError, match="joined with and"):
+    with pytest.raises(FormulaError, match="not both"):
         Formula("bad", name="Bad", kind="definition", equation="y = C*x", symbols={"y": {}, "x": {}},
-                cases=[{"when": "x < 1 or x > 2", "C": 1}])
+                cases=[{"when": "x < 1 or x > 2 and x < 5", "C": 1}])
+
+
+def test_a_condition_joins_comparisons_with_or():
+    m = formulas.moody_friction_factor
+    gap = m.valid[0]
+    assert gap.text == "Re_D <= 2300 or Re_D >= 4000"
+    assert gap.latex(m._latex_names()) == r"\mathrm{Re}_D \le 2300\ \text{or}\ \mathrm{Re}_D \ge 4000"
+    assert gap.bounds("Re_D") == (None, None)  # a gap, not a bound
+    smooth = dict(epsilon=Quantity(0, "m"), D=Quantity(5, "cm"))
+    assert [met for _, met in m.check(Re_D=3000, **smooth).results] == [False, True]
+    assert m.check(Re_D=1000, **smooth)
+    with pytest.warns(UserWarning, match="outside its range"):
+        m(Re_D=3000, **smooth)
+    assert "fluids.moody_friction_factor" not in formulas.search("friction").where(Re_D=3000).ids
+
+
+def test_colebrook_is_a_case_of_the_moody_friction_factor():
+    m = formulas.moody_friction_factor
+    assert formulas.colebrook is m and formulas.get("Colebrook–White") is m
+    assert "colebrook" not in formulas.fluids.formulas
 
 
 def test_a_case_takes_an_option_and_a_condition():
@@ -399,11 +419,11 @@ def test_code_runs_without_kilojoule():
 
 
 def test_code_for_an_implicit_equation_uses_a_root_finder():
-    code = formulas.colebrook.code()
+    code = formulas.moody_friction_factor.code()
     assert "brentq" in code and "from math import log10, sqrt" in code
     out = _run(code.replace("brentq(_residual, ..., ...)", "brentq(_residual, 0.005, 0.1)"),
                Re_D=1e5, epsilon=0.00005, D=0.05)
-    assert out["f"] == pytest.approx(formulas.colebrook(
+    assert out["f"] == pytest.approx(formulas.moody_friction_factor(
         Re_D=1e5, epsilon=Quantity(0.05, "mm"), D=Quantity(5, "cm")).magnitude)
 
 
@@ -631,9 +651,10 @@ def test_a_case_an_unknown_decides_isnt_expanded(notebook):
 
 
 def test_an_implicit_formula_is_shown_as_the_call(notebook):
-    output = _cell("f = formulas.colebrook(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), D=Quantity(10, 'cm'))\n",
-                   notebook)
-    assert "colebrook" in output and "Colebrook, from Colebrook (1939)" in output
+    output = _cell("f = formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), "
+                   "D=Quantity(10, 'cm'))\n", notebook)
+    assert r"moody\_friction\_factor" in output and "Moody friction factor, from Moody (1944)" in output
+    assert r"$\mathrm{Re}_D > 2300$: $\frac{ 1 }{ \sqrt{f} }" in output  # the case that applies
     assert notebook["f"].magnitude == pytest.approx(0.0185, rel=0.01)
 
 
@@ -782,7 +803,7 @@ def test_search_ignores_accents_and_the_kind_of_dash():
 
 def test_search_puts_matches_in_the_name_first():
     found = formulas.search("Colebrook")  # Haaland's description names it
-    assert found.ids[0] == "fluids.colebrook" and "fluids.haaland" in found.ids
+    assert found.ids[0] == "fluids.moody_friction_factor" and "fluids.haaland" in found.ids
 
 
 def test_search_with_nothing_lists_every_formula():
