@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64", "setuptools-scm>=8"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]  # 77: PEP 639 license expressions
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "kilojoule"
 dynamic = ["version"]
 description = "A convenience package for engineering calculations with a focus on fluid mechanics, thermodynamics, and heat transfer"
 readme = "README.md"
-license = { file = "LICENSE.txt" }
+license = "MIT AND LPPL-1.3c"  # kiloJoule's code; the bundled Latin Modern fonts (GUST Font License = LPPL 1.3c + a request)
+license-files = ["LICENSE.txt", "kilojoule/font_data/GUST-FONT-LICENSE.TXT", "kilojoule/font_data/NOTICE.md"]
 authors = [
     { name = "Jack Maddox", email = "jackmaddox@gmail.com" },
 ]
@@ -19,7 +20,6 @@ classifiers = [
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Physics",
     "Topic :: Education",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.14",
@@ -60,7 +60,7 @@ include = ["kilojoule*"]
 [tool.setuptools.package-data]
 "kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
 "kilojoule.formulas" = ["*/*.toml", "*/figures/*", "*/*/*.toml", "*/*/figures/*"]  # formula sets and subsets (textbooks/bergman7), one TOML file per formula, and their figures
-"kilojoule" = ["solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py
+"kilojoule" = ["solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv", "font_data/*"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py; font_data: the bundled Latin Modern fonts (kilojoule.fonts)
 
 [tool.setuptools_scm]
 write_to = "kilojoule/_version.py"

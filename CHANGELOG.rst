@@ -4,6 +4,14 @@ Changelog
 
 Unreleased
 ==========
+- kiloJoule bundles the Latin Modern Roman text fonts (regular, italic,
+  bold, bold italic; about 460 KB), so figures look the same on every
+  machine and match LaTeX documents and notebook math.
+  ``kilojoule.fonts.register()`` adds them to matplotlib and returns the
+  family name; nothing changes until it is called. The fonts are
+  unmodified and under the GUST Font License (LPPL 1.3c), so the
+  package's license is now ``MIT AND LPPL-1.3c``: MIT for kiloJoule's
+  code, LPPL for the fonts. See ``kilojoule/font_data/NOTICE.md``.
 - An unknown temperature (``Unknown("degC")``, or an undefined ``T_s``)
   is labeled in the unit temperatures are shown in, as a known one is:
   ``kj.Summary()`` of a Find section showed "unknown K" in a notebook
