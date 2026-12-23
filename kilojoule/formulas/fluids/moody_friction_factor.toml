@@ -7,7 +7,7 @@ output = "f"
 note = "Laminar, f = 64/Re_D, up to the critical Reynolds number Re_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %."
 instructions = "From about Re_D = 2300 to 4000 the flow is transitional and neither form is reliable, so values between Re_cr and 4000 are outside the range. Give Re_cr to move the change from laminar to Colebrook (Re_cr = 2000, say). Moody's chart plots these two equations. Haaland and Swamee–Jain are explicit approximations to Colebrook."
 assumptions = ["fully developed", "circular tube (the hydraulic diameter for other ducts)"]
-valid = ["Re_D <= Re_cr or Re_D >= 4000", "0 <= epsilon/D <= 0.05"]
+range = ["Re_D <= Re_cr or Re_D >= 4000", "0 <= epsilon/D <= 0.05"]
 references = [{ key = "Moody1944" }, { key = "Colebrook1939" }]
 see_also = ["haaland", "swamee_jain"]
 

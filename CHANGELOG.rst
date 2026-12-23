@@ -118,6 +118,12 @@ Unreleased
   underneath says which defaults it used; the symbol table, the docs
   pages and ``code()`` show them. A condition can compare two symbols
   (``"Re_D <= Re_cr"``), declared in the same units.
+- Formula files: ``valid`` is now ``range``, and ``variants`` is folded
+  into ``see_also`` (``formula.range``, ``formula.see_also``). A field
+  kiloJoule doesn't know is still an error; the message gives a renamed
+  field's new name, or says the file may need a newer kiloJoule.
+  ``validate`` checks that each ``see_also`` entry is found, and a
+  formula's display and its docs page link to them.
   A condition can join comparisons with ``or``: its range is ``Re_D <=
   2300 or Re_D >= 4000``, so a transitional Re_D warns.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is

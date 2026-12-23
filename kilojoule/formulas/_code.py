@@ -53,8 +53,8 @@ def code(formula, target=None, names=None, style="python", options=None):
     lines.append(f"{comment} {title}")
     if formula.citations:
         lines.append(f"{comment} Source: {formula.source}")
-    if formula.valid:
-        lines.append(f"{comment} Valid: " + "; ".join(rename(c.text, names) for c in formula.valid))
+    if formula.range:
+        lines.append(f"{comment} Range: " + "; ".join(rename(c.text, names) for c in formula.range))
     for note in formula.notes:
         lines.append(f"{comment} Note: {note}")
     units = [f"{name_of(n)} in {s.units}" for n, s in formula.symbols.items() if s.units

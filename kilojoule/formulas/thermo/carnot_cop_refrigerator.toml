@@ -6,8 +6,8 @@ equation = "COP_R_Carnot = T_L/(T_H - T_L)"
 output = "COP_R_Carnot"
 note = "Temperatures are absolute."
 assumptions = ["reversible cycle", "two thermal reservoirs"]
-valid = ["T_L < T_H"]
-variants = ["carnot_cop_heat_pump", "carnot_efficiency"]
+range = ["T_L < T_H"]
+see_also = ["carnot_cop_heat_pump", "carnot_efficiency"]
 
 [applies_to]
 law = "second law"

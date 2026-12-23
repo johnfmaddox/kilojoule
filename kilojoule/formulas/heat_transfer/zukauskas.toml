@@ -8,7 +8,7 @@ output = "Nubar_D"
 note = "Properties at the free-stream temperature T_inf, except Pr_s at the surface temperature."
 instructions = "Hilpert's form uses film-temperature properties instead; Churchill–Bernstein covers every Re_D*Pr >= 0.2 with one equation."
 assumptions = ["smooth circular cylinder", "uniform surface temperature"]
-valid = ["1 <= Re_D <= 1e6", "0.7 <= Pr <= 500"]
+range = ["1 <= Re_D <= 1e6", "0.7 <= Pr <= 500"]
 references = [{ key = "Zukauskas1972" }]
 see_also = ["hilpert", "churchill_bernstein"]
 

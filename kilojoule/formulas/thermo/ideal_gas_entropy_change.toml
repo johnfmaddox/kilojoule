@@ -7,7 +7,7 @@ output = "Delta_s"
 note = "Temperatures and pressures are absolute. Use c_p at the average temperature."
 instructions = "When c_p varies much over the temperature range, use the s° form with tabulated values."
 assumptions = ["ideal gas", "constant specific heats"]
-variants = ["ideal_gas_entropy_change_s0"]
+see_also = ["ideal_gas_entropy_change_s0"]
 
 [applies_to]
 law = "second law"

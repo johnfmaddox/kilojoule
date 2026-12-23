@@ -8,7 +8,7 @@ output = "S_gen"
 note = "Q is heat transfer into the system across a boundary at the absolute temperature T_b. For heat across several boundary temperatures, add a Q/T_b term for each."
 instructions = "S_gen > 0 for an irreversible process and 0 for a reversible one; a negative result means the process is impossible."
 assumptions = ["closed system", "heat crosses the boundary where its temperature is T_b"]
-valid = ["S_gen >= 0"]
+range = ["S_gen >= 0"]
 see_also = ["closed_system_energy", "second_law_steady_flow"]
 
 [applies_to]

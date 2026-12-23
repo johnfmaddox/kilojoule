@@ -8,7 +8,7 @@ output = "Nubar_D"
 note = "Properties at the free-stream temperature T_inf, except mu_s at the surface temperature."
 instructions = "The 2 is conduction from a sphere into a still, infinite medium (Re_D -> 0)."
 assumptions = ["smooth sphere", "uniform surface temperature"]
-valid = ["3.5 <= Re_D <= 7.6e4", "0.71 <= Pr <= 380", "1 <= mu/mu_s <= 3.2"]
+range = ["3.5 <= Re_D <= 7.6e4", "0.71 <= Pr <= 380", "1 <= mu/mu_s <= 3.2"]
 references = [{ key = "Whitaker1972" }]
 
 examples = [

@@ -6,7 +6,7 @@ equation = "eta_N = (h_i - h_e)/(h_i - h_e_s)"
 output = "eta_N"
 note = "h_e_s is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible."
 assumptions = ["adiabatic", "no work", "inlet velocity negligible", "change in potential energy neglected"]
-valid = ["0 < eta_N <= 1"]
+range = ["0 < eta_N <= 1"]
 see_also = ["turbine_isentropic_efficiency"]
 
 [applies_to]

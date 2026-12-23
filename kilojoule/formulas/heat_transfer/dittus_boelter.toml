@@ -8,7 +8,7 @@ output = "Nu_D"
 note = "Properties at the mean temperature T_m."
 instructions = "For large property variations use Sieder–Tate; for 3000 < Re_D < 10^4, or for better accuracy, Gnielinski. Winterton (1998) traces the exponents to McAdams."
 assumptions = ["fully developed", "smooth tube", "moderate temperature difference"]
-valid = ["Re_D >= 1e4", "0.6 <= Pr <= 160", "L/D >= 10"]
+range = ["Re_D >= 1e4", "0.6 <= Pr <= 160", "L/D >= 10"]
 references = [{ key = "Dittus1930" }, { key = "Winterton1998" }]
 
 [applies_to]

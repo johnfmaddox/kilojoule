@@ -7,7 +7,7 @@ output = "eta_p"
 note = "v is the specific volume of the liquid at the inlet, taken as constant."
 instructions = "The general form, (h_e_s - h_i)/(h_e - h_i), is the compressor one."
 assumptions = ["incompressible liquid", "adiabatic", "changes in kinetic and potential energy neglected"]
-valid = ["0 < eta_p <= 1"]
+range = ["0 < eta_p <= 1"]
 see_also = ["compressor_isentropic_efficiency"]
 
 [applies_to]

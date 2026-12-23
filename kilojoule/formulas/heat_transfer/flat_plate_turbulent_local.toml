@@ -7,9 +7,9 @@ output = "Nu_x"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. x is measured from the leading edge."
 instructions = "Use it downstream of transition, usually taken at Re_x = 5e5, or from the leading edge when the boundary layer is tripped there. The isothermal coefficient comes from Colburn's analogy with the turbulent friction coefficient; the isoflux one is from Kays, Crawford and Weigand."
 assumptions = ["turbulent boundary layer", "steady, incompressible flow", "constant properties"]
-valid = ["Re_x <= 1e8", "0.6 <= Pr <= 60"]
+range = ["Re_x <= 1e8", "0.6 <= Pr <= 60"]
 references = [{ key = "Colburn1933" }, { key = "Kays2005" }]
-variants = ["flat_plate_laminar_local", "flat_plate_mixed_average"]
+see_also = ["flat_plate_laminar_local", "flat_plate_mixed_average"]
 
 examples = [
   { given = { Re_x = 1e6, Pr = 0.7, surface = "isothermal" }, expect = { Nu_x = 1658.3 } },

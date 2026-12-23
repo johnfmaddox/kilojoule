@@ -8,7 +8,7 @@ output = "Nu_D"
 note = "Properties at the mean temperature T_m, except mu_s at the surface temperature."
 instructions = "Prefer it to Dittus–Boelter when the viscosity changes much between the mean and surface temperatures. Errors can reach 25 %; Gnielinski is more accurate."
 assumptions = ["fully developed", "smooth tube"]
-valid = ["Re_D >= 1e4", "0.7 <= Pr <= 16700", "L/D >= 10"]
+range = ["Re_D >= 1e4", "0.7 <= Pr <= 16700", "L/D >= 10"]
 references = [{ key = "Sieder1936" }]
 see_also = ["dittus_boelter", "gnielinski", "sieder_tate_laminar"]
 

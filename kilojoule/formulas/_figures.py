@@ -163,7 +163,10 @@ def parse(entries, base, where, inside=None, added_by=""):
             raise FigureError(f"{label} is a table with file = \"...\"")
         extra = set(entry) - set(FIELDS)
         if extra:
-            raise FigureError(f"{label} has {', '.join(sorted(extra))}; a figure takes {', '.join(FIELDS)}")
+            from ._formula import unknown_fields
+
+            raise FigureError(f"{label} has {', '.join(sorted(extra))}; a figure takes {', '.join(FIELDS)}"
+                              + unknown_fields(extra))
         for name in _TEXT_FIELDS:
             if not isinstance(entry.get(name, ""), str):
                 raise FigureError(f"{label}: {name} is a string")

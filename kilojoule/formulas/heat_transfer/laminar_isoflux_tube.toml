@@ -7,9 +7,9 @@ equation = "Nu_D = 4.36"
 output = "Nu_D"
 note = "Properties at the mean temperature T_m."
 assumptions = ["fully developed (hydrodynamically and thermally)", "constant properties"]
-valid = ["Re_D < 2300"]
+range = ["Re_D < 2300"]
 references = [{ key = "Shah1978" }]
-variants = ["laminar_isothermal_tube"]
+see_also = ["laminar_isothermal_tube"]
 
 [applies_to]
 flow = "internal"

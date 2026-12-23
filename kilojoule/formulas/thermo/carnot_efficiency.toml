@@ -6,7 +6,7 @@ equation = "eta_Carnot = 1 - T_L/T_H"
 output = "eta_Carnot"
 note = "Temperatures are absolute."
 assumptions = ["reversible cycle", "two thermal reservoirs"]
-valid = ["T_L < T_H"]
+range = ["T_L < T_H"]
 
 [applies_to]
 law = "second law"

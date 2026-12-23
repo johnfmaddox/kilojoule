@@ -31,7 +31,7 @@ import warnings
 from pathlib import Path
 
 from . import _figures
-from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references
+from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references, unknown_fields
 
 logger = logging.getLogger(__name__)
 
@@ -271,6 +271,21 @@ class Library:
                           + (f"; did you mean {hint[0]!r}?" if hint else "")
                           + f" Sets loaded: {places}")
 
+    def related(self, formula, name, formula_set=None):
+        """The formula `formula`'s ``see_also`` entry `name` names: an ID
+        in its own set (`formula_set`, default the set of its name), else
+        ``"set.id"`` or an ID, name or alias in any set
+
+        :raises LookupError: if there's none, or more than one set has it
+        """
+        sets = self.sets()
+        own = formula_set if formula_set is not None else sets.get(formula.set)
+        if own is not None:
+            if "." not in name and name in own.formulas:
+                return own.formulas[name]
+            sets = {**sets, own.name: own}
+        return self._find(name, sets)
+
     def get(self, name):
         """The formula named `name`: ``"set.id"``, an ID, a name or an alias"""
         try:
@@ -353,8 +368,11 @@ def read_set(folder, place, default_name, files=None):
             if "extends" in fields:
                 extra = set(fields) - set(_EXTEND_FIELDS)
                 if extra:
+                    # a formula's own fields are refused on purpose; others may be newer
+                    unknown = set(extra) - set(FIELDS)
                     raise FormulaError(f"{path}: a file that extends another formula only adds "
-                                       f"{', '.join(_EXTEND_FIELDS[2:])}, not {', '.join(sorted(extra))}")
+                                       f"{', '.join(_EXTEND_FIELDS[2:])}, not {', '.join(sorted(extra))}"
+                                       + (unknown_fields(unknown) if unknown else ""))
                 _references(fields.get("references", ()), path)
                 if "figures" in fields:
                     try:
@@ -367,7 +385,7 @@ def read_set(folder, place, default_name, files=None):
             extra = set(fields) - set(FIELDS)
             if extra:
                 raise FormulaError(f"{path}: it has {', '.join(sorted(extra))}, which a formula file "
-                                   f"doesn't take; its fields are {', '.join(FIELDS)}")
+                                   f"doesn't take; its fields are {', '.join(FIELDS)}" + unknown_fields(extra))
             if "schema" not in fields:
                 raise FormulaError(f"{path}: it needs schema = {SCHEMA}, the format it's written in")
             for required in ("name", "kind"):
@@ -398,7 +416,7 @@ def _check_set(data, path):
     extra = set(data) - set(_SET_FIELDS)
     if extra:
         raise FormulaError(f"{path}: it has {', '.join(sorted(extra))}; a set.toml takes "
-                           f"{', '.join(_SET_FIELDS)}")
+                           f"{', '.join(_SET_FIELDS)}" + unknown_fields(extra))
     if data.get("schema", SCHEMA) != SCHEMA:
         raise FormulaError(f"{path}: schema {data['schema']!r}; this version reads schema {SCHEMA}")
     applies = data.get("applies_to", {})
@@ -420,7 +438,8 @@ def _reference(fields, path):
         raise FormulaError(f"{path}: a reference has key, authors, year, title, publication and "
                            f"optionally volume, pages, doi, url, label, access, note"
                            + (f"; it lacks {', '.join(sorted(missing))}" if missing else "")
-                           + (f"; it has {', '.join(sorted(extra))}" if extra else ""))
+                           + (f"; it has {', '.join(sorted(extra))}" if extra else "")
+                           + (unknown_fields(extra) if extra else ""))
     fields = dict(fields)
     fields["authors"] = tuple(fields["authors"])
     return Reference(**fields)

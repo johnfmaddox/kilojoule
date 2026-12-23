@@ -7,9 +7,9 @@ output = "Nubar_L"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2."
 instructions = "Re_x_c is the Reynolds number at transition, usually 5e5, where the bracketed term is 871. With Re_x_c = 0 (boundary layer tripped at the leading edge) it is the average over a fully turbulent plate, 0.037*Re_L**(4/5)*Pr**(1/3). It integrates the laminar and turbulent local forms."
 assumptions = ["laminar to x_c, turbulent from x_c to L", "abrupt transition", "uniform surface temperature", "steady, incompressible flow", "constant properties"]
-valid = ["Re_x_c <= Re_L <= 1e8", "0.6 <= Pr <= 60"]
+range = ["Re_x_c <= Re_L <= 1e8", "0.6 <= Pr <= 60"]
 references = [{ key = "Pohlhausen1921" }, { key = "Colburn1933" }]
-variants = ["flat_plate_laminar_average", "flat_plate_turbulent_local"]
+see_also = ["flat_plate_laminar_average", "flat_plate_turbulent_local"]
 
 examples = [
   { given = { Re_L = 1e6, Re_x_c = 5e5, Pr = 0.7 }, expect = { Nubar_L = 1299.2 } },

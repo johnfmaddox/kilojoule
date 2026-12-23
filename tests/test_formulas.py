@@ -149,7 +149,7 @@ def test_a_condition_joins_comparisons_with_and():
 
 def test_a_condition_joins_comparisons_with_or():
     m = formulas.moody_friction_factor
-    gap = m.valid[0]
+    gap = m.range[0]
     assert gap.text == "Re_D <= Re_cr or Re_D >= 4000"
     assert gap.latex(m._latex_names()) == r"\mathrm{Re}_D \le \mathrm{Re}_{cr}\ \text{or}\ \mathrm{Re}_D \ge 4000"
     assert gap.bounds("Re_D") == (None, None)  # a gap, not a bound
@@ -205,9 +205,9 @@ def test_a_default_is_a_number_or_a_string_with_units(default, message):
 def test_a_condition_compares_symbols_in_the_same_units():
     spec = {"y": {}, "x": {"units": "K"}, "x_max": {"units": "degC", "default": 100}}
     with pytest.raises(FormulaError, match="compares x .K. with x_max .degC."):
-        Formula("bad", name="Bad", kind="model", equation="y = x", symbols=spec, valid=["x <= x_max"])
+        Formula("bad", name="Bad", kind="model", equation="y = x", symbols=spec, range=["x <= x_max"])
     spec["x_max"]["units"] = "K"
-    assert Formula("ok", name="OK", kind="model", equation="y = x", symbols=spec, valid=["x <= x_max"])
+    assert Formula("ok", name="OK", kind="model", equation="y = x", symbols=spec, range=["x <= x_max"])
 
 
 def test_the_moody_friction_factor_takes_a_critical_reynolds_number():
@@ -222,8 +222,8 @@ def test_the_moody_friction_factor_takes_a_critical_reynolds_number():
     assert not m.check(Re_D=2500, **smooth)
     with pytest.warns(UserWarning, match="Re_cr = 2300"):
         m(Re_D=2500, **smooth)
-    assert m.valid[0].bounds("Re_D", {"Re_cr": 2300}) == (None, None)  # still a gap
-    assert formulas.hilpert.valid[0].bounds("Re_D", {"Re_cr": 1}) == (0.4, 4e5)
+    assert m.range[0].bounds("Re_D", {"Re_cr": 2300}) == (None, None)  # still a gap
+    assert formulas.hilpert.range[0].bounds("Re_D", {"Re_cr": 1}) == (0.4, 4e5)
     # it's set, not searched by
     assert "Re_cr" not in formulas.search("friction").ranges()
     assert "Re_cr = 2300  # critical Reynolds number, its default" in m.code()
@@ -459,7 +459,7 @@ def test_solved_for_without_a_closed_form():
 def test_markdown_has_everything():
     text = formulas.hilpert.markdown()
     for part in (r"\overline{\mathrm{Nu}}_D", "film temperature", r"4000 \le \mathrm{Re}_D < 4 \times 10^{4}",
-                 "**Valid:**", "**Source:** Hilpert (1933)", "| 0.193 | 0.618 |"):
+                 "**Range:**", "**Source:** Hilpert (1933)", "| 0.193 | 0.618 |"):
         assert part in text
     assert formulas.hilpert._repr_markdown_() == text
 
@@ -673,6 +673,45 @@ def test_validate_a_folder(tmp_path):
     messages = formulas.validate(folder)
     assert any("'externall' isn't one of internal" in m for m in messages)
     assert any("example 1: y is 4, not 5" in m for m in messages)
+
+
+def test_validate_checks_see_also(tmp_path):
+    folder = tmp_path / "set"
+    _write(folder, "doubling.toml", 'see_also = ["tripling", "haaland", "fluids.nonesuch", "doubling"]\n' + SIMPLE)
+    _write(folder, "tripling.toml", SIMPLE.replace("Doubling", "Tripling").replace("2*x", "3*x"))
+    messages = formulas.validate(folder)
+    assert not any("'tripling'" in m or "'haaland'" in m for m in messages)  # its set's, and the library's
+    assert any("see_also 'fluids.nonesuch': the set 'fluids' has no formula 'nonesuch'" in m for m in messages)
+    assert any("see_also 'doubling' is the formula itself" in m for m in messages)
+
+
+@pytest.mark.parametrize("field, message", [
+    ("valid", "valid is now range"),
+    ("variants", "variants is now see_also"),
+    ("tables", "if it was written for a newer kiloJoule than this one"),
+])
+def test_an_unknown_field_says_what_it_may_be(tmp_path, field, message):
+    folder = tmp_path / "set"
+    _write(folder, "doubling.toml", f"{field} = []\n" + SIMPLE)
+    messages = formulas.validate(folder)
+    assert any(message in m for m in messages), messages
+    if field != "tables":
+        assert not any("newer kiloJoule" in m for m in messages)
+    symbol = SIMPLE.replace('x = { quantity = "input" }', 'x = { quantity = "input", unit = "m" }')
+    _write(folder, "doubling.toml", symbol)
+    assert any("symbol x has unit; it takes" in m and "upgrade kiloJoule" in m for m in formulas.validate(folder))
+
+
+def test_see_also_links_to_the_formulas_it_names():
+    from kilojoule.formulas import _docs
+
+    text = formulas.gnielinski.markdown()
+    moody = formulas.moody_friction_factor
+    assert f"**See also:** " in text and f"[Moody friction factor]({moody.docs_url}) `fluids.moody_friction_factor`" in text
+    assert "[Moody friction factor](#formula-fluids-moody-friction-factor)" in _docs.formula_section(formulas.haaland)
+    assert f"[Moody friction factor]({moody.docs_url})" in _docs.formula_section(formulas.gnielinski)
+    assert [f.id for f in formulas.flat_plate_laminar_local.related()] == [
+        "flat_plate_laminar_average", "flat_plate_turbulent_local", "flat_plate_mixed_average"]
 
 
 def test_command_line_validate(tmp_path):
@@ -1104,8 +1143,8 @@ def test_figures_are_shown_with_their_captions(shown):
     shown.clear()
     h._ipython_display_()  # the formula: its figures under its general form
     head, bundle, caption, tail = shown
-    assert "\\overline{\\mathrm{Nu}}_D" in head.data and "**Valid:**" not in head.data
-    assert "image/svg+xml" in bundle and "**Valid:**" in tail.data
+    assert "\\overline{\\mathrm{Nu}}_D" in head.data and "**Range:**" not in head.data
+    assert "image/svg+xml" in bundle and "**Range:**" in tail.data
 
 
 def test_a_calculation_never_shows_figures(notebook):

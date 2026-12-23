@@ -6,7 +6,7 @@ equation = "eta_t = (h_i - h_e)/(h_i - h_e_s)"
 output = "eta_t"
 note = "h_e_s is the enthalpy at the exit pressure and the inlet entropy."
 assumptions = ["adiabatic", "changes in kinetic and potential energy neglected"]
-valid = ["0 < eta_t <= 1"]
+range = ["0 < eta_t <= 1"]
 see_also = ["compressor_isentropic_efficiency"]
 
 [applies_to]

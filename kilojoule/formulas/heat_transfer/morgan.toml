@@ -7,7 +7,7 @@ output = "Nubar_D"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; the Rayleigh number uses the diameter D."
 instructions = "Churchill–Chu gives the same quantity with one equation for Ra_D <= 1e12."
 assumptions = ["long isothermal cylinder", "quiescent surroundings"]
-valid = ["1e-10 <= Ra_D <= 1e12"]
+range = ["1e-10 <= Ra_D <= 1e12"]
 references = [{ key = "Morgan1975" }]
 see_also = ["churchill_chu_horizontal_cylinder"]
 

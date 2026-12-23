@@ -6,7 +6,7 @@ equation = "1/sqrt(f) = -1.8*log10((epsilon/D/3.7)**1.11 + 6.9/Re_D)"
 output = "f"
 note = "Within about 2 % of Colebrook."
 assumptions = ["fully developed", "turbulent"]
-valid = ["4000 <= Re_D <= 1e8", "0 <= epsilon/D <= 0.05"]
+range = ["4000 <= Re_D <= 1e8", "0 <= epsilon/D <= 0.05"]
 references = [{ key = "Haaland1983" }]
 see_also = ["moody_friction_factor"]
 

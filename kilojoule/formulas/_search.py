@@ -197,7 +197,7 @@ class FormulaList:
                     break
             if why is None:
                 magnitudes = formula._magnitudes(formula.with_defaults(values))
-                failed = [c for c in formula.valid if c.holds(magnitudes) is False]
+                failed = [c for c in formula.range if c.holds(magnitudes) is False]
                 if failed:
                     why = "outside its range: " + "; ".join(f"${c.latex(formula._latex_names())}$" for c in failed)
             status = []
@@ -215,7 +215,7 @@ class FormulaList:
                 dropped.append((formula, why))
                 continue
             for name in values:
-                about = [c for c in formula.valid if name in c.names]
+                about = [c for c in formula.range if name in c.names]
                 if not about:
                     status.append(f"range of {_latex(formula, name)} not stated")
                 else:
@@ -282,7 +282,7 @@ class FormulaList:
         counter = Counter()
         for formula in self:
             known = formula._magnitudes(formula.defaults)
-            names = {n for c in formula.valid for n in c.names if any(c.bounds(n, known))}
+            names = {n for c in formula.range for n in c.names if any(c.bounds(n, known))}
             names |= {n for case in formula.cases if case.condition for n in case.condition.names}
             # a symbol with a default is set, not narrowed by
             counter.update(names - set(self.given) - formula.defaults.keys())
@@ -321,7 +321,7 @@ class FormulaList:
                     + f" `{f.qualified_id}`",
                     f"${_render_latex(f.output, latex)}$" if f.output else "—",
                     _cell(", ".join(v for values in f.applies_to.values() for v in values)) or "—",
-                    "; ".join(f"${c.latex(latex)}$" for c in f.valid) or "not stated",
+                    "; ".join(f"${c.latex(latex)}$" for c in f.range) or "not stated",
                     _cell(f.source) or "—",
                 ]
                 if thumbnails:

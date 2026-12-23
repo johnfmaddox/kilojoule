@@ -8,9 +8,9 @@ output = "Nu_D"
 note = "Properties at the mean temperature T_m."
 instructions = "Holds once the flow is thermally fully developed; nearer the entrance the average Nusselt number is higher (Hausen, Sieder–Tate)."
 assumptions = ["fully developed (hydrodynamically and thermally)", "constant properties"]
-valid = ["Re_D < 2300"]
+range = ["Re_D < 2300"]
 references = [{ key = "Shah1978" }]
-variants = ["laminar_isoflux_tube"]
+see_also = ["laminar_isoflux_tube"]
 
 [applies_to]
 flow = "internal"

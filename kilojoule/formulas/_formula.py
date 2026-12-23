@@ -72,13 +72,32 @@ RESERVED = frozenset({
 #: the fields a formula file or Formula(...) takes
 FIELDS = (
     "schema", "name", "kind", "description", "equation", "output", "display", "note",
-    "instructions", "assumptions", "valid", "references", "applies_to", "symbols", "constants",
-    "options", "cases", "examples", "aliases", "variants", "see_also", "figures",
+    "instructions", "assumptions", "range", "references", "applies_to", "symbols", "constants",
+    "options", "cases", "examples", "aliases", "see_also", "figures",
 )
 _SYMBOL_FIELDS = ("quantity", "description", "units", "latex", "positive", "default")
 _REFERENCE_FIELDS = ("key", "where")
 _EXAMPLE_FIELDS = ("given", "expect", "tolerance", "note")
 _IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
+
+#: fields renamed before 1.0, old name -> new, so a message can say so
+RENAMED = {"valid": "range", "variants": "see_also", "facets": "applies_to"}
+
+
+def unknown_fields(extra):
+    """The end of a message refusing the fields `extra`: what a renamed
+    one is now called, and for any other, that the file may be for a
+    newer kiloJoule. Schema 1 only gains fields, so a file that uses one
+    added later is refused by an older kiloJoule, which can't tell it
+    from a misspelling."""
+    from .. import __version__
+
+    extra = sorted(extra)
+    hints = [f"{old} is now {RENAMED[old]}" for old in extra if old in RENAMED]
+    if any(name not in RENAMED for name in extra):
+        hints.append(f"if it was written for a newer kiloJoule than this one ({__version__}), "
+                     "upgrade kiloJoule to read it")
+    return "; " + "; ".join(hints)
 
 
 class FormulaError(ValueError):
@@ -268,7 +287,7 @@ class Symbol:
 
 @dataclass(frozen=True)
 class Condition:
-    """A comparison a formula's values must meet (its ``valid`` list) or
+    """A comparison a formula's values must meet (its ``range``) or
     that picks a case: ``"0.6 <= Pr <= 160"``, or comparisons joined with
     ``and``, ``"40 <= Re_D < 1000 and Pr <= 10"``, or with ``or``,
     ``"Re_D <= 2300 or Re_D >= 4000"``. Numbers are in each symbol's
@@ -532,7 +551,7 @@ class Formula:
     :param instructions: how to use it, and what to use instead when it
         doesn't apply
     :param assumptions: what it assumes, as short phrases
-    :param valid: the conditions it holds under, as comparisons
+    :param range: the conditions it holds under, as comparisons
         (``"0.6 <= Pr <= 160"``), numbers in each symbol's declared units
     :param references: its sources: keys of
         :func:`kilojoule.references.get` or of its set, or tables with
@@ -551,7 +570,6 @@ class Formula:
     :param examples: values to check it against: tables with ``given``,
         ``expect`` and optionally ``tolerance`` (relative, default 0.001)
     :param aliases: other names it's known by
-    :param variants: IDs of formulas that are forms of it
     :param see_also: IDs of related formulas
     :param figures: images of it, schematics most often: tables with
         ``file`` (relative to the formula file, or for one made in a
@@ -564,9 +582,9 @@ class Formula:
     _kj_formula = True  # how display.Equation recognizes one
 
     def __init__(self, id, *, name, kind, equation=None, output=None, display=None,
-                 description="", note="", instructions="", assumptions=(), valid=(),
+                 description="", note="", instructions="", assumptions=(), range=(),
                  references=(), applies_to=None, symbols=None, constants=None, options=None,
-                 cases=(), examples=(), aliases=(), variants=(), see_also=(), figures=(),
+                 cases=(), examples=(), aliases=(), see_also=(), figures=(),
                  schema=SCHEMA, set="session", source=None):
         set_name, set = set, builtins.set  # the argument, then the builtin again
         where = str(source) if source else f"formula {id!r}"
@@ -588,7 +606,6 @@ class Formula:
         self.instructions = _text_field(instructions, "instructions", where)
         self.assumptions = _list_field(assumptions, "assumptions", where)
         self.aliases = _list_field(aliases, "aliases", where)
-        self.variants = _list_field(variants, "variants", where)
         self.see_also = _list_field(see_also, "see_also", where)
         self.applies_to = _applies_to(applies_to or {}, where)
         self._references = _references(references, where)
@@ -647,7 +664,7 @@ class Formula:
                                + _did_you_mean(name, [*self.symbols, *self.options]))
         #: every coefficient a case gives, in order
         self.params = tuple(dict.fromkeys(p for c in self.cases for p in c.params))
-        self.valid = tuple(Condition.parse(text, where) for text in _list_field(valid, "valid", where))
+        self.range = tuple(Condition.parse(text, where) for text in _list_field(range, "range", where))
 
         # every name accounted for, each in one role
         roles = {}
@@ -676,14 +693,14 @@ class Formula:
                     f"{place}: the equation uses {', '.join(undeclared)}, which isn't declared; "
                     "list each symbol under [symbols], a constant under [constants], or a "
                     "coefficient in [[cases]]")
-        condition_names = set().union(*(c.names for c in self.valid)) if self.valid else set()
+        condition_names = set().union(*(c.names for c in self.range)) if self.range else set()
         for case in self.cases:
             if case.condition is not None:
                 condition_names |= case.condition.names
         bad = sorted(condition_names - self.symbols.keys())
         if bad:
             raise FormulaError(f"{where}: a condition uses {', '.join(bad)}, which isn't a symbol")
-        for condition in [*self.valid, *(c.condition for c in self.cases if c.condition is not None)]:
+        for condition in [*self.range, *(c.condition for c in self.cases if c.condition is not None)]:
             _same_units(condition, self.symbols, where)
         unused = sorted(self.symbols.keys() - names - condition_names)
         if unused:
@@ -763,6 +780,18 @@ class Formula:
     def all_instructions(self):
         """Its instructions, then instructions other sets added"""
         return [n for n in [self.instructions] + [f.get("instructions", "") for _, f, _ in self._annotations] if n]
+
+    def related(self):
+        """The formulas its ``see_also`` names, those the library finds"""
+        from ._sets import library
+
+        found = []
+        for name in self.see_also:
+            try:
+                found.append(library.related(self, name))
+            except LookupError:
+                pass  # validate() reports it
+        return found
 
     def _latex_names(self):
         return {n: s.latex for n, s in self.symbols.items() if s.latex}
@@ -1025,12 +1054,12 @@ class Formula:
         checked because a name it needs isn't given: a :class:`RangeCheck`"""
         values, _ = self._split(given)
         magnitudes = self._magnitudes(values)
-        return RangeCheck(self, [(c, c.holds(magnitudes)) for c in self.valid])
+        return RangeCheck(self, [(c, c.holds(magnitudes)) for c in self.range])
 
     def _need_equation(self):
         if not self.computes:
-            names = ", ".join(self.variants) or "none listed"
-            raise TypeError(f"{self.name} is only shown; forms of it that compute: {names}")
+            names = ", ".join(self.see_also) or "none listed"
+            raise TypeError(f"{self.name} is only shown; see also: {names}")
 
     def _namespace(self, values, case):
         namespace = dict(_NUMPY)
@@ -1107,7 +1136,7 @@ class Formula:
             return low, high
         low = high = None
         known = self._magnitudes({n: v for n, v in self.defaults.items() if n != target})
-        for condition in self.valid:
+        for condition in self.range:
             lo, hi = condition.bounds(target, known)
             low = lo if low is None or (lo is not None and lo > low) else low
             high = hi if high is None or (hi is not None and hi < high) else high
@@ -1117,7 +1146,7 @@ class Formula:
 
     def _failures(self, values):
         magnitudes = self._magnitudes({n: v for n, v in values.items() if n in self.symbols})
-        return [c for c in self.valid if c.holds(magnitudes) is False]
+        return [c for c in self.range if c.holds(magnitudes) is False]
 
     def _warn_range(self, values):
         failures = self._failures(values)
@@ -1227,7 +1256,7 @@ class Formula:
             name=self.name, kind=self.kind, equation=self.equation, output=self.output,
             display=self.display, description=self.description, note=self.note,
             instructions=self.instructions, assumptions=self.assumptions,
-            valid=[c.text for c in self.valid],
+            range=[c.text for c in self.range],
             references=[{"key": k, "where": w} for k, w in self._references],
             applies_to=dict(self.applies_to),
             symbols={n: {k: getattr(s, k) for k in _SYMBOL_FIELDS} for n, s in self.symbols.items()},
@@ -1235,7 +1264,7 @@ class Formula:
             options={n: list(c) for n, c in self.options.items()},
             cases=[_case_field(c) for c in self.cases],
             examples=[dict(e) for e in self.examples], aliases=self.aliases,
-            variants=self.variants, see_also=self.see_also,
+            see_also=self.see_also,
             figures=[_figures.field(f) for f in self._figures],
         )
 
@@ -1445,8 +1474,8 @@ class Formula:
         if self.cases and self.params:
             lines += [self._cases_table(), ""]
         head, lines = "\n".join(lines).rstrip() + "\n\n", []
-        if self.valid:
-            lines += ["**Valid:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.valid), ""]
+        if self.range:
+            lines += ["**Range:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.range), ""]
         if self.assumptions:
             lines += ["**Assumes:** " + _markdown_text("; ".join(self.assumptions)), ""]
         rows = []
@@ -1466,6 +1495,11 @@ class Formula:
                           + (f" {shown}" if shown else ""), ""]
         for text in self.all_instructions:
             lines += [_markdown_text(text), ""]
+        related = self.related()
+        if related:
+            lines += ["**See also:** " + ", ".join(
+                (f"[{_markdown_text(f.name)}]({f.docs_url})" if f.docs_url else _markdown_text(f.name))
+                + f" `{f.qualified_id}`" for f in related), ""]
         if self.citations:
             lines += ["**Source:** " + _markdown_text(self.source), ""]
         url = self.docs_url
@@ -1677,7 +1711,8 @@ def _references(entries, where):
         elif isinstance(entry, dict):
             extra = set(entry) - set(_REFERENCE_FIELDS)
             if "key" not in entry or extra:
-                raise FormulaError(f"{where}: a reference is a key, or a table with key and where")
+                raise FormulaError(f"{where}: a reference is a key, or a table with key and where"
+                                   + (unknown_fields(extra) if extra else ""))
             found.append((entry["key"], entry.get("where", "")))
         else:
             raise FormulaError(f"{where}: a reference is a key, or a table with key and where")
@@ -1698,7 +1733,7 @@ def _symbols(symbols, where):
         extra = set(spec) - set(_SYMBOL_FIELDS)
         if extra:
             raise FormulaError(f"{where}: symbol {name} has {', '.join(sorted(extra))}; it takes "
-                               f"{', '.join(_SYMBOL_FIELDS)}")
+                               f"{', '.join(_SYMBOL_FIELDS)}" + unknown_fields(extra))
         units = spec.get("units", "")
         try:
             _quantity(1, units)
@@ -1841,7 +1876,8 @@ def _examples(examples, where):
             raise FormulaError(f"{where}, example {i}: an example has given and expect")
         extra = set(entry) - set(_EXAMPLE_FIELDS)
         if extra:
-            raise FormulaError(f"{where}, example {i}: it has {', '.join(sorted(extra))}")
+            raise FormulaError(f"{where}, example {i}: it has {', '.join(sorted(extra))}; an example "
+                               f"takes {', '.join(_EXAMPLE_FIELDS)}" + unknown_fields(extra))
     return tuple(examples)
 
 

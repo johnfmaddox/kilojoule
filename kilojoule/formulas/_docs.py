@@ -54,6 +54,22 @@ def _call(formula):
     return f"formulas.{formula.id}({', '.join(parts)})"
 
 
+def _see_also(formula, name):
+    """A ``see_also`` entry as a link: to its section on this page when
+    it's in the same set, else to its docs page if it has one"""
+    from ._sets import library
+
+    try:
+        other = library.related(formula, name)
+    except LookupError:
+        return f"`{name}`"
+    if other.set == formula.set:
+        return f"[{_text(other.name)}](#{other.anchor})"
+    if other.docs_url:
+        return f"[{_text(other.name)}]({other.docs_url}) `{other.qualified_id}`"
+    return f"{_text(other.name)} `{other.qualified_id}`"
+
+
 def _figure_anchor(formula, number):
     """The ID of a formula's figure on its set's page"""
     return f"{formula.anchor}-figure-{number}"
@@ -92,8 +108,8 @@ def formula_section(formula, level=2, figure_paths=None):
         return f" {shown}" if shown else ""
 
     facts = []
-    if formula.valid:
-        facts.append("**Valid:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.valid))
+    if formula.range:
+        facts.append("**Range:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.range))
     if formula.assumptions:
         facts.append("**Assumes:** " + _text("; ".join(formula.assumptions)))
     if formula.applies_to:
@@ -117,7 +133,7 @@ def formula_section(formula, level=2, figure_paths=None):
     for text in formula.all_instructions:
         lines += [_text(text), ""]
     if formula.see_also:
-        lines += ["**See also:** " + ", ".join(f"`{name}`" for name in formula.see_also), ""]
+        lines += ["**See also:** " + ", ".join(_see_also(formula, name) for name in formula.see_also), ""]
     if formula.citations:
         lines += ["**Sources:**", ""]
         for citation in formula.citations:

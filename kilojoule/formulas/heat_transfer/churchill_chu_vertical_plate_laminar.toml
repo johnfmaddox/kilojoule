@@ -7,9 +7,9 @@ output = "Nubar_L"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; L is the plate height."
 instructions = "Slightly more accurate than the all-Ra form while the boundary layer is laminar."
 assumptions = ["uniform surface temperature", "quiescent surroundings", "laminar boundary layer"]
-valid = ["Ra_L <= 1e9"]
+range = ["Ra_L <= 1e9"]
 references = [{ key = "Churchill1975a" }]
-variants = ["churchill_chu_vertical_plate"]
+see_also = ["churchill_chu_vertical_plate"]
 
 examples = [
   { given = { Ra_L = 1e7, Pr = 0.7 }, expect = { Nubar_L = 29.552 } },

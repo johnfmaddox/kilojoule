@@ -8,7 +8,7 @@ output = "Nubar_D"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2."
 instructions = "Churchill–Bernstein covers every Re_D*Pr >= 0.2 with one equation; Zukauskas accounts for property variation through (Pr/Pr_s)**(1/4). Knudsen and Katz extended Hilpert's air data to other fluids with the Pr**(1/3) factor."
 assumptions = ["smooth circular cylinder", "uniform surface temperature"]
-valid = ["0.4 <= Re_D <= 4e5", "Pr >= 0.7"]
+range = ["0.4 <= Re_D <= 4e5", "Pr >= 0.7"]
 references = [{ key = "Hilpert1933" }, { key = "Knudsen1958" }]
 see_also = ["churchill_bernstein"]
 

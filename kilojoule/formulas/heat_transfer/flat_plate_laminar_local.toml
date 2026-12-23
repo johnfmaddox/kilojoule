@@ -8,9 +8,9 @@ output = "Nu_x"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. x is measured from the leading edge."
 instructions = "The boundary layer is laminar up to the critical Reynolds number, usually taken as Re_x = 5e5. The isothermal coefficient is Pohlhausen's similarity solution; the isoflux one is from Kays, Crawford and Weigand."
 assumptions = ["laminar boundary layer", "steady, incompressible flow", "constant properties", "heated from the leading edge"]
-valid = ["Re_x <= 5e5", "Pr >= 0.6"]
+range = ["Re_x <= 5e5", "Pr >= 0.6"]
 references = [{ key = "Pohlhausen1921" }, { key = "Kays2005" }]
-variants = ["flat_plate_laminar_average", "flat_plate_turbulent_local", "flat_plate_mixed_average"]
+see_also = ["flat_plate_laminar_average", "flat_plate_turbulent_local", "flat_plate_mixed_average"]
 
 examples = [
   { given = { Re_x = 1e5, Pr = 0.7, surface = "isothermal" }, expect = { Nu_x = 93.219 } },

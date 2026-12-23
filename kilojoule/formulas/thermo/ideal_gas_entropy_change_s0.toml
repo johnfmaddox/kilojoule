@@ -6,7 +6,7 @@ equation = "Delta_s = s0_2 - s0_1 - R*ln(p_2/p_1)"
 output = "Delta_s"
 note = "s° is the ideal-gas entropy at the reference pressure, a function of temperature only. Pressures are absolute."
 assumptions = ["ideal gas"]
-variants = ["ideal_gas_entropy_change"]
+see_also = ["ideal_gas_entropy_change"]
 
 [applies_to]
 law = "second law"

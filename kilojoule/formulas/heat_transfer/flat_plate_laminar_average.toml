@@ -7,9 +7,9 @@ output = "Nubar_L"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2."
 instructions = "The flow must stay laminar over the whole plate. When it turns turbulent before L, use the mixed boundary layer form."
 assumptions = ["laminar over the whole plate", "uniform surface temperature", "steady, incompressible flow", "constant properties"]
-valid = ["Re_L <= 5e5", "Pr >= 0.6"]
+range = ["Re_L <= 5e5", "Pr >= 0.6"]
 references = [{ key = "Pohlhausen1921" }]
-variants = ["flat_plate_laminar_local", "flat_plate_mixed_average"]
+see_also = ["flat_plate_laminar_local", "flat_plate_mixed_average"]
 
 examples = [
   { given = { Re_L = 1e5, Pr = 0.7 }, expect = { Nubar_L = 186.44 } },

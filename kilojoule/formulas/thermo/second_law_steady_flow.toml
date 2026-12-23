@@ -8,7 +8,7 @@ output = "Sdot_gen"
 note = "Qdot is heat transfer into the control volume across a boundary at the absolute temperature T_b. For heat across several boundary temperatures, add a Qdot/T_b term for each."
 instructions = "Sdot_gen > 0 for an irreversible process and 0 for a reversible one; a negative result means the process is impossible. For an adiabatic device, Qdot = 0."
 assumptions = ["steady state", "one inlet and one exit", "heat crosses the boundary where its temperature is T_b"]
-valid = ["Sdot_gen >= 0"]
+range = ["Sdot_gen >= 0"]
 see_also = ["steady_flow_energy", "second_law_closed_system"]
 
 [applies_to]

@@ -136,7 +136,7 @@ equation = "Nubar_D = C*Re_D**m*Pr**(1/3)"
 output = "Nubar_D"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2."
 assumptions = ["smooth circular cylinder", "uniform surface temperature"]
-valid = ["0.4 <= Re_D <= 4e5", "Pr >= 0.7"]
+range = ["0.4 <= Re_D <= 4e5", "Pr >= 0.7"]
 references = [{ key = "Hilpert1933" }, { key = "Knudsen1958" }]
 
 cases = [
@@ -176,16 +176,18 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `note` | no | shown every time it's shown: what a user mustn't miss |
 | `instructions` | no | how to use it, what to use instead |
 | `assumptions` | no | short phrases |
-| `valid` | no | conditions it holds under; numbers are in each symbol's declared units, so `"T_s <= 400"` means 400 K when `T_s` is declared in K |
+| `range` | no | conditions it holds under; numbers are in each symbol's declared units, so `"T_s <= 400"` means 400 K when `T_s` is declared in K |
 | `references` | correlations | keys from kiloJoule's bibliography or the set's `set.toml`, with `where` for the equation or table (`{ key = "Dittus1930", where = "Eq. (2)" }`) |
 | `applies_to` | no | what it applies to, for filtering: key = value or list of values (`flow = "external"`) |
 | `constants` | no | name = number, or a string with units (`g = "9.80665 m/s^2"`) |
 | `options` | no | name = list of choices, for cases no value decides |
 | `cases` | no | each with `when`, its coefficients, and optionally an `equation` of its own. `when` is a condition, a table of options (`when = { process = "heating" }`), or both (`when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }`). Cases without an `equation` use the formula's and give the same coefficients; a case with one gives the coefficients its equation uses. When every case has one, leave the formula's `equation` out |
 | `examples` | no, but recommended | `given`, `expect` and optionally `tolerance` (relative, default 0.001); numbers are in the declared units. Use values the source prints where you can |
-| `aliases`, `variants`, `see_also` | no | other names, and IDs of related formulas |
+| `aliases`, `see_also` | no | other names; IDs of related formulas (other forms of it, what to use instead), an ID in the same set or `set.id`. Shown with links, and `validate` checks that each is found |
 | `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
 | `figures` | no | images of it, each a `[[figures]]` table with `file` (an SVG, PNG or JPEG in the set's folder, relative to the formula file) and optionally `caption`, `alt` (for someone who can't see it; default the caption), `credit`, and `symbols`, the symbols and options it shows, which the symbol table refers to it for |
+
+A field kiloJoule doesn't know is an error, so a misspelling isn't silently ignored. Schema 1 only gains fields: a file that uses one added in a later kiloJoule needs that kiloJoule, and an older one says so. In a course's set, use only fields the students' kiloJoule has.
 
 A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and` or with `or`, not both: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`, and the Moody friction factor's range `"Re_D <= Re_cr or Re_D >= 4000"`, leaving out the transitional flow between. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked. A condition can compare two symbols declared in the same units (`"Re_D <= Re_cr"`).
 
