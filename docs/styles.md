@@ -11,22 +11,23 @@ updated: 2026-12-22
 | Role       | What it highlights                                                                                  | Default                  |
 | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------ |
 | `unknown`  | a name or table entry with no value yet, wherever it's shown                                         | red, underlined          |
-| `design`   | a design variable, `Design(...)`, that the optimizer picks but hasn't yet                            | purple, boxed            |
+| `design`   | a design variable, `kj.Design(...)`, that the optimizer picks but hasn't yet                            | purple, boxed            |
 | `known`    | a name or table entry with a value, in a calculation's symbolic form                                 | none                     |
 | `result`   | a calculation's result (the `r` stage), and each pass's result in a loop                             | none                     |
-| `emphasis` | a line marked `#[emph]`, or `Equation(..., emph=True)`: what `#[box]` would box                      | blue, double underlined  |
+| `emphasis` | a line marked `#[emph]`, or `kj.Equation(..., emph=True)`: what `#[box]` would box                      | blue, double underlined  |
 
 ## A style
 
 A style is a color, a decoration, both, or neither:
 
 ```python
-from kilojoule import *
+import kilojoule as kj
+from kilojoule.symbols import *
 
-Style(color="red", decoration="underline")
-Style(decoration="boxed")        # print-friendly: no color needed
-Style("yellow", "shaded")        # a highlighter
-Style()                          # no highlight
+kj.Style(color="red", decoration="underline")
+kj.Style(decoration="boxed")        # print-friendly: no color needed
+kj.Style("yellow", "shaded")        # a highlighter
+kj.Style()                          # no highlight
 ```
 
 - Colors: `red`, `green`, `blue`, `cyan`, `magenta`, `yellow`, `black`, `gray`, `white`, `darkgray`, `lightgray`, `brown`, `lime`, `olive`, `orange`, `pink`, `purple`, `teal`, `violet`. These are the names LaTeX (`xcolor`), MathJax and KaTeX all know. Any other name is an error, because KaTeX would quietly draw it in black and LaTeX would stop on it.
@@ -41,10 +42,10 @@ Printed in grayscale, or read by someone who can't tell red from green, a color 
 Styles are settings (`styles.unknown`, `styles.design`, `styles.known`, `styles.result`, `styles.emphasis`), so they're set like any other:
 
 ```python
-setup("thermo", styles={"unknown": {"color": "blue", "decoration": "boxed"}})
+kj.setup("thermo", styles={"unknown": {"color": "blue", "decoration": "boxed"}})
 
-params["styles.result"] = Style("purple")
-with params.context(styles={"known": {"color": "teal"}}):
+kj.params["styles.result"] = kj.Style("purple")
+with kj.params.context(styles={"known": {"color": "teal"}}):
     ...
 ```
 
@@ -56,7 +57,7 @@ unknown = { color = "orange", decoration = "underline" }
 emphasis = { color = "purple", decoration = "double underline" }
 ```
 
-`setup()` starts from the defaults and your own file each time, so deleting an argument and running the cell again takes effect.
+`kj.setup()` starts from the defaults and your own file each time, so deleting an argument and running the cell again takes effect.
 
 ## `#[emph]`
 
@@ -69,7 +70,7 @@ eta_th = Wdot_net/Qdot_in           #[emph box]
 #= Qdot - Wdot = mdot*(h[2] - h[1])  #[emph]
 ```
 
-It works where `box` does: on calculations, `#=` lines, `==` statements and `Equation(...)` statements, and on a `#=` line in a loop's body. The rubric shows a line without its emphasis, as it does without its box. See [Display options](rubrics.md#display-options) for the other markers.
+It works where `box` does: on calculations, `#=` lines, `==` statements and `kj.Equation(...)` statements, and on a `#=` line in a loop's body. The rubric shows a line without its emphasis, as it does without its box. See [Display options](rubrics.md#display-options) for the other markers.
 
 ## Where roles apply
 

@@ -4,8 +4,11 @@
     What the old template modules do since ``setup()`` replaced them
     (feature 9, D11): each warns with the lines that replace its
     import, runs that ``setup()``, and gives the names
-    ``from kilojoule import *`` gives, plus the few the template gave
-    that kilojoule no longer exports. They go at kiloJoule 1.0.
+    a template gave: every name ``from kilojoule.symbols import *``
+    gives, the functions and objects ``from kilojoule import *`` gave
+    before D56 (``setup``, ``states``, ``Summary``, ...), ``kj`` for the
+    new form, and the few the template gave that kilojoule no longer
+    exports. They go at kiloJoule 1.0.
 
     A template module is these two lines::
 
@@ -22,6 +25,7 @@ from pathlib import Path
 import numpy as np
 
 import kilojoule
+from kilojoule import symbols
 from kilojoule.common import KilojouleDeprecationWarning
 from kilojoule.migrate import TEMPLATES, setup_call
 
@@ -36,6 +40,17 @@ _HUMID_AIR_UNITS = {
 }
 
 
+#: what ``from kilojoule import *`` gave before D56 besides the names
+#: ``from kilojoule.symbols import *`` gives now
+_BEFORE_D56 = (
+    "setup", "params", "Style", "realfluid", "idealgas", "humidair", "solid", "constants",
+    "ureg", "Summary", "Equation", "formulas", "Formula", "Text", "Design", "maximize",
+    "minimize", "target", "tradeoff", "Calculations", "set_latex", "QuantityTable",
+    "ProcessTable", "Image", "check_solutions", "store_solutions", "name_and_date", "np", "plt",
+    "states", "processes",
+)
+
+
 def _bisect(*args, **kwargs):
     """`scipy.optimize.bisect`, imported on first use"""
     from scipy.optimize import bisect
@@ -46,7 +61,10 @@ def _bisect(*args, **kwargs):
 def _extras(template, preset):
     """The names `template` gave that ``from kilojoule import *`` doesn't,
     or gives with another meaning"""
-    extras = {"kilojoule": kilojoule}
+    from kilojoule.friction import moody_friction_factor
+
+    extras = {"kilojoule": kilojoule, "kj": kilojoule, "moody_friction_factor": moody_friction_factor,
+              "properties_dict": {name: column.units for name, column in kilojoule.states.dict.items()}}
     if preset in ("thermo", "fluids"):
         # the template's k column was the ratio of specific heats, now gamma
         kilojoule.states.dict["k"].set_units("")
@@ -85,14 +103,16 @@ def load(namespace):
         f"kilojoule.{template} is deprecated and will be removed in kiloJoule 1.0. Replace\n"
         f"    from kilojoule.{template} import *\n"
         f"with\n"
-        f"    from kilojoule import *\n"
-        f"    {setup_call(template)}\n"
+        f"    import kilojoule as kj\n"
+        f"    from kilojoule.symbols import *\n"
+        f"    kj.{setup_call(template)}\n"
         f"`python -m kilojoule.migrate notebook.ipynb` does this for a whole notebook.",
         KilojouleDeprecationWarning,
         skip_file_prefixes=_SKIP,
     )
     kilojoule.setup(preset, units=units, T=T)
-    names = {name: getattr(kilojoule, name) for name in kilojoule.__all__}
+    names = {name: getattr(symbols, name) for name in symbols.__all__}
+    names.update({name: getattr(kilojoule, name) for name in _BEFORE_D56})
     names.update(_extras(template, preset))
     namespace.update(names)
     return list(names)

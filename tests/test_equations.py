@@ -377,7 +377,8 @@ def test_box_on_an_expression_that_isnt_an_equation_warns(caplog):
 def test_equation_is_exported():
     import kilojoule
 
-    assert kilojoule.Equation is display.Equation and "Equation" in kilojoule.__all__
+    # kj.Equation (D56): an API name, not one of the bare names
+    assert kilojoule.Equation is display.Equation and "Equation" not in kilojoule.__all__
 
 
 def test_equation_in_a_branch_is_shown_as_the_equation():

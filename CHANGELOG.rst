@@ -4,6 +4,21 @@ Changelog
 
 Unreleased
 ==========
+- **Breaking:** a notebook starts with ``import kilojoule as kj`` and
+  ``from kilojoule.symbols import *``, then ``kj.setup(...)``.
+  ``kilojoule.symbols`` binds the math functions, ``Quantity``, ``qty``,
+  ``Unknown`` and every column (``T``, ``p``, ``q``, ``Wdot``,
+  ``Delta_s`` …); everything else is ``kj.<name>``: ``kj.setup``,
+  ``kj.states``, ``kj.processes``, ``kj.realfluid``, ``kj.Summary``,
+  ``kj.Equation``, ``kj.formulas`` and the rest. ``from kilojoule import
+  *`` now gives the math, ``Quantity``, ``qty`` and ``Unknown`` only, and
+  no longer gives ``np`` or ``plt``. ``moody_friction_factor`` is
+  ``kj.formulas.moody_friction_factor``; ``properties_dict`` is gone.
+  ``python -m kilojoule.migrate`` rewrites a notebook (rule
+  ``kj-namespace``); the template shims still give the old names until
+  1.0. ``%%showcalc`` drops ``kj.`` from what it shows. See
+  docs/migrating.md.
+- ``qty`` is ``Quantity``: ``qty(300, "K")`` or ``qty("300 K")``.
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``
   strikes a term out (``cancel(x, 0, "steady")`` with the value it
   cancels to above it and a reason under it), ``d(E_cv)/d(t)`` is a

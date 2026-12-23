@@ -2,10 +2,11 @@
     USCS_R
     ~~~~~~
     Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.USCS_R import *``
-    warns and does what these two lines do::
+    warns and does what these lines do::
 
-        from kilojoule import *
-        setup("thermo", units="USCS", T="degR")
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="USCS", T="degR")
 
     ``python -m kilojoule.migrate`` rewrites a notebook to use them.
 """

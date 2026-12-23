@@ -163,7 +163,7 @@ def _objective(call, objective):
         message = f"{call} takes the quantity to optimize, not a function"
         if call == "minimize":
             message += (": this is kiloJoule's minimize. scipy's, which takes a function, is "
-                        "scipy.optimize.minimize (or import it after `from kilojoule import *`)")
+                        "scipy.optimize.minimize")
         raise TypeError(message)
     if _is_comparison(objective):
         raise TypeError(f"{call} takes a quantity, not a comparison: a limit (x[6] >= 0.88) goes "

@@ -10,6 +10,7 @@ matplotlib.use("Agg")
 import pytest
 
 import kilojoule
+import kilojoule.symbols
 from kilojoule import display, idealgas, params, setup
 from kilojoule._setup import PRESETS, PROCESS_COLUMNS, configure_processes, configure_states
 from kilojoule._showcalc import unknowns
@@ -249,15 +250,16 @@ def test_other_two_part_indices_keep_their_comma():
 
 
 def star():
+    """A notebook's namespace after its two import lines (D56)"""
     namespace = {}
-    exec("from kilojoule import *", namespace)
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
     return namespace
 
 
 def test_star_import_gives_the_processes_table_and_its_columns():
     names = star()
-    assert names["processes"] is kilojoule.processes
-    assert set(PROCESS_COLUMNS) <= set(kilojoule.__all__)
+    assert "processes" not in names and names["kj"].processes is kilojoule.processes
+    assert set(PROCESS_COLUMNS) <= set(kilojoule.symbols.__all__)
     for name in PROCESS_COLUMNS:
         assert names[name] is kilojoule.processes.dict[name], name
     assert kilojoule.processes.states_table is kilojoule.states
@@ -345,7 +347,7 @@ def test_showcalc_writes_net_as_a_sum_with_zeros():
 
 def test_showcalc_writes_a_path_as_text_with_its_process():
     setup("thermo", quiet=True)
-    namespace, text = run("processes[1,2,'path'] = 'isentropic'\nprocesses['2s',3,'path'] = 'isobaric'")
+    namespace, text = run("kj.processes[1,2,'path'] = 'isentropic'\nkj.processes['2s',3,'path'] = 'isobaric'")
     assert r"{\mathrm{path}}_{ 1\to{}2 } &=  \text{isentropic}" in text
     assert r"\to{}3 } &=  \text{isobaric}" in text
     assert "processes" not in text.split("&=")[0]
@@ -373,8 +375,8 @@ def test_an_undefined_name_with_two_states_adds_a_process_column():
     namespace, text = run("Qdot_loss[2,3] = Quantity(5, 'kW')\ncp_x[1] = Quantity(4, 'kJ/kg/K')")
     assert isinstance(namespace["Qdot_loss"], ProcessColumn)
     assert kilojoule.processes.columns["Qdot_loss"][2, 3] == Quantity(5, "kW")
-    assert "adds a column" in text and "to `processes`" in text
-    assert "processes.add_property('Qdot_loss', units='kW')" in text
+    assert "adds a column" in text and "to `kj.processes`" in text
+    assert "kj.processes.add_property('Qdot_loss', units='kW')" in text
     assert "cp_x" in kilojoule.states.columns and "cp_x" not in kilojoule.processes.columns
     setup("thermo", quiet=True)  # takes the added columns away again
     assert "Qdot_loss" not in kilojoule.processes.columns
@@ -499,13 +501,13 @@ def test_star_import_gives_the_difference_columns():
     from kilojoule.organization import DifferenceColumn
 
     names = star()
-    assert set(DIFFERENCE_COLUMNS) <= set(kilojoule.__all__)
+    assert set(DIFFERENCE_COLUMNS) <= set(kilojoule.symbols.__all__)
     for name in DIFFERENCE_COLUMNS:
         assert names[name] is kilojoule.processes.dict[name], name
         assert isinstance(names[name], DifferenceColumn)
     assert "Delta_x" not in DIFFERENCE_COLUMNS and "Delta_phase" not in DIFFERENCE_COLUMNS
     for name in ("Delta_M", "Delta_R", "Delta_c_v", "Delta_c_p"):
-        assert name not in DIFFERENCE_COLUMNS and name not in kilojoule.__all__
+        assert name not in DIFFERENCE_COLUMNS and name not in kilojoule.symbols.__all__
         assert name not in kilojoule.processes.dict
 
 

@@ -814,11 +814,12 @@ def _source_note(node, source):
 def _typed_value(evaluator, node):
     """The value of `node` if it is a temperature written out in °C or °F
     (``Quantity(20, 'degC')``, ``20*ureg.degC``), else ``None``"""
-    match node:
-        case ast.Call(func=ast.Name(id="Quantity")) | ast.BinOp(op=ast.Mult()):
-            outcome = evaluator.outcome(node)
-            if outcome.ok and is_offset_temperature(outcome.value):
-                return outcome.value
+    written = _unknowns.is_quantity_call(node, evaluator.namespace) or (
+        isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult))
+    if written:
+        outcome = evaluator.outcome(node)
+        if outcome.ok and is_offset_temperature(outcome.value):
+            return outcome.value
     return None
 
 
@@ -3073,15 +3074,26 @@ class QuantityTables:
         :param show: display each table immediately, rather than only building `self.output_string` (Default value = False)
         :param **kwargs:
         """
+        import kilojoule
+
         self.namespace = get_caller_namespace() if namespace is None else namespace
 
         self.output_string = ""
         tables = [(k, v) for k, v in self.namespace.items()
                   if not k.startswith("_") and isinstance(v, QuantityTable)]
+        # kj.states and kj.processes even when the namespace doesn't hold
+        # them (D56: `import kilojoule as kj`, or a notebook that rebinds
+        # `states`), sorted as if they were named so; states only once it
+        # has a state
+        found = {id(v) for _, v in tables}
+        if id(kilojoule.states) not in found and len(kilojoule.states):
+            tables.append(("states", kilojoule.states))
+        if id(kilojoule.processes) not in found:
+            tables.append(("processes", kilojoule.processes))
         # states before processes, and a processes table only once it
         # has a process (D57)
         tables.sort(key=lambda item: (isinstance(item[1], ProcessTable), item[0]))
-        for k, v in tables:
+        for _, v in tables:
             if isinstance(v, ProcessTable) and not len(v):
                 continue
             self.output_string += v.display(show=show)

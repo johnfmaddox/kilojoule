@@ -177,17 +177,17 @@ def _plus_minus_arguments(node: ast.Call) -> tuple | None:
     return arguments["error"], arguments.get("relative")
 
 
-def _shown_as_value(node: ast.AST) -> bool:
+def _shown_as_value(node: ast.AST, namespace=None) -> bool:
     """Whether :meth:`Renderer.render` shows `node`'s numeric form as its
-    value (a name, ``T[2]``, ``obj.x``, ``Quantity(...)``), not as an
-    expression with values substituted"""
+    value (a name, ``T[2]``, ``obj.x``, ``Quantity(...)`` by any name),
+    not as an expression with values substituted"""
     match node:
         case ast.Name() | ast.Subscript() | ast.Attribute() | ast.Constant():
             return True
-        case ast.Call(func=ast.Name(id="Quantity")):
+        case ast.Call() if unknowns.is_quantity_call(node, namespace):
             return True
         case ast.Call() if _is_conversion(node):
-            return _shown_as_value(node.func.value)
+            return _shown_as_value(node.func.value, namespace)
         case _:
             return False
 
@@ -972,7 +972,7 @@ class Renderer:
         symbolic = opening + ", ".join(symbolic_parts) + closing
         numeric = opening + ", ".join(numeric_parts) + closing
 
-        if name == "Quantity":
+        if unknowns.is_quantity_call(node, self.evaluator.namespace):
             symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
         return Rendered(symbolic, numeric)
 
@@ -988,7 +988,7 @@ class Renderer:
         if self.plan is not None and receiver in self.plan.factors:
             # the value before it, with a factor (5 MPa · (1000 kPa / 1 MPa))
             return shown
-        if _shown_as_value(receiver):
+        if _shown_as_value(receiver, self.evaluator.namespace):
             return Rendered(shown.symbolic, self.numeric_text(self.evaluator.outcome(node), self.code(node)))
         return shown
 
@@ -1063,10 +1063,24 @@ class Renderer:
         if nested_attr:
             return Rendered(code, code)
         *owner, attribute = code.split(".")
-        symbolic = f"\\underset{{ {'.'.join(owner)} }}{{ {attribute} }}".replace("_", "\\_")
+        if owner and self._is_kilojoule(owner[0]):
+            owner = owner[1:]  # kj.constants.gravity as constants.gravity (D56)
+        if owner:
+            symbolic = f"\\underset{{ {'.'.join(owner)} }}{{ {attribute} }}".replace("_", "\\_")
+        elif in_fn_call:  # kj.ureg(...): the function, as ureg(...) is
+            symbolic = attribute.replace("_", "\\_")
+        else:  # kj.T: the column, written as T is
+            symbolic = self.name_latex(attribute, self.evaluator.outcome(node))
         if in_fn_call:
             return Rendered(symbolic, symbolic)
         return Rendered(symbolic, self.numeric_text(self.evaluator.outcome(node), code, node))
+
+    def _is_kilojoule(self, name) -> bool:
+        """Whether `name` is the kilojoule package in the namespace
+        (``import kilojoule as kj``)"""
+        import kilojoule
+
+        return self.evaluator.namespace.get(name) is kilojoule
 
     def _render_list(self, node):
         items = [self.render(e) for e in node.elts]

@@ -196,7 +196,7 @@ DC = r"\mathrm{\Delta {}^{\circ}C}"
 def ns():
     setup("thermo", units="kSI", T="degC", quiet=True)
     namespace = {}
-    exec("from kilojoule import *", namespace)
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
     namespace["air"] = idealgas.Properties("Air")
     kilojoule.T[1] = Quantity(30, "degC")
     kilojoule.p[1] = Quantity(100, "kPa")

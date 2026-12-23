@@ -15,9 +15,21 @@ from kilojoule.units import Quantity, ureg
 
 @pytest.fixture(autouse=True)
 def _fresh():
+    """No unknowns, and kj.states and kj.processes as they were: a column
+    a statement adds goes into kj.states itself (D56)"""
     unknowns.reset()
+    tables = [kilojoule.states, kilojoule.processes]
+    before = [(dict(t.dict), list(t._shown), set(t._removed)) for t in tables]
     yield
     unknowns.reset()
+    for table, (columns, shown, removed) in zip(tables, before):
+        for name in set(table.dict) - set(columns):
+            del table.dict[name]
+        table._shown[:] = shown
+        table._removed.clear()
+        table._removed.update(removed)
+        for column in table.dict.values():
+            column.dict.clear()
 
 
 def _calc(source, namespace, **kwargs):
@@ -273,8 +285,10 @@ def test_a_notebooks_own_sympy_symbols_arent_unknowns():
 
 
 def _table(**values):
-    """A states table with T, p and h columns, and its columns as names"""
-    states = kilojoule.QuantityTable(["T", "p", "h"], unit_system="kSI_C")
+    """kj.states, set up for thermo in kSI with T in °C, and its T, p and
+    h columns as names (the _fresh fixture removes the columns a test adds)"""
+    kilojoule.setup("thermo", units="kSI", T="degC", quiet=True)
+    states = kilojoule.states
     for state, value in values.items():
         states.dict["T"][state.lstrip("T")] = value
     columns = {name: states.dict[name] for name in ("T", "p", "h")}
@@ -425,14 +439,13 @@ def test_an_element_can_be_declared():
     assert entries["q"].value.units == ureg.kJ / ureg.kg
 
 
-def test_without_a_states_table_a_known_value_for_an_element_isnt_stored():
-    # no table to add a column to (D6)
-    namespace = _namespace()
-    calc = _calc("m[2] = 5\n", namespace)
-    assert "m" not in namespace
-    assert "Line 2 wasn't run" in calc.cell_output
-    assert UNKNOWN + "{m}_{ 2 }}}" in calc.cell_output
-    assert UNKNOWN + "{" + UNKNOWN not in calc.cell_output  # styled once
+def test_a_known_value_for_an_element_goes_into_kj_states_whatever_the_notebook_calls_it():
+    # kj.states, not a name in the namespace (D56): a notebook that
+    # rebinds `states` still gets the table
+    namespace = _namespace(states=[1, 2, 3])
+    calc = _calc("zeta[2] = 5\n", namespace)
+    assert namespace["zeta"] is kilojoule.states.dict["zeta"] and namespace["states"] == [1, 2, 3]
+    assert "adds a column" in calc.cell_output and "`kj.states`" in calc.cell_output
 
 
 def test_a_name_used_alone_too_is_one_unknown():
@@ -462,7 +475,7 @@ def test_a_known_value_for_an_element_of_an_undefined_name_adds_a_column():
     assert "**New columns**" in output and "**Unknowns**" not in output and "\\color" not in output
     assert "`cp` wasn't defined, so line 2 adds a column" in output and "from its value" in output
     # what plain Python needs instead (guideline 1)
-    assert "`cp = states.add_property('cp', units='kJ/K/kg')`" in output
+    assert "`cp = kj.states.add_property('cp', units='kJ/K/kg')`" in output
 
 
 def test_a_new_column_takes_its_units_from_the_name():
@@ -489,8 +502,8 @@ def test_a_hidden_column_of_the_table_is_used():
     states.remove_property("rho")
     calc = _calc("rho[1] = Quantity(1000, 'kg/m^3')\n", namespace)
     assert namespace["rho"] is states.dict["rho"] and "rho" in states.columns
-    assert "uses the `states` column" in calc.cell_output
-    assert "`rho = states.add_property('rho')`" in calc.cell_output
+    assert "uses the `kj.states` column" in calc.cell_output
+    assert "`rho = kj.states.add_property('rho')`" in calc.cell_output
 
 
 def test_earlier_element_unknowns_become_entries_of_the_new_column():

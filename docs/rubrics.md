@@ -52,7 +52,7 @@ check = helper(T[2])              #[hide]
 ```
 
 - They attach like rubric markers: at the end of a line, to that statement; on their own line, to the statement below, unless a blank line comes first.
-- `box`, `emph` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
+- `box`, `emph` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `kj.Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
 - A loop inside a loop is shown with it, each equation once and a line per inner pass, and each loop is shortened on its own. `passes=` or `hide` on the inner loop's line (or on its own line just above it) applies to that loop; on the outer loop's line it applies to every loop in it. A rubric marker on the inner loop's line still makes an item of the whole statement. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
 - kilojoule warns if options can't apply: options with no statement to attach to, `box`, `emph` or `tex.` on a line that isn't a calculation or an equation, `passes=` on a line that isn't a loop, or display options in Markdown or in a cell without `%%showcalc`.
@@ -77,7 +77,7 @@ Q = m*c*(T[2] - T[1])                     #[3 tex.symbolic="m\,c\,\Delta T"] Hea
 - The value is taken literally, in math mode: spaces, commas, brackets and backslashes included, with no escapes. One holding a `"` goes in single quotes, `tex.after='…'`. A value can't hold the quote it's written in.
 - Only `tex.` options take quoted values. Grammar errors make the comment an ordinary comment, with a warning: a quote left open, text right after the closing quote, a value with no quotes (`tex.after=\quad`), an empty value, an unknown key (`tex.middle="…"`), or a key given twice in one marker. `# [tex]` (a pint unit) stays an ordinary comment; only `tex.` with a dot starts a marker.
 - On a calculation, `tex.symbolic` replaces the `s` stage. The target, the numbers substituted and the result are still generated, so the `n` and `r` lines stay as they were. With `show=` leaving out `s`, it isn't shown.
-- On a `#=` line, a `==` statement or an `Equation(…)` statement, `tex.symbolic` replaces every side after the first on the symbolic line (`#= eta = W/Q = 1 - Q_L/Q` with `tex.symbolic="1 - T_L/T_H"` shows `\eta = 1 - T_L/T_H`). The line with values substituted, and a `==` statement's check, are generated as before. `Equation("…", tex_before=…, tex_after=…, tex_symbolic=…)` takes them as arguments. A marker on an `Equation(…)` statement replaces the argument with the same key and keeps the others.
+- On a `#=` line, a `==` statement or a `kj.Equation(…)` statement, `tex.symbolic` replaces every side after the first on the symbolic line (`#= eta = W/Q = 1 - Q_L/Q` with `tex.symbolic="1 - T_L/T_H"` shows `\eta = 1 - T_L/T_H`). The line with values substituted, and a `==` statement's check, are generated as before. `kj.Equation("…", tex_before=…, tex_after=…, tex_symbolic=…)` takes them as arguments. A marker on a `kj.Equation(…)` statement replaces the argument with the same key and keeps the others.
 - Directly in a loop's body, a `#=` line's options apply to the form shown on the loop's first lines. With `show=n`, which has no such form, they apply to each pass's line instead. In an `if`'s body, they apply as at the top level.
 - The rubric item gets the same LaTeX. On a calculation, `tex.before` and `tex.after` frame whatever stages the rubric shows, and `tex.symbolic` is its `s` stage.
 - Options from several markers on one line combine. A later marker's value replaces an earlier one with the same key, with a warning.
@@ -94,8 +94,8 @@ T[2] = T[1]*(p[2]/p[1])**((k-1)/k)                  #[eq:isentropic box]
 #= Qdot - Wdot = mdot*(h[2] - h[1])                 #[3 eq:first-law] Energy balance
 ```
 
-- A label goes on a calculation, a `#=` line (in an `if`'s body too), a `==` statement or an `Equation(…)` statement; `Equation("…", label="eq:first-law")` labels one from any cell. On anything else, or in a loop's body, where the equation is shown more than once, it isn't numbered, and kilojoule warns. A label used twice in a cell numbers only the first.
-- In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's last line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
+- A label goes on a calculation, a `#=` line (in an `if`'s body too), a `==` statement or a `kj.Equation(…)` statement; `kj.Equation("…", label="eq:first-law")` labels one from any cell. On anything else, or in a loop's body, where the equation is shown more than once, it isn't numbered, and kilojoule warns. A label used twice in a cell numbers only the first.
+- In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's last line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `kj.setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
 - In the PDF, LaTeX numbers the equation by its place in the document, as it numbers every other line (so the number can differ from the notebook's), and references find it.
 - A reference is `\eqref{eq:first-law}`, "(2)", or `\ref{eq:first-law}`, "2". In text a `%%showcalc` cell shows (a string, or a comment with `--comments`) kilojoule writes the number in its place, outside `$…$` only. In a Markdown cell a reference works only in the PDF: VS Code shows it as written (and as an error inside `$…$`), because its math renderer, KaTeX, knows no references.
 
@@ -169,21 +169,21 @@ A `#=` line is never run, so it can show what Python can't write: a canceled ter
 - `Sum`, `Product`, `Integral` and `Limit` take sympy's arguments, in sympy's order.
 - A side that's a comparison (`#= Integral(delta(Q)/T, closed=True) <= 0`) has no parentheses around it.
 - A form written another way (`cancel()`, `Limit(f, x)`) is an error that shows how it's written.
-- Display forms work only on `#=` lines and in `Equation("…")`. On a calculation or a `==` statement they're ordinary calls: plain Python raises `NameError`, and `%%showcalc` lists the name as undefined, with a note to write it on a `#=` line.
+- Display forms work only on `#=` lines and in `kj.Equation("…")`. On a calculation or a `==` statement they're ordinary calls: plain Python raises `NameError`, and `%%showcalc` lists the name as undefined, with a note to write it on a `#=` line.
 
 **Raw LaTeX in an equation.** `$…$` inside a side is shown as written, on both lines: `#= q = $-k\nabla T$`. A whole line of it, `#= $\oint \frac{\delta Q}{T} \le 0$`, takes markers (`box`, labels, rubric points, `tex.*`), which a raw string can't. It has no values to substitute, so `show=n` on it shows it as written, with a warning. An `=` or a `#` inside `$…$` is part of the LaTeX. A `$…$` that's an argument of `tex.NAME` is passed as written: `tex.textcolor($gray$, x)`. The LaTeX has to work in KaTeX (VS Code) and in LaTeX (the PDF), as for [raw LaTeX options](#raw-latex).
 
-`Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%showcalc`, display forms and `~=` included:
+`kj.Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%showcalc`, display forms and `~=` included:
 
 ```python
-Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
-Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
+kj.Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
+kj.Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
 ```
 
 - The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `emph=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
 - It reads its values when it's created, from where it's created: the notebook, or a function's local variables.
 - In a plain cell it's shown where it's written, and a cell that ends with it shows it once. `display(eq)` or `eq.display()` shows it again, including one created with `hide=True`. Outside IPython it prints its Markdown.
-- In a `%%showcalc` cell it's part of the cell's output, in its place. Markers apply to it as to a `#=` line: `Equation("…")  #[3 sn] Energy balance` is a rubric item. `eq = Equation("…")` shows the equation, not a calculation.
+- In a `%%showcalc` cell it's part of the cell's output, in its place. Markers apply to it as to a `#=` line: `kj.Equation("…")  #[3 sn] Energy balance` is a rubric item. `eq = kj.Equation("…")` shows the equation, not a calculation.
 
 ### Checked equations
 
@@ -219,7 +219,7 @@ The first line shows as: The exit temperature $T_2 = 549.12\ \mathrm{K}$ is belo
 - After a `:`, `.3` gives 3 significant figures and a unit converts to it: `{p:kPa}`, `{p:.3 kPa}`. `!s` and `!r` give Python's own text for the value.
 - A multi-line one is indented like a docstring. A reference to an equation label needs its braces doubled, as in an f-string, and `rt"…"` saves doubling the backslash: `rt"From \eqref{{eq:first-law}}, …"`.
 - In a loop, a template string can name each pass: `t"Gas {c}:"`. A rubric marker on one makes an item with its text.
-- From any other cell, `Text(t"…")` shows it, where it's written; `str()` gives its Markdown. In plain Python a template string isn't a `str`: `print(t"…")` shows its parts, and `t"…" + "text"` raises `TypeError`.
+- From any other cell, `kj.Text(t"…")` shows it, where it's written; `str()` gives its Markdown. In plain Python a template string isn't a `str`: `print(t"…")` shows its parts, and `t"…" + "text"` raises `TypeError`.
 
 ## Where markers go
 
@@ -229,9 +229,9 @@ Markers never show in the notebook. What a marker is attached to decides where i
 | --------------------------------------------------- | ----------------- | ------------- |
 | end of a calculation line `x = …  #[3]`             | the calculation   | the equation  |
 | end of a `#=` line, or on its own line above one    | the equation      | the equation  |
-| end of an `Equation(…)` line                        | the equation      | the equation  |
+| end of a `kj.Equation(…)` line                        | the equation      | the equation  |
 | end of a string line `"text"  #[2]`                 | the text          | the text      |
-| end of a `Summary(…)` or `Quantities(…)` line       | the values        | the values    |
+| end of a `kj.Summary(…)` or `Quantities(…)` line       | the values        | the values    |
 | end of a Markdown line `text <!--[2]-->`            | the text          | the text      |
 | its own line `#[2] text` or `<!--[2] text-->`       | nothing           | the text      |
 | no marker                                           | as always         | nothing       |
@@ -260,12 +260,12 @@ T[2] = T[1].to('K') + (T['2s']-T[1].to('K'))/eta_compressor  #[+]
 - A marker on an `if` line puts what the statement showed in the rubric, on one line: the condition that decided the branch ("Since $Re = 27483 \ge 2300$:") and the branch's equations and text. A marker on a line inside the `if` does the same.
 - A marker on a `for` or `while` line puts the loop's lines in the rubric, below the item's label: each equation once with the loop variable's range, then the lines of the passes shown in the notebook.
 
-A marked `Summary(…)` or `Quantities(…)` line in a `%%showcalc` cell puts its `symbol = value` block in the rubric, in the same columns. Boxes from `style="box"` are left out, and so are the state tables a `Summary()` with no list of variables includes.
+A marked `kj.Summary(…)` or `Quantities(…)` line in a `%%showcalc` cell puts its `symbol = value` block in the rubric, in the same columns. Boxes from `style="box"` are left out, and so are the state tables a `kj.Summary()` with no list of variables includes.
 
 ```python
 %%showcalc
-Summary([f'T[{i}]' for i in range(1, 6)], n_col=6)  #[-] Engine temperatures
-Summary(['F_net', 'mdot_fuel', 'AF'])  #[-]
+kj.Summary([f'T[{i}]' for i in range(1, 6)], n_col=6)  #[-] Engine temperatures
+kj.Summary(['F_net', 'mdot_fuel', 'AF'])  #[-]
 ```
 
 ### Markdown cells

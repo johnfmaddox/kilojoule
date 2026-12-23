@@ -194,19 +194,20 @@ def migrate_cells(*sources):
 
 
 @pytest.mark.parametrize("module, call", [
-    ("templates.default", 'setup("thermo", units="kSI")'),
-    ("templates.kSI_C", 'setup("thermo", units="kSI", T="degC")'),
-    ("templates.USCS_R", 'setup("thermo", units="USCS", T="degR")'),
-    ("templates.humidair_USCS_F", 'setup("humid air", units="USCS", T="degF")'),
-    ("templates.ht", 'setup("heat transfer")'),
-    ("fluids", 'setup("fluids")'),
-    ("thermo", 'setup("thermo", units="kSI")'),
+    ("templates.default", 'kj.setup("thermo", units="kSI")'),
+    ("templates.kSI_C", 'kj.setup("thermo", units="kSI", T="degC")'),
+    ("templates.USCS_R", 'kj.setup("thermo", units="USCS", T="degR")'),
+    ("templates.humidair_USCS_F", 'kj.setup("humid air", units="USCS", T="degF")'),
+    ("templates.ht", 'kj.setup("heat transfer")'),
+    ("fluids", 'kj.setup("fluids")'),
+    ("thermo", 'kj.setup("thermo", units="kSI")'),
 ])
 def test_a_template_import_becomes_setup(module, call):
+    # template-imports, then kj-namespace (D56)
     cells, _ = migrate_cells(f"from kilojoule.{module} import *  # Import library\nx = 1")
     lines = cells[0].split("\n")
-    assert lines[0] == "from kilojoule import *  # Import library"
-    assert lines[1] == call
+    assert lines[:2] == ["import kilojoule as kj  # Import library", "from kilojoule.symbols import *"]
+    assert lines[2] == call
     assert lines[-1] == "x = 1"
 
 
@@ -215,12 +216,12 @@ def test_names_the_template_gave_are_added_when_used():
         "from kilojoule.fluids import *",
         "export_html()\nkilojoule.schemdraw.thermo.pipe.Pipe()",
     )
-    assert cells[0].split("\n")[2:] == ["import kilojoule", "from kilojoule.solution_hash import export_html"]
+    assert cells[0].split("\n")[3:] == ["import kilojoule", "from kilojoule.solution_hash import export_html"]
     cells, _ = migrate_cells("from kilojoule.fluids import *\nfrom kilojoule.solution_hash import export_html",
                              "export_html()")
     assert "from kilojoule.solution_hash import export_html" == cells[0].split("\n")[-1]  # not twice
     cells, _ = migrate_cells("from kilojoule.templates.ht import *", "f = bisect(g, 0, 1)\nscipy.special.iv(0, 1)")
-    assert cells[0].split("\n")[2:] == ["import scipy", "from scipy.optimize import bisect"]
+    assert cells[0].split("\n")[3:] == ["import scipy", "from scipy.optimize import bisect"]
 
 
 def test_humid_air_object_is_created_and_used():
@@ -229,20 +230,21 @@ def test_humid_air_object_is_created_and_used():
         "states.fix(1, humidair)\nh[1] = humidair.h(T=T[1], rel_hum=phi[1])\n# humidair.p = p\nw = water.h(T=T[1], x=0)",
     )
     assert cells[0].split("\n") == [
-        "from kilojoule import *",
-        'setup("humid air", units="USCS", T="degF")',
-        "air = humidair.Properties()",
-        'water = realfluid.Properties("Water")',
+        "import kilojoule as kj",
+        "from kilojoule.symbols import *",
+        'kj.setup("humid air", units="USCS", T="degF")',
+        "air = kj.humidair.Properties()",
+        'water = kj.realfluid.Properties("Water")',
         "psych = air.psychrometric_chart()",
     ]
-    assert cells[1] == ("states.fix(1, air)\nh[1] = air.h(T=T[1], rel_hum=phi[1])\n"
+    assert cells[1] == ("kj.states.fix(1, air)\nh[1] = air.h(T=T[1], rel_hum=phi[1])\n"
                         "# humidair.p = p\nw = water.h(T=T[1], x=0)")
 
 
 def test_humid_air_object_gets_another_name_if_air_is_taken():
     cells, _ = migrate_cells("from kilojoule.templates.humidair_default import *",
                              "air = idealgas.Properties('Air')\nhumidair.T(rel_hum=1, omega=omega[1])")
-    assert "humid_air = humidair.Properties()" in cells[0]
+    assert "humid_air = kj.humidair.Properties()" in cells[0]
     assert cells[1].endswith("humid_air.T(rel_hum=1, omega=omega[1])")
 
 
@@ -285,7 +287,7 @@ def test_a_migrated_notebook_runs():
     finally:
         import kilojoule
 
-        namespace["params"].reset(user_file=False)
+        kilojoule.params.reset(user_file=False)
         kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
 
 
@@ -293,7 +295,7 @@ def test_only_the_first_template_import_becomes_setup():
     cells, _ = migrate_cells("from kilojoule.templates.default import *\nT[1] = Quantity(300, 'K')",
                              "x = 2",
                              "from kilojoule.templates.default import *\ny = T[1]")
-    assert cells[0].startswith('from kilojoule import *\nsetup("thermo", units="kSI")')
+    assert cells[0].startswith('import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup("thermo", units="kSI")')
     assert cells[2] == "y = T[1]"  # a second setup() would empty the table
 
 
@@ -302,6 +304,87 @@ def test_gamma_column_renames_k_named_in_strings():
         "from kilojoule.templates.default import *",
         "check_solutions(\"T[2] k['mix'] mk[1]\".split(), prefix='HW6')",
         '%%showcalc\n"""Ratio\nk[1] is c_p/c_v"""\nk[1] = c_p[1]/c_v[1]')
-    assert cells[1] == "check_solutions(\"T[2] gamma['mix'] mk[1]\".split(), prefix='HW6')"
+    assert cells[1] == "kj.check_solutions(\"T[2] gamma['mix'] mk[1]\".split(), prefix='HW6')"
     assert cells[2] == '%%showcalc\n"""Ratio\ngamma[1] is c_p/c_v"""\ngamma[1] = c_p[1]/c_v[1]'
     assert not [c for c in changes if c.problem]
+
+
+# ------------------------------------------------------------ kj namespace
+
+
+def test_the_star_import_becomes_the_two_lines_and_the_api_goes_through_kj():
+    cells, changes = migrate_cells(
+        'from kilojoule import *  # Import library\nsetup("thermo", units="kSI", T="degC")\n'
+        'water = realfluid.Properties("Water")',
+        '%%showcalc\n#= formulas.hilpert\nT[1] = Quantity(300, "K")\nstates.fix(1, water, T[1], x=0)\n'
+        'Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\nSummary(namespace=globals(), show=True);',
+    )
+    assert cells[0].split("\n") == [
+        "import kilojoule as kj  # Import library",
+        "from kilojoule.symbols import *",
+        'kj.setup("thermo", units="kSI", T="degC")',
+        'water = kj.realfluid.Properties("Water")',
+    ]
+    # a #= line keeps formulas.NAME (D49); keywords and attributes stay
+    assert cells[1] == ('%%showcalc\n#= formulas.hilpert\nT[1] = Quantity(300, "K")\n'
+                        'kj.states.fix(1, water, T[1], x=0)\nNu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n'
+                        'kj.Summary(namespace=globals(), show=True);')
+    assert {c.rule for c in changes} == {"kj-namespace"} and not [c for c in changes if c.problem]
+
+
+def test_np_and_plt_are_imported_where_used():
+    cells, _ = migrate_cells("from kilojoule import *", "x = np.linspace(0, 1)\nplt.plot(x, x)")
+    assert cells[0].split("\n") == ["import kilojoule as kj", "from kilojoule.symbols import *",
+                                    "import numpy as np", "import matplotlib.pyplot as plt"]
+    cells, _ = migrate_cells("from kilojoule import *\nimport numpy as np", "x = np.zeros(2)")
+    assert cells[0].count("import numpy as np") == 1
+
+
+def test_names_the_notebook_binds_itself_are_left_alone():
+    cells, _ = migrate_cells("from kilojoule import *\nfrom kilojoule.solution_hash import name_and_date",
+                             "states = [1, 2]\nname_and_date(Name)\nfor i in states:\n    print(i)\n"
+                             "store_solutions()\nx = obj.states")
+    assert cells[1] == ("states = [1, 2]\nname_and_date(Name)\nfor i in states:\n    print(i)\n"
+                        "kj.store_solutions()\nx = obj.states")
+
+
+def test_strings_and_comments_are_left_alone():
+    cells, _ = migrate_cells("from kilojoule import *", '# setup(...) again\nprint("states and Summary")')
+    assert cells[1] == '# setup(...) again\nprint("states and Summary")'
+
+
+def test_a_name_that_is_gone_is_left_for_a_person():
+    cells, changes = migrate_cells("from kilojoule import *", "f = moody_friction_factor(Re=Quantity(1e5, ''))")
+    assert cells[1] == "f = moody_friction_factor(Re=Quantity(1e5, ''))"
+    assert any(c.problem and "kj.formulas.moody_friction_factor" in c.problem for c in changes)
+
+
+def test_a_notebook_that_binds_kj_is_left_for_a_person():
+    cells, changes = migrate_cells("from kilojoule import *\nkj = 3")
+    assert cells[0] == "from kilojoule import *\nkj = 3"
+    assert changes[0].problem and "binds `kj`" in changes[0].problem
+
+
+def test_a_second_star_import_goes():
+    cells, _ = migrate_cells("from kilojoule import *\nsetup('thermo')", "from kilojoule import *\nx = 1")
+    assert cells[1] == "x = 1"
+
+
+def test_a_migrated_kj_notebook_runs_and_shows_the_same():
+    import kilojoule
+    from kilojoule.display import Calculations
+
+    old = ["from kilojoule import *\nsetup('thermo', units='kSI', T='degC', quiet=True)\n"
+           "water = realfluid.Properties('Water')",
+           "T[1] = Quantity(25, 'degC')\nx[1] = 0\nstates.fix(1, water, T[1], x[1])\n"
+           "h_1 = water.h(T=T[1], x=x[1])"]
+    new, _ = migrate_cells(*old)
+    try:
+        namespace = {}
+        exec(new[0], namespace)
+        shown = Calculations(namespace=namespace, input_string=new[1]).cell_output
+        assert namespace["kj"] is kilojoule and "setup" not in namespace
+        assert r"\underset{ water }{ h }" in shown and kilojoule.h[1] is not None
+    finally:
+        kilojoule.params.reset(user_file=False)
+        kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")

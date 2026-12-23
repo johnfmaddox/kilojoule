@@ -6,17 +6,17 @@ updated: 2026-12-22
 
 # Formulas
 
-`kilojoule.formulas` holds ready-made equations: laws, definitions and correlations. Each keeps its source, assumptions, range, notes and any coefficients that depend on the conditions. A formula can be shown, used to calculate any of its symbols, rearranged, checked against its range, and copied out as plain Python. `from kilojoule import *` gives `formulas` and `Formula`.
+`kilojoule.formulas` holds ready-made equations: laws, definitions and correlations. Each keeps its source, assumptions, range, notes and any coefficients that depend on the conditions. A formula can be shown, used to calculate any of its symbols, rearranged, checked against its range, and copied out as plain Python. After `import kilojoule as kj` they are `kj.formulas` and `kj.Formula`.
 
 ```python
-formulas.dittus_boelter                                   # everything about it
-formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="cooling")      # its output, Nu_D
-formulas.dittus_boelter.evaluate("Re_D", Nu_D=150, Pr=0.7, process="heating")
-formulas.dittus_boelter.solved_for("Re_D")                # a formula, rearranged
-formulas.dittus_boelter.check(Re_D=Re_D, Pr=Pr)           # which conditions hold
-print(formulas.hilpert.code())                            # Python to paste
-formulas.heat_transfer                                    # a set, its formulas listed
-formulas.search("Nusselt").where(flow="external", Re_D=2e4)   # find one
+kj.formulas.dittus_boelter                                   # everything about it
+kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="cooling")      # its output, Nu_D
+kj.formulas.dittus_boelter.evaluate("Re_D", Nu_D=150, Pr=0.7, process="heating")
+kj.formulas.dittus_boelter.solved_for("Re_D")                # a formula, rearranged
+kj.formulas.dittus_boelter.check(Re_D=Re_D, Pr=Pr)           # which conditions hold
+print(kj.formulas.hilpert.code())                            # Python to paste
+kj.formulas.heat_transfer                                    # a set, its formulas listed
+kj.formulas.search("Nusselt").where(flow="external", Re_D=2e4)   # find one
 ```
 
 Every built-in formula is listed, with everything about it, on the [formula sets](formulas/index.md) pages.
@@ -24,12 +24,12 @@ Every built-in formula is listed, with everything about it, on the [formula sets
 ## Finding a formula
 
 ```python
-formulas.search("Nusselt")
-formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")
-formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
+kj.formulas.search("Nusselt")
+kj.formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")
+kj.formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 ```
 
-- **`formulas.search(words)`** finds the formulas that have every word, in any order, in their name, aliases, ID, output, description, `applies_to` values or assumptions. Case, accents and the kind of dash don't matter. Those that match by name come first, and `formulas.search()` lists every formula.
+- **`kj.formulas.search(words)`** finds the formulas that have every word, in any order, in their name, aliases, ID, output, description, `applies_to` values or assumptions. Case, accents and the kind of dash don't matter. Those that match by name come first, and `kj.formulas.search()` lists every formula.
 - **The result is a table** of each formula's name and ID, what it gives, what it applies to, its range and its source. Under the table it lists what's left to narrow by, with counts:
 
   ```text
@@ -44,19 +44,19 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 
 - **`.where(key=value)`**, for a key of `applies_to` (`flow`, `geometry`), keeps the formulas that apply to that value, and a list of values keeps those with any of them. A value the sets don't have is an error that suggests the closest one.
 - **`.where(symbol=value)`** keeps the formulas whose range admits the value, in their own units (a quantity converts). A column "Here" says which case applies, and marks a range the source doesn't state or a condition that needs another value. A formula outside its range is listed under "Left out", saying why. One that doesn't use the symbol is dropped.
-- **Each name links to the formula's section in the docs.** The built-in formulas link to kiloJoule's docs (`params["formulas.docs_url"]` says where those are); a set of your own links when its `set.toml` gives `docs`.
-- **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `formulas.heat_transfer.where(geometry="circular tube")`.
+- **Each name links to the formula's section in the docs.** The built-in formulas link to kiloJoule's docs (`kj.params["formulas.docs_url"]` says where those are); a set of your own links when its `set.toml` gives `docs`.
+- **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `kj.formulas.heat_transfer.where(geometry="circular tube")`.
 - **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%showcalc` cell it shows as the table.
 
 ## Using a formula
 
-- **Its output.** Call it with the other symbols: `formulas.hilpert(Re_D=2e4, Pr=0.7)`. The result is a quantity in the output's units.
+- **Its output.** Call it with the other symbols: `kj.formulas.hilpert(Re_D=2e4, Pr=0.7)`. The result is a quantity in the output's units.
 - **Any other symbol.** `evaluate("Re_D", …)` finds the value numerically, or directly when the symbol is a side by itself. If more than one value fits, it says so; give `bounds=(low, high)`. An implicit equation such as Colebrook's works the same way.
 - **Every symbol given** gives a check rather than a value: ✓, or the residual where the sides don't agree, as a `==` statement does.
 - **Units.** A symbol with units takes a quantity in anything that converts (`Quantity(27, "degC")` for a temperature in K). A plain number is refused, so a value in the wrong units can't slip through. A dimensionless symbol takes a number.
 - **Cases.** Coefficients that depend on a value are chosen from it: Hilpert's `C` and `m` from `Re_D`, and solving for `Re_D` tries each case. Coefficients that depend on something no value gives need an option: Dittus–Boelter's `process="heating"` or `"cooling"`. Leaving the option out is an error that lists the choices. `f.case(Re_D=2e4)` shows the case that applies.
-- **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above (`formulas.laminar_friction_factor` and `formulas.colebrook` are aliases for it), so `formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
-- **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
+- **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above (`formulas.laminar_friction_factor` and `formulas.colebrook` are aliases for it), so `kj.formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
+- **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `kj.params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
 
 ## Showing a formula
 
@@ -64,14 +64,14 @@ The formula itself, as a cell's last line, shows everything about it: the genera
 
 **Figures.** A formula can have figures, most often a schematic that shows what its symbols measure: the diameter `D` and roughness `epsilon` of a tube, `x` and `x_c` along a flat plate. `f.figures`, as a cell's last line, shows them with their captions, and the formula itself shows them under its general form. Its symbol table says which figure shows each symbol, "Rayleigh number based on L = A_s/P (Figure 2)", and on the docs pages that's a link to the figure. In a notebook, a search result's table has a column of thumbnails of each formula's figures (hover over one for its caption; `params["formulas.thumbnails"] = False` leaves them out). Its `.figures` shows them full size, each once, headed by the formulas that use it. They're for working out a solution, so a `%%showcalc` cell never shows them. The docs show them in each formula's section.
 
-`f.show(...)`, or `Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
+`f.show(...)`, or `kj.Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
 
 - **a string** is your expression for it, read from the notebook: `Re_D="Re_D_air"`, `h_i="h[1]"`;
 - **a number or quantity** is its value;
 - **an option** picks a case: `process="cooling"`.
 
 ```python
-Equation(formulas.hilpert, Nubar_D="Nubar_D_water", Re_D="Re_D_water", Pr="Pr_water", show="sn")
+kj.Equation(kj.formulas.hilpert, Nubar_D="Nubar_D_water", Re_D="Re_D_water", Pr="Pr_water", show="sn")
 ```
 
 `show=`, `box=`, `emph=`, `label=` and `hide=` work as they do for any `Equation`, and `note=False` leaves the line underneath out. A symbol you don't name stays the formula's own: a `C` in your notebook is never substituted for Hilpert's `C`.
@@ -85,9 +85,9 @@ A `#=` line shows a formula, and a calculation uses it. That's the rule for ever
 #= formulas.dittus_boelter                                              # the general form, its note and cases
 #= formulas.dittus_boelter(Nu_D=Nu_D_air, Re_D=Re_D_air, Pr=Pr_air)     #[show=sn] with this problem's names
 #= formulas.carnot_efficiency.solved_for("T_L")                          #[box]
-Nu_D_air = formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")
-Nubar_D_water == formulas.hilpert(Re_D=Re_D_water, Pr=Pr_water)
-formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2],
+Nu_D_air = kj.formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")
+Nubar_D_water == kj.formulas.hilpert(Re_D=Re_D_water, Pr=Pr_water)
+kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2],
                             Vel_i=Vel[1], Vel_e=Vel[2], z_i=z[1], z_e=z[2])
 ```
 
@@ -123,7 +123,7 @@ A formula is one TOML file, named for its ID (a Python name), in a **set** folde
 
 A `formulas/` folder holds set folders (`formulas/me325/…`), or is a set itself when it has a `set.toml`. Formula files directly in it make the set `user` (your config folder) or `local` (a course folder).
 
-After adding or editing a file, run `formulas.reload()`. A file with a mistake is skipped with a warning that names it, and the other formulas still load.
+After adding or editing a file, run `kj.formulas.reload()`. A file with a mistake is skipped with a warning that names it, and the other formulas still load.
 
 ### A formula file
 
@@ -265,14 +265,14 @@ A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `h
 python -m kilojoule.formulas validate Courses/ME325/formulas
 ```
 
-This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, `applies_to` values are ones the set declares, and every example gives the value it expects. `formulas.validate(path)` does the same in a notebook, and `formulas.validate()` checks every set found.
+This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, `applies_to` values are ones the set declares, and every example gives the value it expects. `kj.formulas.validate(path)` does the same in a notebook, and `kj.formulas.validate()` checks every set found.
 
 ### In a notebook
 
-`Formula(...)` takes the same fields as keyword arguments, with the ID first, and `formulas.add(f)` makes it available for the session. Adding it again with the same ID replaces it, so re-running the cell is safe.
+`kj.Formula(...)` takes the same fields as keyword arguments, with the ID first, and `kj.formulas.add(f)` makes it available for the session. Adding it again with the same ID replaces it, so re-running the cell is safe.
 
 ```python
-f = formulas.add(Formula("fin_efficiency", name="Fin efficiency, adiabatic tip", kind="model",
+f = kj.formulas.add(kj.Formula("fin_efficiency", name="Fin efficiency, adiabatic tip", kind="model",
                          equation="eta_f = tanh(m*L)/(m*L)", output="eta_f",
                          symbols={"eta_f": {}, "m": {"units": "1/m"}, "L": {"units": "m"}},
                          set="mine"))

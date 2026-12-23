@@ -10,6 +10,7 @@ import textwrap
 import pytest
 
 import kilojoule
+import kilojoule.symbols
 from kilojoule import params
 from kilojoule.common import KilojouleDeprecationWarning
 from kilojoule._setup import configure_states
@@ -46,12 +47,15 @@ def test_each_template_warns_with_its_replacement_and_sets_up(template, capsys):
     namespace, messages = star(template)
     (message,) = messages
     assert f"from kilojoule.{template} import *" in message
-    assert "from kilojoule import *" in message
-    assert setup_call(template) in message
+    assert "import kilojoule as kj\n    from kilojoule.symbols import *" in message
+    assert f"kj.{setup_call(template)}" in message
     assert "kiloJoule set up for" in capsys.readouterr().out
-    for name in kilojoule.__all__:
+    # what a template gave: the symbols, the functions and objects
+    # `from kilojoule import *` gave before D56, and kj for the new form
+    for name in kilojoule.symbols.__all__ + ["setup", "states", "processes", "Summary", "realfluid",
+                                             "np", "plt", "moody_friction_factor", "properties_dict"]:
         assert name in namespace, name
-    assert namespace["kilojoule"] is kilojoule
+    assert namespace["kilojoule"] is kilojoule and namespace["kj"] is kilojoule
     assert namespace["states"] is kilojoule.states
 
 

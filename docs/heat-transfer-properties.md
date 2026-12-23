@@ -25,7 +25,7 @@ The `ht` template imports `realfluid`, `idealgas` and `solid`.
 
 ## Liquids
 
-`realfluid.Properties` opens these liquids by name, whatever the case and punctuation (`"Ethylene Glycol"`, `"ethylene_glycol"`), or by a synonym:
+`kj.realfluid.Properties` opens these liquids by name, whatever the case and punctuation (`"Ethylene Glycol"`, `"ethylene_glycol"`), or by a synonym:
 
 | Name                  | Also accepted                                    | Temperatures     |
 | --------------------- | ------------------------------------------------ | ---------------- |
@@ -35,7 +35,7 @@ The `ht` template imports `realfluid`, `idealgas` and `solid`.
 | `"glycerin"`          | `"glycerol"`, `"glycerine"`, `"C3H8O3"`          | 20 °C to 100 °C  |
 | `"mercury"`           | `"Hg"`, `"liquid mercury"`                       | −20 °C to 300 °C |
 
-`realfluid.liquids()` lists the names. A formula has to be written exactly: `"Hg"` is mercury, `"hg"` isn't.
+`kj.realfluid.liquids()` lists the names. A formula has to be written exactly: `"Hg"` is mercury, `"hg"` isn't.
 
 A bare `"engine oil"` (or `"motor oil"`, `"oil"`) is an error that names both grades: engine oils differ, and SAE 40 is about 1.5 times as viscous as SAE 30. Both are unused mineral oils, specified by their density at 15 °C and kinematic viscosities at 40 °C and 100 °C.
 
@@ -68,7 +68,7 @@ CoolProp has no viscosity or thermal conductivity model for some of its gases. F
 Density, specific heat and every other property still come from CoolProp's equation of state, so `nu`, `alpha` and `Pr` combine the two.
 
 ```python
-co = realfluid.Properties("CarbonMonoxide")
+co = kj.realfluid.Properties("CarbonMonoxide")
 co.mu(T=Quantity(300, "K"), p=Quantity(1, "atm"))   # 1.79e-5 Pa s
 print(co.source)                                     # names the NASA fit for mu and k
 ```
@@ -84,7 +84,7 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 
 ## Solids
 
-`solid.Properties` opens a material by name, whatever the case, spaces and punctuation (`"copper"`, `"aluminum oxide"`, `"alumina"`, `"SS 304"`, `"6061-T6"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
+`kj.solid.Properties` opens a material by name, whatever the case, spaces and punctuation (`"copper"`, `"aluminum oxide"`, `"alumina"`, `"SS 304"`, `"6061-T6"`), or by its symbol or formula, written exactly (`"Cu"`, `"Al2O3"`):
 
 - **Metals**: aluminum, copper, gold, iron, Armco iron, platinum, silver, tungsten, beryllium, cadmium, chromium, lead, magnesium, molybdenum, nickel, niobium, tantalum, tin, titanium, zinc, zirconium.
 - **Alloys**: stainless steels 304, 316 and 347; aluminum 2219-T852, 6061-T6 and 7075-T6; Inconel X-750; Ti-5Al-2.5Sn; dilute beryllium alloy (98% Be).
@@ -95,7 +95,7 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 - **Composites** (4 K to 300 K or so): G-10CR, normal direction and warp direction.
 - **Insulation and building materials** (near room temperature): see "Insulation and building materials" below.
 
-`solid.materials()` lists the names, and `solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`, `"polymer"`, `"composite"`, `"insulation"`, `"building"`) one group. A bare `"stainless steel"`, `"nickel steel"`, `"G-10"` or `"silica"` is an error that names the choices. The methods are `k(T)`, `c_p(T)`, `rho()`, `alpha(T)` and `emissivity(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density`, `thermal_diffusivity` and `total_hemispherical_emissivity`.
+`kj.solid.materials()` lists the names, and `kj.solid.materials("metal")` (or `"alloy"`, `"ceramic"`, `"glass"`, `"polymer"`, `"composite"`, `"insulation"`, `"building"`) one group. A bare `"stainless steel"`, `"nickel steel"`, `"G-10"` or `"silica"` is an error that names the choices. The methods are `k(T)`, `c_p(T)`, `rho()`, `alpha(T)` and `emissivity(T)`, or in full `thermal_conductivity`, `isobaric_specific_heat`, `density`, `thermal_diffusivity` and `total_hemispherical_emissivity`.
 
 - Thermal conductivity, and the alloys' specific heat, are interpolated in straight lines between the rows of the source's table. Some of those rows are values the source extrapolated or estimated, or (the alloys' specific heats at low temperatures) calculated from the Kopp-Neumann law, and `.source` says where.
 - The alloys' tables run from 0.1 K or 1 K to the melting range, except stainless steel 316's fits, which hold from 300 K to 1700 K. Aluminum alloys lose their temper when heated, and their conductivity then rises; the tables are for the temper named.
@@ -118,10 +118,10 @@ These come from NIST Standard Reference Database 81, the guarded-hot-plate measu
 - **Building materials** (`"building"`): plywood, gypsum board (drywall), gypsum plaster with perlite or sand aggregate, concrete with sand and gravel, expanded shale, perlite or vermiculite aggregate, concrete block, clay tile brick, Ottawa sand, asphalt, white pine, mahogany.
 - **Plastics and rubber** (`"polymer"`): acrylic, polyethylene, epoxy, silicone rubber, natural rubber.
 
-A name with a comma is written in full, as `solid.materials()` lists it: `solid.Properties("concrete, sand and gravel aggregate")`. Common names work too (`"drywall"`, `"EPS"`, `"XPS"`, `"cork"`, `"PMMA"`). A bare `"concrete"`, `"wood"`, `"rubber"`, `"fiberglass"`, `"mineral wool"`, `"polystyrene"`, `"gypsum"` or `"plaster"` is an error that names the choices.
+A name with a comma is written in full, as `kj.solid.materials()` lists it: `kj.solid.Properties("concrete, sand and gravel aggregate")`. Common names work too (`"drywall"`, `"EPS"`, `"XPS"`, `"cork"`, `"PMMA"`). A bare `"concrete"`, `"wood"`, `"rubber"`, `"fiberglass"`, `"mineral wool"`, `"polystyrene"`, `"gypsum"` or `"plaster"` is an error that names the choices.
 
 ```python
-cork = solid.Properties("corkboard")
+cork = kj.solid.Properties("corkboard")
 cork.k(Quantity(24, "degC")), cork.rho()   # 0.0407 W/(m K), 117 kg/m^3
 print(cork.source)                         # the database's records behind k, and their scatter
 ```
@@ -141,7 +141,7 @@ NIST holds copyright in SRD 81 under the Standard Reference Data Act. kiloJoule 
 Every value comes from a source anyone can check, and each object says which:
 
 ```python
-hg = realfluid.Properties("mercury")
+hg = kj.realfluid.Properties("mercury")
 print(hg.source)          # one line per property: source, equation, range, uncertainty
 hg.references             # the sources, as Reference objects
 hg.references[0].doi
@@ -177,17 +177,17 @@ kiloJoule no longer ships the tables of Bergman, Lavine, Incropera and DeWitt, w
 
 | `Bergman.Properties`  | Opens instead                                                   |
 | --------------------- | --------------------------------------------------------------- |
-| `"air"`               | `realfluid.Properties("Air")` at 1 atm                          |
+| `"air"`               | `kj.realfluid.Properties("Air")` at 1 atm                          |
 | `"N2"`, `"O2"`        | `"Nitrogen"`, `"Oxygen"` at 1 atm                               |
 | `"H2"`, `"He"`        | `"Hydrogen"`, `"Helium"` at 1 atm                               |
 | `"co"`, `"co2"`       | `"CarbonMonoxide"`, `"CarbonDioxide"` at 1 atm                  |
 | `"ammonia"`           | `"Ammonia"` at 1 atm                                            |
 | `"Steam"`             | `"Water"` at 1 atm                                              |
 | `"r134a"`, `"r22"`    | `"R134a"`, `"R22"`, saturated liquid                            |
-| `"engine_oil_unused"` | `realfluid.Properties("SAE 40 engine oil")`                     |
-| `"ethylene_glycol"`   | `realfluid.Properties("ethylene glycol")`                       |
-| `"glycerin"`          | `realfluid.Properties("glycerin")`                              |
-| `"mercury"`           | `realfluid.Properties("mercury")`                               |
+| `"engine_oil_unused"` | `kj.realfluid.Properties("SAE 40 engine oil")`                     |
+| `"ethylene_glycol"`   | `kj.realfluid.Properties("ethylene glycol")`                       |
+| `"glycerin"`          | `kj.realfluid.Properties("glycerin")`                              |
+| `"mercury"`           | `kj.realfluid.Properties("mercury")`                               |
 
 Any other table raises `MissingDataFileError`. `Bergman.Properties(file=...)` still reads a copy of a table you have, for now.
 

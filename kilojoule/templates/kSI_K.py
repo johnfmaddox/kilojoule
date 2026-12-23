@@ -2,10 +2,11 @@
     kSI_K
     ~~~~~
     Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.kSI_K import *``
-    warns and does what these two lines do::
+    warns and does what these lines do::
 
-        from kilojoule import *
-        setup("thermo", units="kSI", T="K")
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI", T="K")
 
     ``python -m kilojoule.migrate`` rewrites a notebook to use them.
 """

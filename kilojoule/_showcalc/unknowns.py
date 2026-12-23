@@ -630,10 +630,10 @@ def table_store(column, state, value, depth=2) -> bool:
 
 
 def _table_name(table) -> str:
-    """What a notebook calls `table`: ``processes`` or ``states``"""
+    """What a notebook calls `table`: ``kj.processes`` or ``kj.states`` (D56)"""
     from ..organization import ProcessTable
 
-    return "processes" if isinstance(table, ProcessTable) else "states"
+    return "kj.processes" if isinstance(table, ProcessTable) else "kj.states"
 
 
 @dataclass
@@ -1014,11 +1014,12 @@ class Session:
         from ..organization import ProcessTable, QuantityTable
         from ..units import Quantity
 
-        table = self.namespace.get("states")
+        import kilojoule
+
+        # kj.states and kj.processes, whatever the notebook's own names (D56)
+        table = kilojoule.states
         if isinstance(index, tuple) and len(index) == 2:
-            table = self.namespace.get("processes")
-            if not isinstance(table, ProcessTable):
-                return None
+            table = kilojoule.processes
         if not isinstance(table, QuantityTable) or name in self.registry.entries or self.defined(name):
             return None
         if isinstance(value, bool) or not isinstance(value, Quantity | numbers.Number):
@@ -1254,9 +1255,46 @@ def _nested_bindings(node) -> frozenset:
     return frozenset(names)
 
 
+_MISSING = object()
+
+
+def resolved(node, namespace):
+    """The object a name or a dotted name (``kj.Quantity``) in `node`
+    refers to in `namespace`, or ``None`` if it isn't one or isn't
+    defined"""
+    match node:
+        case ast.Name(id=name):
+            value = namespace.get(name, _MISSING)
+            if value is _MISSING:
+                value = getattr(builtins, name, _MISSING)
+            return None if value is _MISSING else value
+        case ast.Attribute(value=base, attr=attr):
+            owner = resolved(base, namespace)
+            if owner is None:
+                return None
+            try:
+                return getattr(owner, attr)
+            except Exception:  # a property that raises is no Quantity
+                return None
+    return None
+
+
+def is_quantity_call(node, namespace) -> bool:
+    """Whether `node` calls kiloJoule's Quantity, by whatever name:
+    ``Quantity(300, "K")``, ``qty("300 K")`` (D61), ``kj.Quantity(…)``"""
+    from ..units import Quantity
+
+    if not isinstance(node, ast.Call):
+        return False
+    if namespace is None:  # no namespace to look in: the name decides
+        return isinstance(node.func, ast.Name) and node.func.id in ("Quantity", "qty")
+    return resolved(node.func, namespace) is Quantity
+
+
 # functions that only calculate, so a line that uses unknowns can call
-# them to work out its result with the unknowns as symbols
-_PURE_FUNCTIONS = frozenset({"sum", "min", "max", "abs", "round", "pow", "float", "int", "Quantity"})
+# them to work out its result with the unknowns as symbols; Quantity, by
+# any name, too (is_quantity_call)
+_PURE_FUNCTIONS = frozenset({"sum", "min", "max", "abs", "round", "pow", "float", "int"})
 _PURE_METHODS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact", "plus_minus"})
 _MATH_MODULES = frozenset({"np", "numpy", "math"})
 
@@ -1269,6 +1307,8 @@ def only_calculates(node, namespace) -> bool:
 
     for child in ast.walk(node):
         if not isinstance(child, ast.Call):
+            continue
+        if is_quantity_call(child, namespace):
             continue
         match child.func:
             case ast.Name(id=name) if name in _PURE_FUNCTIONS:

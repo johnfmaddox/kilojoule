@@ -52,7 +52,7 @@ Where h and s are zero is the same for a substance in every module, and set by t
 A mass or mole quantity can carry its substance: `kJ/kg_water` rather than `kJ/kg`. kiloJoule then refuses a calculation that mixes substances where that makes no sense, instead of giving a number.
 
 ```python
-air = idealgas.Properties("air")
+air = kj.idealgas.Properties("air")
 T1 = Quantity(100, "degC")
 h_1 = steam.h(T=T1, x=1)       # 2675.6 kJ/kg_water, shown as kJ/kg_w
 h_a = air.h(T=T1)              # 100.92 kJ/kg_a
@@ -78,7 +78,7 @@ Quantity(2, "kg/s")*h_1        # 5351.1 kJ/s: plain kg takes on water and cancel
 **Abbreviations.** A substance unit is shown with the substance as a subscript: kg_w for water, kg_a for dry air, kg_ha for humid air, kg_R134a for a refrigerant, and otherwise the formula, with its digits as subscripts (kg_CO₂). The abbreviation belongs to the substance, so every object and value of it shows the same one. Change it in any of these ways:
 
 ```python
-steam = realfluid.Properties("water", abbreviation="H2O")   # when creating an object
+steam = kj.realfluid.Properties("water", abbreviation="H2O")   # when creating an object
 steam.abbreviation = "H2O"                                   # afterwards
 kilojoule.units.set_abbreviation("water", "H2O")             # without an object
 ```
@@ -91,12 +91,12 @@ water = "H2O"
 
 Setting a different abbreviation for a substance that already has one replaces it everywhere and warns that it did. Plain text (`str()`) keeps the unit as written: `kJ/kg_water`, `kJ/kg_CO2`.
 
-**Tables.** Each state of a `states` table records its substance, in a `substance` column shown first. A column has one unit, and each state's value is held in it in that state's substance: in a column in kJ/kg, water's enthalpy is in kJ/kg_water and air's in kJ/kg_a. So a combined-cycle table holds both, and `h[2] - h[1]` across them raises. Headers show the column's unit without its substance (`h [kJ/kg]`); the substance column says which substance each state is. A humid-air table holds a water stream (condensate, spray water) the same way, as a water state among the humid-air states: `states.fix('w', water, T, x=0)`. A unit that names two substances keeps them, since the ratio needs them to be read (`omega [kg_w/kg_a]`).
+**Tables.** Each state of a `states` table records its substance, in a `substance` column shown first. A column has one unit, and each state's value is held in it in that state's substance: in a column in kJ/kg, water's enthalpy is in kJ/kg_water and air's in kJ/kg_a. So a combined-cycle table holds both, and `h[2] - h[1]` across them raises. Headers show the column's unit without its substance (`h [kJ/kg]`); the substance column says which substance each state is. A humid-air table holds a water stream (condensate, spray water) the same way, as a water state among the humid-air states: `kj.states.fix('w', water, T, x=0)`. A unit that names two substances keeps them, since the ratio needs them to be read (`omega [kg_w/kg_a]`).
 
 A state gets its substance from, in this order:
 
 1. setting it: `states[1, "substance"] = "water"` (a name, formula or property object), which replaces one it had
-2. a property lookup stored in the state, `water.h(…)` or `states.fix(1, water)`
+2. a property lookup stored in the state, `water.h(…)` or `kj.states.fix(1, water)`
 3. otherwise, the first value whose units name one substance (`Quantity(3, "kg_CO2/s")`); a lookup of another substance replaces it
 
 Once a state has a substance:

@@ -30,12 +30,12 @@ Differences such as h₂ − h₁ or s₂ − s₁ never depend on the conventio
 A notebook names its convention. No file changes it by itself.
 
 ```python
-setup("thermo", convention="formation")                    # every object created afterwards
-water = realfluid.Properties("water", convention="legacy")   # one object
-params["properties.convention"]                            # the session's: "standard"
+kj.setup("thermo", convention="formation")                    # every object created afterwards
+water = kj.realfluid.Properties("water", convention="legacy")   # one object
+kj.params["properties.convention"]                            # the session's: "standard"
 ```
 
-`setup()` names a convention other than `"standard"` in the line it prints. Each object's `.convention` gives its name, and `.source` says where that substance's h and s are zero.
+`kj.setup()` names a convention other than `"standard"` in the line it prints. Each object's `.convention` gives its name, and `.source` says where that substance's h and s are zero.
 
 ## Defining one
 
@@ -43,7 +43,7 @@ A convention of your own goes in a `kilojoule.toml` under `[conventions.<name>]`
 
 1. a `kilojoule.toml` in the notebook's folder or a folder above it, such as a course folder
 2. your own `kilojoule.toml` (`%APPDATA%\kilojoule` on Windows, `~/.config/kilojoule` elsewhere)
-3. the file `setup(config=...)` names
+3. the file `kj.setup(config=...)` names
 
 A name that isn't found is an error that lists where kiloJoule looked. The built-in names always mean the built-in conventions and can't be redefined.
 

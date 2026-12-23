@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import kilojoule
+import kilojoule.symbols
 from kilojoule import aliases, display, humidair, idealgas, params, realfluid, setup, solid
 from kilojoule._params import ParameterError
 from kilojoule._setup import COLUMNS, PRESETS
@@ -23,21 +24,89 @@ def clean(tmp_path, monkeypatch):
     kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
 
 
-def star():
+def star(module="kilojoule.symbols"):
     namespace = {}
-    exec("from kilojoule import *", namespace)
-    return namespace
+    exec(f"from {module} import *", namespace)
+    return {name: value for name, value in namespace.items() if name != "__builtins__"}
 
 
-def test_star_import_gives_every_column_as_the_table_column():
+def test_symbols_gives_every_column_as_the_table_column():
     names = star()
-    assert set(COLUMNS) <= set(kilojoule.__all__)
+    assert set(COLUMNS) <= set(kilojoule.symbols.__all__)
     for name in COLUMNS:
         assert names[name] is kilojoule.states.dict[name], name
-    for name in ("setup", "params", "humidair", "solid", "constants", "ln", "sec",
-                 "store_solutions", "moody_friction_factor"):
+    for name in ("ln", "sec", "pi", "e", "J_1", "Quantity", "qty", "Unknown"):
         assert name in names, name
-    assert len(set(kilojoule.__all__)) == len(kilojoule.__all__)
+    assert names["qty"] is names["Quantity"] is kilojoule.Quantity
+    assert len(set(kilojoule.symbols.__all__)) == len(kilojoule.symbols.__all__)
+    assert set(names) == set(kilojoule.symbols.__all__)
+
+
+def test_symbols_gives_what_the_package_star_import_gives_and_the_columns():
+    from kilojoule._setup import DIFFERENCE_COLUMNS, PROCESS_COLUMNS
+
+    package, symbols = star("kilojoule"), star()
+    assert set(package) == set(kilojoule.__all__)
+    assert set(symbols) - set(package) == set(COLUMNS) | set(PROCESS_COLUMNS) | set(DIFFERENCE_COLUMNS)
+    for name, value in package.items():
+        assert symbols[name] is value, name
+
+
+def test_no_api_name_is_bare():
+    # setup, the tables and the rest are kj.<name> (D56); an old notebook's
+    # `setup(...)` after `from kilojoule import *` is a NameError
+    for name in ("setup", "params", "states", "processes", "Summary", "realfluid", "humidair",
+                 "constants", "formulas", "np", "plt", "moody_friction_factor", "properties_dict"):
+        assert name not in star("kilojoule") and name not in star(), name
+
+
+def test_no_kj_name_is_also_a_submodule():
+    # importing kilojoule.<name> would replace kj.<name> with the module
+    import pkgutil
+
+    modules = {m.name for m in pkgutil.iter_modules(kilojoule.__path__)}
+    meant = {"realfluid", "idealgas", "humidair", "solid", "constants", "formulas", "aliases",
+             "magics", "symbols", "display", "units", "organization", "styles"}
+    for name in modules - meant:
+        value = getattr(kilojoule, name, None)
+        assert value is None or getattr(value, "__name__", None) == f"kilojoule.{name}", name
+
+
+def _shown(cell, namespace):
+    from kilojoule.display import Calculations
+
+    return Calculations(namespace=namespace, input_string=cell).cell_output
+
+
+def test_showcalc_writes_kj_names_without_kj():
+    namespace = star()
+    namespace["kj"] = kilojoule
+    shown = _shown("V = 3000.0*kj.ureg('ft^3/min')\ng = kj.constants.gravity", namespace)
+    assert r"\mathrm{ ureg }\left(" in shown and r"\mathrm{ \mathrm{ureg} }" not in shown
+    assert r"\underset{ constants }{ gravity }" in shown and "kj" not in shown
+
+
+def test_showcalc_shows_qty_as_it_shows_quantity():
+    namespace = star()
+    by_qty = _shown("a = qty(25, 'degC')", namespace)
+    assert by_qty == _shown("a = Quantity(25, 'degC')", namespace)
+    assert "25" in by_qty and "qty" not in by_qty
+
+
+def test_summary_shows_kj_states_and_sorts_tables_by_name():
+    # an `import kilojoule as kj` notebook holds neither table by name;
+    # its own tables sort with "states" as they did before D56
+    from kilojoule.display import QuantityTables
+    from kilojoule.organization import QuantityTable
+
+    setup("thermo", units="kSI", quiet=True)
+    kilojoule.T[1] = Quantity(300, "K")
+    devices = QuantityTable(properties={"eta_II": ""})
+    devices["boiler", "eta_II"] = 0.5
+    zones = QuantityTable(properties={"eta_II": ""})
+    shown = QuantityTables({"kj": kilojoule, "devices": devices, "zones": zones}).output_string
+    assert shown.index("boiler") < shown.index("300")  # devices, states, zones
+    assert shown.count("<table") == 3  # no processes table without a process
 
 
 def test_before_setup_the_table_is_the_default_template():

@@ -205,7 +205,7 @@ def hashq(
 
 def _is_column(value):
     """Whether `value` is a whole table column, such as ``Wdot`` from
-    ``from kilojoule import *`` before the notebook gives it a value"""
+    ``from kilojoule.symbols import *`` before the notebook gives it a value"""
     from .organization import Column
 
     return isinstance(value, Column)

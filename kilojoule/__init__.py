@@ -24,8 +24,15 @@ except ImportError:
     # checkout that hasn't been installed (e.g. `pip install -e .`).
     __version__ = "unknown"
 
-# ``from kilojoule import *`` gives every notebook the same names, listed in
-# __all__ below; ``setup(...)`` then configures them (see kilojoule._setup).
+# A notebook starts with two lines (D56):
+#
+#     import kilojoule as kj
+#     from kilojoule.symbols import *    # math, Quantity, qty, Unknown, every column
+#
+# A name used inside calculations comes in bare; everything else is
+# reached as kj.<name> (kj.setup, kj.states, kj.Summary, kj.realfluid).
+# ``from kilojoule import *`` gives the functions and constants only,
+# without the columns (__all__ below).
 import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
 import kilojoule.humidair as humidair
@@ -40,10 +47,9 @@ from kilojoule._logging import debug_logging
 from kilojoule._params import params, ParameterError
 from kilojoule.styles import Style
 from kilojoule._setup import setup
-from kilojoule.units import ureg, Quantity
+from kilojoule.units import ureg, Quantity, qty
 import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
-from kilojoule.friction import moody_friction_factor
 import kilojoule.formulas as formulas
 from kilojoule.formulas import Formula
 from IPython.display import Image
@@ -54,61 +60,16 @@ import numpy as np
 # (see kilojoule.plotting._configure_matplotlib)
 from kilojoule._lazy import pyplot as plt, scipy
 
-# Math imports. numpy's trigonometric functions take angles as
-# Quantities (np.sin(Quantity(30, "deg")) is 0.5), so every preset
-# shares them.
-from numpy import (
-    pi,
-    log,
-    log10,
-    sqrt,
-    sin,
-    cos,
-    tan,
-    arcsin,
-    arccos,
-    arctan,
-    sinh,
-    cosh,
-    tanh,
-    arcsinh,
-    arccosh,
-    arctanh,
-    exp,
-)
-from math import e
-
-ln = log
-
-
-def sec(angle):
-    """Secant, 1/cos(angle)"""
-    return 1 / np.cos(angle)
-
-
-def csc(angle):
-    """Cosecant, 1/sin(angle)"""
-    return 1 / np.sin(angle)
-
-
-def cot(angle):
-    """Cotangent, 1/tan(angle)"""
-    return 1 / np.tan(angle)
-
-
-# Bessel Functions (scipy.special loads at the first call)
-I_0 = lambda x: scipy.special.iv(0, x.to("").magnitude)
-I_1 = lambda x: scipy.special.iv(1, x.to("").magnitude)
-I_2 = lambda x: scipy.special.iv(2, x.to("").magnitude)
-K_0 = lambda x: scipy.special.kv(0, x.to("").magnitude)
-K_1 = lambda x: scipy.special.kv(1, x.to("").magnitude)
-J_0 = lambda x: scipy.special.jv(0, x.to("").magnitude)
-J_1 = lambda x: scipy.special.jv(1, x.to("").magnitude)
+# the math functions and constants (pi, sqrt, ln, sec, the Bessel
+# functions ...), which both star imports give
+from kilojoule._math import *
+from kilojoule import _math
 
 # Variable names with their own LaTeX (dTdx, Re_D_h, ...) are
 # display.DEFAULT_NAME_LATEX, restored by params.reset() and setup()
 
-# The states table, with a column for every name any preset uses; setup()
+# The states table, with a column for every name any preset uses (kj.T
+# works, but notebooks take the columns bare from kilojoule.symbols); setup()
 # chooses the columns shown and their units. Before setup() it's the thermo
 # table in kSI units with T in K, as kilojoule.templates.default had.
 from kilojoule._setup import make_states as _make_states
@@ -150,91 +111,12 @@ q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W"
     "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
 ))
 
-# kept for old code; the columns' units live in states
-properties_dict = {name: column.units for name, column in states.dict.items()}
-
 # the settings' defaults, then the display settings of the user's own
 # kilojoule.toml, if there is one
 params.reset()
 
-__all__ = [
-    # setting up
-    "setup",
-    "params",
-    "Style",
-    # property sources
-    "realfluid",
-    "idealgas",
-    "humidair",
-    "solid",
-    "constants",
-    # quantities and display
-    "Quantity",
-    "ureg",
-    "Summary",
-    "Equation",
-    "formulas",
-    "Formula",
-    "Text",
-    "Unknown",
-    # optimization (roadmap feature 14; reserved, not built)
-    "Design",
-    "maximize",
-    "minimize",
-    "target",
-    "tradeoff",
-    "Calculations",
-    "set_latex",
-    "QuantityTable",
-    "ProcessTable",
-    "Image",
-    "check_solutions",
-    "store_solutions",
-    "name_and_date",
-    # numbers and plots
-    "np",
-    "plt",
-    "pi",
-    "e",
-    "log",
-    "ln",
-    "log10",
-    "sqrt",
-    "exp",
-    "sin",
-    "cos",
-    "tan",
-    "sec",
-    "csc",
-    "cot",
-    "arcsin",
-    "arccos",
-    "arctan",
-    "sinh",
-    "cosh",
-    "tanh",
-    "arcsinh",
-    "arccosh",
-    "arctanh",
-    "I_0",
-    "I_1",
-    "I_2",
-    "K_0",
-    "K_1",
-    "J_0",
-    "J_1",
-    "moody_friction_factor",
-    # the states table and its columns
-    "states",
-    "properties_dict",
-    "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
-    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
-    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
-    # the processes table and its columns (D57)
-    "processes",
-    "q", "w", "Q", "W", "Qdot", "Wdot",
-    "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
-    "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
-    "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
-    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
-]
+# ``from kilojoule import *``: the functions and constants, no variable
+# names (D56), as ``from sympy import *`` defines no ``x``. The columns
+# come from ``from kilojoule.symbols import *``; the rest is kj.<name>.
+__all__ = ["Quantity", "qty", "Unknown"]
+__all__ += _math.__all__  # a form editors (Pylance) follow

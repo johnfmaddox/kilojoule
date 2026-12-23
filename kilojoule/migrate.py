@@ -29,6 +29,14 @@ The rules:
 - ``humidair-object``: in a notebook that used a humid-air template,
   the ``humidair`` object is created in the notebook,
   ``air = humidair.Properties()``, and used as ``air``.
+- ``kj-namespace`` (D56): ``from kilojoule import *`` becomes
+  ``import kilojoule as kj`` and ``from kilojoule.symbols import *``,
+  and kiloJoule's functions and objects are reached through ``kj``:
+  ``kj.setup(...)``, ``kj.states.fix(...)``, ``kj.Summary()``,
+  ``kj.realfluid.Properties(...)``. A name the notebook binds itself
+  is left alone. ``import numpy as np`` and ``import
+  matplotlib.pyplot as plt`` are added where the notebook uses them.
+  ``#=`` lines keep ``formulas.NAME`` (D49).
 """
 
 import argparse
@@ -78,6 +86,10 @@ class Context:
     :ivar air: the name the humid-air object gets
     :ivar set_up: whether ``template-imports`` has written the
         ``setup()`` line, in an earlier cell
+    :ivar star: whether it imports ``from kilojoule import *`` (or a
+        template, which ``template-imports`` rewrites into it)
+    :ivar kj_done: whether ``kj-namespace`` has written the import
+        lines, in an earlier cell
     """
 
     template: Optional[str] = None
@@ -87,6 +99,8 @@ class Context:
     imports: set = field(default_factory=set)
     air: str = "air"
     set_up: bool = False  # setup() written: a later import of the template goes
+    star: bool = False
+    kj_done: bool = False
 
 
 @dataclass
@@ -266,6 +280,23 @@ def _names(code: str) -> set:
         return set(re.findall(r"(?<![\w.])[A-Za-z_]\w*", code))
 
 
+def _bound_by_import(line: str) -> set:
+    """The names an import line binds: ``from a import b as c, d`` binds
+    c and d, ``import numpy as np`` np, ``import a.b`` a"""
+    code = line.split("#")[0].strip()
+    if code.startswith("from "):
+        imported = code.split(" import ", 1)[-1] if " import " in code else ""
+        return set(re.findall(r"[A-Za-z_]\w*", imported))
+    names = set()
+    for part in code.removeprefix("import").split(","):
+        words = part.split()
+        if len(words) == 3 and words[1] == "as":
+            names.add(words[2])
+        elif words:
+            names.add(words[0].split(".")[0])
+    return names
+
+
 def notebook_context(sources: list) -> Context:
     """The :class:`Context` of a notebook's code cells
 
@@ -281,9 +312,10 @@ def notebook_context(sources: list) -> Context:
             match = _TEMPLATE_IMPORT.match(line)
             if match and match["module"] in TEMPLATES:
                 templates.append(match["module"])
+            elif _STAR_IMPORT.match(line):
+                context.star = True
             elif _IMPORT_LINE.match(line):
-                imported = line.split(" import ", 1)[-1] if " import " in line else ""
-                context.imports |= set(re.findall(r"[A-Za-z_]\w*", imported.split("#")[0]))
+                context.imports |= _bound_by_import(line)
             elif re.search(r"(?<![\w.])kilojoule\.\w", line):
                 context.attributes = True
     calls = {setup_call(t) for t in templates}
@@ -291,6 +323,7 @@ def notebook_context(sources: list) -> Context:
         raise ValueError(f"it imports {len(set(templates))} templates "
                          f"({', '.join(sorted(set(templates)))}); choose one setup() by hand")
     context.template = templates[0] if templates else None
+    context.star = context.star or bool(templates)
     if "air" in context.names:
         context.air = "humid_air"
     return context
@@ -446,11 +479,96 @@ def humidair_object(source: str, context: Context) -> Optional[str]:
     return _replace_names(source, wanted)
 
 
+# ------------------------------------------------------------ kj namespace
+
+#: what ``from kilojoule import *`` gave before D56 that is now reached
+#: as ``kj.<name>``; the math, Quantity, Unknown and the columns come with
+#: ``from kilojoule.symbols import *``
+KJ_NAMES = frozenset({
+    "setup", "params", "Style", "realfluid", "idealgas", "humidair", "solid", "constants",
+    "ureg", "Summary", "Equation", "formulas", "Formula", "Text", "Design", "maximize",
+    "minimize", "target", "tradeoff", "Calculations", "set_latex", "QuantityTable",
+    "ProcessTable", "Image", "check_solutions", "store_solutions", "name_and_date",
+    "states", "processes",
+})
+
+#: names ``from kilojoule import *`` gave before D56 that are gone: the
+#: notebook imports them itself
+_OWN_IMPORTS = {"np": "import numpy as np", "plt": "import matplotlib.pyplot as plt"}
+
+#: names that are gone with no replacement the rule can write
+_GONE = {
+    "moody_friction_factor": "moody_friction_factor is now kj.formulas.moody_friction_factor, "
+                             "with the formula's symbols (Re_D, epsilon, D); rewrite the call by hand",
+    "properties_dict": "properties_dict is gone; use a column's units, kj.states.dict[name].units",
+}
+
+_KJ_NAME_IN_TEXT = re.compile(r"(?<![\w.])(" + "|".join(sorted(KJ_NAMES | set(_GONE))) + r")\b")
+_STAR_IMPORT = re.compile(r"^(?P<indent>[ \t]*)from[ \t]+kilojoule[ \t]+import[ \t]+\*[ \t]*(?P<comment>#.*)?$")
+
+
+def kj_namespace(source: str, context: Context) -> Optional[str]:
+    """Rule ``kj-namespace`` (D56): ``from kilojoule import *`` as the two
+    import lines, and kiloJoule's functions and objects as ``kj.<name>``
+
+    :raises ValueError: if the notebook uses a name that's gone with no
+        replacement the rule can write, or binds ``kj`` itself
+    """
+    if not context.star:
+        return None
+    if "kj" in context.assigned or "kj" in context.imports:
+        raise ValueError("the notebook binds `kj` itself; rename it before migrating to `import kilojoule as kj`")
+    lines = source.split("\n")
+    for index, line in enumerate(lines):
+        match = _STAR_IMPORT.match(line)
+        if match:
+            break
+    else:
+        index = None
+    if index is not None:
+        if context.kj_done:
+            del lines[index]  # imported again in a later cell: once is enough
+        else:
+            context.kj_done = True
+            comment = f"  {match['comment']}" if match["comment"] else ""
+            indent = match["indent"]
+            new = [f"import kilojoule as kj{comment}", "from kilojoule.symbols import *"]
+            for name, line_ in _OWN_IMPORTS.items():
+                if name in context.names and name not in context.imports | context.assigned:
+                    new.append(line_)
+            lines[index:index + 1] = [indent + text for text in new]
+    source = "\n".join(lines)
+
+    own = context.assigned | context.imports
+
+    def wanted(tokens, k):
+        token = tokens[k]
+        if token.type != tokenize.NAME or token.string in own:
+            return None
+        name = token.string
+        if name not in KJ_NAMES and name not in _GONE:
+            return None
+        before, after = _neighbor(tokens, k, -1), _neighbor(tokens, k, 1)
+        if before is not None and before.string in (".", "def", "class", "import", "as"):
+            return None  # an attribute, a definition or an import of its own
+        if after is not None and after.string == "=" and before is not None and before.string in ("(", ","):
+            return None  # a keyword argument, f(states=...)
+        if name in _GONE:
+            raise ValueError(_GONE[name])
+        return f"kj.{name}"
+
+    if not _KJ_NAME_IN_TEXT.search(source):
+        return source  # nothing to rewrite, so no need for the cell to tokenize
+    rewritten = _replace_names(source, wanted)
+    return source if rewritten is None else rewritten
+
+
 RULES = [
     Rule("repeat-flags", lambda source, context: repeat_to_for(source)),
     Rule("template-imports", template_imports),
     Rule("gamma-column", gamma_column),
     Rule("humidair-object", humidair_object),
+    Rule("kj-namespace", kj_namespace),
 ]
 
 

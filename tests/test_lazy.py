@@ -83,7 +83,8 @@ def test_import_kilojoule_loads_none_of_the_heavy_packages():
     out = _run_fresh(
         f"""
         import sys
-        from kilojoule import *
+        import kilojoule as kj
+        from kilojoule.symbols import *
         print([m for m in {HEAVY!r} if m in sys.modules])
         """
     )
@@ -128,8 +129,9 @@ def test_a_property_diagram_as_the_first_plot_sets_up_matplotlib_quietly():
         import warnings
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            from kilojoule import *
-            Ts = idealgas.Properties("Air").Ts_diagram()
+            import kilojoule as kj
+            from kilojoule.symbols import *
+            Ts = kj.idealgas.Properties("Air").Ts_diagram()
         import matplotlib, matplotlib.units
         pint_registered = any(
             "pint" in type(c).__module__ for c in matplotlib.units.registry.values()

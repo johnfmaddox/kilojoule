@@ -1,0 +1,65 @@
+"""
+    symbols
+    ~~~~~~~
+    The names written in calculations, for a notebook's second line
+    (D56)::
+
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI", T="degC")
+
+    ``from kilojoule.symbols import *`` gives:
+
+    - the math functions and constants: ``pi``, ``e``, ``sqrt``, ``exp``,
+      ``log``, ``ln``, ``log10``, the trigonometric and hyperbolic
+      functions with ``sec``, ``csc`` and ``cot``, and the Bessel
+      functions ``I_0`` ... ``J_1``
+    - ``Quantity``, its short name ``qty`` (D61), and ``Unknown``
+    - every table column, whatever the preset: the ``states`` columns
+      (``T``, ``p``, ``h``, ...), the ``processes`` columns (``q``, ``w``,
+      ``Q``, ``W``, ``Qdot``, ``Wdot``) and their ``Delta_`` columns (D60)
+
+    Each is the same object as ``kj.<name>``, so a notebook that reuses a
+    name rebinds only its own. ``from kilojoule import *`` gives the same
+    minus the columns. Everything else is reached as ``kj.<name>``
+    (``kj.setup``, ``kj.states``, ``kj.Summary()``, ``kj.realfluid``).
+
+    Names are written out, not generated, so editors (Pylance) see each
+    one; tests check the lists against :mod:`kilojoule._setup`.
+"""
+
+from kilojoule import _math
+from kilojoule._math import *
+from kilojoule import Quantity, qty, Unknown
+
+# the states columns (kilojoule._setup.COLUMNS)
+from kilojoule import (
+    T, p, v, u, h, s, x, phase, m, mdot, Vol, Vdot, Vel, X, Xdot, phi, psi, y, mf, M, N, R,
+    c_v, c_p, gamma, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
+    density, volume,
+)
+
+# the processes columns (kilojoule._setup.PROCESS_COLUMNS) and the change
+# over a process in each states column (DIFFERENCE_COLUMNS, D60)
+from kilojoule import (
+    q, w, Q, W, Qdot, Wdot,
+    Delta_T, Delta_p, Delta_v, Delta_u, Delta_h, Delta_s, Delta_m, Delta_mdot, Delta_Vol,
+    Delta_Vdot, Delta_Vel, Delta_X, Delta_Xdot, Delta_phi, Delta_psi, Delta_N, Delta_m_a,
+    Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
+    Delta_omega, Delta_density, Delta_volume,
+)
+
+__all__ = [
+    "Quantity", "qty", "Unknown",
+    # states columns
+    "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
+    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
+    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
+    # processes columns
+    "q", "w", "Q", "W", "Qdot", "Wdot",
+    "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
+    "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
+    "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
+    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
+]
+__all__ += _math.__all__  # a form editors (Pylance) follow

@@ -231,9 +231,11 @@ def test_points_is_checked(points):
         tradeoff(maximize=r_p, minimize=2 * r_p, points=points)
 
 
-def test_the_names_are_exported():
+def test_the_names_are_reached_through_kj():
+    # kj.maximize (D56): API names, not bare ones, so scipy's minimize
+    # and kiloJoule's don't replace each other
     for name in ("Design", "maximize", "minimize", "target", "tradeoff"):
-        assert name in kilojoule.__all__
+        assert hasattr(kilojoule, name) and name not in kilojoule.__all__
 
 
 # ----------------------------------------------------------- in showcalc

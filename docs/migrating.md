@@ -38,7 +38,7 @@ for i in ['N2', 'O2', 'Ar', 'm']:
 
 ### `template-imports`: a template import becomes `setup()`
 
-`from kilojoule.templates.<name> import *`, `from kilojoule.fluids import *`, `from kilojoule.thermo import *` and `from kilojoule.heat import *` each set up a notebook in their own way. They become one import line and a `setup()` call:
+`from kilojoule.templates.<name> import *`, `from kilojoule.fluids import *`, `from kilojoule.thermo import *` and `from kilojoule.heat import *` each set up a notebook in their own way. They become the two import lines and a `kj.setup()` call (this rule writes `from kilojoule import *` and `setup(...)`, and [`kj-namespace`](#kj-namespace-import-kilojoule-as-kj) then rewrites them):
 
 ```python
 from kilojoule.templates.kSI_C import *
@@ -47,8 +47,9 @@ from kilojoule.templates.kSI_C import *
 becomes
 
 ```python
-from kilojoule import *
-setup("thermo", units="kSI", T="degC")
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", units="kSI", T="degC")
 ```
 
 | Old import                                          | `setup(...)`                                   |
@@ -66,9 +67,9 @@ setup("thermo", units="kSI", T="degC")
 - Lines are added for the names a template gave that the notebook uses: `import kilojoule` (for `kilojoule.schemdraw...` and the like), `from kilojoule.solution_hash import export_html` (`kilojoule.fluids`), and `import scipy` and `from scipy.optimize import bisect` (`templates.ht`).
 - A notebook that imports two different templates (a tutorial that switches unit systems, say) is left alone, with a note: choose its `setup()` by hand.
 
-**Until 1.0, old imports still run.** Each template module is now a shim. Importing it raises a `KilojouleDeprecationWarning`, shown every time, that gives the two lines replacing it. The shim then runs that `setup()` (which prints its usual line) and gives the names `from kilojoule import *` gives, plus the template's own extras:
+**Until 1.0, old imports still run.** Each template module is now a shim. Importing it raises a `KilojouleDeprecationWarning`, shown every time, that gives the two lines replacing it. The shim then runs that `setup()` (which prints its usual line) and gives the names a template gave: every name `from kilojoule.symbols import *` gives, the functions and objects `from kilojoule import *` gave before D56 (`setup`, `states`, `processes`, `Summary`, `realfluid`, `np`, `plt`, `moody_friction_factor`, `properties_dict` and the rest), plus the template's own extras:
 
-- `kilojoule` (the module)
+- `kilojoule` (the module), and `kj` for the new form
 - the humid-air templates' `humidair` and `water` property objects, in the units they had
 - `bisect` and `scipy` (`templates.ht`, `templates.fluids`)
 - `sine`, `cosine` and the other spelled-out trigonometric names (`templates.fluids`)
@@ -89,7 +90,7 @@ In a notebook that used a thermo template, the table column for the ratio of spe
 
 ### `humidair-object`: the humid-air object is created in the notebook
 
-The humid-air templates created an object named `humidair`. `from kilojoule import *` exports the module of that name, so the notebook creates the object, as `air`, and uses it:
+The humid-air templates created an object named `humidair`. kiloJoule has a module of that name, `kj.humidair`, so the notebook creates the object, as `air`, and uses it:
 
 ```python
 from kilojoule.templates.humidair_USCS_F import *
@@ -100,11 +101,47 @@ states.fix(1, humidair)
 becomes
 
 ```python
-from kilojoule import *
-setup("humid air", units="USCS", T="degF")
-air = humidair.Properties()
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("humid air", units="USCS", T="degF")
+air = kj.humidair.Properties()
 psych = air.psychrometric_chart()
-states.fix(1, air)
+kj.states.fix(1, air)
 ```
 
-The object is `humid_air` if the notebook already uses the name `air`. A notebook that used the template's `water` object gets `water = realfluid.Properties("Water")`. `humidair.Properties(...)` and comments are left as they are.
+The object is `humid_air` if the notebook already uses the name `air`. A notebook that used the template's `water` object gets `water = kj.realfluid.Properties("Water")`. `humidair.Properties(...)` and comments are left as they are.
+
+### `kj-namespace`: `import kilojoule as kj`
+
+Notebooks start with two lines (D56): the names used inside calculations come in bare, and everything else is reached through `kj.`:
+
+```python
+from kilojoule import *
+setup("thermo", units="kSI", T="degC")
+water = realfluid.Properties("Water")
+T[1] = Quantity(25, "degC")
+states.fix(1, water, T[1], x=0)
+Summary()
+```
+
+becomes
+
+```python
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", units="kSI", T="degC")
+water = kj.realfluid.Properties("Water")
+T[1] = Quantity(25, "degC")
+kj.states.fix(1, water, T[1], x=0)
+kj.Summary()
+```
+
+- `from kilojoule.symbols import *` gives the math functions and constants (`pi`, `sqrt`, `ln`, `sin`, …), `Quantity`, its short name `qty` (`qty(300, "K")` or `qty("300 K")`), `Unknown`, and every table column (`T`, `p`, `h`, …, `q`, `Qdot`, `Delta_h`, …).
+- These get `kj.` in front: `setup`, `params`, `Style`, `states`, `processes`, `realfluid`, `idealgas`, `humidair`, `solid`, `constants`, `ureg`, `Summary`, `Equation`, `Text`, `Calculations`, `set_latex`, `QuantityTable`, `ProcessTable`, `Image`, `formulas`, `Formula`, `check_solutions`, `store_solutions`, `name_and_date`, and the optimization names `Design`, `maximize`, `minimize`, `target` and `tradeoff`.
+- A name the notebook binds itself (`states = [1, 2, 3]`, `from kilojoule.solution_hash import name_and_date`) is left alone, and so are attributes (`air.states`), keyword arguments (`f(states=…)`), strings and comments.
+- `#=` lines keep `formulas.NAME`: they're kiloJoule's grammar, not Python, so `formulas` there is always the library. A code line gets `kj.formulas.NAME`.
+- `import numpy as np` and `import matplotlib.pyplot as plt` are added where the notebook uses `np` or `plt`, which `from kilojoule import *` gave and the new lines don't.
+- A later `from kilojoule import *` is removed.
+- Left for a person, with a note: a notebook that binds `kj` itself, and one that calls `moody_friction_factor` (now `kj.formulas.moody_friction_factor`, with the formula's symbols `Re_D`, `epsilon` and `D`) or uses `properties_dict` (use a column's units, `kj.states.dict[name].units`).
+
+After this change `from kilojoule import *` gives the math, `Quantity`, `qty` and `Unknown` only, so an unmigrated notebook's `setup(...)` raises `NameError: name 'setup' is not defined`.

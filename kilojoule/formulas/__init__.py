@@ -4,17 +4,18 @@
     Ready-made equations: laws, definitions and correlations, each with
     its source, assumptions, range, notes and cases (roadmap feature 15)::
 
-        from kilojoule import *
+        import kilojoule as kj
+        from kilojoule.symbols import *
 
-        formulas.dittus_boelter                 # shown with everything about it
-        formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="cooling")   # Nu_D
-        formulas.dittus_boelter.evaluate("Re_D", Nu_D=150, Pr=0.7, process="heating")
-        formulas.dittus_boelter.solved_for("Re_D")
-        formulas.dittus_boelter.show(Nu_D="Nu_D_air", Re_D="Re_D_air", Pr="Pr_air")
-        Equation(formulas.hilpert, Re_D="Re_D_water", Pr="Pr_water", show="sn")
-        print(formulas.hilpert.code())          # plain Python to paste
-        formulas.heat_transfer                  # a set, with its formulas listed
-        formulas.search("Nusselt").where(flow="external", Re_D=2e4)
+        kj.formulas.dittus_boelter              # shown with everything about it
+        kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="cooling")   # Nu_D
+        kj.formulas.dittus_boelter.evaluate("Re_D", Nu_D=150, Pr=0.7, process="heating")
+        kj.formulas.dittus_boelter.solved_for("Re_D")
+        kj.formulas.dittus_boelter.show(Nu_D="Nu_D_air", Re_D="Re_D_air", Pr="Pr_air")
+        kj.Equation(kj.formulas.hilpert, Re_D="Re_D_water", Pr="Pr_water", show="sn")
+        print(kj.formulas.hilpert.code())       # plain Python to paste
+        kj.formulas.heat_transfer               # a set, with its formulas listed
+        kj.formulas.search("Nusselt").where(flow="external", Re_D=2e4)
 
     A formula is reached by its ID (``formulas.hilpert``) when only one set
     has it, else through its set (``formulas.heat_transfer.hilpert``), or

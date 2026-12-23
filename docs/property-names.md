@@ -43,7 +43,7 @@ aliases.reset()                                       # kiloJoule's defaults
 or for one object only:
 
 ```python
-air = idealgas.Properties("Air", aliases={"k": "heat_capacity_ratio"})
+air = kj.idealgas.Properties("Air", aliases={"k": "heat_capacity_ratio"})
 air.k(T=T)    # the ratio of specific heats, for this object
 ```
 
@@ -51,7 +51,7 @@ air.k(T=T)    # the ratio of specific heats, for this object
 - A shortcut for a property a module doesn't have raises `AttributeError` that names the property. kiloJoule has no electrical conductivity yet, so `aliases.set(conductivity="electrical_conductivity")` makes `cu.conductivity(T)` an error, while `cu.k(T)` is still the thermal conductivity.
 
 > [!note] Shortcuts are set in the notebook
-> A shortcut changes which property a line computes, so it is never applied from a file by itself (see the roadmap's feature 12). The planned `setup()` will take shortcuts as an argument or from a profile the notebook names, e.g. `[profiles.me321.aliases]` in a course's `kilojoule.toml`. Until then, `aliases.set(...)` in the notebook's first cell does it. Session shortcuts last until the kernel restarts or `aliases.reset()`; shortcuts given to one object go with that object.
+> A shortcut changes which property a line computes, so it is never applied from a file by itself (see the roadmap's feature 12). The planned `kj.setup()` will take shortcuts as an argument or from a profile the notebook names, e.g. `[profiles.me321.aliases]` in a course's `kilojoule.toml`. Until then, `aliases.set(...)` in the notebook's first cell does it. Session shortcuts last until the kernel restarts or `aliases.reset()`; shortcuts given to one object go with that object.
 
 ## All the names
 

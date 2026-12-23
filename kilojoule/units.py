@@ -745,6 +745,9 @@ else:  # older pint
     ureg.default_format = DEFAULT_FORMAT
 ureg.default_LaTeX_format = r"~L"
 Quantity = ureg.Quantity
+#: A short name for Quantity (D61): ``qty(300, "K")``, or one string,
+#: ``qty("300 K")``
+qty = Quantity
 Measurement = ureg.Measurement
 
 ureg.define("pound_mole = 453.59237*mol = lbmol")

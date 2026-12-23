@@ -6,16 +6,17 @@ updated: 2026-12-22
 
 # State and process tables
 
-A notebook keeps its states in one table, `states`, with a row per state and a column per property. `setup()` makes it, with the columns its preset names, and binds each column to its name, so `T`, `p` and `h` are the table's columns. The table is a `QuantityTable` and each column a `Column` (`kilojoule.organization`):
+A notebook keeps its states in one table, `kj.states`, with a row per state and a column per property. `kj.setup()` gives it the columns its preset names, and `from kilojoule.symbols import *` binds each column to its name, so `T`, `p` and `h` are the table's columns. The table is a `QuantityTable` and each column a `Column` (`kilojoule.organization`):
 
 ```python
-from kilojoule import *
-setup("thermo", T="degC")
-water = realfluid.Properties("water")
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", T="degC")
+water = kj.realfluid.Properties("water")
 
 T[1] = Quantity(50, "degC")
 p[1] = Quantity(100, "kPa")
-states.fix(1, water)
+kj.states.fix(1, water)
 ```
 
 ## Entries
@@ -29,7 +30,7 @@ states.fix(1, water)
 | `T[1] = None`, `del T[1]` | removes the value |
 | `del states[1]` | removes the state from every column |
 
-Each column has one unit, and a value is converted to it as it's stored. A temperature column holds absolute temperatures and shows them in °C or °F. `T.set_units('degF')` changes a column's unit. `states.add_property('Alt', 'ft')` adds a column and returns it.
+Each column has one unit, and a value is converted to it as it's stored. A temperature column holds absolute temperatures and shows them in °C or °F. `T.set_units('degF')` changes a column's unit. `kj.states.add_property('Alt', 'ft')` adds a column and returns it.
 
 ## States and columns
 
@@ -38,7 +39,7 @@ Each column has one unit, and a value is converted to it as it's stored. A tempe
 | `for state in states`, `list(states)` | the states' IDs, in order: `1`, `2`, `2s`, `3`, `10` |
 | `len(states)`, `'2s' in states` | how many states there are, whether there's a state 2s |
 | `states[1]` | state 1 as a dict, with its `ID`; plots take it: `Ts.plot_state(states[1])` |
-| `states.columns` | the columns shown, by name: `states.columns['T']` is the T column, and `for name in states.columns` gives their names |
+| `kj.states.columns` | the columns shown, by name: `kj.states.columns['T']` is the T column, and `for name in states.columns` gives their names |
 | `for v in h`, `list(h)`, `max(T)` | column h's values, in the table's order of states |
 | `h.items()`, `h.states` | `(state, value)` pairs; the IDs of the states h has a value for |
 
@@ -55,38 +56,38 @@ A range takes states by ID, with both ends included, in the table's order:
 | `h[1:4]` | column h for states 1 to 4: iterate it for the values, or give it to `Summary` and `check_solutions` |
 
 ```python
-Summary(h[1:4], n_col=4)            # instead of Summary([f'h[{i}]' for i in range(1, 5)], n_col=4)
-check_solutions([T[1:4], 'eta_th'])
+kj.Summary(h[1:4], n_col=4)            # instead of kj.Summary([f'h[{i}]' for i in range(1, 5)], n_col=4)
+kj.check_solutions([T[1:4], 'eta_th'])
 ```
 
 An end the table doesn't have is an error. A range has no step.
 
 ## Fixing a state
 
-`states.fix(state, source, *known, **known)` looks up a state's other properties from ones it knows. The arguments come in this order: the state, the property object, then the known properties.
+`kj.states.fix(state, source, *known, **known)` looks up a state's other properties from ones it knows. The arguments come in this order: the state, the property object, then the known properties.
 
 | Write | Uses |
 | --- | --- |
-| `states.fix(2, water)` | what state 2 already has: the first pair that works, with T and p tried last |
-| `states.fix(2, water, p, h)` | the p and h columns' values for state 2 |
-| `states.fix(2, water, p[2], h=h[2])` | values: by their units, or by name where units can't tell (h and u) |
-| `states.fix(2)` | the table's `property_source` |
+| `kj.states.fix(2, water)` | what state 2 already has: the first pair that works, with T and p tried last |
+| `kj.states.fix(2, water, p, h)` | the p and h columns' values for state 2 |
+| `kj.states.fix(2, water, p[2], h=h[2])` | values: by their units, or by name where units can't tell (h and u) |
+| `kj.states.fix(2)` | the table's `property_source` |
 
 Given properties are stored, and every other column the property object can look up is computed again, replacing what was there. The report shows the state's row and says which properties it used ("from $p_2$ and $h_2$"), and lists any it couldn't find, with the reason: `Not found: p₂, v₂, … (not enough known properties: T)`. A property that isn't defined at the state, such as the quality of a superheated vapor, is left empty without a note.
 
-Another order raises `TypeError` with the call written the right way: `states.fix(12, p, x, water)` says to write `states.fix(12, water, p, x)`.
+Another order raises `TypeError` with the call written the right way: `kj.states.fix(12, p, x, water)` says to write `kj.states.fix(12, water, p, x)`.
 
 ## Substances
 
-Each state records its substance, in a `substance` column shown first. A property lookup or `fix()` sets it, or you can: `states[1, 'substance'] = 'water'`. A state's values keep its substance (kJ/kg_water), and headers show the column's unit without one (`h [kJ/kg]`). So one table holds states of different substances: in a humid-air table, condensate or spray water is a water state of its own (`states.fix('w', water, T, x=0)`), in the same `h` and `s` columns as the air. See [Substances](substances.md#units-of-a-substance).
+Each state records its substance, in a `substance` column shown first. A property lookup or `fix()` sets it, or you can: `states[1, 'substance'] = 'water'`. A state's values keep its substance (kJ/kg_water), and headers show the column's unit without one (`h [kJ/kg]`). So one table holds states of different substances: in a humid-air table, condensate or spray water is a water state of its own (`kj.states.fix('w', water, T, x=0)`), in the same `h` and `s` columns as the air. See [Substances](substances.md#units-of-a-substance).
 
 ## Showing a table
 
-`states.display()` shows the table, `Summary()` shows it with the notebook's other values, and `states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `states.display(decimals={"T": 1})` or `T.decimals = 1` changes it.
+`kj.states.display()` shows the table, `kj.Summary()` shows it with the notebook's other values, and `kj.states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `kj.states.display(decimals={"T": 1})` or `T.decimals = 1` changes it.
 
 ## Processes
 
-A second table, `processes`, holds what happens between states: heat transfer and work, a row per process. `setup("thermo")` and `setup("humid air")` give it the columns `q` and `w` (per unit mass), `Q` and `W`, and `Qdot` and `Wdot`, bound to those names as the state columns are. Other presets show none, but any column appears once it gets a value.
+A second table, `kj.processes`, holds what happens between states: heat transfer and work, a row per process. `kj.setup("thermo")` and `kj.setup("humid air")` give it the columns `q` and `w` (per unit mass), `Q` and `W`, and `Qdot` and `Wdot`, bound to those names as the state columns are. Other presets show none, but any column appears once it gets a value.
 
 ```python
 q[2, 3] = u[3] - u[2]            # process 2→3, shown as q₂→₃
@@ -101,7 +102,7 @@ Wdot['comp'] = mdot[1]*(h[1] - h[2])   # a process named for its equipment
 | `processes[2, 3]` | the process as a dict, with its `ID` |
 | `processes[2, 3, 'q']`, `processes['comp', 'Wdot']` | one entry |
 | `processes[2, 3, 'path'] = 'isentropic'` | how the process goes, for plots |
-| `processes.add('comp', 1, 2)` | gives a named process its first and last states |
+| `kj.processes.add('comp', 1, 2)` | gives a named process its first and last states |
 | `(2, 3) in q`, `list(q)`, `q.items()` | as for a state column, in the table's order |
 | `q[:]` | every process the column has, for `Summary` and `check_solutions` |
 
@@ -111,13 +112,13 @@ In `%%showcalc`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the t
 
 ### Changes in state properties
 
-With `setup("thermo")`, the table also has a `Delta_` column for each states column with units: `Delta_h[2, 3]` is `h[3] - h[2]`. It's filled in for each of the table's processes whose two states both have the property, and worked out again each time it's read or shown, so it follows the states, as `fix()` fills in what it can look up. A temperature's change is in Δ°C (Δ°F) when temperatures are shown in °C (°F), else in K (°R). Dimensionless columns (`x`, `phase`, `y`, `mf`, `gamma`) have none, and neither do a substance's constants (`M`, `R`, `c_v`, `c_p`).
+With `kj.setup("thermo")`, the table also has a `Delta_` column for each states column with units: `Delta_h[2, 3]` is `h[3] - h[2]`. It's filled in for each of the table's processes whose two states both have the property, and worked out again each time it's read or shown, so it follows the states, as `fix()` fills in what it can look up. A temperature's change is in Δ°C (Δ°F) when temperatures are shown in °C (°F), else in K (°R). Dimensionless columns (`x`, `phase`, `y`, `mf`, `gamma`) have none, and neither do a substance's constants (`M`, `R`, `c_v`, `c_p`).
 
 ```python
 w[1, 2] = u[1] - u[2]
 Delta_u[1, 2]                  # u[2] - u[1], from the states
 q[2, 3] = Delta_u[2, 3] + w[2, 3]
-processes.add(3, 4)            # a process with no heat or work, for its Δ columns
+kj.processes.add(3, 4)            # a process with no heat or work, for its Δ columns
 ```
 
 A value set by hand, `Delta_u[3, 4] = q[3, 4] - w[3, 4]`, is kept until both states have u; then their difference replaces it. Reading `Delta_h[1, 3]` gives the difference for any two states, but only the table's processes are shown. Other presets have the same columns, empty unless you set them.
@@ -134,11 +135,11 @@ $$w_{\mathrm{net}} = w_{1\to2} + w_{2\to3} + w_{3\to4} + w_{4\to1} = -250\ \math
 
 ### Plotting a process
 
-A plot draws a process from its states: `Ts.plot_process(processes[2, 3])` is `Ts.plot_process(states[2], states[3])`, along the process's path if it has one. Without one, the path comes from the states, as it does for two states: a property that's the same at both (`p[3] = p[2]`) is held constant, and two states with the same entropy (`s[2] = s[1]`) are joined by an isentropic line. A named process needs its states first, from `processes.add('comp', 1, 2)`.
+A plot draws a process from its states: `Ts.plot_process(processes[2, 3])` is `Ts.plot_process(states[2], states[3])`, along the process's path if it has one. Without one, the path comes from the states, as it does for two states: a property that's the same at both (`p[3] = p[2]`) is held constant, and two states with the same entropy (`s[2] = s[1]`) are joined by an isentropic line. A named process needs its states first, from `kj.processes.add('comp', 1, 2)`.
 
 Set the path next to the process's analysis: in `%%showcalc`, `processes[1, 2, 'path'] = 'isentropic'` shows as path<sub>1→2</sub> = isentropic.
 
 ### Showing the table
 
-`processes.display()` shows it, with processes as $1\to2$ and the `path` column first. `Summary()` shows it after the states table, once it has a process.
+`kj.processes.display()` shows it, with processes as $1\to2$ and the `path` column first. `kj.Summary()` shows it after the states table, once it has a process.
 

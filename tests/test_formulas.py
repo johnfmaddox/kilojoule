@@ -609,12 +609,12 @@ def test_sets_load_on_first_use():
 
 @pytest.fixture
 def notebook():
-    """A notebook's namespace, as `from kilojoule import *` leaves it"""
+    """A notebook's namespace, as its two import lines leave it (D56)"""
     from kilojoule._showcalc import unknowns
 
     unknowns.reset()
     namespace = {}
-    exec("from kilojoule import *", namespace)
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
     yield namespace
     unknowns.reset()
 
@@ -629,7 +629,7 @@ def test_a_calculation_shows_the_formula_expanded(notebook):
     output = _cell("""\
         Re_air = 5e4
         Pr_air = 0.7
-        Nu_air = formulas.dittus_boelter(Re_D=Re_air, Pr=Pr_air, process="cooling")
+        Nu_air = kj.formulas.dittus_boelter(Re_D=Re_air, Pr=Pr_air, process="cooling")
         """, notebook)
     block = output.split("Nu_{\\mathrm{air}} &=")[1]
     assert "0.023" in block and "{Re_{\\mathrm{air}}}^{\\frac{ 4 }{ 5 }}" in block
@@ -642,7 +642,7 @@ def test_a_calculation_shows_the_formula_expanded(notebook):
 
 
 def test_a_case_chosen_by_a_value_is_named(notebook):
-    output = _cell("Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
+    output = _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
     assert "0.193" in output and "0.618" in output
     assert r"$4000 \le \mathrm{Re}_D < 4 \times 10^{4}$: $C = 0.193$, $m = 0.618$" in output
 
@@ -650,7 +650,7 @@ def test_a_case_chosen_by_a_value_is_named(notebook):
 def test_the_notebooks_names_dont_replace_the_formulas_own(notebook):
     # m is a column of states, and C could be anything
     notebook["C"] = 99
-    _cell("Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
+    _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
     assert notebook["Nu"].magnitude == pytest.approx(formulas.hilpert(Re_D=2e4, Pr=0.7).magnitude)
     assert not [name for name in notebook if name.startswith("__kj_formula_")]
 
@@ -658,33 +658,33 @@ def test_the_notebooks_names_dont_replace_the_formulas_own(notebook):
 def test_outside_its_range_is_a_note_under_the_line(notebook):
     with warnings.catch_warnings():
         warnings.simplefilter("error", FormulaRangeWarning)
-        output = _cell("Nu = formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')\n", notebook)
+        output = _cell("Nu = kj.formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')\n", notebook)
     assert r"**Outside its range:** Dittus–Boelter holds for $\mathrm{Re}_D \ge 10^{4}$" in output
     assert r"here $\mathrm{Re}_D = 2000$" in output
 
 
 def test_a_hidden_line_outside_its_range_warns(notebook):
     with pytest.warns(FormulaRangeWarning):
-        _cell("Nu = formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')  #[hide]\n", notebook)
+        _cell("Nu = kj.formulas.dittus_boelter(Re_D=2e3, Pr=0.7, process='heating')  #[hide]\n", notebook)
 
 
 def test_an_unknown_keeps_the_expanded_formula(notebook):
     from kilojoule._showcalc import unknowns
 
-    output = _cell("Nu = formulas.dittus_boelter(Re_D=Re_x, Pr=0.7, process='heating')\n", notebook)
+    output = _cell("Nu = kj.formulas.dittus_boelter(Re_D=Re_x, Pr=0.7, process='heating')\n", notebook)
     assert r"{\color{red}\underline{Re_{x}}}" in output and "0.023" in output
     source = unknowns.registry(notebook).entries["Nu"].source
     assert "0.023" in source and "Re_x" in source and "formulas" not in source
 
 
 def test_a_case_an_unknown_decides_isnt_expanded(notebook):
-    output = _cell("Nu = formulas.hilpert(Re_D=Re_x, Pr=0.7)\n", notebook)
+    output = _cell("Nu = kj.formulas.hilpert(Re_D=Re_x, Pr=0.7)\n", notebook)
     assert "hilpert" in output  # shown as the call
     assert "| When |" in output  # with the cases under it
 
 
 def test_an_implicit_formula_is_shown_as_the_call(notebook):
-    output = _cell("f = formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), "
+    output = _cell("f = kj.formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), "
                    "D=Quantity(10, 'cm'))\n", notebook)
     assert r"moody\_friction\_factor" in output and "Moody friction factor, from Moody (1944)" in output
     assert r"$\mathrm{Re}_D > 2300$: $\frac{ 1 }{ \sqrt{f} }" in output  # the case that applies
@@ -693,8 +693,8 @@ def test_an_implicit_formula_is_shown_as_the_call(notebook):
 
 def test_a_formula_in_an_equals_statement(notebook):
     output = _cell("""\
-        Nu = formulas.hilpert(Re_D=2e4, Pr=0.7)
-        Nu == formulas.hilpert(Re_D=2e4, Pr=0.7)
+        Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)
+        Nu == kj.formulas.hilpert(Re_D=2e4, Pr=0.7)
         """, notebook)
     second = output.split(r"\end{align}")[1]
     assert "0.193" in second and r"\checkmark" in second
@@ -712,7 +712,7 @@ STEADY_FLOW = """\
 
 
 def test_a_bare_call_giving_every_symbol_is_an_equation(notebook):
-    output = _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
+    output = _cell(STEADY_FLOW + "kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
                    "Vel_i=V, Vel_e=V, z_i=z, z_e=z)\n", notebook)
     block = output.split(r"\dot{Q} - \dot{W}")[1]
     assert "g" in block and "9.8066" in block  # the constant, as a symbol then its value
@@ -721,26 +721,26 @@ def test_a_bare_call_giving_every_symbol_is_an_equation(notebook):
 
 
 def test_a_bare_call_that_doesnt_balance_shows_the_residual(notebook):
-    output = _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
+    output = _cell(STEADY_FLOW + "kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
                    "Vel_i=V, Vel_e=V, z_i=z, z_e=Quantity(10, 'm'))\n", notebook)
     assert r"\neq -999.8\ \mathrm{kW}" in output and "residual" in output
 
 
 def test_a_bare_call_with_an_unknown_isnt_checked(notebook):
-    output = _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=W_x, mdot=mdot, h_i=h_1, h_e=h_2, "
+    output = _cell(STEADY_FLOW + "kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=W_x, mdot=mdot, h_i=h_1, h_e=h_2, "
                    "Vel_i=V, Vel_e=V, z_i=z, z_e=z)\n", notebook)
     assert r"{\color{red}\underline{W_{x}}}" in output and r"\checkmark" not in output
 
 
 def test_a_bare_call_leaving_a_symbol_out_of_a_law_raises(notebook):
     with pytest.raises(TypeError, match="no single output"):
-        _cell(STEADY_FLOW + "formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2)\n",
+        _cell(STEADY_FLOW + "kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2)\n",
               notebook)
 
 
 def test_strict_mode_raises_for_an_undefined_name(notebook):
     with pytest.raises(NameError):
-        _cell("Nu = formulas.dittus_boelter(Re_D=Re_q, Pr=0.7, process='heating')\n", notebook, strict=True)
+        _cell("Nu = kj.formulas.dittus_boelter(Re_D=Re_q, Pr=0.7, process='heating')\n", notebook, strict=True)
 
 
 def test_an_equation_line_shows_a_formula(notebook):
@@ -767,8 +767,8 @@ def test_an_equation_line_reaches_the_library_through_the_package(notebook, pref
 
 def test_a_calculation_expands_the_equation_of_the_case_it_decides(notebook):
     output = _cell("""\
-        f_lam = formulas.moody_friction_factor(Re_D=1000)
-        f_t = formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.05, 'mm'), D=Quantity(5, 'cm'))
+        f_lam = kj.formulas.moody_friction_factor(Re_D=1000)
+        f_t = kj.formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.05, 'mm'), D=Quantity(5, 'cm'))
         """, notebook)
     lam, turbulent = output.split("f_{t}")
     assert r"\frac{ 64 }{ 1000 }" in lam
@@ -810,7 +810,7 @@ def test_a_range_warning_in_a_loop_stays_a_warning(notebook):
     with pytest.warns(FormulaRangeWarning):
         _cell("""\
             for Re_i in [2e3, 3e3]:
-                Nu_i = formulas.dittus_boelter(Re_D=Re_i, Pr=0.7, process="heating")
+                Nu_i = kj.formulas.dittus_boelter(Re_D=Re_i, Pr=0.7, process="heating")
             """, notebook)
 
 
@@ -922,7 +922,7 @@ def test_a_set_searches_and_narrows():
 
 
 def test_a_search_in_a_showcalc_cell_shows_the_table(notebook):
-    output = _cell('formulas.search("Nusselt").where(flow="external")\n', notebook)
+    output = _cell('kj.formulas.search("Nusselt").where(flow="external")\n', notebook)
     assert "| Formula | Gives |" in output and "Hilpert" in output
 
 

@@ -1,11 +1,12 @@
 """
     setup
     ~~~~~
-    ``setup()``: one call at the top of a notebook, after
-    ``from kilojoule import *``, that says what the notebook works with::
+    ``kj.setup()``: one call at the top of a notebook, after its two
+    import lines, that says what the notebook works with::
 
-        from kilojoule import *
-        setup("thermo", units="kSI", T="degC")
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI", T="degC")
 
     It resets kiloJoule's settings (:data:`kilojoule.params`), empties
     the ``states`` and ``processes`` tables and gives them the preset's
@@ -255,8 +256,8 @@ PRESETS = {
 }
 
 #: Every column a preset uses, and its kind in the first preset that has it.
-#: ``from kilojoule import *`` exports them all, so a notebook's names don't
-#: depend on its preset.
+#: ``from kilojoule.symbols import *`` binds them all, so a notebook's names
+#: don't depend on its preset.
 COLUMNS = {}
 for _preset in PRESETS.values():
     for _name, _kind in _preset.columns.items():
@@ -455,11 +456,12 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
 
     ::
 
-        from kilojoule import *
-        setup("thermo", units="kSI", T="degC")
-        setup("humid air", units="USCS")           # T in degF, the preset's default
-        setup("thermo", profile="me321")           # a course's profile
-        setup("thermo", convention="formation")    # h with the enthalpy of formation
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI", T="degC")
+        kj.setup("humid air", units="USCS")        # T in degF, the preset's default
+        kj.setup("thermo", profile="me321")        # a course's profile
+        kj.setup("thermo", convention="formation") # h with the enthalpy of formation
 
     Everything starts from kiloJoule's defaults each time, plus the
     display settings of your own ``kilojoule.toml``, so deleting an

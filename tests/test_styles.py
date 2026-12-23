@@ -116,7 +116,7 @@ def test_a_style_from_a_dict_or_none():
 
 
 def test_style_is_exported():
-    assert kilojoule.Style is Style and "Style" in kilojoule.__all__
+    assert kilojoule.Style is Style and "Style" not in kilojoule.__all__  # kj.Style (D56)
 
 
 # ------------------------------------------------------------ the settings
