@@ -1691,6 +1691,149 @@ print(kj.Sources().bibtex())   # BibTeX, for a .bib file
 - **Used, or only in the states table (decided 2026-12-23: D77, D78; built the same day).** `states.fix()` looks up every column the table shows, so most of what it records was never used. Now each value it stores keeps its sources with it (`_sources.capturing`, `pending`: an attribute on the stored Quantity), and they're recorded only when the value is used (`_sources.used`). What's still pending on a value the table still holds is listed on a second line, "States table only", in the same entry (D77; considered: a separate section, and leaving them out unless `table=True`); a detail used for one state isn't "only" for another. Used (D78) is: read by the notebook's code (`Column.__getitem__`, `states[2, 'h']`, iterating a column or a `ColumnRange`, a `Delta_` entry's two states), or drawn on a property diagram (`plot_state`, `plot_process`: the axes). `_sources.from_notebook()` tells the notebook's code from kiloJoule's by the calling frame's file: in the package, or code kiloJoule compiled and ran itself (a table's LaTeX), isn't the notebook's; `<showcalc>` and cells are. Considered: `%%showcalc` reads only; reads without diagrams. A value replaced is a new object, so its old sources drop out without bookkeeping. `fix()` asking for a constant (`getattr(water, "M")` to see whether it's a method) records nothing. Cost: a read of a value without sources, 0.4 to 0.6 µs (it checks the value's `__dict__`, since pint's lookup of a missing attribute takes 2 µs). Tests: 8 more in `tests/test_sources.py`.
 - **`CITATION.cff` (2026-12-23, the user's request).** At the repository's root, where GitHub ("Cite this repository") and Zenodo look for it: title, author, version and `date-released` of the latest release (0.6.1, 2026-12-14), license, repository, keywords; valid against schema 1.2.0 (`cffconvert --validate`). A comment notes the first release, 0.1.0 on 2021-01-23, since CFF has no field for it. `setup.py` (a `build_py` step, the only build setting pyproject.toml can't hold) copies it into the package; `kilojoule/_citation.py` reads the package's copy, else the repository's, with a small reader for the YAML a CFF file uses (checked against PyYAML in the tests), and gives kiloJoule's `Reference`. Checked: the sdist and the wheel `uv build` makes both carry it, and an unpacked wheel reads its own copy. With each release, `version` and `date-released` are updated by hand. Tests: `tests/test_citation.py` (6).
 
+### 20. Student versions, worksheets and hand work
+
+**Goal.** Make everything students get from the solution notebook, on this machine, with no upload to CoCalc: the student notebook, a printed or digital worksheet with the problem statement and a work page for each part, and, at grading time, each student's hand work placed part by part beside their notebook's code. What the student version leaves out should be visible while the solution is being written. Asked for 2026-12-23.
+
+**Today (surveyed 2026-12-23).**
+
+- **Student copies are made by CoCalc** when an assignment is handed out, from nbgrader cell metadata set in CoCalc's toolbar. 179 solution notebooks carry it (ME321 109, ME330 62, ME325 8): 1,044 cells marked `remove`, 100 `grade` + `locked` check cells, 240 `locked`, 17 cells with `BEGIN HIDDEN TESTS`, one `solution`. `remove` isn't in standard nbgrader's metadata, so standard nbgrader would leave those cells in. VS Code doesn't show cell metadata at all. The CoCalc copy deletes the `remove` cells and clears outputs. It writes locked and graded cells with `editable: false` and `deletable: false` and keeps their nbgrader metadata (285 cells), and drops the metadata from the rest. The course folders hold 151 CoCalc copies (`student/`).
+- **Other notebooks use their own conventions.** ME321 Fa26 Exam 1 P1 marks its solution cells with an `#instructor` comment line. ME325's exams and examples and all of ME590 have no marks. Scaffold cells (`# Wdot_T = ...`) are written by hand beside each solution cell and are commented out.
+- **The printed problem is a separate `.tex` file** (`engrpaper.sty`, `\problemstatementgivenfind{…}{…}`, then `\extrapage`s), copied by hand from the notebook. The two drift apart: part (b) of Fa26 Exam 1 P1 has a ΔT_air = 10 °C condition in the LaTeX that the notebook lacks. An exam's `.tex` includes each problem's PDF.
+- **Grading packets** (`build_grading_packets`) put a student's paper pages for a problem before their notebook PDF for it. How many pages each problem takes on paper is typed into the driver notebook (`number_of_paper_pages`).
+- **local-canvas** (August 2026) reaches the same goal from the other direction: a `*.problem.md` source with parts and answer variables (`{.solution kind=kilojoule vars="X[1] X[2]"}`) produces the LaTeX, the instructor and student notebooks and the rubrics. `ME321/bin/remove_solutions_from_ipynb.py` is a start on deleting `remove` cells.
+
+**Proposal (D80–D93; D82, D84, D91 and D92 decided by the user 2026-12-23, the rest open).**
+
+#### The solution notebook is the source (D80)
+
+The student notebook, the worksheet and the rubric are all generated from the solution notebook, as the rubric already is, so nothing is copied by hand. local-canvas's `lc course assignment build` would call these exporters instead of its own emitters. Its `problem.md` format would be retired, or kept only for courses that don't use kiloJoule.
+
+#### Marking what students get (D81–D83; D82 decided 2026-12-23)
+
+**Removed by default (D82, the user's decision).** A cell is in the student version only if it's part of the problem statement or marked to be kept. The instructor marks what students *keep*, not what they lose, so a new solution cell can't leak by being left unmarked.
+
+```python
+%%showcalc
+#[student]
+T[1] = Quantity(600, 'degC')
+p[1] = Quantity(3000, 'kPa')
+kj.states.fix(1, water, T, p)
+```
+
+```python
+import kilojoule as kj                        #[student]
+from kilojoule.symbols import *               #[student]
+kj.setup("thermo", profile="me321")           #[student]
+kj.set_latex({'Xdot_des': r'\dot{X}_\mathrm{des}'})   # instructor only: not marked
+```
+
+```markdown
+<!--[student locked]-->
+Use the property values in the table; don't look them up again.
+```
+
+- **Kept without a mark: the problem statement.** The title (the first heading), the Markdown cells of the Given and Find sections, and each part's heading cell (`### (a) Determine …`), which holds the question. Everything else is removed: all code cells, the Solution heading, and Markdown discussion.
+- **The marker (D81).** `#[student]` alone on a code cell's first line (after a `%%` magic line) keeps the whole cell, and `<!--[student]-->` keeps a Markdown cell. At the end of a statement, `#[student]` keeps only that statement, so a cell that mixes student and instructor lines needs no split: its student copy holds the marked statements. There are no begin/end regions. `locked` adds a lock (D87): `#[student locked]`.
+- **Seen in the notebook.** The marker is in the source, where VS Code shows it. Beyond that, showcalc draws a kept cell's output with a margin rule and a "student" label, a new role in [Styles by role](styles.md), and the solution's PDF leaves the label out.
+- **nbgrader metadata is converted, not read (D83).** It marks the opposite way (what to remove), so reading it would mean two rules. A `kilojoule.migrate` rule converts it in each course's notebook pass: a cell without `remove` gets `#[student]` (`#[student locked]` if it's `locked` or `grade`), unless it's part of the statement, and the metadata is dropped. The 17 cells with hidden tests and the one `solution` cell are converted by hand in the pass. The export refuses a notebook that still has nbgrader metadata and points to the migrate rule.
+- **Every export reports** what it kept and why (statement, cell marker, statement marker). It warns about a kept cell that holds a rubric item, a `find` marker or a `store_solutions` call, which would give the answer away.
+- **Kept cells are cleaned.** Rubric markers, `#[student]` markers and hidden `<!--[…]-->` comments are stripped from every cell students get. This removes the risk the note in [rubrics.md](rubrics.md#markdown-cells) warns about.
+
+#### Answers and scaffolds (D84–D86)
+
+A part's answers are marked where they're calculated: `find`, a new rubric-marker option, on the line (`#[5 find]`, or `#[find]` with no rubric item). The word matches the problem's Find list (D84, the user's choice; considered: `answer`). In the student copy, each part's first removed cell is replaced by a scaffold:
+
+```python
+%%showcalc
+Wdot_T = ...   # [MW]
+```
+
+- **The target is written as in the solution (D84):** `Wdot_T`, `T[2]`, `states[3, 'h']`. Its units are those of the value when the solution ran, saved in the cell's output metadata as the rubric data is, and written as a unit comment. A part with several answers gets one line for each, in order. A part that already has a kept cell assigning the answer gets no generated scaffold. Answers are filed under parts by the rubric's rules (the latest part heading, or `@c`).
+- **A placeholder in showcalc (D85).** `x = ...` assigns `Ellipsis` in plain Python, which is valid (guideline 1). In `%%showcalc` it would be a placeholder: shown as the target with a highlighted "?" in its units, listed in the cell's summary as still to do, and bound to nothing, as unknowns aren't (guideline 3). A later cell or a `kj.Summary()` that uses it sees an unknown. With this, scaffolds no longer need to be commented out.
+- **Check cells (D86, later).** Homework hashes answers with `store_solutions` in removed cells and checks them with `kj.check_solutions` in kept ones, both written by hand. With `find` markers, both could be generated: the answers hashed when the solution runs with an assignment prefix in `setup()`, and a check cell placed after each scaffold. Left until steps 1–3 are in use.
+
+#### The student notebook
+
+```python
+from kilojoule.assignments import export_student
+export_student()                    # this notebook → student/<name>.ipynb
+```
+
+```
+python -m kilojoule.assignments student "ME325 HW1.ipynb" --run
+python -m kilojoule.assignments student Homework/ --run       # every solution notebook under a folder
+```
+
+- Keeps the statement and the marked cells and statements, cleans them, inserts scaffolds, clears outputs and execution counts, and copies only the attachments and linked figures that kept cells use.
+- **Locks (D87).** The statement's cells and cells marked `locked` are written with `editable: false` and `deletable: false`, as CoCalc writes its locked cells, and Jupyter, JupyterLab and CoCalc honor it (VS Code doesn't). No nbgrader metadata is written. Considered: writing nbgrader metadata on locked cells, as CoCalc does, which only matters if nbgrader's autograder is used.
+- The copy records its source and that file's hash (`metadata.kilojoule.generated_from`). Like `export_rubric()`, it won't replace a copy that was edited by hand unless `overwrite=True`.
+- `--run` runs the copy from the top (nbclient, which nbconvert already brings). It must run without errors, with the placeholders as unknowns.
+- **Checked against CoCalc.** The 151 CoCalc copies are the expected output for the notebooks they came from, apart from the intended differences (scaffolds, locks, cleaned markers), and become a test. It runs on each notebook after the migrate rule has converted its metadata, so it also tests the rule.
+
+#### The worksheet (D88–D90)
+
+```python
+from kilojoule.assignments import export_worksheet
+export_worksheet(pdf=True)          # → <name>-Worksheet.tex, .pdf and .json
+```
+
+- **Contents (D88).** The title (the first heading); the Given section's Markdown, with its figures (`<img>`/`<figure>` as well as Markdown images) and tables; the outputs of the Given section's kept code cells, such as the states table, as LaTeX, without their code; the Find list (the Find section, else the parts' headings). Then the work pages. It's built with pandoc (already required for rubrics) and a LaTeX template that ships with kiloJoule.
+- **The course's look comes from its profile.** `kilojoule.toml` can name a class or style (`engrpaper.sty` for ME321) and its course fields (`\courseinfo`). A problem's worksheet holds no number, course or term, as a problem's rubric doesn't. The assignment adds those.
+- **Hand layout when needed.** A raw cell with format `text/latex` in the Given section replaces the generated Given in the PDF (a `wrapfigure`, say), and is never shown in the notebook.
+- **Work pages (D89).** Each part starts a page headed by its label, question and points, on the course's work-paper background. At the bottom is an answer line for each of its `find` targets: `\dot{W}_T = \underline{\qquad\qquad}\ \mathrm{MW}`. One page for each part by default; `pages=2` or `space=1/2` in the part heading's marker (`<!--[20 pages=2]-->`) changes it, and parts of half a page share one.
+- **A page map (D90).** `<name>-Worksheet.json` lists each page's problem, part and page within the part. Every page has a footer ("P1 (a) 1/2") and a PDF page label. The map replaces `number_of_paper_pages`, and it's what lets hand work be split by part. QR codes, for scans that come back out of order, could come later.
+
+#### An assignment from its problems (D91, decided 2026-12-23)
+
+The assignment file that lists problem rubrics today would list problem notebooks, and one call would build the whole assignment from it: the student notebooks, the worksheet (a cover page with the text below the front matter, the problems numbered, appendix PDFs after them), the combined page map and the rubric. This breaks the rubric's `rubrics:` list, which becomes `problems:`, with each rubric found beside its notebook (the user accepted the break). Existing assignment files are converted when this is built. A problem without a notebook can still be listed by its hand-written rubric.
+
+```markdown
+---
+title: ME321 - Fall 2026 - Exam 1
+author: student_name
+problems:
+  - ME321-26Fa-Exam1-P1/ME321-Fa26-Exam1-P1.ipynb
+  - ME321-26Fa-Exam1-P2/ME321-Fa26-Exam1-P2.ipynb
+appendix:
+  - ../ME321-Exam1-Resources.pdf
+---
+
+Instructions for the cover page.
+```
+
+```
+python -m kilojoule.assignments build ME321-26Fa-Exam1.md
+```
+
+#### Hand work beside the code (D92, decided 2026-12-23)
+
+**Combined when the notebook is exported (the user's decision):** `export_pdf` and `export_html` take the hand work and place each part's pages just before that part's heading, so (a)'s hand work is followed by (a)'s code, then (b)'s hand work.
+
+```python
+kj.export_pdf(handwork="HW3-Worksheet-annotated.pdf")     # a student, before submitting
+kj.export_html(handwork="HW3-Worksheet-scan.pdf")
+```
+
+- **The page map finds each part's pages.** The hand-work PDF is the worksheet, annotated on a tablet or printed and scanned, so its pages are the map's. One with a different page count is added at the start, whole, with a warning. Pages before the first part (the statement) go first.
+- **In the PDF,** the LaTeX that `export_pdf` writes gets `\includepdf` of the part's pages before each part heading (pdfpages, already in TeX Live), so nothing is split afterwards and the PDF's bookmarks list each part's hand work and code.
+- **In the HTML,** each page is placed as an image before the heading. Turning PDF pages into images needs a renderer: `pypdfium2` as an optional extra (`kilojoule[grading]`, beside pypdf), or poppler's `pdftoppm` when it's installed.
+- **For grading,** the instructor's tools call the same combination for each student, from the notebook and the scan of their paper pages. `build_grading_packets` then takes each student's combined PDF as one piece and lists its parts on the contents page, from the bookmarks. This replaces its separate Paper and Code sections.
+- **Considered:** image cells in the notebook (photos make notebooks large, and students would have to place them), and combining only in the grading packets (students couldn't submit one combined file).
+
+#### Name (D93)
+
+A new module, `kilojoule.assignments` (`export_student`, `export_worksheet`, `build_assignment`), with `python -m kilojoule.assignments`. The grading tools stay in `kilojoule.rubric`. Considered: adding these to `kilojoule.export`, which is about the solution's own HTML and PDF, and to `kilojoule.rubric`.
+
+#### Order
+
+1. **The student export:** the statement rule, `#[student]` markers, cleaning, locks, `--run`, the migrate rule for nbgrader metadata and the CoCalc comparison. This is enough to stop CoCalc making the copies, so it should be done before the spring term, for ME325's homework.
+2. **`find`, the showcalc placeholder and scaffolds.**
+3. **The worksheet and its page map**, one problem at a time.
+4. **The assignment file and `build`.**
+5. **Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.
+6. **Each course's notebook pass** applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -1895,8 +2038,8 @@ Course notebooks that use them (16, rewritten in the notebook pass): the HVAC ex
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | ~~Refactor A~~ (done); ~~feature 1~~ (metadata; done: `hide`, `box`, `show=`, `eq:` labels, `tex.*`, `emph`); ~~loops and branches (13)~~ (done); ~~styles by role~~ (done); ~~feature 3~~ (unknowns, `Unknown`; done); ~~feature 2~~ (done: `#=` lines, in bodies too, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); ~~t-strings (7)~~ (done); ~~substance registry and native NASA backend as new modules (11)~~ (done) | yes      |
 | Late December – early January | ~~substance units (5) on the registry~~ (done; mixtures decided 2026-12-22, D19, built with feature 18); ~~table API (C)~~ (done); ~~reserve solver and optimization syntax (`Design`, `maximize`, `minimize`, `target`, `tradeoff`, limits)~~ (done); ~~registry behind idealgas, realfluid and humidair, with conventions (11, 12)~~ (done); ~~template shims~~ (done); release 0.7 before classes | yes      |
-| Before classes                | formula library (15), steps 1–3, with a first set of formulas and the file format fixed; ~~`import kilojoule as kj` and `kilojoule.symbols` (D56), ahead of the notebook pass~~ (done, notebooks migrated); notebook pass for the spring courses, ME325 and ME590: fix, then formula-library calls and `#=` lines where they help teaching; their `kilojoule.toml` and templates; student copies regenerated from the solutions | —        |
-| Spring term                   | Formula library (15): more formulas through the term (step 4); solver (4: steps 1 and 2 done 2026-12-23, D94–D97); optimization (14), after the solver; pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17); ~~mixture rules (D19)~~ (done), then mixtures, reactions and equilibrium (18: D62, D63 done), before ME321's notebook pass (D68) | no       |
+| Before classes                | formula library (15), steps 1–3, with a first set of formulas and the file format fixed; ~~`import kilojoule as kj` and `kilojoule.symbols` (D56), ahead of the notebook pass~~ (done, notebooks migrated); notebook pass for the spring courses, ME325 and ME590: fix, then formula-library calls and `#=` lines where they help teaching; their `kilojoule.toml` and templates; student copies regenerated from the solutions, by kiloJoule's student export (20, step 1) rather than CoCalc | —        |
+| Spring term                   | Formula library (15): more formulas through the term (step 4); solver (4: steps 1 and 2 done 2026-12-23, D94–D97); optimization (14), after the solver; pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17); ~~mixture rules (D19)~~ (done), then mixtures, reactions and equilibrium (18: D62, D63 done), before ME321's notebook pass (D68); student versions (20): scaffolds, worksheets with page maps, assignment builds, hand work by part (steps 2–5) | no       |
 | Before the summer term        | ME321 notebook pass (Summer 2027), with chapters 13–16 on feature 18 and kmol amounts (D27, D68) and the old `Notebooks/Exams` moved to the new exam layout | —        |
 | Before the fall term          | ME330 notebook pass (Fall 2027) | —        |
 
@@ -1985,6 +2128,20 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D77 | Properties only in the states table (feature 19) | **Decided** (2026-12-23): listed in the same entry, on a second line, "States table only"; considered a separate section, and hidden unless asked for. **Built** 2026-12-23 |
 | D78 | What counts as using a table value (feature 19) | **Decided** (2026-12-23): read by the notebook's own code (calculations, `%%showcalc`, prints, iterating, `Delta_` entries) or drawn on a property diagram (its axes); kiloJoule's displays don't count; considered `%%showcalc` reads only, and reads without diagrams. **Built** 2026-12-23 |
 | D79 | Textbook equation numbers (feature 15) | **Decided and built** (2026-12-23, user; revised the same day): a textbook's equation numbers ship with kiloJoule, so instructors don't write them, in the built-in set `textbooks`, one subset per book and edition (`textbooks.bergman7`; a new edition is a sibling, `bergman8`, since its numbers differ), each an `extends` file per formula with the book in `kilojoule._bibliography` (`Bergman2011`). **Opt-in:** a notebook cites a book only after `kj.setup(..., textbook="bergman7")` (a list for several; `params["formulas.textbooks"]`, default none), so a course with another book never sees Bergman's numbers; `setup` checks the name against the books found and its line says "equation numbers from bergman7". The gate is on what a textbook subset's `extends` add (sources, notes, figures, instructions), checked when they're read, so changing the setting needs no reload; other sets' `extends` always apply. The docs pages list every book's number under each formula ("In textbooks"), apart from its sources. A profile names the book too (`textbook = "bergman7"` under `[profiles.<name>]`, user 2026-12-23), checked when `setup` reads it; `textbook=` replaces the profile's. ME325's profile names `bergman7`, so its notebooks write only `kj.setup("heat transfer", profile="me325")`. Sets can have subsets: a folder in a set's folder, named `parent.own`, reading its parent's `applies_to` and references; a folder of subsets with no `set.toml` joins a set of its name loaded earlier, so a course's `formulas/textbooks/cengel6/` adds to the built-in set; a set skipped for a clashing name takes its subsets with it. `set.id` splits at the last dot. The built-in sets' `extends` reach the docs pages, a set's page lists its subsets and a book's page the formulas it numbers; the index lists sets that aren't subsets. Numbered so far, from course materials: Eqs. 7.23, 7.36, 7.52, 7.53, 7.54, 8.20; the other correlations wait for the user's numbers. |
+| D80 | Where student materials come from (feature 20) | **Proposed** (2026-12-23): the solution notebook; the student notebook, worksheet and rubric are generated from it. local-canvas calls these exporters, and its `problem.md` is retired or kept only for courses without kiloJoule |
+| D81 | Marking what students keep (feature 20) | **Proposed** (2026-12-23, revised for D82): `#[student]` on a code cell's first line, `<!--[student]-->` on a Markdown cell's, keeps the cell; at the end of a statement, that statement; `locked` adds a lock; no regions. showcalc labels kept cells. Considered: Jupyter cell tags, nbgrader metadata (neither shows in the source) |
+| D82 | What the student version removes (feature 20) | **Decided** (2026-12-23, user): everything by default, except the problem statement (title, Given and Find sections, part headings); the instructor marks what to keep. Every export lists what it kept and why. Considered: marking what to remove, and rubric items implying it |
+| D83 | nbgrader metadata (feature 20) | **Proposed** (2026-12-23, revised for D82): converted by a migrate rule in each course's notebook pass (cells without `remove` get `#[student]`, `locked`/`grade` add `locked`), not read by the export, which refuses a notebook that still has it |
+| D84 | A part's answers (feature 20) | **Decided** (2026-12-23, user: `find`, matching the Find list; considered `answer`): a `find` option on the line that calculates it (`#[5 find]`, `#[find]`); the student copy gets `target = ...   # [units]` in place of the part's first removed cell, units from the value the solution saved |
+| D85 | `x = ...` in `%%showcalc` (feature 20) | **Proposed** (2026-12-23): a placeholder, shown with a highlighted ? in its units, listed as to do, bound to nothing (an unknown); plain Python binds `Ellipsis` |
+| D86 | Generated check cells (feature 20) | **Open, later** (2026-12-23): hash `find` values when the solution runs with an assignment prefix and generate the `check_solutions` cells, in place of hand-written `store_solutions`/`check_solutions` cells |
+| D87 | Locks in the student copy (feature 20) | **Proposed** (2026-12-23): the statement's cells and cells marked `locked` written `editable: false`, `deletable: false`; no nbgrader metadata written. Considered: writing it on locked cells, as CoCalc does |
+| D88 | How the worksheet is made (feature 20) | **Proposed** (2026-12-23): pandoc with a template shipped with kiloJoule, the course's style and fields from its profile; Given Markdown, the Given code cells' outputs, the Find list; a raw `text/latex` cell overrides the Given for hand layout |
+| D89 | Work space for each part (feature 20) | **Proposed** (2026-12-23): a page per part by default, `pages=` or `space=` in the part heading's marker; the part's question at the top and an answer line for each answer, with units, at the bottom |
+| D90 | Page map (feature 20) | **Proposed** (2026-12-23): `<name>-Worksheet.json` with each page's problem, part and page; a footer and PDF page label on every page; replaces `number_of_paper_pages`. QR codes later, if scans come back out of order |
+| D91 | Assignment file (feature 20) | **Decided** (2026-12-23, user): lists problem notebooks (`problems:`, replacing the rubric's `rubrics:`, breaking; existing files converted) and appendix PDFs; `build` makes the student notebooks, the worksheet with a cover page, the page map and the rubric |
+| D92 | Hand work beside the code (feature 20) | **Decided** (2026-12-23, user): combined when the notebook is exported, `export_pdf(handwork=…)` and `export_html(handwork=…)`, each part's pages before its heading, found by the page map; grading packets built from the combined PDFs. Considered: image cells in the notebook, combining only in the packets |
+| D93 | Module name (feature 20) | **Proposed** (2026-12-23): `kilojoule.assignments` (`export_student`, `export_worksheet`, `build_assignment`, `python -m kilojoule.assignments`); grading stays in `kilojoule.rubric`. Considered: `kilojoule.export`, `kilojoule.rubric` |
 | D94 | Where solved values go (feature 4) | **Decided** (2026-12-23, user): into the namespace or their table as ordinary values, tagged with the relations and cells they came from, and cleared when one of those cells runs again; guideline 3's working rule makes them its exception. Considered: the registry only, seen by `%%showcalc` cells and not by plain ones. **Built** 2026-12-23 |
 | D95 | Which equations a cell's solve uses (feature 4) | **Decided** (2026-12-23, user): its own and those still waiting from other cells; a value solved with another cell's equations is cleared when either cell runs again, with a note naming the other. Considered: each cell's own only. **Built** 2026-12-23 |
 | D96 | What an earlier line shows once its unknowns are solved (feature 4) | **Decided** (2026-12-23, user): drawn again as a full calculation (symbolic, substituted, result), solved values in the `solved` style; the report stays where the solve happened. Considered: the line as first shown, with the value noted under it. **Built** 2026-12-23 |
