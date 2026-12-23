@@ -303,6 +303,12 @@ REFERENCES = (
         note="the DOI is the reprint, Int. J. Heat Mass Transfer 7 (1964) 1359-1384",
     ),
     Reference(
+        key="Bergman2011", authors=("T. L. Bergman", "A. S. Lavine", "F. P. Incropera", "D. P. DeWitt"),
+        year=2011, title="Fundamentals of Heat and Mass Transfer", publication="7th ed., Wiley, Hoboken, NJ",
+        url="https://search.worldcat.org/search?q=Fundamentals+of+Heat+and+Mass+Transfer+Bergman+Lavine+Incropera+DeWitt",
+        access="print book (libraries)",
+    ),
+    Reference(
         key="Kays2005", authors=("W. M. Kays", "M. E. Crawford", "B. Weigand"), year=2005,
         title="Convective Heat and Mass Transfer", publication="4th ed., McGraw-Hill, New York",
         url="https://search.worldcat.org/search?q=Convective+Heat+and+Mass+Transfer+Kays+Crawford+Weigand",

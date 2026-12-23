@@ -16,6 +16,14 @@ A ``formulas/`` folder holds set folders, or is one set itself when it
 has a ``set.toml``; formula files directly in it, without one, are the
 set ``user`` (place 3) or ``local`` (place 4).
 
+A set's folder may hold folders of its own, its subsets: the built-in set
+``textbooks`` has one per textbook, ``textbooks.bergman7``. A subset's
+name is its parent's, a dot, and its own; it reads its parent's
+``applies_to`` and references as well as its own. A folder holding only
+subsets needs no ``set.toml``: in a course's ``formulas/``, the folder
+``textbooks/cengel9/`` adds the subset ``textbooks.cengel9`` to the
+built-in set.
+
 A file that can't be read is skipped with a :class:`FormulaFileWarning`,
 so one broken file doesn't hide every formula; ``formulas.validate()``
 lists every problem.
@@ -61,7 +69,7 @@ class FormulaSet:
     """
 
     def __init__(self, name, place, path=None, title="", description="", version="",
-                 applies_to=None, references=None, docs=""):
+                 applies_to=None, references=None, docs="", implicit=False):
         self.name = name
         #: ``"built-in"``, ``"package"``, ``"user"``, ``"project"`` or ``"session"``
         self.place = place
@@ -72,10 +80,19 @@ class FormulaSet:
         #: ``applies_to`` key -> the values its formulas may use (empty: not checked)
         self.applies_to = applies_to or {}
         #: key -> Reference its formulas may cite
-        self.references = references or {}
+        self.references = references if references is not None else {}  # shared with its formulas
         #: id -> Formula
         self.formulas = {}
         self._docs = docs
+        #: own name -> FormulaSet: its subsets (``textbooks.bergman7``)
+        self.subsets = {}
+        #: the set it's a subset of, or ``None``
+        self.parent = None
+        #: ``(formula, fields)`` for each formula its ``extends`` files add to
+        self.additions = []
+        #: a folder of subsets with no ``set.toml`` or formulas of its own,
+        #: which another place's set of the same name can stand in for
+        self.implicit = implicit
 
     @property
     def docs_url(self):
@@ -93,16 +110,18 @@ class FormulaSet:
     def __getattr__(self, name):
         if name.startswith("_"):
             raise AttributeError(name)
-        try:
-            return self.__dict__["formulas"][name]
-        except KeyError:
-            hint = difflib.get_close_matches(name, self.__dict__.get("formulas", {}), n=1)
+        found = self.__dict__.get("formulas", {}).get(name) or self.__dict__.get("subsets", {}).get(name)
+        if found is not None:
+            return found
+        else:
+            known = [*self.__dict__.get("formulas", {}), *self.__dict__.get("subsets", {})]
+            hint = difflib.get_close_matches(name, known, n=1)
             raise AttributeError(
-                f"the formula set {self.name!r} has no formula {name!r}"
+                f"the formula set {self.name!r} has no formula or subset {name!r}"
                 + (f"; did you mean {hint[0]!r}?" if hint else "")) from None
 
     def __dir__(self):
-        return [*super().__dir__(), *self.formulas]
+        return [*super().__dir__(), *self.formulas, *self.subsets]
 
     def __iter__(self):
         return iter(self.formulas.values())
@@ -114,7 +133,8 @@ class FormulaSet:
         return name in self.formulas
 
     def __repr__(self):
-        return f"<FormulaSet {self.name!r} ({self.place}): {len(self)} formulas>"
+        subsets = f", {len(self.subsets)} subsets" if self.subsets else ""
+        return f"<FormulaSet {self.name!r} ({self.place}): {len(self)} formulas{subsets}>"
 
     def search(self, text=""):
         """Its formulas matching `text`, as :func:`kilojoule.formulas.search` finds them"""
@@ -132,10 +152,104 @@ class FormulaSet:
         lines = [f"**{self.title}** · `{self.name}` · {self.place}", ""]
         if self.description:
             lines += [self.description, ""]
-        lines += ["| ID | Name | Kind | Description |", "|---|---|---|---|"]
-        for f in self:
-            lines.append(f"| `{f.id}` | {f.name} | {f.kind} | {f.description} |")
+        if self.subsets:
+            lines += ["| Subset | Title | Formulas | Adds to |", "|---|---|---|---|"]
+            for s in self.subsets.values():
+                lines.append(f"| `{s.name}` | {s.title} | {len(s)} | {len(s.additions)} |")
+            lines.append("")
+        if self.formulas or not (self.subsets or self.additions):
+            lines += ["| ID | Name | Kind | Description |", "|---|---|---|---|"]
+            for f in self:
+                lines.append(f"| `{f.id}` | {f.name} | {f.kind} | {f.description} |")
+        if self.additions:
+            lines += ["Adds to:", ""]
+            for formula, fields in self.additions:
+                lines.append(f"- {formula.name} (`{formula.qualified_id}`): {additions_text(fields, self.references)}")
         return "\n".join(lines) + "\n"
+
+
+def additions_text(fields, references=None):
+    """What an ``extends`` file adds: ``"Bergman et al. (2011), Eq. (7.52)"``
+
+    :param references: key -> Reference, the set's own, for keys
+        kiloJoule doesn't have
+    """
+    from .. import references as _refs
+
+    parts = []
+    for key, where in _references(fields.get("references", ()), ""):
+        reference = (references or {}).get(key)
+        if reference is None:
+            try:
+                reference = _refs.get(key)
+            except KeyError:
+                pass
+        parts.append(", ".join(filter(None, (reference.short if reference else key, where))))
+    parts += [f"{name}: {fields[name]}" for name in ("note", "instructions") if fields.get(name)]
+    if fields.get("figures"):
+        parts.append(f"{len(fields['figures'])} figure(s)")
+    return "; ".join(parts)
+
+
+def collect(roots):
+    """The sets in `roots`, ``(place, folder, name for loose files)``
+    as :meth:`Library.roots` gives them: ``(name -> FormulaSet, problems,
+    extends)``, to :func:`link` next. A set named like one found earlier
+    is skipped, with its subsets, except a folder of subsets alone, whose
+    subsets join the earlier set's"""
+    sets, problems, annotations = {}, [], []
+    for place, root, loose in roots:
+        if root is None:
+            problems.append((None, f"an installed package's formulas can't be read: {loose}"))
+            continue
+        skipped = []
+        for found, notes, extends in read_root(root, place, loose):
+            problems += notes
+            if found is None:
+                continue
+            if any(found.name.startswith(f"{name}.") for name in skipped):
+                continue  # a subset of a set skipped below
+            if found.name in sets:
+                if found.implicit:  # a folder of subsets for a set loaded already
+                    continue
+                problems.append((found.path, f"a set named {found.name!r} is already loaded from "
+                                             f"{sets[found.name].path}; this one is skipped. Rename it "
+                                             f"in its {SET_FILE} (name = \"...\")"))
+                skipped.append(found.name)
+                continue
+            sets[found.name] = found
+            annotations += extends
+    return sets, problems, annotations
+
+
+def link(sets, annotations, find):
+    """Join the sets read: each subset to its parent, whose ``applies_to``
+    and references it reads too, and each ``extends`` file's fields to the
+    formula it names (`find(name, sets)` finds it)
+
+    :returns: the problems, ``(path, message)`` pairs
+    """
+    problems = []
+    for name, formula_set in sets.items():
+        parent_name, dot, own = name.rpartition(".")
+        if not dot or parent_name not in sets:  # a session set named with a dot has no parent
+            continue
+        parent = sets[parent_name]
+        parent.subsets[own] = formula_set
+        formula_set.parent = parent
+        for key, values in parent.applies_to.items():
+            formula_set.applies_to.setdefault(key, values)
+        for key, reference in parent.references.items():
+            formula_set.references.setdefault(key, reference)
+    for set_name, path, data, refs in annotations:
+        try:
+            target = find(data["extends"], sets)
+        except LookupError as error:
+            problems.append((path, f"extends {data['extends']!r}: {error}"))
+            continue
+        target._annotations.append((set_name, data, refs))
+        sets[set_name].additions.append((target, data))
+    return problems
 
 
 def _normalize(text):
@@ -190,34 +304,13 @@ class Library:
     # ---------------------------------------------------------------- loading
 
     def _load(self, start=None):
-        sets, problems, annotations = {}, [], []
-        for place, root, loose in self.roots(start):
-            if root is None:
-                problems.append((None, f"an installed package's formulas can't be read: {loose}"))
-                continue
-            for found, notes, extends in read_root(root, place, loose):
-                problems += notes
-                if found is None:
-                    continue
-                if found.name in sets:
-                    problems.append((found.path, f"a set named {found.name!r} is already loaded from "
-                                                 f"{sets[found.name].path}; this one is skipped. Rename it "
-                                                 f"in its {SET_FILE} (name = \"...\")"))
-                    continue
-                sets[found.name] = found
-                annotations += extends
+        sets, problems, annotations = collect(self.roots(start))
         for name, formulas in self._session.items():
             target = sets.get(name)
             if target is None:
                 target = sets[name] = FormulaSet(name, "session")
             target.formulas.update(formulas)
-        for set_name, path, data, refs in annotations:
-            try:
-                target = self._find(data["extends"], sets)
-            except LookupError as error:
-                problems.append((path, f"extends {data['extends']!r}: {error}"))
-                continue
-            target._annotations.append((set_name, data, refs))
+        problems += link(sets, annotations, self._find)
         self._sets, self._problems = sets, problems
         for path, message in problems:
             warnings.warn(f"{path}: {message}" if path else message, FormulaFileWarning, stacklevel=4)
@@ -245,7 +338,7 @@ class Library:
     def _find(self, name, sets=None):
         sets = self.sets() if sets is None else sets
         if "." in name:
-            set_name, _, formula_id = name.partition(".")
+            set_name, _, formula_id = name.rpartition(".")
             if set_name not in sets:
                 raise LookupError(f"there's no formula set {set_name!r}; sets: {', '.join(sets)}")
             if formula_id not in sets[set_name].formulas:
@@ -324,22 +417,46 @@ def read_root(root, place, loose_name):
     if not root.is_dir():
         return []
     if (root / SET_FILE).is_file():
-        return [read_set(root, place, loose_name or root.name)]
+        return read_set(root, place, loose_name or root.name)
     found = []
     loose = sorted(p for p in root.glob("*.toml"))
     if loose and loose_name:
-        found.append(read_set(root, place, loose_name, files=loose))
-    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
-        if folder.name.startswith(("_", ".")):
-            continue
-        if (folder / SET_FILE).is_file() or any(folder.glob("*.toml")):
-            found.append(read_set(folder, place, folder.name))
+        found += read_set(root, place, loose_name, files=loose)
+    for folder in _set_folders(root):
+        found += read_set(folder, place, folder.name)
     return found
 
 
-def read_set(folder, place, default_name, files=None):
-    """One set's formulas: ``(FormulaSet or None, problems, extends)``"""
+def _set_folders(folder):
+    """The folders in `folder` that hold a set: a ``set.toml``, formula
+    files, or folders that do (not ``_`` or ``.`` folders, or figures)"""
+    return [p for p in sorted(Path(folder).iterdir()) if p.is_dir() and _holds_set(p)]
+
+
+def _holds_set(folder):
+    if folder.name.startswith(("_", ".")):
+        return False
+    return ((folder / SET_FILE).is_file() or any(folder.glob("*.toml"))
+            or any(_holds_set(p) for p in folder.iterdir() if p.is_dir()))
+
+
+def read_set(folder, place, default_name, files=None, parent=""):
+    """One set and its subsets, each ``(FormulaSet or None, problems,
+    extends)``, the set first
+
+    :param parent: the name of the set it's a subset of, if it is one
+    """
     folder = Path(folder)
+    found = _read_one(folder, place, default_name, files, parent)
+    results = [found]
+    if files is None and found[0] is not None:  # a set that can't be read has no subsets
+        for sub in _set_folders(folder):
+            results += read_set(sub, place, sub.name, parent=found[0].name)
+    return results
+
+
+def _read_one(folder, place, default_name, files=None, parent=""):
+    """One set's formulas: ``(FormulaSet or None, problems, extends)``"""
     problems, extends = [], []
     data = {}
     set_file = folder / SET_FILE
@@ -353,13 +470,16 @@ def read_set(folder, place, default_name, files=None):
     if not _IDENTIFIER.match(name or "") or name in RESERVED_NAMES:
         return None, [(folder, f"the set name {name!r} must be a Python name and not one of "
                                "the library's own; give it one in set.toml (name = \"...\")")], []
+    if parent:
+        name = f"{parent}.{name}"
     try:
         references = {r["key"]: _reference(r, set_file) for r in data.get("references", [])}
     except FormulaError as error:
         return None, [(set_file, str(error))], []
+    implicit = files is None and not set_file.is_file() and not any(folder.glob("*.toml"))
     found = FormulaSet(name, place, folder, data.get("title", ""), data.get("description", ""),
                        data.get("version", ""), {k: tuple(v) for k, v in data.get("applies_to", {}).items()},
-                       references, data.get("docs", ""))
+                       references, data.get("docs", ""), implicit)
     for path in files if files is not None else sorted(folder.glob("*.toml")):
         if path.name == SET_FILE:
             continue

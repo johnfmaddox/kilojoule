@@ -8,8 +8,9 @@ Each build writes a page per built-in set, and an index, into
 ``formulas/`` beside ``conf.py`` (``kilojoule_formulas_dir`` changes the
 folder), from the formula files themselves (:mod:`kilojoule.formulas._docs`),
 so the docs can't disagree with them. Only the built-in sets are read:
-a user's own sets and their ``extends`` never reach the docs. The folder
-is generated; keep it out of version control.
+a user's own sets and their ``extends`` never reach the docs, while the
+built-in sets' ``extends`` do (a formula's sources include the textbooks
+that number it). The folder is generated; keep it out of version control.
 """
 
 import logging
@@ -20,15 +21,13 @@ logger = logging.getLogger(__name__)
 
 def builtin_sets():
     """The built-in sets, read from kiloJoule's own folder only"""
-    from ._sets import read_root
+    from ._sets import collect, library, link
 
-    found = []
-    for formula_set, problems, _ in read_root(Path(__file__).parent, "built-in", None):
-        for path, message in problems:
-            logger.warning("formula file %s: %s", path, message)
-        if formula_set is not None:
-            found.append(formula_set)
-    return found
+    sets, problems, extends = collect([("built-in", Path(__file__).parent, None)])
+    problems += link(sets, extends, library._find)
+    for path, message in problems:
+        logger.warning("formula file %s: %s", path, message)
+    return list(sets.values())
 
 
 def _generate(app):

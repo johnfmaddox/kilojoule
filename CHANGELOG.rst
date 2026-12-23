@@ -175,6 +175,8 @@ Unreleased
   of their own: ``formulas.laminar_friction_factor``,
   ``formulas.colebrook``, ``"Hagen–Poiseuille friction factor"`` and
   ``"Colebrook–White"`` reach it as aliases.
+  A condition can join comparisons with ``or``: its range is ``Re_D <=
+  2300 or Re_D >= 4000``, so a transitional Re_D warns.
 - A formula's symbol can have a default (``default = 2300``, a number in
   its units or a string with units), used when a call leaves it out:
   ``moody_friction_factor`` changes from laminar to Colebrook at
@@ -200,8 +202,17 @@ Unreleased
   2 doesn't take ``\color`` as a switch. A colored symbol is now written
   ``{\color{red}{\underline{x}}}``, which MathJax 2 and 3, KaTeX and
   LaTeX all draw.
-  A condition can join comparisons with ``or``: its range is ``Re_D <=
-  2300 or Re_D >= 4000``, so a transitional Re_D warns.
+- The built-in set ``textbooks`` has a subset for each textbook and
+  edition, which adds the book's equation numbers to the formulas it
+  has: with ``textbooks.bergman7`` (Bergman, Lavine, Incropera and
+  DeWitt, 7th ed.), a Hilpert calculation cites "Bergman et al. (2011),
+  Eq. (7.52)". It numbers Hilpert, Zukauskas, Churchill–Bernstein, the
+  local flat-plate correlations and Colebrook so far. A set's folder can
+  hold subsets (``textbooks.bergman7``), which read their parent's
+  ``applies_to`` and references; a folder of subsets alone joins the set
+  of its name, so a course's ``formulas/textbooks/cengel6/`` adds a book
+  to the built-in set. The docs pages list a set's subsets, and a
+  book's page the formulas it numbers.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid

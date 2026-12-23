@@ -1,0 +1,3 @@
+schema = 1
+extends = "fluids.moody_friction_factor"
+references = [{ key = "Bergman2011", where = "Eq. (8.20), Colebrook" }]

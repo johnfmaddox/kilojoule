@@ -136,7 +136,9 @@ A formula is one TOML file, named for its ID (a Python name), in a **set** folde
 | `formulas/` next to a `kilojoule.toml` in the notebook's folder or a folder above it | formulas for the notebooks under that folder: `Courses/formulas/` |
 | a package with a `kilojoule.formulas` entry point | sets shared with `pip install` |
 
-A `formulas/` folder holds set folders (`formulas/bergman7/…`), or is a set itself when it has a `set.toml`. Formula files directly in it make the set `user` (your config folder) or `local` (a course folder).
+A `formulas/` folder holds set folders (`formulas/me325/…`), or is a set itself when it has a `set.toml`. Formula files directly in it make the set `user` (your config folder) or `local` (a course folder).
+
+A set's folder can hold folders of its own, its **subsets**. A subset's name is its parent's, a dot, and its own (`textbooks.bergman7`), and it reads the `applies_to` values and references in its parent's `set.toml` as well as its own. A folder that holds only subsets needs no `set.toml`, and if a set of that name is already loaded, its subsets join that set: `Courses/formulas/textbooks/cengel6/` adds `textbooks.cengel6` to the built-in `textbooks`.
 
 After adding or editing a file, run `kj.formulas.reload()`. A file with a mistake is skipped with a warning that names it, and the other formulas still load.
 
@@ -253,21 +255,21 @@ SVG keeps lines sharp at any size. Give it a white background, since a notebook 
 
 ```toml
 schema = 1
-name = "bergman7"           # default: the folder's name
-title = "Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed."
-description = "Where kiloJoule's built-in formulas are in the textbook."
+name = "cengel6"            # default: the folder's name
+title = "Çengel and Ghajar, Heat and Mass Transfer, 6th ed."
+description = "Where kiloJoule's formulas are in the textbook."
 version = "2027.01"
-docs = "https://example.edu/formulas/bergman7.html"  # its page, if it has one: search results link to it
+docs = "https://example.edu/formulas/textbooks.cengel6.html"  # its page, if it has one: search results link to it
 
 [applies_to]                # values its formulas may use; validate checks them
 flow = ["internal", "external"]
 
 [[references]]              # sources kiloJoule's bibliography doesn't have
-key = "Bergman2011"
-authors = ["T. L. Bergman", "A. S. Lavine", "F. P. Incropera", "D. P. DeWitt"]
-year = 2011
-title = "Fundamentals of Heat and Mass Transfer, 7th ed."
-publication = "Wiley, Hoboken, NJ"
+key = "Cengel2020"
+authors = ["Y. A. Çengel", "A. J. Ghajar"]
+year = 2020
+title = "Heat and Mass Transfer: Fundamentals and Applications, 6th ed."
+publication = "McGraw-Hill, New York"
 ```
 
 ### Adding to another set's formula
@@ -280,15 +282,21 @@ extends = "heat_transfer.hilpert"
 references = [{ key = "Bergman2011", where = "Eq. (7.52)" }]
 ```
 
-The line under a calculation then cites the book too: "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (bergman7)". Keep a textbook's numbers in a set for that book and edition, named for it (`bergman7`), rather than in a course's set: every course that uses the book shares it, and a new edition is a new set. A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
+The line under a calculation then cites the book too: "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)". A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
+
+### Textbooks
+
+The built-in set `textbooks` has a subset for each book and edition, which adds the book's equation numbers to the formulas it has, so a calculation cites the book its reader uses. `textbooks.bergman7` (Bergman, Lavine, Incropera and DeWitt, 7th ed., 2011) is the first. A new edition is a new subset; a formula the book doesn't have gets no file.
+
+Keep a textbook's numbers in a subset of `textbooks`, named for the book and edition, rather than in a course's set: every course that uses the book shares it. Until a book ships with kiloJoule, put it in a course's `formulas/textbooks/` folder (as in the `set.toml` above, with `extends` files beside it), and it joins the built-in set.
 
 ### Names that clash
 
-A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `hilpert`. Once two do, it's an error that lists both, and you write `formulas.heat_transfer.hilpert` or `formulas.mine.hilpert`. No set silently replaces another's formula.
+A formula's full ID is `set.id` (`textbooks.text2.doubling` in a subset). `formulas.hilpert` works while one set has a `hilpert`. Once two do, it's an error that lists both, and you write `formulas.heat_transfer.hilpert` or `formulas.mine.hilpert`. No set silently replaces another's formula.
 
 ### Pages for a set
 
-`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index, into the folder `OUT`. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
+`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index of the sets that aren't subsets, into the folder `OUT`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 

@@ -44,16 +44,15 @@ def _docs(out, paths):
 
     from . import sets
     from ._docs import write
-    from ._sets import read_root
+    from ._sets import collect, library, link
 
     if paths:
-        found = []
-        for path in paths:
-            for formula_set, problems, _ in read_root(Path(path), "checked", Path(path).name):
-                for file, message in problems:
-                    print(f"{file}: {message} (skipped)")
-                if formula_set is not None:
-                    found.append(formula_set)
+        read, problems, extends = collect([("checked", Path(path), Path(path).name) for path in paths])
+        # extends files find their formulas here, or in the sets loaded
+        problems += link(read, extends, lambda name, given: library._find(name, {**library.sets(), **given}))
+        for file, message in problems:
+            print(f"{file}: {message} (skipped)")
+        found = list(read.values())
     else:
         found = list(sets().values())
     written = write(out, found)

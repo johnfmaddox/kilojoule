@@ -81,8 +81,8 @@ def test_metadata():
     f = formulas.hilpert
     assert f.kind == "correlation"
     assert f.qualified_id == "heat_transfer.hilpert"
-    assert f.source == "Hilpert (1933); Knudsen and Katz (1958)"
-    assert [r.key for r in f.references] == ["Hilpert1933", "Knudsen1958"]
+    assert f.source == "Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)"
+    assert [r.key for r in f.references] == ["Hilpert1933", "Knudsen1958", "Bergman2011"]
     assert f.applies_to["flow"] == ("external",)
     assert f.output == "Nubar_D"
     assert f.params == ("C", "m")
@@ -524,7 +524,7 @@ def test_code_for_an_implicit_equation_uses_a_root_finder():
 
 def test_code_for_showcalc():
     lines = formulas.hilpert.code(style="showcalc").splitlines()
-    assert lines[0] == "'Hilpert, from Hilpert (1933); Knudsen and Katz (1958)'"
+    assert lines[0] == "'Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)'"
     assert lines[1] == "#= Nubar_D = C*Re_D**m*Pr**(1/3)"
 
 
@@ -659,6 +659,92 @@ def test_extends_adds_notes_and_references(tmp_path, monkeypatch):
     assert "Use n = 0.4 in homework" in f.markdown()
 
 
+def test_the_textbooks_set_has_a_subset_for_each_book():
+    books = formulas.textbooks
+    bergman = books.bergman7
+    assert bergman is formulas.sets()["textbooks.bergman7"]
+    assert bergman.parent is books and books.subsets == {"bergman7": bergman}
+    assert len(books) == len(bergman) == 0
+    assert formulas.hilpert.source.endswith("Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)")
+    assert formulas.moody_friction_factor.citations[-1].where == "Eq. (8.20), Colebrook"
+    assert (formulas.hilpert, {"schema": 1, "extends": "heat_transfer.hilpert",
+                               "references": [{"key": "Bergman2011", "where": "Eq. (7.52)"}]}) in bergman.additions
+    assert "| `textbooks.bergman7` |" in books._repr_markdown_()
+    assert "- Hilpert (`heat_transfer.hilpert`): Bergman et al. (2011), Eq. (7.52)" in bergman._repr_markdown_()
+    assert "| ID |" not in bergman._repr_markdown_()
+    with pytest.raises(AttributeError, match="no formula or subset 'bergman6'; did you mean 'bergman7'"):
+        books.bergman6
+    assert formulas.validate() == []
+
+
+def test_a_course_adds_a_book_to_the_textbooks_set(tmp_path, monkeypatch):
+    course = tmp_path / "ME325"
+    _write(course, "kilojoule.toml", "")
+    book = course / "formulas" / "textbooks" / "text2"  # no set.toml for textbooks/: it joins the built-in one
+    _write(book, "set.toml", """\
+        schema = 1
+        title = "A Textbook, 2nd ed."
+        [[references]]
+        key = "Text2020"
+        authors = ["A. Author"]
+        year = 2020
+        title = "A Textbook"
+        publication = "A Publisher"
+    """)
+    _write(book, "dittus_boelter.toml", """\
+        schema = 1
+        extends = "heat_transfer.dittus_boelter"
+        references = [{ key = "Text2020", where = "Eq. (8.60)" }]
+    """)
+    _write(book, "doubling.toml", SIMPLE)
+    monkeypatch.chdir(course)
+    formulas.reload()
+    assert formulas.problems() == []
+    assert set(formulas.textbooks.subsets) == {"bergman7", "text2"}
+    assert formulas.textbooks.place == "built-in" and formulas.textbooks.text2.place == "project"
+    assert formulas.dittus_boelter.source.endswith("Author (2020), Eq. (8.60) (textbooks.text2)")
+    assert formulas.doubling.qualified_id == "textbooks.text2.doubling"
+    assert formulas.get("textbooks.text2.doubling") is formulas.textbooks.text2.doubling
+
+
+def test_a_subset_reads_its_parents_references_and_applies_to(tmp_path, monkeypatch):
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    folder = tmp_path / "formulas" / "course"
+    _write(folder, "set.toml", """\
+        schema = 1
+        [applies_to]
+        flow = ["internal"]
+        [[references]]
+        key = "Text2020"
+        authors = ["A. Author"]
+        year = 2020
+        title = "A Textbook"
+        publication = "A Publisher"
+    """)
+    _write(folder / "week1", "dittus.toml", """\
+        schema = 1
+        extends = "heat_transfer.dittus_boelter"
+        references = [{ key = "Text2020", where = "Eq. (8.60)" }]
+    """)
+    _write(folder / "week1", "doubling.toml", SIMPLE + '\n[applies_to]\nflow = "internal"\n')
+    _write(folder / "figures", "plot.txt", "not a set")
+    formulas.reload()
+    assert set(formulas.sets()) >= {"course", "course.week1"} and "course.figures" not in formulas.sets()
+    assert formulas.dittus_boelter.source.endswith("Author (2020), Eq. (8.60) (course.week1)")
+    assert formulas.course.week1.applies_to == {"flow": ("internal",)}
+    assert formulas.validate() == []
+
+
+def test_a_set_skipped_for_its_name_takes_its_subsets_with_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    _write(tmp_path / "formulas" / "heat_transfer", "set.toml", "schema = 1\n")
+    _write(tmp_path / "formulas" / "heat_transfer" / "mine", "doubling.toml", SIMPLE)
+    with pytest.warns(FormulaFileWarning, match="a set named 'heat_transfer' is already loaded"):
+        formulas.reload()
+    assert "heat_transfer.mine" not in formulas.sets()
+    assert "mine" not in formulas.heat_transfer.subsets
+
+
 def test_validate_a_folder(tmp_path):
     folder = tmp_path / "set"
     _write(folder, "set.toml", 'schema = 1\n[applies_to]\nflow = ["internal"]\n')
@@ -732,7 +818,7 @@ def test_a_template_has_a_placeholder_for_every_argument():
     assert 'p = kj.formulas.ideal_gas_law.evaluate(\n    "p",\n    v=...,' in gas
     assert "giving every symbol checks that the sides agree" in gas
     assert formulas.hilpert.template("Re_D").startswith(
-        '# Hilpert, from Hilpert (1933); Knudsen and Katz (1958)\nRe_D = kj.formulas.hilpert.evaluate(\n    "Re_D",\n    Nubar_D=...,')
+        '# Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)\nRe_D = kj.formulas.hilpert.evaluate(\n    "Re_D",\n    Nubar_D=...,')
     assert "kilojoule.formulas.hilpert(" in formulas.hilpert.template(prefix="kilojoule.formulas")
     with pytest.raises(ValueError, match="isn't a symbol"):
         formulas.hilpert.template("C")
@@ -1139,6 +1225,26 @@ def test_command_line_docs(tmp_path):
     assert (out / "set.md").is_file() and "set.md" in (out / "index.md").read_text(encoding="utf-8")
 
 
+def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
+    from kilojoule.formulas._docs import write
+    from kilojoule.formulas._sphinx import builtin_sets
+
+    write(tmp_path, builtin_sets())
+    index = (tmp_path / "index.md").read_text(encoding="utf-8")
+    assert "`textbooks` | 0 (1 subsets) |" in index and "`textbooks.bergman7` |" not in index
+    books = (tmp_path / "textbooks.md").read_text(encoding="utf-8")
+    assert "[Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed.]" \
+           "(textbooks.bergman7.md) `textbooks.bergman7` | 0 | 6 |" in books
+    assert ":hidden:\n\ntextbooks.bergman7\n```" in books
+    bergman = (tmp_path / "textbooks.bergman7.md").read_text(encoding="utf-8")
+    assert "A subset of [Textbooks](textbooks.md) `textbooks`." in bergman
+    assert ("| [Hilpert](heat_transfer.md#formula-heat-transfer-hilpert) `heat_transfer.hilpert` "
+            "| Bergman et al. (2011), Eq. (7.52) |") in bergman
+    assert "## " not in bergman  # no formulas of its own
+    heat = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
+    assert "(Eq. (7.52)) [added by textbooks.bergman7]" in heat
+
+
 def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     from types import SimpleNamespace
 
@@ -1147,7 +1253,8 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     app = SimpleNamespace(srcdir=str(tmp_path), config=SimpleNamespace(kilojoule_formulas_dir="formulas"))
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
-        "index.md", "fluids.md", "heat_transfer.md", "thermo.md", "_figures"}
+        "index.md", "fluids.md", "heat_transfer.md", "textbooks.md", "textbooks.bergman7.md", "thermo.md",
+        "_figures"}
 
 
 # ------------------------------------------------------------------ figures

@@ -3,7 +3,10 @@
 :func:`write` writes a Markdown page for each set, with its ``applies_to``
 values as a table at the top and then a section for each formula: the general form,
 note, cases, range, assumptions, symbols, options, instructions, sources
-and the code it copies out as. An index page lists the sets.
+and the code it copies out as. A set with subsets lists them; a set whose
+``extends`` files add to other sets' formulas (a textbook's equation
+numbers) lists what each adds. An index page lists the sets that aren't
+subsets.
 
 The pages are MyST Markdown (math in ``$…$`` and ``$$…$$``), which Sphinx,
 Obsidian and GitHub all show. Two things write them:
@@ -19,6 +22,7 @@ from pathlib import Path
 
 from . import _figures
 from ._formula import _format_value, _markdown_text, _render_latex, _units_text
+from ._sets import additions_text
 
 #: the front matter line that marks a page this module wrote
 GENERATED = "generated: python -m kilojoule.formulas docs (don't edit; edit the formula files)"
@@ -146,17 +150,47 @@ def formula_section(formula, level=2, figure_paths=None):
     return "\n".join(lines)
 
 
-def set_page(formula_set, figure_paths=None):
-    """A set's page: its description, its ``applies_to`` values as a table, a table of
-    its formulas, then a section for each
+def set_page(formula_set, figure_paths=None, pages=None):
+    """A set's page: its description, its subsets, what it adds to other
+    sets' formulas, its ``applies_to`` values as a table, a table of its
+    formulas, then a section for each
 
     :param figure_paths: as :func:`formula_section` takes it
+    :param pages: the names of the sets with pages beside this one, which
+        it links to; others are linked by their ``docs_url``
     """
-    title = f"{formula_set.title} formulas" if formula_set.title != formula_set.name else formula_set.name
+    title = formula_set.title
+    if formula_set.formulas and formula_set.title != formula_set.name:
+        title += " formulas"  # not a book or a set of subsets: "Heat transfer formulas"
     lines = ["---", f"title: {title}", f"set: {formula_set.name}", GENERATED, "---", "",
              f"# {title}", ""]
     if formula_set.description:
         lines += [_text(formula_set.description), ""]
+    if formula_set.parent is not None:
+        lines += [f"A subset of [{_text(formula_set.parent.title)}]({formula_set.parent.name}.md) "
+                  f"`{formula_set.parent.name}`.", ""]
+    if formula_set.subsets:
+        lines += ["| Subset | Formulas | Adds to | Description |", "|---|---|---|---|"]
+        for sub in formula_set.subsets.values():
+            lines.append(f"| [{_text(sub.title)}]({sub.name}.md) `{sub.name}` | {len(sub)} "
+                         f"| {len(sub.additions)} | {_text(sub.description)} |")
+        lines += ["", "```{toctree}", ":hidden:", "", *(s.name for s in formula_set.subsets.values()),
+                  "```", ""]
+    if formula_set.additions:
+        lines += ["It adds to these formulas' sources, notes or figures:", "",
+                  "| Formula | Adds |", "|---|---|"]
+        for formula, fields in formula_set.additions:
+            if formula.set in (pages or ()):
+                name = f"[{_text(formula.name)}]({formula.set}.md#{formula.anchor})"
+            elif formula.docs_url:
+                name = f"[{_text(formula.name)}]({formula.docs_url})"
+            else:
+                name = _text(formula.name)
+            added = additions_text(fields, formula_set.references)
+            lines.append(f"| {name} `{formula.qualified_id}` | {_text(added)} |")
+        lines.append("")
+    if not formula_set.formulas and (formula_set.subsets or formula_set.additions):
+        return "\n".join(lines).rstrip() + "\n"
     lines += [f"The set `{formula_set.name}`"
               + (f", version {formula_set.version}" if formula_set.version else "")
               + f": {len(formula_set)} formula{'s' if len(formula_set) != 1 else ''}. "
@@ -199,9 +233,11 @@ def index_page(sets, title="Formula sets", guide=None):
         intro += f" See [Formulas]({guide}) for how to use and add them."
     lines = ["---", f"title: {title}", GENERATED, "---", "", f"# {title}", "", intro, "",
              "| Set | Formulas | Description |", "|---|---|---|"]
+    sets = [s for s in sets if s.parent is None]  # subsets are on their parent's page
     for formula_set in sets:
+        count = f"{len(formula_set)}" + (f" ({len(formula_set.subsets)} subsets)" if formula_set.subsets else "")
         lines.append(f"| [{_text(formula_set.title)}]({formula_set.name}.md) `{formula_set.name}` "
-                     f"| {len(formula_set)} | {_text(formula_set.description)} |")
+                     f"| {count} | {_text(formula_set.description)} |")
     lines.append("")
     names = "\n".join(s.name for s in sets)
     lines += ["```{toctree}", ":hidden:", "", names, "```", ""]
@@ -239,7 +275,7 @@ def write(out, sets, title="Formula sets", guide=None):
                 destination = f"{FIGURES}/{formula_set.name}/{relative}"
                 figures[destination] = figure.path
                 figure_paths[figure.path] = destination
-        pages[f"{formula_set.name}.md"] = set_page(formula_set, figure_paths)
+        pages[f"{formula_set.name}.md"] = set_page(formula_set, figure_paths, {s.name for s in sets})
     pages["index.md"] = index_page(sets, title, guide)
     written = []
     for name, text in pages.items():

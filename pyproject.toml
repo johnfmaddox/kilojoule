@@ -59,7 +59,7 @@ include = ["kilojoule*"]
 
 [tool.setuptools.package-data]
 "kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
-"kilojoule.formulas" = ["*/*.toml", "*/figures/*"]  # formula sets, one TOML file per formula, and their figures
+"kilojoule.formulas" = ["*/*.toml", "*/figures/*", "*/*/*.toml", "*/*/figures/*"]  # formula sets and subsets (textbooks/bergman7), one TOML file per formula, and their figures
 "kilojoule" = ["solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py
 
 [tool.setuptools_scm]
