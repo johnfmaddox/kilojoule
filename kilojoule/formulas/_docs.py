@@ -41,19 +41,6 @@ def _text(value):
     return _markdown_text(str(value)).replace("|", "\\|")
 
 
-def _call(formula):
-    """How a notebook calls it: ``formulas.hilpert(Re_D=..., Pr=...)``"""
-    if not formula.computes:
-        return None
-    given = [n for n in formula.equation_symbols if n != formula.output]
-    if formula.output is None:
-        given = list(formula.equation_symbols)
-    given = [n for n in given if n not in formula.defaults]  # a default needn't be given
-    parts = [f"{n}=..." for n in given]
-    parts += [f"{n}={choices[0]!r}" for n, choices in formula.options.items()]
-    return f"formulas.{formula.id}({', '.join(parts)})"
-
-
 def _see_also(formula, name):
     """A ``see_also`` entry as a link: to its section on this page when
     it's in the same set, else to its docs page if it has one"""
@@ -144,16 +131,17 @@ def formula_section(formula, level=2, figure_paths=None):
                 text += f" [added by {citation.added_by}]"
             lines.append(f"- {_text(text)}")
         lines.append("")
-    call = _call(formula)
-    if call is not None:
-        lines += ["In a notebook:", "", "```python", call, "```", ""]
+    if formula.computes:
+        lines += ["In a notebook, replace each `...` (an argument commented out is optional; "
+                  f"`kj.formulas.{formula.id}.template()` gives this too):", "",
+                  "```python", formula.template().rstrip(), "```", ""]
         if formula.output is not None:
             try:
                 code = formula.code().rstrip()
             except Exception:  # a formula code() can't write is still documented
                 code = None
             if code:
-                lines += [f"`formulas.{formula.id}.code()` writes it as Python to paste:", "",
+                lines += [f"Without kiloJoule, `kj.formulas.{formula.id}.code()` writes it as plain Python:", "",
                           "```python", code, "```", ""]
     return "\n".join(lines)
 

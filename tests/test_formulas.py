@@ -231,7 +231,7 @@ def test_the_moody_friction_factor_takes_a_critical_reynolds_number():
 
     page = _docs.formula_section(m)
     assert "critical Reynolds number; default 2300 |" in page
-    assert "Re_cr=" not in page  # the call leaves it out
+    assert "    # Re_cr=2300,  # critical Reynolds number; optional, default 2300" in page
 
 
 def test_a_calculation_with_a_default_symbol(notebook):
@@ -595,7 +595,7 @@ def test_search_results_and_formulas_link_to_their_docs(tmp_path, monkeypatch):
     assert m.docs_url == page + "#formula-fluids-moody-friction-factor"
     assert f"[**Moody friction factor**]({m.docs_url}) `fluids.moody_friction_factor`" in (
         formulas.search("friction").markdown())
-    assert f"[Docs]({m.docs_url})" in m.markdown()
+    assert f"[Docs]({m.docs_url}) · `.template()` gives a call to paste" in m.markdown()
     assert f'<a id="{m.anchor}"></a>' in formula_section(m)
     default = params["formulas.docs_url"]
     try:
@@ -712,6 +712,50 @@ def test_see_also_links_to_the_formulas_it_names():
     assert f"[Moody friction factor]({moody.docs_url})" in _docs.formula_section(formulas.gnielinski)
     assert [f.id for f in formulas.flat_plate_laminar_local.related()] == [
         "flat_plate_laminar_average", "flat_plate_turbulent_local", "flat_plate_mixed_average"]
+
+
+def test_a_template_has_a_placeholder_for_every_argument():
+    assert formulas.dittus_boelter.template() == (
+        "# Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998)\n"
+        "Nu_D = kj.formulas.dittus_boelter(\n"
+        "    Re_D=...,     # Reynolds number\n"
+        "    Pr=...,       # Prandtl number\n"
+        '    process=...,  # "heating" or "cooling"\n'
+        "    # D=...,      # tube diameter (m); optional: checks L/D >= 10\n"
+        "    # L=...,      # tube length (m); optional: checks L/D >= 10\n"
+        ")\n")
+    moody = formulas.moody_friction_factor.template()
+    assert "    epsilon=...,   # roughness height (m); only when Re_D > Re_cr\n" in moody
+    assert "    # Re_cr=2300,  # critical Reynolds number; optional, default 2300\n" in moody
+    # no output: evaluate, finding its first symbol; another target likewise
+    gas = formulas.ideal_gas_law.template()
+    assert 'p = kj.formulas.ideal_gas_law.evaluate(\n    "p",\n    v=...,' in gas
+    assert "giving every symbol checks that the sides agree" in gas
+    assert formulas.hilpert.template("Re_D").startswith(
+        '# Hilpert, from Hilpert (1933); Knudsen and Katz (1958)\nRe_D = kj.formulas.hilpert.evaluate(\n    "Re_D",\n    Nubar_D=...,')
+    assert "kilojoule.formulas.hilpert(" in formulas.hilpert.template(prefix="kilojoule.formulas")
+    with pytest.raises(ValueError, match="isn't a symbol"):
+        formulas.hilpert.template("C")
+    # a string, shown in a notebook as a block of code
+    shown = formulas.hilpert.template()._repr_markdown_()
+    assert shown.startswith("```python\n# Hilpert") and shown.endswith(")\n```")
+    # a default with units is written as a quantity
+    assert '    # b=qty(0.2, "m"),  # b (m); optional, default 0.2 m\n' in _line(b={"default": "20 cm"}).template()
+
+
+def test_the_templates_placeholders_must_be_replaced():
+    with pytest.raises(TypeError, match=r"Re_D is \.\.\., the template's placeholder: replace it with its value"):
+        formulas.hilpert(Re_D=..., Pr=0.7)
+    with pytest.raises(TypeError, match="process is ..., the template's placeholder: replace it with a choice"):
+        formulas.dittus_boelter(Re_D=5e4, Pr=0.7, process=...)
+
+
+def test_a_template_runs_once_its_placeholders_are_filled(notebook):
+    template = formulas.moody_friction_factor.template()
+    filled = (template.replace("Re_D=...", "Re_D=25000").replace("epsilon=...", "epsilon=Quantity(0, 'm')")
+              .replace("D=...", "D=Quantity(5, 'cm')"))
+    exec(filled, notebook)
+    assert notebook["f"].magnitude == pytest.approx(0.0245207, rel=1e-5)
 
 
 def test_command_line_validate(tmp_path):
@@ -1068,7 +1112,8 @@ def test_a_set_page_has_its_applies_to_values_and_every_formula():
         assert f"## {formula.name}\n" in page
     hilpert = page.split("## Hilpert\n")[1].split("\n## ")[0]
     assert "$$\n\\begin{aligned}" in hilpert and "| When |" in hilpert
-    assert "formulas.hilpert(Re_D=..., Pr=...)" in hilpert
+    assert "Nubar_D = kj.formulas.hilpert(\n    Re_D=...,  # Reynolds number\n" in hilpert
+    assert "`kj.formulas.hilpert.template()` gives this too" in hilpert
     assert "Hilpert (1933)" in hilpert and "elif" in hilpert  # its sources, and its code
 
 

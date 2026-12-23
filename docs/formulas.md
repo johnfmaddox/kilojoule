@@ -50,6 +50,21 @@ kj.formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 
 ## Using a formula
 
+`kj.formulas.dittus_boelter.template()` gives a call to paste into a cell, with a placeholder for every argument, and each formula's docs section has it:
+
+```python
+# Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998)
+Nu_D = kj.formulas.dittus_boelter(
+    Re_D=...,     # Reynolds number
+    Pr=...,       # Prandtl number
+    process=...,  # "heating" or "cooling"
+    # D=...,      # tube diameter (m); optional: checks L/D >= 10
+    # L=...,      # tube length (m); optional: checks L/D >= 10
+)
+```
+
+Replace each `...` with a value or a name. An argument that's commented out is optional: a symbol with a default (the default is written in), or one only the range check uses. A symbol only some cases use says when it's needed. `template("Re_D")` finds another symbol with `evaluate`, as does the template of a formula with no single output, such as the ideal gas law. A `...` left in is an error that says to replace it.
+
 - **Its output.** Call it with the other symbols: `kj.formulas.hilpert(Re_D=2e4, Pr=0.7)`. The result is a quantity in the output's units.
 - **Any other symbol.** `evaluate("Re_D", …)` finds the value numerically, or directly when the symbol is a side by itself. If more than one value fits, it says so; give `bounds=(low, high)`. An implicit equation such as Colebrook's works the same way.
 - **Every symbol given** gives a check rather than a value: ✓, or the residual where the sides don't agree, as a `==` statement does.

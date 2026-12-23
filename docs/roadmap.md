@@ -1470,6 +1470,8 @@ formulas.search("Nusselt").where(flow="external", geometry="cylinder", Re_D=Re_D
 
 **Schema review, done 2026-12-23 (D72).** `valid` is `range` and `variants` is folded into `see_also` in all 46 built-in files; unknown fields name their new name or suggest a newer kiloJoule; `validate` checks `see_also`, which displays and docs pages now link. Tests: 5 more (140).
 
+**Templates, done 2026-12-23.** `Formula.template(target=None, prefix="kj.formulas")` (`_code.template`) writes a call with a `...` placeholder for each argument, one a line, with its quantity and units in an aligned comment: the equation's symbols ("only when …" for a symbol only some cases' equations use), options with their choices, then commented out the defaults (written in, `qty(…)` with units) and the symbols only the range uses ("optional: checks L/D >= 10"). Another target, or a formula with no output, uses `evaluate("x", …)`. It returns `Code`, a `str` shown in a notebook as a Python block. The docs section shows it in place of the one-line call; a formula's display adds "`.template()` gives a call to paste" beside its Docs link. A `...` left in raises `TypeError` saying to replace it. Tests: 3 more (143).
+
 ### 16. Unit conversion factors
 
 **Goal.** Show each unit conversion in the substituted form as a factor equal to one, as it's written on paper, so a reader can follow every number from the substituted line to the result. Asked for 2026-12-22.

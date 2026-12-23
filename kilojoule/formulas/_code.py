@@ -7,7 +7,7 @@ works on numbers in each symbol's declared units, which its comments list.
 
 import ast
 
-from ._formula import FUNCTIONS, BUILTIN_CONSTANTS, _plain_number, rename
+from ._formula import FUNCTIONS, BUILTIN_CONSTANTS, _format_value, _plain_number, rename
 
 #: a formula's function names as :mod:`math` spells them
 _MATH = {name: entry[2] for name, entry in FUNCTIONS.items()}
@@ -182,3 +182,84 @@ def _number(value):
     if hasattr(value, "magnitude"):
         return _plain_number(value.magnitude)
     return _plain_number(value)
+
+
+def template(formula, target=None, prefix="kj.formulas"):
+    """See :meth:`kilojoule.formulas.Formula.template`"""
+    formula._need_equation()
+    if target is not None and target not in formula.equation_symbols:
+        raise ValueError(f"{formula.name}: {target!r} isn't a symbol of its equation "
+                         f"({', '.join(formula.equation_symbols)})")
+    evaluate = target is not None and target != formula.output or formula.output is None
+    target = target or formula.output or formula.equation_symbols[0]
+
+    rows = []  # (argument, comment)
+    for name in formula.equation_symbols:
+        if name == target or name in formula.defaults:
+            continue
+        comment = _about(formula, name)
+        if formula.per_case:
+            # a symbol only some cases' equations use
+            needing = [c for c in formula.cases if name in formula._symbols_of(c)]
+            if len(needing) < len(formula.cases):
+                comment += "; only when " + " or ".join(c.when for c in needing)
+        rows.append((f"{name}=...,", comment))
+    for name, choices in formula.options.items():
+        rows.append((f"{name}=...,", " or ".join(f'"{c}"' for c in choices)))
+    for name, value in formula.defaults.items():
+        if name != target:
+            rows.append((f"# {name}={_default_text(value)},",
+                         f"{_about(formula, name)}; optional, default {_format_value(value)}"))
+    for name in formula.condition_symbols:
+        if name == target or name in formula.defaults:
+            continue
+        checks = [c.text for c in formula.range if name in c.names]
+        rows.append((f"# {name}=...,", _about(formula, name)
+                     + (f"; optional: checks {'; '.join(checks)}" if checks else "; optional")))
+
+    width = max((len(a) for a, _ in rows), default=0)
+    head = f"# {formula.name}" + (f", from {formula.source}" if formula.citations else "")
+    lines = [head]
+    if formula.output is None:
+        lines.append(f"# finds any one of {', '.join(formula.equation_symbols)} from the others; "
+                     "giving every symbol checks that the sides agree")
+    call = f"{_reach(formula, prefix)}" + (".evaluate" if evaluate else "")
+    lines.append(f"{target} = {call}(")
+    if evaluate:
+        lines.append(f'    "{target}",')
+    lines += [f"    {a.ljust(width)}  # {c}" for a, c in rows]
+    lines.append(")")
+    return Code("\n".join(lines) + "\n")
+
+
+class Code(str):
+    """Text of code: a string, shown in a notebook as a Python block to copy"""
+
+    def _repr_markdown_(self):
+        return f"```python\n{self}```"
+
+
+def _about(formula, name):
+    """What a symbol is, and its units: ``"tube diameter (m)"``"""
+    symbol = formula.symbols[name]
+    return symbol.label + (f" ({symbol.units})" if symbol.units else "")
+
+
+def _default_text(value):
+    """A default as a notebook writes it: a number, or ``qty(…)`` with units"""
+    number = _plain_number(value.magnitude)
+    units = str(value.units) if not value.dimensionless else ""
+    return f'qty({number!r}, "{units}")' if units else repr(number)
+
+
+def _reach(formula, prefix):
+    """``kj.formulas.hilpert``, or ``kj.formulas.heat_transfer.hilpert`` when
+    another set has a formula with the same ID"""
+    from ._sets import library
+
+    try:
+        sets = library.sets()
+    except Exception:  # pragma: no cover - a library that can't load
+        sets = {}
+    shared = sum(formula.id in s.formulas for s in sets.values()) > 1
+    return f"{prefix}.{formula.set}.{formula.id}" if shared else f"{prefix}.{formula.id}"

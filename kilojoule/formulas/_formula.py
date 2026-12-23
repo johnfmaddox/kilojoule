@@ -831,6 +831,10 @@ class Formula:
         """
         values, options = {}, {}
         for name, value in given.items():
+            if value is Ellipsis and (name in self.options or name in self.symbols):
+                what = "a choice" if name in self.options else "its value"
+                raise TypeError(f"{self.name}: {name} is ..., the template's placeholder: replace it "
+                                f"with {what}")
             if name in self.options:
                 choices = self.options[name]
                 if value not in choices:
@@ -1503,8 +1507,11 @@ class Formula:
         if self.citations:
             lines += ["**Source:** " + _markdown_text(self.source), ""]
         url = self.docs_url
-        if url:
-            lines += [f"[Docs]({url})", ""]
+        hints = [f"[Docs]({url})"] if url else []
+        if self.computes:
+            hints.append("`.template()` gives a call to paste")
+        if hints:
+            lines += [" · ".join(hints), ""]
         return head, "\n".join(lines).rstrip() + "\n"
 
     def _repr_markdown_(self):
@@ -1554,6 +1561,21 @@ class Formula:
         from ._code import code
 
         return code(self, target=target, names=names or {}, style=style, options=options)
+
+    def template(self, target=None, prefix="kj.formulas"):
+        """A call to paste into a notebook, one argument a line, each a
+        ``...`` placeholder with what it is and its units in a comment.
+        Options list their choices; a symbol with a default, or one only
+        a range check uses, is commented out, to give when needed.
+
+        :param target: the symbol to find (default: its output);
+            another, or for a formula with no output its first symbol,
+            calls :meth:`evaluate`
+        :param prefix: how the notebook reaches the library
+        """
+        from ._code import template
+
+        return template(self, target=target, prefix=prefix)
 
 
 # ------------------------------------------------------- range in showcalc

@@ -146,6 +146,12 @@ Unreleased
   field's new name, or says the file may need a newer kiloJoule.
   ``validate`` checks that each ``see_also`` entry is found, and a
   formula's display and its docs page link to them.
+- ``formula.template()`` gives a call to paste, one argument a line,
+  each a ``...`` placeholder with what it is and its units: options list
+  their choices, and optional arguments (defaults, symbols only the
+  range checks) are commented out. Each formula's docs section has it,
+  in place of the one-line call, and a ``...`` left in is an error that
+  says to replace it.
   A condition can join comparisons with ``or``: its range is ``Re_D <=
   2300 or Re_D >= 4000``, so a transitional Re_D warns.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
