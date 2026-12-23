@@ -3083,10 +3083,12 @@ class QuantityTables:
                   if not k.startswith("_") and isinstance(v, QuantityTable)]
         # kj.states and kj.processes even when the namespace doesn't hold
         # them (D56: `import kilojoule as kj`, or a notebook that rebinds
-        # `states`), sorted as if they were named so; states only once it
-        # has a state
+        # `states`), sorted as if they were named so; states once setup()
+        # has run or it has a state, as a template or `from kilojoule
+        # import *` showed it before D56
         found = {id(v) for _, v in tables}
-        if id(kilojoule.states) not in found and len(kilojoule.states):
+        if id(kilojoule.states) not in found and (
+                len(kilojoule.states) or getattr(kilojoule.states, "_set_up", False)):
             tables.append(("states", kilojoule.states))
         if id(kilojoule.processes) not in found:
             tables.append(("processes", kilojoule.processes))
