@@ -83,6 +83,20 @@ def test_solids_and_humid_air():
     assert {s.name: s.used for s in kj.Sources().software}["CoolProp"] == ["humid air"]
 
 
+def test_humid_air_transport_cites_the_mixing_rule_and_both_fluids():
+    ha = kj.humidair.Properties()
+    state = dict(T=Quantity(25, "degC"), rel_hum=0.5)
+    ha.mu(**state)
+    ha.k(**state)
+    ha.nu(**state)
+    assert _uses("Tsilingiris2008") == {"humid air": ["mu", "k", "nu"]}
+    assert _uses("Wilke1950") == {"humid air": ["mu", "k", "nu"]}
+    assert _uses("Lemmon-IJT-2004") == {"humid air": ["mu", "k", "nu"]}
+    assert _uses("Huber-JPCRD-2009") == {"humid air": ["mu", "nu"]}
+    assert _uses("Huber-JPCRD-2012") == {"humid air": ["k"]}
+    assert _uses("Herrmann-2009") == {"humid air": ["nu"]}  # the density
+
+
 def test_setup_clears_the_record():
     kj.realfluid.Properties("water").h(T=Quantity(100, "degC"), x=0)
     assert _keys()

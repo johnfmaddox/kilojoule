@@ -347,6 +347,36 @@ def PropertyLookup(
     return result
 
 
+
+_TRANSPORT_GROUPS = {"thermal_conductivity": "CONDUCTIVITY", "dynamic_viscosity": "VISCOSITY",
+                     "kinematic_viscosity": "VISCOSITY"}
+
+
+@functools.lru_cache(maxsize=None)
+def _cited(name):
+    """``((Reference, detail), ...)`` behind humid air property `name` (a
+    full name); cached, as each property call records them. ASHRAE RP-1485,
+    which CoolProp's HAPropsSI implements, for all but the transport
+    properties. HAPropsSI mixes dry air's and water vapor's viscosity and
+    conductivity as Tsilingiris (2008) does, by Wilke's (1950) rule, from
+    CoolProp's Air (Lemmon and Jacobsen 2004) and Water (IAPWS: Huber et
+    al. 2009, 2012) models; kinematic viscosity also needs the density,
+    from RP-1485."""
+    from . import references
+    from ._sources import _coolprop_library, coolprop_reference
+
+    rp1485 = [_coolprop_library().get("Herrmann-2009")]
+    group = _TRANSPORT_GROUPS.get(name)
+    if group is None:
+        found = rp1485
+    else:
+        found = [references.get("Tsilingiris2008"), references.get("Wilke1950"),
+                 coolprop_reference("Air", group), coolprop_reference("Water", group)]
+        if name == "kinematic_viscosity":
+            found += rp1485
+    return tuple((ref, "") for ref in found if ref is not None)
+
+
 class Properties(PropertyNames):
     """A class to return psychrometric (humid air) properties, backed by
     CoolProp's HAPropsSI
@@ -398,16 +428,8 @@ class Properties(PropertyNames):
         return self._convention.name
 
     def _sources_for(self, name):
-        """The sources of property `name`, for ``kj.Sources()``: ASHRAE
-        RP-1485, which CoolProp's HAPropsSI implements, for all but the
-        transport properties, whose source isn't checked yet (they're
-        listed under CoolProp only)"""
-        from ._sources import _coolprop_library
-
-        if name in ("thermal_conductivity", "dynamic_viscosity", "kinematic_viscosity"):
-            return []
-        ref = _coolprop_library().get("Herrmann-2009")
-        return [(ref, "")] if ref is not None else []
+        """The sources of property `name`, for ``kj.Sources()``"""
+        return list(_cited(name))
 
     def _sources_software(self, name):
         return ("CoolProp",)

@@ -24,6 +24,12 @@ Unreleased
   notebook's code reads it (``h[2]``, ``states[2, 'h']``, iterating a
   column or range), reads a ``Delta_`` entry made from it, or draws the
   state on a property diagram; ``Summary()`` and table displays don't.
+- ``kj.Sources()`` cites humid air's viscosity and thermal conductivity:
+  the mixing rule CoolProp's HAPropsSI uses (Tsilingiris 2008, Wilke
+  1950) and the dry air and water papers behind it. HAPropsSI evaluates
+  the water vapor as saturated vapor at the total pressure, not at the
+  air's temperature: under 1% below 40 degC, up to about 3% for
+  saturated air at 60-90 degC. kiloJoule keeps CoolProp's values.
 - ``CITATION.cff`` says how to cite kiloJoule (GitHub's "Cite this
   repository", Zenodo); ``kj.Sources()`` reads kiloJoule's entry from it.
   Update its ``version`` and ``date-released`` with each release.

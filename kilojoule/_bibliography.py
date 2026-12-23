@@ -130,6 +130,27 @@ REFERENCES = (
              "data/trans.inp, Apache License 2.0); ln(y) = A ln(T) + B/T + C/T^2 + D, "
              "viscosity in micropoise and conductivity in microwatts/(cm K)",
     ),
+    # ---- humid air transport (CoolProp's HAPropsSI mixes dry air and water
+    # vapor); DOIs checked against Crossref 2026-12-23. HAPropsSI's source
+    # comment cites Tsilingiris as 2009, pages 1098-1010.
+    Reference(
+        key="Tsilingiris2008", authors=("P. T. Tsilingiris",), year=2008,
+        title="Thermophysical and transport properties of humid air at temperature "
+              "range between 0 and 100 °C",
+        publication="Energy Convers. Manage.", volume="49", pages="1098-1110",
+        doi="10.1016/j.enconman.2007.09.015", access=_PAYWALLED,
+        note="CoolProp evaluates the water vapor as saturated vapor at the total pressure, "
+             "not at the mixture temperature: under 1% different below 40 °C, up to about "
+             "3% for saturated air at 60-90 °C",
+    ),
+    Reference(
+        key="Wilke1950", authors=("C. R. Wilke",), year=1950,
+        title="A Viscosity Equation for Gas Mixtures",
+        publication="J. Chem. Phys.", volume="18", pages="517-519",
+        doi="10.1063/1.1747673", access=_PAYWALLED,
+        note="the mixing rule Tsilingiris (2008) uses for viscosity, and its interaction "
+             "factors for conductivity",
+    ),
     # ---- mercury
     Reference(
         key="Holman1994", authors=("G. J. F. Holman", "C. A. ten Seldam"), year=1994,
