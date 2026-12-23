@@ -19,6 +19,17 @@ Unreleased
   1.0. ``%%showcalc`` drops ``kj.`` from what it shows. See
   docs/migrating.md.
 - ``qty`` is ``Quantity``: ``qty(300, "K")`` or ``qty("300 K")``.
+- Mixture rules for substance units (D19). Amounts of different
+  substances add to a plain amount (kg_water + kg_a is kg; N_CO2 + N_H2O
+  + N_N2 is kmol, whatever the order), which takes on a substance in a
+  product, a conversion or a table row, never in a later sum. Breaking:
+  these sums raised ``DimensionalityError`` before. With a mixture per
+  amount in the units, the sum is the mixture's: y_N2·M_N2 + y_O2·M_O2 in
+  kg_a/kmol_a. A component's fraction cancels next to a quantity with no
+  mass or mole units (y_O2·p in kPa). Values per amount of different
+  substances still don't add, and the error suggests weighting by
+  fractions. Air and humid air are mixtures; ``units.define_mixture()``
+  declares another. Comparisons don't mix substances.
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``
   strikes a term out (``cancel(x, 0, "steady")`` with the value it
   cancels to above it and a reason under it), ``d(E_cv)/d(t)`` is a

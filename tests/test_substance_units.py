@@ -85,12 +85,95 @@ def test_a_plain_amount_added_to_a_substance_takes_it_on():
     assert total.units == Quantity(1, "kJ/kg_water").units
 
 
-def test_different_substances_never_add():
+def test_values_per_amount_of_different_substances_never_add():
+    # rule 3 of D19
     with pytest.raises(pint.DimensionalityError) as raised:
-        Quantity(1, "kg_water") + Quantity(1, "kg_CO2")
-    assert "different substances" in "".join(raised.value.__notes__)
-    with pytest.raises(pint.DimensionalityError):
         Quantity(1, "kJ/kg_air") + Quantity(1, "kJ/kg_water")
+    notes = "".join(raised.value.__notes__)
+    assert "different substances" in notes and "weight each by its fraction" in notes
+
+
+# -- mixtures (D19)
+
+
+def test_amounts_of_different_substances_add_to_a_plain_amount():
+    # rule 2: shown as kg; kept as a mixed amount
+    total = Quantity(1, "kg_water") + Quantity(2, "kg_dry_air")
+    assert total.magnitude == 3
+    assert f"{total.units:~P}" == "kg" and f"{total:~L}" == r"3\ \mathrm{kg}"
+    assert substances_of(total) == frozenset() and is_generic(total)
+    assert (Quantity(5, "kg_CO2/s") - Quantity(2, "kg_water/s")).magnitude == 3
+
+
+def test_a_mixed_amount_takes_on_no_substance_in_a_later_sum():
+    total = Quantity(1, "kmol_CO2") + Quantity(2, "kmol_H2O") + Quantity(3, "kmol_N2")
+    assert total.magnitude == 6 and not substances_of(total)
+    total = Quantity(1, "kmol_CO2") + Quantity(2, "kmol_H2O") + Quantity(3, "kmol")
+    assert total.magnitude == 6 and not substances_of(total)
+    per_fuel = Quantity(3, "kmol_CO2/kmol_C3H8") + Quantity(4, "kmol_H2O/kmol_C3H8")
+    assert {s.name for s in substances_of(per_fuel)} == {"propane"}
+
+
+def test_a_mixed_amount_acts_as_a_plain_one_elsewhere():
+    total = Quantity(1, "kg_CO2/s") + Quantity(2, "kg_water/s")
+    # in a product, a conversion, a table row
+    assert (total * Quantity(10, "kJ/kg_water")).units == Quantity(1, "kJ/s").units
+    assert total.to("kg/s").units == Quantity(1, "kg/s").units
+    assert total.to("kg_CO2/s").units == Quantity(1, "kg_CO2/s").units
+    assert with_substance(total, "water").units == Quantity(1, "kg_water/s").units
+    assert without_substance(total).units == Quantity(1, "kg/s").units
+    assert total == Quantity(3, "kg/s")
+
+
+def test_comparisons_dont_mix_substances():
+    assert Quantity(1, "kg_water") != Quantity(1, "kg_CO2")
+    with pytest.raises(pint.DimensionalityError):
+        Quantity(1, "kg_water") < Quantity(2, "kg_CO2")
+
+
+def test_a_sum_per_amount_of_a_mixture_is_the_mixtures():
+    # rule 2: M_air = y_N2 M_N2 + y_O2 M_O2 in kg_a/kmol_a (rule 4)
+    M = (Quantity(0.79, "kmol_N2/kmol_dry_air") * Quantity(28.0134, "kg_N2/kmol_N2")
+         + Quantity(0.21, "kmol_O2/kmol_dry_air") * Quantity(31.999, "kg_O2/kmol_O2"))
+    assert M.units == Quantity(1, "kg_dry_air/kmol_dry_air").units
+    assert M.magnitude == pytest.approx(28.851, rel=1e-4)
+    y = Quantity(0.79, "kmol_N2/kmol_dry_air") + Quantity(0.21, "kmol_O2/kmol_dry_air")
+    assert y.dimensionless and y.magnitude == pytest.approx(1)
+
+
+def test_a_substance_outside_the_mixture_is_an_error():
+    with pytest.raises(pint.DimensionalityError) as raised:
+        Quantity(0.01, "kg_water/kg_dry_air") + Quantity(0.01, "kg_CO2/kg_dry_air")
+    assert "no water among its components" in "".join(raised.value.__notes__)
+
+
+def test_a_declared_mixture():
+    from kilojoule import units
+
+    units.define_mixture("natural gas", ["methane", "ethane", "propane"])
+    try:
+        M = (Quantity(0.9, "kmol_CH4/kmol_natural_gas") * Quantity(16.04, "kg_CH4/kmol_CH4")
+             + Quantity(0.1, "kmol_C2H6/kmol_natural_gas") * Quantity(30.07, "kg_C2H6/kmol_C2H6"))
+        assert M.units == Quantity(1, "kg_natural_gas/kmol_natural_gas").units
+    finally:
+        units._COMPONENTS.pop(units.substance_slug("natural gas"), None)
+        units._is_fraction.cache_clear()
+
+
+def test_a_fraction_cancels_next_to_units_without_amounts():
+    # rule 5
+    y_O2 = Quantity(0.21, "kmol_O2/kmol_dry_air")
+    assert (y_O2 * Quantity(100, "kPa")).units == Quantity(1, "kPa").units
+    assert (Quantity(100, "kPa") * y_O2).magnitude == pytest.approx(21)
+    assert (Quantity(21, "mol_water/kmol_humid_air") * Quantity(100, "kPa")).magnitude == pytest.approx(2.1)
+    p = np.multiply(Quantity(np.array([0.21]), "kmol_O2/kmol_dry_air"), Quantity(np.array([100.0]), "kPa"))
+    assert p.units == Quantity(1, "kPa").units
+    # next to a plain number or a value with substance units, it stays
+    assert (2 * y_O2).units == y_O2.units
+    wrong = y_O2 * Quantity(5, "kJ/kmol_water")
+    assert {s.name for s in substances_of(wrong)} == {"oxygen", "air", "water"}
+    # a humidity ratio isn't a component's ratio to its mixture
+    assert substances_of(Quantity(0.01, "kg_water/kg_dry_air") * Quantity(100, "kPa"))
 
 
 def test_a_plain_unit_takes_the_substance_it_cancels():
@@ -142,8 +225,10 @@ def test_numpy_functions_take_on_substances_too():
     assert np.add(m, Quantity(np.array([1.0, 1.0]), "kg_water")).units == Quantity(1, "kg_water").units
     assert np.multiply(Quantity(np.array([1.0]), "kg/s"),
                        Quantity(np.array([2.0]), "kJ/kg_water")).units == Quantity(1, "kJ/s").units
+    total = np.add(Quantity(np.array([1.0]), "kg_water"), Quantity(np.array([1.0]), "kg_CO2"))
+    assert total.magnitude[0] == 2 and not substances_of(total)
     with pytest.raises(pint.DimensionalityError):
-        np.add(Quantity(np.array([1.0]), "kg_water"), Quantity(np.array([1.0]), "kg_CO2"))
+        np.add(Quantity(np.array([1.0]), "kJ/kg_water"), Quantity(np.array([1.0]), "kJ/kg_CO2"))
 
 
 def test_comparisons_follow_addition():

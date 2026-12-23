@@ -68,7 +68,13 @@ Quantity(2, "kg/s")*h_1        # 5351.1 kJ/s: plain kg takes on water and cancel
 - In `*` and `/`, a plain unit takes the substance whose unit it would cancel: kg/s × kJ/kg_water is kJ/s, and kg/s × kg_water/kg_a is kg_water/s. If no substance's unit, or two different ones, could be cancelled, it stays plain.
 - A plain value can't be checked: `mdot*h_water` passes if `mdot` was written in plain kg/s. Write `Quantity(2, "kg_air/s")` to have kiloJoule check it.
 
-**Different substances never combine on their own.** kg_water + kg_CO2 and kJ/kg_a + kJ/kg_water raise `DimensionalityError`, with a note on the fix.
+**Amounts of different substances add; values per amount don't.**
+
+- Amounts of different substances add to a plain amount: kg_water + kg_a is kg, N_CO2 + N_H2O + N_N2 is kmol, and m_fuel + m_air is kg, so totals and mass balances need no conversion. The total takes on a substance where one is given, as a plain amount does: in a state's row, in a product (`mdot_total*h_P`), or with `.to("kmol_P")`. It never takes on one in a later sum, so the order of the terms doesn't matter.
+- With a mixture per amount in the units, the sum is the mixture's: kg_N2/kmol_a + kg_O2/kmol_a is kg_a/kmol_a, so a mixture's molar mass M = Σ y_i M_i comes out per amount of the mixture. A term whose substance isn't one of the mixture's components is an error that names it. Air (N2, O2, Ar and CO2) and humid air (dry air and water) are mixtures.
+- Values per amount of different substances never add: kJ/kg_a + kJ/kg_water raises `DimensionalityError`, with a note on the fix. Weight each by its fraction for a value per amount of the mixture: Σ y_i h̄_i is in kJ/kmol of the mixture.
+- A component's fraction cancels next to a quantity with no mass or mole units: with y_O2 in kmol_O2/kmol_a, y_O2·p is in kPa, ready for a property call. Next to a value with substance units it stays, so the wrong pairing y_O2·h̄_H2O fails when summed.
+- Comparisons don't mix substances: 1 kg_water == 1 kg_CO2 is False.
 
 > [!warning] Plain numbers are not amounts
 > `1*h_CO2 + 2*h_H2O` adds kJ/kmol_CO2 to kJ/kmol_water and raises. Write the amounts with their units, `Quantity(1, "kmol")*h_CO2 + Quantity(2, "kmol")*h_H2O`, which gives kJ.
@@ -106,7 +112,7 @@ Once a state has a substance:
 - a humid-air state also holds dry air's and water's values (kJ/kg_a, kg_w/kg_a), and its plain values stay plain, since a plain kg could be dry air or humid air
 
 > [!note] Not yet
-> Mixtures, whose amounts would add up across their components (kg_water + kg_a as kg of humid air), are a later step: until then, adding amounts of different substances raises an error. That includes a table's components: with `m['Ar']` in lb_Ar and `m['He']` in lb_He, `m['Ar'] + m['He']` raises; `.to('lb')` on each drops the substance.
+> Declaring a mixture of your own (`kj.Mixture`, with a species table for its components) comes with roadmap feature 18. Until then, air and humid air are the mixtures the rules above know.
 
 ## What an entry holds
 

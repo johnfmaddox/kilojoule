@@ -290,6 +290,19 @@ _SUFFIX_ALIASES = {"w": "water", "a": "air", "da": "air", "ha": "humid air"}
 _LEGACY_ABBREVIATIONS = {"water": "w", "dry_air": "a", "humid_air": "ha"}
 _REFRIGERANT = _re.compile(r"R\d")
 
+#: The name in units of a sum of different substances' amounts (rule 2 of
+#: D19): kg_water + kg_CO2 is 2 kg_mixed, shown as kg. It acts as a plain
+#: unit (it takes on a substance in products, conversions and table rows)
+#: except in a sum, where a plain unit would take on the other operand's
+#: substance and N_CO2 + N_H2O + N_N2 would end in kmol_N2.
+_MIXED = "mixed"
+_MIXED_DIMENSIONS = ("[mass_mixed]", "[substance_mixed]")
+_MIXED_TEXT = _re.compile(r"\\?_mixed(?![A-Za-z0-9_])")
+
+#: each mixture's components, by name in units (rule 1 of D19); air and
+#: humid air are found on first use, others come from define_mixture()
+_COMPONENTS = {}
+
 #: abbreviations set for this session, by the substance's name as written
 #: (``params["abbreviations"]``, ``Properties(..., abbreviation=...)``)
 _ABBREVIATION_SETTINGS = {}
@@ -305,6 +318,7 @@ class _Info(_NamedTuple):
 
     generic: tuple
     substance: tuple
+    mixed: bool = False  # a mixed amount's unit among the generic ones
 
 
 _NO_INFO = _Info((), ())
@@ -325,8 +339,36 @@ def _unit_kind(name):
         return ("generic", kind, _generic_base(name) is not None)
     for kind, head in (("mass", "[mass_"), ("amount", "[substance_")):
         if dim.startswith(head):
-            return ("substance", kind, dim[len(head):-1])
+            slug = dim[len(head):-1]
+            if slug == _MIXED:  # a sum of different substances: plain, mostly
+                return ("generic", kind, True)
+            return ("substance", kind, slug)
     return None
+
+
+@_lru_cache(maxsize=None)
+def _is_mixed(name):
+    """Whether one unit's canonical name is a mixed amount's (kilogram_mixed)"""
+    dims = _REG._get_dimensionality(_UnitsContainer({name: 1}))
+    return len(dims) == 1 and next(iter(dims)) in _MIXED_DIMENSIONS
+
+
+def _has_mixed(units):
+    return _info(units).mixed
+
+
+def _plain_name(name, slug=None):
+    """The plain unit of a substance unit (`slug`) or a mixed amount's
+    unit: kilogram_water, kilogram_mixed -> kilogram"""
+    if slug is not None and slug != _MIXED:
+        return _generic_unit(name, slug)
+    return name[: -len(_MIXED) - 1] if _is_mixed(name) else name
+
+
+def _unmixed(units):
+    """`units` with mixed amounts' units made plain"""
+    return _relabel(units, {name: _plain_name(name) for name, *_ in _info(units).generic
+                            if _is_mixed(name)})
 
 
 def _generic_base(name):
@@ -352,13 +394,14 @@ def _info(units):
         (generic if kind[0] == "generic" else substance).append((name, exponent, kind[1], kind[2]))
     if not generic and not substance:
         return _NO_INFO
-    return _Info(tuple(generic), tuple(substance))
+    return _Info(tuple(generic), tuple(substance), any(_is_mixed(name) for name, *_ in generic))
 
 
 @_lru_cache(maxsize=None)
 def _substance_unit(generic_name, slug):
-    """The unit of `slug` matching a plain unit: kilogram -> kilogram_water"""
-    return _REG.get_name(f"{generic_name}_{slug}")
+    """The unit of `slug` matching a plain unit: kilogram -> kilogram_water
+    (a mixed amount's unit counts as plain: kilogram_mixed -> kilogram_water)"""
+    return _REG.get_name(f"{_plain_name(generic_name)}_{slug}")
 
 
 def _generic_unit(substance_name, slug):
@@ -382,11 +425,50 @@ def _substances_in(units):
 
 
 def _drop(units, slugs=None):
-    """`units` with the substance units of `slugs` (all, by default) made
-    plain"""
+    """`units` with the substance units of `slugs` made plain; by default
+    all of them, and mixed amounts' units too"""
+    if slugs is None:
+        units = _unmixed(units)
     return _relabel(units, {name: _generic_unit(name, slug)
                             for name, _, _, slug in _info(units).substance
                             if slugs is None or slug in slugs})
+
+
+# -- mixtures (D19)
+
+
+def _components(slug):
+    """The names in units of a mixture's components; empty for anything
+    that isn't a mixture"""
+    found = _COMPONENTS.get(slug)
+    if found is not None:
+        return found
+    found = frozenset()
+    if slug == "humid_air":
+        found = frozenset({"dry_air", "water"})
+    elif slug in _IDS:
+        from . import substances
+
+        listed = substance(slug).components  # air: NASA's N2, O2, Ar and CO2
+        if listed:
+            found = frozenset(substance_slug(substances.get(name, warn=False)) for name in listed)
+    _COMPONENTS[slug] = found
+    return found
+
+
+def define_mixture(mixture, components):
+    """Make `mixture` a mixture of `components` for substance units (rule 1
+    of D19): kg_N2/kmol_p + kg_CO2/kmol_p is then kg_p/kmol_p, and
+    y_CO2·p in kmol_CO2/kmol_p × kPa comes out in kPa. Air (N2, O2, Ar and
+    CO2) and humid air (dry air and water) are mixtures already.
+
+    :param mixture: the mixture, as a registry substance or anything
+        :func:`kilojoule.substances.get` takes
+    :param components: its components, each as `mixture` is given
+    """
+    slug = substance_slug(mixture)
+    _COMPONENTS[slug] = frozenset(substance_slug(c) for c in components)
+    _is_fraction.cache_clear()
 
 
 def _take_on(units, slug):
@@ -419,7 +501,9 @@ def _for_product(units, other, sign):
 def _for_sum(units, target_dims):
     """`units` with plain units made a substance's so that its dimensions
     are `target_dims`, if exactly one way does; otherwise None"""
-    generic = [(name, kind) for name, _, kind, ok in _info(units).generic if ok]
+    # a mixed amount doesn't take on a substance in a sum (see _MIXED)
+    generic = [(name, kind) for name, _, kind, ok in _info(units).generic
+               if ok and not _is_mixed(name)]
     if not generic:
         return None
     targets = {"mass": [], "amount": []}
@@ -495,11 +579,67 @@ def _join_by_dropping(a, b):
     return None
 
 
-def _pair_for_sum(a, b):
+def _numerator_amounts(units):
+    """{name: slug} of the mass and mole units with exponent 1: a
+    substance's slug, _MIXED for a mixed amount, None for a plain unit"""
+    info = _info(units)
+    found = {name: (_MIXED if _is_mixed(name) else None)
+             for name, exponent, _, _ in info.generic if exponent == 1}
+    found.update({name: slug for name, exponent, _, slug in info.substance if exponent == 1})
+    return found
+
+
+def _mix_for_sum(a, b):
+    """`a` and `b` relabeled so that amounts of different substances add
+    (rule 2 of D19), or None when they differ in anything else
+
+    The sum is a mixture's amount when the units name a mixture per
+    amount, and every substance added is the mixture or one of its
+    components: kg_N2/kmol_p + kg_CO2/kmol_p is kg_p/kmol_p. Otherwise it
+    is a mixed amount, shown as plain kg or kmol: kg_water + kg_CO2."""
+    na, nb = _numerator_amounts(a._units), _numerator_amounts(b._units)
+    if not na or not nb:
+        return None
+    plain_a = _relabel(a._units, {n: _plain_name(n, s) for n, s in na.items()})
+    plain_b = _relabel(b._units, {n: _plain_name(n, s) for n, s in nb.items()})
+    if _REG._get_dimensionality(plain_a) != _REG._get_dimensionality(plain_b):
+        return None  # e.g. kJ/kg_air + kJ/kg_water: values per amount (rule 3)
+    labels = set(na.values()) | set(nb.values())
+    added = labels - {None, _MIXED}
+    if len(added) < 2 and _MIXED not in labels:
+        return None
+    per = {slug for _, exponent, _, slug in _info(plain_a).substance if exponent < 0}
+    mixtures = sorted(m for m in per if _components(m))
+    target = _MIXED
+    if mixtures:
+        fits = [m for m in mixtures if added <= _components(m) | {m}]
+        if len(fits) == 1:
+            target = fits[0]
+        elif not fits:
+            error = pint.DimensionalityError(a._units, b._units, a.dimensionality, b.dimensionality)
+            outside = sorted(_display_name(s) for s in added - _components(mixtures[0]) - {mixtures[0]})
+            error.add_note(
+                f"{_describe(a._units)} and {_describe(b._units)} are per amount of "
+                f"{_display_name(mixtures[0])}, which has no {_join_names(outside)} among its "
+                f"components ({_join_names(sorted(_display_name(c) for c in _components(mixtures[0])))}).")
+            raise error
+    relabel = lambda amounts: {n: _substance_unit(_plain_name(n, s), target)
+                               for n, s in amounts.items()}
+    return (_with_units(a, _relabel(a._units, relabel(na))),
+            _with_units(b, _relabel(b._units, relabel(nb))))
+
+
+def _join_names(names):
+    names = list(names)
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _pair_for_sum(a, b, mix=True):
     """`a` and `b`, with a plain unit in one taking on the other's
-    substance so they can be added"""
+    substance so they can be added; with `mix`, amounts of different
+    substances relabeled to add (rule 2 of D19)"""
     ia, ib = _info(a._units), _info(b._units)
-    if not ia.substance and not ib.substance:
+    if not ia.substance and not ib.substance and not (mix and (ia.mixed or ib.mixed)):
         return a, b
     da, db = a.dimensionality, b.dimensionality
     if da == db:
@@ -508,7 +648,55 @@ def _pair_for_sum(a, b):
         return _with_units(a, units), b
     if ib.generic and ia.substance and (units := _for_sum(b._units, da)) is not None:
         return a, _with_units(b, units)
+    if mix and (mixed := _mix_for_sum(a, b)) is not None:
+        return mixed
     return _join_by_dropping(a, b) or (a, b)
+
+
+@_lru_cache(maxsize=4096)
+def _is_fraction(units):
+    """Whether `units` are a component's ratio to its mixture and nothing
+    else: kmol_CO2/kmol_p, kg_water/kg_humid_air"""
+    info = _info(units)
+    if info.generic or len(info.substance) != 2 or len(units) != 2:
+        return False
+    (_, e1, k1, s1), (_, e2, k2, s2) = info.substance
+    if k1 != k2 or {e1, e2} != {1, -1}:
+        return False
+    component, mixture = (s1, s2) if e1 == 1 else (s2, s1)
+    return component in _components(mixture)
+
+
+def _without_amounts(units):
+    """Whether `units` have dimensions and no mass or mole unit: kPa, m³"""
+    info = _info(units)
+    return not info.generic and not info.substance and bool(_REG._get_dimensionality(units))
+
+
+def _cancel_fraction(a, b):
+    """`a` and `b`, with a component's ratio to its mixture made a plain
+    number next to a quantity with no mass or mole units (rule 5 of D19):
+    y_CO2·p in kmol_CO2/kmol_p × kPa is in kPa"""
+    a_units = getattr(a, "_units", None)
+    b_units = getattr(b, "_units", None)
+    if a_units is None or b_units is None or not (_info(a_units).substance
+                                                  or _info(b_units).substance):
+        return a, b
+    if _is_fraction(a_units) and _without_amounts(b_units):
+        return _plain_fraction(a), b
+    if _is_fraction(b_units) and _without_amounts(a_units) and isinstance(b, pint.Quantity):
+        return a, _plain_fraction(b)
+    return a, b
+
+
+@_lru_cache(maxsize=1024)
+def _fraction_factor(units):
+    """The pure number one of `units` is (mol_CO2/kmol_p: 0.001)"""
+    return _REG.Quantity(1, _drop(units)).m_as("")
+
+
+def _plain_fraction(q):
+    return q.__class__(q._magnitude * _fraction_factor(q._units), _UnitsContainer())
 
 
 def _pair_for_product(a, b, sign):
@@ -543,11 +731,16 @@ def _note_sum(error, a, b):
     if not mine and not theirs or mine == theirs:
         return
     names = ", ".join(sorted(_display_name(s) for s in mine | theirs))
+    per = lambda units: {slug for _, e, _, slug in _info(units).substance if e < 0}
+    if per(a._units) != per(b._units):  # values per amount of different substances (rule 3)
+        advice = ("Values per amount of different substances don't add. For a value per amount of "
+                  "a mixture, weight each by its fraction: y_CO2*h_CO2 + y_H2O*h_H2O. ")
+    else:
+        advice = "To add them as plain values, convert each with .to(), e.g. .to('kJ/kg'). "
     error.add_note(
         f"{_describe(a._units)} and {_describe(b._units)} are for different substances ({names}), "
-        "which kiloJoule doesn't add. To add them as plain values, convert each with .to(), "
-        "e.g. .to('kg') or .to('kJ/kg'). A plain number times a property value isn't an amount: "
-        "write 1*h_CO2 + 2*h_H2O as Quantity(1, 'kmol')*h_CO2 + Quantity(2, 'kmol')*h_H2O."
+        f"which kiloJoule doesn't add. {advice}A plain number times a property value isn't an "
+        "amount: write 1*h_CO2 + 2*h_H2O as Quantity(1, 'kmol')*h_CO2 + Quantity(2, 'kmol')*h_H2O."
     )
 
 
@@ -558,6 +751,8 @@ def _exponents(dims):
     """{slug: [mass exponent, amount exponent]} of a dimensionality"""
     found = {}
     for dim, exponent in dims.items():
+        if dim in _MIXED_DIMENSIONS:
+            continue
         if dim.startswith("[mass_"):
             found.setdefault(dim[6:-1], [0, 0])[0] += exponent
         elif dim.startswith("[substance_"):
@@ -583,7 +778,8 @@ def _resolve(reg, value, src, dst):
     mole units `src` has take on the substance `dst` has, and the mass and
     amount of a substance both name convert through its molar mass. Mass
     never becomes amount otherwise, so ``.to("kmol")`` still tells a mass
-    from an amount."""
+    from an amount. A mixed amount converts as a plain one."""
+    src, dst = _unmixed(src), _unmixed(dst)
     src_dims, dst_dims = reg._get_dimensionality(src), reg._get_dimensionality(dst)
     if src_dims == dst_dims:
         return value, src, dst
@@ -639,8 +835,15 @@ class SubstanceQuantity(TemperatureQuantity):
       when that makes the two operands match (2 kg + 3 kg_water is
       5 kg_water), and in ``*`` and ``/`` when it would cancel a unit of
       exactly one substance (kg/s × kJ/kg_water is kJ/s).
-    - Different substances never combine: kg_water + kg_CO2 raises
-      ``DimensionalityError``, with a note.
+    - Amounts of different substances add to a plain amount (rule 2 of
+      D19): kg_water + kg_CO2 is 2 kg, kept as a mixed amount, which
+      takes on no substance in a later sum. With a mixture per amount in
+      the units, the sum is the mixture's: kg_N2/kmol_p + kg_CO2/kmol_p
+      is kg_p/kmol_p. Values per amount of different substances never add
+      (kJ/kg_air + kJ/kg_water raises ``DimensionalityError``, with a
+      note), and comparisons don't mix substances.
+    - A component's ratio to its mixture cancels next to a quantity with
+      no mass or mole units (rule 5): kmol_CO2/kmol_p × kPa is kPa.
     - ``.to()`` drops a substance for plain units (``.to("kg")``), and
       converts one substance's mass and amount through its molar mass.
     """
@@ -669,14 +872,20 @@ class SubstanceQuantity(TemperatureQuantity):
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
         sign = _sign(units_op or magnitude_op)
-        a, other = _pair_for_product(self, other, sign)
+        a = self
+        if sign == 1:
+            a, other = _cancel_fraction(a, other)
+        a, other = _pair_for_product(a, other, sign)
         if a is not self:
             return super(SubstanceQuantity, a)._mul_div(other, magnitude_op, units_op, **kwargs)
         return super()._mul_div(other, magnitude_op, units_op, **kwargs)
 
     def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
         sign = _sign(units_op or magnitude_op)
-        a, other = _pair_for_product(self, other, sign)
+        a = self
+        if sign == 1:
+            a, other = _cancel_fraction(a, other)
+        a, other = _pair_for_product(a, other, sign)
         if a is not self:  # changes units: not in place
             plain = {_operator.imul: _operator.mul, _operator.itruediv: _operator.truediv,
                      _operator.ifloordiv: _operator.floordiv}[magnitude_op]
@@ -684,9 +893,16 @@ class SubstanceQuantity(TemperatureQuantity):
         return super()._imul_div(other, magnitude_op, units_op, **kwargs)
 
     def compare(self, other, op):
-        # 1 kg < 2 kg_water as 1 kg + 2 kg_water adds, as == already does
+        # 1 kg < 2 kg_water as 1 kg + 2 kg_water adds, as == already does;
+        # different substances don't compare (1 kg_water != 1 kg_CO2), and
+        # a mixed amount compares as a plain one
         if isinstance(other, pint.Quantity):
-            a, other = _pair_for_sum(self, other)
+            a, other = self, other
+            if _has_mixed(a._units):
+                a = _with_units(a, _unmixed(a._units))
+            if _has_mixed(other._units):
+                other = _with_units(other, _unmixed(other._units))
+            a, other = _pair_for_sum(a, other, mix=False)
             if a is not self:
                 return a.compare(other, op)
         return super().compare(other, op)
@@ -698,7 +914,7 @@ class SubstanceQuantity(TemperatureQuantity):
             if name in ("add", "subtract"):
                 inputs = _pair_for_sum(*inputs)
             elif name == "multiply":
-                inputs = _pair_for_product(*inputs, 1)
+                inputs = _pair_for_product(*_cancel_fraction(*inputs), 1)
             elif name in ("true_divide", "divide"):
                 inputs = _pair_for_product(*inputs, -1)
         return super().__array_ufunc__(ufunc, method, *inputs, **kwargs)
@@ -719,7 +935,8 @@ class _Registry(UnitRegistry):
         return found
 
     def _convert(self, value, src, dst, inplace=False, **ctx_kwargs):
-        if _REG is not None and src != dst and (_info(src).substance or _info(dst).substance):
+        if _REG is not None and src != dst and (_info(src).substance or _info(dst).substance
+                                                or _has_mixed(src) or _has_mixed(dst)):
             original = src, dst
             value, src, dst = _resolve(self, value, src, dst)
             if (src, dst) != original:
@@ -780,6 +997,11 @@ ureg.define(
 )
 ureg.define("mole_water = [substance_water] = mol_water = mol_w = molw")
 ureg.define("pound_mole_water = 453.59237 * mol_water = lbmol_water = lbmol_w = lbmolw")
+# a sum of different substances' amounts (_MIXED), shown as plain kg, kmol
+ureg.define("gram_mixed = [mass_mixed] = g_mixed")
+ureg.define("pound_mixed = 453.59237 * gram_mixed = lb_mixed = lbm_mixed")
+ureg.define("mole_mixed = [substance_mixed] = mol_mixed")
+ureg.define("pound_mole_mixed = 453.59237 * mole_mixed = lbmol_mixed")
 # cubic feet per minute
 ureg.define("cubic_feet_per_minute = ft^3/min = cfm = CFM")
 
@@ -848,7 +1070,7 @@ def _without_prefix(reg, text, prefix, case_sensitive):
 
 def _new_slug(sub):
     slug = _re.sub(r"[^0-9A-Za-z]+", "_", sub.name).strip("_") or _re.sub(r"\W", "", sub.id)
-    if slug in _IDS:
+    if slug in _IDS or slug == _MIXED or slug.endswith(f"_{_MIXED}"):
         slug = f"{slug}_{_re.sub(r'[^0-9A-Za-z]', '', sub.id)[:8]}"
     return slug
 
@@ -939,7 +1161,7 @@ def without_substance(quantity):
     """`quantity` in plain mass and mole units: kJ/kg_water -> kJ/kg (the
     same as ``.to()`` with the plain units)"""
     units = getattr(quantity, "_units", None)
-    if units is None or not _info(units).substance:
+    if units is None or not (_info(units).substance or _has_mixed(units)):
         return quantity
     new = _with_units(quantity, _drop(units))
     new.__dict__.pop(LOOKUP_ATTRIBUTE, None)  # no longer the lookup's value
@@ -1314,9 +1536,19 @@ if hasattr(ureg, "formatter"):  # pint >= 0.24; older pint keeps kg_water
 
         return wrapped
 
+    def _without_mixed(format_unit):
+        """`format_unit` that shows a mixed amount's unit as the plain one:
+        kg_mixed as kg (see _MIXED)"""
+
+        def wrapped(self, unit, *args, **kwargs):
+            return _MIXED_TEXT.sub("", format_unit(self, unit, *args, **kwargs))
+
+        return wrapped
+
     for _key, _formatter in list(ureg.formatter._formatters.items()):
         _cls = type(_formatter)
         ureg.formatter._formatters[_key] = type(_cls.__name__, (_cls,), {
             "format_magnitude": _symbolic_magnitude(_cls.format_magnitude, _key in ("L", "Lx")),
+            "format_unit": _without_mixed(_cls.format_unit),
             "__doc__": _cls.__doc__,
         })(ureg)
