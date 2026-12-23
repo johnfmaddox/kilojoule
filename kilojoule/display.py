@@ -936,6 +936,8 @@ class FormatCalculation:
         self.namespace = get_caller_namespace() if namespace is None else namespace
         self.lenient = lenient
         self.unknown = False
+        self.declaration = False
+        """whether the line declares an unknown (``T_s = Unknown("K")``)"""
         self.skipped = False
         self.input_node = input_node
         self.progression = progression
@@ -1156,6 +1158,7 @@ class FormatCalculation:
         if _unknowns.is_unknown(value) and not declaration:
             result = _unknowns.value_latex(value, significant_figures)
         self.unknown = True
+        self.declaration = declaration
         self.iscomplex = renderer.iscomplex
         self.output_string = assemble_equation(
             lhs_symbolic,
@@ -1294,6 +1297,19 @@ check_tolerance = 1e-6
 #: ``#[factors=on]`` marker decides for one statement (roadmap feature 16;
 #: see :mod:`kilojoule._showcalc.conversions`)
 conversion_factors = True
+
+
+@dataclass
+class _Redraw:
+    """A line shown with unknowns, kept to be drawn again once the
+    solver gives them values"""
+
+    index: int
+    node: ast.stmt
+    options: object
+    markdown: str
+    """what it shows: as first shown, until it's drawn again"""
+    done: bool = False
 
 
 def _factors_option(options) -> bool:
@@ -1472,14 +1488,18 @@ class Calculations:
         self._number_labels(cell, options)
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         captured = {}
+        self._captured = captured
+        self._redraws = {}
         try:
             for part in cell.parts:
                 match part:
                     case Statement(index=index, node=node):
+                        start = len(self.cell_output)
                         result = self.process_node(node, options.get(index))
-                        self._after_statement(options.get(index))
                         if index in marked_stmts:
                             captured[index] = result
+                        self._keep_for_redraw(index, node, options.get(index), result, start)
+                        self._after_statement(options.get(index))
                         if isinstance(result, _Shown):
                             # #= lines in its bodies, for their markers
                             for row, equation in result.equations.items():
@@ -1493,8 +1513,10 @@ class Calculations:
             # showed (an equation's stages up to the error)
             if IN_COLAB:
                 enable_mathjax_colab()
+            self.cell_output = self._filled(self.cell_output)
             display(Markdown(self.cell_output))
             raise
+        self.cell_output = self._filled(self.cell_output)
         if self.lenient is not None:
             self._add_markdown(self.lenient.summary())
         if self._cleared:
@@ -1544,6 +1566,104 @@ class Calculations:
             return
         if blocks:
             self._add_markdown(self._solver_report(blocks))
+        if any(block.solved for block in blocks):
+            self._redraw_ready()
+
+    # ------------------------------------------------- redrawing (feature 4)
+
+    def _keep_for_redraw(self, index, node, options, result, start):
+        """If the statement just shown has unknowns and the cell solves,
+        put a placeholder where its output went, so that once the solver
+        gives its unknowns values it can be drawn again as a full
+        calculation (roadmap feature 4, D96)"""
+        if not self.solve or self.lenient is None or self._in_compound:
+            return
+        if isinstance(result, FormatCalculation):
+            if not result.unknown or result.declaration or result.error:
+                return
+        elif not (isinstance(result, _CheckedEquation) and getattr(result, "unknown", False)):
+            return
+        shown = self.cell_output[start:]
+        token = f"\x00redraw{len(self._redraws)}\x00"
+        self.cell_output = self.cell_output[:start] + (token + "\n\n" if shown else "")
+        self._redraws[token] = _Redraw(index, node, options, shown.rstrip("\n") if shown else "")
+
+    def _redraw_ready(self):
+        """Draw again each line kept for it whose unknowns all have values
+        now: as the cell would have shown it had they been known, with the
+        solved values in the ``solved`` style. Its assignment isn't kept:
+        the values it would store are put back, so a solved value keeps
+        where it came from."""
+        lenient = self.lenient
+        for token, redraw in self._redraws.items():
+            if redraw.done or not self._known_now(redraw.node):
+                continue
+            redraw.done = True
+            saved = self._targets(redraw.node)
+            start = len(self.cell_output)
+            self.lenient = None
+            quiet = logging.getLogger(__name__).level
+            logging.getLogger(__name__).setLevel(logging.ERROR)  # its markers were warned about already
+            try:
+                value = self.process_node(redraw.node, redraw.options)
+            except Exception:
+                logger.debug("line %d couldn't be drawn again", redraw.node.lineno + 1, exc_info=True)
+                continue
+            finally:
+                logging.getLogger(__name__).setLevel(quiet)
+                self.lenient = lenient
+                drawn = self.cell_output[start:]
+                self.cell_output = self.cell_output[:start]
+                for name, old in saved:
+                    _solver.restore(name, old, self.namespace)
+            redraw.markdown = drawn.rstrip("\n")
+            if redraw.index in self._captured:
+                self._captured[redraw.index] = value
+
+    def _known_now(self, node) -> bool:
+        """Whether every name and table entry statement `node` reads, and
+        every one it assigns, has a value"""
+        lenient = self.lenient
+        reads = node.value if isinstance(node, (ast.Assign, ast.Expr)) else node
+        if lenient.missing(reads):
+            return False
+        return all(value is not _solver._MISSING for _, value in self._targets(node))
+
+    def _targets(self, node) -> list:
+        """``(name, value)`` for each name or table entry assignment
+        `node` stores into, with the value it has now"""
+        if not isinstance(node, ast.Assign):
+            return []
+        evaluator = Evaluator(self.namespace)
+        found = []
+
+        def visit(target):
+            match target:
+                case ast.Name(id=name):
+                    found.append((name, _solver.current(name, self.namespace)))
+                case ast.Tuple(elts=elements) | ast.List(elts=elements):
+                    for element in elements:
+                        visit(element)
+                case ast.Subscript(value=ast.Name(id=base)) if base in self.namespace:
+                    index = evaluator.outcome(target.slice)
+                    cell = _unknowns.table_cell(self.namespace[base], index.value, base) if index.ok else None
+                    if cell is not None:
+                        found.append((cell, _solver.current(cell, self.namespace)))
+                    else:
+                        found.append((ast.unparse(target), _solver._MISSING))
+                case _:
+                    found.append((ast.unparse(target), _solver._MISSING))
+
+        for target in node.targets:
+            visit(target)
+        return found
+
+    def _filled(self, output) -> str:
+        """`output` with each line kept for redrawing in its place, drawn
+        again if it could be"""
+        for token, redraw in self._redraws.items():
+            output = output.replace(token, redraw.markdown)
+        return output
 
     def _solver_report(self, blocks) -> str:
         """What the solver did after a statement, as Markdown: for each
@@ -2171,7 +2291,7 @@ class Calculations:
         stages = options.show if options is not None and options.show else None
         default = (unknown_stages or ("snr" if self.progression else "sr")) if unknown else (
             "snr" if self.progression else "sr")
-        return _CheckedEquation(
+        equation = _CheckedEquation(
             ast.unparse(node.value),
             [r.symbolic for r in rendered],
             [r.numeric for r in rendered],
@@ -2181,6 +2301,8 @@ class Calculations:
             emph=options is not None and options.emph,
             operators=[_equations.LIMITS[type(op)] for op in compare.ops] if limit else None,
         )
+        equation.unknown = unknown
+        return equation
 
     def _formula_equation(self, node, source_code, lenient, options, expansion):
         """A bare call of a formula giving every symbol

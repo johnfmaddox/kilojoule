@@ -1023,6 +1023,21 @@ def _store(name, value, namespace, add_column=None):
     return value if kept is _MISSING else kept
 
 
+def restore(name, value, namespace):
+    """Put `value`, the very object variable `name` held, back after a
+    line that stores into it was drawn again (``_MISSING``: take away
+    what it stored)"""
+    if value is _MISSING:
+        clear(name, namespace)
+    elif isinstance(name, _unknowns.Cell):
+        name.column.dict[name.state] = value
+    elif isinstance(name, _unknowns.Indexed):
+        container = namespace[name.base]
+        container.dict[getattr(container, "_key", lambda k: k)(name.index)] = value
+    elif isinstance(name, str) and name.isidentifier():
+        namespace[name] = value
+
+
 def holds(name, solved, namespace) -> bool:
     """Whether variable `name` still holds the value the solver gave it"""
     now = current(name, namespace)

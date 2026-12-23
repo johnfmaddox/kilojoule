@@ -21,12 +21,14 @@ h = Quantity(100, 'kJ/kg')
 ```
 
 > [!example] Output
-> $h = c_p\,(\underline{T_2} - T_1)$
+> $h = c_p\,(T_2 - T_1) = 1.005\ \mathrm{kJ/kg\,K}\,(399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
 >
 > $h = 100\ \mathrm{kJ/kg}$
 >
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
 > $T_2 = 126.35\ \mathrm{^\circ C}$
+
+Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)).
 
 ## Equations
 
@@ -68,6 +70,14 @@ T_s = Unknown('degC', bounds=(0, 100))   # between 0 and 100 °C
 Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `x[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them.
 
 A numeric solution starts from the guess, or a typical value for the unknown's kind (300 K, 1 atm), and tries a few other starting points if that fails. It finds one root, so give a guess where more than one is possible.
+
+## Earlier lines
+
+A line shown with unknowns is drawn again once the solver has given every one of them a value: as the cell would have shown it had they been known, with the values substituted and the result, and the solved values in the `solved` style. An `==` statement is drawn again checked (✓). The report stays where the solve happened, so the cell still says which lines gave which values. A line whose unknowns aren't all solved is left as it was.
+
+This happens within the cell that solves. A line in an earlier cell keeps its unknowns; the report names it ("line 2 of cell [4]").
+
+Drawing a line again doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
 
 ## Solved values
 

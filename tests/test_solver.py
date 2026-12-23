@@ -358,3 +358,80 @@ def test_an_editor_cell_id_recognizes_an_edited_cell():
     finally:
         unknowns.reset()
         InteractiveShell.clear_instance()
+
+
+# ---------------------------------------------------------------- earlier lines drawn again (D96)
+
+
+def _before_report(output):
+    return output.split("**Solved**")[0]
+
+
+def test_an_earlier_line_is_drawn_again_as_a_full_calculation():
+    namespace = _heating()
+    output = _calc(REASSIGNED, namespace).cell_output
+    first = _before_report(output)
+    # line 2 now has T_2's value substituted and h's result, T_2 in the solved style
+    assert "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}" in first
+    assert styles.apply("solved", "T_{2}") in first
+    assert UNKNOWN not in first
+    # line 3 too, and the report still says what was solved from where
+    assert "200\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}" in first
+    assert "**Solved** lines 2 and 4 for $T_{2}$" in output
+
+
+def test_drawing_again_keeps_where_solved_values_came_from():
+    namespace = _heating()
+    _calc(REASSIGNED, namespace)
+    registry = unknowns.registry(namespace)
+    assert all(solved.value is namespace[name] for name, solved in registry.solved.items())
+    assert registry.given["h"].given is namespace["h"]
+
+
+def test_an_equation_is_drawn_again_checked():
+    namespace = _namespace()
+    output = _calc("a + b == 10\na - b == 2\n", namespace).cell_output
+    assert _before_report(output).count("\\checkmark") == 2
+
+
+def test_a_labeled_line_keeps_its_number():
+    namespace = _heating()
+    output = _calc("h = c_p*(T_2 - T_1)   #[eq:heating]\nh = Quantity(100, 'kJ/kg')\n", namespace).cell_output
+    first = _before_report(output)
+    assert "\\tag{1}" in first and "399.5" in first
+
+
+def test_a_line_whose_unknowns_stay_unknown_is_left_as_it_was():
+    namespace = _heating()
+    output = _calc("h = c_p*(T_2 - T_1)\nz = w*2\nh = Quantity(100, 'kJ/kg')\n", namespace).cell_output
+    assert UNKNOWN + "z}}" in output and UNKNOWN + "w}}" in output
+
+
+def test_a_table_entry_line_is_drawn_again_and_keeps_its_solved_value():
+    kilojoule.setup("thermo", units="kSI", T="degC", quiet=True)
+    states = kilojoule.states
+    namespace = _namespace(states=states, c_p=Quantity(1.005, "kJ/kg/K"), T=states.dict["T"],
+                           h=states.dict["h"])
+    source = "T[1] = Quantity(25, 'degC')\nh[2] = c_p*(T[2] - T[1])\nh[2] == Quantity(50, 'kJ/kg')\n"
+    output = _calc(source, namespace).cell_output
+    assert UNKNOWN not in _before_report(output)
+    registry = unknowns.registry(namespace)
+    assert registry.solved["T[2]"].value is states.dict["T"].dict["2"]
+
+
+def test_with_the_solver_off_nothing_is_drawn_again():
+    namespace = _heating()
+    output = _calc(REASSIGNED, namespace, solve=False).cell_output
+    assert UNKNOWN + "T_{2}}}}" in output and "\\x00" not in output
+
+
+def test_the_rubric_gets_the_full_calculation(monkeypatch):
+    import kilojoule.display as kd
+
+    shown = []
+    monkeypatch.setattr(kd, "display", lambda obj, **kw: shown.append((obj, kw)))
+    namespace = _heating()
+    _calc("h = c_p*(T_2 - T_1)  #[2] Heating\nh = Quantity(100, 'kJ/kg')\n", namespace)
+    rubric = shown[-1][1]["metadata"]["kilojoule"]["rubric"]
+    text = str(rubric)
+    assert "399.5" in text and "red" not in text

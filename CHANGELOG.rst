@@ -37,6 +37,10 @@ Unreleased
   clears it first, so a re-run shows what the first run showed. See
   docs/solver.md. Turning the solver on no longer warns. With it off,
   nothing changes.
+- With the solver on, a line shown with unknowns is drawn again once the
+  solver gives them values: as a full calculation, the values
+  substituted and the result, or for ``==`` checked. Only lines in the
+  cell that solves; the rubric gets the full form too.
 - ``setup(profile=...)`` with a profile no settings file defines warns
   (``ProfileNotFoundWarning``, with where it looked and any near-miss
   name) and goes on with the preset's defaults, instead of stopping, so
