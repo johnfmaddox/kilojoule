@@ -107,6 +107,18 @@ Unreleased
   ``Delta_Gdot`` in its processes table; a state with no ``g`` uses
   h − T s. ``setup("humid air")`` now fills the ``Delta_`` columns too,
   as ``setup("thermo")`` does.
+- Reactions as processes (D66): ``kj.processes.add('burner', ['F',
+  'A'], 'P', reaction="C3H8 + 5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 18.8
+  N2")`` fills the states' species amounts (each coefficient in kmol, or
+  scaled by ``basis=``) and substances, for any balanced gas reaction.
+  ``H_in``, ``H_out`` and the weighted ``Delta_`` columns of a reacting
+  process sum each species' molar value on the formation basis, and
+  ``%%showcalc`` writes ``H_in`` and ``H_out`` term by term. Reactions
+  take groups in parentheses (``Reaction.reactants``, ``.products``),
+  and ``kj.reactions.complete(fuel, air=…)`` writes out complete
+  combustion with the air–fuel ratio. A pure substance's state takes its
+  own species row (``N['F', 'C3H8']``). A value that doesn't fit a state
+  no longer leaves the state's substance changed.
 - The property modules give the Gibbs function: ``specific_gibbs_energy``
   (``g``) and ``molar_gibbs_energy`` (``g_molar``).
 - Display forms on ``#=`` lines and in ``Equation("…")``: ``cancel(x)``

@@ -181,6 +181,28 @@ Every process, with one stream or several, also has columns that weight each sta
 - **Shown**: a `Delta_` column once it has a value, as the others are; `H_in`, `H_out`, `Hdot_in` and `Hdot_out` once the notebook reads or sets one, so a cycle's table doesn't show m·h for each state.
 - `Delta_Vol`, `Delta_Vdot`, `Delta_X` and `Delta_Xdot` take m·v, mdot·v, m·phi and mdot·psi for a state with no value of its own in `Vol`, `Vdot`, `X` or `Xdot`.
 
+### Reactions
+
+A process can carry a reaction among its states (roadmap D66): any balanced reaction among ideal gases, combustion or not.
+
+```python
+kj.processes.add('burner', ['F', 'A'], 'P',
+                 reaction="C3H8 + 5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 18.8 N2")
+T['F'] = T['A'] = Quantity(25, 'degC');  T['P'] = Quantity(1000, 'K')
+Q['burner'] = H_out['burner'] - H_in['burner']     # kJ, for 1 kmol of C3H8
+q_fuel = Q['burner']/N['F']                       # kJ/kmol_C3H8
+```
+
+- **Streams**: each reactant term, or terms grouped in parentheses, goes to the inlets in order, and each product to the outlets. A side with one state takes all its terms: `kj.processes.add('combustion', 1, 2, reaction="CH4 + 2 O2 -> CO2 + 2 H2O")` for a closed tank.
+- **Amounts**: the reaction fills each state's species rows, `N['A', 'O2']`, and its `N`, each species' coefficient in kmol. `basis=Quantity(1, 'kg_C3H8')` (or kmol) gives one species that amount and scales the rest. Divide by an amount for values per kmol of fuel, or of any species.
+- **Substances**: a state with one species becomes that substance; a state with several becomes `kj.Mixture(species='P')`, its composition read from the rows (`mix2` for a state named by a number, as `2`). A state that already has a substance keeps it if it's the same composition; otherwise the reaction raises, naming it, and fills nothing.
+- **Sums on the formation basis**: across a reaction, `H_in`, `H_out`, `Delta_H`, `Delta_U`, `Delta_S` and `Delta_G` (and their rates) add Σ N_i h̄_i over each state's species rows, whatever the convention, so the zeros of different substances agree. Each h̄_i, s̄_i and ḡ_i is the state's `h_molar`, `s_molar` or `g_molar` row if it has one (a value from a table, or one `fix()` filled), else the species as an ideal gas at the state's T, and at its partial pressure for s̄ and ḡ. ū_i is h̄_i − R̄T. The rates scale the amounts to the states' mdot.
+- **Per-kg changes** (`Delta_h`) across a reaction would compare different substances, so they stay empty; `Delta_T` and `Delta_p` don't.
+- **In `%%showcalc`**, `H_in['burner']` and `H_out['burner']` are written term by term: $\left( N_{\mathrm{CO_2},P}\,\bar h_{\mathrm{CO_2},P} + \dots \right)$, with their values.
+- **Running it again** with another reaction replaces the rows the first one filled. `processes['burner'].reaction` is the reaction.
+
+`kj.reactions.complete("C3H8", air=1.5)` writes out complete combustion with 150 % of the theoretical air, `C3H8 + 7.5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 2.5 O2 + 28.2 N2`, with `.AF`, the air–fuel ratio (kg_a/kg_C3H8), and `.theoretical_O2`. Less than the theoretical air leaves CO or fuel in the products, so that reaction is written out by hand.
+
 ### Net sums
 
 `q.net(1, 2, 3, 4)` adds a column's entries around a cycle, from the first state back to it: q₁→₂ + q₂→₃ + q₃→₄ + q₄→₁. The entries keep their signs, so give heat transfer out and work in as negative values. A process with no entry adds nothing. `%%showcalc` writes the sum out, with a 0 for each process that has no entry, so a wrong sign shows:

@@ -540,6 +540,8 @@ class Renderer:
         entry = self.process_entry(node)
         if entry is not None:
             return self._render_process_entry(node, *entry)
+        if (summed := self._render_species_sum(node)) is not None:
+            return summed
         base = self.render(node.value)
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         species = self._species(node.value, indices)
@@ -578,6 +580,46 @@ class Renderer:
             return Rendered(symbolic, symbolic)  # mdot[i] in Sum(mdot[i]*h[i], i)
         numeric = self.numeric_text(outcome, self.source(node), node)
         return Rendered(symbolic, numeric)
+
+    def _render_species_sum(self, node):
+        """``H_in['burner']`` of a reacting process: Σ N_i h̄_i over its
+        inlets' species, term by term with their values (D66); else
+        ``None``"""
+        from ..organization import FlowColumn, species_label, species_terms
+
+        column = self.evaluator.outcome(node.value).value
+        if not (isinstance(column, FlowColumn) and column.flow.side in ("in", "out")
+                and column.flow.basis == "amount" and column.table is not None):
+            return None
+        index = self.evaluator.outcome(node.slice)
+        if not index.ok or column.table.reaction(index.value) is None:
+            return None
+        table = column.table
+        streams = table.streams(index.value)
+        states = table.states_table
+        display = self._display
+        symbol = {"h": "h_molar", "u": "u_molar", "s": "s_molar", "g": "g_molar"}[column.flow.source]
+        symbolic, numeric = [], []
+        for state in streams[0 if column.flow.side == "in" else 1]:
+            terms = species_terms(states, state, column.flow.source)
+            if terms is None:
+                return None
+            for sub, amount, molar in terms:
+                index_code = f"[{state!r}, {species_label(sub)!r}]"
+                n_latex = display.to_latex("N" + index_code, namespace={})
+                value_latex = display.to_latex(symbol + index_code, namespace={})
+                symbolic.append(f"{n_latex} {display.multiplication_symbol} {value_latex}")
+                n_text = display.numeric_to_string(amount)
+                value_text = display.numeric_to_string(molar)
+                if value_text.lstrip().startswith("-"):
+                    value_text = f"\\left( {value_text} \\right)"
+                numeric.append(f"{n_text} {display.multiplication_symbol} {value_text}")
+        self.iscomplex = True
+        if len(symbolic) == 1:
+            return Rendered(symbolic[0], numeric[0])
+        # a sum, in parentheses, so H_out - H_in subtracts all of it
+        return Rendered(f"\\left( {' + '.join(symbolic)} \\right)",
+                        f"\\left( {' + '.join(numeric)} \\right)")
 
     def _render_held(self, node):
         """``(expr)[T]`` on a ``#=`` line: `expr` in parentheses, with the

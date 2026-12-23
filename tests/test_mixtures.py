@@ -259,11 +259,13 @@ def test_a_species_must_be_a_component_of_its_states_mixture():
         kilojoule.y[1, "CO"] = 0.1
     kilojoule.states[2, "substance"] = "water"
     with pytest.raises(ValueError, match="not a mixture"):
-        kilojoule.y[2, "H2O"] = 1
+        kilojoule.y[2, "CO2"] = 1
+    kilojoule.N[2, "H2O"] = 1  # a pure substance's one species (D66)
+    assert kilojoule.N[2, "H2O"] == Quantity(1, "kmol_H2O")
 
 
 def test_a_pure_substance_for_a_state_with_species_raises_and_changes_nothing():
-    kilojoule.y[4, "H2O"] = 0.1
+    kilojoule.y[4, "CO2"] = 0.1
     with pytest.raises(ValueError, match="not a mixture"):
         kilojoule.states[4, "substance"] = "water"
     assert kilojoule.states._state_substance("4") is None

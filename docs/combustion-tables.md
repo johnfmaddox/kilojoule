@@ -200,6 +200,8 @@ A28.T(reaction="N2<->2N", ln_Kp=-12.67)
 A28.ln_Kf("CO2", T)
 ```
 
+A reaction's terms can be grouped in parentheses, as a stream of several species is: `"C3H8 + 5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 18.8 N2"`; `Reaction.reactants` and `.products` keep the groups. `reactions.complete("C3H8", air=1.5)` writes out complete combustion with air. A reaction on a process fills its states' species and sums their enthalpies on the formation basis: see [Tables](tables.md#reactions).
+
 Straight lines between its rows give $\ln K_p$ of the textbook's dissociation reactions within 0.02 above 1000 K, and within 0.35 below it, where $\ln K_p$ changes fastest. Compounds of carbon start at 298.15 K, where NASA's data for graphite starts.
 
 Both write a reaction with formulas or one-word names (`"Propylene"`, `"Cyclopropane"`), with `<->`, `<=>`, `->`, `=`, `⇌` or `→` for the arrow, and whole, fractional or decimal coefficients. A reaction reversed or multiplied through gives $\ln K_p$ negated or multiplied in turn. A reaction that doesn't balance, or names a gas with no data, raises `ValueError`.
