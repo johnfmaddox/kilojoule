@@ -16,12 +16,16 @@ pages have them in each formula's section.
 """
 
 import base64
+import html
 from dataclasses import dataclass
 from pathlib import Path
 
 #: file suffix -> the MIME type it's shown as
 FORMATS = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 FIELDS = ("file", "caption", "alt", "credit", "symbols")
+#: a thumbnail's height in a search result's table, in pixels (a height,
+#: so wide and tall figures make rows of one height)
+THUMBNAIL_HEIGHT = 72
 _TEXT_FIELDS = FIELDS[:4]
 
 
@@ -73,6 +77,17 @@ class Figure:
         if self.added_by:
             parts.append(_markdown_text(f"[added by {self.added_by}]"))
         return " ".join(parts)
+
+    def thumbnail(self, height=THUMBNAIL_HEIGHT):
+        """It as a small inline image, an HTML ``<img>`` holding its data,
+        for a table cell in a notebook's Markdown; its caption shows on
+        hover"""
+        data = base64.b64encode(self.path.read_bytes()).decode("ascii")
+        alt = html.escape(self.text, quote=True).replace("|", "&#124;")
+        title = html.escape(self.caption or self.text, quote=True).replace("|", "&#124;")
+        # a table squeezes an image to fit its column unless told not to
+        return (f'<img src="data:{self.mimetype};base64,{data}" height="{height}" '
+                f'style="height: {height}px; width: auto; max-width: none" alt="{alt}" title="{title}">')
 
     def _repr_mimebundle_(self, include=None, exclude=None):
         raw = self.path.read_bytes()

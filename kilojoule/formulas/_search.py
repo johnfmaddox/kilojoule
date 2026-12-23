@@ -295,11 +295,19 @@ class FormulaList:
             what += ", where " + ", ".join(asked)
         return what
 
-    def markdown(self):
-        """The table, with what's left to narrow by under it"""
+    def markdown(self, thumbnails=False):
+        """The table, with what's left to narrow by under it
+
+        :param thumbnails: give the table a column of small copies of each
+            formula's figures, as inline images (how a notebook shows it,
+            unless ``params["formulas.thumbnails"]`` is False)
+        """
         lines = [_markdown_text(f"**{self._heading()}**"), ""]
+        thumbnails = thumbnails and any(f.figures for f in self)
         if self:
             header = ["Formula", "Gives", "Applies to", "Range", "Source"]
+            if thumbnails:
+                header.insert(1, "Figure")
             if self.given:
                 header.append("Here")
             lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -313,6 +321,8 @@ class FormulaList:
                     "; ".join(f"${c.latex(latex)}$" for c in f.valid) or "not stated",
                     _cell(f.source) or "—",
                 ]
+                if thumbnails:
+                    row.insert(1, "<br>".join(figure.thumbnail() for figure in f.figures))
                 if self.given:
                     row.append(_cell("; ".join(self._status.get(f.qualified_id, []))) or "in range")
                 lines.append("| " + " | ".join(row) + " |")
@@ -342,7 +352,9 @@ class FormulaList:
         return hints
 
     def _repr_markdown_(self):
-        return self.markdown()
+        from .._params import params
+
+        return self.markdown(thumbnails=params["formulas.thumbnails"])
 
     def __str__(self):
         return self.markdown()

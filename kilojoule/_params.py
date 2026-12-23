@@ -418,6 +418,10 @@ def _parameters():
             "https://kilojoule.readthedocs.io/en/latest/", _text,
             "where kiloJoule's docs are, for the links from search results and formulas to "
             "the built-in formulas' pages (kilojoule.formulas)"),
+        "formulas.thumbnails": _Parameter(
+            True, _boolean,
+            "show small copies of formulas' figures in a search result's table in a notebook "
+            "(kilojoule.formulas)"),
         "solver.enabled": _Parameter(
             False, _solver_switch,
             "solve the equations of %%showcalc cells for their unknowns, unless a cell's "

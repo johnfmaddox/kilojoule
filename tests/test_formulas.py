@@ -1150,3 +1150,36 @@ def test_a_figure_shows_only_symbols_the_formula_has(tmp_path, monkeypatch):
     formulas.reload()
     assert any("figure 2 shows S_T, which isn't one of its symbols or options" in m for m in formulas.validate())
 
+
+def test_a_notebook_shows_thumbnails_in_the_search_table():
+    found = formulas.search("free convection")
+    shown = found._repr_markdown_()
+    assert "| Formula | Figure | Gives |" in shown
+    plate = next(line for line in shown.splitlines() if "`heat_transfer.horizontal_plate_free_convection`" in line)
+    cell = plate.split(" | ")[1]
+    assert cell.count('<img src="data:image/svg+xml;base64,') == 2 and "<br>" in cell
+    assert 'height="72"' in cell and 'title="The length in Ra_L is L = A_s/P' in cell
+    grashof = next(line for line in shown.splitlines() if "`heat_transfer.grashof_number`" in line)
+    assert grashof.split(" | ")[1] == ""  # no figure, an empty cell
+    # text stays text: printing, markdown() and the docs have none
+    assert "<img" not in str(found) and "<img" not in found.markdown()
+    assert "| Figure |" not in formulas.search("carnot")._repr_markdown_()
+    default = params["formulas.thumbnails"]
+    try:
+        params["formulas.thumbnails"] = False
+        assert "<img" not in found._repr_markdown_()
+    finally:
+        params["formulas.thumbnails"] = default
+
+
+def test_a_thumbnail_escapes_its_text(tmp_path):
+    folder = tmp_path / "set"
+    (folder / "figures").mkdir(parents=True)
+    (folder / "figures" / "sketch.png").write_bytes(PNG)
+    f = Formula("doubling", name="Doubling", kind="definition", equation="y = 2*x", symbols={"y": {}, "x": {}},
+                figures=[{"file": "figures/sketch.png", "caption": 'a "quoted" | piped <b>'}],
+                source=folder / "doubling.toml")
+    thumbnail = f.figures[0].thumbnail()
+    assert thumbnail.startswith('<img src="data:image/png;base64,iVBOR')
+    assert 'title="a &quot;quoted&quot; &#124; piped &lt;b&gt;"' in thumbnail
+
