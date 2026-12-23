@@ -15,7 +15,7 @@ examples = [
   { given = { Re_D = 1e5, epsilon = 5e-5, D = 0.05 }, expect = { f = 0.022342 } },
 ]
 
-[facets]
+[applies_to]
 flow = "internal"
 regime = "turbulent"
 development = "fully developed"

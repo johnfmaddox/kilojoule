@@ -69,7 +69,7 @@ RESERVED = frozenset({
 #: the fields a formula file or Formula(...) takes
 FIELDS = (
     "schema", "name", "kind", "description", "equation", "output", "display", "note",
-    "instructions", "assumptions", "valid", "references", "facets", "symbols", "constants",
+    "instructions", "assumptions", "valid", "references", "applies_to", "symbols", "constants",
     "options", "cases", "examples", "aliases", "variants", "see_also",
 )
 _SYMBOL_FIELDS = ("quantity", "description", "units", "latex", "positive")
@@ -526,7 +526,7 @@ class Formula:
     :param references: its sources: keys of
         :func:`kilojoule.references.get` or of its set, or tables with
         ``key`` and ``where``
-    :param facets: what it applies to, facet -> value or list of values,
+    :param applies_to: what it applies to, for filtering: key -> value or list of values,
         for filtering (``flow = "internal"``)
     :param symbols: its symbols, name -> table with ``quantity``,
         ``description``, ``units``, ``latex`` and ``positive``
@@ -550,7 +550,7 @@ class Formula:
 
     def __init__(self, id, *, name, kind, equation=None, output=None, display=None,
                  description="", note="", instructions="", assumptions=(), valid=(),
-                 references=(), facets=None, symbols=None, constants=None, options=None,
+                 references=(), applies_to=None, symbols=None, constants=None, options=None,
                  cases=(), examples=(), aliases=(), variants=(), see_also=(), schema=SCHEMA,
                  set="session", source=None):
         set_name, set = set, builtins.set  # the argument, then the builtin again
@@ -575,7 +575,7 @@ class Formula:
         self.aliases = _list_field(aliases, "aliases", where)
         self.variants = _list_field(variants, "variants", where)
         self.see_also = _list_field(see_also, "see_also", where)
-        self.facets = _facets(facets or {}, where)
+        self.applies_to = _applies_to(applies_to or {}, where)
         self._references = _references(references, where)
         self._annotations = []  # (set name, fields, its references) from other sets' `extends`
         self._set_references = {}  # key -> Reference, from its set's set.toml
@@ -1183,7 +1183,7 @@ class Formula:
             instructions=self.instructions, assumptions=self.assumptions,
             valid=[c.text for c in self.valid],
             references=[{"key": k, "where": w} for k, w in self._references],
-            facets=dict(self.facets),
+            applies_to=dict(self.applies_to),
             symbols={n: {k: getattr(s, k) for k in _SYMBOL_FIELDS} for n, s in self.symbols.items()},
             constants={n: f"{v.magnitude} {v.units}" for n, v in self.constants.items()},
             options={n: list(c) for n, c in self.options.items()},
@@ -1545,14 +1545,14 @@ def _check_name(name, what, where):
         raise FormulaError(f"{where}: {what} can't be named {name!r}, which kiloJoule uses")
 
 
-def _facets(facets, where):
-    if not isinstance(facets, dict):
-        raise FormulaError(f"{where}: facets is a table, facet = value")
+def _applies_to(applies_to, where):
+    if not isinstance(applies_to, dict):
+        raise FormulaError(f"{where}: applies_to is a table, key = value")
     found = {}
-    for name, value in facets.items():
+    for name, value in applies_to.items():
         values = (value,) if isinstance(value, str) else value
         if not isinstance(values, (list, tuple)) or not all(isinstance(v, str) for v in values):
-            raise FormulaError(f"{where}: facet {name} is a string or a list of strings")
+            raise FormulaError(f"{where}: applies_to {name} is a string or a list of strings")
         found[name] = tuple(values)
     return found
 

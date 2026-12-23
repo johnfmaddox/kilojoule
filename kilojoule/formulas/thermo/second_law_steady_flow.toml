@@ -11,7 +11,7 @@ assumptions = ["steady state", "one inlet and one exit", "heat crosses the bound
 valid = ["Sdot_gen >= 0"]
 see_also = ["steady_flow_energy", "second_law_closed_system"]
 
-[facets]
+[applies_to]
 law = "second law"
 system = "control volume"
 operation = "steady"

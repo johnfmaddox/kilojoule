@@ -11,7 +11,7 @@ assumptions = ["fully developed", "smooth tube", "moderate temperature differenc
 valid = ["Re_D >= 1e4", "0.6 <= Pr <= 160", "L/D >= 10"]
 references = [{ key = "Dittus1930" }, { key = "Winterton1998" }]
 
-[facets]
+[applies_to]
 flow = "internal"
 convection = "forced"
 regime = "turbulent"

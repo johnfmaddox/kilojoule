@@ -3,7 +3,7 @@ title = "Fluid mechanics"
 description = "Friction factors for flow in pipes."
 version = "2026.12"
 
-[facets]
+[applies_to]
 flow = ["internal", "external"]
 regime = ["laminar", "transition", "turbulent"]
 development = ["fully developed", "developing"]

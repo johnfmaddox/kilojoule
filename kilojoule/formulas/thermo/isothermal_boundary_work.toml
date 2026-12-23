@@ -8,7 +8,7 @@ note = "w_b is work done by the system. p_1*v_1 = R*T."
 assumptions = ["closed system", "quasi-equilibrium process", "ideal gas", "isothermal"]
 see_also = ["polytropic_boundary_work"]
 
-[facets]
+[applies_to]
 law = "first law"
 system = "closed system"
 substance = "ideal gas"

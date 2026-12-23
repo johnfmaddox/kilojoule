@@ -28,7 +28,7 @@ examples = [
   { given = { Re_D = 500, Pr = 20, Pr_s = 10 }, expect = { Nubar_D = 39.873 } },
 ]
 
-[facets]
+[applies_to]
 flow = "external"
 convection = "forced"
 geometry = "circular cylinder"

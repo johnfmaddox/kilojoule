@@ -7,7 +7,7 @@ output = "Nu_L"
 note = "k is the fluid's thermal conductivity. Use the length the correlation is based on: x, L, D or A_s/P."
 instructions = "A correlation gives Nu; solve this for h."
 
-[facets]
+[applies_to]
 mode = "convection"
 
 [symbols]

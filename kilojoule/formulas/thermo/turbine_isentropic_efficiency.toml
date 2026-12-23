@@ -9,7 +9,7 @@ assumptions = ["adiabatic", "changes in kinetic and potential energy neglected"]
 valid = ["0 < eta_t <= 1"]
 see_also = ["compressor_isentropic_efficiency"]
 
-[facets]
+[applies_to]
 law = "second law"
 system = "control volume"
 operation = "steady"

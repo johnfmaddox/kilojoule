@@ -11,7 +11,7 @@ assumptions = ["closed system", "heat crosses the boundary where its temperature
 valid = ["S_gen >= 0"]
 see_also = ["closed_system_energy", "second_law_steady_flow"]
 
-[facets]
+[applies_to]
 law = "second law"
 system = "closed system"
 

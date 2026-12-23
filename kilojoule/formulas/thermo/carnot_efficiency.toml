@@ -8,7 +8,7 @@ note = "Temperatures are absolute."
 assumptions = ["reversible cycle", "two thermal reservoirs"]
 valid = ["T_L < T_H"]
 
-[facets]
+[applies_to]
 law = "second law"
 device = "heat engine"
 

@@ -23,10 +23,10 @@
     Finding formulas
     ----------------
     :func:`search` matches words against each formula's name, aliases,
-    output, description, facets and assumptions, and gives a
-    :class:`FormulaList`: a table, with the facets and ranges left to
-    narrow it by listed under it. ``.where(flow="external")`` keeps the
-    formulas with a facet value, and ``.where(Re_D=2e4)`` those whose
+    output, description, ``applies_to`` values and assumptions, and gives
+    a :class:`FormulaList`: a table, with the ``applies_to`` keys and the
+    ranges left to narrow it by listed under it. ``.where(flow="external")``
+    keeps the formulas that apply to a value, and ``.where(Re_D=2e4)`` those whose
     range admits a value, showing which case applies. A set has
     ``search`` and ``where`` too (``formulas.heat_transfer.where(...)``).
 
@@ -76,13 +76,13 @@ def get(name):
 
 
 def search(text="", **conditions):
-    """The formulas whose name, aliases, ID, output, description, facets
-    or assumptions have every word of `text` (any order, case and accents
+    """The formulas whose name, aliases, ID, output, description,
+    ``applies_to`` values or assumptions have every word of `text` (any order, case and accents
     ignored), narrowed by `conditions` as :meth:`FormulaList.where`
-    narrows: ``facet=value`` or ``symbol=value``
+    narrows: ``key=value`` for an ``applies_to`` key, or ``symbol=value``
 
     ``formulas.search()`` lists every formula. Shown, the result is a
-    table with the facets and ranges left to narrow by under it.
+    table with the ``applies_to`` keys and ranges left to narrow by under it.
 
     :returns: a :class:`FormulaList`
     """
@@ -127,7 +127,7 @@ def validate(path=None):
     sets in the folder `path`
 
     Beyond reading each file it checks that every reference is found,
-    facet values are ones the set declares, the sides of each equation
+    ``applies_to`` values are ones the set declares, the sides of each equation
     have the same dimensions, and every example gives the value it expects.
 
     :returns: a list of messages; empty when there's nothing wrong
@@ -166,14 +166,14 @@ def _formula_problems(formula, formula_set):
         if citation.reference is None:
             found.append(f"it cites {citation.key!r}, which neither kiloJoule's bibliography nor "
                          "its set.toml has")
-    if formula_set.facets:
-        for facet, values in formula.facets.items():
-            if facet not in formula_set.facets:
-                found.append(f"facet {facet!r} isn't one its set declares ({', '.join(formula_set.facets)})")
+    if formula_set.applies_to:
+        for key, values in formula.applies_to.items():
+            if key not in formula_set.applies_to:
+                found.append(f"applies_to key {key!r} isn't one its set declares ({', '.join(formula_set.applies_to)})")
                 continue
             for value in values:
-                if value not in formula_set.facets[facet]:
-                    found.append(f"{facet} = {value!r} isn't one of {', '.join(formula_set.facets[facet])}")
+                if value not in formula_set.applies_to[key]:
+                    found.append(f"applies_to {key} = {value!r} isn't one of {', '.join(formula_set.applies_to[key])}")
     if formula.computes:
         for case in formula.cases or [None]:
             # distinct values, so a difference of two symbols isn't zero

@@ -1,7 +1,7 @@
 """Documentation pages for formula sets (roadmap feature 15)
 
-:func:`write` writes a Markdown page for each set, with its facets as a
-table at the top and then a section for each formula: the general form,
+:func:`write` writes a Markdown page for each set, with its ``applies_to``
+values as a table at the top and then a section for each formula: the general form,
 note, cases, range, assumptions, symbols, options, instructions, sources
 and the code it copies out as. An index page lists the sets.
 
@@ -72,9 +72,9 @@ def formula_section(formula, level=2):
         facts.append("**Valid:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.valid))
     if formula.assumptions:
         facts.append("**Assumes:** " + _text("; ".join(formula.assumptions)))
-    if formula.facets:
+    if formula.applies_to:
         facts.append("**Applies to:** " + _text("; ".join(
-            f"{k} = {', '.join(v)}" for k, v in formula.facets.items())))
+            f"{k} = {', '.join(v)}" for k, v in formula.applies_to.items())))
     for name, choices in formula.options.items():
         facts.append(f"**Option** `{name}`: " + ", ".join(f"`{c!r}`" for c in choices))
     if formula.constants:
@@ -117,7 +117,7 @@ def formula_section(formula, level=2):
 
 
 def set_page(formula_set):
-    """A set's page: its description, its facets as a table, a table of
+    """A set's page: its description, its ``applies_to`` values as a table, a table of
     its formulas, then a section for each"""
     title = f"{formula_set.title} formulas" if formula_set.title != formula_set.name else formula_set.name
     lines = ["---", f"title: {title}", f"set: {formula_set.name}", GENERATED, "---", "",
@@ -127,24 +127,24 @@ def set_page(formula_set):
     lines += [f"The set `{formula_set.name}`"
               + (f", version {formula_set.version}" if formula_set.version else "")
               + f": {len(formula_set)} formula{'s' if len(formula_set) != 1 else ''}. "
-              f"`formulas.{formula_set.name}.where(...)` narrows it by the facets below, "
+              f"`formulas.{formula_set.name}.where(...)` narrows it by what they apply to (below), "
               "or by a symbol's value.", ""]
     used = {}
     for formula in formula_set:
-        for facet, values in formula.facets.items():
+        for key, values in formula.applies_to.items():
             for value in values:
-                used.setdefault(facet, {}).setdefault(value, 0)
-                used[facet][value] += 1
-    facets = dict(formula_set.facets)
-    for facet in used:
-        facets.setdefault(facet, tuple(used[facet]))
+                used.setdefault(key, {}).setdefault(value, 0)
+                used[key][value] += 1
+    vocabulary = dict(formula_set.applies_to)
+    for key in used:
+        vocabulary.setdefault(key, tuple(used[key]))
     if used:
-        lines += ["| Facet | Values (formulas) |", "|---|---|"]
-        for facet, values in facets.items():
-            counts = used.get(facet, {})
+        lines += ["| Applies to | Values (formulas) |", "|---|---|"]
+        for key, values in vocabulary.items():
+            counts = used.get(key, {})
             shown = ", ".join(f"{v} ({counts[v]})" for v in values if counts.get(v))
             if shown:
-                lines.append(f"| `{facet}` | {_text(shown)} |")
+                lines.append(f"| `{key}` | {_text(shown)} |")
         lines.append("")
     lines += ["| Formula | ID | Gives | Description |", "|---|---|---|---|"]
     for formula in formula_set:

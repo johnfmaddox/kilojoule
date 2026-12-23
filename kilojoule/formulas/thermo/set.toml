@@ -3,7 +3,7 @@ title = "Thermodynamics"
 description = "Balances, efficiencies and limits from introductory thermodynamics."
 version = "2026.12"
 
-[facets]
+[applies_to]
 law = ["first law", "second law"]
 system = ["closed system", "control volume"]
 operation = ["steady", "transient"]

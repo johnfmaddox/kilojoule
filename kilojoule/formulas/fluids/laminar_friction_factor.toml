@@ -8,7 +8,7 @@ output = "f"
 assumptions = ["fully developed", "constant properties"]
 valid = ["Re_D < 2300"]
 
-[facets]
+[applies_to]
 flow = "internal"
 regime = "laminar"
 development = "fully developed"

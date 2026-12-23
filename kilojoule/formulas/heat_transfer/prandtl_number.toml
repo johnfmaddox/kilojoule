@@ -6,7 +6,7 @@ equation = "Pr = c_p*mu/k"
 output = "Pr"
 note = "A fluid property; nu/alpha gives the same value."
 
-[facets]
+[applies_to]
 mode = "convection"
 
 [symbols]

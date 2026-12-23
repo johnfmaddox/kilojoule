@@ -7,7 +7,7 @@ equation = "q = h*A_s*(T_s - T_inf)"
 output = "q"
 note = "h is the average coefficient over A_s; q is positive from the surface to the fluid."
 
-[facets]
+[applies_to]
 mode = "convection"
 
 [symbols]

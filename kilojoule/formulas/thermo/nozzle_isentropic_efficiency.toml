@@ -9,7 +9,7 @@ assumptions = ["adiabatic", "no work", "inlet velocity negligible", "change in p
 valid = ["0 < eta_N <= 1"]
 see_also = ["turbine_isentropic_efficiency"]
 
-[facets]
+[applies_to]
 law = "second law"
 system = "control volume"
 operation = "steady"

@@ -5,7 +5,7 @@ description = "Mean of the surface and free-stream temperatures, where external-
 equation = "T_f = (T_s + T_inf)/2"
 output = "T_f"
 
-[facets]
+[applies_to]
 mode = "convection"
 flow = "external"
 

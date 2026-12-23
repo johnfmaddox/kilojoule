@@ -10,7 +10,7 @@ assumptions = ["incompressible liquid", "adiabatic", "changes in kinetic and pot
 valid = ["0 < eta_p <= 1"]
 see_also = ["compressor_isentropic_efficiency"]
 
-[facets]
+[applies_to]
 law = "second law"
 system = "control volume"
 operation = "steady"

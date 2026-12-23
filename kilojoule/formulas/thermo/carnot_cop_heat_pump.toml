@@ -9,7 +9,7 @@ assumptions = ["reversible cycle", "two thermal reservoirs"]
 valid = ["T_L < T_H"]
 variants = ["carnot_cop_refrigerator", "carnot_efficiency"]
 
-[facets]
+[applies_to]
 law = "second law"
 device = "heat pump"
 

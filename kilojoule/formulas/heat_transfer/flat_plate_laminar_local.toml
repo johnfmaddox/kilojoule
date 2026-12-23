@@ -17,7 +17,7 @@ examples = [
   { given = { Re_x = 1e5, Pr = 0.7, surface = "isoflux" }, expect = { Nu_x = 127.19 } },
 ]
 
-[facets]
+[applies_to]
 flow = "external"
 convection = "forced"
 regime = "laminar"

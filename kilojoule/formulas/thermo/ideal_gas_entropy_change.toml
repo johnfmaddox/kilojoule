@@ -9,7 +9,7 @@ instructions = "When c_p varies much over the temperature range, use the s° for
 assumptions = ["ideal gas", "constant specific heats"]
 variants = ["ideal_gas_entropy_change_s0"]
 
-[facets]
+[applies_to]
 law = "second law"
 substance = "ideal gas"
 

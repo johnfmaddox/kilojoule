@@ -12,7 +12,7 @@ valid = ["Re_D < 2300"]
 references = [{ key = "Shah1978" }]
 variants = ["laminar_isoflux_tube"]
 
-[facets]
+[applies_to]
 flow = "internal"
 convection = "forced"
 regime = "laminar"

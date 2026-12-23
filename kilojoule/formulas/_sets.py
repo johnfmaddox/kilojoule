@@ -2,7 +2,7 @@
 
 A set is a folder of formula files, one TOML file per formula, with an
 optional ``set.toml`` giving its name, title, description, version, the
-facet values its formulas may use and the references they cite that
+``applies_to`` values its formulas may use and the references they cite that
 kiloJoule doesn't have. Sets are found in four places, in this order:
 
 1. built in: the folders next to this module;
@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 SET_FILE = "set.toml"
 ENTRY_POINT_GROUP = "kilojoule.formulas"
-_SET_FIELDS = ("schema", "name", "title", "description", "version", "facets", "references")
+_SET_FIELDS = ("schema", "name", "title", "description", "version", "applies_to", "references")
 _EXTEND_FIELDS = ("schema", "extends", "references", "note", "instructions")
 _REFERENCE_FIELDS = ("key", "authors", "year", "title", "publication", "volume", "pages", "doi",
                      "url", "label", "access", "note")
@@ -60,7 +60,7 @@ class FormulaSet:
     """
 
     def __init__(self, name, place, path=None, title="", description="", version="",
-                 facets=None, references=None):
+                 applies_to=None, references=None):
         self.name = name
         #: ``"built-in"``, ``"package"``, ``"user"``, ``"project"`` or ``"session"``
         self.place = place
@@ -68,8 +68,8 @@ class FormulaSet:
         self.title = title or name
         self.description = description
         self.version = version
-        #: facet -> the values its formulas may use (empty: not checked)
-        self.facets = facets or {}
+        #: ``applies_to`` key -> the values its formulas may use (empty: not checked)
+        self.applies_to = applies_to or {}
         #: key -> Reference its formulas may cite
         self.references = references or {}
         #: id -> Formula
@@ -328,7 +328,7 @@ def read_set(folder, place, default_name, files=None):
     except FormulaError as error:
         return None, [(set_file, str(error))], []
     found = FormulaSet(name, place, folder, data.get("title", ""), data.get("description", ""),
-                       data.get("version", ""), {k: tuple(v) for k, v in data.get("facets", {}).items()},
+                       data.get("version", ""), {k: tuple(v) for k, v in data.get("applies_to", {}).items()},
                        references)
     for path in files if files is not None else sorted(folder.glob("*.toml")):
         if path.name == SET_FILE:
@@ -380,10 +380,10 @@ def _check_set(data, path):
                            f"{', '.join(_SET_FIELDS)}")
     if data.get("schema", SCHEMA) != SCHEMA:
         raise FormulaError(f"{path}: schema {data['schema']!r}; this version reads schema {SCHEMA}")
-    facets = data.get("facets", {})
-    if not isinstance(facets, dict) or not all(
-            isinstance(v, list) and all(isinstance(x, str) for x in v) for v in facets.values()):
-        raise FormulaError(f"{path}: facets is a table, facet = [values]")
+    applies = data.get("applies_to", {})
+    if not isinstance(applies, dict) or not all(
+            isinstance(v, list) and all(isinstance(x, str) for x in v) for v in applies.values()):
+        raise FormulaError(f"{path}: applies_to is a table, key = [values]")
     if not isinstance(data.get("references", []), list):
         raise FormulaError(f"{path}: references is a list of tables, [[references]]")
 

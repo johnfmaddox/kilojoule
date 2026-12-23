@@ -16,7 +16,7 @@ examples = [
   { given = { Re_D = 5e4, Pr = 5, mu = 1.5e-3, mu_s = 1e-3 }, expect = { Nu_D = 280.66 } },
 ]
 
-[facets]
+[applies_to]
 flow = "internal"
 convection = "forced"
 regime = "turbulent"

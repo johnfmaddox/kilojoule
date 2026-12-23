@@ -3,7 +3,7 @@ title = "Heat transfer"
 description = "Convection correlations, rate equations and the dimensionless groups they use."
 version = "2026.12"
 
-[facets]
+[applies_to]
 flow = ["internal", "external", "enclosure"]
 convection = ["forced", "free", "mixed"]
 regime = ["laminar", "transition", "turbulent"]

@@ -15,7 +15,7 @@ examples = [
   { given = { Re_L = 1e5, Pr = 0.7 }, expect = { Nubar_L = 186.44 } },
 ]
 
-[facets]
+[applies_to]
 flow = "external"
 convection = "forced"
 regime = "laminar"

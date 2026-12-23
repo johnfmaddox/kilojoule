@@ -8,7 +8,7 @@ note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. For an ideal 
 instructions = "Ra_L = Gr_L*Pr. Use the length the correlation is based on: the height of a vertical plate, A_s/P for a horizontal plate, D for a cylinder or sphere."
 see_also = ["grashof_number"]
 
-[facets]
+[applies_to]
 convection = "free"
 
 [constants]

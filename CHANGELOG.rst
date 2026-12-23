@@ -39,9 +39,9 @@ Unreleased
   call giving every symbol is an equation, checked. A value outside the
   formula's range is a note under the line rather than a warning.
 - ``formulas.search("Nusselt")`` finds formulas by words in their name,
-  output, description, facets and assumptions, as a table with the
-  facets and ranges left to narrow by; ``.where(flow="external")`` keeps
-  a facet value and ``.where(Re_D=2e4)`` the formulas whose range admits
+  output, description, what they apply to and assumptions, as a table
+  with the ``applies_to`` keys and ranges left to narrow by;
+  ``.where(flow="external")`` keeps the formulas that apply to a value and ``.where(Re_D=2e4)`` the formulas whose range admits
   a value, showing the case that applies. ``python -m kilojoule.formulas
   docs OUT`` writes a page per set; the docs have a page for each
   built-in set, generated from the formula files at each build.

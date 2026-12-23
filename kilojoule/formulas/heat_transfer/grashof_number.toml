@@ -7,7 +7,7 @@ output = "Gr_L"
 note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. For an ideal gas beta = 1/T_f, in absolute temperature."
 see_also = ["rayleigh_number"]
 
-[facets]
+[applies_to]
 convection = "free"
 
 [constants]

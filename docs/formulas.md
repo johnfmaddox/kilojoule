@@ -29,7 +29,7 @@ formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")
 formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 ```
 
-- **`formulas.search(words)`** finds the formulas that have every word, in any order, in their name, aliases, ID, output, description, facets or assumptions. Case, accents and the kind of dash don't matter. Those that match by name come first, and `formulas.search()` lists every formula.
+- **`formulas.search(words)`** finds the formulas that have every word, in any order, in their name, aliases, ID, output, description, `applies_to` values or assumptions. Case, accents and the kind of dash don't matter. Those that match by name come first, and `formulas.search()` lists every formula.
 - **The result is a table** of each formula's name and ID, what it gives, what it applies to, its range and its source. Under the table it lists what's left to narrow by, with counts:
 
   ```text
@@ -42,7 +42,7 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
     ranges: Re_D, Pr, e.g. .where(Re_D=…)
   ```
 
-- **`.where(facet=value)`** keeps the formulas with that value, and a list of values keeps those with any of them. A value the sets don't have is an error that suggests the closest one.
+- **`.where(key=value)`**, for a key of `applies_to` (`flow`, `geometry`), keeps the formulas that apply to that value, and a list of values keeps those with any of them. A value the sets don't have is an error that suggests the closest one.
 - **`.where(symbol=value)`** keeps the formulas whose range admits the value, in their own units (a quantity converts). A column "Here" says which case applies, and marks a range the source doesn't state or a condition that needs another value. A formula outside its range is listed under "Left out", saying why. One that doesn't use the symbol is dropped.
 - **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `formulas.heat_transfer.where(geometry="circular tube")`.
 - **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%showcalc` cell it shows as the table.
@@ -148,7 +148,7 @@ examples = [
   { given = { Re_D = 2e4, Pr = 0.7 }, expect = { Nubar_D = 77.976 } },
 ]
 
-[facets]
+[applies_to]
 flow = "external"
 convection = "forced"
 geometry = "circular cylinder"
@@ -175,7 +175,7 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `assumptions` | no | short phrases |
 | `valid` | no | conditions it holds under; numbers are in each symbol's declared units, so `"T_s <= 400"` means 400 K when `T_s` is declared in K |
 | `references` | correlations | keys from kiloJoule's bibliography or the set's `set.toml`, with `where` for the equation or table (`{ key = "Dittus1930", where = "Eq. (2)" }`) |
-| `facets` | no | what it applies to, for filtering: facet = value or list of values |
+| `applies_to` | no | what it applies to, for filtering: key = value or list of values (`flow = "external"`) |
 | `constants` | no | name = number, or a string with units (`g = "9.80665 m/s^2"`) |
 | `options` | no | name = list of choices, for cases no value decides |
 | `cases` | no | each with `when`, its coefficients, and optionally an `equation` of its own. `when` is a condition, a table of options (`when = { process = "heating" }`), or both (`when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }`). Cases without an `equation` use the formula's and give the same coefficients; a case with one gives the coefficients its equation uses. When every case has one, leave the formula's `equation` out |
@@ -210,7 +210,7 @@ title = "ME 325 Heat Transfer"
 description = "Correlations as the course textbook numbers them."
 version = "2027.01"
 
-[facets]                    # values its formulas may use; validate checks them
+[applies_to]                # values its formulas may use; validate checks them
 flow = ["internal", "external"]
 
 [[references]]              # sources kiloJoule's bibliography doesn't have
@@ -238,7 +238,7 @@ A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `h
 
 ### Pages for a set
 
-`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with its facets, a table of its formulas and a section for each, plus an index, into the folder `OUT`. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
+`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index, into the folder `OUT`. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 
@@ -246,7 +246,7 @@ A formula's full ID is `set.id`. `formulas.hilpert` works while one set has a `h
 python -m kilojoule.formulas validate Courses/ME325/formulas
 ```
 
-This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, facet values are ones the set declares, and every example gives the value it expects. `formulas.validate(path)` does the same in a notebook, and `formulas.validate()` checks every set found.
+This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, `applies_to` values are ones the set declares, and every example gives the value it expects. `formulas.validate(path)` does the same in a notebook, and `formulas.validate()` checks every set found.
 
 ### In a notebook
 

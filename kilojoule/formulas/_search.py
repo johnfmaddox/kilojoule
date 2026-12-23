@@ -5,11 +5,11 @@
     formulas.search("Nusselt").where(Re_D=2e4, Pr=0.7)
 
 :func:`kilojoule.formulas.search` matches words against each formula's
-name, aliases, ID, output, description, facets and assumptions, and gives
-a :class:`FormulaList`. ``.where(facet=value)`` keeps the formulas with
-that facet value; ``.where(symbol=value)`` keeps those whose range admits
+name, aliases, ID, output, description, ``applies_to`` values and
+assumptions, and gives a :class:`FormulaList`. ``.where(key=value)`` keeps
+the formulas that apply to that value of an ``applies_to`` key; ``.where(symbol=value)`` keeps those whose range admits
 the value, and says which case applies. Under its table a list says which
-facets and ranges are left to narrow it by.
+``applies_to`` keys and ranges are left to narrow it by.
 """
 
 import difflib
@@ -32,8 +32,8 @@ def _haystack(formula):
     """What a search looks in, for `formula`: ``(name part, the rest)``"""
     name = " ".join([formula.id, formula.qualified_id, formula.name, *formula.aliases])
     output = formula.symbols[formula.output].label if formula.output else ""
-    facets = [v for values in formula.facets.values() for v in values]
-    rest = " ".join([output, formula.description, *facets, *formula.assumptions])
+    applies = [v for values in formula.applies_to.values() for v in values]
+    rest = " ".join([output, formula.description, *applies, *formula.assumptions])
     return _loose(name), _loose(rest)
 
 
@@ -46,20 +46,20 @@ class FormulaList:
     whose formulas are also reached by ID (``found.hilpert``), and that
     narrows with :meth:`where` and :meth:`search`
 
-    Shown, it's a table of the formulas, their facets, ranges and sources,
+    Shown, it's a table of the formulas, what they apply to, their ranges and sources,
     with what's left to narrow by under it.
 
     :ivar query: the words searched for
-    :ivar facets: facet -> the values asked for, from :meth:`where`
+    :ivar applies_to: ``applies_to`` key -> the values asked for, from :meth:`where`
     :ivar given: symbol -> the value asked for, from :meth:`where`
     :ivar left_out: ``(formula, why)`` for each formula :meth:`where`
         dropped because of its range or units
     """
 
-    def __init__(self, formulas, query="", facets=None, given=None, left_out=None):
+    def __init__(self, formulas, query="", applies_to=None, given=None, left_out=None):
         self._formulas = list(formulas)
         self.query = query
-        self.facets = dict(facets or {})
+        self.applies_to = dict(applies_to or {})
         self.given = dict(given or {})
         self.left_out = list(left_out or [])
         self._status = {}  # qualified ID -> what applies for `given`
@@ -68,7 +68,7 @@ class FormulaList:
             self.left_out += dropped
 
     def _derived(self, formulas, **changes):
-        fields = dict(query=self.query, facets=self.facets, given=self.given, left_out=self.left_out)
+        fields = dict(query=self.query, applies_to=self.applies_to, given=self.given, left_out=self.left_out)
         fields.update(changes)
         return FormulaList(formulas, **fields)
 
@@ -126,7 +126,7 @@ class FormulaList:
 
     def search(self, text=""):
         """The formulas whose name, aliases, ID, output, description,
-        facets or assumptions have every word of `text`, in any order,
+        ``applies_to`` values or assumptions have every word of `text`, in any order,
         case and accents ignored; those that match in their name first"""
         words = [_loose(w) for w in str(text).split()]
         if not words:
@@ -143,7 +143,8 @@ class FormulaList:
     def where(self, **conditions):
         """The formulas that fit `conditions`
 
-        - ``facet=value`` (``flow="external"``) keeps those with that value;
+        - ``key=value`` for an ``applies_to`` key (``flow="external"``)
+          keeps those that apply to that value;
           a list of values keeps those with any of them. A value the sets
           don't have raises ``ValueError``, with a suggestion.
         - ``symbol=value`` (``Re_D=2e4``, ``D=Quantity(2, "cm")``) keeps
@@ -155,7 +156,7 @@ class FormulaList:
         """
         vocabulary = self.vocabulary()
         symbols = {n for f in self for n in f.symbols}
-        facets, given = dict(self.facets), dict(self.given)
+        applies, given = dict(self.applies_to), dict(self.given)
         kept = list(self._formulas)
         for key, value in conditions.items():
             if key in vocabulary:
@@ -166,8 +167,8 @@ class FormulaList:
                         raise ValueError(
                             f"{key}={v!r}: the values of {key} are {', '.join(map(repr, vocabulary[key]))}"
                             + (f"; did you mean {hint[0]!r}?" if hint else ""))
-                facets[key] = values
-                kept = [f for f in kept if set(f.facets.get(key, ())) & set(values)]
+                applies[key] = values
+                kept = [f for f in kept if set(f.applies_to.get(key, ())) & set(values)]
             elif key in symbols:
                 given[key] = value
                 kept = [f for f in kept if key in f.symbols]
@@ -175,10 +176,10 @@ class FormulaList:
                 choices = sorted(vocabulary) + sorted(symbols)
                 hint = difflib.get_close_matches(key, choices, n=1)
                 raise ValueError(
-                    f"{key!r} is neither a facet nor a symbol of these formulas; facets: "
+                    f"{key!r} is neither an applies_to key nor a symbol of these formulas; applies_to keys: "
                     f"{', '.join(sorted(vocabulary)) or 'none'}"
                     + (f". Did you mean {hint[0]!r}?" if hint else ""))
-        return self._derived(kept, facets=facets, given=given)
+        return self._derived(kept, applies_to=applies, given=given)
 
     def _judge(self, formulas):
         """``(kept, left out)`` for `self.given`, and each kept formula's
@@ -229,32 +230,32 @@ class FormulaList:
     # ----------------------------------------------------------- summaries
 
     def vocabulary(self):
-        """facet -> the values it can take: those the formulas' sets
+        """``applies_to`` key -> the values it can take: those the formulas' sets
         declare, then any others the formulas use"""
         from ._sets import library
 
         sets = library.sets()
         vocabulary = {}
         for formula in self:
-            declared = sets[formula.set].facets if formula.set in sets else {}
-            for facet, values in declared.items():
-                vocabulary.setdefault(facet, list(values))
+            declared = sets[formula.set].applies_to if formula.set in sets else {}
+            for key, values in declared.items():
+                vocabulary.setdefault(key, list(values))
         for formula in self:
-            for facet, values in formula.facets.items():
-                known = vocabulary.setdefault(facet, [])
+            for key, values in formula.applies_to.items():
+                known = vocabulary.setdefault(key, [])
                 known += [v for v in values if v not in known]
         return {k: tuple(v) for k, v in vocabulary.items()}
 
-    def facet_counts(self):
-        """facet -> Counter of the values these formulas have, for the
-        facets that would narrow the list (more than one value, or not on
+    def applies_to_counts(self):
+        """``applies_to`` key -> Counter of the values these formulas have,
+        for the keys that would narrow the list (more than one value, or not on
         every formula), in the sets' order"""
         counts = {}
-        for facet, values in self.vocabulary().items():
-            counter = Counter(v for f in self for v in f.facets.get(facet, ()) if v in values)
-            have = sum(1 for f in self if f.facets.get(facet))
+        for key, values in self.vocabulary().items():
+            counter = Counter(v for f in self for v in f.applies_to.get(key, ()) if v in values)
+            have = sum(1 for f in self if f.applies_to.get(key))
             if counter and (len(counter) > 1 or have < len(self)):
-                counts[facet] = Counter({v: counter[v] for v in values if counter[v]})
+                counts[key] = Counter({v: counter[v] for v in values if counter[v]})
         return counts
 
     def ranges(self):
@@ -271,7 +272,7 @@ class FormulaList:
         what = f"{len(self)} formula{'s' if len(self) != 1 else ''}"
         if self.query:
             what += f' for "{self.query}"'
-        asked = [f"{k} = {' or '.join(map(str, v))}" for k, v in self.facets.items()]
+        asked = [f"{k} = {' or '.join(map(str, v))}" for k, v in self.applies_to.items()]
         asked += [f"{k} = {_format_value(v)}" for k, v in self.given.items()]
         if asked:
             what += ", where " + ", ".join(asked)
@@ -290,7 +291,7 @@ class FormulaList:
                 row = [
                     f"**{_cell(f.name)}** `{f.qualified_id}`",
                     f"${_render_latex(f.output, latex)}$" if f.output else "—",
-                    _cell(", ".join(v for values in f.facets.values() for v in values)) or "—",
+                    _cell(", ".join(v for values in f.applies_to.values() for v in values)) or "—",
                     "; ".join(f"${c.latex(latex)}$" for c in f.valid) or "not stated",
                     _cell(f.source) or "—",
                 ]
@@ -311,8 +312,8 @@ class FormulaList:
         hints = []
         if len(self) < 2:
             return hints
-        for facet, counter in self.facet_counts().items():
-            hints.append(f"{facet}: " + ", ".join(f"{v} ({n})" for v, n in counter.items()))
+        for key, counter in self.applies_to_counts().items():
+            hints.append(f"{key}: " + ", ".join(f"{v} ({n})" for v, n in counter.items()))
         ranges = self.ranges()
         if ranges:
             hints.append(f"ranges: {', '.join(ranges)}, e.g. {code(f'.where({ranges[0]}=…)')}")
@@ -328,8 +329,8 @@ class FormulaList:
         lines = [self._heading() + (":" if self else "")]
         width = max((len(f.qualified_id) for f in self), default=0)
         for f in self:
-            facets = ", ".join(v for values in f.facets.values() for v in values)
-            lines.append(f"  {f.qualified_id:<{width}}  {f.name}" + (f" ({facets})" if facets else ""))
+            applies = ", ".join(v for values in f.applies_to.values() for v in values)
+            lines.append(f"  {f.qualified_id:<{width}}  {f.name}" + (f" ({applies})" if applies else ""))
         hints = self._hints(code=str)
         if hints:
             lines.append("Narrow with .where(…):")

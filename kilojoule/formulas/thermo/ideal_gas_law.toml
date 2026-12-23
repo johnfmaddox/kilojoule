@@ -7,7 +7,7 @@ equation = "p*v = R*T"
 note = "R is the gas constant of the particular gas, R_u/M. Pressure and temperature are absolute."
 assumptions = ["ideal gas: low pressure or high temperature relative to the critical point"]
 
-[facets]
+[applies_to]
 substance = "ideal gas"
 
 [symbols]

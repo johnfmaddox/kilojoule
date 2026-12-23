@@ -9,7 +9,7 @@ instructions = "For an ideal gas, p*v = R*T turns the numerator into R*(T_2 - T_
 assumptions = ["closed system", "quasi-equilibrium process", "p*v**n = constant"]
 see_also = ["isothermal_boundary_work"]
 
-[facets]
+[applies_to]
 law = "first law"
 system = "closed system"
 

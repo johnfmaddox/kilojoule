@@ -17,7 +17,7 @@ examples = [
   { given = { Ra_L = 1e6, orientation = "hot facing down" }, expect = { Nubar_L = 8.2414 } },
 ]
 
-[facets]
+[applies_to]
 convection = "free"
 geometry = "horizontal plate"
 surface = "isothermal"

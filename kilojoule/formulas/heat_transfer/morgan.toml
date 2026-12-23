@@ -24,7 +24,7 @@ examples = [
   { given = { Ra_D = 1e3 }, expect = { Nubar_D = 3.1147 } },
 ]
 
-[facets]
+[applies_to]
 convection = "free"
 geometry = "horizontal cylinder"
 surface = "isothermal"

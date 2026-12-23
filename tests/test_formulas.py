@@ -82,7 +82,7 @@ def test_metadata():
     assert f.qualified_id == "heat_transfer.hilpert"
     assert f.source == "Hilpert (1933); Knudsen and Katz (1958)"
     assert [r.key for r in f.references] == ["Hilpert1933", "Knudsen1958"]
-    assert f.facets["flow"] == ("external",)
+    assert f.applies_to["flow"] == ("external",)
     assert f.output == "Nubar_D"
     assert f.params == ("C", "m")
     assert repr(f) == "<Formula heat_transfer.hilpert: Hilpert>"
@@ -541,9 +541,9 @@ def test_extends_adds_notes_and_references(tmp_path, monkeypatch):
 
 def test_validate_a_folder(tmp_path):
     folder = tmp_path / "set"
-    _write(folder, "set.toml", 'schema = 1\n[facets]\nflow = ["internal"]\n')
+    _write(folder, "set.toml", 'schema = 1\n[applies_to]\nflow = ["internal"]\n')
     _write(folder, "doubling.toml", SIMPLE + """
-    [facets]
+    [applies_to]
     flow = "externall"
 
     [[examples]]
@@ -820,10 +820,10 @@ def test_a_formula_list_is_a_list_reached_by_id_too():
         found.hilbert
 
 
-def test_where_keeps_a_facet_value():
+def test_where_keeps_an_applies_to_value():
     found = formulas.search("Nusselt").where(flow="external")
     assert set(found.ids) == {f.qualified_id for f in formulas.search("Nusselt")
-                              if "external" in f.facets.get("flow", ())}
+                              if "external" in f.applies_to.get("flow", ())}
     assert "heat_transfer.hilpert" in found.ids and "heat_transfer.dittus_boelter" not in found.ids
     either = formulas.search("Nusselt").where(regime=["laminar", "transition"])
     assert "heat_transfer.gnielinski" in either.ids and "heat_transfer.laminar_isoflux_tube" in either.ids
@@ -871,20 +871,20 @@ def test_where_drops_formulas_that_dont_use_the_symbol():
 def test_a_formula_list_shows_what_narrows_it():
     found = formulas.search("Nusselt")
     text = found.markdown()
-    flows = [f.facets.get("flow", ()) for f in found]
+    flows = [f.applies_to.get("flow", ()) for f in found]
     internal, external = (sum(v in flow for flow in flows) for v in ("internal", "external"))
     assert f'**{len(found)} formulas for "Nusselt"**' in text
     assert f"- flow: internal ({internal}), external ({external})" in text
     assert "ranges: Pr, Re\\_D" in text
     assert f"flow: internal ({internal}), external ({external})" in repr(found)
-    # a facet every formula shares is nothing to narrow by
+    # a value every formula shares is nothing to narrow by
     assert "flow:" not in formulas.search("Nusselt").where(flow="internal").markdown()
 
 
 def test_a_set_searches_and_narrows():
     cylinders = formulas.heat_transfer.where(geometry="circular cylinder")
     assert {"heat_transfer.churchill_bernstein", "heat_transfer.hilpert"} <= set(cylinders.ids)
-    assert all("circular cylinder" in f.facets["geometry"] for f in cylinders)
+    assert all("circular cylinder" in f.applies_to["geometry"] for f in cylinders)
     assert formulas.fluids.search("Haaland").ids == ["fluids.haaland"]
 
 
@@ -896,12 +896,12 @@ def test_a_search_in_a_showcalc_cell_shows_the_table(notebook):
 # --------------------------------------------------- generated docs (step 3)
 
 
-def test_a_set_page_has_its_facets_and_every_formula():
+def test_a_set_page_has_its_applies_to_values_and_every_formula():
     from kilojoule.formulas._docs import set_page
 
     page = set_page(formulas.heat_transfer)
     assert page.startswith("---\ntitle: Heat transfer formulas\n")
-    flows = [f.facets.get("flow", ()) for f in formulas.heat_transfer]
+    flows = [f.applies_to.get("flow", ()) for f in formulas.heat_transfer]
     internal, external = (sum(v in flow for flow in flows) for v in ("internal", "external"))
     assert f"| `flow` | internal ({internal}), external ({external}) |" in page
     for formula in formulas.heat_transfer:

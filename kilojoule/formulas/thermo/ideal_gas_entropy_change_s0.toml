@@ -8,7 +8,7 @@ note = "s° is the ideal-gas entropy at the reference pressure, a function of te
 assumptions = ["ideal gas"]
 variants = ["ideal_gas_entropy_change"]
 
-[facets]
+[applies_to]
 law = "second law"
 substance = "ideal gas"
 
