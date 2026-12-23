@@ -189,6 +189,11 @@ Unreleased
   range checks) are commented out. Each formula's docs section has it,
   in place of the one-line call, and a ``...`` left in is an error that
   says to replace it.
+- Fixed: an unknown (or any colored role) failed to draw in an HTML
+  export made with ``nbconvert`` ("Math Processing Error"), whose MathJax
+  2 doesn't take ``\color`` as a switch. A colored symbol is now written
+  ``{\color{red}{\underline{x}}}``, which MathJax 2 and 3, KaTeX and
+  LaTeX all draw.
   A condition can join comparisons with ``or``: its range is ``Re_D <=
   2300 or Re_D >= 4000``, so a transitional Re_D warns.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
