@@ -63,7 +63,7 @@ BUILTIN_CONSTANTS = {"pi": math.pi}
 #: symbol or an option can't be named like one of them
 RESERVED = frozenset({
     "show", "box", "emph", "hide", "label", "namespace", "tex_before", "tex_after",
-    "tex_symbolic", "note", "bounds", "self", "condition",
+    "tex_symbolic", "note", "bounds", "self", "condition", "equation",
 })
 
 #: the fields a formula file or Formula(...) takes
@@ -357,16 +357,23 @@ def _tidy(text):
 
 @dataclass(frozen=True)
 class Case:
-    """Coefficients that apply under one condition or choice of options
+    """Coefficients, or an equation of its own, that apply under one
+    condition or choice of options
 
     :param params: the coefficients, name -> value
     :param condition: the :class:`Condition` it applies under, if any
     :param options: the options it applies for, name -> choice
+    :param equation: its own equation, ``"lhs = rhs"``, in place of the
+        formula's, if it has one
     """
 
     params: dict
     condition: Condition = None
     options: dict = field(default_factory=dict)
+    equation: str = None
+    #: its own equation's sides as text and as parsed, ``()`` if it has none
+    sides: tuple = field(default=(), compare=False, repr=False)
+    nodes: tuple = field(default=(), compare=False, repr=False)
 
     @property
     def when(self):
@@ -378,9 +385,11 @@ class Case:
         return ", ".join(parts)
 
     def describe(self):
-        """``"4000 <= Re_D < 4e4: C = 0.193, m = 0.618"``"""
-        values = ", ".join(f"{k} = {_format_value(v)}" for k, v in self.params.items())
-        return f"{self.when}: {values}"
+        """``"4000 <= Re_D < 4e4: C = 0.193, m = 0.618"``, or with its
+        own equation ``"Re_D <= 2300: f = 64/Re_D"``"""
+        parts = [f"{self.sides[0]} = {self.sides[1]}"] if self.sides else []
+        parts += [f"{k} = {_format_value(v)}" for k, v in self.params.items()]
+        return f"{self.when}: {', '.join(parts)}"
 
 
 def _format_value(value):
@@ -562,17 +571,27 @@ class Formula:
         self._set_references = {}  # key -> Reference, from its set's set.toml
 
         # the equation
-        if equation is None and display is None:
-            raise FormulaError(f"{where}: it needs an equation (or, shown only, a display)")
+        self.options = _options(options or {}, where)
+        self.cases = _cases(cases, self.options, where)
+        own = [c for c in self.cases if c.sides]
+        if equation is None and own and len(own) < len(self.cases):
+            raise FormulaError(f"{where}: a case without an equation of its own uses the "
+                               "formula's, and it has none")
+        if equation is None and display is None and not own:
+            raise FormulaError(f"{where}: it needs an equation (or, shown only, a display), "
+                               "unless each of its cases has an equation of its own")
+        if equation is not None and own and len(own) == len(self.cases):
+            raise FormulaError(f"{where}: each case has an equation of its own, so its equation "
+                               "is never used; leave it out (a display shows a general form)")
         self.equation = equation
         self.display = _text_field(display, "display", where) or None
-        self.sides = ()
+        self.sides, self._nodes = (), ()
         names = set()
         if equation is not None:
             self.sides, self._nodes = _equation_sides(equation, where)
             for node in self._nodes:
                 names |= _names(node)
-        elif display is not None:
+        if equation is None and display is not None:
             from .._showcalc import equations as _equations
             try:
                 _equations.text_sides(display)
@@ -587,9 +606,8 @@ class Formula:
                 self.constants[cname] = _quantity(value)
             except Exception as error:
                 raise FormulaError(f"{where}: constant {cname} = {value!r}: {error}") from None
-        self.options = _options(options or {}, where)
-        self.cases = _cases(cases, self.options, where)
-        self.params = tuple(self.cases[0].params) if self.cases else ()
+        #: every coefficient a case gives, in order
+        self.params = tuple(dict.fromkeys(p for c in self.cases for p in c.params))
         self.valid = tuple(Condition.parse(text, where) for text in _list_field(valid, "valid", where))
 
         # every name accounted for, each in one role
@@ -600,16 +618,25 @@ class Formula:
                 if n in roles:
                     raise FormulaError(f"{where}: {n} is both a {roles[n]} and a {role}")
                 roles[n] = role
-        for n in self.options:
-            if n in names:
-                raise FormulaError(f"{where}: {n} is an option, so the equation can't use it; "
-                                   "a case gives the coefficients for each choice")
-        undeclared = sorted(names - roles.keys() - BUILTIN_CONSTANTS.keys())
-        if undeclared:
-            raise FormulaError(
-                f"{where}: the equation uses {', '.join(undeclared)}, which isn't declared; "
-                "list each symbol under [symbols], a constant under [constants], or a "
-                "coefficient in [[cases]]")
+        shared = {p for c in self.cases if not c.sides for p in c.params}
+        equations = [(where, set(names), shared)] if self.sides else []
+        for i, case in enumerate(self.cases, 1):
+            if case.sides:
+                case_names = set().union(*(_names(n) for n in case.nodes))
+                equations.append((f"{where}, case {i}", case_names, set(case.params)))
+                names |= case_names
+        for place, used, coefficients in equations:
+            for n in self.options:
+                if n in used:
+                    raise FormulaError(f"{place}: {n} is an option, so the equation can't use it; "
+                                       "a case gives the coefficients for each choice")
+            undeclared = sorted(used - self.symbols.keys() - self.constants.keys() - coefficients
+                                - BUILTIN_CONSTANTS.keys())
+            if undeclared:
+                raise FormulaError(
+                    f"{place}: the equation uses {', '.join(undeclared)}, which isn't declared; "
+                    "list each symbol under [symbols], a constant under [constants], or a "
+                    "coefficient in [[cases]]")
         condition_names = set().union(*(c.names for c in self.valid)) if self.valid else set()
         for case in self.cases:
             if case.condition is not None:
@@ -624,16 +651,20 @@ class Formula:
         unused = sorted(set(self.constants) - names)
         if unused:
             raise FormulaError(f"{where}: the constant {', '.join(unused)} isn't in the equation")
-        #: the symbols the equation uses, in order of first use
-        self.equation_symbols = tuple(
-            n for n in dict.fromkeys(_ordered_names(self._nodes)) if n in self.symbols
-        ) if self.sides else ()
+        #: the symbols its equation uses (or its cases' equations), in order
+        #: of first use
+        self.equation_symbols = tuple(dict.fromkeys(
+            n for nodes in [self._nodes, *(c.nodes for c in self.cases)]
+            for n in _ordered_names(nodes) if n in self.symbols))
         #: symbols only a condition uses (``L`` and ``D`` in ``L/D >= 10``)
         self.condition_symbols = tuple(sorted(set(self.symbols) - set(self.equation_symbols)))
 
         if output is not None:
             if output not in self.equation_symbols:
                 raise FormulaError(f"{where}: its output {output!r} isn't a symbol of the equation")
+            for i, case in enumerate(self.cases, 1):
+                if case.sides and output not in self._symbols_of(case):
+                    raise FormulaError(f"{where}, case {i}: its equation doesn't have the output {output!r}")
         self.output = output
         self.examples = _examples(examples, where)
 
@@ -687,6 +718,30 @@ class Formula:
 
     def _latex_names(self):
         return {n: s.latex for n, s in self.symbols.items() if s.latex}
+
+    # ------------------------------------------------------------ equations
+
+    @property
+    def computes(self):
+        """Whether it has an equation to compute with (not only a display)"""
+        return bool(self.sides) or any(c.sides for c in self.cases)
+
+    @property
+    def per_case(self):
+        """Whether a case has an equation of its own"""
+        return any(c.sides for c in self.cases)
+
+    def equation_of(self, case):
+        """``(sides, nodes)`` of the equation `case` uses: its own, or the
+        formula's (for ``None`` too)"""
+        if case is not None and case.sides:
+            return case.sides, case.nodes
+        return self.sides, self._nodes
+
+    def _symbols_of(self, case):
+        """The symbols of the equation `case` uses, in order of first use"""
+        _, nodes = self.equation_of(case)
+        return tuple(dict.fromkeys(n for n in _ordered_names(nodes) if n in self.symbols))
 
     # ------------------------------------------------------------ arguments
 
@@ -797,7 +852,7 @@ class Formula:
 
         :raises TypeError: if it has no output, or a symbol is missing
         """
-        if set(self.equation_symbols) <= given.keys():
+        if self._all_given(given):
             return self.balance(**given)
         if self.output is None:
             raise TypeError(
@@ -805,6 +860,18 @@ class Formula:
                 f"evaluate(\"{self.equation_symbols[0]}\", ...), or give every symbol "
                 f"({', '.join(self.equation_symbols)}) to check that the sides agree")
         return self.evaluate(self.output, **given)
+
+    def _all_given(self, given):
+        """Whether `given` has every symbol of the equation it decides"""
+        if set(self.equation_symbols) <= given.keys():
+            return True
+        if not self.per_case:
+            return False
+        try:
+            found = self._candidates(*self._split(given))
+        except (TypeError, ValueError):
+            return False
+        return all(set(self._symbols_of(c)) <= given.keys() for c in found)
 
     def evaluate(self, target, /, *, bounds=None, **given):
         """The value of `target`, any symbol of the equation, from the
@@ -833,11 +900,30 @@ class Formula:
             raise ValueError(f"{self.name}: {target!r} isn't a symbol of its equation "
                              f"({', '.join(self.equation_symbols)}).{_did_you_mean(target, self.equation_symbols)}")
         values, options = self._split(given, target)
-        missing = [n for n in self.equation_symbols if n != target and n not in values]
-        if missing:
-            raise TypeError(f"{self.name}: finding {target} needs {', '.join(missing)} too")
+        candidates = self._candidates(values, options)
+        lacking = []  # (case, the symbols it needs that aren't given)
+        if self.per_case:
+            # only the equations of the cases that can apply need their
+            # symbols; a case short of some is tried only if no other is
+            candidates = [c for c in candidates if target in self._symbols_of(c)]
+            if not candidates:
+                raise ValueError(f"{self.name}: {target} isn't in the equation of the case that applies")
+            for case in candidates:
+                missing = [n for n in self._symbols_of(case) if n != target and n not in values]
+                if missing:
+                    lacking.append((case, missing))
+            short = {id(c) for c, _ in lacking}
+            complete = [c for c in candidates if id(c) not in short]
+            if not complete:
+                missing = list(dict.fromkeys(n for _, m in lacking for n in m))
+                raise TypeError(f"{self.name}: finding {target} needs {', '.join(missing)} too")
+            candidates = complete
+        else:
+            missing = [n for n in self.equation_symbols if n != target and n not in values]
+            if missing:
+                raise TypeError(f"{self.name}: finding {target} needs {', '.join(missing)} too")
         results = []
-        for case in self._candidates(values, options):
+        for case in candidates:
             for root in self._solve(target, values, case, bounds):
                 if case is not None and case.condition is not None:
                     trial = self._magnitudes({**values, target: root})
@@ -845,6 +931,10 @@ class Formula:
                         continue
                 results.append((root, case))
         if not results:
+            if lacking:
+                missing = list(dict.fromkeys(n for _, m in lacking for n in m))
+                raise TypeError(f"{self.name}: no value of {target} satisfies the equation of a case "
+                                f"it has every symbol for; the others need {', '.join(missing)} too")
             raise ValueError(f"{self.name}: no value of {target} satisfies the equation"
                              + (" in any of its cases" if self.cases else ""))
         if len(results) > 1:
@@ -864,10 +954,13 @@ class Formula:
         ``display.check_tolerance``"""
         self._need_equation()
         values, options = self._split(given)
-        missing = [n for n in self.equation_symbols if n not in values]
+        case = self._candidates(values, options)[0] if self.per_case else None
+        missing = [n for n in (self._symbols_of(case) if self.per_case else self.equation_symbols)
+                   if n not in values]
         if missing:
             raise TypeError(f"{self.name}: checking it needs {', '.join(missing)} too")
-        case = self._candidates(values, options)[0]
+        if not self.per_case:
+            case = self._candidates(values, options)[0]
         lhs, rhs = (self._side(i, values, case) for i in (0, 1))
         self._warn_range(values)
         return Balance(self, lhs, rhs)
@@ -880,7 +973,7 @@ class Formula:
         return RangeCheck(self, [(c, c.holds(magnitudes)) for c in self.valid])
 
     def _need_equation(self):
-        if not self.sides:
+        if not self.computes:
             names = ", ".join(self.variants) or "none listed"
             raise TypeError(f"{self.name} is only shown; forms of it that compute: {names}")
 
@@ -893,13 +986,13 @@ class Formula:
         return namespace
 
     def _side(self, index, values, case):
-        code = compile(ast.Expression(self._nodes[index]), f"<{self.id}>", "eval")
+        code = compile(ast.Expression(self.equation_of(case)[1][index]), f"<{self.id}>", "eval")
         return eval(code, {"__builtins__": {}}, self._namespace(values, case))
 
     def _solve(self, target, values, case, bounds):
         """The values of `target` that satisfy the equation in `case`"""
         units = self.symbols[target].units
-        for index, node in enumerate(self._nodes):
+        for index, node in enumerate(self.equation_of(case)[1]):
             if isinstance(node, ast.Name) and node.id == target:
                 other = self._side(1 - index, values, case)
                 try:
@@ -999,23 +1092,49 @@ class Formula:
         whose output is `target`, with the same cases, range and sources
 
         :returns: the formula, or a list of formulas when there's more
-            than one root
+            than one root (when its cases have equations of their own, each
+            must have one)
         :raises ValueError: if sympy finds no closed form; evaluate()
             still finds a value numerically
         """
-        import sympy
-
         self._need_equation()
         if target not in self.equation_symbols:
             raise ValueError(f"{self.name}: {target!r} isn't a symbol of its equation "
                              f"({', '.join(self.equation_symbols)})")
+        if not self.per_case:
+            texts = self._solved_texts(self.sides, target)
+            formulas = [self._rearranged(target, text) for text in texts]
+            return formulas[0] if len(formulas) == 1 else formulas
+        # each equation rearranged: the formula's (if a case uses it) and
+        # each case's own
+        equation, cases = None, []
+        for case in self.cases:
+            if case.sides and target not in self._symbols_of(case):
+                raise ValueError(f"{self.name}: {target} isn't in the equation for {case.when}")
+            sides = case.sides or self.sides
+            texts = self._solved_texts(sides, target, f" for {case.when}")
+            if len(texts) > 1:
+                raise ValueError(f"{self.name} has more than one form for {target} for {case.when}; "
+                                 f"evaluate({target!r}, ...) finds its value numerically")
+            if case.sides:
+                cases.append(f"{target} = {texts[0]}")
+            else:
+                equation = texts[0]
+                cases.append(None)
+        return self._rearranged(target, equation, cases)
+
+    def _solved_texts(self, sides, target, which=""):
+        """`sides` solved for `target` with sympy: the other side's text,
+        one for each root"""
+        import sympy
+
         symbols = {n: sympy.Symbol(n, positive=True) if self.symbols[n].positive else sympy.Symbol(n, real=True)
                    for n in self.symbols}
         others = {n: sympy.Symbol(n, real=True) for n in (*self.constants, *self.params)}
         # each decimal stands in for a symbol while sympy solves, so the
         # result keeps 0.023 as written rather than 23/1000 or 111.645...
         numbers_for = {}
-        sides = [_decimals_as_names(side, numbers_for) for side in self.sides]
+        sides = [_decimals_as_names(side, numbers_for) for side in sides]
         placeholders = {n: sympy.Symbol(n, positive=True) for n in numbers_for}
         namespace = {**_SYMPY(), **symbols, **others, **placeholders, "pi": sympy.pi}
         lhs, rhs = (sympy.sympify(side, locals=namespace, rational=True) for side in sides)
@@ -1024,16 +1143,23 @@ class Formula:
         except NotImplementedError:
             solutions = []
         if not solutions:
-            raise ValueError(f"sympy found no closed form of {self.name} for {target}; "
+            raise ValueError(f"sympy found no closed form of {self.name} for {target}{which}; "
                              f"evaluate({target!r}, ...) finds its value numerically")
-        formulas = [self._rearranged(target, rename(_python_text(s), numbers_for)) for s in solutions]
-        return formulas[0] if len(formulas) == 1 else formulas
+        return [rename(_python_text(s), numbers_for) for s in solutions]
 
-    def _rearranged(self, target, text):
+    def _rearranged(self, target, text, case_equations=None):
+        """It as a formula for `target`: `text` its equation's other side,
+        and `case_equations` each case's own equation (``None`` where it
+        uses the formula's)"""
         fields = self._fields()
         fields.update(
-            name=f"{self.name}, solved for {target}", equation=f"{target} = {text}", output=target,
+            name=f"{self.name}, solved for {target}",
+            equation=None if text is None else f"{target} = {text}", output=target,
             display=None, examples=())
+        if case_equations is not None:
+            for entry, equation in zip(fields["cases"], case_equations):
+                if equation is not None:
+                    entry["equation"] = equation
         formula = Formula(f"{self.id}_for_{target}", set=self.set, source=self.source_file, **fields)
         formula._annotations = list(self._annotations)
         formula._set_references = self._set_references
@@ -1051,8 +1177,7 @@ class Formula:
             symbols={n: {k: getattr(s, k) for k in _SYMBOL_FIELDS} for n, s in self.symbols.items()},
             constants={n: f"{v.magnitude} {v.units}" for n, v in self.constants.items()},
             options={n: list(c) for n, c in self.options.items()},
-            cases=[{"when": _when_field(c), **{k: (f"{v.magnitude} {v.units}" if _is_quantity(v) else v)
-                                                for k, v in c.params.items()}} for c in self.cases],
+            cases=[_case_field(c) for c in self.cases],
             examples=[dict(e) for e in self.examples], aliases=self.aliases,
             variants=self.variants, see_also=self.see_also,
         )
@@ -1105,11 +1230,9 @@ class Formula:
             else:
                 values[name] = self._convert(name, binding)
         use_display = self.display and not symbols
-        if not self.sides and not use_display:
+        if not self.computes and not use_display:
             use_display = True
-        source = self.display if use_display else f"{self.sides[0]} = {self.sides[1]}"
         mapping = {n: (t if _is_atom(t) else f"({t})") for n, t in text_for.items()}
-        text = rename(source, mapping)
 
         # the notebook's names an expression reads, and nothing else of the
         # notebook's: a symbol the formula keeps is its own, not a variable
@@ -1147,7 +1270,37 @@ class Formula:
                 case = found[0]
                 shown.update(case.params)
         latex = {n: self.symbols[n].latex for n in self.symbols if n not in text_for and self.symbols[n].latex}
+        if use_display:
+            text = rename(self.display, mapping)
+        elif self.per_case and case is None:
+            text = self._piecewise(mapping, latex)
+        else:
+            sides, _ = self.equation_of(case)
+            text = rename(f"{sides[0]} = {sides[1]}", mapping)
         return text, shown, latex, (self._note_line(case) if note else None)
+
+    def _piecewise(self, mapping=None, latex_names=None):
+        """Its cases' equations, each with when it applies, as raw LaTeX
+        (a ``$…$`` equation): ``\\begin{cases} … \\end{cases}``"""
+        mapping = mapping or {}
+        latex_names = self._latex_names() if latex_names is None else latex_names
+        rows = []
+        for case in self.cases:
+            sides, _ = self.equation_of(case)
+            equation = " = ".join(_render_latex(rename(side, mapping), latex_names) for side in sides)
+            rows.append(f"{equation} & {self._when_latex(case, text=True)}")
+        return "$\\begin{cases} " + " \\\\ ".join(rows) + " \\end{cases}$"
+
+    def _when_latex(self, case, text=False):
+        """When `case` applies: its condition as math and its options, as
+        Markdown (``$Re_D \\le 2300$, process = heating``), or as LaTeX
+        if `text` (the options in ``\\text{}``)"""
+        latex = self._latex_names()
+        options = [f"{k} = {v}" for k, v in case.options.items()]
+        condition = [case.condition.latex(latex)] if case.condition is not None else []
+        if text:
+            return ",\\ ".join(condition + [f"\\text{{{o}}}" for o in options])
+        return ", ".join([f"${c}$" for c in condition] + options)
 
     def _note_line(self, case=None):
         """The line under it: its name and source, the case used, its
@@ -1157,7 +1310,7 @@ class Formula:
             parts.append(self._case_latex(case))
         parts += self.notes
         line = _markdown_text(". ".join(p.rstrip(".") for p in parts) + ".")
-        if case is None and self.cases:
+        if case is None and self.cases and self.params:
             line += "\n\n" + self._cases_table()
         return line
 
@@ -1170,21 +1323,17 @@ class Formula:
                                    for i, h in enumerate(header)) + " |",
                  "|" + "---|" * len(header)]
         for case in self.cases:
-            when = []
-            if case.condition is not None:
-                when.append(f"${case.condition.latex(latex_names)}$")
-            when += [f"{k} = {v}" for k, v in case.options.items()]
-            lines.append("| " + ", ".join(when) + " | "
-                         + " | ".join(_format_value(case.params[p]) for p in self.params) + " |")
+            lines.append("| " + self._when_latex(case) + " | " + " | ".join(
+                _format_value(case.params[p]) if p in case.params else "—" for p in self.params) + " |")
         return "\n".join(lines)
 
     def _case_latex(self, case):
         """A case as Markdown with math: ``$4000 \\le Re_D < 40000$: $C = 0.193$``"""
         latex = self._latex_names()
-        when = [f"${case.condition.latex(latex)}$"] if case.condition is not None else []
-        when += [f"{k} = {v}" for k, v in case.options.items()]
-        values = ", ".join(f"${_render_latex(k, latex)} = {_format_value(v)}$" for k, v in case.params.items())
-        return f"{', '.join(when)}: {values}"
+        values = [f"${_render_latex(k, latex)} = {_format_value(v)}$" for k, v in case.params.items()]
+        if case.sides:
+            values.insert(0, "$" + " = ".join(_render_latex(side, latex) for side in case.sides) + "$")
+        return f"{self._when_latex(case)}: {', '.join(values)}"
 
     def markdown(self):
         """Everything about it as Markdown: the general form, note, cases,
@@ -1199,7 +1348,7 @@ class Formula:
         lines += [equation.markdown(), ""]
         for note in self.notes:
             lines += [_markdown_text(note), ""]
-        if self.cases:
+        if self.cases and self.params:
             lines += [self._cases_table(), ""]
         if self.valid:
             lines += ["**Valid:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.valid), ""]
@@ -1476,6 +1625,9 @@ def _cases(cases, options, where):
             chosen = dict(when)
         else:
             raise FormulaError(f"{place}: when is a condition (a string) or a table of options")
+        equation, sides, nodes = entry.pop("equation", None), (), ()
+        if equation is not None:
+            sides, nodes = _equation_sides(equation, place)
         values = {}
         for k, v in entry.items():
             _check_name(k, "a coefficient", place)
@@ -1485,14 +1637,29 @@ def _cases(cases, options, where):
                 values[k] = _quantity(v) if isinstance(v, str) else v
             except Exception as error:
                 raise FormulaError(f"{place}: coefficient {k} = {v!r}: {error}") from None
-        if not values:
-            raise FormulaError(f"{place}: it gives no coefficients")
-        if params is None:
+        if equation is not None:
+            # its own equation: its coefficients are its own, each used
+            unused = sorted(set(values) - set().union(*(_names(n) for n in nodes)))
+            if unused:
+                raise FormulaError(f"{place}: the coefficient {', '.join(unused)} isn't in its equation")
+        elif not values:
+            raise FormulaError(f"{place}: it gives no coefficients (or an equation of its own)")
+        elif params is None:
             params = list(values)
         elif sorted(values) != sorted(params):
-            raise FormulaError(f"{place}: every case gives the same coefficients ({', '.join(params)})")
-        found.append(Case(values, condition, chosen))
+            raise FormulaError(f"{place}: every case that uses the formula's equation gives the "
+                               f"same coefficients ({', '.join(params)})")
+        found.append(Case(values, condition, chosen, equation, sides, nodes))
     return tuple(found)
+
+
+def _case_field(case):
+    """A case as a formula file writes it"""
+    entry = {"when": _when_field(case)}
+    if case.equation is not None:
+        entry["equation"] = f"{case.sides[0]} = {case.sides[1]}"
+    entry.update({k: (f"{v.magnitude} {v.units}" if _is_quantity(v) else v) for k, v in case.params.items()})
+    return entry
 
 
 def _when_field(case):

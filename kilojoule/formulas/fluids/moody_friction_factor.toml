@@ -1,0 +1,40 @@
+schema = 1
+name = "Moody friction factor"
+aliases = ["Moody", "Darcy friction factor"]
+kind = "correlation"
+description = "Darcy friction factor for fully developed flow in a smooth or rough circular tube, laminar or turbulent"
+output = "f"
+note = "Laminar, f = 64/Re_D, up to Re_D = 2300; Colebrook above, implicit in f (kiloJoule solves it numerically)."
+instructions = "From about Re_D = 2300 to 4000 the flow is transitional and neither form is reliable. Moody's chart plots these two equations. Haaland and Swamee–Jain are explicit approximations to Colebrook."
+assumptions = ["fully developed", "circular tube (the hydraulic diameter for other ducts)"]
+valid = ["0 <= epsilon/D <= 0.05"]
+references = [{ key = "Moody1944" }, { key = "Colebrook1939" }]
+variants = ["laminar_friction_factor", "colebrook"]
+see_also = ["haaland", "swamee_jain"]
+
+examples = [
+  { given = { Re_D = 1000 }, expect = { f = 0.064 } },
+  { given = { Re_D = 25000, epsilon = 0, D = 0.05 }, expect = { f = 0.0245207 } },
+  { given = { Re_D = 25000, epsilon = 0.001, D = 0.05 }, expect = { f = 0.0501568 } },
+]
+
+[facets]
+flow = "internal"
+regime = ["laminar", "turbulent"]
+development = "fully developed"
+geometry = "circular tube"
+surface = ["smooth", "rough"]
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+epsilon = { quantity = "roughness height", units = "m" }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[cases]]
+when = "Re_D <= 2300"
+equation = "f = 64/Re_D"
+
+[[cases]]
+when = "Re_D > 2300"
+equation = "1/sqrt(f) = -2.0*log10(epsilon/D/3.7 + 2.51/(Re_D*sqrt(f)))"

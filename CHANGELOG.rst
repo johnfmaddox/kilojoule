@@ -27,7 +27,7 @@ Unreleased
   ``Equation(formulas.hilpert, Re_D="Re_D_water", ...)`` shows one with
   the notebook's names. A value outside a formula's range warns;
   ``params["formulas.out_of_range"]`` can make that an error or turn it
-  off. Formulas are TOML files in sets: 47 built in (thermodynamics,
+  off. Formulas are TOML files in sets: 48 built in (thermodynamics,
   heat transfer, friction factors), plus your own in kiloJoule's config
   folder or a course folder next to its ``kilojoule.toml``; ``python -m
   kilojoule.formulas validate`` checks a set. See docs/formulas.md.
@@ -56,6 +56,13 @@ Unreleased
   a case can need an option and a condition both (``when = {
   orientation = "hot facing up", condition = "Ra_L < 1e7" }``). Ranges
   show large and small numbers as powers of ten.
+- A formula's case can have an equation of its own: the formula
+  ``moody_friction_factor`` is ``f = 64/Re_D`` up to Re_D = 2300 and
+  Colebrook above. Its general form is shown as the cases' equations in
+  a brace, a calculation shows the equation of the case its values
+  decide, ``solved_for`` rearranges each, and ``code()`` computes the
+  target in each branch. ``code(target=...)`` refuses a target the case
+  depends on (Hilpert's ``Re_D``), which it wrote unrunnable code for.
 - A table of processes, ``processes``, next to ``states``: ``q[2, 3]`` is
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid

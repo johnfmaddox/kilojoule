@@ -42,7 +42,7 @@ def _text(value):
 
 def _call(formula):
     """How a notebook calls it: ``formulas.hilpert(Re_D=..., Pr=...)``"""
-    if not formula.sides:
+    if not formula.computes:
         return None
     given = [n for n in formula.equation_symbols if n != formula.output]
     if formula.output is None:
@@ -65,7 +65,7 @@ def formula_section(formula, level=2):
     lines += [_equation_latex(formula), ""]
     for note in formula.notes:
         lines += [_text(note), ""]
-    if formula.cases:
+    if formula.cases and formula.params:
         lines += [formula._cases_table(), ""]
     facts = []
     if formula.valid:

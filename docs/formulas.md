@@ -54,11 +54,12 @@ formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 - **Every symbol given** gives a check rather than a value: ✓, or the residual where the sides don't agree, as a `==` statement does.
 - **Units.** A symbol with units takes a quantity in anything that converts (`Quantity(27, "degC")` for a temperature in K). A plain number is refused, so a value in the wrong units can't slip through. A dimensionless symbol takes a number.
 - **Cases.** Coefficients that depend on a value are chosen from it: Hilpert's `C` and `m` from `Re_D`, and solving for `Re_D` tries each case. Coefficients that depend on something no value gives need an option: Dittus–Boelter's `process="heating"` or `"cooling"`. Leaving the option out is an error that lists the choices. `f.case(Re_D=2e4)` shows the case that applies.
+- **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above, so `formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
 - **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
 
 ## Showing a formula
 
-The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, range, assumptions, symbols, instructions and sources.
+The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, range, assumptions, symbols, instructions and sources. When its cases have equations of their own, the general form is each case's equation beside when it applies, in a brace (`\begin{cases}`); once the values decide the case, that case's equation is shown.
 
 `f.show(...)`, or `Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
 
@@ -98,9 +99,9 @@ formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2],
 
 ## Copying a formula out
 
-`f.code()` writes Python that runs without kiloJoule: comments with the source, range, notes and units, the cases as `if`/`elif`, then the equation. Options:
+`f.code()` writes Python that runs without kiloJoule: comments with the source, range, notes and units, the cases as `if`/`elif`, then the equation. Cases with equations of their own compute the target in each branch. Options:
 
-- `target="Re_D"` computes another symbol: from a closed form if there is one, otherwise with `scipy.optimize.brentq`.
+- `target="Re_D"` computes another symbol: from a closed form if there is one, otherwise with `scipy.optimize.brentq`. When the case depends on that symbol (Hilpert's on `Re_D`), code can't choose it, and `code()` says to use `evaluate`.
 - `names={"Re_D": "Re"}` renames symbols.
 - `process="cooling"` fixes an option's coefficients.
 - `style="showcalc"` writes for a `%%showcalc` cell.
@@ -177,12 +178,28 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `facets` | no | what it applies to, for filtering: facet = value or list of values |
 | `constants` | no | name = number, or a string with units (`g = "9.80665 m/s^2"`) |
 | `options` | no | name = list of choices, for cases no value decides |
-| `cases` | no | each with `when` and its coefficients. `when` is a condition, a table of options (`when = { process = "heating" }`), or both (`when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }`) |
+| `cases` | no | each with `when`, its coefficients, and optionally an `equation` of its own. `when` is a condition, a table of options (`when = { process = "heating" }`), or both (`when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }`). Cases without an `equation` use the formula's and give the same coefficients; a case with one gives the coefficients its equation uses. When every case has one, leave the formula's `equation` out |
 | `examples` | no, but recommended | `given`, `expect` and optionally `tolerance` (relative, default 0.001); numbers are in the declared units. Use values the source prints where you can |
 | `aliases`, `variants`, `see_also` | no | other names, and IDs of related formulas |
 | `display` | no | the general form as shown, written as a `#=` line is, when it differs from `equation` |
 
 A condition is a comparison, which can be a chain (`"0.6 <= Pr <= 160"`), or comparisons joined with `and`: Zukauskas's cases are written `"40 <= Re_D < 1000 and Pr <= 10"`. A symbol used only in a condition (`L` and `D` in `"L/D >= 10"`) is checked when it's given and otherwise listed as not checked.
+
+A case can have an equation of its own, as the Moody friction factor's two do; with no coefficients, a case is a table of `when` and `equation`:
+
+```toml
+output = "f"
+
+[[cases]]
+when = "Re_D <= 2300"
+equation = "f = 64/Re_D"
+
+[[cases]]
+when = "Re_D > 2300"
+equation = "1/sqrt(f) = -2.0*log10(epsilon/D/3.7 + 2.51/(Re_D*sqrt(f)))"
+```
+
+The output must be in every case's equation.
 
 ### A set's `set.toml`
 

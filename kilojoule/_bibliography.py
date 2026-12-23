@@ -371,6 +371,12 @@ REFERENCES = (
         doi="10.1680/ijoti.1939.13150", access=_PAYWALLED,
     ),
     Reference(
+        key="Moody1944", authors=("L. F. Moody",), year=1944,
+        title="Friction Factors for Pipe Flow",
+        publication="Trans. ASME", volume="66", pages="671-678",
+        doi="10.1115/1.4018140", access=_PAYWALLED,
+    ),
+    Reference(
         key="Haaland1983", authors=("S. E. Haaland",), year=1983,
         title="Simple and Explicit Formulas for the Friction Factor in Turbulent Pipe Flow",
         publication="J. Fluids Eng.", volume="105", pages="89-90",

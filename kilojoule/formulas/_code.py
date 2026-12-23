@@ -31,32 +31,25 @@ def code(formula, target=None, names=None, style="python", options=None):
 
     mapping = {**_MATH, **names}
     name_of = lambda n: names.get(n, n)  # noqa: E731
-
-    # what computes the target: a side by itself, a closed form, or a root
-    explicit, residual = None, None
-    for index, node in enumerate(formula._nodes):
-        if isinstance(node, ast.Name) and node.id == target:
-            explicit = formula.sides[1 - index]
-    if explicit is None:
-        uses = sum(1 for node in formula._nodes for n in ast.walk(node)
-                   if isinstance(n, ast.Name) and n.id == target)
-        solved = None
-        if uses == 1:
-            try:
-                solved = formula.solved_for(target)
-            except ValueError:
-                solved = None
-        if solved is not None and not isinstance(solved, list):
-            explicit = solved.sides[1]
-        else:
-            residual = f"({formula.sides[0]}) - ({formula.sides[1]})"
+    cases = [c for c in formula.cases if all(chosen.get(k, v) == v for k, v in c.options.items())]
+    if len(cases) > 1 and any(c.condition is not None and target in c.condition.names for c in cases):
+        raise ValueError(f"{formula.name}: which case applies depends on {target}, the symbol being "
+                         f"found, so code can't choose it; evaluate({target!r}, ...) tries each case")
+    if formula.per_case:
+        for case in cases:
+            if target not in formula._symbols_of(case):
+                raise ValueError(f"{formula.name}: {target!r} isn't in the equation for {case.when}")
 
     lines = []
     comment = "#"
     title = formula.name + (f": {formula.description}" if formula.description else "")
     if style == "showcalc":
         lines.append(repr(f"{formula.name}" + (f", from {formula.source}" if formula.citations else "")))
-        lines.append("#= " + rename(f"{formula.sides[0]} = {formula.sides[1]}", names))
+        if formula.per_case and len(cases) > 1:
+            lines.append("#= " + formula._piecewise({n: t for n, t in names.items()}))
+        else:
+            sides, _ = formula.equation_of(cases[0] if formula.per_case else None)
+            lines.append("#= " + rename(f"{sides[0]} = {sides[1]}", names))
     lines.append(f"{comment} {title}")
     if formula.citations:
         lines.append(f"{comment} Source: {formula.source}")
@@ -75,24 +68,20 @@ def code(formula, target=None, names=None, style="python", options=None):
     body = []
     for name, value in formula.constants.items():
         body.append(f"{name} = {_plain_number(value.magnitude)!r}  # {value.units:~P}")
-    body += _cases(formula, chosen, names)
-    if explicit is not None:
-        body.append(f"{name_of(target)} = {rename(explicit, mapping)}")
+    if formula.per_case:
+        # each case computes the target from its own equation
+        compute = lambda case: _computing(formula, case, target, mapping, name_of)  # noqa: E731
+        body += _cases(formula, chosen, names, compute)
+        root = any(_computing(formula, c, target, mapping, name_of)[1] for c in cases)
+        imports = ["from scipy.optimize import brentq"] if root else []
     else:
-        low, high = formula._bounds(target, None)
-        lo = repr(_plain_number(low)) if low is not None else "..."
-        hi = repr(_plain_number(high)) if high is not None else "..."
-        body += [
-            "from scipy.optimize import brentq",
-            "",
-            "",
-            f"def _residual({name_of(target)}):",
-            f"    return {rename(residual, mapping)}",
-            "",
-            "",
-            f"{name_of(target)} = brentq(_residual, {lo}, {hi})"
-            + ("" if low is not None and high is not None else "  # give a range that holds the root"),
-        ]
+        body += _cases(formula, chosen, names)
+        computing, root = _computing(formula, None, target, mapping, name_of)
+        if root:
+            body += ["from scipy.optimize import brentq", "", ""] + computing[:2] + ["", ""] + computing[2:]
+        else:
+            body += computing
+        imports = []
 
     used = set()
     for line in body:
@@ -100,8 +89,42 @@ def code(formula, target=None, names=None, style="python", options=None):
             used |= _all_names(line.split("  #")[0])
     math_names = sorted({_MATH[f] if f in _MATH else f for f in used}
                         & (set(_MATH.values()) | set(BUILTIN_CONSTANTS)) - {"abs"})
-    head = [f"from math import {', '.join(math_names)}", ""] if math_names else []
+    imports = ([f"from math import {', '.join(math_names)}"] if math_names else []) + imports
+    head = imports + [""] if imports else []
     return "\n".join(lines + head + body) + "\n"
+
+
+def _computing(formula, case, target, mapping, name_of):
+    """``(lines, root)``: the lines that compute `target` from the equation
+    `case` uses (a side by itself, a closed form, or ``brentq`` on a
+    residual), and whether they find a root"""
+    sides, nodes = formula.equation_of(case)
+    t = name_of(target)
+    for index, node in enumerate(nodes):
+        if isinstance(node, ast.Name) and node.id == target:
+            return [f"{t} = {rename(sides[1 - index], mapping)}"], False
+    uses = sum(1 for node in nodes for n in ast.walk(node) if isinstance(n, ast.Name) and n.id == target)
+    if uses == 1:
+        try:
+            texts = formula._solved_texts(sides, target)
+        except ValueError:
+            texts = []
+        if len(texts) == 1:
+            return [f"{t} = {rename(texts[0], mapping)}"], False
+    low, high = formula._bounds(target, None)
+    if case is not None and case.condition is not None:
+        lo, hi = case.condition.bounds(target)
+        low = lo if low is None or (lo is not None and lo > low) else low
+        high = hi if high is None or (hi is not None and hi < high) else high
+    lo = repr(_plain_number(low)) if low is not None else "..."
+    hi = repr(_plain_number(high)) if high is not None else "..."
+    residual = f"({sides[0]}) - ({sides[1]})"
+    return [
+        f"def _residual({t}):",
+        f"    return {rename(residual, mapping)}",
+        f"{t} = brentq(_residual, {lo}, {hi})"
+        + ("" if low is not None and high is not None else "  # give a range that holds the root"),
+    ], True
 
 
 def _all_names(line):
@@ -116,16 +139,20 @@ def _all_names(line):
         return set()
 
 
-def _cases(formula, chosen, names):
-    """The lines that set a formula's coefficients"""
+def _cases(formula, chosen, names, compute=None):
+    """The lines that set a formula's coefficients, and with `compute`
+    (case -> ``(lines, root)``) compute its target in each case"""
     if not formula.cases:
         return []
     cases = [c for c in formula.cases if all(chosen.get(k, v) == v for k, v in c.options.items())]
-    params = formula.params
-    assign = lambda case: (  # noqa: E731
-        f"{', '.join(params)} = {', '.join(repr(_number(case.params[p])) for p in params)}")
+
+    def lines_of(case):
+        params = list(case.params) if compute else formula.params
+        found = [f"{', '.join(params)} = {', '.join(repr(_number(case.params[p])) for p in params)}"] if params else []
+        return found + (compute(case)[0] if compute else [])
+
     if len(cases) == 1 and cases[0].condition is None:
-        return [assign(cases[0])]
+        return lines_of(cases[0])
     lines = []
     for option in formula.options:
         if option not in chosen and any(option in c.options for c in cases):
@@ -137,7 +164,7 @@ def _cases(formula, chosen, names):
             tests.append(rename(case.condition.text, names))
         tests += [f"{k} == {v!r}" for k, v in case.options.items() if k not in chosen]
         lines.append(f"{'if' if i == 0 else 'elif'} {' and '.join(tests) or 'True'}:")
-        lines.append(f"    {assign(case)}")
+        lines += [f"    {line}" for line in lines_of(case)]
     lines.append("else:")
     lines.append(f"    raise ValueError({f'no case of {formula.name} applies'!r})")
     return lines

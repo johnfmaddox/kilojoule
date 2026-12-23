@@ -174,7 +174,7 @@ def _formula_problems(formula, formula_set):
             for value in values:
                 if value not in formula_set.facets[facet]:
                     found.append(f"{facet} = {value!r} isn't one of {', '.join(formula_set.facets[facet])}")
-    if formula.sides:
+    if formula.computes:
         for case in formula.cases or [None]:
             # distinct values, so a difference of two symbols isn't zero
             ones = {n: Quantity(1 + 0.37 * (k + 1), formula.symbols[n].units)

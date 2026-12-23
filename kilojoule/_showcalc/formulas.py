@@ -180,19 +180,23 @@ class Expansion:
         """``(side, given, case)`` to expand `call`: the side its output is
         alone on, the arguments, and the case; ``None`` if it can't be
         expanded"""
-        if not formula.sides or formula.output is None:
+        if not formula.computes or formula.output is None:
             return None
         given = self._given(formula, call)
         if given is None or formula.output in given:
             return None
-        side = next((i for i, n in enumerate(formula._nodes)
+        case = self.case(formula, given)
+        if case is _UNDECIDED:
+            return None
+        _, nodes = formula.equation_of(case)
+        side = next((i for i, n in enumerate(nodes)
                      if isinstance(n, ast.Name) and n.id == formula.output), None)
         if side is None:
             return None
-        if not set(formula.equation_symbols) - {formula.output} <= given.keys():
+        needed = formula._symbols_of(case) if formula.per_case else formula.equation_symbols
+        if not set(needed) - {formula.output} <= given.keys():
             return None
-        case = self.case(formula, given)
-        if case is _UNDECIDED or not self._functions(formula):
+        if not self._functions(formula, case):
             return None
         return side, given, case
 
@@ -219,13 +223,14 @@ class Expansion:
             return _UNDECIDED
         return found[0] if len(found) == 1 else _UNDECIDED
 
-    def _functions(self, formula):
-        """Whether each function the formula calls (and ``pi``) is the
-        notebook's own, or one it hasn't (bound while shown)"""
+    def _functions(self, formula, case=None):
+        """Whether each function the equation `case` uses calls (and
+        ``pi``) is the notebook's own, or one it hasn't (bound while shown)"""
         from ..formulas._formula import _NUMPY, FUNCTIONS
 
-        used = {n.func.id for node in formula._nodes for n in ast.walk(node) if isinstance(n, ast.Call)}
-        used |= {n.id for node in formula._nodes for n in ast.walk(node)
+        _, nodes = formula.equation_of(case)
+        used = {n.func.id for node in nodes for n in ast.walk(node) if isinstance(n, ast.Call)}
+        used |= {n.id for node in nodes for n in ast.walk(node)
                  if isinstance(n, ast.Name) and n.id == "pi"}
         for name in used:
             expected = _NUMPY[name]
@@ -245,7 +250,7 @@ class Expansion:
         coefficients by numbers, and its constants by hidden names"""
         from ..formulas._formula import _is_quantity, _plain_number
 
-        text = formula.sides[index]
+        text = formula.equation_of(case)[0][index]
         row = len(self.lines)
         self.lines.append(text)
         tree = ast.parse(text, mode="eval").body
@@ -277,11 +282,16 @@ class Expansion:
         """The ``==`` comparison of a bare call's two sides, expanded, if it
         gives every symbol of the equation, else ``None``"""
         formula = resolve(call.func, self.namespace)
-        if formula is None or not formula.sides:
+        if formula is None or not formula.computes:
             return None
         given = self._given(formula, call)
-        if given is None or not set(formula.equation_symbols) <= given.keys():
+        if given is None:
             return None
+        if not set(formula.equation_symbols) <= given.keys():
+            # with cases of their own, every symbol of the case's equation
+            case = self.case(formula, given) if formula.per_case else _UNDECIDED
+            if case is _UNDECIDED or not set(formula._symbols_of(case)) <= given.keys():
+                return None
         use = Use(formula)
         self.uses.append(use)
         # shown as a #= line would show it, if it can't be expanded
@@ -290,7 +300,7 @@ class Expansion:
                                       else ast.get_source_segment(source, node))
                                for name, node in given.items()})
         case = self.case(formula, given)
-        if case is _UNDECIDED or not self._functions(formula):
+        if case is _UNDECIDED or not self._functions(formula, case):
             return None
         expander = _Expander(self)
         given = {name: expander.visit(copy.deepcopy(node)) for name, node in given.items()}

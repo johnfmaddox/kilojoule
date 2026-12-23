@@ -170,6 +170,82 @@ def test_a_case_takes_an_option_and_a_condition():
                 cases=[{"when": {"side": "a", "conditions": "x < 1"}, "C": 1}])
 
 
+def test_a_case_can_have_its_own_equation():
+    moody = formulas.moody_friction_factor
+    smooth = dict(epsilon=Quantity(0, "m"), D=Quantity(5, "cm"))
+    assert moody(Re_D=1000).magnitude == pytest.approx(0.064)  # laminar needs no roughness
+    assert moody(Re_D=25000, **smooth).magnitude == pytest.approx(0.0245207, rel=1e-5)
+    assert moody.case(Re_D=1000).equation == "f = 64/Re_D"
+    assert moody(f=0.064, Re_D=1000)  # every symbol of its case: a check
+    # finding Re_D tries each case it has the symbols for
+    assert moody.evaluate("Re_D", f=0.064).magnitude == pytest.approx(1000)
+    assert moody.evaluate("Re_D", f=0.0245207, **smooth).magnitude == pytest.approx(25000, rel=1e-4)
+    with pytest.raises(TypeError, match="need epsilon, D too"):
+        moody.evaluate("Re_D", f=0.02)
+    with pytest.raises(TypeError, match="needs epsilon, D too"):
+        moody(Re_D=25000)
+    # rearranged, each case's equation is
+    for_re = moody.solved_for("Re_D")
+    assert for_re.equation is None and for_re.cases[0].equation == "Re_D = 64/f"
+    assert for_re(f=0.064).magnitude == pytest.approx(1000)
+    with pytest.raises(ValueError, match="epsilon isn't in the equation for Re_D <= 2300"):
+        moody.solved_for("epsilon")
+
+
+def test_a_formula_whose_cases_have_equations_is_shown_piecewise():
+    moody = formulas.moody_friction_factor
+    text = moody.markdown()
+    assert r"\begin{cases} f = \frac{ 64 }{ \mathrm{Re}_D } & \mathrm{Re}_D \le 2300 \\ " in text
+    assert r"& \mathrm{Re}_D > 2300 \end{cases}" in text
+    assert "| When |" not in text  # no coefficients: the cases are in the equation
+    assert moody.cases[0].describe() == "Re_D <= 2300: f = 64/Re_D"
+    assert r"$\mathrm{Re}_D \le 2300$: $f = \frac{ 64 }{ \mathrm{Re}_D }$" in moody._note_line(moody.cases[0])
+
+
+def test_code_for_cases_with_their_own_equations():
+    moody = formulas.moody_friction_factor
+    code = moody.code()
+    assert "if Re_D <= 2300:\n    f = 64/Re_D\nelif Re_D > 2300:\n    def _residual(f):" in code
+    assert "from scipy.optimize import brentq" in code
+    assert _run(code, Re_D=1000)["f"] == pytest.approx(0.064)
+    turbulent = code.replace("brentq(_residual, ..., ...)", "brentq(_residual, 1e-3, 1)")
+    out = _run(turbulent, Re_D=25000, epsilon=0.0, D=0.05)
+    assert out["f"] == pytest.approx(0.0245207, rel=1e-5)
+    assert "#= $\\begin{cases}" in moody.code(style="showcalc")
+    # a case chosen by the symbol being found can't be chosen in code
+    with pytest.raises(ValueError, match="depends on Re_D"):
+        moody.code(target="Re_D")
+    with pytest.raises(ValueError, match="depends on Re_D"):
+        formulas.hilpert.code(target="Re_D")
+
+
+def test_cases_may_mix_the_formulas_equation_and_their_own():
+    f = Formula("mixed", name="Mixed", kind="model", equation="y = C*x", output="y",
+                symbols={"y": {}, "x": {"positive": True}},
+                cases=[{"when": "x < 1", "C": 2}, {"when": "x >= 1", "equation": "y = x**2 + B", "B": 1}])
+    assert f.params == ("C", "B")
+    assert f(x=0.5).magnitude == pytest.approx(1) and f(x=2).magnitude == pytest.approx(5)
+    assert "| 2 | — |" in f._cases_table() and "| — | 1 |" in f._cases_table()
+    assert _run(f.code(), x=2)["y"] == pytest.approx(5)
+    again = f.solved_for("x")
+    assert again.equation == "x = y/C" and again.cases[1].equation == "x = sqrt(-B + y)"
+
+
+@pytest.mark.parametrize("fields, message", [
+    (dict(equation="y = x", cases=[{"when": "x < 1", "equation": "y = 2*x"},
+                                   {"when": "x >= 1", "equation": "y = 3*x"}]), "is never used"),
+    (dict(cases=[{"when": "x < 1", "equation": "y = 2*x"}, {"when": "x >= 1", "C": 3}]), "it has none"),
+    (dict(cases=[{"when": "x < 1", "equation": "y = 2*x", "C": 1}]), "coefficient C isn't in its equation"),
+    (dict(cases=[{"when": "x < 1", "equation": "y = 2*z"}]), "uses z, which isn't declared"),
+    (dict(cases=[{"when": "x < 1", "equation": "y = 2*x"}, {"when": "x >= 1", "equation": "2 = x"}],
+          output="y"), "case 2: its equation doesn't have the output 'y'"),
+])
+def test_invalid_case_equations_are_refused(fields, message):
+    fields = {"name": "Bad", "kind": "model", "symbols": {"y": {}, "x": {}}, **fields}
+    with pytest.raises(FormulaError, match=message):
+        Formula("bad", **fields)
+
+
 def test_large_and_small_numbers_in_conditions_are_powers_of_ten():
     morgan = formulas.morgan._cases_table()
     assert r"$10^{-10} \le \mathrm{Ra}_D < 0.01$" in morgan
@@ -633,6 +709,17 @@ def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
 def test_an_equation_line_reaches_the_library_through_the_package(notebook, prefix):
     output = _cell(f"#= {prefix}.hilpert\n", notebook)
     assert "Hilpert, from Hilpert (1933)" in output
+
+
+def test_a_calculation_expands_the_equation_of_the_case_it_decides(notebook):
+    output = _cell("""\
+        f_lam = formulas.moody_friction_factor(Re_D=1000)
+        f_t = formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.05, 'mm'), D=Quantity(5, 'cm'))
+        """, notebook)
+    lam, turbulent = output.split("f_{t}")
+    assert r"\frac{ 64 }{ 1000 }" in lam
+    # Colebrook is implicit: the call, and its equation underneath
+    assert "moody" in turbulent and r"$\mathrm{Re}_D > 2300$: $\frac{ 1 }{ \sqrt{f} }" in turbulent
 
 
 def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):
