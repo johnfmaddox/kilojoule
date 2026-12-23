@@ -142,6 +142,7 @@ kj.Summary()
 - `#=` lines keep `formulas.NAME`: they're kiloJoule's grammar, not Python, so `formulas` there is always the library. A code line gets `kj.formulas.NAME`.
 - `import numpy as np` and `import matplotlib.pyplot as plt` are added where the notebook uses `np` or `plt`, which `from kilojoule import *` gave and the new lines don't.
 - A later `from kilojoule import *` is removed.
+- `kj` is the house style, not a requirement. `import kilojoule` or `import kilojoule as kJ` works the same: `%%showcalc` drops whatever the notebook calls the package, a `#=` line may write `kJ.formulas.NAME`, and a note about a new column names the table as the notebook does (`kJ.states`).
 - Left for a person, with a note: a notebook that binds `kj` itself, and one that calls `moody_friction_factor` (now `kj.formulas.moody_friction_factor`, with the formula's symbols `Re_D`, `epsilon` and `D`) or uses `properties_dict` (use a column's units, `kj.states.dict[name].units`).
 
 After this change `from kilojoule import *` gives the math, `Quantity`, `qty` and `Unknown` only, so an unmigrated notebook's `setup(...)` raises `NameError: name 'setup' is not defined`.

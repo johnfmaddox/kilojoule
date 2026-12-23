@@ -2366,7 +2366,7 @@ class Equation:
         """A ``#=`` line's equation, not shown: a formula for
         ``#= formulas.NAME(...)`` (:func:`~kilojoule._showcalc.formulas.display_form`),
         else its sides (:meth:`_of_sides`); `factors` as for :meth:`_render`"""
-        form = _formulas.display_form(sides)
+        form = _formulas.display_form(sides, namespace)
         if form is None:
             return cls._of_sides(sides, namespace, transform, factors)
         formula, symbols = form

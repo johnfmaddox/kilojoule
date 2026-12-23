@@ -475,7 +475,7 @@ def test_a_known_value_for_an_element_of_an_undefined_name_adds_a_column():
     assert "**New columns**" in output and "**Unknowns**" not in output and "\\color" not in output
     assert "`cp` wasn't defined, so line 2 adds a column" in output and "from its value" in output
     # what plain Python needs instead (guideline 1)
-    assert "`cp = kj.states.add_property('cp', units='kJ/K/kg')`" in output
+    assert "`cp = states.add_property('cp', units='kJ/K/kg')`" in output
 
 
 def test_a_new_column_takes_its_units_from_the_name():
@@ -502,8 +502,8 @@ def test_a_hidden_column_of_the_table_is_used():
     states.remove_property("rho")
     calc = _calc("rho[1] = Quantity(1000, 'kg/m^3')\n", namespace)
     assert namespace["rho"] is states.dict["rho"] and "rho" in states.columns
-    assert "uses the `kj.states` column" in calc.cell_output
-    assert "`rho = kj.states.add_property('rho')`" in calc.cell_output
+    assert "uses the `states` column" in calc.cell_output
+    assert "`rho = states.add_property('rho')`" in calc.cell_output
 
 
 def test_earlier_element_unknowns_become_entries_of_the_new_column():

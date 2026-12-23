@@ -78,12 +78,36 @@ def _shown(cell, namespace):
     return Calculations(namespace=namespace, input_string=cell).cell_output
 
 
-def test_showcalc_writes_kj_names_without_kj():
+@pytest.mark.parametrize("package", ["kj", "kilojoule", "kJ"])
+def test_showcalc_writes_kj_names_without_kj(package):
+    # whatever the notebook calls the package: import kilojoule (as kJ)
     namespace = star()
-    namespace["kj"] = kilojoule
-    shown = _shown("V = 3000.0*kj.ureg('ft^3/min')\ng = kj.constants.gravity", namespace)
+    namespace[package] = kilojoule
+    shown = _shown(f"V = 3000.0*{package}.ureg('ft^3/min')\ng = {package}.constants.gravity", namespace)
     assert r"\mathrm{ ureg }\left(" in shown and r"\mathrm{ \mathrm{ureg} }" not in shown
-    assert r"\underset{ constants }{ gravity }" in shown and "kj" not in shown
+    assert r"\underset{ constants }{ gravity }" in shown and f"{package}." not in shown
+
+
+@pytest.mark.parametrize("package", ["kj", "kilojoule", "kJ"])
+def test_a_formula_line_reaches_the_library_through_any_name_for_the_package(package):
+    namespace = star()
+    namespace[package] = kilojoule
+    shown = _shown(f"#= {package}.formulas.hilpert", namespace)
+    assert r"\mathrm{Re}_D}^{m}" in shown and "underset" not in shown
+
+
+@pytest.mark.parametrize("package, expected", [
+    ("kj", "kj.states"), ("kilojoule", "kilojoule.states"), ("kJ", "kJ.states"), (None, "kj.states")])
+def test_a_new_column_note_names_the_table_as_the_notebook_does(package, expected):
+    setup("thermo", units="kSI", quiet=True)
+    namespace = star()
+    if package:
+        namespace[package] = kilojoule
+    try:
+        shown = _shown("T_new[1] = Quantity(300, 'K')", namespace)
+    finally:
+        kilojoule.states.remove_property("T_new") if "T_new" in kilojoule.states.dict else None
+    assert f"to `{expected}`" in shown
 
 
 def test_showcalc_shows_qty_as_it_shows_quantity():

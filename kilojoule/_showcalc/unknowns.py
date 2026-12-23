@@ -629,11 +629,21 @@ def table_store(column, state, value, depth=2) -> bool:
     return True
 
 
-def _table_name(table) -> str:
-    """What a notebook calls `table`: ``kj.processes`` or ``kj.states`` (D56)"""
+def _table_name(table, namespace=None) -> str:
+    """What a notebook calls `table`: its own name for it (``states``,
+    from a template), else ``kj.states`` or ``kj.processes`` with the
+    notebook's name for the package (``kilojoule.states``, D56)"""
+    import kilojoule
     from ..organization import ProcessTable
 
-    return "kj.processes" if isinstance(table, ProcessTable) else "kj.states"
+    namespace = namespace or {}
+    for name, value in namespace.items():
+        if value is table and not name.startswith("_"):
+            return name
+    attribute = "processes" if isinstance(table, ProcessTable) else "states"
+    package = next((name for name, value in namespace.items()
+                    if value is kilojoule and not name.startswith("_")), "kj")
+    return f"{package}.{attribute}"
 
 
 @dataclass
@@ -1043,7 +1053,7 @@ class Session:
         self.registry.columns[name] = AutoColumn(name, column, table, self.line, statement, units_from, created, match)
         if name not in self.columns:
             self.columns.append(name)
-        logger.debug("column %s added to %s, units %s (%s)", name, _table_name(table), column.units, units_from)
+        logger.debug("column %s added to %s, units %s (%s)", name, _table_name(table, self.namespace), column.units, units_from)
         return column
 
     def added_before(self, name, statement):
@@ -1106,7 +1116,7 @@ class Session:
         auto = self.registry.columns[name]
         column = auto.column
         where = f"line {auto.line}" if auto.line is not None else "a statement"
-        table = _table_name(auto.table)
+        table = _table_name(auto.table, self.registry.namespace)
         if auto.units_from == "column":
             text = f"`{name}` wasn't defined, so {where} uses the `{table}` column ${name_to_latex(name)}$"
         else:

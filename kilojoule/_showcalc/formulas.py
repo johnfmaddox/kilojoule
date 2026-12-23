@@ -377,22 +377,33 @@ def expand(node, namespace, lines):
 
 
 #: what a ``#=`` line may call the library: ``formulas``, and through
-#: the package (D56's ``kj.formulas``)
+#: the package (D56's ``kj.formulas``), by these names or any other name
+#: the notebook gives the package (``import kilojoule as kJ``)
 _PACKAGES = ("kj", "kilojoule")
 
 
-def _is_library(node):
+def _is_package(name, namespace) -> bool:
+    if name in _PACKAGES:
+        return True
+    if namespace is None:
+        return False
+    import kilojoule
+
+    return namespace.get(name) is kilojoule
+
+
+def _is_library(node, namespace=None):
     match node:
         case ast.Name(id="formulas"):
             return True
-        case ast.Attribute(value=ast.Name(id=package), attr="formulas") if package in _PACKAGES:
+        case ast.Attribute(value=ast.Name(id=package), attr="formulas") if _is_package(package, namespace):
             return True
     return False
 
 
-def _names_library(node):
+def _names_library(node, namespace=None):
     """Whether an attribute chain or method call starts from the library"""
-    while not _is_library(node):
+    while not _is_library(node, namespace):
         match node:
             case ast.Attribute(value=inner) | ast.Call(func=inner):
                 node = inner
@@ -405,23 +416,23 @@ def _is_solved_for(node):
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "solved_for"
 
 
-def _formula_of(node, text):
+def _formula_of(node, text, namespace=None):
     """The formula a ``#=`` line names: ``formulas.NAME``,
     ``formulas.SET.NAME``, either with ``.solved_for("x")``"""
     from .. import formulas as library
 
-    if _is_library(node):
+    if _is_library(node, namespace):
         return library
     match node:
         case ast.Attribute(value=inner, attr=attr):
-            owner = _formula_of(inner, text)
+            owner = _formula_of(inner, text, namespace)
             try:
                 return getattr(owner, attr)
             except AttributeError as error:
                 raise LookupError(f"{ast.unparse(node)}: {error}") from None
         case ast.Call(func=ast.Attribute(value=inner, attr="solved_for"),
                       args=[ast.Constant(value=str() as target)], keywords=[]):
-            formula = _formula_of(inner, text)
+            formula = _formula_of(inner, text, namespace)
             solved = formula.solved_for(target)
             if isinstance(solved, list):
                 raise ValueError(
@@ -433,7 +444,7 @@ def _formula_of(node, text):
         "or formulas.NAME.solved_for('x')")
 
 
-def display_form(sides):
+def display_form(sides, namespace=None):
     """``(formula, symbols)`` for a ``#=`` line that shows a formula
     (``#= formulas.NAME``, ``#= formulas.NAME(Re_D=Re_D_air, ...)``,
     ``#= formulas.NAME.solved_for("x")``), else ``None``
@@ -442,6 +453,8 @@ def display_form(sides):
     argument's expression as text, a number as itself, an option's
     choice.
 
+    :param namespace: the notebook's, to know its name for the package
+        (Default value = None: ``kj`` and ``kilojoule``)
     :raises LookupError: for a name the library hasn't
     :raises SyntaxError: for a form it doesn't read
     """
@@ -452,12 +465,12 @@ def display_form(sides):
         node = ast.parse(text, mode="eval").body
     except SyntaxError:
         return None
-    if not _names_library(node):
+    if not _names_library(node, namespace):
         return None
     call = None
     if isinstance(node, ast.Call) and not _is_solved_for(node):
         call, node = node, node.func
-    formula = _formula_of(node, text)
+    formula = _formula_of(node, text, namespace)
     if not getattr(formula, "_kj_formula", False):
         raise LookupError(f"#= {text}: {ast.unparse(node)} is a set of formulas; name one of them")
     symbols = {}
