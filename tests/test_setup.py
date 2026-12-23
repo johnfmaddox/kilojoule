@@ -11,6 +11,7 @@ import kilojoule.symbols
 from kilojoule import aliases, display, humidair, idealgas, params, realfluid, setup, solid
 from kilojoule._params import ParameterError
 from kilojoule._setup import COLUMNS, PRESETS, UNEXPORTED_COLUMNS
+from kilojoule.common import ProfileNotFoundWarning
 from kilojoule.units import Quantity
 
 
@@ -253,7 +254,6 @@ def test_aliases_change_from_the_defaults(capsys):
     ({"preset": "thermo", "units": "USCS", "T": "degC"}, "doesn't go with USCS"),
     ({"preset": "thermo", "display": {"sig_figs": 3}}, "significant_figures"),
     ({"preset": "thermo", "display": {"significant_figures": 0}}, "from 1 to 15"),
-    ({"preset": "thermo", "profile": "nope"}, "No profile named 'nope'"),
     ({"preset": "thermo", "config": "x.toml"}, "give profile= or convention= too"),
 ])
 def test_errors_change_nothing(kwargs, message):
@@ -307,6 +307,29 @@ def test_profile_problems(tmp_path, body, message):
     (tmp_path / "kilojoule.toml").write_text(f"[profiles.p]\n{body}\n", encoding="utf-8")
     with pytest.raises(ParameterError, match=message):
         setup("thermo", profile="p", quiet=True)
+
+
+def test_a_missing_profile_warns_and_goes_on_with_the_presets_defaults(tmp_path, capsys):
+    # e.g. a notebook copied away from its course's kilojoule.toml
+    (tmp_path / "kilojoule.toml").write_text(
+        '[profiles.me325]\nunits = { system = "kSI", T = "degC" }\n', encoding="utf-8")
+    with pytest.warns(ProfileNotFoundWarning,
+                      match=r"No profile named 'me235'.*Did you mean 'me325'.*preset's defaults"):
+        setup("heat transfer", profile="me235")
+    line = capsys.readouterr().out
+    assert ": SI units, T in K" in line and "profile 'me235' not found" in line
+    assert kilojoule.T.shown_units == "K" and kilojoule.states._set_up
+
+
+def test_a_missing_profile_with_no_settings_file_anywhere():
+    with pytest.warns(ProfileNotFoundWarning, match="no kilojoule.toml was found"):
+        setup("thermo", profile="me325", units="kSI", T="degC", quiet=True)
+    assert kilojoule.T.shown_units == "degC"  # the arguments still apply
+
+
+def test_a_missing_profile_still_needs_a_preset():
+    with pytest.warns(ProfileNotFoundWarning), pytest.raises(ParameterError, match="needs a preset"):
+        setup(profile="me325", quiet=True)
 
 
 def test_users_display_settings_and_the_line_names_the_file(tmp_path, capsys):

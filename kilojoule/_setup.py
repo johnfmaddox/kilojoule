@@ -20,7 +20,7 @@ import difflib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ._params import ParameterError, find_definition, params
+from ._params import DefinitionNotFound, ParameterError, find_definition, params
 
 __all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
            "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS",
@@ -561,7 +561,9 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         profile's or the preset's)
     :param profile: a profile defined in a ``kilojoule.toml``, under
         ``[profiles.<name>]``: in the notebook's folder or one above it,
-        in your own settings file, or in `config`
+        in your own settings file, or in `config`. If none defines it,
+        setup() warns (:class:`~kilojoule.common.ProfileNotFoundWarning`,
+        saying where it looked) and goes on with the preset's defaults
     :param config: a settings file to look for the profile or
         convention in
     :param convention: where h and s are zero (:mod:`kilojoule.conventions`):
@@ -589,8 +591,20 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     profile_preset = profile_system = profile_T = None
     profile_settings, profile_path = {}, None
     if profile is not None:
-        profile_preset, profile_system, profile_T, profile_settings, profile_path = (
-            _profile_settings(profile, config))
+        try:
+            profile_preset, profile_system, profile_T, profile_settings, profile_path = (
+                _profile_settings(profile, config))
+        except DefinitionNotFound as missing:
+            # e.g. a notebook copied away from its course's kilojoule.toml:
+            # say so, and go on with the defaults (a profile found but wrong
+            # still raises)
+            import warnings
+
+            from .common import ProfileNotFoundWarning
+
+            warnings.warn(f"{missing} Going on with the preset's defaults instead.",
+                          ProfileNotFoundWarning, stacklevel=2)
+            profile_path = None
     elif config is not None and convention is None:
         raise ParameterError("config= names a file to find a profile or convention in; "
                              "give profile= or convention= too")
@@ -667,8 +681,10 @@ def _summary(name, system, T, profile, profile_path, user_file):
 
     symbol = {"K": "K", "degC": "°C", "degF": "°F", "degR": "°R"}[T]
     parts = [f"kiloJoule set up for {name}: {system} units, T in {symbol}, states and processes tables empty"]
-    if profile:
+    if profile and profile_path:
         parts.append(f"profile {profile!r} from {_short(profile_path)}")
+    elif profile:
+        parts.append(f"profile {profile!r} not found, so the preset's defaults")
     if user_file:
         parts.append(f"your display settings from {_short(user_file)}")
     note = _convention_note()

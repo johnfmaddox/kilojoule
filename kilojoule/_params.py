@@ -62,6 +62,10 @@ class ParameterError(ValueError):
     settings file kiloJoule can't use"""
 
 
+class DefinitionNotFound(ParameterError):
+    """No settings file defines the profile or convention asked for"""
+
+
 class UnknownParameterError(ParameterError, KeyError):
     """A key :data:`params` doesn't have"""
 
@@ -921,7 +925,8 @@ def find_definition(kind, name, start=None, config=None):
     :param kind: ``"profiles"`` or ``"conventions"``
     :param name: its name
     :returns: (the definition, the file it came from)
-    :raises ParameterError: if no file defines it, or two define it differently
+    :raises DefinitionNotFound: if no file defines it
+    :raises ParameterError: if two files define it differently
     """
     files = definition_files(start, config)
     found = []
@@ -937,7 +942,7 @@ def find_definition(kind, name, start=None, config=None):
         if known:
             close = difflib.get_close_matches(name, known, n=1)
             hint = f" Did you mean {close[0]!r}?" if close else f" Defined: {', '.join(known)}."
-        raise ParameterError(
+        raise DefinitionNotFound(
             f"No {singular} named {name!r}. kiloJoule looked in: {where} "
             f"(a kilojoule.toml in the notebook's folder or above it, your own "
             f"{config_dir() / CONFIG_FILE}, or setup(config=...)).{hint}")

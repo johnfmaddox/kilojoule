@@ -4,6 +4,12 @@ Changelog
 
 Unreleased
 ==========
+- ``setup(profile=...)`` with a profile no settings file defines warns
+  (``ProfileNotFoundWarning``, with where it looked and any near-miss
+  name) and goes on with the preset's defaults, instead of stopping, so
+  a notebook copied away from its course's ``kilojoule.toml`` still
+  runs; its one-line summary says the profile wasn't found. A profile
+  that is found but has a bad setting is still an error.
 - ``kj.Sources()``, for a notebook's last cell, lists the sources its
   solution used since ``kj.setup()``: the equations and correlations of
   ``kj.formulas``, the property data (by property: water's equation of

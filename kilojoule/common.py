@@ -40,6 +40,13 @@ class KilojouleDeprecationWarning(DeprecationWarning):
     """
 
 
+class ProfileNotFoundWarning(UserWarning):
+    """Warned by ``kj.setup(profile=...)`` when no settings file defines
+    the profile, e.g. a notebook copied away from its course's
+    ``kilojoule.toml``. setup() goes on with the preset's defaults; the
+    message says where kiloJoule looked."""
+
+
 class OutOfRangeWarning(UserWarning):
     """Warned when a state lies beyond the range a property model was
     fitted to, e.g. above a real fluid's ``T_max``, where the model is
@@ -51,6 +58,7 @@ class OutOfRangeWarning(UserWarning):
 warnings.filterwarnings("always", category=AmbiguousSubstanceWarning)
 warnings.filterwarnings("always", category=OutOfRangeWarning)
 warnings.filterwarnings("always", category=KilojouleDeprecationWarning)
+warnings.filterwarnings("always", category=ProfileNotFoundWarning)
 
 
 class MissingDataFileError(FileNotFoundError):

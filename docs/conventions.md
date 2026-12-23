@@ -47,6 +47,8 @@ A convention of your own goes in a `kilojoule.toml` under `[conventions.<name>]`
 
 A name that isn't found is an error that lists where kiloJoule looked. The built-in names always mean the built-in conventions and can't be redefined.
 
+Profiles (`[profiles.<name>]`) are found the same way. A profile that isn't found is a warning, not an error: `kj.setup()` says where it looked and goes on with the preset's defaults, so a notebook copied away from its course folder still runs, in the preset's units. A convention a found profile names still has to exist.
+
 ```toml
 [conventions.me321]
 base = "standard"
