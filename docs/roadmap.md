@@ -51,6 +51,7 @@ Dependencies:
 - Feature 13 (loops and branches) uses feature 1's metadata (`passes=`, `hide`) to change how a loop is shown.
 - Feature 4 (solver) builds on feature 3 (unknowns).
 - Feature 14 (optimization) builds on feature 4: each trial point is a solve with the design variables fixed.
+- Feature 15 (formula library) uses feature 2's equation grammar and display forms (D41) and feature 1's markers; its calculations are D26 lines and its equations `==` statements (D2), so the solver (4) uses them without new rules. Its sets are found as feature 12 finds `kilojoule.toml` files, and it cites through feature 11's `references`.
 - Feature 18 (mixtures, reactions and equilibrium) builds on D19's mixture rules (feature 5), Refactor C's per-state substances, feature 17's processes (which it extends to several inlets and outlets) and feature 11's NASA data; its extent-of-reaction method and flame temperatures need the solver (4).
 - Feature 5 (substance units) and Refactor C (QuantityTable) interact: a combined-cycle `states` table holds air and water states in the same `h` column.
 - Feature 5 builds on feature 11's substance registry, which resolves `kg_H2O` and `kg_water` to one substance through its InChIKey and provides the molar masses for mass-to-mole conversions.
@@ -428,7 +429,7 @@ The display forms are independent of the highlighting:
 - **References (D32).** The report names an equation by its number when it has an `eq:` label, and otherwise by its line ("line 3", with its cell when it's another cell's). Nothing is numbered automatically, so labeled equations keep their numbers when the solver lands, and numbers don't come and go as a student fills in values.
 - **Off until 1.0 (D33).** A setting, `solver.enabled` (default `False`), turns it on: `params["solver.enabled"] = True`, `setup(solver={"enabled": True})`, or a profile's `solver = { enabled = true }`. It changes values, so the user's own file can't set it for every notebook: `[solver]` there is refused, as `[properties]` is, with the advice to put it in a profile. `%%showcalc --solve` and `--no-solve` override it for one cell (`Calculations(solve=)`, `None` for the setting). Until the solver exists, turning it on warns, at the notebook's line (`warnings.warn(skip_file_prefixes=)`), and changes nothing. A later setting can choose the method (`solver.method`, …); the `[solver]` section is where it goes.
 - **`Unknown(units, *, name=None, guess=None, bounds=None)`.** A guess, and bounds `(low, high)` with `None` for an open side, each a quantity or a number in the declared units (`Unknown("degC", guess=25)` is 25 °C), kept in the unknown's units (a temperature absolute, shown in °C). Checked when called: one finite number, units that convert (`TypeError`), low below high, the guess inside the bounds (`ValueError`). The cell's list of unknowns shows them ("guess 25 °C, between 0 °C and 100 °C"); the registry keeps them (`Entry.declaration`, `unknowns.Declaration`). A named unknown (`name=`) takes its latest declaration, since sympy keeps one symbol per name.
-- **No solver names for `from kilojoule import *`.** 37 course notebooks (exams and their copies, checked 2026-12-21) use `from sympy import *`, most of them before importing kilojoule, so a kilojoule `solve` or `Eq` would replace sympy's in them. If plain Python ever gets a way to call the solver, it's reached as `kilojoule.something`, not exported. (Optimization's names, feature 14, are settled there.)
+- **No solver names for `from kilojoule import *`.** 37 course notebooks (exams and their copies, checked 2026-12-21) use `from sympy import *`, most of them before importing kilojoule, so a kilojoule `solve` or `Eq` would replace sympy's in them. If plain Python ever gets a way to call the solver, it's reached as `kilojoule.something`, not exported. (Optimization's names, feature 14, are settled there.) Under D56 (2026-12-22), every non-symbol name is reached as `kj.<name>`, so a `kj.solve` can't replace sympy's.
 - **The method (D38).** `solver.method`: `"auto"` (default; symbolic, then numeric), `"symbolic"` or `"numeric"`, set as `solver.enabled` is (`params`, `setup(solver={"method": "numeric"})`, a profile's `[solver]`). Choosing a method doesn't turn the solver on and doesn't warn. For one cell, `%%showcalc --solve numeric` (or `symbolic`, `auto`) turns it on that way; `--solve` alone uses the setting's method (`Calculations(solve="numeric")`, `Calculations.solve_method`). A method per system (a marker on one of its equations) is left for the solver build; it would be additive.
 - **Waiting for the solver** (additive, so not reserved): the `solved` style role, the provenance kept with a solved value (which equations, which cell), and the equation registry keyed by cell, which needs D7's cell IDs. Open for the solver build: guideline 3 says solver results never become ordinary namespace values, while the provenance bullet above writes solved values to the namespace; one of them has to give.
 - No golden output changed. `tests/test_solver_syntax.py` has 39 tests (11 for the method).
@@ -681,6 +682,105 @@ Old import lines and their replacements (the migration script applies this):
 - kilojoule's matplotlib defaults (figure size, font size, style) and pint's matplotlib support are applied whenever matplotlib is first imported, including by a notebook's own `import matplotlib.pyplot`. A small import hook in `_lazy.call_after_import` does this.
 - A notebook that uses everything still pays the total, but spread across the first cells that need each package. A notebook that never uses pyromat or matplotlib skips them entirely.
 - Python 3.15 adds `lazy import` (PEP 810), which can replace the hand-written laziness later.
+
+#### `import kilojoule as kj` (D56)
+
+**Decided (2026-12-22).** Notebooks start with:
+
+```python
+import kilojoule as kj
+from kilojoule.symbols import *    # math, constants, qty, Quantity, Unknown, every column
+kj.setup("thermo", units="kSI", T="degC")
+```
+
+The rule: **a name used inside calculations comes in bare. Everything else is reached through `kj.`**
+
+**Two star imports, no more (decided 2026-12-22).**
+
+- **`from kilojoule.symbols import *`** is the taught form, and the one in the course notebooks. Its `__all__` is a fixed list, so Pylance sees each name:
+  - the math functions and constants: `pi`, `e`, `sqrt`, `exp`, `log`, `ln`, `log10`, the trigonometric and hyperbolic functions with `sec`, `csc` and `cot`, and the Bessel functions `I_0` … `J_1`
+  - `Quantity`, `qty` (D61) and `Unknown`, which appear on the right side of most input lines. They're the same objects as `kj.Quantity` and `kj.Unknown`.
+  - every table column, whatever the preset: the `states` columns (`T`, `p`, `h`, …, the names in `_setup.COLUMNS`), the `processes` columns (`q`, `w`, `Q`, `W`, `Qdot`, `Wdot`), and the `Delta_` columns (`_setup.DIFFERENCE_COLUMNS`, D60)
+- **`from kilojoule import *`** gives the functions and constants only: the math, `Quantity`, `qty` and `Unknown`, with no variable names. It's for a notebook or script that doesn't want the columns. sympy works the same way: `from sympy import *` gives sympy's functions and constants (`pi`, `E`, `I`, `oo`) but defines no `x`, which comes from `from sympy.abc import *` (sympy 1.14, checked 2026-12-22).
+  - `setup`, `Summary` and the rest of the API aren't on either list, so an old notebook's `setup(…)` after `from kilojoule import *` fails with a `NameError` instead of half working.
+- **One list behind both.** The math functions and constants live in a private module, `kilojoule/_math.py`, whose `__all__` both star imports include. A test checks that `kilojoule.symbols` gives everything `from kilojoule import *` gives.
+  - The module is private so that it isn't a third import path.
+  - `pi` and `e` belong with the math, not in `kilojoule.constants`, which holds the physical constants (`kj.constants.R_u`).
+  - A public `kilojoule.math` would also read like Python's own `math` module.
+- **`np` and `plt` aren't bare (decided 2026-12-22).** A notebook imports numpy and matplotlib itself. kiloJoule's matplotlib defaults still apply, since they're applied whenever matplotlib is first imported (feature 9, import speed).
+- **The name stays `symbols`.** The formula library uses `[symbols]` for the same idea: the names written in equations (feature 15).
+  - `notation` is more exact but less obvious to a student, and `names` is vague.
+  - `abc`, as in `sympy.abc`, means abstract base classes in Python's standard library.
+  - `vars` is a Python builtin.
+- **No subsets by topic (considered and dropped 2026-12-22).** Per-preset modules (`kilojoule.symbols.thermo`, `.heat_transfer`, …) would bring back the templates' problem of many import lines, and choose the preset twice, once in the import and once in `setup()`. They'd also save little:
+  - The presets share most columns: 37 in all, 25–27 each. Fluids and heat transfer show the same 27, enthalpy `h` included.
+  - Since a bare name can be rebound safely (below), a heat-transfer notebook's own `h` or `q` breaks nothing.
+  - So the rule `_setup.py` states holds: a notebook's names don't depend on its preset.
+- **Clashes with sympy go by import order, as `sympy.abc`'s do.**
+  - Three columns are also sympy names: `N`, `Q` and `gamma`. `from kilojoule.symbols import *` after `from sympy import *` replaces sympy's numeric evaluation, assumptions object and gamma function with the columns, and before it, the reverse.
+  - Fourteen of the math names are also sympy's: `sqrt`, `exp`, `log`, `ln`, `pi`, `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `sinh`, `cosh` and `tanh`. Whichever import comes last wins, as it does today. Most of the 37 notebooks that use `from sympy import *` import it before kilojoule (checked 2026-12-21).
+  - Checked 2026-12-22, sympy 1.14.
+- Everything else is reached only through `kj.`:
+  - setting up: `kj.setup`, `kj.params`, `kj.Style`
+  - tables: `kj.states`, `kj.processes`, `kj.QuantityTable`
+  - property sources: `kj.realfluid`, `kj.idealgas`, `kj.humidair`, `kj.solid`, `kj.constants`, `kj.ureg`
+  - display and grading: `kj.Summary`, `kj.Equation`, `kj.Text`, `kj.Calculations`, `kj.Image`, `kj.set_latex`, `kj.check_solutions`, `kj.store_solutions`, `kj.name_and_date`
+  - formulas (feature 15): `kj.formulas`, `kj.Formula`
+  - optimization (feature 14): `kj.Design`, `kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`
+  - the solver (feature 4), if plain Python gets names for it: `kj.solve` and the like
+- `moody_friction_factor` moves to the formula library, as `kj.formulas.moody_friction_factor` with the aliases it's known by (decided 2026-12-22; feature 15, [starter sets](#starter-sets-and-citations-d54)). `kilojoule.friction` is removed.
+- `properties_dict`, kept for old code, is dropped.
+- `kj.T[...]` works, but it isn't the house style. The property columns are notation, like `sqrt`, and appear in equations as they're written.
+
+**Why.**
+
+- **Name clashes.** kiloJoule's functions and classes, and a notebook's other imports, can't replace each other (the bare symbols follow import order, above). A notebook that runs `from sympy import *`, or imports scipy's `minimize`, after kilojoule keeps both. That removes feature 4's reason to keep solver names out of the star import (37 notebooks use `from sympy import *`), and feature 14's special case where kiloJoule's `minimize`, given a callable, says it isn't scipy's.
+- **Reusing a name is safe.** A bare name is the same object as `kj.<name>`. That's already true today, because `setup()` configures `kilojoule.states` in place and never rebinds it. A notebook that reuses a name (`Qdot = Quantity(5, "kW")`, `states = [1, 2, 3]`) rebinds only its own name, and `kj.states`, `kj.processes` and `kj.Summary()` keep working.
+- **Students can see where things come from.** `kj.` says which functions are kiloJoule's, `kj.` plus Tab lists them, and the docs use the same names.
+
+**Rejected.**
+
+- `kj.setup()` writing `T`, `p`, … into the caller's globals. Pylance can't see names added at run time, so it would flag every `T` and `p` as undefined (the reason feature 9 chose a fixed `__all__`), and it would be a hidden effect (guideline 2).
+- Keeping everything in `from kilojoule import *` and adding `import kilojoule as kj` beside it. The clashes would stay, and `kj.` would be optional.
+
+**What it needs.**
+
+- `kilojoule/_math.py` (private), holding the math functions and constants that `__init__.py` defines today.
+- `kilojoule/symbols.py`, a module: `_math`'s names, `Quantity`, `qty`, `Unknown` and the columns, written out so Pylance sees them. A test checks the column names against `_setup.COLUMNS`, the `processes` columns and `_setup.DIFFERENCE_COLUMNS`, as `__init__.py`'s test does now, and that its list includes all of `kilojoule.__all__`.
+- `kilojoule/__init__.py`'s `__all__` shrinks to `_math`'s names, `Quantity`, `qty` and `Unknown`. Everything else stays importable by name and reachable as `kj.<name>`.
+- showcalc recognizes a `Quantity(…)` call by the name `Quantity` (`_showcalc/render.py`, twice; `display.py`; `_PURE_FUNCTIONS` in `_showcalc/unknowns.py`). It should match the object instead, so that `kj.Quantity(…)` and D61's short name are shown the same way.
+- `kj.Summary()` with no arguments shows `kj.states` and `kj.processes` itself, instead of finding them in the caller's namespace (`get_caller_namespace()`). It still finds the notebook's own quantities and tables there. A notebook that rebinds `states` still gets the table.
+- showcalc drops a leading `kj.` when it writes a name in LaTeX (`kj.constants.R_u`, `kj.formulas.dittus_boelter(…)`).
+- `#=` lines are kiloJoule's grammar, not Python, so they keep `formulas.NAME` (D49). A code line uses `kj.formulas.NAME`.
+- A test that no object reached as `kj.<name>` shares its name with a submodule: importing `kilojoule.<name>` would replace the attribute with the module. Modules meant to be reached this way (`kj.realfluid`, `kj.formulas`) are exempt. There are no clashes today (checked 2026-12-22 on `devel` and `processes`).
+- A migration rule (`kj-namespace`) that rewrites the import line into the two lines above, rewrites `setup(…)`, and puts `kj.` before the other names. It adds `import numpy as np` or `import matplotlib.pyplot as plt` where the notebook uses them. It works with `tokenize` on names, not text, and skips a name the notebook assigns itself. It's run in the one-pass notebook rewrite before classes. The template shims give the new names too.
+- The examples in `docs/` and the course templates switch to the new form.
+
+**Built (2026-12-23, branch `kj-namespace`, with D61).** As above, with these details:
+
+- `kilojoule/_math.py` holds the math (the Bessel functions are now functions, not lambdas). `kilojoule/symbols.py` writes its columns out; `__all__ += _math.__all__` in both modules keeps Pylance's view.
+- showcalc matches `Quantity`/`qty` by the object it resolves to in the cell's namespace (`unknowns.is_quantity_call`), and drops a leading `kj.` in LaTeX. Auto-columns for unknowns go into `kj.states` and `kj.processes`, and the notes name them so.
+- `kj.Summary()` adds `kj.states` (once `setup()` has run or it has a state) and `kj.processes` (once it has a process) when the namespace doesn't hold them, sorted with the notebook's own tables as if named `states` and `processes`, so the outputs match the old ones.
+- `kilojoule.friction` stays until the notebook pass, unimported by `__init__`: the template shims still give `moody_friction_factor` and `properties_dict` with the other pre-D56 names, plus `kj`. The migration rule raises for a notebook that uses either, pointing at `kj.formulas.moody_friction_factor`.
+- `kj-namespace` runs after `template-imports`. It skips names the notebook binds (assigned or imported), attribute names, keyword arguments, strings and comments (so `#=` lines keep `formulas.NAME`), raises if the notebook binds `kj` itself, and removes later star imports.
+- Until the notebook pass, an unmigrated course notebook that uses `from kilojoule import *` and `setup(...)` fails with a `NameError` under the editable install; template-import notebooks keep running through the shims.
+
+#### A short name for `Quantity` (D61)
+
+**Decided (2026-12-22): `qty`.** `qty(300, "K")` and `qty("300 K")` both work. `qty` is a second bare alias from `from kilojoule import *`, the same object as `kj.Quantity`, and `Quantity` stays as well. `Quantity(300, "K")` is on most input lines (570 course notebooks call it). The options considered:
+
+| Option | Example | For | Against |
+| --- | --- | --- | --- |
+| `qty` | `T[1] = qty(300, "K")` | Short, and reads as "quantity". It isn't a numpy, scipy, sympy, math or pint name, nor a column, and no course notebook uses it (checked 2026-12-22). | A name new to students and to pint users. |
+| `Q_` | `T[1] = Q_(300, "K")` | pint's own documented alias (`Q_ = ureg.Quantity`). An earlier kiloJoule exported it: course notebooks' `.ipynb_checkpoints` copies have `Q_(300,'K')`. | Reads as heat next to the processes column `Q`, `Q[1, 2]`, and names like `Q_in` and `Q_loss`. |
+| One string | `T[1] = qty("300 K")` | Fewer quotes and commas. pint already parses it (`Quantity("300 K")` works today). Works with any of the names. | The value is inside a string, so showcalc must parse it to show it. A unit error shows only when the line runs. |
+| Number times unit | `p[1] = 101.325*kj.ureg.kPa` | No call. showcalc already shows `*` with a unit. | Longer. pint refuses an offset unit this way (`25*ureg.degC` raises `OffsetUnitCalculusError`, checked 2026-12-22), so it fails for °C and °F. A short registry name would clash: `u` is the internal-energy column. |
+| Bare unit names | `p[1] = 101.325*kPa` | Shortest. | Hundreds of names in the namespace, clashing with columns and student names (`s`, `m`, `K`, `J`). The offset-unit problem too. Rejected. |
+| A string into a table | `T[1] = "300 K"` | Shortest for table entries. | Works only for table entries, not for names. A string where a value belongs is a hidden convention (guideline 2). Rejected. |
+
+`Q_` would also have worked, but in thermodynamics `Q` is heat.
+
+`qty` needs the showcalc change listed under D56: matching the object, not the name `Quantity`. showcalc shows `qty("300 K")` as it shows `Quantity(300, "K")`.
 
 ### 10. Temperatures
 
@@ -1074,7 +1174,7 @@ maximize(rho)    #[plot]
   - **Display:** "Trade-off between η_th (maximized) and C_total (minimized) over …", then the table. `#[plot]` draws the front, objective against objective, with each point's design values in its hover text and the PDF's table, the separate optima marked, and (for lists) the dominated points faded. With more than two objectives the table is shown, and `#[plot]` draws each pair.
   - Warnings, as for one objective: front points at the end of a range, and infeasible points.
 - **On when called (D33).** The solver is off until 1.0 (`solver.enabled`), so that no existing notebook changes its values. A call to `maximize`, `minimize`, `target` or `tradeoff` is a request in itself, and no existing notebook makes one. So the call solves the equations its search needs whether or not `solver.enabled` is on. Other unknowns in the notebook are left alone. `%%showcalc --no-solve` skips the search, with a note.
-- **Names.** `Design`, `maximize`, `minimize`, `target` and `tradeoff` come with `from kilojoule import *`, as `Unknown` does. Feature 4 keeps its names out because `solve` and `Eq` would replace sympy's in the 37 notebooks that use `from sympy import *`. None of these five is a sympy or numpy name (those have `maximum` and `minimum`). scipy's `minimize` is the one clash: a notebook that imports it after kilojoule gets scipy's, and kilojoule's, given a callable, says which one it is (above).
+- **Names.** `Design`, `maximize`, `minimize`, `target` and `tradeoff` come with `from kilojoule import *`, as `Unknown` does. Feature 4 keeps its names out because `solve` and `Eq` would replace sympy's in the 37 notebooks that use `from sympy import *`. None of these five is a sympy or numpy name (those have `maximum` and `minimum`). scipy's `minimize` is the one clash: a notebook that imports it after kilojoule gets scipy's, and kilojoule's, given a callable, says which one it is (above). Superseded by D56 (2026-12-22): these five become `kj.Design`, `kj.maximize` and so on, so neither clash arises and the callable check can go.
 - **Plain Python (guideline 1).** `Design`, `maximize`, `minimize`, `target` and `tradeoff` are ordinary functions, and every statement above is valid Python. What they do outside showcalc is the open question the solver has too, since the equations and the registry live in showcalc. It's settled together with feature 4.
 - **Later:** a parametric table that shows outputs at each listed value without picking one (`sweep(…)`, as in EES) can use the same `Design` declarations.
 - **Scope.** This builds on the solver's equations, registry, block decomposition and numeric residuals, so it lands after the solver in the spring. The syntax is reserved before January with the solver's: `Design`, `maximize`, `minimize`, `target`, `tradeoff`, and inequality statements as limits.
@@ -1097,6 +1197,258 @@ maximize(rho)    #[plot]
 - **The `design` style role, done 2026-12-22.** `params["styles.design"]`, purple and boxed by default (`styles.DEFAULTS`), so it differs from `unknown` (underlined) and `emphasis` (double underlined) without its color. `unknowns.role(value)` picks `design` for a design variable (`is_design`) and `unknown` otherwise, and `style`/`styled` take the value. It applies wherever an unknown is styled: the name in a line's symbolic and substituted forms, a target, the cell's closing list (from the registry entry's declaration), and `value_latex`. The line that declares it shows `\text{design variable}` (with its units) where `Unknown(...)` shows `\text{unknown}`. An `Unknown` with bounds stays in the `unknown` style. Outside showcalc a design variable prints as an unknown does, unstyled. No golden output changed (no course notebook has `Design`); 6 more tests in `tests/test_optimization_syntax.py`, 1 in `tests/test_styles.py`.
 - **Waiting for the optimizer** (additive, so not reserved): the search itself, what `tradeoff` returns, `method=` and `tol=`, the `[optimize]` settings, and `--no-solve` skipping the search.
 - No golden output changed: all 250 notebooks replay as at the parent commit (the same 47 stale entries fail at both), since no course notebook has a limit statement, these names or these markers. `tests/test_optimization_syntax.py` has 69 tests; one test in `tests/test_equations.py` that expected `True` from `x < 3` now expects the check.
+
+### 15. Formula library
+
+**Goal.** Provide ready-made equations (laws, definitions, correlations) that a notebook can show, rearrange, evaluate, add to its system of equations, or copy out as plain Python. Each one keeps its source, assumptions, range and instructions with it. A user finds one by searching and then filtering on what applies (internal or external flow, isothermal or isoflux surface, Re, Pr). Users and courses add their own formulas without editing kiloJoule, and an upgrade never overwrites them. The class isn't tied to thermodynamics or heat transfer, so other courses can use it.
+
+**Today.** Course notebooks type correlations as calculations: the name goes in a comment or a string, and the coefficients are set by hand. Examples are Hilpert's `C` and `m` chosen from the Reynolds-number table, Dittus–Boelter's `n = 0.3` for cooling, and "Zukauskas: all properties at T∞ except Pr_s". Counted 2026-12-22, excluding checkpoints: Dittus–Boelter appears in 4 notebooks, Hilpert in 4, Churchill–Bernstein in 2, Zukauskas in 2 and Gnielinski in 1. The name `references.Correlation` is already used for something else: which source a property value comes from (feature 11). The new class is therefore `Formula`.
+
+**Proposal (2026-12-22, D47–D54).**
+
+#### The object (D47)
+
+There is one class, `Formula`, for every kind of formula. The kind (`law`, `definition`, `correlation`, `model`) is metadata, not a subclass. The library is `formulas`, exported by `from kilojoule import *`, and `formulas.dittus_boelter` is a `Formula`.
+
+| Call                                             | Gives                                                                                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `f` as a cell's last line, or `f.show()`         | The general form, with its note and, when the formula has cases, the cases table                                                                                       |
+| `f.solved_for("Re_D")`                           | A `Formula` rearranged for `Re_D` with sympy. A formula with no closed form raises an error that points to `evaluate`. More than one root gives the roots as a list    |
+| `f(Re_D=…, Pr=…)`                                | The value of its output (`Nu_D`), in the output's declared units                                                                                                     |
+| `f.evaluate("Re_D", Nu_D=…, Pr=…)`               | The value of any other symbol: the closed form if there is one, else solved numerically, bracketed by the symbol's valid range                                         |
+| `f(Nu_D=…, Re_D=…, Pr=…)`, every symbol given    | A check, as a `==` statement gives: ✓, or the residual where the sides don't agree                                                                                    |
+| `f.check(Re_D=…, Pr=…)`                          | Each condition, listed as met, not met, or not checked (a name it needs wasn't given)                                                                                 |
+| `f.code(target="Nu_D", names={…}, style=…)`      | Text to paste that runs without kiloJoule (only `math`): the comments, the cases as `if`/`elif`, the equation. `style="showcalc"` gives a `#=` line with markers instead |
+| `f.name`, `f.references`, `f.assumptions`, …     | The metadata; `help(f)` and `f.info()` show all of it                                                                                                                 |
+
+- **Units.** Each symbol declares its units. Arguments are converted, and a quantity that can't be converted raises `TypeError`, as `Unknown` does. A dimensionless symbol takes a plain number or a dimensionless quantity.
+- **Ranges (D51, decided 2026-12-22).** A value outside a formula's stated range warns (`FormulaRangeWarning`), naming the symbol, the value and the range. In showcalc the warning is a note on the line (guideline 2). The setting `formulas.out_of_range` turns it off with `"ignore"`; `"warn"` is the default, and `"error"` is also available. A range the source doesn't state isn't checked, and `check()` says so.
+- **Cases (D52).** Some coefficients depend on the conditions:
+  - When they depend on a value, the case is chosen automatically, and the choice is shown. For Hilpert: "Re_D = 2.0 × 10⁴ is in 4000–40 000: C = 0.193, m = 0.618".
+  - When they depend on something no value gives, the notebook names an option, for example `process="cooling"` for Dittus–Boelter. If the option is left out, the call raises `TypeError` and lists the choices. There is no default, because a wrong guess is a silent 10 % error.
+  - A value outside every case raises `ValueError`.
+
+#### `#=` shows, code calculates (D49)
+
+This follows the rule features 2 and 4 already set: `#=` lines never run and never feed the solver, while calculations and `==` statements do. A formula doesn't add a third way.
+
+```python
+%%showcalc
+#= formulas.dittus_boelter                                            # general form, note, cases
+#= formulas.dittus_boelter(Nu_D=Nu_D_air, Re_D=Re_D_air, Pr=Pr_air)   #[show=sn] with this problem's names
+#= formulas.first_law_cv.solved_for("Wdot")                           #[box]
+Nu_D_air = formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")
+Nu_D_water == formulas.hilpert(Re_D=Re_D_water, Pr=Pr_water)
+formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2])
+```
+
+- **`#= formulas.NAME`, with or without arguments, is a display form** in the D41 family. `formulas.` is looked up in the library, not in the namespace, the way `tex.NAME` isn't looked up. The arguments are expressions, as anywhere on a `#=` line (`h[1]`, `Re_D_air`), and they replace the formula's symbols. Markers apply: `show=`, `box`, `emph`, labels, rubric points and `tex.*`. The formula's note goes under it.
+- **A calculation expands the formula.** `Nu_D_air = formulas.dittus_boelter(…)` shows `Nu_D_air = 0.023 Re_D_air^{4/5} Pr_air^{0.3}`, then the substituted form and the result, then a source line: "Dittus–Boelter (1930); n = 0.3 (cooling); properties at T_m". The rows are a calculation's, so `s`, `n`, `r` and every marker work. With an unknown it's D26: the line is shown symbolically and kept for the solver with the formula already expanded. That lets the solver solve for any of the formula's symbols, not only its output, and lets the symbolic method see inside it.
+- **`lhs == formulas.NAME(…)` is a `==` statement** (D2): checked when every value is known, and solved for whichever value is unknown once the solver exists.
+- **A bare call that gives every symbol is an equation.** This is for laws with no single output, such as `formulas.steady_flow_energy(…)` above. It's shown and checked like a `==` statement. In plain Python it returns the check, and an undefined name raises `NameError`, as `==` does. A bare call that leaves a symbol out raises `TypeError`, in showcalc and plain Python alike (guideline 1).
+- **In a plain cell** the same calls run as Python. `Equation(formulas.dittus_boelter, Re_D="Re_D_air", Pr="Pr_air", box=True)` shows a formula with the cell's names. The names are text, read from the namespace as `Equation`'s text is, so `Equation` stays display only (D3). A formula's symbols may not be named like `Equation`'s keywords (`show`, `box`, `label`, …); loading a formula checks this.
+- **Alternative (not proposed): `Equation(formula, solve=True)` feeds the solver.** It would give `Equation` a second meaning, and a plain cell has no solver to feed.
+
+#### Defining a formula: one TOML file each (D48, decided 2026-12-22)
+
+A formula is a TOML file whose name is its ID (`dittus_boelter.toml`), so the name must be a Python identifier. The equation is written in kiloJoule's equation grammar, so the renderer, the solver and sympy can all read it.
+
+```toml
+schema = 1
+name = "Dittus–Boelter"
+aliases = ["Dittus-Boelter", "McAdams"]
+kind = "correlation"
+description = "Local Nusselt number for fully developed turbulent flow in a smooth circular tube"
+equation = "Nu_D = 0.023*Re_D**(4/5)*Pr**n"
+output = "Nu_D"
+note = "Properties at the mean temperature T_m."               # shown with every display
+instructions = "For large property variations, use Sieder–Tate; for 3000 < Re_D < 10⁴, Gnielinski."
+assumptions = ["fully developed", "smooth tube", "moderate temperature difference"]
+valid = ["Re_D >= 1e4", "0.6 <= Pr <= 160", "L/D >= 10"]       # L and D are checked only if given
+references = [{ key = "Dittus1930" }, { key = "Winterton1998", where = "Eq. (1)" }]
+
+[facets]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = ["isothermal", "isoflux"]
+
+[symbols]
+Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D' }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D' }
+Pr   = { quantity = "Prandtl number", latex = '\mathrm{Pr}' }
+
+[options]
+process = ["heating", "cooling"]
+
+[[cases]]
+when = { process = "heating" }
+n = 0.4
+
+[[cases]]
+when = { process = "cooling" }
+n = 0.3
+
+[[examples]]                                # run by `check` and by the tests
+given = { Re_D = 5e4, Pr = 0.7, process = "heating" }
+expect = { Nu_D = 114.5 }
+```
+
+- A case chosen by value writes its condition as a string: `when = "4000 <= Re_D < 40000"`, with `C = 0.193` and `m = 0.618`.
+- `valid` uses the limit syntax from feature 14. A chain with numbers, such as `0.6 <= Pr <= 160`, is also read as a range for filtering.
+- `[constants]` gives constants with units (`g = "9.80665 m/s^2"`). They're shown as symbols and substituted in `n` rows.
+- `display` (optional) is the general form written with D41 display forms. It's used when a formula is shown with no arguments, while `equation` is what's computed. For example, the first law's general form shows `cancel(d(E_cv)/d(t), 0)` and sums over inlets, and its steady single-stream form computes. A formula that has only `display` (sums over any number of inlets) is shown but can't be called, and calling it raises an error that names the variants that do compute (`variants = [...]`).
+- The same fields are keyword arguments to `Formula(...)`, so a formula can be defined in a notebook and added for the session with `formulas.add(f)`. A TOML file is simply those arguments written down.
+- **Why TOML.** `tomllib` is in the standard library (guideline 4), `kilojoule.toml` already uses it, and a file is data, not code: a shared set can be listed, searched and checked without running anything. Every field can also be validated.
+- **Alternatives.**
+  - A Python module per formula: more flexible, but it runs code when loaded, and the library can't be listed without importing every module.
+  - Markdown with YAML frontmatter: each file would be its own doc page, readable in Obsidian and myst. But YAML needs PyYAML, which isn't in the standard library, and equations in prose are harder to validate.
+- **Later (additive): `function = "module:name"`** for a formula that isn't an equation, such as a value read from a chart or an iterative procedure.
+
+#### Sets: where formulas come from (D50)
+
+A set is a folder of formula files plus a `set.toml` with its name, description, version, the facet values it defines, and the references it adds (in the `Reference` fields from feature 11, for sources `_bibliography.py` doesn't have). The library looks in four places:
+
+1. **Built in:** `kilojoule/formulas/<set>/`, with the sets `thermo`, `heat_transfer` and `fluids`.
+2. **Installed packages:** packages that declare a `kilojoule.formulas` entry point. A course or a colleague shares a set with `pip install`.
+3. **The user's own:** `formulas/` in `config_dir()` (`%APPDATA%\kilojoule\formulas` on Windows). This is outside the installed package, so upgrades don't touch it.
+4. **A course or project:** `formulas/` next to a `kilojoule.toml` in the notebook's folder or a folder above it, found the way `find_definition` finds profiles. For example, `Courses/ME325/formulas/` could hold the textbook's equation numbers.
+
+- **IDs are qualified by their set:** `heat_transfer.dittus_boelter`. The short form `formulas.dittus_boelter` works when only one set has that name. When two sets do, it raises an error that lists both full names. Nothing is overridden silently (guideline 2).
+- **`extends = "heat_transfer.dittus_boelter"`** in a set's file adds references, notes or instructions to that formula and shows them as coming from the set. It can't change the equation, the coefficients or the ranges. A changed formula needs a name of its own.
+- **Every set found is loaded.** D16 applies definitions only when a notebook names them, because they change values. A formula changes nothing until a notebook calls it by name, so there's nothing to opt into. Loading is lazy: the files are read the first time `formulas` is used, and sympy is imported only when solving. A name the notebook uses that isn't found raises an error listing the sets that were searched and where.
+- **`python -m kilojoule.formulas validate PATH`** validates a set (`validate`, not `check`, since `f.check()` is a formula's range check). It parses every equation, checks that symbols are declared, that units convert, that facet values are in the set's vocabulary and that references exist, and runs every `examples` entry. The built-in sets run it in the tests.
+
+#### Finding a formula (D53)
+
+```python
+formulas.search("Nusselt")
+formulas.search("Nusselt").where(flow="external", geometry="cylinder", Re_D=Re_D, Pr=Pr)
+```
+
+- **Search** matches the words in any order, ignoring case, against the name, aliases, output quantity, description, facets and assumptions.
+- **The result shows a table** with each formula's name, conditions, ranges and source. Under the table it lists the facets that are left, with counts and the call that narrows them:
+  ```text
+  24 formulas for "Nusselt". Narrow with .where(…):
+    flow: internal (9), external (11), enclosure (4)
+    convection: forced (16), free (8)
+    surface: isothermal (14), isoflux (7)
+    geometry: circular tube (7), flat plate (6), cylinder (4), sphere (3), …
+    ranges: Re_D, Re_x, Ra_L, Pr, e.g. .where(Re_D=2.1e4)
+  ```
+- **`.where(facet=value)`** keeps the formulas that have that value. **`.where(Re_D=…)`** keeps those whose ranges admit the value, and for a formula with cases it shows which case applies. A formula with no stated range for that symbol stays in the list, marked "range not stated". One that doesn't use the symbol is dropped. Values can be quantities; units are converted.
+- **The facet vocabulary comes from the sets** (`[facets] flow = ["internal", "external", "enclosure"]` in `set.toml`). A misspelled value in a formula file fails `check`, and `.where(flow="externall")` raises with a suggestion.
+- **The result is a list (`FormulaList`):** it can be indexed and iterated, and its formulas reached by name.
+- **The search is written as code** in the notebook, so it can be re-run and it prints in the PDF.
+- **Later (additive): `formulas.browse()`**, with ipywidgets dropdowns for facets and number boxes for ranges, which shows the matching `.where(…)` line to copy. Only when ipywidgets is installed: it isn't a dependency, and CoCalc and PDFs don't show widgets reliably.
+
+#### Documentation
+
+- **Built-in sets:** a page per set in `docs/formulas/`, with the facets as a table at the top, then a section per formula. Each section shows the general form, note, assumptions, ranges, cases, references and a code sample. A small Sphinx extension generates the pages from the files when the docs are built, so the docs and the files can't disagree and Sphinx's search finds every formula.
+- **Other sets:** `python -m kilojoule.formulas docs OUT [PATH …]` writes the same pages as Markdown for a user's or a course's set (built as `OUT` first, like `validate [PATH …]`).
+
+#### Starter sets and citations (D54)
+
+- **`thermo`:**
+  - The first law: closed system, the control volume's general form (display only), and steady flow with one stream.
+  - The second law: entropy balances for a closed system and a control volume.
+  - Isentropic efficiencies for a turbine, compressor, pump and nozzle.
+  - Carnot efficiency and COPs.
+  - The ideal gas law, the ideal-gas entropy change (constant c_p, and the s° form), and polytropic work.
+- **`heat_transfer`:**
+  - Internal flow: laminar fully developed (3.66 and 4.36), Hausen, Sieder–Tate, Dittus–Boelter and Gnielinski.
+  - External flow: flat plate (laminar, turbulent and mixed, isothermal and isoflux), Churchill–Bernstein, Hilpert, Zukauskas, Whitaker (sphere) and Ranz–Marshall.
+  - Free convection: Churchill–Chu (vertical plate and horizontal cylinder), horizontal plates and Morgan.
+  - Definitions: Re, Pr, Nu, Gr, Ra and the film temperature.
+- **`fluids`:** laminar 64/Re, Colebrook, Haaland and Swamee–Jain.
+  - **`moody_friction_factor` becomes a formula (decided 2026-12-22, with D56).** It's the Darcy friction factor for fully developed flow in a circular tube, `kj.formulas.moody_friction_factor`, with two cases chosen by value (D52): laminar, f = 64/Re_D, up to Re_cr = 2300 (an option, as the function's `Re_cr` argument is now); and Colebrook above it.
+    - It gets aliases for the other names it goes by: `"Moody"`, `"Colebrook"`, `"Colebrook–White"` and `"Darcy friction factor"`.
+    - `kilojoule/friction.py` is removed. 5 course notebooks call `moody_friction_factor(Re, e, D, relative_roughness=…)`; they're rewritten in the notebook pass, with the formula's symbols (`Re_D`, `epsilon`, `D`).
+    - **Colebrook's own formula folds into it (done 2026-12-22 for Colebrook; the laminar 64/Re formula stays a formula of its own, a variant).** A lookup tries IDs before aliases (`_sets._find`), so while `colebrook.toml` exists, `formulas.colebrook` reaches it, and the alias `"Colebrook"` on this formula would never be used. So `colebrook.toml` and the laminar 64/Re formula become this formula's two cases, and `haaland`, `petukhov_friction_factor` and `gnielinski` point their `see_also` at `moody_friction_factor`. `#= formulas.colebrook` then shows both cases, like any formula with cases.
+    - Colebrook's stated range is Re_D ≥ 4000, so 2300 < Re_D < 4000 warns (D51), where the function was silent. The transitional range is uncertain, so the warning is right.
+- **Citations:** built-in formulas cite the original sources (Dittus and Boelter 1930, Hilpert 1933, Žukauskas 1972, Churchill and Chu 1975, Gnielinski 1976, Churchill and Bernstein 1977), keyed in `_bibliography.py` as feature 11 does. The coefficients are checked against the originals or a public secondary source, and the `examples` come from them. A textbook's equation numbers belong in a course set through `extends`, since Bergman is deprecated as a data source.
+
+#### Order
+
+- **Wanted for the spring term (decided 2026-12-22).** Steps 1–3 land before classes, with a first set of formulas. More formulas are added throughout the term.
+  - **The formula file format (schema 1) is fixed before classes**, as the syntax is (D9). Later fields may only be added, so formulas written during the term never need rewriting.
+  - A formula added to a course set (place 4) or to the user's own folder (place 3) is available at once. One added to a built-in set waits for a kiloJoule release.
+- **Nothing here breaks anything.** Reserved for 0.7:
+  - The names `formulas` and `Formula` in `from kilojoule import *`. Neither is in sympy (checked 2026-12-22).
+  - `formulas.` as a display form on `#=` lines. No course notebook has a `#=` line.
+- **Step 1** (done 2026-12-22, below): `Formula`; TOML loading; sets from all four places; `show`, `evaluate`, `solved_for`, `check` and `code`; ranges and cases; a few formulas from each starter set.
+- **Step 2** (done 2026-12-22, below): showcalc: the `#=` display form, expanded calculations, and `==` and bare-call equations.
+- **Step 3** (done 2026-12-22, below): search and facets, and the generated docs.
+- **Step 4** (done 2026-12-22, below): the rest of the starter sets. More formulas go in through the term, under schema 1.
+- **With the solver (feature 4):** solving expanded formulas, and a case chosen by an unknown value (as sympy's `Piecewise`, or numerically).
+- **Later:** `browse()` and `function=`.
+
+**Step 1, done 2026-12-22.** `kilojoule/formulas/`; documented in [formulas.md](formulas.md).
+
+- **The package is the library.** `kilojoule.formulas` is a module whose `__getattr__` gives sets (`formulas.heat_transfer`) and formulas by ID (`formulas.hilpert`); `get()` also takes a name or an alias, ignoring case, dashes and accents. `add`, `reload`, `sets`, `ids`, `problems` and `validate` are its functions, so no set or formula can take those names (`_sets.RESERVED_NAMES`). `from kilojoule import *` exports `formulas` and `Formula`. The sets are read the first time a formula is used, and sympy and scipy load only when rearranging or solving.
+- **`Formula`** (`_formula.py`) checks every field when it's made: the equation has two sides of names, numbers, arithmetic and the listed functions (no subscripts, attributes or other calls); every name is a declared symbol, constant or coefficient, and each has one role; options aren't in the equation; every case gives the same coefficients; no symbol is named like a keyword of `Equation` or `evaluate`. An unknown field in a file is an error (schema 1 is fixed; later fields are additive).
+- **Evaluating.** `f(**given)` gives the output; with every symbol given, a `Balance` (✓ or the residual, to `display.check_tolerance`). `evaluate(target, bounds=None, **given)` takes the other side when `target` is a side by itself, and otherwise finds it numerically: a sign-change scan over the range the conditions give it (else 10⁻¹² to 10¹², and negative values unless the symbol is `positive`), each bracket narrowed with `brentq`, poles dropped. There's no symbolic attempt, so evaluating never waits on sympy; a root in range is preferred, and more than one is an error that asks for `bounds`. Solving for a symbol a case depends on tries each case and keeps the roots inside it.
+- **Numbers in conditions are in each symbol's declared units** (`"T_s <= 400"` is 400 K when `T_s` is in K), so conditions stay plain comparisons. A symbol only a condition uses (`L/D >= 10`) is optional, and `check()` lists its condition as not checked.
+- **Units.** Arguments convert to the declared units, and a plain number for a symbol with units is refused (`TypeError`), so a value in the wrong units can't slip in. Results are quantities in the target's units.
+- **Ranges (D51).** `FormulaRangeWarning` at the notebook's line (`skip_file_prefixes`), `FormulaRangeError` with `"error"`. `formulas` joins the sections the user's own file applies by itself (`AUTO_SECTIONS`), since the setting changes no value.
+- **Rearranging.** `solved_for` uses sympy with each decimal standing in for a symbol while it solves, so the result keeps `0.023` as written (`Re_D = Nu_D**(5/4)/(Pr**(5*n/4)*0.023**(5/4))`) rather than `1000*230**(3/4)/529` or `111.645…`. Positive symbols drop the other roots; more than one root gives a list.
+- **Showing.** `Equation` takes a formula in place of its text, with each symbol as the notebook's expression (a string) or a value, and options; `f.show(...)` is the same. A symbol not named stays the formula's own (the notebook's `C` is never read for Hilpert's `C`), and a name both the notebook's expression and the formula use is an error. When the values decide a case, its coefficients go in the `n` row. Under the equation, `Equation.note`: the name, the source, the case in math, and the notes. A formula as a cell's last line shows `markdown()`: description, general form, notes, cases table, range, assumptions, symbols, options, instructions and source. Symbols' `latex` applies while it's rendered, unless the notebook set its own.
+- **`code()`** (`_code.py`) writes comments (source, range, notes, units, inputs), constants, the cases as `if`/`elif` with `process = ...` for an option not given (so it can't run on a choice nobody made), then the equation; another target uses its closed form when the target appears once, else a `brentq` residual with the range's bounds or `...`. `style="showcalc"` adds the source as a Markdown string and the general form as a `#=` line.
+- **Sets** (`_sets.py`): built in, entry points, `config_dir()/formulas`, and `formulas/` beside each `kilojoule.toml` from the working folder up. `set.toml` is optional; formula files loose in a `formulas/` folder are the set `user` or `local`. A second set with a name already loaded is skipped with a warning. A file that can't be read is skipped with a `FormulaFileWarning` naming it, and `formulas.problems()` lists them. `extends` adds only references, notes and instructions, and resolves references in the extending set's `set.toml` first.
+- **`validate()`** and `python -m kilojoule.formulas validate [PATH …]`: reading, references found, facet values in the set's vocabulary, both sides of the equation with the same dimensions (each symbol a distinct multiple of its units, so a difference isn't zero), every example within its tolerance and inside the range, and a citation on every correlation.
+- **Starter sets, 17 formulas.** `heat_transfer`: Reynolds number, Newton's law of cooling, Dittus–Boelter, Gnielinski, laminar fully developed flow (isothermal and isoflux), Hilpert, Churchill–Bernstein. `thermo`: first law (closed system; steady flow with kinetic and potential energy), turbine and compressor isentropic efficiencies, Carnot efficiency. `fluids`: laminar, Colebrook, Haaland and Petukhov friction factors. Ten references added to `_bibliography.py`, each DOI checked against Crossref; Gnielinski cites the 1975 German original, with the 1976 translation in its note. The examples are computed by hand from the equations (Colebrook and Haaland from Moody-chart values); values printed in the sources should replace them where they can be read.
+- **Not built in step 1:** `display` is read and shown as written, since D41's display forms don't exist yet; no starter formula uses it.
+- Equation's other uses are unchanged. `tests/test_formulas.py` has 48 tests; the suite passes (2,391 without the golden outputs), and no golden output changed (63 of 63 replay).
+
+**Step 2, done 2026-12-22.** `kilojoule/_showcalc/formulas.py`; documented in [formulas.md](formulas.md#in-a-showcalc-cell).
+
+- **Expansion is on the AST.** `expand()` finds each call whose function is a formula (a name or attributes of one, looked up without calling anything) and, where it can, replaces the call node with the formula's other side: the argument nodes in place of its symbols (they keep their positions in the cell), the case's coefficients as numbers, and its constants as names bound in the namespace only while the line is shown (`Expansion.bound`), whose source text is the formula's own name (`g`). The side's text is appended to the renderer's lines so the new nodes have positions too. Expanded nodes go to the renderer; the statement as written is what runs, so the result is the formula's (in its output's units) and the substituted form is the notebook's values.
+- **When it can't expand**, the call is shown as written: the output isn't a side by itself (Colebrook), a symbol isn't given, or the case isn't decided (an unknown value, an option missing). A function the formula calls must be the notebook's numpy or math one, or one the notebook hasn't (bound while shown); a notebook's own `log` stops expansion.
+- **The line underneath** (`Formula._note_line`): name, source, case in math, notes; with cases and none chosen, the cases table (`_cases_table`, shared with `markdown()`). `Equation(formula)` without arguments now shows the table too.
+- **Ranges.** `formulas._formula.range_notes()` collects the range warnings a statement gives (a context variable that `_warn_range` checks), and `**Outside its range:** … holds for …; here …` goes under the line. A hidden line warns after all; inside a loop or an `if` nothing is collected, since a loop's lines don't show notes. `"error"` still raises.
+- **`==`**: `_comparison` renders the expanded sides and checks the sides as written. **A bare call giving every symbol** renders both sides expanded and checks with the `Balance` the call returns, its right side converted to the left's units. With an unknown it's shown highlighted and not checked; if the case can't be decided it's shown as a `#=` line would show it.
+- **Unknowns (D26).** The unknown keeps the expanded right side for the solver, with constants written as `Quantity(…)` (`FormatCalculation(solver_source=…)`).
+- **`#=` lines** (`display_form`, `Equation._of_line`, also in loops): `formulas.NAME`, `formulas.SET.NAME`, either with `(symbol=expression, …)` or `.solved_for("x")`. `formulas` (or `kj.formulas`, `kilojoule.formulas`, for D56) is the library whatever the notebook binds; a name the library hasn't is a `LookupError` with its suggestion, a set alone or a positional argument an error.
+- **Not done:** loop passes don't show the line underneath; an implicit formula isn't written out in a calculation (a `#=` line shows it); `f.evaluate("Re_D", …)` in a calculation is shown as the call.
+- Tests: 27 more in `tests/test_formulas.py` (75). The suite passes (2,478 without the golden outputs), and no golden output changed (63 of 63 replay): no course notebook calls a formula yet.
+
+**Step 3, done 2026-12-22.** `kilojoule/formulas/_search.py`, `_docs.py` and `_sphinx.py`; documented in [formulas.md](formulas.md#finding-a-formula).
+
+- **`formulas.search(text="", **conditions)`** gives a `FormulaList` over every set (`FormulaSet.search` and `.where` over one). Words are matched as substrings, case, accents and dash kind ignored, against ID, name and aliases (ranked first), the output's quantity, description, facet values and assumptions.
+- **`FormulaList`** is indexed, sliced (a `FormulaList`), iterated, and reached by ID as an attribute or key; `ids` lists full IDs. `str()` and `_repr_markdown_` are the Markdown table (so a bare search in `%%showcalc` shows it), `repr()` a plain-text list.
+- **`.where`.** A keyword that's a facet of these formulas' sets (or one they use) filters by value; one that's a symbol filters by range. A facet value outside the vocabulary, or a keyword that's neither, raises `ValueError` with a suggestion. Values are converted to each formula's units; a failed conversion leaves the formula out with the reason, a failed range condition too ("Left out" under the table). The cases a value allows are worked out without options, so Dittus–Boelter isn't dropped for lacking `process`; exactly one case with a condition is shown in the "Here" column, with ranges not stated and conditions not checked (another symbol needed).
+- **Hints under the table:** facets with more than one value among the formulas, or not on all of them, with counts, in the set's order; symbols with a stated range or deciding a case, most used first. None for a single formula.
+- **Pages** (`_docs.py`): a set page (front matter marking it generated, description, facets with counts of the values used, a table of formulas, then per formula its ID, kind, aliases, description, general form as `$$\begin{aligned}…$$`, notes, cases table, range, assumptions, facets, options, constants, symbols, instructions, see also, full references, the call, and `code()`), and an index with a hidden `toctree`. `write()` rewrites only changed pages and removes generated pages of sets that are gone, never other files.
+- **Sphinx:** `kilojoule.formulas._sphinx` in `docs/conf.py` writes the built-in sets (read from kiloJoule's own folder only, so a user's sets and `extends` never reach the docs) into `docs/formulas/` at `builder-inited`; the folder is in `.gitignore`, and `docs/index.rst` lists `formulas/index`. Checked with a Sphinx 9.2 / MyST 5.2 build: the pages build with no warnings of their own.
+- Tests: 23 more in `tests/test_formulas.py` (94). The suite passes (2,504 without the golden outputs), and no golden output changed (63 of 63 replay).
+
+**Step 4, done 2026-12-22: the rest of the starter sets.** 47 formulas; documented in [formulas.md](formulas.md#a-formula-file).
+
+- **`heat_transfer`, 18 more.** Sieder–Tate (laminar entry; turbulent), flat plate (laminar local, isothermal or isoflux by option; laminar average; turbulent local, isothermal or isoflux; mixed boundary layer average with `Re_x_c`, 0 for a tripped plate), Zukauskas, Whitaker's sphere, Churchill–Chu (vertical plate, all Ra and laminar; horizontal cylinder), Morgan, horizontal plates (Lloyd–Moran upper surface, Radziemska–Lewandowski lower surface, by option), and the Prandtl, Nusselt, Grashof and Rayleigh numbers and film temperature.
+- **`thermo`, 11 more.** Second law (closed system; steady flow), pump (incompressible, `v*(p_e - p_i)`) and nozzle isentropic efficiencies, Carnot COPs (refrigerator; heat pump), ideal gas law, ideal-gas entropy change (constant specific heats; s°), boundary work (polytropic; isothermal ideal gas). `set.toml` gains the facet `substance = ["ideal gas", "incompressible"]`.
+- **`fluids`, 1 more:** Swamee–Jain.
+- **Two additions to case conditions** (schema 1, additive): comparisons joined with `and` (Zukauskas's eight cases: `"40 <= Re_D < 1000 and Pr <= 10"`; `or` is refused), and a case needing an option and a condition both, `when = { orientation = "hot facing up", condition = "1e4 <= Ra_L < 1e7" }`. `condition` is reserved as a name. `code()`, `solved_for` (the `when` round trip), `where()` and the cases table handle both; a condition shows its comparisons separated by commas.
+- **Powers of ten in ranges.** A number in a condition of 10⁴ or more, or below 10⁻³, is shown as `10^{7}` or `4 \times 10^{4}` (cases tables, the line under a calculation, `where()`, pages); `code()` keeps the numbers as written.
+- **References:** 12 added to `_bibliography.py`, each DOI checked against Crossref: Sieder–Tate 1936, Pohlhausen 1921, Colburn 1933 (DOI of the 1964 reprint), Žukauskas 1972, Whitaker 1972, Churchill–Chu 1975 (both), Lloyd–Moran 1974, Radziemska–Lewandowski 2001, Morgan 1975, Swamee–Jain 1976 (erratum in its note); Kays, Crawford and Weigand (4th ed., 2005) as a print book, like Knudsen1958. Left out for want of a source to check: Hausen's laminar entry correlation (1943, no DOI) and Ranz–Marshall (Chem. Eng. Prog. 1952, not in Crossref).
+- **Ranges follow the textbook forms** where they're wider than a source's data (Lloyd–Moran: 2.2×10⁴ to 1.6×10⁹ in the paper, 10⁴ to 10¹¹ here, with the change at 10⁷), and the instructions say so. Horizontal plate exponents are written `Ra_L**(1/m)` so `m = 3` shows rather than 0.333. The lower-surface `Pr >= 0.7` is in the instructions rather than a case condition, so a low Pr isn't "no case applies".
+- **Examples** are computed by hand from the equations, as in step 1.
+- **Moody friction factor (D56):** its two cases have different equations (64/Re_D; Colebrook, implicit), and schema 1 gave cases coefficients only. Decided 2026-12-22: a per-case `equation` (below).
+- Tests: 3 more in `tests/test_formulas.py` (97); the step 3 tests that counted the starter formulas now count from the library. The suite passes (2,575 without the golden outputs), and no golden output changed (63 of 63 replay).
+
+**Per-case equations, done 2026-12-22 (decided the same day, for `moody_friction_factor`).** Additive to schema 1; documented in [formulas.md](formulas.md#a-formula-file).
+
+- **The field.** A case may have `equation`, used in place of the formula's. The formula's `equation` is left out when every case has one (and refused then, as never used); a case without one uses the formula's, which it must then have. Cases sharing the formula's equation give the same coefficients; a case with its own gives only coefficients its equation uses (`Formula.params` is every coefficient, in order, and the cases table shows "—" where a case has none). The output must be in every case's equation. `equation` is reserved as a name.
+- **Evaluating.** Only the equations of the cases that can apply need their symbols: `moody_friction_factor(Re_D=1000)` needs no roughness. Finding a symbol tries each case it has every symbol for, and names the others' missing symbols if none gives a root (`evaluate("Re_D", f=0.064)` is 1000). Every symbol of the decided case given is a check.
+- **Showing.** With no case decided, the general form is raw LaTeX, `\begin{cases}` with each case's equation beside its condition and options (`Formula._piecewise`), shown wherever the general form is (`markdown()`, pages, `#=` lines, `code(style="showcalc")`); a decided case shows its own equation, and the line underneath gives it (`_case_latex`), so an implicit case left as a call still shows its equation. The cases table is left out when there are no coefficients.
+- **Rearranging and code.** `solved_for` rearranges each equation (one root each, else `ValueError`); a target missing from a case's equation is refused. `code()` computes the target in each branch, with `brentq` inside a branch for an implicit equation, its range narrowed by the case's condition.
+- **Fixed on the way:** `code(target=…)` wrote `if` tests on the symbol being found when the case depends on it (Hilpert's `Re_D`), code that couldn't run; it now refuses, pointing to `evaluate`.
+- **`fluids.moody_friction_factor`:** laminar `f = 64/Re_D` for `Re_D <= 2300`, Colebrook above; aliases Moody and Darcy friction factor; cites Moody (1944, DOI checked against Crossref) and Colebrook (1939). The examples are `kilojoule.friction.moody_friction_factor`'s doctest values (0.064; 0.0245207 smooth and 0.0501568 at ε/D = 0.02, Re_D = 25000). **Not yet as decided with D56:** `Re_cr` as an option (an option is a list of strings, and leaving it out would be an error each call; 2300 is fixed for now), `kilojoule/friction.py` stays until the D56 build and the notebook pass.
+- **Colebrook folded into `moody_friction_factor` (done 2026-12-22):** `colebrook.toml` removed; Moody gains the aliases Colebrook and Colebrook–White (so `formulas.colebrook` reaches it, `formulas.fluids.colebrook` doesn't) and Colebrook's example; `haaland`, `petukhov_friction_factor`, `swamee_jain` and `gnielinski` point `see_also` at it. A condition can join comparisons with `or` (not mixed with `and`; its `bounds` are open, since it leaves a gap), so Moody's range is `Re_D <= 2300 or Re_D >= 4000` and a transitional Re_D warns (D51). 47 built-in formulas.
+- **Laminar folded in too (done 2026-12-22, 431e782):** `laminar_friction_factor.toml` removed; aliases "laminar friction factor" and "Hagen–Poiseuille friction factor". 46 built-in formulas.
+- **`facets` renamed `applies_to` (D69, 17ac24c), docs links (D71, 0d6016a), figures (D70):** four starter SVG schematics, drawn for kiloJoule: `fluids/figures/tube_roughness.svg` (Moody, Haaland, Swamee–Jain), `heat_transfer/figures/tube_flow.svg` (Dittus–Boelter, Gnielinski, Sieder–Tate, laminar tubes), `cylinder_crossflow.svg` (Hilpert, Zukauskas, Churchill–Bernstein), `flat_plate.svg` (the four flat-plate correlations). Added 2026-12-23: `sphere_crossflow.svg` (Whitaker), `vertical_plate_free_convection.svg` (both Churchill–Chu vertical plate), `horizontal_cylinder_free_convection.svg` (Churchill–Chu horizontal cylinder, Morgan), and two for the horizontal plate, `horizontal_plate_free_convection.svg` (both orientations) and `horizontal_plate_length.svg` (L = A_s/P for a rectangle and a disk). Every geometry-specific formula has one; definitions (Reynolds, Nusselt, Grashof and other numbers), Newton's law, Petukhov and the thermo set don't.
+- Tests: 10 more in `tests/test_formulas.py` (107). The suite passes (2,587 without the golden outputs), and no golden output changed (63 of 63 replay).
 
 ### 16. Unit conversion factors
 
@@ -1399,8 +1751,8 @@ Course notebooks that use them (16, rewritten in the notebook pass): the HVAC ex
 | This week                     | ~~Remaining decisions~~; ~~lazy imports and pint registry cache (feature 9)~~ (done); 3.14 environments (~~notebook `.venv`~~ done, repo `.venv` left); ~~golden-output tests~~ (done) | no       |
 | Mid to late December          | ~~Refactor A~~ (done); ~~feature 1~~ (metadata; done: `hide`, `box`, `show=`, `eq:` labels, `tex.*`, `emph`); ~~loops and branches (13)~~ (done); ~~styles by role~~ (done); ~~feature 3~~ (unknowns, `Unknown`; done); ~~feature 2~~ (done: `#=` lines, in bodies too, `Equation`, `==`); ~~`setup()` and presets (9) on the parameter store (12)~~ (done); ~~temperature display units (10)~~ (done); ~~t-strings (7)~~ (done); ~~substance registry and native NASA backend as new modules (11)~~ (done) | yes      |
 | Late December – early January | ~~substance units (5) on the registry~~ (done; mixtures decided 2026-12-22, D19, built with feature 18); ~~table API (C)~~ (done); ~~reserve solver and optimization syntax (`Design`, `maximize`, `minimize`, `target`, `tradeoff`, limits)~~ (done); ~~registry behind idealgas, realfluid and humidair, with conventions (11, 12)~~ (done); ~~template shims~~ (done); release 0.7 before classes | yes      |
-| Before classes                | update or rewrite the course notebooks and templates for the new syntax, in one pass (with kmol amounts in the 16 combustion, equilibrium and psychrometry notebooks, D27; rewritten again with chapter 13 once feature 18 is built, D68); course `kilojoule.toml` | —        |
-| Spring term                   | Solver (4); optimization (14), after the solver; pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17); mixture rules (D19), then mixtures, reactions and equilibrium (18), before chapter 13 (D68)                          | no       |
+| Before classes                | formula library (15), steps 1–3, with a first set of formulas and the file format fixed; `import kilojoule as kj` and `kilojoule.symbols` (D56), ahead of the notebook pass; update or rewrite the course notebooks and templates for the new syntax, in one pass (with kmol amounts in the 16 combustion, equilibrium and psychrometry notebooks, D27; rewritten again with chapter 13 once feature 18 is built, D68); course `kilojoule.toml` | —        |
+| Spring term                   | Formula library (15): more formulas through the term (step 4); solver (4); optimization (14), after the solver; pandas internals (C); in-place display updates; numbering polish; PYroMat parity test, then drop it (D17); mixture rules (D19), then mixtures, reactions and equilibrium (18), before chapter 13 (D68)                          | no       |
 
 Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and shows a diff first (first version 2026-12-14, `docs/migrating.md`). It works on each cell's text, so comments and formatting survive. Its rules so far cover `--repeat-for`/`--repeat-n` and the template imports. New breaking changes don't need a rule (2026-12-17); one may be added where it saves time in the notebook rewrite.
 
@@ -1418,7 +1770,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D8  | Substance units: separate dimensions or labels; before January or after 1.0                                        | **Decided:** separate dimensions for everything from property objects and tables, defined on first use (`kg_R134a`); one dimension per substance by InChIKey; one display abbreviation per substance, settable on the property object; plain kg and kmol are generic and take on a substance. Mixtures: D19 |
 | D9  | Version for the spring release                                                                                     | **Decided:** 0.7 with the syntax frozen for the term; 1.0 once the solver has landed and the syntax has held up for a semester                                                                                                                              |
 | D10 | Function-call display (feature 6)                                                                                  | **Dropped for now** (2026-12-22) |
-| D11 | `from kilojoule import *` plus `setup(preset, units=…, T=…)` (feature 9)                                           | **Decided:** adopt; template shims through the spring term, removed at 1.0                                                                                                                                                                                  |
+| D11 | `from kilojoule import *` plus `setup(preset, units=…, T=…)` (feature 9)                                           | **Decided:** adopt; template shims through the spring term, removed at 1.0. The import line changes under D56                                                                                                                                              |
 | D12 | Temperatures stored as absolute values with a °C/°F display unit; no `autoconvert_offset_to_baseunit` (feature 10) | **Done** (2026-12-17): differences are Δ°C in the value; property temperatures are absolute, shown in °C; `SI_C`/`kSI_C`/`USCS_F` are the absolute systems with a display unit |
 | D13 | Template strings for text with live values, `{x}` and `{x=}` (feature 7)                                           | **Done** (2026-12-17): in showcalc and with `Text(t"…")`; format spec `.N` and a unit |
 | D14 | How substances are named (feature 11)                                                                              | **Decided:** names, formulas (a default isomer, with `AmbiguousSubstanceWarning` when ambiguous), CAS numbers, InChI and InChIKey; no SMILES                                                                                                                |
@@ -1454,11 +1806,21 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D44 | How a term that cancels to a value is drawn | **Decided** (2026-12-22): `\overset{v}{\cancel{x}}` in the notebook and the PDF alike, since KaTeX has no `\cancelto` |
 | D45 | The display function for shown equations (`Equation("…")`) | **Partly decided** (2026-12-22): it shows the same grammar as a `#=` line, D41–D42 included, and stays display only. Open: its name. It may become `DisplayEquation` (or similar) to leave `Equation` for the equation objects being designed with feature 15, or merge with them; decide with D47 and D49, which use `Equation(formula, …)` |
 | D46 | `~=` for ≈ in `#=` lines | **Decided** (2026-12-22): a split point like `=`. `~=` is a syntax error in Python, so it can't be misread; `<`, `<=`, `>`, `>=` already work inside a side |
+| D47 | Ready-made formulas (feature 15) | **Proposed** (2026-12-22): one `Formula` class for laws, definitions and correlations (kind is metadata); the library `formulas`, exported; show, `solved_for`, call for the output, `evaluate` for any symbol, `check`, `code` |
+| D48 | How a formula is defined | **Decided** (2026-12-22, after both formats were compared for Hilpert): one TOML file per formula (standard library, data not code), equation in kiloJoule's grammar, with symbols, units, ranges, cases, facets, references and examples; the same fields as `Formula(...)` keywords. Alternatives: a Python module each; Markdown with YAML frontmatter |
+| D49 | Showing a formula versus using it | **Proposed** (2026-12-22): `#= formulas.NAME(…)` only shows it (a display form); a calculation, a `==` statement or a bare call giving every symbol uses it, expanded, so the solver sees inside it; `Equation(formula, sym="name")` shows it in a plain cell and stays display only (D3) |
+| D50 | Where formulas come from | **Proposed** (2026-12-22): sets from kiloJoule, installed packages (entry point), the user's config folder and a course folder by `kilojoule.toml`; all loaded lazily; IDs qualified by set, the short name only when unique, never a silent override; `extends` adds references and notes only |
+| D51 | A value outside a formula's range | **Decided** (2026-12-22): warns by default, as a note on the showcalc line; `formulas.out_of_range = "ignore"` turns it off (`"error"` also available) |
+| D52 | Coefficients that depend on conditions | **Proposed** (2026-12-22): chosen by value automatically and shown (Hilpert's Re ranges); chosen by a required option otherwise (Dittus–Boelter `process=`), with no default |
+| D53 | Finding a formula | **Proposed** (2026-12-22): `formulas.search(text).where(**applies_to, **values)`, whose display lists the remaining `applies_to` keys with counts and the call that narrows them; their vocabularies declared by sets (named `facets` until D69); an ipywidgets `browse()` later, optional |
+| D54 | Citations for built-in formulas | **Proposed** (2026-12-22): the original papers, in `_bibliography.py`; textbook equation numbers in a course set through `extends` |
 | D55 | Unit conversions in the substituted form (feature 16) | **Done** (2026-12-22): a factor equal to one, (1 kJ / 1 kPa·m³), after each part that reads in other units; a sum adds in the units the result needs, or else those that make the factors after it simplest; on by default (`display.conversion_factors`, `#[factors=off]`) |
+| D56 | `import kilojoule as kj` (feature 9) | **Decided** (2026-12-22): two lines, `import kilojoule as kj` and `from kilojoule.symbols import *`; names used inside calculations come in bare, everything else is reached as `kj.<name>` (`kj.setup`, `kj.states.fix`, `kj.Summary()`, `kj.maximize`); a bare name is the same object as `kj.<name>`; `kj.Summary()` finds `kj.states` and `kj.processes` itself. `kilojoule.symbols` (a module, name kept) gives the math, the constants, `Quantity`, `qty`, `Unknown` and every column; `from kilojoule import *` gives the same without the columns, as `from sympy import *` gives no `x`; both take the math from a private `_math.py`. No subsets by topic (dropped: the templates' many import lines, the preset chosen twice). No API names in either star import. `np` and `plt` aren't bare. Clashes with sympy (`N`, `Q`, `gamma`, 14 math names) go by import order. `moody_friction_factor` becomes a formula (`kj.formulas.moody_friction_factor`, aliases Moody, Colebrook, Colebrook–White). **Built** 2026-12-23 (branch `kj-namespace`); `kilojoule.friction` kept, unimported, until the notebook pass |
 | D57 | A table of processes (feature 17) | **Decided** (2026-12-22): `processes`, made by `setup()`; `q[2, 3]` for process 2→3 (ID `'2-3'`, so `q['2-3']` too) and text for a named process (`Wdot['comp']`); thermo and humid air show `q`, `w`, `Q`, `W`, `Qdot`, `Wdot`, other columns appear on first use |
 | D58 | Sums around a cycle (feature 17) | **Decided** (2026-12-22): `q.net(1, 2, 3, 4)` adds signed entries around the cycle; a process with no entry counts as zero, and `%%showcalc` writes every term, 0 included |
 | D59 | A process's path for plots (feature 17) | **Decided** (2026-12-22): optional, `processes[2, 3, 'path'] = 'isentropic'`; `processes.add('comp', 1, 2)` gives a named process its states; without a path, a plot infers it from the states |
 | D60 | Changes in state properties over processes (feature 17) | **Decided** (2026-12-22): with `setup("thermo")`, `Delta_h[2, 3]` = `h[3] - h[2]` for each states column with units other than a substance's constants (M, R, c_v, c_p), filled in from the states wherever both have a value, worked out each time it's read; a value set by hand holds until the states give one |
+| D61 | A short name for `Quantity` (feature 9) | **Decided** (2026-12-22): `qty`, a second bare alias of `kj.Quantity` from `from kilojoule import *`, also taking one string (`qty("300 K")`); `Q_` (pint's alias) reads as heat beside `Q[1, 2]`; units times numbers fail for °C and °F; bare unit names and strings into tables rejected. showcalc matches the object, not the name `Quantity`. **Built** 2026-12-23 with D56 |
 | D62 | Mixtures (feature 18) | **Decided** (2026-12-23): a substance, `kj.Mixture({…}, abbreviation=…)`, abbreviation required; mole amounts or fractions by default, `basis="mass"`; evaluated by `kj.idealgas.Properties(mix)` or `kj.realfluid.Properties(mix)`, or `model=` for one line; CoolProp real-fluid mixtures included, with clear errors for missing pairs and failed flashes |
 | D63 | Values for each species of a mixture state (feature 18) | **Decided** (2026-12-23): a `species` table, its entries a second index on the states columns (`N[2, 'CO2']`, `y[2, 'CO2']`, `p_i[2, 'CO2']`, `h_molar[2, 'CO2']`); an undefined name whose second index is a registry substance is a species, otherwise a process; shown species first ($y_{\mathrm{CO_2},2}$); a state's species rows show once used or filled |
 | D64 | A composition the notebook works out or doesn't know yet (feature 18) | **Decided** (2026-12-23): `kj.Mixture(species='P')` reads the state's species rows at each use; an unknown amount leaves the state unknown until the solver gives it |
@@ -1466,6 +1828,9 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D66 | Reactions as processes (feature 18) | **Decided** (2026-12-23): `reaction=` on a process; the reaction checks the element balance and fills the species amounts per kmol of fuel, by inlet order; Q and W in kJ/kmol_fuel; sums `H_in` and `H_out`, on the formation basis whatever the convention; `kj.reactions.complete(fuel, air=…)` |
 | D67 | Equilibrium (feature 18) | **Decided** (2026-12-23): the extent-of-reaction method through the solver, as taught; `kj.equilibrium(state, reactants=…, p=…, T= or h=)` by Gibbs minimization, written natively on the NASA data (no Cantera) |
 | D68 | When the mixture, combustion and equilibrium notebooks are rewritten (feature 18) | **Decided** (2026-12-23): twice, in the one-pass rewrite with kmol amounts (D27), and again once D19's rules and feature 18 are built, before chapter 13; the Final Exam Q3 combustion versions before the final |
+| D69 | The formula field `facets` | **Decided** (2026-12-22): renamed `applies_to` (formula files, `set.toml`, `Formula(applies_to=…)`, `formula.applies_to`), matching the search table's column "Applies to". Alternatives: `facets` (the search-software term), `tags` (implies a flat list), `classification`/`category` (imply one tree), `properties`/`conditions`/`options`/`attributes` (each already means something in kiloJoule) |
+| D70 | Figures of a formula (feature 15) | **Built** (2026-12-22, open to change): `[[figures]]` tables with `file` (SVG, PNG or JPEG inside the set's folder, relative to the formula file), `caption`, `alt`, `credit`; several per formula, shared between formulas; `extends` can add them. `formula.figures` shows them; the formula's own display puts them under its general form; a search result's `.figures` shows each once, headed by the formulas using it, and the table says when there are any; docs pages copy them into `_figures/`; `%%showcalc` never shows them. A figure's `symbols` (2026-12-23) lists the symbols and options it shows; the symbol table and option lines say "(Figure 2)", a link to the figure's anchor (`formula-SET-ID-figure-N`) on docs pages; figures are always numbered, except a search result's, headed by their formulas. Thumbnails (2026-12-23): in a notebook (`_repr_markdown_` only, not `markdown()`, `str()` or the docs), a Figure column after Formula with each figure as an inline `<img>` holding its data, 72 px high (a height, so rows match), the caption on hover, stacked when there are several; `params["formulas.thumbnails"]` (default True) turns them off; checked in nbconvert's HTML, not yet in VS Code or JupyterLab |
+| D71 | Links from search results to the docs (feature 15) | **Built** (2026-12-22): each name in a search table links to its section (`formula.docs_url`, anchor `formula-SET-ID`), and a formula's display ends with a Docs link; built-in sets at `params["formulas.docs_url"]` (default `https://kilojoule.readthedocs.io/en/latest/`, to confirm), a user's set when its `set.toml` gives `docs` |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
