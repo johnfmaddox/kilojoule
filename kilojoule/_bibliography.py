@@ -390,14 +390,8 @@ REFERENCES = (
         doi="10.1016/S0065-2717(08)70153-9", access=_PAYWALLED,
     ),
     # ---- software, for kj.Sources() (feature 19); keyed by name when there's
-    # no paper to cite. A long author list ends in "et al." (BibTeX "and others").
-    Reference(
-        key="Maddox2020", authors=("J. F. Maddox",), year="2020-2026",
-        title="kiloJoule: engineering calculations with units and property data for fluid "
-              "mechanics, thermodynamics and heat transfer",
-        publication="Python package", url="https://github.com/johnfmaddox/kilojoule",
-        access="MIT License",
-    ),
+    # no paper to cite; kiloJoule's own comes from CITATION.cff (kilojoule._citation).
+    # A long author list ends in "et al." (BibTeX "and others").
     Reference(
         key="Pint", authors=(), year="2012-2026", title="Pint: makes units easy",
         publication="Python package", url="https://github.com/hgrecco/pint", label="Pint",

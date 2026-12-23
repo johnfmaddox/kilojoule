@@ -164,11 +164,12 @@ def symbol(name):
 
 # ------------------------------------------------------------------ software
 
-#: what ``software=`` can list: name -> (distribution, module, reference key, group)
+#: what ``software=`` can list: name -> (distribution, module, reference key, group);
+#: kiloJoule's reference (key None) comes from CITATION.cff (kilojoule._citation)
 #: group "data" libraries are listed when they supplied values; "stack" ones
 #: only with ``software="all"``, when they're loaded
 SOFTWARE = {
-    "kiloJoule": ("kilojoule", "kilojoule", "Maddox2020", "always"),
+    "kiloJoule": ("kilojoule", "kilojoule", None, "always"),
     "CoolProp": ("CoolProp", "CoolProp", "Bell2014", "data"),
     "PYroMat": ("PYroMat", "pyromat", "Martin2015", "data"),
     "Pint": ("Pint", "pint", "Pint", "stack"),
@@ -197,6 +198,7 @@ def _version(distribution, module):
 
 def _software(which):
     """``[(name, version, reference, subjects)]`` for ``Sources(software=which)``"""
+    from . import _citation
     from .references import get
 
     if which in (None, False, "none"):
@@ -209,7 +211,8 @@ def _software(which):
             continue
         if group == "stack" and (which != "all" or module not in sys.modules):
             continue
-        found.append((name, _version(dist, module), get(key), list(_SOFTWARE.get(name, ()))))
+        ref = _citation.reference() if key is None else get(key)
+        found.append((name, _version(dist, module), ref, list(_SOFTWARE.get(name, ()))))
     return found
 
 

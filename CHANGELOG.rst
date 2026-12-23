@@ -12,6 +12,9 @@ Unreleased
   values, with versions), each with what it was used for.
   ``software="all"`` adds Pint, NumPy, SymPy, SciPy, pandas and
   Matplotlib; ``.bibtex()`` gives BibTeX. See docs/sources.md.
+- ``CITATION.cff`` says how to cite kiloJoule (GitHub's "Cite this
+  repository", Zenodo); ``kj.Sources()`` reads kiloJoule's entry from it.
+  Update its ``version`` and ``date-released`` with each release.
 - ``realfluid.Properties(...).references`` and ``.source`` now include
   the papers CoolProp cites for the fluid (equation of state, viscosity,
   thermal conductivity), read from CoolProp's own bibliography.

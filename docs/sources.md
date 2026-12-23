@@ -24,7 +24,7 @@ kj.Sources()
 >
 > **Software**
 >
-> - kiloJoule 0.7.0: J. F. Maddox (2020-2026). kiloJoule: … <https://github.com/johnfmaddox/kilojoule>
+> - kiloJoule 0.7.0: J. F. Maddox (2027). kiloJoule, version 0.7.0. Python package. <https://github.com/johnfmaddox/kilojoule>
 > - CoolProp 8.1.0: I. H. Bell, J. Wronski, S. Quoilin and V. Lemort (2014). … *Used for: water.*
 
 ## What's listed
@@ -38,6 +38,8 @@ kiloJoule keeps a record as the notebook runs. `kj.setup()` clears it, so a note
 Entries are sorted by first author within each section, and cited author–year, the way the notes under `%%showcalc` lines cite them.
 
 A value copied by hand from a table, or a constant typed into a cell, isn't recorded: cite it in the notebook's text.
+
+kiloJoule's own entry comes from `CITATION.cff` at the root of its repository, the file GitHub's "Cite this repository" button reads: its authors, and the version and date of the release it names. The build copies the file into the package, so an installed kiloJoule reads the same entry.
 
 ## Other forms
 
