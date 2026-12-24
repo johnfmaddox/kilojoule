@@ -1,0 +1,31 @@
+schema = 1
+name = "Rose, minimum enhancement of condensation on a finned tube"
+aliases = ["Rose", "low-finned tube condensation"]
+kind = "correlation"
+description = "Minimum ratio of the heat rate of a horizontal tube with small annular fins to that of the same tube without fins, in film condensation"
+equation = "epsilon_ft = t*r_2/(S*r_1)*(r_1/r_2 + 1.02*sigma*r_1/((rho_l - rho_v)*g*t**3))**(1/4)"
+output = "epsilon_ft"
+note = "r_1 is the tube's radius at the fin roots, r_2 at the fin tips, t the fin thickness and S the spacing between fins. rho_l and rho_v as for laminar film condensation (radial_film_condensation); sigma at T_sat."
+instructions = "The minimum occurs when condensate fills the whole space between the fins; actual enhancements are larger, 2 to 4 for water. The fins are taken to be at the tube's temperature, as small copper fins machined from the tube are."
+assumptions = ["isothermal fins", "condensate retained between all the fins"]
+references = [{ key = "Rose1994" }]
+see_also = ["radial_film_condensation"]
+
+examples = [
+  { given = { t = "0.5 mm", S = "1.5 mm", r_1 = "10 mm", r_2 = "11 mm", sigma = "58.9 mN/m", rho_l = "975.3 kg/m^3", rho_v = "0.5955 kg/m^3" }, expect = { epsilon_ft = 1.7371 } },
+]
+
+[applies_to]
+phase = "film condensation"
+geometry = "horizontal cylinder"
+
+[symbols]
+epsilon_ft = { quantity = "minimum enhancement ratio, q_ft/q_uft", latex = '\varepsilon_{\mathrm{ft,min}}', positive = true }
+t = { quantity = "fin thickness", units = "m", positive = true }
+S = { quantity = "spacing between fins", units = "m", positive = true }
+r_1 = { quantity = "radius at the fin roots", units = "m", latex = 'r_1', positive = true }
+r_2 = { quantity = "radius at the fin tips", units = "m", latex = 'r_2', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }

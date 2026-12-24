@@ -1,0 +1,28 @@
+schema = 1
+name = "Vertical plate, uniform heat flux, surface temperature"
+kind = "correlation"
+description = "Surface-to-fluid temperature difference along a vertical plate with a uniform heat flux in free convection, from its value at mid-height"
+equation = "Delta_T_x = 1.15*(x/L)**(1/5)*Delta_T_L2"
+output = "Delta_T_x"
+note = "Delta_T_L2 = T_s(L/2) - T_inf is found first from an isothermal correlation (Churchill–Chu) with hbar = q_s/Delta_T_L2 and Nubar_L, Ra_L based on Delta_T_L2, usually by iteration."
+instructions = "It assumes Nu_x is proportional to Ra_x**(1/4) over the whole plate (laminar), so Delta_T grows as x**(1/5)."
+assumptions = ["uniform surface heat flux", "laminar boundary layer", "quiescent surroundings"]
+range = ["0 <= x <= L"]
+references = [{ key = "Churchill1975a" }, { key = "Sparrow1956a" }]
+see_also = ["churchill_chu_vertical_plate", "churchill_chu_vertical_plate_laminar"]
+
+examples = [
+  { given = { x = "0.25 m", L = "0.5 m", Delta_T_L2 = "20 K" }, expect = { Delta_T_x = 20.023 } },
+]
+
+[applies_to]
+convection = "free"
+regime = "laminar"
+geometry = "vertical plate"
+surface = "isoflux"
+
+[symbols]
+Delta_T_x = { quantity = "surface temperature minus fluid temperature at x", units = "K", latex = '\Delta T_x' }
+x = { quantity = "distance from the leading edge", units = "m" }
+L = { quantity = "plate height", units = "m", positive = true }
+Delta_T_L2 = { quantity = "surface temperature minus fluid temperature at mid-height", units = "K", latex = '\Delta T_{L/2}' }

@@ -1,11 +1,11 @@
 schema = 1
 title = "Fluid mechanics"
-description = "Friction factors for flow in pipes."
+description = "Friction factors, drag coefficients and pressure drop for flow in pipes and ducts and past objects."
 version = "2026.12"
 
 [applies_to]
 flow = ["internal", "external"]
 regime = ["laminar", "transition", "turbulent"]
 development = ["fully developed", "developing"]
-geometry = ["circular tube", "noncircular duct"]
+geometry = ["circular tube", "noncircular duct", "annulus", "parallel plates", "helical coil", "sphere"]
 surface = ["smooth", "rough"]

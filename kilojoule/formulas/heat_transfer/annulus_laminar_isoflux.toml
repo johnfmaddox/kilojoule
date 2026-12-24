@@ -1,0 +1,87 @@
+schema = 1
+name = "Annulus, laminar, uniform heat flux on both surfaces"
+kind = "correlation"
+description = "Nusselt numbers of the inner and outer surfaces for fully developed laminar flow in a concentric tube annulus with a uniform heat flux on each"
+output = "Nu"
+display = "Nu = Nu_ii/(1 - (q_o/q_i)*theta_i)"
+note = "Nu = h*D_h/k with the hydraulic diameter D_h = D_o - D_i. q_i and q_o are the fluxes into the fluid at the inner and outer surfaces, and may be of either sign; the surface temperature is T_m + q/h, and a negative h is possible."
+instructions = "Choose the surface: inner gives Nu_ii/(1 - (q_o/q_i)*theta_i*), outer gives Nu_oo/(1 - (q_i/q_o)*theta_o*). Kays and Perkins tabulate the influence coefficients Nu_ii, Nu_oo, theta_i* and theta_o* for D_i/D_o = 0, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8 and 1; between those this interpolates linearly. With q_o = 0 (outer insulated) the inner result is Nu_ii."
+assumptions = ["fully developed laminar flow", "uniform heat flux on each surface", "constant properties"]
+references = [{ key = "Kays1985" }]
+see_also = ["annulus_laminar_isothermal", "fluids.hydraulic_diameter"]
+
+examples = [
+  { given = { D_i = "20 mm", D_o = "100 mm", q_i = "1000 W/m^2", q_o = "0 W/m^2", surface = "inner" }, expect = { Nu = 8.499 } },
+  { given = { D_i = "40 mm", D_o = "100 mm", q_i = "1000 W/m^2", q_o = "500 W/m^2", surface = "inner" }, expect = { Nu = 9.4245 } },
+  { given = { D_i = "40 mm", D_o = "100 mm", q_i = "1000 W/m^2", q_o = "500 W/m^2", surface = "outer" }, expect = { Nu = 7.8360 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "fully developed"
+geometry = "annulus"
+surface = "isoflux"
+
+[symbols]
+Nu = { quantity = "Nusselt number of the chosen surface, based on D_o - D_i", latex = '\mathrm{Nu}', positive = false }
+D_i = { quantity = "inner tube outside diameter", units = "m", latex = 'D_i', positive = true }
+D_o = { quantity = "outer tube inside diameter", units = "m", latex = 'D_o', positive = true }
+q_i = { quantity = "heat flux into the fluid at the inner surface", units = "W/m^2", latex = "q''_i" }
+q_o = { quantity = "heat flux into the fluid at the outer surface", units = "W/m^2", latex = "q''_o" }
+
+[options]
+surface = ["inner", "outer"]
+
+[[cases]]
+when = { surface = "inner", condition = "0.05 <= D_i/D_o < 0.1" }
+equation = "Nu = (17.81 + -118*(D_i/D_o - 0.05))/(1 - q_o/q_i*(2.18 + -15.94*(D_i/D_o - 0.05)))"
+
+[[cases]]
+when = { surface = "inner", condition = "0.1 <= D_i/D_o < 0.2" }
+equation = "Nu = (11.91 + -34.11*(D_i/D_o - 0.1))/(1 - q_o/q_i*(1.383 + -4.78*(D_i/D_o - 0.1)))"
+
+[[cases]]
+when = { surface = "inner", condition = "0.2 <= D_i/D_o < 0.4" }
+equation = "Nu = (8.499 + -9.58*(D_i/D_o - 0.2))/(1 - q_o/q_i*(0.905 + -1.51*(D_i/D_o - 0.2)))"
+
+[[cases]]
+when = { surface = "inner", condition = "0.4 <= D_i/D_o < 0.6" }
+equation = "Nu = (6.583 + -3.355*(D_i/D_o - 0.4))/(1 - q_o/q_i*(0.603 + -0.65*(D_i/D_o - 0.4)))"
+
+[[cases]]
+when = { surface = "inner", condition = "0.6 <= D_i/D_o < 0.8" }
+equation = "Nu = (5.912 + -1.66*(D_i/D_o - 0.6))/(1 - q_o/q_i*(0.473 + -0.36*(D_i/D_o - 0.6)))"
+
+[[cases]]
+when = { surface = "inner", condition = "0.8 <= D_i/D_o <= 1" }
+equation = "Nu = (5.58 + -0.975*(D_i/D_o - 0.8))/(1 - q_o/q_i*(0.401 + -0.275*(D_i/D_o - 0.8)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0 <= D_i/D_o < 0.05" }
+equation = "Nu = (4.364 + 8.56*(D_i/D_o - 0))/(1 - q_i/q_o*(0 + 0.588*(D_i/D_o - 0)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0.05 <= D_i/D_o < 0.1" }
+equation = "Nu = (4.792 + 0.84*(D_i/D_o - 0.05))/(1 - q_i/q_o*(0.0294 + 0.536*(D_i/D_o - 0.05)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0.1 <= D_i/D_o < 0.2" }
+equation = "Nu = (4.834 + -0.01*(D_i/D_o - 0.1))/(1 - q_i/q_o*(0.0562 + 0.479*(D_i/D_o - 0.1)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0.2 <= D_i/D_o < 0.4" }
+equation = "Nu = (4.833 + 0.73*(D_i/D_o - 0.2))/(1 - q_i/q_o*(0.1041 + 0.391*(D_i/D_o - 0.2)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0.4 <= D_i/D_o < 0.6" }
+equation = "Nu = (4.979 + 0.6*(D_i/D_o - 0.4))/(1 - q_i/q_o*(0.1823 + 0.316*(D_i/D_o - 0.4)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0.6 <= D_i/D_o < 0.8" }
+equation = "Nu = (5.099 + 0.705*(D_i/D_o - 0.6))/(1 - q_i/q_o*(0.2455 + 0.2675*(D_i/D_o - 0.6)))"
+
+[[cases]]
+when = { surface = "outer", condition = "0.8 <= D_i/D_o <= 1" }
+equation = "Nu = (5.24 + 0.725*(D_i/D_o - 0.8))/(1 - q_i/q_o*(0.299 + 0.235*(D_i/D_o - 0.8)))"

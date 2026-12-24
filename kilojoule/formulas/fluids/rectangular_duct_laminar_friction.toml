@@ -1,0 +1,53 @@
+schema = 1
+name = "Rectangular duct, laminar friction factor"
+kind = "correlation"
+description = "Darcy friction factor for fully developed laminar flow in a rectangular duct, from square to infinitely wide"
+output = "f"
+note = "Re_D = u_m*D_h/nu with the hydraulic diameter D_h = 2*a*b/(a + b); a is the short side and b the long side."
+instructions = "f*Re_D is 57, 59, 62, 69, 73 and 82 for b/a = 1, 1.43, 2, 3, 4 and 8, and 96 for infinitely wide plates; between those this interpolates linearly, in a/b beyond b/a = 8."
+assumptions = ["fully developed laminar flow", "constant properties"]
+range = ["Re_D < 2300", "b >= a"]
+references = [{ key = "Kays1993" }, { key = "Shah1978" }]
+see_also = ["moody_friction_factor", "hydraulic_diameter", "heat_transfer.rectangular_duct_laminar"]
+
+examples = [
+  { given = { Re_D = 1000, a = "10 mm", b = "10 mm" }, expect = { f = 0.057 } },
+  { given = { Re_D = 1000, a = "10 mm", b = "25 mm" }, expect = { f = 0.0655 } },
+  { given = { Re_D = 1000, a = "1 mm", b = "16 mm" }, expect = { f = 0.089 } },
+]
+
+[applies_to]
+flow = "internal"
+regime = "laminar"
+development = "fully developed"
+geometry = "noncircular duct"
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number, based on the hydraulic diameter", latex = '\mathrm{Re}_D', positive = true }
+a = { quantity = "short side of the duct", units = "m", positive = true }
+b = { quantity = "long side of the duct", units = "m", positive = true }
+
+[[cases]]
+when = { condition = "1 <= b/a < 1.43" }
+equation = "f = (57 + 4.65116*(b/a - 1))/Re_D"
+
+[[cases]]
+when = { condition = "1.43 <= b/a < 2" }
+equation = "f = (59 + 5.26316*(b/a - 1.43))/Re_D"
+
+[[cases]]
+when = { condition = "2 <= b/a < 3" }
+equation = "f = (62 + 7*(b/a - 2))/Re_D"
+
+[[cases]]
+when = { condition = "3 <= b/a < 4" }
+equation = "f = (69 + 4*(b/a - 3))/Re_D"
+
+[[cases]]
+when = { condition = "4 <= b/a < 8" }
+equation = "f = (73 + 2.25*(b/a - 4))/Re_D"
+
+[[cases]]
+when = { condition = "b/a >= 8" }
+equation = "f = (96 - 112*(a/b))/Re_D"

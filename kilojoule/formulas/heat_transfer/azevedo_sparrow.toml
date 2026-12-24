@@ -1,0 +1,29 @@
+schema = 1
+name = "Azevedo–Sparrow, inclined parallel-plate channel"
+aliases = ["Azevedo-Sparrow"]
+kind = "correlation"
+description = "Average Nusselt number for free convection in an inclined channel between isothermal parallel plates, in the isolated-plate limit"
+equation = "Nubar_S = 0.645*(Ra_S*(S/L))**(1/4)"
+output = "Nubar_S"
+note = "S is the plate spacing and L the plate length; Nubar_S and Ra_S are defined as for vertical channels (elenbaas), with properties at (T_s + T_inf)/2."
+instructions = "Fits water data within 10 percent for symmetric isothermal plates and for one plate isothermal and the other insulated, tilted up to 45 degrees from the vertical. Large tilts with the lower plate heated depart most, from three-dimensional secondary flow."
+assumptions = ["isothermal plates (one may be insulated)", "isolated-plate limit"]
+range = ["Ra_S*S/L > 200", "0 <= theta <= 45"]
+references = [{ key = "Azevedo1985" }]
+see_also = ["elenbaas", "bar_cohen_rohsenow"]
+
+examples = [
+  { given = { Ra_S = 1e4, S = "10 mm", L = "0.1 m", theta = "30 deg" }, expect = { Nubar_S = 3.6271 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "parallel plates"
+surface = "isothermal"
+
+[symbols]
+Nubar_S = { quantity = "average Nusselt number, based on the spacing", latex = '\overline{\mathrm{Nu}}_S', positive = true }
+Ra_S = { quantity = "Rayleigh number, based on the spacing", latex = '\mathrm{Ra}_S', positive = true }
+S = { quantity = "plate spacing", units = "m", positive = true }
+L = { quantity = "plate length", units = "m", positive = true }
+theta = { quantity = "tilt of the channel from the vertical", units = "deg", latex = '\theta' }

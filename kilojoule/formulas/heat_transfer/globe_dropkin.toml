@@ -1,0 +1,28 @@
+schema = 1
+name = "Globe–Dropkin, horizontal cavity heated from below"
+aliases = ["Globe-Dropkin"]
+kind = "correlation"
+description = "Average Nusselt number for free convection across a horizontal fluid layer heated from below"
+equation = "Nubar_L = 0.069*Ra_L**(1/3)*Pr**0.074"
+output = "Nubar_L"
+note = "L is the distance between the hot (lower) and cold (upper) plates; Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The heat flux is q = hbar*(T_1 - T_2)."
+instructions = "Below Ra_L = 1708 there's no motion and Nubar_L = 1 (conduction across the layer); heated from above, Nubar_L = 1 at any Ra_L. Use it for layers wide enough that the side walls don't matter."
+assumptions = ["horizontal layer, heated from below", "insulated side walls far apart (L/H small)"]
+range = ["3e5 <= Ra_L <= 7e9"]
+references = [{ key = "Globe1959" }]
+see_also = ["catton_vertical_cavity", "hollands_inclined_cavity"]
+
+examples = [
+  { given = { Ra_L = 1e7, Pr = 0.7 }, expect = { Nubar_L = 14.478 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = "rectangular cavity"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number, based on the plate spacing", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number, based on the plate spacing", latex = '\mathrm{Ra}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

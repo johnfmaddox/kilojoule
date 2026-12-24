@@ -1,0 +1,29 @@
+schema = 1
+name = "Seban–Shimazaki, liquid metal, uniform surface temperature"
+aliases = ["Seban-Shimazaki"]
+kind = "correlation"
+description = "Nusselt number for fully developed turbulent flow of a liquid metal in a smooth circular tube with a uniform surface temperature"
+equation = "Nu_D = 5.0 + 0.025*Pe_D**0.8"
+output = "Nu_D"
+note = "Properties at the mean temperature. Pe_D = Re_D*Pr is the Peclet number."
+instructions = "The ordinary turbulent correlations (Dittus–Boelter, Gnielinski) don't apply to liquid metals."
+assumptions = ["fully developed turbulent flow", "smooth circular tube", "uniform surface temperature", "liquid metal"]
+range = ["Pe_D > 100"]
+references = [{ key = "Seban1951" }]
+see_also = ["skupinski"]
+
+examples = [
+  { given = { Pe_D = 1000 }, expect = { Nu_D = 11.280 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = "isothermal"
+
+[symbols]
+Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+Pe_D = { quantity = "Peclet number, Re_D*Pr", latex = '\mathrm{Pe}_D', positive = true }

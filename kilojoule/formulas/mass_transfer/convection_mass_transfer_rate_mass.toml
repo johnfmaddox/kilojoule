@@ -1,0 +1,23 @@
+schema = 1
+name = "Convection mass transfer rate equation, mass"
+kind = "law"
+description = "Mass rate of species transfer by convection from a surface to a fluid"
+equation = "n_A = h_m*A_s*(rho_A_s - rho_A_inf)"
+output = "n_A"
+note = "h_m is the average coefficient over A_s; the rate is positive from the surface to the fluid. convection_mass_transfer_rate is the same on a molar basis."
+instructions = "At a liquid or solid surface the vapor density is the saturated value at the surface temperature (for water, 1/v_g at T_s)."
+see_also = ["convection_mass_transfer_rate", "sherwood_number", "heat_transfer.newton_cooling"]
+
+examples = [
+  { given = { h_m = "0.02 m/s", A_s = "0.5 m^2", rho_A_s = "0.02 kg/m^3", rho_A_inf = "0.005 kg/m^3" }, expect = { n_A = 1.5e-4 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+n_A = { quantity = "mass rate of species transfer", units = "kg/s", latex = 'n_A' }
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+A_s = { quantity = "surface area", units = "m^2", positive = true }
+rho_A_s = { quantity = "mass density of A at the surface", units = "kg/m^3", latex = '\rho_{A,s}' }
+rho_A_inf = { quantity = "mass density of A in the free stream", units = "kg/m^3", latex = '\rho_{A,\infty}' }

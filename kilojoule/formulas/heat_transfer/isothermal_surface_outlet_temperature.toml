@@ -1,0 +1,37 @@
+schema = 1
+name = "Tube flow, uniform surface temperature, outlet temperature"
+aliases = ["outlet temperature, isothermal tube"]
+kind = "model"
+description = "Mean temperature of a fluid leaving a tube or duct whose wall is at a uniform temperature"
+equation = "T_m_o = T_s - (T_s - T_m_i)*exp(-hbar*A_s/(mdot*c_p))"
+display = "(T_s - T_m_o)/(T_s - T_m_i) = exp(-hbar*A_s/(mdot*c_p))"
+output = "T_m_o"
+note = "A_s = P*L is the tube's inner surface area (P the perimeter, L the length); hbar is averaged over that length. For the mean temperature at x, use P*x for A_s and the coefficient averaged from the inlet to x."
+instructions = "For a fluid heated or cooled by an external fluid at T_inf through the tube wall, use T_inf for T_s and the overall U*A_s for hbar*A_s. The heat rate is q = mdot*c_p*(T_m_o - T_m_i) = hbar*A_s*Delta_T_lm."
+assumptions = ["uniform surface temperature", "steady flow", "negligible axial conduction", "constant properties"]
+references = [{ key = "Kays2005" }]
+see_also = ["surface_log_mean_temperature_difference", "tube_energy_balance", "isoflux_tube_mean_temperature"]
+
+examples = [
+  { given = { T_s = "373.15 K", T_m_i = "298.15 K", hbar = "50 W/m^2/K", A_s = "0.5 m^2", mdot = "0.055 kg/s", c_p = "1007 J/kg/K" }, expect = { T_m_o = 325.39 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+surface = "isothermal"
+
+[symbols]
+T_m_o = { quantity = "mean fluid temperature at the outlet", units = "K", latex = 'T_{m,o}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_m_i = { quantity = "mean fluid temperature at the inlet", units = "K", latex = 'T_{m,i}', positive = true }
+hbar = { quantity = "average convection coefficient", units = "W/m^2/K", latex = '\overline{h}', positive = true }
+A_s = { quantity = "tube surface area, P*L", units = "m^2", positive = true }
+mdot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["T_m_i", "T_m_o"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

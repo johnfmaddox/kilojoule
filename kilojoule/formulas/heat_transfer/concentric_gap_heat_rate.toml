@@ -1,0 +1,40 @@
+schema = 1
+name = "Concentric cylinders and spheres, heat rate across the gap"
+kind = "model"
+description = "Heat rate across the fluid between concentric cylinders or spheres, as conduction with an effective thermal conductivity"
+output = "q"
+note = "k_eff accounts for free convection (raithby_hollands_concentric); with k_eff = k it is pure conduction. L is the cylinders' length; the spheres don't use it."
+instructions = "Cylinders: q = 2*pi*L*k_eff*(T_i - T_o)/ln(r_o/r_i). Spheres: q = 4*pi*k_eff*(T_i - T_o)/(1/r_i - 1/r_o)."
+assumptions = ["isothermal surfaces", "long cylinders (no end effects)"]
+references = [{ key = "Raithby1975" }]
+see_also = ["raithby_hollands_concentric", "raithby_hollands_length_scale"]
+
+examples = [
+  { given = { k_eff = "0.1 W/m/K", T_i = "400 K", T_o = "300 K", r_i = "50 mm", r_o = "60 mm", geometry = "cylinders", L = "1 m" }, expect = { q = 344.62 } },
+  { given = { k_eff = "0.1 W/m/K", T_i = "400 K", T_o = "300 K", r_i = "50 mm", r_o = "60 mm", geometry = "spheres", L = "1 m" }, expect = { q = 37.699 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = ["concentric cylinders", "concentric spheres"]
+
+[symbols]
+q = { quantity = "heat rate from the inner to the outer surface", units = "W" }
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = 'k_{\mathrm{eff}}', positive = true }
+T_i = { quantity = "inner surface temperature", units = "K", latex = 'T_i', positive = true }
+T_o = { quantity = "outer surface temperature", units = "K", latex = 'T_o', positive = true }
+r_i = { quantity = "radius of the inner surface", units = "m", latex = 'r_i', positive = true }
+r_o = { quantity = "radius of the outer surface", units = "m", latex = 'r_o', positive = true }
+L = { quantity = "cylinder length", units = "m", positive = true }
+
+[options]
+geometry = ["cylinders", "spheres"]
+
+[[cases]]
+when = { geometry = "cylinders" }
+equation = "q = 2*pi*L*k_eff*(T_i - T_o)/ln(r_o/r_i)"
+
+[[cases]]
+when = { geometry = "spheres" }
+equation = "q = 4*pi*k_eff*(T_i - T_o)/(1/r_i - 1/r_o) + 0*L*k_eff*(T_i - T_o)"

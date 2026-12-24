@@ -1,0 +1,27 @@
+schema = 1
+name = "Ranz–Marshall, Sherwood number"
+aliases = ["falling drop evaporation"]
+kind = "correlation"
+description = "Average Sherwood number for evaporation from a freely falling liquid drop"
+equation = "Shbar_D = 2 + 0.6*Re_D**(1/2)*Sc**(1/3)"
+output = "Shbar_D"
+note = "Properties of the surrounding gas at its free-stream temperature. Re_D uses the drop's velocity relative to the gas."
+instructions = "As Re_D goes to 0 it gives Shbar_D = 2, diffusion from a sphere into a still, infinite medium. The heat transfer form is heat_transfer.ranz_marshall."
+assumptions = ["spherical drop", "uniform surface concentration", "low mass transfer rates"]
+references = [{ key = "Ranz1952" }]
+see_also = ["heat_transfer.ranz_marshall"]
+
+examples = [
+  { given = { Re_D = 100, Sc = 0.6 }, expect = { Shbar_D = 7.0606 } },
+]
+
+[applies_to]
+mode = "convection"
+flow = "external"
+convection = "forced"
+geometry = "sphere"
+
+[symbols]
+Shbar_D = { quantity = "average Sherwood number", latex = '\overline{\mathrm{Sh}}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }

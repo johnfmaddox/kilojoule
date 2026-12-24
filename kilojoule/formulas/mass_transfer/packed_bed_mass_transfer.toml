@@ -1,0 +1,41 @@
+schema = 1
+name = "Packed bed of spheres, mass transfer"
+kind = "correlation"
+description = "Average Colburn j factor for mass transfer between a gas and the particles of a packed bed"
+output = "jbar_m"
+note = "Properties at the mean of the gas inlet and outlet conditions. Re_D = V*D/nu uses the particle diameter and the velocity V the gas would have in the empty channel; the porosity phi is typically 0.30 to 0.50."
+instructions = "The mass transfer coefficient follows from jbar_m = St_m*Sc**(2/3) with St_m = hbar_m/V (colburn_j_factor_mass). For uniformly sized cylinders with L/D = 1 the right side is multiplied by 0.79, and for cubes by 0.71. The same correlation gives the heat transfer j factor (heat_transfer.packed_bed)."
+assumptions = ["gas flow, Sc near 0.7", "low mass transfer rates"]
+range = ["90 <= Re_D <= 4000"]
+references = [{ key = "Bird2002" }, { key = "Jakob1957" }, { key = "Geankoplis1972" }, { key = "Sherwood1975" }]
+see_also = ["colburn_j_factor_mass", "heat_transfer.packed_bed"]
+
+examples = [
+  { given = { Re_D = 1000, phi = 0.4, particles = "spheres" }, expect = { jbar_m = 0.097008 } },
+]
+
+[applies_to]
+mode = "convection"
+flow = "internal"
+convection = "forced"
+geometry = "packed bed"
+
+[symbols]
+jbar_m = { quantity = "average Colburn j factor for mass transfer", latex = '\overline{j}_m', positive = true }
+Re_D = { quantity = "Reynolds number, based on the particle diameter and the empty-channel velocity", latex = '\mathrm{Re}_D', positive = true }
+phi = { quantity = "porosity (void fraction) of the bed", latex = '\varepsilon', positive = true }
+
+[options]
+particles = ["spheres", "cylinders", "cubes"]
+
+[[cases]]
+when = { particles = "spheres" }
+equation = "jbar_m = 2.06*Re_D**(-0.575)/phi"
+
+[[cases]]
+when = { particles = "cylinders" }
+equation = "jbar_m = 0.79*2.06*Re_D**(-0.575)/phi"
+
+[[cases]]
+when = { particles = "cubes" }
+equation = "jbar_m = 0.71*2.06*Re_D**(-0.575)/phi"

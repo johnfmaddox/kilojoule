@@ -1,0 +1,23 @@
+schema = 1
+name = "Log mean concentration difference"
+kind = "definition"
+description = "Log mean of the surface-to-stream vapor density differences at the inlet and outlet of a tube with a uniform surface concentration"
+equation = "Delta_rho_A_lm = ((rho_A_s - rho_A_m_o) - (rho_A_s - rho_A_m_i))/ln((rho_A_s - rho_A_m_o)/(rho_A_s - rho_A_m_i))"
+display = "Delta_rho_A_lm = (Delta_rho_A_o - Delta_rho_A_i)/ln(Delta_rho_A_o/Delta_rho_A_i)"
+output = "Delta_rho_A_lm"
+note = "The species transfer rate is n_A = hbar_m*A_s*Delta_rho_A_lm."
+see_also = ["tube_flow_outlet_density", "heat_transfer.surface_log_mean_temperature_difference"]
+
+examples = [
+  { given = { rho_A_s = "0.02 kg/m^3", rho_A_m_i = "0 kg/m^3", rho_A_m_o = "0.015 kg/m^3" }, expect = { Delta_rho_A_lm = 0.010820 } },
+]
+
+[applies_to]
+mode = "convection"
+flow = "internal"
+
+[symbols]
+Delta_rho_A_lm = { quantity = "log mean vapor density difference", units = "kg/m^3", latex = '\Delta\rho_{A,\mathrm{lm}}' }
+rho_A_s = { quantity = "vapor density at the surface", units = "kg/m^3", latex = '\rho_{A,s}' }
+rho_A_m_i = { quantity = "mean vapor density at the inlet", units = "kg/m^3", latex = '\rho_{A,m,i}' }
+rho_A_m_o = { quantity = "mean vapor density at the outlet", units = "kg/m^3", latex = '\rho_{A,m,o}' }

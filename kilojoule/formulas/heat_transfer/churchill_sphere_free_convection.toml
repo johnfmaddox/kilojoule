@@ -1,0 +1,26 @@
+schema = 1
+name = "Churchill, sphere, free convection"
+kind = "correlation"
+description = "Average Nusselt number for free convection from an isothermal sphere"
+equation = "Nubar_D = 2 + 0.589*Ra_D**(1/4)/(1 + (0.469/Pr)**(9/16))**(4/9)"
+output = "Nubar_D"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; Ra_D is based on the sphere diameter."
+instructions = "As Ra_D goes to 0 it gives Nubar_D = 2, conduction from a sphere into a still, infinite medium."
+assumptions = ["uniform surface temperature", "quiescent surroundings"]
+range = ["Ra_D <= 1e11", "Pr >= 0.7"]
+references = [{ key = "Churchill2002" }]
+see_also = ["churchill_chu_horizontal_cylinder", "whitaker_sphere"]
+
+examples = [
+  { given = { Ra_D = 1e6, Pr = 0.7 }, expect = { Nubar_D = 16.350 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "sphere"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Ra_D = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

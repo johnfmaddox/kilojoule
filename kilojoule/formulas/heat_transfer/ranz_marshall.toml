@@ -1,0 +1,33 @@
+schema = 1
+name = "Ranz–Marshall"
+aliases = ["Ranz-Marshall", "falling drop"]
+kind = "correlation"
+description = "Average Nusselt number for a freely falling liquid drop"
+equation = "Nubar_D = 2 + 0.6*Re_D**(1/2)*Pr**(1/3)"
+output = "Nubar_D"
+note = "Properties of the surrounding gas at its free-stream temperature T_inf. Re_D uses the drop's velocity relative to the gas."
+instructions = "As Re_D goes to 0 it gives Nubar_D = 2, conduction from a sphere into a still, infinite medium. Whitaker's sphere correlation is the general one for spheres; the mass transfer form (Sherwood and Schmidt numbers) is mass_transfer.ranz_marshall_sherwood."
+assumptions = ["spherical drop", "uniform surface temperature"]
+references = [{ key = "Ranz1952" }]
+see_also = ["whitaker_sphere"]
+
+examples = [
+  { given = { Re_D = 100, Pr = 0.7 }, expect = { Nubar_D = 7.3274 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "sphere"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/sphere_crossflow.svg"
+symbols = ["Re_D", "Nubar_D"]
+caption = "A sphere of diameter D at surface temperature T_s in a flow of velocity V and temperature T_inf"
+credit = "Drawn for kiloJoule, MIT license"

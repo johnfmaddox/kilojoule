@@ -1,0 +1,48 @@
+schema = 1
+name = "Bar-Cohen–Rohsenow, vertical parallel-plate channel"
+aliases = ["Bar-Cohen-Rohsenow"]
+kind = "correlation"
+description = "Nusselt number for free convection between vertical parallel plates, isothermal or isoflux, symmetric or with one plate insulated"
+output = "Nu_S"
+note = "S is the plate spacing and L the plate height. For isothermal plates Nu_S is the average (q/A)/(T_s - T_inf)*S/k with Ra_S = g*beta*(T_s - T_inf)*S**3/(alpha*nu); for isoflux plates it is the value at the top, q_s/(T_s_L - T_inf)*S/k, with the modified Rayleigh number Ra_S = g*beta*q_s*S**4/(k*alpha*nu). Properties at (T_s + T_inf)/2, or (T_s_L + T_inf)/2 for isoflux plates."
+instructions = "It blends the fully developed limit (small Ra_S*S/L, below about 10) with the isolated-plate limit (above about 100): Nu_S = (C_1/(Ra_S*S/L)**2 + C_2/(Ra_S*S/L)**(1/2))**(-1/2) for isothermal plates, (C_1/(Ra_S*S/L) + C_2/(Ra_S*S/L)**(2/5))**(-1/2) for isoflux plates. The fully developed limits are Ra_S*(S/L)/24 (symmetric isothermal), Ra_S*(S/L)/12 (isothermal and insulated), 0.144*(Ra_S*S/L)**(1/2) (symmetric isoflux) and 0.204*(Ra_S*S/L)**(1/2) (isoflux and insulated)."
+assumptions = ["plates open at the top and bottom to quiescent surroundings", "plates of negligible thickness"]
+references = [{ key = "BarCohen1984" }]
+see_also = ["elenbaas", "bar_cohen_rohsenow_spacing"]
+
+examples = [
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "symmetric isothermal" }, expect = { Nu_S = 0.69308 } },
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "isothermal and insulated" }, expect = { Nu_S = 0.99913 } },
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "symmetric isoflux" }, expect = { Nu_S = 0.56279 } },
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "isoflux and insulated" }, expect = { Nu_S = 0.71478 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "parallel plates"
+surface = ["isothermal", "isoflux"]
+
+[symbols]
+Nu_S = { quantity = "Nusselt number, based on the spacing (average for isothermal plates, at the top for isoflux plates)", latex = '\mathrm{Nu}_S', positive = true }
+Ra_S = { quantity = "Rayleigh number based on the spacing (modified, with q_s, for isoflux plates)", latex = '\mathrm{Ra}_S', positive = true }
+S = { quantity = "plate spacing", units = "m", positive = true }
+L = { quantity = "plate height", units = "m", positive = true }
+
+[options]
+plates = ["symmetric isothermal", "isothermal and insulated", "symmetric isoflux", "isoflux and insulated"]
+
+[[cases]]
+when = { plates = "symmetric isothermal" }
+equation = "Nu_S = (576/(Ra_S*S/L)**2 + 2.87/(Ra_S*S/L)**(1/2))**(-1/2)"
+
+[[cases]]
+when = { plates = "isothermal and insulated" }
+equation = "Nu_S = (144/(Ra_S*S/L)**2 + 2.87/(Ra_S*S/L)**(1/2))**(-1/2)"
+
+[[cases]]
+when = { plates = "symmetric isoflux" }
+equation = "Nu_S = (48/(Ra_S*S/L) + 2.51/(Ra_S*S/L)**(2/5))**(-1/2)"
+
+[[cases]]
+when = { plates = "isoflux and insulated" }
+equation = "Nu_S = (24/(Ra_S*S/L) + 2.51/(Ra_S*S/L)**(2/5))**(-1/2)"

@@ -1,0 +1,44 @@
+schema = 1
+name = "Inclined cavity, from the horizontal and vertical values"
+kind = "correlation"
+description = "Average Nusselt number for free convection across a tilted rectangular cavity, from its values when horizontal (heated from below) and vertical"
+output = "Nubar_L"
+note = "tau is the tilt of the hot and cold walls from the horizontal: 0 is horizontal and heated from below, 90 vertical, 180 horizontal and heated from above. Nubar_L_0 and Nubar_L_90 are the cavity's values at tau = 0 (globe_dropkin) and tau = 90 (catton_vertical_cavity, macgregor_emery_cavity) at the same Ra_L; tau_star is the critical angle (inclined_cavity_critical_angle)."
+instructions = "Up to tau_star (Catton, H/L <= 12): Nubar_L_0*(Nubar_L_90/Nubar_L_0)**(tau/tau_star)*(sin(tau_star))**(tau/(4*tau_star)), with the angles in the exponent in any one unit. From tau_star to 90 degrees (Ayyaswamy and Catton): Nubar_L_90*(sin(tau))**(1/4), any H/L. From 90 to 180 degrees (Arnold et al.): 1 + (Nubar_L_90 - 1)*sin(tau). For H/L >= 12 below tau_star, Hollands's correlation is more accurate."
+assumptions = ["rectangular cavity with isothermal hot and cold walls", "insulated edges"]
+range = ["0 <= tau < 180"]
+references = [{ key = "Catton1978" }, { key = "Ayyaswamy1973" }, { key = "Arnold1975" }]
+see_also = ["hollands_inclined_cavity", "inclined_cavity_critical_angle", "catton_vertical_cavity", "globe_dropkin"]
+
+examples = [
+  { given = { Nubar_L_0 = 3, Nubar_L_90 = 4, tau = "30 deg", tau_star = "53 deg", H = "30 mm", L = "10 mm" }, expect = { Nubar_L = 3.4200 } },
+  { given = { Nubar_L_0 = 3, Nubar_L_90 = 4, tau = "60 deg", tau_star = "53 deg", H = "30 mm", L = "10 mm" }, expect = { Nubar_L = 3.8587 } },
+  { given = { Nubar_L_0 = 3, Nubar_L_90 = 4, tau = "120 deg", tau_star = "53 deg", H = "30 mm", L = "10 mm" }, expect = { Nubar_L = 3.5981 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = "rectangular cavity"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number, based on the wall spacing", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Nubar_L_0 = { quantity = "average Nusselt number at tau = 0 (horizontal, heated from below)", latex = '\overline{\mathrm{Nu}}_L(0^\circ)', positive = true }
+Nubar_L_90 = { quantity = "average Nusselt number at tau = 90 degrees (vertical)", latex = '\overline{\mathrm{Nu}}_L(90^\circ)', positive = true }
+tau = { quantity = "tilt from the horizontal", units = "deg", latex = '\tau' }
+tau_star = { quantity = "critical tilt angle", units = "deg", latex = '\tau^*' }
+H = { quantity = "cavity length along the walls", units = "m", positive = true }
+L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }
+
+[[cases]]
+when = "H/L <= 12 and 0 < tau <= tau_star"
+equation = "Nubar_L = Nubar_L_0*(Nubar_L_90/Nubar_L_0)**(tau/tau_star)*sin(tau_star)**(tau/(4*tau_star))"
+
+[[cases]]
+when = "tau_star < tau < 90"
+equation = "Nubar_L = Nubar_L_90*sin(tau)**(1/4)"
+
+[[cases]]
+when = "90 <= tau < 180"
+equation = "Nubar_L = 1 + (Nubar_L_90 - 1)*sin(tau)"

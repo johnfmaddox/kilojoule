@@ -1,0 +1,24 @@
+schema = 1
+name = "Bond number"
+aliases = ["Bo", "Eotvos number"]
+kind = "definition"
+description = "Ratio of the buoyancy force to the surface tension force"
+equation = "Bo = g*(rho_l - rho_v)*L**2/sigma"
+output = "Bo"
+note = "L is the characteristic length of the surface."
+see_also = ["jakob_number", "confinement_number"]
+
+examples = [
+  { given = { rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", L = "10 mm", sigma = "58.9 mN/m" }, expect = { Bo = 15.939 } },
+]
+
+[applies_to]
+phase = ["pool boiling", "flow boiling", "film condensation"]
+
+[symbols]
+Bo = { quantity = "Bond number", latex = '\mathrm{Bo}', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }

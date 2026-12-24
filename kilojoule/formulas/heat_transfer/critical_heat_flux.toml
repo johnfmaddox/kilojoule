@@ -1,0 +1,40 @@
+schema = 1
+name = "Critical heat flux, pool boiling"
+aliases = ["Kutateladze-Zuber", "Zuber", "maximum heat flux", "burnout", "CHF"]
+kind = "correlation"
+description = "Maximum (critical) heat flux of nucleate pool boiling on a large surface"
+equation = "q_max = C*h_fg*rho_v*(sigma*g*(rho_l - rho_v)/rho_v**2)**(1/4)"
+output = "q_max"
+note = "Properties at T_sat. C = pi/24 = 0.131 for large horizontal cylinders, spheres and large finite heated surfaces, and 0.149 for large horizontal plates."
+instructions = "It applies to large heaters, with a Confinement number (confinement_number) below about 0.2; smaller heaters need a correction. The critical heat flux depends strongly on pressure, through sigma, h_fg and rho_v, and hardly on the surface material."
+assumptions = ["saturated liquid", "heater large compared with the bubbles"]
+references = [{ key = "Kutateladze1948" }, { key = "Zuber1958" }, { key = "Lienhard1987" }]
+see_also = ["rohsenow_nucleate_boiling", "minimum_heat_flux", "confinement_number", "lienhard_eichhorn"]
+
+examples = [
+  { given = { h_fg = "2257 kJ/kg", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", sigma = "58.9 mN/m", geometry = "horizontal plate" }, expect = { q_max = 1.2584e6 } },
+  { given = { h_fg = "2257 kJ/kg", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", sigma = "58.9 mN/m", geometry = "horizontal cylinder, sphere or large finite surface" }, expect = { q_max = 1.1064e6 } },
+]
+
+[applies_to]
+phase = "pool boiling"
+geometry = ["horizontal plate", "horizontal cylinder", "sphere"]
+
+[symbols]
+q_max = { quantity = "critical heat flux", units = "W/m^2", latex = "q''_{\\max}", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[options]
+geometry = ["horizontal cylinder, sphere or large finite surface", "horizontal plate"]
+
+[[cases]]
+when = { geometry = "horizontal cylinder, sphere or large finite surface" }
+C = 0.131
+
+[[cases]]
+when = { geometry = "horizontal plate" }
+C = 0.149

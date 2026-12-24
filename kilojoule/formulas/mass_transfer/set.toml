@@ -1,0 +1,13 @@
+schema = 1
+title = "Mass transfer"
+description = "Convection mass transfer correlations, the heat and mass transfer analogy, and species diffusion rate equations."
+version = "2026.12"
+
+[applies_to]
+mode = ["diffusion", "convection"]
+flow = ["internal", "external"]
+convection = ["forced", "free"]
+regime = ["laminar", "turbulent"]
+development = ["fully developed"]
+geometry = ["circular tube", "flat plate", "sphere", "packed bed", "plane wall", "vertical plate"]
+interface = ["evaporation", "solubility", "surface reaction", "homogeneous reaction"]

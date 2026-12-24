@@ -1,0 +1,39 @@
+schema = 1
+name = "Lienhard-Eichhorn, critical heat flux on a cylinder in cross flow"
+aliases = ["forced convection boiling, cylinder", "external flow boiling"]
+kind = "correlation"
+description = "Critical heat flux of a saturated liquid flowing across a cylinder, at low and high velocities"
+output = "q_max"
+note = "We_D = rho_v*V**2*D/sigma is the Weber number. Properties at T_sat."
+instructions = "The low-velocity form, q_max/(rho_v*h_fg*V) = (1/pi)*(1 + (4/We_D)**(1/3)), is used while it gives at least (0.275/pi)*(rho_l/rho_v)**(1/2) + 1; below that the high-velocity form, (rho_l/rho_v)**(3/4)/(169*pi) + (rho_l/rho_v)**(1/2)/(19.2*pi*We_D**(1/3)), applies."
+assumptions = ["saturated liquid in cross flow over a cylinder"]
+references = [{ key = "Lienhard1976" }]
+see_also = ["critical_heat_flux"]
+
+examples = [
+  { given = { rho_v = "0.5955 kg/m^3", rho_l = "957.9 kg/m^3", h_fg = "2257 kJ/kg", sigma = "58.9 mN/m", V = "2 m/s", D = "1 mm" }, expect = { q_max = 6.4932e6 } },
+  { given = { rho_v = "0.5955 kg/m^3", rho_l = "957.9 kg/m^3", h_fg = "2257 kJ/kg", sigma = "58.9 mN/m", V = "0.01 m/s", D = "1 mm" }, expect = { q_max = 6.8092e5 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+phase = "flow boiling"
+geometry = "circular cylinder"
+
+[symbols]
+q_max = { quantity = "critical heat flux", units = "W/m^2", latex = "q''_{\\max}", positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+V = { quantity = "velocity of the liquid approaching the cylinder", units = "m/s", positive = true }
+D = { quantity = "cylinder diameter", units = "m", positive = true }
+
+[[cases]]
+when = "1 + (4*sigma/(rho_v*V**2*D))**(1/3) >= 0.275*(rho_l/rho_v)**(1/2) + 3.141592653589793"
+equation = "q_max = rho_v*h_fg*V*(1/pi)*(1 + (4*sigma/(rho_v*V**2*D))**(1/3))"
+
+[[cases]]
+when = "1 + (4*sigma/(rho_v*V**2*D))**(1/3) < 0.275*(rho_l/rho_v)**(1/2) + 3.141592653589793"
+equation = "q_max = rho_v*h_fg*V*((rho_l/rho_v)**(3/4)/(169*pi) + (rho_l/rho_v)**(1/2)/(19.2*pi*(rho_v*V**2*D/sigma)**(1/3)))"

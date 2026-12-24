@@ -684,8 +684,8 @@ def test_a_textbook_is_cited_only_in_a_notebook_that_names_it(setup_undone):
     for name in ("textbooks.bergman7", ["bergman7"], ("bergman7", "bergman7")):
         params["formulas.textbooks"] = name
         assert params["formulas.textbooks"] == ("bergman7",)
-    with pytest.raises(ParameterError, match="no textbook 'bergman6'; did you mean 'bergman7'"):
-        kj.setup("heat transfer", textbook="bergman6", quiet=True)
+    with pytest.raises(ParameterError, match="no textbook 'bergmann7'; did you mean 'bergman7'"):
+        kj.setup("heat transfer", textbook="bergmann7", quiet=True)
     with pytest.raises(ParameterError, match="named by its subset"):
         params["formulas.textbooks"] = ["Bergman 7th"]
 
@@ -799,20 +799,20 @@ def test_the_textbooks_set_has_a_subset_for_each_book():
     books = formulas.textbooks
     bergman = books.bergman7
     assert bergman is formulas.sets()["textbooks.bergman7"]
-    assert bergman.parent is books and books.subsets == {"bergman7": bergman}
+    assert bergman.parent is books and books.subsets == {"bergman7": bergman, "bergman8": books.bergman8}
     assert len(books) == len(bergman) == 0
     assert formulas.hilpert.source.endswith("Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)")
-    assert formulas.moody_friction_factor.citations[-1].where == "Eq. (8.20), Colebrook"
+    assert formulas.moody_friction_factor.citations[-1].where == "Eq. (8.19), laminar; Eq. (8.20), Colebrook"
     # every book is known, whichever the notebook's
     assert [(c.key, c.where, c.added_by) for c in formulas.hilpert.textbook_citations] == [
-        ("Bergman2011", "Eq. (7.52)", "textbooks.bergman7")]
+        ("Bergman2011", "Eq. (7.52)", "textbooks.bergman7"), ("Bergman2017", "Eq. (7.52)", "textbooks.bergman8")]
     assert (formulas.hilpert, {"schema": 1, "extends": "heat_transfer.hilpert",
                                "references": [{"key": "Bergman2011", "where": "Eq. (7.52)"}]}) in bergman.additions
     assert "| `textbooks.bergman7` |" in books._repr_markdown_()
     assert "- Hilpert (`heat_transfer.hilpert`): Bergman et al. (2011), Eq. (7.52)" in bergman._repr_markdown_()
     assert "| ID |" not in bergman._repr_markdown_()
-    with pytest.raises(AttributeError, match="no formula or subset 'bergman6'; did you mean 'bergman7'"):
-        books.bergman6
+    with pytest.raises(AttributeError, match="no formula or subset 'bergmann7'; did you mean 'bergman7'"):
+        books.bergmann7
     assert formulas.validate() == []
 
 
@@ -839,7 +839,7 @@ def test_a_course_adds_a_book_to_the_textbooks_set(tmp_path, monkeypatch, setup_
     monkeypatch.chdir(course)
     formulas.reload()
     assert formulas.problems() == []
-    assert set(formulas.textbooks.subsets) == {"bergman7", "text2"}
+    assert set(formulas.textbooks.subsets) == {"bergman7", "bergman8", "text2"}
     assert "Author" not in formulas.dittus_boelter.source
     kj.setup("heat transfer", textbook="text2", quiet=True)
     assert formulas.textbooks.place == "built-in" and formulas.textbooks.text2.place == "project"
@@ -1337,8 +1337,9 @@ def test_a_set_page_has_its_applies_to_values_and_every_formula():
     page = set_page(formulas.heat_transfer)
     assert page.startswith("---\ntitle: Heat transfer formulas\n")
     flows = [f.applies_to.get("flow", ()) for f in formulas.heat_transfer]
-    internal, external = (sum(v in flow for flow in flows) for v in ("internal", "external"))
-    assert f"| `flow` | internal ({internal}), external ({external}) |" in page
+    counts = ", ".join(f"{v} ({n})" for v in formulas.heat_transfer.applies_to["flow"]
+                       if (n := sum(v in flow for flow in flows)))
+    assert f"| `flow` | {counts} |" in page
     for formula in formulas.heat_transfer:
         assert f"## {formula.name}\n" in page
     hilpert = page.split("## Hilpert\n")[1].split("\n## ")[0]
@@ -1376,12 +1377,12 @@ def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
 
     write(tmp_path, builtin_sets())
     index = (tmp_path / "index.md").read_text(encoding="utf-8")
-    assert "`textbooks` | 0 (1 subsets) |" in index and "`textbooks.bergman7` |" not in index
+    assert "`textbooks` | 0 (2 subsets) |" in index and "`textbooks.bergman7` |" not in index
     books = (tmp_path / "textbooks.md").read_text(encoding="utf-8")
     numbered = len(list((Path(formulas.__file__).parent / "textbooks" / "bergman7").glob("*.toml"))) - 1
     assert "[Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed.]" \
            f"(textbooks.bergman7.md) `textbooks.bergman7` | 0 | {numbered} |" in books
-    assert ":hidden:\n\ntextbooks.bergman7\n```" in books
+    assert ":hidden:\n\ntextbooks.bergman7\ntextbooks.bergman8\n```" in books
     bergman = (tmp_path / "textbooks.bergman7.md").read_text(encoding="utf-8")
     assert "A subset of [Textbooks](textbooks.md) `textbooks`." in bergman
     assert ("| [Hilpert](heat_transfer.md#formula-heat-transfer-hilpert) `heat_transfer.hilpert` "
@@ -1389,7 +1390,8 @@ def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
     assert "## " not in bergman  # no formulas of its own
     assert 'A notebook cites it with `kj.setup(..., textbook="bergman7")`' in bergman
     heat = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
-    assert ("**In textbooks:** Bergman et al. (2011), Eq. (7.52) (`bergman7`). "
+    assert ("**In textbooks:** Bergman et al. (2011), Eq. (7.52) (`bergman7`); "
+            "Bergman et al. (2017), Eq. (7.52) (`bergman8`). "
             'A notebook cites one with `kj.setup(..., textbook="NAME")`.') in heat
     assert "[added by textbooks" not in heat
 
@@ -1402,8 +1404,8 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     app = SimpleNamespace(srcdir=str(tmp_path), config=SimpleNamespace(kilojoule_formulas_dir="formulas"))
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
-        "index.md", "fluids.md", "heat_transfer.md", "textbooks.md", "textbooks.bergman7.md", "thermo.md",
-        "_figures"}
+        "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "textbooks.md", "textbooks.bergman7.md",
+        "textbooks.bergman8.md", "thermo.md", "_figures"}
 
 
 # ------------------------------------------------------------------ figures
@@ -1456,16 +1458,18 @@ def test_a_calculation_never_shows_figures(notebook):
 def test_search_results_show_their_formulas_figures(shown):
     found = formulas.search("nusselt cylinder").where(convection="forced")
     figures = found.figures
-    assert len(figures) == 1  # three formulas share it
-    assert figures.labels == ("**Churchill–Bernstein; Hilpert; Zukauskas**",)
+    assert len(figures) == 1  # four formulas share it
+    assert figures.labels == (
+        "**Circular cylinder, forward stagnation point; Churchill–Bernstein; Hilpert; Zukauskas**",)
     assert "`.figures` shows the figure of these formulas." in found.markdown()
     assert "figures" not in formulas.search("carnot").markdown()
     figures._ipython_display_()
-    assert shown[0].data == "**Churchill–Bernstein; Hilpert; Zukauskas**"
+    assert shown[0].data == "**Circular cylinder, forward stagnation point; Churchill–Bernstein; Hilpert; Zukauskas**"
     # a formula can have more than one; the formulas sharing one head it once
     free = formulas.search("free convection").figures
     assert free.labels[:2] == ("**Horizontal plate, free convection**",) * 2
-    assert "**Churchill–Chu, vertical plate; Churchill–Chu, vertical plate, laminar**" in free.labels
+    assert ("**Vertical plate, free convection, power law; Churchill–Chu, vertical plate; "
+            "Churchill–Chu, vertical plate, laminar**") in free.labels
 
 
 def test_a_figure_of_ones_own(tmp_path, monkeypatch):
@@ -1535,7 +1539,7 @@ def test_docs_pages_have_the_figures(tmp_path):
     assert copied.read_bytes() == formulas.hilpert.figures[0].path.read_bytes()
     page = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
     assert "](_figures/heat_transfer/figures/cylinder_crossflow.svg)" in page
-    assert page.count("cylinder_crossflow.svg") == 3  # once in each formula's section
+    assert page.count("cylinder_crossflow.svg") == 4  # once in each formula's section
     assert not stale.exists() and not stale.parent.exists()
     assert write(tmp_path, builtin_sets()) == []  # nothing changed
 

@@ -1,0 +1,41 @@
+schema = 1
+name = "Helical coil, laminar friction factor"
+kind = "correlation"
+description = "Darcy friction factor for fully developed laminar flow in a helically coiled tube"
+output = "f"
+note = "D is the tube diameter and C the coil diameter; Re_D*(D/C)**(1/2) is the Dean number."
+instructions = "The secondary flow raises the friction factor above the straight-tube 64/Re_D once the Dean number passes about 30. For C/D < 3, see Shah and Joshi. Check that Re_D is below the coil's critical Reynolds number (helical_coil_critical_reynolds)."
+assumptions = ["fully developed laminar flow", "C/D >= 3"]
+range = ["C/D >= 3"]
+references = [{ key = "Shah1987" }]
+see_also = ["moody_friction_factor", "heat_transfer.helical_coil_critical_reynolds", "heat_transfer.helical_coil_laminar"]
+
+examples = [
+  { given = { Re_D = 50, D = "10 mm", C = "100 mm" }, expect = { f = 1.28 } },
+  { given = { Re_D = 500, D = "10 mm", C = "100 mm" }, expect = { f = 0.21733 } },
+  { given = { Re_D = 5000, D = "10 mm", C = "100 mm" }, expect = { f = 0.057260 } },
+]
+
+[applies_to]
+flow = "internal"
+regime = "laminar"
+development = "fully developed"
+geometry = "helical coil"
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+C = { quantity = "coil diameter", units = "m", positive = true }
+
+[[cases]]
+when = "Re_D*(D/C)**(1/2) <= 30"
+equation = "f = 64/Re_D"
+
+[[cases]]
+when = "30 < Re_D*(D/C)**(1/2) <= 300"
+equation = "f = 27/Re_D**0.725*(D/C)**0.1375"
+
+[[cases]]
+when = "Re_D*(D/C)**(1/2) > 300"
+equation = "f = 7.2/Re_D**0.5*(D/C)**0.25"

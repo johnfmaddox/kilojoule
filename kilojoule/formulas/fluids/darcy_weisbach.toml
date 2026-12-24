@@ -1,0 +1,28 @@
+schema = 1
+name = "Darcy–Weisbach equation"
+aliases = ["pipe pressure drop", "Darcy-Weisbach"]
+kind = "law"
+description = "Pressure drop of fully developed flow along a length of pipe or duct, from the Darcy friction factor"
+equation = "Delta_p = f*rho*u_m**2/(2*D)*L"
+output = "Delta_p"
+note = "u_m is the mean velocity and D the diameter (the hydraulic diameter for a noncircular duct). The pump or fan power to overcome it is Delta_p times the volume flow rate (pumping_power)."
+instructions = "Take f from moody_friction_factor (64/Re_D for laminar flow in a circular tube) or the duct tables. Entry-region losses aren't included."
+assumptions = ["fully developed flow", "incompressible flow"]
+references = [{ key = "Moody1944" }]
+see_also = ["moody_friction_factor", "pumping_power", "hydraulic_diameter"]
+
+examples = [
+  { given = { f = 0.02, rho = "1000 kg/m^3", u_m = "2 m/s", D = "0.05 m", L = "10 m" }, expect = { Delta_p = 8000 } },
+]
+
+[applies_to]
+flow = "internal"
+geometry = ["circular tube", "noncircular duct", "annulus"]
+
+[symbols]
+Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p' }
+f = { quantity = "Darcy friction factor", positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+u_m = { quantity = "mean velocity", units = "m/s", latex = 'u_m', positive = true }
+D = { quantity = "diameter (hydraulic diameter)", units = "m", positive = true }
+L = { quantity = "length", units = "m", positive = true }

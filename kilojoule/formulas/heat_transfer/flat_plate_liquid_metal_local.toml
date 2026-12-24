@@ -1,0 +1,35 @@
+schema = 1
+name = "Flat plate, laminar, liquid metal, local"
+aliases = ["liquid metal flat plate"]
+kind = "correlation"
+description = "Local Nusselt number in a laminar boundary layer of a liquid metal (very small Pr) on an isothermal flat plate"
+equation = "Nu_x = 0.564*Pe_x**(1/2)"
+output = "Nu_x"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Pe_x = Re_x*Pr is the Peclet number; x is measured from the leading edge."
+instructions = "The thermal boundary layer of a liquid metal grows much faster than the velocity boundary layer, so the velocity through it is taken as u_inf. Churchill–Ozoe covers every Prandtl number with one equation."
+assumptions = ["laminar boundary layer", "uniform surface temperature", "uniform velocity through the thermal boundary layer", "steady, incompressible flow", "constant properties"]
+range = ["Pr <= 0.05", "Pe_x >= 100"]
+references = [{ key = "Kays2005" }]
+see_also = ["churchill_ozoe_flat_plate", "flat_plate_laminar_local", "peclet_number"]
+
+examples = [
+  { given = { Pe_x = 1e4, Pr = 0.01 }, expect = { Nu_x = 56.4 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+regime = "laminar"
+geometry = "flat plate"
+surface = "isothermal"
+
+[symbols]
+Nu_x = { quantity = "local Nusselt number", latex = '\mathrm{Nu}_x', positive = true }
+Pe_x = { quantity = "local Peclet number, Re_x*Pr", latex = '\mathrm{Pe}_x', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/flat_plate.svg"
+symbols = ["Pe_x", "Nu_x"]
+caption = "Parallel flow over a flat plate of length L at T_s, free stream u_inf and T_inf: x is measured from the leading edge, and the boundary layer turns turbulent at x_c"
+credit = "Drawn for kiloJoule, MIT license"

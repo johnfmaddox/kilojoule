@@ -1,0 +1,25 @@
+schema = 1
+name = "Confinement number"
+aliases = ["Co"]
+kind = "definition"
+description = "Ratio of the characteristic bubble size to the size of the heater or channel"
+equation = "Co = sqrt(sigma/(g*(rho_l - rho_v)))/L"
+output = "Co"
+note = "L is the heater's characteristic length, or the channel's hydraulic diameter."
+instructions = "Pool boiling correlations for large heaters assume a small Co; the critical heat flux needs a correction for Co above about 0.2. In channels with Co above about 1/2, bubbles fill the channel and correlations for conventional tubes don't apply."
+see_also = ["bond_number", "critical_heat_flux"]
+
+examples = [
+  { given = { rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", L = "1 mm", sigma = "58.9 mN/m" }, expect = { Co = 2.5048 } },
+]
+
+[applies_to]
+phase = ["pool boiling", "flow boiling"]
+
+[symbols]
+Co = { quantity = "Confinement number", latex = '\mathrm{Co}', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+L = { quantity = "characteristic length of the heater or channel", units = "m", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }

@@ -1,0 +1,20 @@
+schema = 1
+name = "Lewis number"
+kind = "definition"
+description = "Ratio of thermal diffusivity to mass diffusivity, relating the thermal and concentration boundary layers"
+equation = "Le = alpha/D_AB"
+output = "Le"
+note = "It equals Sc/Pr. The thermal and concentration boundary layers have relative thicknesses of about Le**(1/3)."
+see_also = ["schmidt_number", "heat_mass_transfer_analogy"]
+
+examples = [
+  { given = { alpha = "2.2e-5 m^2/s", D_AB = "2.6e-5 m^2/s" }, expect = { Le = 0.84615 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+Le = { quantity = "Lewis number", latex = '\mathrm{Le}', positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", latex = '\alpha', positive = true }
+D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }

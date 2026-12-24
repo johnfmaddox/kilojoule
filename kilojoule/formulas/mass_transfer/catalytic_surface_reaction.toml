@@ -1,0 +1,27 @@
+schema = 1
+name = "Diffusion to a catalytic surface"
+kind = "model"
+description = "Molar flux of a species consumed at a catalytic surface by a first-order reaction, supplied by diffusion across a stagnant layer"
+equation = "N_A = -k_1*C*x_A_L/(1 + L*k_1/D_AB)"
+output = "N_A"
+note = "k_1 is the surface reaction rate constant (m/s), L the thickness of the layer, x_A_L the mole fraction of A at its outer edge and C the total molar concentration. The flux is negative: A moves toward the surface. The surface mole fraction is x_A_L/(1 + L*k_1/D_AB)."
+instructions = "When L*k_1/D_AB is large, diffusion limits the rate (N_A near -C*D_AB*x_A_L/L); when it's small, the reaction does (N_A near -k_1*C*x_A_L)."
+assumptions = ["one-dimensional, steady diffusion", "first-order surface reaction", "constant C and D_AB", "dilute species A"]
+references = [{ key = "Bird2002" }]
+see_also = ["homogeneous_reaction_flux", "plane_wall_diffusion"]
+
+examples = [
+  { given = { k_1 = "0.001 m/s", C = "0.040874 kmol/m^3", x_A_L = 0.1, L = "0.01 m", D_AB = "2e-5 m^2/s" }, expect = { N_A = -2.7249e-6 } },
+]
+
+[applies_to]
+mode = "diffusion"
+interface = "surface reaction"
+
+[symbols]
+N_A = { quantity = "molar flux of A at the surface (into the layer)", units = "kmol/m^2/s", latex = "N''_A(0)" }
+k_1 = { quantity = "first-order surface reaction rate constant", units = "m/s", latex = "k''_1", positive = true }
+C = { quantity = "total molar concentration", units = "kmol/m^3", positive = true }
+x_A_L = { quantity = "mole fraction of A at the outer edge of the layer", latex = 'x_{A,L}' }
+L = { quantity = "layer thickness", units = "m", positive = true }
+D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }

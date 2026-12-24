@@ -1,0 +1,22 @@
+schema = 1
+name = "Friction coefficient"
+aliases = ["skin friction coefficient", "Fanning friction factor"]
+kind = "definition"
+description = "Dimensionless wall shear stress"
+equation = "C_f = tau_s/(rho*V**2/2)"
+output = "C_f"
+note = "V is the free-stream velocity u_inf for external flow, or the mean velocity u_m for internal flow, where C_f is a quarter of the Darcy friction factor (C_f = f/4)."
+see_also = ["drag_coefficient", "heat_transfer.chilton_colburn_analogy"]
+
+examples = [
+  { given = { tau_s = "0.24 N/m^2", rho = "1.2 kg/m^3", V = "10 m/s" }, expect = { C_f = 0.004 } },
+]
+
+[applies_to]
+flow = ["internal", "external"]
+
+[symbols]
+C_f = { quantity = "friction coefficient", latex = 'C_f', positive = true }
+tau_s = { quantity = "wall shear stress", units = "Pa", latex = '\tau_s', positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "velocity", units = "m/s", positive = true }

@@ -1,0 +1,27 @@
+schema = 1
+name = "Vapor mass fraction along a uniformly heated tube"
+aliases = ["quality", "flow boiling quality"]
+kind = "model"
+description = "Mean vapor mass fraction at a distance along a uniformly heated tube in saturated flow boiling"
+equation = "X = q_flux*pi*D*x/(m_dot*h_fg)"
+output = "X"
+note = "x is measured from where X begins to exceed zero. An energy balance: the heat added over x evaporates a fraction X of the flow."
+see_also = ["kandlikar_flow_boiling"]
+
+examples = [
+  { given = { q_flux = "100 kW/m^2", D = "10 mm", x = "2 m", m_dot = "0.05 kg/s", h_fg = "2257 kJ/kg" }, expect = { X = 0.055677 } },
+]
+
+[applies_to]
+flow = "internal"
+phase = "flow boiling"
+geometry = "circular tube"
+surface = "isoflux"
+
+[symbols]
+X = { quantity = "mean vapor mass fraction (quality)", latex = '\overline{X}' }
+q_flux = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s" }
+D = { quantity = "tube diameter", units = "m", positive = true }
+x = { quantity = "distance from where boiling begins", units = "m" }
+m_dot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }

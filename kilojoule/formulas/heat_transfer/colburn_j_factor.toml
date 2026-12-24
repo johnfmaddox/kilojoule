@@ -1,0 +1,26 @@
+schema = 1
+name = "Colburn j factor, heat transfer"
+kind = "definition"
+description = "Colburn j factor for heat transfer, the Stanton number corrected for the Prandtl number"
+equation = "j_H = h/(rho*V*c_p)*Pr**(2/3)"
+display = "j_H = St*Pr**(2/3)"
+output = "j_H"
+note = "St = h/(rho*V*c_p) is the Stanton number; V is the velocity the correlation is based on."
+instructions = "Correlations for packed beds and compact heat exchangers give j_H; solve this for h."
+references = [{ key = "Colburn1933" }]
+see_also = ["stanton_number", "chilton_colburn_analogy", "packed_bed"]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+j_H = { quantity = "Colburn j factor for heat transfer", latex = 'j_H', positive = true }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "fluid velocity", units = "m/s", positive = true }
+c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[examples]]
+given = { h = "50 W/m^2/K", rho = "1.1 kg/m^3", V = "10 m/s", c_p = "1007 J/kg/K", Pr = 0.7 }
+expect = { j_H = 0.0035586 }

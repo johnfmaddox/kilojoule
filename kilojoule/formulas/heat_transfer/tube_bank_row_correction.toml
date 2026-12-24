@@ -1,0 +1,111 @@
+schema = 1
+name = "Tube bank, row correction factor"
+kind = "correlation"
+description = "Correction factor C_2 to the Zukauskas tube-bank correlation for a bank fewer than 20 rows deep"
+output = "C_2"
+note = "N_L is the number of rows in the direction of flow. The factor multiplies the average Nusselt number of a bank 20 or more rows deep."
+instructions = "Zukauskas tabulates C_2 for N_L = 1, 2, 3, 4, 5, 7, 10, 13 and 16; between those, and between 16 and 20, this interpolates linearly. C_2 = 1 for N_L >= 20. The table holds for Re_D_max >= 1000; for 100 < Re_D_max < 1000, treat each tube as a single cylinder."
+assumptions = ["Re_D_max >= 1000"]
+range = ["N_L >= 1"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["zukauskas_tube_bank", "tube_bank_maximum_velocity"]
+
+examples = [
+  { given = { N_L = 3, arrangement = "aligned" }, expect = { C_2 = 0.86 } },
+  { given = { N_L = 6, arrangement = "aligned" }, expect = { C_2 = 0.935 } },
+  { given = { N_L = 1, arrangement = "staggered" }, expect = { C_2 = 0.64 } },
+  { given = { N_L = 16, arrangement = "staggered" }, expect = { C_2 = 0.99 } },
+  { given = { N_L = 24, arrangement = "staggered" }, expect = { C_2 = 1 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "tube bank"
+
+[symbols]
+C_2 = { quantity = "correction for fewer than 20 rows", latex = 'C_2', positive = true }
+N_L = { quantity = "number of rows in the direction of flow", latex = 'N_L', positive = true }
+
+[options]
+arrangement = ["aligned", "staggered"]
+
+[[cases]]
+when = { arrangement = "aligned", condition = "1 <= N_L < 2" }
+equation = "C_2 = 0.70 + 0.1*(N_L - 1)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "2 <= N_L < 3" }
+equation = "C_2 = 0.80 + 0.06*(N_L - 2)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "3 <= N_L < 4" }
+equation = "C_2 = 0.86 + 0.04*(N_L - 3)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "4 <= N_L < 5" }
+equation = "C_2 = 0.90 + 0.02*(N_L - 4)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "5 <= N_L < 7" }
+equation = "C_2 = 0.92 + 0.015*(N_L - 5)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "7 <= N_L < 10" }
+equation = "C_2 = 0.95 + 0.006667*(N_L - 7)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "10 <= N_L < 13" }
+equation = "C_2 = 0.97 + 0.003333*(N_L - 10)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "13 <= N_L < 16" }
+equation = "C_2 = 0.98 + 0.003333*(N_L - 13)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "16 <= N_L < 20" }
+equation = "C_2 = 0.99 + 0.0025*(N_L - 16)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "N_L >= 20" }
+equation = "C_2 = 1 + 0*N_L"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "1 <= N_L < 2" }
+equation = "C_2 = 0.64 + 0.12*(N_L - 1)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "2 <= N_L < 3" }
+equation = "C_2 = 0.76 + 0.08*(N_L - 2)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "3 <= N_L < 4" }
+equation = "C_2 = 0.84 + 0.05*(N_L - 3)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "4 <= N_L < 5" }
+equation = "C_2 = 0.89 + 0.03*(N_L - 4)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "5 <= N_L < 7" }
+equation = "C_2 = 0.92 + 0.015*(N_L - 5)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "7 <= N_L < 10" }
+equation = "C_2 = 0.95 + 0.006667*(N_L - 7)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "10 <= N_L < 13" }
+equation = "C_2 = 0.97 + 0.003333*(N_L - 10)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "13 <= N_L < 16" }
+equation = "C_2 = 0.98 + 0.003333*(N_L - 13)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "16 <= N_L < 20" }
+equation = "C_2 = 0.99 + 0.0025*(N_L - 16)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "N_L >= 20" }
+equation = "C_2 = 1 + 0*N_L"

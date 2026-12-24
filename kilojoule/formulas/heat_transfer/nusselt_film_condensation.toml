@@ -1,0 +1,46 @@
+schema = 1
+name = "Nusselt, laminar film condensation on a vertical plate"
+aliases = ["Nusselt condensation", "film condensation"]
+kind = "correlation"
+description = "Local or average Nusselt number for wave-free laminar film condensation on a vertical plate"
+output = "Nu"
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; rho_v and h_fg at T_sat. h_fg_mod is the latent heat corrected for subcooling (condensation_modified_latent_heat). Locally Nu = h_x*x/k_l with L = x the distance from the top; on average Nu = hbar_L*L/k_l with L the plate height."
+instructions = "Errors are under 3% for Ja <= 0.1 and 1 <= Pr <= 100. For a plate inclined at theta from the vertical, replace g by g*cos(theta), with caution at large theta. It holds on the inside or outside of a vertical tube whose radius is much larger than the film. The film must be wave-free laminar (Re_delta below about 30); otherwise use vertical_plate_condensation."
+assumptions = ["laminar, wave-free film", "pure, quiescent saturated vapor", "uniform surface temperature", "negligible shear at the liquid-vapor interface"]
+references = [{ key = "Nusselt1916" }, { key = "Rohsenow1956" }]
+see_also = ["condensation_modified_latent_heat", "vertical_plate_condensation", "radial_film_condensation", "condensation_rate"]
+
+examples = [
+  { given = { rho_l = "975.3 kg/m^3", rho_v = "0.5955 kg/m^3", h_fg_mod = "2399.56 kJ/kg", mu_l = "375e-6 Pa*s", k_l = "0.668 W/m/K", T_sat = "373.15 K", T_s = "323.15 K", L = "1 m", extent = "average" }, expect = { Nu = 6130.3 } },
+  { given = { rho_l = "975.3 kg/m^3", rho_v = "0.5955 kg/m^3", h_fg_mod = "2399.56 kJ/kg", mu_l = "375e-6 Pa*s", k_l = "0.668 W/m/K", T_sat = "373.15 K", T_s = "323.15 K", L = "1 m", extent = "local" }, expect = { Nu = 4596.8 } },
+]
+
+[applies_to]
+convection = "free"
+regime = "laminar"
+phase = "film condensation"
+geometry = "vertical plate"
+surface = "isothermal"
+
+[symbols]
+Nu = { quantity = "Nusselt number, local at x = L or average over the height L", latex = '\mathrm{Nu}', positive = true }
+L = { quantity = "plate height, or the distance x from the top", units = "m", positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[options]
+extent = ["average", "local"]
+
+[[cases]]
+when = { extent = "average" }
+equation = "Nu = 0.943*(rho_l*g*(rho_l - rho_v)*h_fg_mod*L**3/(mu_l*k_l*(T_sat - T_s)))**(1/4)"
+
+[[cases]]
+when = { extent = "local" }
+equation = "Nu = (rho_l*g*(rho_l - rho_v)*h_fg_mod*L**3/(4*mu_l*k_l*(T_sat - T_s)))**(1/4)"

@@ -1,0 +1,31 @@
+schema = 1
+name = "Martin, single slot nozzle"
+aliases = ["Martin slot jet", "jet impingement, slot nozzle"]
+kind = "correlation"
+description = "Average Nusselt number over a strip centered under a single slot gas jet impinging on a surface"
+equation = "Nubar = Pr**0.42*3.06/(0.5/A_r + H/W + 2.78)*Re**(0.695 - 1/(1/(4*A_r) + (H/(2*W))**1.33 + 3.06))"
+display = "Nubar = Pr**0.42*3.06/(0.5/A_r + H/W + 2.78)*Re**m"
+output = "Nubar"
+note = "W is the slot width; Nubar and Re are based on the hydraulic diameter of the slot, 2*W (Nubar = hbar*2*W/k, Re = V_e*2*W/nu, V_e the jet's exit velocity). H is the distance from the nozzle to the surface. A_r = W/(2*x), where the average is over the strip from -x to x either side of the jet's centerline."
+instructions = "The exponent is m = 0.695 - (1/(4*A_r) + (H/(2*W))**1.33 + 3.06)**(-1). As a first approximation the equation may be used for A_r > 0.125, giving the stagnation-line value within about 40 percent."
+assumptions = ["single slot nozzle, normal to the surface", "uniform surface temperature", "gas jet"]
+range = ["3000 <= Re <= 9e4", "2 <= H/W <= 10", "0.025 <= A_r <= 0.125"]
+references = [{ key = "Martin1977" }]
+see_also = ["martin_slot_nozzle_array", "martin_round_nozzle"]
+examples = [
+  { given = { Re = 1e4, Pr = 0.7, A_r = 0.05, H = "20 mm", W = "5 mm" }, expect = { Nubar = 39.590 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+surface = "isothermal"
+
+[symbols]
+Nubar = { quantity = "average Nusselt number, based on twice the slot width", latex = '\overline{\mathrm{Nu}}', positive = true }
+Re = { quantity = "Reynolds number at the nozzle exit, based on twice the slot width", latex = '\mathrm{Re}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+A_r = { quantity = "area ratio, slot width over the strip width 2x", latex = 'A_r', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+W = { quantity = "slot width", units = "m", positive = true }

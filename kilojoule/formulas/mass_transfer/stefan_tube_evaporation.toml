@@ -1,0 +1,28 @@
+schema = 1
+name = "Evaporation in a column (Stefan tube)"
+aliases = ["Stefan flow"]
+kind = "model"
+description = "Molar evaporation flux of a liquid diffusing up a column of stagnant gas, including the bulk motion it induces"
+equation = "N_A = C*D_AB/L*ln((1 - x_A_L)/(1 - x_A_0))"
+output = "N_A"
+note = "L is the height of the gas column above the liquid; x_A_0 is the vapor's mole fraction at the liquid surface (p_A_sat/p) and x_A_L at the top of the column. C = p/(R_u*T) is the total molar concentration."
+instructions = "Gas B is insoluble in the liquid and stationary, so the upward diffusion of A is augmented by bulk motion. When x_A is small throughout, it reduces to Fick's law without bulk motion, C*D_AB*(x_A_0 - x_A_L)/L."
+assumptions = ["one-dimensional, steady diffusion", "constant temperature and pressure", "gas B stationary (insoluble in the liquid)", "ideal gas"]
+references = [{ key = "Bird2002" }]
+see_also = ["plane_wall_diffusion", "raoults_law"]
+
+examples = [
+  { given = { C = "0.040874 kmol/m^3", D_AB = "2.6e-5 m^2/s", L = "0.1 m", x_A_L = 0, x_A_0 = 0.0313 }, expect = { N_A = 3.3795e-7 } },
+]
+
+[applies_to]
+mode = "diffusion"
+interface = "evaporation"
+
+[symbols]
+N_A = { quantity = "molar evaporation flux", units = "kmol/m^2/s", latex = "N''_A" }
+C = { quantity = "total molar concentration", units = "kmol/m^3", positive = true }
+D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }
+L = { quantity = "height of the gas column", units = "m", positive = true }
+x_A_L = { quantity = "mole fraction of the vapor at the top of the column", latex = 'x_{A,L}' }
+x_A_0 = { quantity = "mole fraction of the vapor at the liquid surface", latex = 'x_{A,0}' }

@@ -1,0 +1,22 @@
+schema = 1
+name = "Reynolds number from the mass flow rate"
+kind = "definition"
+description = "Reynolds number of flow in a circular tube, from its mass flow rate"
+equation = "Re_D = 4*mdot/(pi*D*mu)"
+output = "Re_D"
+note = "The same as rho*u_m*D/mu with u_m the mean velocity. Flow in a smooth tube is laminar below about 2300."
+see_also = ["heat_transfer.reynolds_number", "moody_friction_factor"]
+
+examples = [
+  { given = { mdot = "0.01 kg/s", D = "0.02 m", mu = "1e-3 Pa*s" }, expect = { Re_D = 636.62 } },
+]
+
+[applies_to]
+flow = "internal"
+geometry = "circular tube"
+
+[symbols]
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+mdot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+mu = { quantity = "dynamic viscosity", units = "Pa*s", latex = '\mu', positive = true }

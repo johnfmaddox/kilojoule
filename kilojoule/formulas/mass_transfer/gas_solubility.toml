@@ -1,0 +1,22 @@
+schema = 1
+name = "Gas solubility in a solid"
+kind = "law"
+description = "Molar concentration of a gas dissolved in a solid at its surface, from the gas's partial pressure and its solubility"
+equation = "C_A = S*p_A"
+output = "C_A"
+note = "S is the solubility of A in the solid, in kmol of A per m^3 of solid per bar of partial pressure. Solubilities tabulated in m^3 of A (at 0 deg C and 1 atm) per m^3 of solid per atm convert by dividing by 22.414 m^3/kmol."
+see_also = ["henrys_law", "plane_wall_diffusion"]
+references = [{ key = "Bird2002" }]
+
+examples = [
+  { given = { S = "0.0042 kmol/m^3/bar", p_A = "2 bar" }, expect = { C_A = 0.0084 } },
+]
+
+[applies_to]
+mode = "diffusion"
+interface = "solubility"
+
+[symbols]
+C_A = { quantity = "molar concentration of A in the solid at the surface", units = "kmol/m^3", latex = 'C_A(0)' }
+S = { quantity = "solubility", units = "kmol/m^3/bar", positive = true }
+p_A = { quantity = "partial pressure of A in the gas", units = "bar", latex = 'p_A(0)' }

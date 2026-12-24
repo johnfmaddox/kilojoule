@@ -1,0 +1,36 @@
+schema = 1
+name = "Tube flow, fully developed, Sherwood number"
+kind = "correlation"
+description = "Sherwood number for fully developed flow in a circular tube with a uniform surface vapor density, laminar or turbulent"
+output = "Sh_D"
+note = "Sh_D = h_m*D/D_AB. Laminar: Sh_D = 3.66, the analog of the isothermal-wall Nusselt number. Turbulent: Sh_D = 0.023*Re_D**(4/5)*Sc**0.4, the analog of Dittus–Boelter."
+instructions = "The concentration entry length for laminar flow is about 0.05*Re_D*Sc*D (the analog of the thermal entry length); for turbulent flow 10 < x/D < 60."
+assumptions = ["fully developed flow", "uniform surface vapor density", "low mass transfer rates"]
+references = [{ key = "Dittus1930" }, { key = "Winterton1998" }]
+see_also = ["tube_flow_outlet_density", "heat_transfer.laminar_isothermal_tube", "heat_transfer.dittus_boelter"]
+
+examples = [
+  { given = { Re_D = 1000, Sc = 0.6 }, expect = { Sh_D = 3.66 } },
+  { given = { Re_D = 1e4, Sc = 0.6 }, expect = { Sh_D = 29.716 } },
+]
+
+[applies_to]
+mode = "convection"
+flow = "internal"
+convection = "forced"
+regime = ["laminar", "turbulent"]
+development = "fully developed"
+geometry = "circular tube"
+
+[symbols]
+Sh_D = { quantity = "Sherwood number", latex = '\mathrm{Sh}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
+
+[[cases]]
+when = "Re_D < 2300"
+equation = "Sh_D = 3.66 + 0*Re_D*Sc"
+
+[[cases]]
+when = "Re_D >= 1e4"
+equation = "Sh_D = 0.023*Re_D**(4/5)*Sc**0.4"

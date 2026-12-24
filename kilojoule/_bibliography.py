@@ -365,6 +365,12 @@ REFERENCES = (
         access="print book (libraries)",
     ),
     Reference(
+        key="Bergman2017", authors=("T. L. Bergman", "A. S. Lavine", "F. P. Incropera", "D. P. DeWitt"),
+        year=2017, title="Fundamentals of Heat and Mass Transfer", publication="8th ed., Wiley, Hoboken, NJ",
+        url="https://search.worldcat.org/search?q=Fundamentals+of+Heat+and+Mass+Transfer+Bergman+Lavine+Incropera+DeWitt+8th",
+        access="print book (libraries)",
+    ),
+    Reference(
         key="Kays2005", authors=("W. M. Kays", "M. E. Crawford", "B. Weigand"), year=2005,
         title="Convective Heat and Mass Transfer", publication="4th ed., McGraw-Hill, New York",
         url="https://search.worldcat.org/search?q=Convective+Heat+and+Mass+Transfer+Kays+Crawford+Weigand",
@@ -435,6 +441,407 @@ REFERENCES = (
         title="The Overall Convective Heat Transfer from Smooth Circular Cylinders",
         publication="Adv. Heat Transfer", volume="11", pages="199-264",
         doi="10.1016/S0065-2717(08)70075-3", access=_PAYWALLED,
+    ),
+    # ---- more convection correlations from Bergman et al., Fundamentals of Heat
+    # and Mass Transfer (the sources its chapters cite)
+    Reference(
+        key="Churchill1973", authors=("S. W. Churchill", "H. Ozoe"), year=1973,
+        title="Correlations for Laminar Forced Convection in Flow Over an Isothermal Flat "
+              "Plate and in Developing and Fully Developed Flow in an Isothermal Tube",
+        publication="J. Heat Transfer", volume="95", pages="416-419",
+        doi="10.1115/1.3450078", access=_PAYWALLED,
+        note="Bergman et al. cite J. Heat Transfer 95, 78 (1973), the authors' companion "
+             "paper on a uniformly heated plate (doi:10.1115/1.3450009); the isothermal "
+             "correlation is in this one",
+    ),
+    Reference(
+        key="Ameel1997", authors=("T. A. Ameel",), year=1997,
+        title="Average Effects of Forced Convection over a Flat Plate with an Unheated "
+              "Starting Length",
+        publication="Int. Commun. Heat Mass Transfer", volume="24", pages="1113-1120",
+        doi="10.1016/S0735-1933(97)00105-X", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Schlichting2000", authors=("H. Schlichting", "K. Gersten"), year=2000,
+        title="Boundary-Layer Theory", publication="8th ed., Springer, Berlin",
+        doi="10.1007/978-3-642-85829-1", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Sparrow2004", authors=("E. M. Sparrow", "J. P. Abraham", "J. C. K. Tong"), year=2004,
+        title="Archival Correlations for Average Heat Transfer Coefficients for Non-Circular "
+              "and Circular Cylinders and for Spheres in Cross-Flow",
+        publication="Int. J. Heat Mass Transfer", volume="47", pages="5285-5296",
+        doi="10.1016/j.ijheatmasstransfer.2004.06.024", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Jakob1949", authors=("M. Jakob",), year=1949,
+        title="Heat Transfer, Vol. 1", publication="Wiley, New York",
+        url="https://search.worldcat.org/search?q=Heat+Transfer+Jakob+1949",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Jakob1957", authors=("M. Jakob",), year=1957,
+        title="Heat Transfer, Vol. 2", publication="Wiley, New York",
+        url="https://search.worldcat.org/search?q=Heat+Transfer+Volume+2+Jakob+1957",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Ranz1952", authors=("W. E. Ranz", "W. R. Marshall"), year=1952,
+        title="Evaporation from Drops, Part I", publication="Chem. Eng. Prog.", volume="48",
+        pages="141-146", note="Part II follows on pp. 173-180",
+        url="https://search.worldcat.org/search?q=Chemical+Engineering+Progress+1952",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Bird2002", authors=("R. B. Bird", "W. E. Stewart", "E. N. Lightfoot"), year=2002,
+        title="Transport Phenomena", publication="2nd ed., Wiley, New York",
+        url="https://search.worldcat.org/search?q=Transport+Phenomena+Bird+Stewart+Lightfoot",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Geankoplis1972", authors=("C. J. Geankoplis",), year=1972,
+        title="Mass Transport Phenomena", publication="Holt, Rinehart and Winston, New York",
+        url="https://search.worldcat.org/search?q=Mass+Transport+Phenomena+Geankoplis",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Sherwood1975", authors=("T. K. Sherwood", "R. L. Pigford", "C. R. Wilke"), year=1975,
+        title="Mass Transfer", publication="McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Mass+Transfer+Sherwood+Pigford+Wilke",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Chilton1934", authors=("T. H. Chilton", "A. P. Colburn"), year=1934,
+        title="Mass Transfer (Absorption) Coefficients: Prediction from Data on Heat Transfer "
+              "and Fluid Friction",
+        publication="Ind. Eng. Chem.", volume="26", pages="1183-1187",
+        doi="10.1021/ie50299a012", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Baehr2006", authors=("H. D. Baehr", "K. Stephan"), year=2006,
+        title="Heat and Mass Transfer", publication="2nd ed., Springer, Berlin",
+        doi="10.1007/3-540-29527-5", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Skupinski1965", authors=("E. Skupinski", "J. Tortel", "L. Vautrey"), year=1965,
+        title="Détermination des coefficients de convection d'un alliage sodium-potassium "
+              "dans un tube circulaire",
+        publication="Int. J. Heat Mass Transfer", volume="8", pages="937-951",
+        doi="10.1016/0017-9310(65)90077-3", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Seban1951", authors=("R. A. Seban", "T. T. Shimazaki"), year=1951,
+        title="Heat Transfer to a Fluid Flowing Turbulently in a Smooth Pipe With Walls at "
+              "Constant Temperature",
+        publication="Trans. ASME", volume="73", pages="803-807",
+        doi="10.1115/1.4016437", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Kays1993", authors=("W. M. Kays", "M. E. Crawford"), year=1993,
+        title="Convective Heat and Mass Transfer", publication="3rd ed., McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Convective+Heat+and+Mass+Transfer+Kays+Crawford+1993",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Kays1985", authors=("W. M. Kays", "H. C. Perkins"), year=1985,
+        title="Forced Convection, Internal Flow in Ducts",
+        publication="in W. M. Rohsenow, J. P. Hartnett and E. N. Ganić, Eds., Handbook of Heat "
+                    "Transfer Fundamentals, 2nd ed., Chap. 7, McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Handbook+of+Heat+Transfer+Fundamentals+Rohsenow+Hartnett+Ganic",
+        access="print book (libraries)",
+        note="Bergman et al.'s annulus tables credit the chapter's first edition (1973)",
+    ),
+    Reference(
+        key="Shah1987", authors=("R. K. Shah", "S. D. Joshi"), year=1987,
+        title="Convective Heat Transfer in Curved Ducts",
+        publication="in S. Kakaç, R. K. Shah and W. Aung, Eds., Handbook of Single-Phase "
+                    "Convective Heat Transfer, Chap. 5, Wiley-Interscience, New York",
+        url="https://search.worldcat.org/search?q=Handbook+of+Single-Phase+Convective+Heat+Transfer+Kakac",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Sparrow1962", authors=("E. M. Sparrow", "S. H. Lin"), year=1962,
+        title="Laminar Heat Transfer in Tubes Under Slip-Flow Conditions",
+        publication="J. Heat Transfer", volume="84", pages="363-369",
+        doi="10.1115/1.3684399", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Inman1964", authors=("R. M. Inman",), year=1964,
+        title="Laminar Slip Flow Heat Transfer in a Parallel-Plate Channel or a Round Tube "
+              "with Uniform Wall Heating",
+        publication="NASA TN D-2393, Washington, DC",
+        url="https://ntrs.nasa.gov/search?q=%22TN%20D-2393%22", access=_PUBLIC,
+    ),
+    Reference(
+        key="Ostrach1953", authors=("S. Ostrach",), year=1953,
+        title="An Analysis of Laminar Free-Convection Flow and Heat Transfer About a Flat "
+              "Plate Parallel to the Direction of the Generating Body Force",
+        publication="NACA Report 1111, Washington, DC",
+        url="https://ntrs.nasa.gov/search?q=%22NACA-TR-1111%22", access=_PUBLIC,
+    ),
+    Reference(
+        key="LeFevre1956", authors=("E. J. LeFevre",), year=1956,
+        title="Laminar Free Convection from a Vertical Plane Surface",
+        publication="Proc. Ninth Int. Congr. Appl. Mech., Brussels", volume="4", pages="168-174",
+        url="https://search.worldcat.org/search?q=Ninth+International+Congress+of+Applied+Mechanics+Brussels+1956",
+        access="print proceedings (libraries)",
+    ),
+    Reference(
+        key="McAdams1954", authors=("W. H. McAdams",), year=1954,
+        title="Heat Transmission", publication="3rd ed., McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Heat+Transmission+McAdams+1954",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Warner1968", authors=("C. Y. Warner", "V. S. Arpaci"), year=1968,
+        title="An Experimental Investigation of Turbulent Natural Convection in Air at Low "
+              "Pressure along a Vertical Heated Flat Plate",
+        publication="Int. J. Heat Mass Transfer", volume="11", pages="397-406",
+        doi="10.1016/0017-9310(68)90084-7", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Bayley1955", authors=("F. J. Bayley",), year=1955,
+        title="An Analysis of Turbulent Free-Convection Heat-Transfer",
+        publication="Proc. Inst. Mech. Eng.", volume="169", pages="361-370",
+        doi="10.1243/PIME_PROC_1955_169_049_02", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Sparrow1956a", authors=("E. M. Sparrow", "J. L. Gregg"), year=1956,
+        title="Laminar Free Convection from a Vertical Plate With Uniform Surface Heat Flux",
+        publication="Trans. ASME", volume="78", pages="435-440",
+        doi="10.1115/1.4013697", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Churchill2002", authors=("S. W. Churchill",), year=2002,
+        title="Free Convection Around Immersed Bodies",
+        publication="in G. F. Hewitt, Exec. Ed., Heat Exchanger Design Handbook, Section 2.5.7, "
+                    "Begell House, New York",
+        url="https://search.worldcat.org/search?q=Heat+Exchanger+Design+Handbook+Hewitt+2002",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Churchill2002b", authors=("S. W. Churchill",), year=2002,
+        title="Combined Free and Forced Convection around Immersed Bodies",
+        publication="in G. F. Hewitt, Exec. Ed., Heat Exchanger Design Handbook, Section 2.5.9, "
+                    "Begell House, New York",
+        url="https://search.worldcat.org/search?q=Heat+Exchanger+Design+Handbook+Hewitt+2002",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Elenbaas1942", authors=("W. Elenbaas",), year=1942,
+        title="Heat Dissipation of Parallel Plates by Free Convection",
+        publication="Physica", volume="9", pages="1-28",
+        doi="10.1016/S0031-8914(42)90053-3", access=_PAYWALLED,
+    ),
+    Reference(
+        key="BarCohen1984", authors=("A. Bar-Cohen", "W. M. Rohsenow"), year=1984,
+        title="Thermally Optimum Spacing of Vertical, Natural Convection Cooled, Parallel Plates",
+        publication="J. Heat Transfer", volume="106", pages="116-123",
+        doi="10.1115/1.3246622", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Azevedo1985", authors=("L. F. A. Azevedo", "E. M. Sparrow"), year=1985,
+        title="Natural Convection in Open-Ended Inclined Channels",
+        publication="J. Heat Transfer", volume="107", pages="893-901",
+        doi="10.1115/1.3247518", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Globe1959", authors=("S. Globe", "D. Dropkin"), year=1959,
+        title="Natural-Convection Heat Transfer in Liquids Confined by Two Horizontal Plates "
+              "and Heated From Below",
+        publication="J. Heat Transfer", volume="81", pages="24-28",
+        doi="10.1115/1.4008124", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Catton1978", authors=("I. Catton",), year=1978,
+        title="Natural Convection in Enclosures",
+        publication="Proc. 6th Int. Heat Transfer Conf., Toronto", volume="6", pages="13-31",
+        doi="10.1615/IHTC6.2350", access=_PAYWALLED,
+    ),
+    Reference(
+        key="MacGregor1969", authors=("R. K. MacGregor", "A. F. Emery"), year=1969,
+        title="Free Convection Through Vertical Plane Layers: Moderate and High Prandtl Number "
+              "Fluids",
+        publication="J. Heat Transfer", volume="91", pages="391-401",
+        doi="10.1115/1.3580194", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Hollands1976", authors=("K. G. T. Hollands", "T. E. Unny", "G. D. Raithby", "L. Konicek"),
+        year=1976, title="Free Convective Heat Transfer Across Inclined Air Layers",
+        publication="J. Heat Transfer", volume="98", pages="189-193",
+        doi="10.1115/1.3450517", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Ayyaswamy1973", authors=("P. S. Ayyaswamy", "I. Catton"), year=1973,
+        title="The Boundary-Layer Regime for Natural Convection in a Differentially Heated, "
+              "Tilted Rectangular Cavity",
+        publication="J. Heat Transfer", volume="95", pages="543-545",
+        doi="10.1115/1.3450107", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Arnold1975", authors=("J. N. Arnold", "I. Catton", "D. K. Edwards"), year=1975,
+        title="Experimental Investigation of Natural Convection in Inclined Rectangular Regions "
+              "of Differing Aspect Ratios",
+        publication="ASME Paper 75-HT-62, American Society of Mechanical Engineers, New York",
+        url="https://search.worldcat.org/search?q=Natural+Convection+in+Inclined+Rectangular+Regions+of+Differing+Aspect+Ratios",
+        access="print paper (libraries)",
+    ),
+    Reference(
+        key="Raithby1975", authors=("G. D. Raithby", "K. G. T. Hollands"), year=1975,
+        title="A General Method of Obtaining Approximate Solutions to Laminar and Turbulent "
+              "Free Convection Problems",
+        publication="Adv. Heat Transfer", volume="11", pages="265-315",
+        doi="10.1016/S0065-2717(08)70076-5", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Gebhart1988", authors=("B. Gebhart", "Y. Jaluria", "R. L. Mahajan", "B. Sammakia"),
+        year=1988, title="Buoyancy-Induced Flows and Transport",
+        publication="Hemisphere, Washington, DC",
+        url="https://search.worldcat.org/search?q=Buoyancy-Induced+Flows+and+Transport+Gebhart",
+        access="print book (libraries)",
+    ),
+    # ---- boiling and condensation (Bergman, Chapter 10)
+    Reference(
+        key="Rohsenow1952", authors=("W. M. Rohsenow",), year=1952,
+        title="A Method of Correlating Heat-Transfer Data for Surface Boiling of Liquids",
+        publication="Trans. ASME", volume="74", pages="969-976",
+        doi="10.1115/1.4015984", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Kutateladze1948", authors=("S. S. Kutateladze",), year=1948,
+        title="On the Transition to Film Boiling under Natural Convection",
+        publication="Kotloturbostroenie", volume="3", pages="10",
+        note="in Russian",
+        url="https://search.worldcat.org/search?q=Kotloturbostroenie",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Zuber1958", authors=("N. Zuber",), year=1958,
+        title="On the Stability of Boiling Heat Transfer",
+        publication="Trans. ASME", volume="80", pages="711-720",
+        doi="10.1115/1.4012484", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Lienhard1987", authors=("J. H. Lienhard",), year=1987,
+        title="A Heat Transfer Textbook", publication="2nd ed., Prentice-Hall, Englewood Cliffs, NJ",
+        note="later editions (J. H. Lienhard IV and J. H. Lienhard V) are free to read online",
+        url="https://ahtt.mit.edu/", access="free online (later editions)",
+    ),
+    Reference(
+        key="Berenson1961", authors=("P. J. Berenson",), year=1961,
+        title="Film-Boiling Heat Transfer From a Horizontal Surface",
+        publication="J. Heat Transfer", volume="83", pages="351-358",
+        doi="10.1115/1.3682280", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Bromley1950", authors=("L. A. Bromley",), year=1950,
+        title="Heat Transfer in Stable Film Boiling",
+        publication="Chem. Eng. Prog.", volume="46", pages="221-227",
+        url="https://search.worldcat.org/search?q=Chemical+Engineering+Progress+1950",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Lienhard1976", authors=("J. H. Lienhard", "R. Eichhorn"), year=1976,
+        title="Peak Boiling Heat Flux on Cylinders in a Cross Flow",
+        publication="Int. J. Heat Mass Transfer", volume="19", pages="1135-1142",
+        doi="10.1016/0017-9310(76)90146-0", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Kandlikar1990", authors=("S. G. Kandlikar",), year=1990,
+        title="A General Correlation for Saturated Two-Phase Flow Boiling Heat Transfer Inside "
+              "Horizontal and Vertical Tubes",
+        publication="J. Heat Transfer", volume="112", pages="219-228",
+        doi="10.1115/1.2910348", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Kandlikar1999", authors=("S. G. Kandlikar", "H. Nariai"), year=1999,
+        title="Flow Boiling in Circular Tubes",
+        publication="in S. G. Kandlikar, M. Shoji, and V. K. Dhir, Eds., Handbook of Phase "
+                    "Change: Boiling and Condensation, Chap. 15, Taylor & Francis, New York",
+        url="https://search.worldcat.org/search?q=Handbook+of+Phase+Change+Boiling+and+Condensation",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Nusselt1916", authors=("W. Nusselt",), year=1916,
+        title="Die Oberflächenkondensation des Wasserdampfes",
+        publication="Z. Ver. Deut. Ing.", volume="60", pages="541-546, 569-575",
+        note="in German",
+        url="https://search.worldcat.org/search?q=Zeitschrift+des+Vereines+deutscher+Ingenieure+1916",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Rohsenow1956", authors=("W. M. Rohsenow",), year=1956,
+        title="Heat Transfer and Temperature Distribution in Laminar-Film Condensation",
+        publication="Trans. ASME", volume="78", pages="1645-1648",
+        doi="10.1115/1.4014125", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Kutateladze1963", authors=("S. S. Kutateladze",), year=1963,
+        title="Fundamentals of Heat Transfer", publication="Academic Press, New York",
+        url="https://search.worldcat.org/search?q=Fundamentals+of+Heat+Transfer+Kutateladze",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Labuntsov1957", authors=("D. A. Labuntsov",), year=1957,
+        title="Heat Transfer in Film Condensation of Pure Steam on Vertical Surfaces and "
+              "Horizontal Tubes",
+        publication="Teploenergetika", volume="4", pages="72-80",
+        note="in Russian",
+        url="https://search.worldcat.org/search?q=Teploenergetika+1957",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Popiel1975", authors=("Cz. O. Popiel", "L. Boguslawski"), year=1975,
+        title="Heat Transfer by Laminar Film Condensation on Sphere Surfaces",
+        publication="Int. J. Heat Mass Transfer", volume="18", pages="1486-1488",
+        doi="10.1016/0017-9310(75)90265-3", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Dhir1971", authors=("V. K. Dhir", "J. H. Lienhard"), year=1971,
+        title="Laminar Film Condensation on Plane and Axisymmetric Bodies in Nonuniform Gravity",
+        publication="J. Heat Transfer", volume="93", pages="97-100",
+        doi="10.1115/1.3449773", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Rose1994", authors=("J. W. Rose",), year=1994,
+        title="An Approximate Equation for the Vapour-Side Heat-Transfer Coefficient for "
+              "Condensation on Low-Finned Tubes",
+        publication="Int. J. Heat Mass Transfer", volume="37", pages="865-875",
+        doi="10.1016/0017-9310(94)90122-8", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Murase2006", authors=("T. Murase", "H. S. Wang", "J. W. Rose"), year=2006,
+        title="Effect of Inundation for Condensation of Steam on Smooth and Enhanced Condenser "
+              "Tubes",
+        publication="Int. J. Heat Mass Transfer", volume="49", pages="3180-3189",
+        doi="10.1016/j.ijheatmasstransfer.2006.02.003", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Dobson1998", authors=("M. K. Dobson", "J. C. Chato"), year=1998,
+        title="Condensation in Smooth Horizontal Tubes",
+        publication="J. Heat Transfer", volume="120", pages="193-213",
+        doi="10.1115/1.2830043", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Griffith1990", authors=("P. Griffith",), year=1990,
+        title="Dropwise Condensation",
+        publication="in G. F. Hewitt, Exec. Ed., Heat Exchanger Design Handbook, Section 2.6.5, "
+                    "Hemisphere, New York",
+        url="https://search.worldcat.org/search?q=Heat+Exchanger+Design+Handbook+Hewitt",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Vachon1968", authors=("R. I. Vachon", "G. H. Nix", "G. E. Tanger"), year=1968,
+        title="Evaluation of Constants for the Rohsenow Pool-Boiling Correlation",
+        publication="J. Heat Transfer", volume="90", pages="239-246",
+        doi="10.1115/1.3597489", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Collier1996", authors=("J. G. Collier", "J. R. Thome"), year=1996,
+        title="Convective Boiling and Condensation",
+        publication="3rd ed., Oxford University Press, New York",
+        url="https://search.worldcat.org/search?q=Convective+Boiling+and+Condensation+Collier+Thome",
+        access="print book (libraries)",
     ),
     # ---- friction factors (kilojoule.formulas, fluids)
     Reference(

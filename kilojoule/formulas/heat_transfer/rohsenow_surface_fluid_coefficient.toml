@@ -1,0 +1,73 @@
+schema = 1
+name = "Rohsenow surface-fluid coefficient"
+aliases = ["C_sf", "surface-fluid combination"]
+kind = "correlation"
+description = "Coefficient C_sf of the Rohsenow nucleate boiling correlation for various surface-fluid combinations"
+output = "C_sf"
+note = "Use n = 1 with water and n = 1.7 with the other liquids in rohsenow_nucleate_boiling."
+instructions = "The values are from experiments on clean surfaces; scoring, polishing and contamination change them. Other combinations are in the literature."
+references = [{ key = "Rohsenow1952" }, { key = "Vachon1968" }, { key = "Collier1996" }]
+see_also = ["rohsenow_nucleate_boiling"]
+
+examples = [
+  { given = { pair = "water, copper, scored" }, expect = { C_sf = 0.0068 } },
+  { given = { pair = "water, stainless steel, mechanically polished" }, expect = { C_sf = 0.0132 } },
+  { given = { pair = "ethyl alcohol, chromium" }, expect = { C_sf = 0.0027 } },
+]
+
+[applies_to]
+phase = "pool boiling"
+
+[symbols]
+C_sf = { quantity = "surface-fluid coefficient", latex = 'C_{s,f}', positive = true }
+
+[options]
+pair = ["water, copper, scored", "water, copper, polished", "water, stainless steel, chemically etched", "water, stainless steel, mechanically polished", "water, stainless steel, ground and polished", "water, brass", "water, nickel", "water, platinum", "n-pentane, copper, polished", "n-pentane, copper, lapped", "benzene, chromium", "ethyl alcohol, chromium"]
+
+[[cases]]
+when = { pair = "water, copper, scored" }
+equation = "C_sf = 0.0068"
+
+[[cases]]
+when = { pair = "water, copper, polished" }
+equation = "C_sf = 0.0128"
+
+[[cases]]
+when = { pair = "water, stainless steel, chemically etched" }
+equation = "C_sf = 0.0133"
+
+[[cases]]
+when = { pair = "water, stainless steel, mechanically polished" }
+equation = "C_sf = 0.0132"
+
+[[cases]]
+when = { pair = "water, stainless steel, ground and polished" }
+equation = "C_sf = 0.0080"
+
+[[cases]]
+when = { pair = "water, brass" }
+equation = "C_sf = 0.0060"
+
+[[cases]]
+when = { pair = "water, nickel" }
+equation = "C_sf = 0.006"
+
+[[cases]]
+when = { pair = "water, platinum" }
+equation = "C_sf = 0.0130"
+
+[[cases]]
+when = { pair = "n-pentane, copper, polished" }
+equation = "C_sf = 0.0154"
+
+[[cases]]
+when = { pair = "n-pentane, copper, lapped" }
+equation = "C_sf = 0.0049"
+
+[[cases]]
+when = { pair = "benzene, chromium" }
+equation = "C_sf = 0.0101"
+
+[[cases]]
+when = { pair = "ethyl alcohol, chromium" }
+equation = "C_sf = 0.0027"

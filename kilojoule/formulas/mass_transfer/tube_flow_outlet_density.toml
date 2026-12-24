@@ -1,0 +1,31 @@
+schema = 1
+name = "Tube flow, uniform surface concentration, mean vapor density"
+kind = "model"
+description = "Mean vapor density a distance x along a tube whose wall is at a uniform vapor density, as with a wetted or sublimating wall"
+equation = "rho_A_m = rho_A_s - (rho_A_s - rho_A_m_i)*exp(-hbar_m*rho*P*x/mdot)"
+display = "(rho_A_s - rho_A_m)/(rho_A_s - rho_A_m_i) = exp(-hbar_m*rho*P*x/mdot)"
+output = "rho_A_m"
+note = "P is the tube perimeter, rho and mdot the mixture's density and mass flow rate (mdot/rho = u_m*A_c); hbar_m is averaged from the inlet to x."
+instructions = "The total species transfer rate is n_A = hbar_m*A_s*Delta_rho_A_lm (log_mean_density_difference) = (mdot/rho)*(rho_A_m_o - rho_A_m_i)."
+assumptions = ["uniform surface vapor density", "steady flow", "low mass transfer rates"]
+see_also = ["log_mean_density_difference", "tube_flow_sherwood"]
+
+examples = [
+  { given = { rho_A_s = "0.02 kg/m^3", rho_A_m_i = "0 kg/m^3", hbar_m = "0.01 m/s", rho = "1.16 kg/m^3", P = "0.0314 m", x = "1 m", mdot = "3e-4 kg/s" }, expect = { rho_A_m = 0.014061 } },
+]
+
+[applies_to]
+mode = "convection"
+flow = "internal"
+convection = "forced"
+geometry = "circular tube"
+
+[symbols]
+rho_A_m = { quantity = "mean vapor density at x", units = "kg/m^3", latex = '\rho_{A,m}' }
+rho_A_s = { quantity = "vapor density at the surface", units = "kg/m^3", latex = '\rho_{A,s}' }
+rho_A_m_i = { quantity = "mean vapor density at the inlet", units = "kg/m^3", latex = '\rho_{A,m,i}' }
+hbar_m = { quantity = "average mass transfer coefficient", units = "m/s", latex = '\overline{h}_m', positive = true }
+rho = { quantity = "density of the mixture", units = "kg/m^3", latex = '\rho', positive = true }
+P = { quantity = "tube perimeter", units = "m", positive = true }
+x = { quantity = "distance from the inlet", units = "m" }
+mdot = { quantity = "mass flow rate of the mixture", units = "kg/s", latex = '\dot{m}', positive = true }

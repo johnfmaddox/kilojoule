@@ -1,0 +1,21 @@
+schema = 1
+name = "Peclet number"
+kind = "definition"
+description = "Ratio of heat carried by the flow (advection) to heat conducted through the fluid"
+equation = "Pe_L = V*L/alpha"
+output = "Pe_L"
+note = "It equals Re_L*Pr. Use the length the correlation is based on (x, L or D)."
+see_also = ["reynolds_number", "prandtl_number"]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+Pe_L = { quantity = "Peclet number", latex = '\mathrm{Pe}_L', positive = true }
+V = { quantity = "fluid velocity", units = "m/s", positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+alpha = { quantity = "thermal diffusivity of the fluid", units = "m^2/s", latex = '\alpha', positive = true }
+
+[[examples]]
+given = { V = "1 m/s", L = "0.1 m", alpha = "1e-5 m^2/s" }
+expect = { Pe_L = 10000 }

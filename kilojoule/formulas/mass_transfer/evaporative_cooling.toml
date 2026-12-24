@@ -1,0 +1,28 @@
+schema = 1
+name = "Evaporative cooling"
+aliases = ["wet-bulb depression"]
+kind = "model"
+description = "Temperature drop of a liquid surface cooled by evaporation into a gas stream, from an energy balance on the surface"
+equation = "Delta_T = h_fg*(h_m/h)*(rho_A_sat - rho_A_inf)"
+output = "Delta_T"
+note = "Delta_T = T_inf - T_s. The gas (species B) properties rho, c_p and Le are at the film temperature (T_s + T_inf)/2, and h_fg of the liquid (species A) at T_s. The energy balance assumes all heat reaching the surface by convection goes to evaporation (no radiation or added heat)."
+instructions = "With the heat and mass transfer analogy and the ideal gas law it becomes evaporative_cooling_partial_pressure. T_s is usually unknown, so solve for it (rho_A_sat depends on T_s)."
+assumptions = ["steady state", "convection supplies all the latent heat", "ideal gas vapor"]
+see_also = ["evaporative_cooling_partial_pressure", "heat_mass_transfer_analogy", "convection_mass_transfer_rate_mass"]
+
+examples = [
+  { given = { h_fg = "2440 kJ/kg", h_m = "0.02 m/s", h = "50 W/m^2/K", rho_A_sat = "0.0173 kg/m^3", rho_A_inf = "0.005 kg/m^3" }, expect = { Delta_T = 12.005 } },
+]
+
+[applies_to]
+mode = "convection"
+interface = "evaporation"
+
+[symbols]
+Delta_T = { quantity = "free-stream temperature minus surface temperature", units = "K", latex = 'T_\infty - T_s' }
+h_fg = { quantity = "latent heat of vaporization of the liquid", units = "J/kg", latex = 'h_{fg}', positive = true }
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+rho_A_sat = { quantity = "saturated vapor density at the surface temperature", units = "kg/m^3", latex = '\rho_{A,\mathrm{sat}}', positive = true }
+rho_A_inf = { quantity = "vapor density in the free stream", units = "kg/m^3", latex = '\rho_{A,\infty}' }
+

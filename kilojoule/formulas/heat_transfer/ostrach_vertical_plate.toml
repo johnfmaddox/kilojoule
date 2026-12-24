@@ -1,0 +1,39 @@
+schema = 1
+name = "Ostrach, laminar vertical plate (similarity solution)"
+aliases = ["Ostrach", "LeFevre interpolation"]
+kind = "model"
+description = "Local or average Nusselt number for laminar free convection on an isothermal vertical plate, from the similarity solution of the boundary layer equations"
+output = "Nu"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Gr is the Grashof number at x (local) or at the plate height L (average). g(Pr) = 0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*Pr)**(1/4) fits Ostrach's numerical results within 0.5 percent for all Pr."
+instructions = "Choose local (Nu_x = (Gr_x/4)**(1/4)*g(Pr)) or average (Nubar_L = (4/3)*(Gr_L/4)**(1/4)*g(Pr), so Nubar_L = (4/3)*Nu_L). It holds for a hot or a cold plate (for a cold plate, x runs down from the top). Transition happens near Ra_x = 1e9; Churchill–Chu covers turbulent plates."
+assumptions = ["laminar boundary layer", "uniform surface temperature", "quiescent surroundings", "Boussinesq approximation"]
+range = ["Gr*Pr <= 1e9"]
+references = [{ key = "Ostrach1953" }, { key = "LeFevre1956" }]
+see_also = ["churchill_chu_vertical_plate_laminar", "churchill_chu_vertical_plate", "grashof_number"]
+
+examples = [
+  { given = { Gr = 1e8, Pr = 0.7, extent = "local" }, expect = { Nu = 35.297 } },
+  { given = { Gr = 1e8, Pr = 0.7, extent = "average" }, expect = { Nu = 47.062 } },
+]
+
+[applies_to]
+convection = "free"
+regime = "laminar"
+geometry = "vertical plate"
+surface = "isothermal"
+
+[symbols]
+Nu = { quantity = "Nusselt number, local at x or average over L", latex = '\mathrm{Nu}', positive = true }
+Gr = { quantity = "Grashof number, at x or L", latex = '\mathrm{Gr}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[options]
+extent = ["local", "average"]
+
+[[cases]]
+when = { extent = "local" }
+equation = "Nu = (Gr/4)**(1/4)*0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*Pr)**(1/4)"
+
+[[cases]]
+when = { extent = "average" }
+equation = "Nu = (4/3)*(Gr/4)**(1/4)*0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*Pr)**(1/4)"

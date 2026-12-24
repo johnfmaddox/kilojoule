@@ -1,0 +1,23 @@
+schema = 1
+name = "Convection mass transfer rate equation, molar"
+kind = "law"
+description = "Rate of species transfer by convection from a surface to a fluid"
+equation = "N_A = h_m*A_s*(C_A_s - C_A_inf)"
+output = "N_A"
+note = "h_m is the average coefficient over A_s; the rate is positive from the surface to the fluid. convection_mass_transfer_rate_mass is the same on a mass basis."
+instructions = "At a liquid or solid surface the vapor concentration is the saturated value at the surface temperature (C_A_s = p_A_sat/(R*T_s) for an ideal gas)."
+see_also = ["convection_mass_transfer_rate_mass", "sherwood_number", "heat_transfer.newton_cooling"]
+
+examples = [
+  { given = { h_m = "0.02 m/s", A_s = "0.5 m^2", C_A_s = "0.002 kmol/m^3", C_A_inf = "0.0005 kmol/m^3" }, expect = { N_A = 1.5e-5 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+N_A = { quantity = "molar rate of species transfer", units = "kmol/s", latex = 'N_A' }
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+A_s = { quantity = "surface area", units = "m^2", positive = true }
+C_A_s = { quantity = "molar concentration of A at the surface", units = "kmol/m^3", latex = 'C_{A,s}' }
+C_A_inf = { quantity = "molar concentration of A in the free stream", units = "kmol/m^3", latex = 'C_{A,\infty}' }

@@ -1,0 +1,141 @@
+# -*- coding: utf-8 -*-
+"""Tests for the built-in formula library's contents (roadmap feature 15):
+the correlations from Bergman et al., the mass_transfer set, the
+textbooks.bergman7 and textbooks.bergman8 equation numbers, and the
+piecewise formulas whose cases should meet where they change."""
+
+import math
+import warnings
+
+import pytest
+
+import kilojoule.formulas as F
+from kilojoule import Quantity, params
+from kilojoule.formulas._sets import library
+
+
+@pytest.fixture(autouse=True)
+def _clean_library():
+    library._session.clear()
+    params["formulas.textbooks"] = ()
+    yield
+    params["formulas.textbooks"] = ()
+    library._session.clear()
+
+
+def _value(formula, output, **given):
+    """The output as a plain number, in the formula's units; a given
+    that isn't an option is a number or a quantity written as text"""
+    given = {k: v if k in formula.options or not isinstance(v, str) else Quantity(v)
+             for k, v in given.items()}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = formula.evaluate(output, **given)
+    units = formula.symbols[output].units
+    if hasattr(result, "to") and units:
+        result = result.to(units)
+    return float(getattr(result, "magnitude", result))
+
+
+def test_mass_transfer_is_a_set_of_its_own():
+    names = {f.id for f in F.mass_transfer}
+    assert {"schmidt_number", "sherwood_number", "heat_mass_transfer_analogy",
+            "tube_flow_sherwood", "stefan_tube_evaporation", "henrys_law"} <= names
+    # the heat transfer set keeps no mass transfer correlation
+    assert not {n for n in (f.id for f in F.heat_transfer) if "sherwood" in n}
+
+
+@pytest.mark.parametrize("book, key, year", [("bergman7", "Bergman2011", 2011),
+                                             ("bergman8", "Bergman2017", 2017)])
+def test_each_edition_cites_its_own_numbers(book, key, year):
+    params["formulas.textbooks"] = book
+    hilpert = F.heat_transfer.hilpert
+    assert hilpert.source.endswith(f"; Bergman et al. ({year}), Eq. (7.52) (textbooks.{book})")
+    assert [r.key for r in hilpert.references][-1] == key
+    kandlikar = F.heat_transfer.kandlikar_flow_boiling
+    assert kandlikar.source.endswith(f"Eqs. (10.15a), (10.15b) (textbooks.{book})")
+    sherwood = F.mass_transfer.tube_flow_sherwood
+    assert sherwood.source.endswith(f"Eqs. (8.87), (8.88) (textbooks.{book})")
+
+
+def test_the_editions_differ_where_the_numbers_changed():
+    grashof = F.heat_transfer.grashof_number
+    params["formulas.textbooks"] = "bergman7"
+    assert grashof.source.endswith("Eq. (9.12) (textbooks.bergman7)")
+    params["formulas.textbooks"] = "bergman8"
+    assert grashof.source.endswith("Eq. (9.10) (textbooks.bergman8)")
+
+
+def test_no_textbook_no_bergman():
+    for formula in (F.heat_transfer.rohsenow_nucleate_boiling, F.heat_transfer.jakob_number,
+                    F.mass_transfer.lewis_number, F.fluids.darcy_weisbach):
+        assert "Bergman" not in formula.source
+
+
+def test_every_correlation_from_bergman_cites_its_source():
+    for sset in (F.heat_transfer, F.fluids, F.mass_transfer):
+        for formula in sset:
+            if formula.kind == "correlation":
+                assert formula.references, formula.qualified_id
+
+
+@pytest.mark.parametrize("surface, nodes", [("isoflux", [1.43, 2, 3, 4, 8]),
+                                            ("isothermal", [1.43, 2, 3, 4, 8])])
+def test_a_table_interpolates_continuously(surface, nodes):
+    duct = F.heat_transfer.rectangular_duct_laminar
+    for ratio in nodes:
+        below = _value(duct, "Nu_D", a="1 m", b=f"{ratio * (1 - 1e-9)} m", surface=surface)
+        above = _value(duct, "Nu_D", a="1 m", b=f"{ratio * (1 + 1e-9)} m", surface=surface)
+        assert below == pytest.approx(above, rel=1e-6), ratio
+
+
+def test_the_row_correction_reaches_one():
+    rows = F.heat_transfer.tube_bank_row_correction
+    for arrangement in ("aligned", "staggered"):
+        values = [_value(rows, "C_2", N_L=n, arrangement=arrangement) for n in range(1, 25)]
+        assert values == sorted(values)
+        assert values[-1] == 1
+
+
+def test_film_condensation_forms_nearly_meet():
+    p_form = F.heat_transfer.vertical_plate_condensation_p
+    given = dict(Pr_l=1.0, nu_l="3.84497e-7 m^2/s", k_l="0.668 W/m/K")
+    for limit in (15.8, 2530):
+        below = _value(p_form, "hbar_L", P=limit, **given)
+        above = _value(p_form, "hbar_L", P=limit * (1 + 1e-9), **given)
+        assert below == pytest.approx(above, rel=0.02), limit
+
+
+def test_dropwise_condensation_is_continuous_at_100_c():
+    dropwise = F.heat_transfer.dropwise_condensation
+    below = _value(dropwise, "hbar_dc", T_sat="373.149 K")
+    above = _value(dropwise, "hbar_dc", T_sat="373.15 K")
+    assert below == pytest.approx(above, rel=1e-4)
+
+
+def test_lienhard_eichhorn_picks_the_velocity_regime():
+    flow = F.heat_transfer.lienhard_eichhorn
+    water = dict(rho_v="0.5955 kg/m^3", rho_l="957.9 kg/m^3", h_fg="2257 kJ/kg", sigma="58.9 mN/m",
+                 D="1 mm")
+    ratio = 957.9 / 0.5955
+    for speed, low in ((0.01, True), (2.0, False)):
+        q = _value(flow, "q_max", V=f"{speed} m/s", **water)
+        we = 0.5955 * speed**2 * 1e-3 / 58.9e-3
+        if low:
+            expected = (1 + (4 / we) ** (1 / 3)) / math.pi
+        else:
+            expected = ratio**0.75 / (169 * math.pi) + ratio**0.5 / (19.2 * math.pi * we ** (1 / 3))
+        assert q == pytest.approx(0.5955 * 2257e3 * speed * expected, rel=1e-6)
+
+
+def test_kandlikar_takes_the_larger_form():
+    kandlikar = F.heat_transfer.kandlikar_flow_boiling
+    ratio, h_fg = 957.9 / 0.5955, 2257e3
+    for X, q in ((0.2, 1e5), (0.02, 5e5)):
+        h = _value(kandlikar, "h", h_sp="3000 W/m^2/K", rho_l="957.9 kg/m^3", rho_v="0.5955 kg/m^3",
+                   X=X, q_flux=f"{q} W/m^2", m_flux="200 kg/s/m^2", h_fg="2257 kJ/kg", G_sf=1,
+                   D="10 mm", orientation="vertical")
+        bo = q / (200 * h_fg)
+        convective = 0.6683 * ratio**0.1 * X**0.16 * (1 - X)**0.64 + 1058 * bo**0.7 * (1 - X)**0.8
+        nucleate = 1.136 * ratio**0.45 * X**0.72 * (1 - X)**0.08 + 667.2 * bo**0.7 * (1 - X)**0.8
+        assert h == pytest.approx(3000 * max(convective, nucleate), rel=1e-6)

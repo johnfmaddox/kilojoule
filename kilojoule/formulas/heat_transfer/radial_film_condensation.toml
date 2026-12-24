@@ -1,0 +1,52 @@
+schema = 1
+name = "Laminar film condensation on a sphere or horizontal tube"
+aliases = ["Nusselt condensation, horizontal tube", "condensation on a tube", "condensation on a sphere"]
+kind = "correlation"
+description = "Average Nusselt number for laminar film condensation on the outside of a sphere or a horizontal tube, or inside a horizontal tube at low vapor velocity"
+equation = "Nubar_D = C*(rho_l*g*(rho_l - rho_v)*h_fg_mod*D**3/(mu_l*k_l*(T_sat - T_s)))**(1/4)"
+output = "Nubar_D"
+note = "Nubar_D = hbar_D*D/k_l. Liquid properties at the film temperature T_f = (T_sat + T_s)/2; rho_v and h_fg at T_sat. h_fg_mod is from condensation_modified_latent_heat: the falling film form outside, the in-tube form (0.375) inside."
+instructions = "C = 0.826 for a sphere and 0.729 for a horizontal tube. Inside a horizontal tube, C = 0.555 applies at low vapor velocities, Re_v,i = (rho_v*u_m,v*D/mu_v) < 35000 at the inlet; it's smaller than outside because little heat crosses the condensate pool in the bottom of the tube. For a vertical tier of tubes, see tube_tier_condensation; for finned tubes, finned_tube_condensation_enhancement."
+assumptions = ["laminar film", "pure, quiescent saturated vapor", "uniform surface temperature"]
+references = [{ key = "Popiel1975" }, { key = "Dhir1971" }, { key = "Dobson1998" }]
+see_also = ["condensation_modified_latent_heat", "nusselt_film_condensation", "tube_tier_condensation", "dobson_chato"]
+
+examples = [
+  { given = { rho_l = "975.3 kg/m^3", rho_v = "0.5955 kg/m^3", h_fg_mod = "2399.562 kJ/kg", D = "20 mm", mu_l = "375e-6 Pa*s", k_l = "0.668 W/m/K", T_sat = "373.15 K", T_s = "323.15 K", geometry = "sphere" }, expect = { Nubar_D = 285.58 } },
+  { given = { rho_l = "975.3 kg/m^3", rho_v = "0.5955 kg/m^3", h_fg_mod = "2399.562 kJ/kg", D = "20 mm", mu_l = "375e-6 Pa*s", k_l = "0.668 W/m/K", T_sat = "373.15 K", T_s = "323.15 K", geometry = "horizontal tube" }, expect = { Nubar_D = 252.04 } },
+  { given = { rho_l = "975.3 kg/m^3", rho_v = "0.5955 kg/m^3", h_fg_mod = "2335.61875 kJ/kg", D = "20 mm", mu_l = "375e-6 Pa*s", k_l = "0.668 W/m/K", T_sat = "373.15 K", T_s = "323.15 K", geometry = "inside a horizontal tube, low vapor velocity" }, expect = { Nubar_D = 190.59 } },
+]
+
+[applies_to]
+convection = "free"
+regime = "laminar"
+phase = "film condensation"
+geometry = ["sphere", "horizontal cylinder", "circular tube"]
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+D = { quantity = "diameter", units = "m", positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[options]
+geometry = ["sphere", "horizontal tube", "inside a horizontal tube, low vapor velocity"]
+
+[[cases]]
+when = { geometry = "sphere" }
+C = 0.826
+
+[[cases]]
+when = { geometry = "horizontal tube" }
+C = 0.729
+
+[[cases]]
+when = { geometry = "inside a horizontal tube, low vapor velocity" }
+C = 0.555

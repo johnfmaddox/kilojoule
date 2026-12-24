@@ -1,0 +1,22 @@
+schema = 1
+name = "Hydraulic diameter"
+kind = "definition"
+description = "Equivalent diameter of a noncircular duct, for use in Reynolds and Nusselt numbers and friction factors"
+equation = "D_h = 4*A_c/P"
+output = "D_h"
+note = "A_c is the flow cross-sectional area and P the wetted perimeter. For a circular tube D_h = D; for an annulus D_h = D_o - D_i; for plates a apart (infinitely wide) D_h = 2*a."
+instructions = "Circular-tube correlations used with D_h give turbulent results accurate enough for most work; for laminar flow use the tables for the actual cross section (rectangular_duct_laminar, noncircular_duct_laminar)."
+see_also = ["rectangular_duct_laminar_friction", "noncircular_duct_laminar_friction"]
+
+examples = [
+  { given = { A_c = "2e-4 m^2", P = "0.06 m" }, expect = { D_h = 0.013333 } },
+]
+
+[applies_to]
+flow = "internal"
+geometry = ["noncircular duct", "annulus", "parallel plates"]
+
+[symbols]
+D_h = { quantity = "hydraulic diameter", units = "m", latex = 'D_h', positive = true }
+A_c = { quantity = "flow cross-sectional area", units = "m^2", latex = 'A_c', positive = true }
+P = { quantity = "wetted perimeter", units = "m", positive = true }

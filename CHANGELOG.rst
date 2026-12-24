@@ -4,6 +4,42 @@ Changelog
 
 Unreleased
 ==========
+- The correlations of Bergman et al., Fundamentals of Heat and Mass
+  Transfer, chapters 6 to 11 and 14, in the formula library: 127 new
+  formulas, each citing the papers and books the textbook cites.
+
+  - ``heat_transfer`` gains flat plates (liquid metals, Churchill–Ozoe,
+    unheated starting length, uniform heat flux), cylinders and spheres
+    (stagnation point, noncircular cylinders, Ranz–Marshall), tube banks
+    (row correction, maximum velocity, outlet temperature, heat rate,
+    pressure drop), impinging jets (arrays of round nozzles, slots and
+    arrays of slots), packed beds, internal flow (energy balances,
+    Baehr–Stephan, entry regions, liquid metals, rectangular and other
+    noncircular ducts, annuli, helical coils, slip flow in
+    microchannels), free convection (Ostrach, vertical channels,
+    enclosures and inclined cavities, concentric cylinders and spheres,
+    mixed convection), boiling (Rohsenow with its surface–fluid
+    coefficients, critical and minimum heat flux, film boiling with
+    radiation, Lienhard–Eichhorn, Kandlikar flow boiling) and
+    condensation (Nusselt, wavy and turbulent films, spheres and
+    horizontal tubes, finned tubes, tube tiers, Dobson–Chato,
+    dropwise), with the Jakob, Bond and Confinement numbers, and the
+    compact heat exchanger core pressure drop. Its ``applies_to`` gains
+    ``phase`` and more geometries.
+  - ``fluids`` gains the hydraulic diameter, Darcy–Weisbach, pumping
+    power, the drag and skin friction coefficients, Stokes drag, and the
+    friction factors of rectangular and noncircular ducts and helical
+    coils.
+  - A new set, ``mass_transfer``, holds the mass transfer correlations:
+    the Schmidt, Lewis, Sherwood and mass transfer Stanton numbers, the
+    heat and mass transfer analogy and the Chilton–Colburn analogy,
+    evaporative cooling, flat plates, spheres, packed beds, tube flow,
+    free convection, and chapter 14's diffusion relations (Stefan tube,
+    plane wall, Raoult's and Henry's laws, solubility, catalytic and
+    homogeneous reactions).
+  - ``textbooks.bergman7`` numbers every formula the 7th edition has,
+    and a new subset, ``textbooks.bergman8``, numbers them for the 8th
+    edition (``kj.setup(..., textbook="bergman8")``).
 - Heat exchanger formulas in ``heat_transfer``. These cover:
 
   - the overall heat transfer coefficient, with fins and fouling

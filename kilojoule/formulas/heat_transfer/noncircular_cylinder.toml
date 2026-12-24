@@ -1,0 +1,72 @@
+schema = 1
+name = "Noncircular cylinder in cross flow"
+aliases = ["square cylinder", "hexagonal cylinder", "plate normal to flow"]
+kind = "correlation"
+description = "Average Nusselt number for square and hexagonal cylinders and a thin plate normal to a gas flow"
+equation = "Nubar_D = C*Re_D**m*Pr**(1/3)"
+output = "Nubar_D"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. D is the cylinder's height across the flow: the diagonal for a square turned corner first, the side for a square face first, corner to corner for a hexagon face first, flat to flat for a hexagon corner first, and the plate's height for a plate."
+instructions = "The coefficients fit air data (Pr = 0.7); the Pr**(1/3) factor extends them to other gases. For a thin plate normal to the flow, the front and back faces have different coefficients: work out each face's heat rate separately."
+assumptions = ["gas cross flow, normal to the cylinder's axis", "uniform surface temperature"]
+range = ["Pr >= 0.7"]
+references = [{ key = "Sparrow2004" }, { key = "Jakob1949" }]
+see_also = ["hilpert", "churchill_bernstein"]
+
+examples = [
+  { given = { Re_D = 1e4, Pr = 0.7, shape = "square, corner first" }, expect = { Nubar_D = 61.836 } },
+  { given = { Re_D = 1e4, Pr = 0.7, shape = "square, face first" }, expect = { Nubar_D = 61.238 } },
+  { given = { Re_D = 1e4, Pr = 0.7, shape = "hexagon, face first" }, expect = { Nubar_D = 51.905 } },
+  { given = { Re_D = 5e4, Pr = 0.7, shape = "hexagon, face first" }, expect = { Nubar_D = 160.19 } },
+  { given = { Re_D = 1e4, Pr = 0.7, shape = "hexagon, corner first" }, expect = { Nubar_D = 47.474 } },
+  { given = { Re_D = 2e4, Pr = 0.7, shape = "plate, front face" }, expect = { Nubar_D = 83.754 } },
+  { given = { Re_D = 2e4, Pr = 0.7, shape = "plate, back face" }, expect = { Nubar_D = 125.37 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "noncircular cylinder"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number, based on the height D", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[options]
+shape = ["square, corner first", "square, face first", "hexagon, face first", "hexagon, corner first", "plate, front face", "plate, back face"]
+
+[[cases]]
+when = { shape = "square, corner first", condition = "6000 <= Re_D <= 6e4" }
+C = 0.304
+m = 0.59
+
+[[cases]]
+when = { shape = "square, face first", condition = "5000 <= Re_D <= 6e4" }
+C = 0.158
+m = 0.66
+
+[[cases]]
+when = { shape = "hexagon, face first", condition = "5200 <= Re_D < 20400" }
+C = 0.164
+m = 0.638
+
+[[cases]]
+when = { shape = "hexagon, face first", condition = "20400 <= Re_D <= 105000" }
+C = 0.039
+m = 0.78
+
+[[cases]]
+when = { shape = "hexagon, corner first", condition = "4500 <= Re_D <= 90700" }
+C = 0.150
+m = 0.638
+
+[[cases]]
+when = { shape = "plate, front face", condition = "1e4 <= Re_D <= 5e4" }
+C = 0.667
+m = 0.500
+
+[[cases]]
+when = { shape = "plate, back face", condition = "7000 <= Re_D <= 8e4" }
+C = 0.191
+m = 0.667

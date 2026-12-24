@@ -1,0 +1,28 @@
+schema = 1
+name = "Tube bank, heat rate per unit length"
+kind = "model"
+description = "Heat transfer rate per unit length of the tubes in a bank at a uniform surface temperature"
+equation = "qprime = N*hbar*pi*D*Delta_T_lm"
+output = "qprime"
+note = "Delta_T_lm is the log mean of T_s - T_i and T_s - T_o (surface_log_mean_temperature_difference); N is the total number of tubes."
+instructions = "Using T_s - T_i in place of Delta_T_lm overpredicts the heat rate, since the fluid approaches T_s as it crosses the bank."
+assumptions = ["uniform tube surface temperature", "steady flow"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["tube_bank_outlet_temperature", "surface_log_mean_temperature_difference"]
+
+examples = [
+  { given = { N = 100, hbar = "135 W/m^2/K", D = "10 mm", Delta_T_lm = "50.036 K" }, expect = { qprime = 21221 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "tube bank"
+surface = "isothermal"
+
+[symbols]
+qprime = { quantity = "heat transfer rate per unit tube length", units = "W/m", latex = "q'" }
+N = { quantity = "total number of tubes", positive = true }
+hbar = { quantity = "average convection coefficient", units = "W/m^2/K", latex = '\overline{h}', positive = true }
+D = { quantity = "tube outside diameter", units = "m", positive = true }
+Delta_T_lm = { quantity = "log mean temperature difference", units = "K", latex = '\Delta T_{\mathrm{lm}}' }

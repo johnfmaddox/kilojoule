@@ -1,0 +1,33 @@
+schema = 1
+name = "Rohsenow, nucleate pool boiling"
+aliases = ["Rohsenow", "nucleate boiling"]
+kind = "correlation"
+description = "Heat flux in nucleate pool boiling from the excess temperature"
+equation = "q_s = mu_l*h_fg*sqrt(g*(rho_l - rho_v)/sigma)*(c_pl*Delta_T_e/(C_sf*h_fg*Pr_l**n))**3"
+output = "q_s"
+note = "Delta_T_e = T_s - T_sat is the excess temperature. Properties of the liquid at T_sat; C_sf and n depend on the surface-fluid combination (rohsenow_surface_fluid_coefficient): n = 1 for water and 1.7 for other liquids."
+instructions = "It holds for clean surfaces, between the onset of nucleate boiling and the critical heat flux (critical_heat_flux), and is insensitive to the heater's shape and orientation. Errors in q_s can reach 100%, and those in Delta_T_e for a given q_s about 30%, since q_s goes as Delta_T_e cubed."
+assumptions = ["nucleate pool boiling of a saturated liquid", "clean surface"]
+references = [{ key = "Rohsenow1952" }]
+see_also = ["rohsenow_surface_fluid_coefficient", "critical_heat_flux", "jakob_number"]
+
+examples = [
+  { given = { mu_l = "279e-6 Pa*s", h_fg = "2257 kJ/kg", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", sigma = "58.9 mN/m", c_pl = "4217 J/kg/K", Delta_T_e = "18 K", C_sf = 0.0132, Pr_l = 1.76, n = 1 }, expect = { q_s = 762670 } },
+]
+
+[applies_to]
+phase = "pool boiling"
+
+[symbols]
+q_s = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s" }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+c_pl = { quantity = "specific heat of the liquid", units = "J/kg/K", latex = 'c_{p,l}', positive = true }
+Delta_T_e = { quantity = "excess temperature, T_s - T_sat", units = "K", latex = '\Delta T_e', positive = true }
+C_sf = { quantity = "surface-fluid coefficient", latex = 'C_{s,f}', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+n = { quantity = "Prandtl number exponent (1 for water, 1.7 for other liquids)", positive = true, default = 1 }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
