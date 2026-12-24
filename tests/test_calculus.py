@@ -237,6 +237,8 @@ def test_a_boundary_value_problem_a_fin(method):
                  "theta_b": Quantity(60, "delta_degC"), "L": Quantity(0.1, "m"), "x_0": Quantity(0, "m")}
     output = Calculations(namespace=namespace, input_string=FIN.replace("METHOD", method), solve=True).cell_output
     assert "**Solved**" in output
+    # the insulated tip's slope is float noise left from 159.5 - 159.5: checked against the solution's terms
+    assert r"\neq" not in output and output.count(r"\checkmark") == 2
     # an adiabatic tip: theta_L = theta_b/cosh(mL)
     assert namespace["theta_L"].to("delta_degC").magnitude == pytest.approx(60 / math.cosh(2.0), rel=1e-6)
 

@@ -84,6 +84,13 @@ Unreleased
   again if the values are cleared. A line is drawn with the values its
   names had when it ran. In a kernel, "cell [n]" in the solver's
   output was one too high (IPython 9); it's the cell's number now.
+- A checked equation with a solved function at a point on one side and
+  zero on the other, such as an insulated tip's
+  ``kj.at(kj.d(theta)/kj.d(x), x=L) == Quantity(0, "K/m")``, is checked
+  against the size of the solution there: its largest term in closed
+  form, or its largest value from where a numeric solution starts. It
+  was shown as not holding (≠) for the float noise left after the terms
+  cancel.
 - Unknown functions and variables from calls (roadmap feature 4, step
   5, D110-D114): in a ``%%showcalc`` cell, ``T(t)``, ``q(r=R_o)`` and
   ``kj.d(T)/kj.d(t)`` with T or t not defined make t an independent

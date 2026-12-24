@@ -7,7 +7,8 @@ import pytest
 
 import kilojoule
 import kilojoule.display as display
-from kilojoule import Unknown
+from kilojoule import Unknown, params
+from kilojoule._setup import configure_processes, configure_states
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity, ureg
@@ -16,12 +17,19 @@ from kilojoule.units import Quantity, ureg
 @pytest.fixture(autouse=True)
 def _fresh():
     """No unknowns, and kj.states and kj.processes as they were: a column
-    a statement adds goes into kj.states itself (D56)"""
+    a statement adds goes into kj.states itself (D56). A test that runs
+    setup() changes the tables' units and the settings in place: they're
+    put back too, so later test files see a K states table."""
     unknowns.reset()
     tables = [kilojoule.states, kilojoule.processes]
     before = [(dict(t.dict), list(t._shown), set(t._removed)) for t in tables]
+    set_up = getattr(kilojoule.states, "_set_up", False)
     yield
     unknowns.reset()
+    params.reset(user_file=False)
+    configure_states(kilojoule.states, "thermo", "kSI", "K")
+    configure_processes(kilojoule.processes, "thermo", "kSI", "K")
+    kilojoule.states._set_up = set_up
     for table, (columns, shown, removed) in zip(tables, before):
         for name in set(table.dict) - set(columns):
             del table.dict[name]

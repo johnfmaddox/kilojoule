@@ -782,6 +782,25 @@ class SolvedFunction:
     def __getitem__(self, key):
         raise TypeError(subscripted(self.name, str(self.symbol)))
 
+    def size_at(self, *args, **at):
+        """The size its value at a point is checked at, a quantity: the
+        largest term of its closed form there (θ'(L) = 159.5 − 159.5 is
+        checked against 159.5, not the float noise left over); for a
+        numeric solution, its largest value from where it starts to the
+        point"""
+        import numpy as np
+        import sympy
+
+        point = argument(one_point(self.name, self.variable, args, at), self.variable, f"{self.name}(...)")
+        x = float(point)
+        if self.symbolic:
+            terms = sympy.Add.make_args(sympy.expand(self.expression))
+            sizes = [abs(complex(sympy.N(term.subs(self.symbol, x)))) for term in terms]
+        else:
+            start = float(self.start) if self.start is not None else x
+            sizes = np.abs(np.atleast_1d(self._numbers(np.linspace(start, x, 51))))
+        return self._quantity(float(max(sizes, default=0.0)))
+
     def _numbers(self, point):
         import numpy as np
 

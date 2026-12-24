@@ -567,6 +567,9 @@ def scale(evaluator, sides, values):
             outcome = evaluator.outcome(term)
             if outcome.ok:
                 candidates.append(outcome.value)
+            size = _solved_size(evaluator, term)
+            if size is not None:
+                candidates.append(size)
         for candidate in candidates:
             try:
                 sizes.append(np.abs(_magnitude(candidate, units)))
@@ -577,6 +580,34 @@ def scale(evaluator, sides, values):
     try:
         return np.maximum.reduce(np.broadcast_arrays(*sizes))
     except ValueError:
+        return None
+
+
+def _solved_size(evaluator, term):
+    """For a term that is a solved function at a point, ``T(t_1)`` or
+    ``kj.at(kj.d(T)/kj.d(x), x=L)``, the size its solution has there
+    (:meth:`~.calculus.SolvedFunction.size_at`); else ``None``"""
+    from . import calculus
+
+    if not isinstance(term, ast.Call):
+        return None
+    match term.func:
+        case ast.Name():
+            function, args, keywords = term.func, term.args, term.keywords
+        case ast.Attribute(attr="at") if term.args:
+            function, args, keywords = term.args[0], term.args[1:], term.keywords
+        case _:
+            return None
+    outcome = evaluator.outcome(function)
+    if not (outcome.ok and isinstance(outcome.value, calculus.SolvedFunction)):
+        return None
+    try:
+        points = [evaluator.outcome(a) for a in args]
+        named = {kw.arg: evaluator.outcome(kw.value) for kw in keywords if kw.arg is not None}
+        if not all(o.ok for o in [*points, *named.values()]):
+            return None
+        return outcome.value.size_at(*(o.value for o in points), **{k: o.value for k, o in named.items()})
+    except Exception:
         return None
 
 
