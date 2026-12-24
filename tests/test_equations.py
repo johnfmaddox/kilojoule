@@ -518,6 +518,22 @@ def test_sides_with_different_dimensions_dont_check():
     assert "different dimensions" in output
 
 
+def test_sides_in_different_units_are_shown_in_the_simpler_ones():
+    # a solved function of x in mm gives W/(m·mm) on one side
+    namespace = {"Quantity": Quantity, "q": Quantity(1.9286, "W/m/mm"), "q_s": Quantity(1928.6, "W/m^2")}
+    last = _calc("q == q_s\n", namespace).cell_output.split("\\\\")[-1]
+    assert r"\checkmark" in last and "mm" not in last
+    assert _squeezed(last).count("1928.6") == 2
+
+
+def test_a_limit_and_a_residual_are_shown_in_the_common_units():
+    namespace = {"Quantity": Quantity, "P": Quantity(2, "kW"), "P_max": Quantity(1500, "W")}
+    last = _calc("P <= P_max\n", namespace).cell_output.split("\\\\")[-1]
+    assert "fails by" in last and "2000" in last and "500" in last and "kW" not in last
+    last = _calc("P == P_max\n", namespace).cell_output.split("\\\\")[-1]
+    assert "residual" in last and "500" in last and "kW" not in last
+
+
 def test_a_chain_of_equals_signs_is_checked_pair_by_pair():
     output = _calc("a == b == c\n", {"a": 2, "b": 2, "c": 3}).cell_output
     last = output.split("\\\\")[-1]

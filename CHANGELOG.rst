@@ -27,6 +27,10 @@ kiloJoule now needs Python 3.14.
   once for the whole array. ``formula.check()`` works for arrays too.
   Solving numerically is also faster: a Colebrook solve takes about
   5 ms, down from 0.23 s.
+- In ``%%showcalc``, a check (``a == b``) or limit (``a <= b``) whose
+  sides have the same dimensions but different units shows both sides,
+  and the residual, in the simpler of the two units:
+  ``1928.6 W/m² == 1928.6 W/m²``, not ``1.9286 W/(m·mm) == 1928.6 W/m²``.
 - In ``%%showcalc``, a ratio unit (``%``, ``‰``, ``ppm``) gets a
   conversion factor of its own, after the rest:
   ``t = (Q/(eta*Wdot)).to('min')`` with ``eta`` in percent shows

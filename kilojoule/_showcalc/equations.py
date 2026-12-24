@@ -512,6 +512,7 @@ def limit_row(values, ops, relations, value_text) -> str:
 
     :param value_text: formats a value as LaTeX
     """
+    values, units = _common_units(values)
     texts = [value_text(_unsigned(v)).strip() for v in values]
     row = texts[0]
     for i, (op, relation, text) in enumerate(zip(ops, relations, texts[1:])):
@@ -524,7 +525,8 @@ def limit_row(values, ops, relations, value_text) -> str:
         return row + f" \\qquad \\text{{({failed.note})}}"
     if failed.residual is None:
         return row
-    return row + f" \\qquad \\left( \\text{{fails by }} {value_text(abs(failed.residual)).strip()} \\right)"
+    residual = _in_units(failed.residual, units)
+    return row + f" \\qquad \\left( \\text{{fails by }} {value_text(abs(residual)).strip()} \\right)"
 
 
 @dataclass(frozen=True)
@@ -686,12 +688,45 @@ def _zero_of(zero, value) -> bool:
         return False
 
 
+def _common_units(values):
+    """`values` to show, all in one set of units where they have the same
+    dimensions but not the same units, and those units: the simplest of
+    theirs, with the fewest unit factors, the later side's on a tie. So
+    ``1.93 W/(m·mm) = 1928.6 W/m²`` is shown as ``1928.6 W/m² = 1928.6
+    W/m²``. Values that can't all be converted are shown as they are,
+    with units None."""
+    if len(values) < 2 or not all(hasattr(v, "units") and hasattr(v, "to") for v in values):
+        return list(values), None
+    try:
+        if len({str(v.units) for v in values}) < 2:
+            return list(values), None
+        if any(v.dimensionality != values[0].dimensionality for v in values[1:]):
+            return list(values), None
+        best = min(range(len(values)), key=lambda i: (len(values[i]._units), -i))
+        units = values[best].units
+        return [v if v.units == units else v.to(units) for v in values], units
+    except Exception:
+        return list(values), None
+
+
+def _in_units(value, units):
+    """`value` in `units`, if it converts; otherwise as it is"""
+    if units is None or not hasattr(value, "to"):
+        return value
+    try:
+        return value.to(units)
+    except Exception:
+        return value
+
+
 def check_row(values, relations, value_text) -> str:
     """The row with each side's value, then ✓ if every pair agrees, else
-    the residual of the first pair that doesn't
+    the residual of the first pair that doesn't. Sides with the same
+    dimensions are shown in the same units (`_common_units`).
 
     :param value_text: formats a value as LaTeX
     """
+    values, units = _common_units(values)
     texts = [value_text(_unsigned(v)).strip() for v in _zeros(values, relations)]
     row = texts[0]
     for i, (relation, text) in enumerate(zip(relations, texts[1:])):
@@ -704,7 +739,7 @@ def check_row(values, relations, value_text) -> str:
         return row + f" \\qquad \\text{{({failed.note})}}"
     if failed.residual is None:
         return row
-    note = f"\\text{{residual }} {value_text(failed.residual).strip()}"
+    note = f"\\text{{residual }} {value_text(_in_units(failed.residual, units)).strip()}"
     if failed.relative is not None and np.isfinite(failed.relative):
         note += f",\\ {failed.relative * 100:.2g}\\,\\%"
     return row + f" \\qquad \\left( {note} \\right)"
