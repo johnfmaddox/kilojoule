@@ -379,6 +379,12 @@ REFERENCES = (
         doi="10.1002/aic.690180219", access=_PAYWALLED,
     ),
     Reference(
+        key="Langhaar1942", authors=("H. L. Langhaar",), year=1942,
+        title="Steady Flow in the Transition Length of a Straight Tube",
+        publication="J. Appl. Mech.", volume="9", pages="A55-A58",
+        doi="10.1115/1.4009183", access=_PAYWALLED,
+    ),
+    Reference(
         key="Hausen1943", authors=("H. Hausen",), year=1943,
         title="Darstellung des Wärmeüberganges in Rohren durch verallgemeinerte Potenzbeziehungen",
         publication="Z. VDI Beih. Verfahrenstech.", volume="4", pages="91-98",

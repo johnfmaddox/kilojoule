@@ -742,6 +742,14 @@ def test_hausen_falls_to_the_fully_developed_value():
     assert formulas.hausen(Gz_D=1e-3).magnitude == pytest.approx(3.66, rel=1e-4)
 
 
+def test_laminar_entry_lengths():
+    D = Quantity(15, "mm")
+    x_fd_h = formulas.laminar_hydrodynamic_entry_length(Re_D=1363.2, D=D)
+    x_fd_t = formulas.laminar_thermal_entry_length(Re_D=1363.2, Pr=6.4776, D=D)
+    assert x_fd_h.to("m").magnitude == pytest.approx(1.0224, rel=1e-4)
+    assert (x_fd_t/x_fd_h).to("").magnitude == pytest.approx(6.4776)
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
     params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks

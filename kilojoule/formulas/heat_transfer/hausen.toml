@@ -10,7 +10,7 @@ instructions = "For a velocity profile that is already fully developed where hea
 assumptions = ["thermal entry, velocity fully developed", "uniform surface temperature", "constant properties"]
 range = ["Re_D < 2300"]
 references = [{ key = "Hausen1943" }]
-see_also = ["graetz_number", "laminar_isothermal_tube", "sieder_tate_laminar"]
+see_also = ["graetz_number", "laminar_thermal_entry_length", "laminar_isothermal_tube", "sieder_tate_laminar"]
 
 examples = [
   { given = { Gz_D = 100 }, expect = { Nubar_D = 7.2480 } },

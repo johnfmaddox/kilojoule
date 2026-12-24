@@ -310,6 +310,11 @@ Unreleased
   heat-transfer set's ``development`` facet gains "thermal entry".
   ``textbooks.bergman7`` also numbers Dittus–Boelter (8.60) and
   Gnielinski (8.62).
+- New built-in formulas: the laminar hydrodynamic and thermal entry
+  lengths of a circular tube (``laminar_hydrodynamic_entry_length``,
+  0.05 Re_D D, from Langhaar (1942), who joins the bibliography; and
+  ``laminar_thermal_entry_length``, 0.05 Re_D Pr D), Bergman's Eqs.
+  (8.3) and (8.23) with ``textbook="bergman7"``.
 - A notebook can cite its course's textbook:
   ``kj.setup("heat transfer", textbook="bergman7")`` makes a Hilpert
   calculation cite "Bergman et al. (2011), Eq. (7.52)" too. Without

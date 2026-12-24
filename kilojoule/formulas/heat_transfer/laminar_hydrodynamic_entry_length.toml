@@ -1,0 +1,33 @@
+schema = 1
+name = "Laminar hydrodynamic entry length"
+kind = "correlation"
+description = "Distance from a circular tube's entrance to where laminar flow is hydrodynamically fully developed"
+equation = "x_fd_h = 0.05*Re_D*D"
+output = "x_fd_h"
+note = "Re_D = u_m*D/nu, with u_m the mean velocity."
+instructions = "0.05 rounds Langhaar's 0.0575, the distance at which the centerline velocity is within 1% of its fully developed value. For turbulent flow the entry length is much shorter and nearly independent of Re_D, about 10 to 60 diameters, and the flow is often taken as fully developed beyond x/D = 10."
+assumptions = ["laminar flow", "uniform velocity at the entrance", "constant properties"]
+range = ["Re_D < 2300"]
+references = [{ key = "Langhaar1942" }]
+see_also = ["laminar_thermal_entry_length"]
+examples = [
+  { given = { Re_D = 1000, D = "10 mm" }, expect = { x_fd_h = "0.5 m" } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "developing"
+geometry = "circular tube"
+
+[symbols]
+x_fd_h = { quantity = "hydrodynamic entry length", units = "m", latex = 'x_{\mathrm{fd},h}', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D", "Re_D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"
