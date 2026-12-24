@@ -17,6 +17,8 @@ import logging
 import os
 import warnings
 
+import pint
+
 from . import units
 from .units import Quantity, ureg
 from .aliases import PropertyNames, keywords
@@ -262,7 +264,10 @@ def PropertyLookup(
                     arg.to(CP_HA_symb_to_units[CPSymb]).magnitude
                 )  # Add independent parameter value to argument list with appropriate magnitude and units stripped
             elif isinstance(arg, Quantity):
-                value = float(arg.magnitude)
+                try:  # a percent is a fraction: 60 % is 0.6
+                    value = float(arg.to("").magnitude)
+                except pint.DimensionalityError:
+                    value = float(arg.magnitude)
             else:
                 value = float(
                     arg
