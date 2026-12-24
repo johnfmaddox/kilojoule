@@ -14,8 +14,8 @@ abstract: "A Python package for engineering calculations in Jupyter notebooks, w
 authors:
   - family-names: "Maddox"
     given-names: "John F."
-version: "0.6.1"
-date-released: "2026-12-14"
+version: "0.7.0"
+date-released: "2026-12-24"
 license: MIT
 repository-code: "https://github.com/johnfmaddox/kilojoule"
 keywords:

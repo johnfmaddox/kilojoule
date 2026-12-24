@@ -2,8 +2,79 @@
 Changelog
 =========
 
-Unreleased
-==========
+Version 0.7.0
+=============
+Notebooks start with a new header: ``import kilojoule as kj``, ``from
+kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
+course profile from a ``kilojoule.toml``. ``python -m kilojoule.migrate
+--write`` rewrites older notebooks (see docs/migrating.md). New in this
+release: the solver (equations with unknowns, differential equations
+and integrals), the formula library, the processes table, mixtures,
+reactions and chemical equilibrium, ``kj.Sources()``, student versions,
+worksheets and hand work (``kilojoule.assignments``), and course files
+handed out with git (``kilojoule.course``). Textbook data no longer
+ships: Çengel's and Bergman's tables are deprecated in favor of public
+sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
+kiloJoule now needs Python 3.14.
+
+- Formulas take arrays. When any value given is an array, each element
+  is worked out in its own case, and solved on its own where the formula
+  must be solved numerically (Colebrook), so
+  ``moody_friction_factor(Re_D=[1000, 5e4, 1e5], ...)`` mixes laminar
+  and turbulent flow in one call. Arrays broadcast as numpy's do; shapes
+  that don't broadcast are an error that names them, and an element
+  with no value says which element it is. An out-of-range warning comes
+  once for the whole array. ``formula.check()`` works for arrays too.
+  Solving numerically is also faster: a Colebrook solve takes about
+  5 ms, down from 0.23 s.
+- In ``%%showcalc``, a ratio unit (``%``, ``‰``, ``ppm``) gets a
+  conversion factor of its own, after the rest:
+  ``t = (Q/(eta*Wdot)).to('min')`` with ``eta`` in percent shows
+  ``(1 kW·min / 60 kJ) (100 % / 1)``, not one factor such as
+  ``(1 kW·min·% / 0.6 kJ)``.
+- Fixed: ``humidair`` took a relative humidity in percent
+  (``Quantity(60, 'percent')``) as 60, not 0.6, and CoolProp raised
+  "outside the range of validity". A dimensionless quantity is now
+  converted to a fraction before its units are dropped.
+- ``setup()``'s line shows where it found ``kilojoule.toml`` relative to
+  the notebook (``../kilojoule.toml``), or from the home folder
+  (``~/...``) when that is far up or on another drive, so an exported
+  PDF no longer shows the user's folders.
+- New ``kilojoule.course``: a course hands out its files as a git
+  repository, and ``python -m kilojoule.course update`` (or
+  ``kilojoule.course.update()``) brings a student's copy up to date
+  without losing their work. A file both the student and the instructor
+  changed is updated, with the student's version kept beside it as
+  ``name (mine).ipynb``. See docs/course-files.md.
+- New ``kilojoule.assignments``: student versions, worksheets and hand
+  work from the solution notebook (see docs/assignments.md).
+
+  - ``export_student()`` writes the student version
+    (``student/<name>.ipynb``). Cells marked ``#[student]`` (or
+    ``<!--[student]-->`` in Markdown) are kept, ``#[student locked]``
+    keeps them uneditable, and the rest are removed. A line marked
+    ``#[find]`` (or ``#[5 find]``, with the rubric item's points) gets
+    a placeholder in its part, ``Wdot_T = ...   # [kJ/s]``, in the
+    units the Find section asks for. ``.solution_hashes`` and the
+    worksheet are copied beside it. ``--run`` checks that the student
+    version runs from the top.
+  - In ``%%showcalc``, ``x = ...`` is a placeholder: shown as a
+    highlighted ?, and treated as an unknown until it has a value.
+  - ``export_worksheet()`` writes the problem's worksheet (``.pdf``,
+    ``.tex``) and its page map (``.json``): the statement, then pages
+    for each part's hand work. The course's style and preamble come
+    from its profile.
+  - ``build_assignment()`` (``python -m kilojoule.assignments build``)
+    builds an exam or homework set from a short Markdown file listing
+    its notebooks: each student version and rubric, one worksheet with a
+    cover page and appendix, and the assignment's rubric.
+  - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
+    student's hand work beside their code, each part's pages just before
+    its heading, matched by the page map the student version carries.
+    ``combine_handwork()`` does it for a whole class when grading. Needs
+    ``pypdf``, and ``pypdfium2`` or ``pdftoppm`` for HTML.
+  - ``python -m kilojoule.migrate`` has an ``nbgrader`` rule, which turns
+    CoCalc's nbgrader metadata into ``#[student]`` markers.
 - The correlations of Bergman et al., Fundamentals of Heat and Mass
   Transfer, chapters 6 to 11 and 14, in the formula library: 127 new
   formulas, each citing the papers and books the textbook cites.
@@ -1108,7 +1179,7 @@ Unreleased
 - Deprecated: ``kilojoule.tables.Cengel``. kiloJoule no longer includes
   Çengel and Boles's tables (they were never distributed, and the
   ``Cengel Data`` folder is no longer read). Importing the module warns
-  with the new ``kilojoule.common.KilojouleDeprecationWarning``, which is
+  with ``kilojoule.common.KilojouleDeprecationWarning``, which is
   always shown, and explains how to move to the combustion tables, and
   why realfluid is the recommended method. ``Cengel.Table("A17")`` to
   ``("A28")`` open their public replacements with a warning that names
@@ -1270,13 +1341,6 @@ Unreleased
   ``realfluid``'s ``thermal_diffusivity`` came out in m^2 W/kJ and is now
   in m^2/s. The docstrings of idealgas's ``X`` and ``Y`` had mole and mass
   fractions swapped.
-- Deprecated: ``kilojoule.tables.air`` and ``kilojoule.tables.water``.
-  They held a heat-transfer textbook's tables of air at 1 atm and of
-  saturated water, which are under copyright and no longer ship. Their
-  functions keep their names and units and now answer from realfluid
-  (CoolProp), and importing either warns with how to move. The values
-  differ slightly; air stops at 2000 K, where its equations do (the old
-  table went to 3000 K), with a ``ValueError`` above it.
 - ``realfluid`` warns with the new ``OutOfRangeWarning`` when a state is
   above the fluid's ``T_max`` or ``p_max``, where CoolProp extrapolates
   its equations and the values may be far off (air at 3000 K is off by
@@ -1553,6 +1617,18 @@ Unreleased
   CoolProp lacks is an error that points to ``idealgas`` or
   ``humidair``. ``.fluid`` is the name as written; the unused ``HEOS``
   and ``BICU`` attributes are gone.
+
+Version 0.6.1
+=============
+- Deprecated: ``kilojoule.tables.air`` and ``kilojoule.tables.water``.
+  They held a heat-transfer textbook's tables of air at 1 atm and of
+  saturated water, which are under copyright and no longer ship. Their
+  functions keep their names and units and now answer from realfluid
+  (CoolProp), and importing either warns with how to move. The values
+  differ slightly; air stops at 2000 K, where its equations do (the old
+  table went to 3000 K), with a ``ValueError`` above it.
+- New: ``kilojoule.common.KilojouleDeprecationWarning``, shown every time
+  a notebook uses a feature kilojoule will remove.
 
 Version 0.6.0
 =============
