@@ -404,11 +404,25 @@ split_grading_packets("Packets", "Return/{student}.pdf", marked_dir="Packets_Mar
 
 `students` is a list of names, such as `["Doe, Jane", "Roe, Rick"]`. File patterns use `{student}` and `{problem}`, and may use wildcards.
 
+For an assignment built with its worksheet (`python -m kilojoule.assignments build`), put each student's hand work beside their code first, and build the packets from those PDFs:
+
+```python
+from kilojoule.rubric import combine_handwork, build_grading_packets
+
+# each student's notebook for each problem, exported with their scan's pages before each part
+combine_handwork(students, ["P1", "P2"], notebook="Submissions/{student}/{problem}.ipynb",
+                 handwork="Paper_Submissions/{student}*.pdf", output="Combined/{student}-{problem}.pdf")
+build_grading_packets(students, ["P1", "P2"], "Packets", combined="Combined/{student}-{problem}.pdf")
+```
+
+See [hand work](assignments.md#hand-work) for how the scan's pages are matched to parts.
+
 ### Grading packets
 
 `build_grading_packets()` writes `<problem>-Grading.pdf` for each problem. Each one holds every student's paper pages for that problem, then their notebook PDF for it.
 
 - Each packet starts with a contents page: a section per student, with Paper and Code under it and their page numbers. Every line links to its pages, and the bookmarks (the PDF reader's contents panel) have the same sections.
+- With `combined=` in place of `paper=` and `code=`, each student's section lists their combined PDF's parts, from its bookmarks: `Hand work`, `Notebook`, `Hand work (a)`, `(a) …`, `Hand work (b)`, and so on.
 - Every page is stamped at the top with the student's name and the problem.
 - `paper_pages` gives the pages each problem takes in the printed exam. A scan with a different page count is flagged, and all its pages go in every problem's packet.
 - A student with nothing for a problem gets a page saying so.

@@ -12,7 +12,8 @@
     assignment rubric (:func:`combine_rubrics`). See ``docs/rubrics.md`` for
     the marker syntax.
 
-    To grade a class: :func:`build_grading_packets` gathers every student's
+    To grade a class: :func:`combine_handwork` puts each student's hand
+    work beside their notebook's code, :func:`build_grading_packets` gathers every student's
     work on a problem into one PDF to mark, :func:`write_score_sheet` makes a
     spreadsheet of rubric items by students to enter scores and mistake
     codes in, :func:`fill_rubrics` writes each student's scored rubric from
@@ -40,7 +41,7 @@ from ._markers import DISPLAY_LETTERS, Marker, normalize_display, parse_marker
 from ._notebook import GENERATED_BY, RubricBuild, build_rubric, fmt_points
 from ._render import DEFAULTS_FILE, check_overwrite, combine_rubrics, has_scores, render_rubric
 from ._scores import FillResult, fill_rubrics, score_rows, write_score_sheet
-from ._packets import PacketResult, build_grading_packets, split_grading_packets
+from ._packets import PacketResult, build_grading_packets, combine_handwork, split_grading_packets
 
 __all__ = [
     "export_rubric",
@@ -53,6 +54,7 @@ __all__ = [
     "fill_rubrics",
     "FillResult",
     "build_grading_packets",
+    "combine_handwork",
     "split_grading_packets",
     "PacketResult",
     "parse_marker",

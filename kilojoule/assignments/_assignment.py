@@ -200,7 +200,7 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     stem = f"{base}-Worksheet"
     warnings: List[str] = []
 
-    # each problem's student version and rubric
+    # each problem's rubric (the cover's points come from them)
     problems: List[Problem] = []
     for n, entry in enumerate(entries, start=1):
         path = (folder / entry).resolve()
@@ -213,17 +213,6 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             continue
         if not notebook.exists():
             raise FileNotFoundError(f"{manifest.name} lists {entry}, which doesn't exist ({notebook})")
-        try:
-            problem.student = export_student(notebook, overwrite=overwrite)
-            warnings += [f"P{n}: {w}" for w in problem.student.warnings]
-        except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
-            warnings.append(f"P{n}: student version not written: {e}")
-        if run and problem.student is not None:
-            from ._run import run_notebook
-
-            for error in run_notebook(problem.student.path):
-                if not error.expected:
-                    warnings.append(f"P{n}: student version, run: {error}")
         try:
             built = write_rubric(notebook, output=problem.rubric, overwrite=overwrite)
             warnings += [f"P{n}: rubric: {w}" for w in built.build.warnings]
@@ -302,6 +291,22 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
                       "points": p.points} for p in problems],
         "pages": pages,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+    # each problem's student version, carrying the page map for its hand work
+    for problem in notebooks:
+        n = problem.number
+        carried = {"file": f"{stem}.pdf", "problem": n, "pages": pages}
+        try:
+            problem.student = export_student(problem.notebook, overwrite=overwrite, worksheet=carried)
+            warnings += [f"P{n}: {w}" for w in problem.student.warnings]
+        except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
+            warnings.append(f"P{n}: student version not written: {e}")
+        if run and problem.student is not None:
+            from ._run import run_notebook
+
+            for error in run_notebook(problem.student.path):
+                if not error.expected:
+                    warnings.append(f"P{n}: student version, run: {error}")
 
     rubric_pdf = None
     if pdf:

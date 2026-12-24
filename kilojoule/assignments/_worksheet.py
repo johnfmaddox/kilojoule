@@ -657,4 +657,22 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
         "title": title,
         "pages": pages,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    warnings += _stale_student(source, pages)
     return WorksheetExport(tex, pdf_path, map_path, pages, parts, warnings, files)
+
+
+def _stale_student(source: Path, pages) -> List[str]:
+    """A warning if the student version beside the solution carries
+    another page map than `pages` (it places hand work by it)"""
+    student = source.parent / "student" / source.name
+    if not student.exists():
+        return []
+    try:
+        saved = json.loads(student.read_bytes().decode("utf-8")).get("metadata", {}).get("kilojoule", {})
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return []
+    carried = saved.get("worksheet", {})
+    if carried.get("pages") == pages or carried.get("problem") is not None:
+        return []  # current, or an assignment's map (build_assignment's)
+    return [f"student/{source.name} doesn't carry this page map, which it places hand work by: export the "
+            "student version again"]

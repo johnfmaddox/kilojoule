@@ -709,6 +709,15 @@ def _files_shown(text):
     return found
 
 
+def worksheet_metadata(map_path: Path, problem=None) -> dict:
+    """What a student version carries of its worksheet's page map
+    (``{}`` if there's no map at `map_path`)"""
+    if not map_path.exists():
+        return {}
+    data = json.loads(map_path.read_text(encoding="utf-8"))
+    return {"file": map_path.with_suffix(".pdf").name, "problem": problem, "pages": data.get("pages", [])}
+
+
 def _content_hash(nb) -> str:
     """A fingerprint of a notebook's cells (types and sources), to tell
     whether a student version was edited after it was written"""
@@ -873,7 +882,8 @@ def student_notebook(nb: dict, name="notebook"):
     return StudentVersion(student, reports, warnings, list(dict.fromkeys(shown)), scaffolds)
 
 
-def export_student(notebook=None, output=None, overwrite=False, include=(), write=True) -> StudentExport:
+def export_student(notebook=None, output=None, overwrite=False, include=(), write=True,
+                   worksheet=None) -> StudentExport:
     """Write the student version of a solution notebook
 
     Reads the notebook as saved on disk, so save it first.
@@ -887,6 +897,10 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     :param include: more files to copy beside it, relative to the
         notebook's folder (data files the kept code reads)
     :param write: ``False`` for a dry run, which only reports
+    :param worksheet: the page map the student version carries, for
+        placing hand work (``{"file", "problem", "pages"}``; default: the
+        one in ``<name>-Worksheet.json`` beside the solution, if there is
+        one)
     :returns: a :class:`StudentExport`
     """
     if notebook is None:
@@ -940,6 +954,10 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
         },
         "cells_sha256": _content_hash(student),
     }
+    if worksheet is None:
+        worksheet = worksheet_metadata(source.with_name(f"{source.stem}-Worksheet.json"))
+    if worksheet:
+        student["metadata"]["kilojoule"]["worksheet"] = worksheet
     result = StudentExport(path, source, reports, [d for _, d in copies], warnings, student, scaffolds=scaffolds)
     if not write:
         return result

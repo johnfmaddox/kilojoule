@@ -336,6 +336,8 @@ def export_html(
     preview=False,
     filename=None,
     verbose=False,
+    handwork=None,
+    page_map=None,
     **kwargs,
 ):
     """Export the current Jupyter notebook to HTML via `jupyter nbconvert`
@@ -360,6 +362,13 @@ def export_html(
         attachment: image references) -- silent by default, since these
         are transparently fixed and not something the caller needs to act
         on unless they're debugging the export itself (Default value = False)
+    :param handwork: a PDF of hand work on the notebook's worksheet (the
+        worksheet annotated, or printed and scanned): each part's pages
+        are shown as images just before the part's heading, found by the
+        worksheet's page map. Needs pypdf, and pypdfium2 or poppler's
+        ``pdftoppm`` (Default value = None)
+    :param page_map: the worksheet's page map (its ``.json``), if not the
+        one the notebook carries or that's beside it (Default value = None)
     :param **kwargs: passed through to `subprocess.run` (and, if `preview`, to :func:`preview_in_iframe`)
     """
     import subprocess
@@ -389,7 +398,15 @@ def export_html(
     n_fixed = sanitize_notebook_outputs(nb)
     n_attachments_fixed = resolve_cell_attachments(nb)
     sanitized_ipynb = f"{stem}.export-sanitized.ipynb"
-    if n_fixed or n_attachments_fixed:
+    if handwork is not None:
+        from .assignments import _handwork
+
+        placement = _handwork.place_handwork(Path(nb_file).absolute(), nb, handwork, page_map)
+        for w in placement.warnings:
+            warnings.warn(f"export_html(handwork=...): {w}", stacklevel=2)
+        nb = _handwork.html_cells(nb, placement)
+    use_copy = bool(n_fixed or n_attachments_fixed or handwork is not None)
+    if use_copy:
         with open(sanitized_ipynb, "w", encoding="utf-8") as f:
             json.dump(nb, f)
         if verbose and n_fixed:
@@ -409,7 +426,7 @@ def export_html(
                 "Exporting from a copy with those rewritten to inline "
                 "data: URIs so the images actually show up."
             )
-    nbconvert_input = sanitized_ipynb if (n_fixed or n_attachments_fixed) else nb_file
+    nbconvert_input = sanitized_ipynb if use_copy else nb_file
 
     try:
         if show_code:
@@ -444,7 +461,7 @@ def export_html(
                 **kwargs,
             )
     finally:
-        if n_fixed or n_attachments_fixed:
+        if use_copy:
             Path(sanitized_ipynb).unlink(missing_ok=True)
     if preview:
         if not IN_COCALC:
@@ -485,6 +502,8 @@ def export_pdf(
     footer_center="{page}",
     footer_right="",
     verbose=False,
+    handwork=None,
+    page_map=None,
     **kwargs,
 ):
     """Export the current Jupyter notebook to a PDF via `jupyter nbconvert
@@ -604,6 +623,14 @@ def export_pdf(
         blank line pandoc needs) -- silent by default, since these are
         transparently fixed and not something the caller needs to act on
         unless they're debugging the export itself (Default value = False)
+    :param handwork: a PDF of hand work on the notebook's worksheet (the
+        worksheet annotated, or printed and scanned): each part's pages go
+        just before the part's heading, found by the worksheet's page map,
+        and are bookmarked ("Hand work (a)"). Pages before the first part
+        go first; a PDF the map doesn't fit goes first, whole, with a
+        warning. Needs pypdf (Default value = None)
+    :param page_map: the worksheet's page map (its ``.json``), if not the
+        one the notebook carries or that's beside it (Default value = None)
     :param **kwargs: passed through to the `nbconvert` `subprocess.run` call
         (and, if `preview`, to :func:`preview_in_iframe`)
     :raises RuntimeError: if no usable LaTeX engine is on `PATH` (or the
@@ -642,6 +669,13 @@ def export_pdf(
     fixed_ipynb = f"{stem}.pdf-export-fixed.ipynb"
 
     engine = _pdf.pick_latex_engine(engine)
+    if handwork is not None:
+        handwork = Path(handwork).absolute()
+        if isinstance(page_map, (str, Path)):
+            page_map = Path(page_map).absolute()
+    handwork_ipynb = f"{stem}.handwork-export.ipynb"
+    handwork_pdf = f"{build_name}-handwork.pdf"
+    placement = None
 
     # Build in the notebook's folder: the notebook's own relative image
     # paths, and the files the steps below write, are all resolved against
@@ -649,6 +683,19 @@ def export_pdf(
     caller_dir = os.getcwd()
     os.chdir(build_dir)
     try:
+        source = nb_name
+        if handwork is not None:
+            from .assignments import _handwork
+
+            with open(nb_name, encoding="utf-8") as f:
+                nb = json.load(f)
+            placement = _handwork.place_handwork(nb_path, nb, handwork, page_map)
+            for w in placement.warnings:
+                warnings.warn(f"export_pdf(handwork=...): {w}", stacklevel=2)
+            with open(handwork_ipynb, "w", encoding="utf-8") as f:
+                json.dump(_handwork.with_placeholders(nb, placement), f)
+            shutil.copyfile(handwork, handwork_pdf)
+            source = handwork_ipynb
         (
             n_tables_fixed,
             n_sanitized,
@@ -658,7 +705,7 @@ def export_pdf(
             n_rows_split,
             n_lists_fixed,
         ) = _pdf.fix_notebook_tables(
-            nb_name, fixed_ipynb, split_long_rows=True, engine=engine, margin=margin
+            source, fixed_ipynb, split_long_rows=True, engine=engine, margin=margin
         )
         if verbose and n_sanitized:
             warnings.warn(
@@ -709,13 +756,18 @@ def export_pdf(
         footer = (footer_left, footer_center, footer_right)
         if header != ("", "", "") or footer != ("", "{page}", ""):
             _pdf.patch_header_footer(tex_path, header=header, footer=footer)
+        if placement is not None:
+            tex = tex_path.read_text(encoding="utf-8")
+            tex_path.write_text(_handwork.latex_with_handwork(tex, placement, handwork_pdf), encoding="utf-8")
         pdf_path = build_dir / _pdf.compile_latex(tex_path, engine=engine, passes=passes)
 
         if not keep_intermediate:
             _pdf.cleanup_files(tex_path, fixed_ipynb, *attachment_paths)
             # nbconvert's extracted output images (plots etc.)
             shutil.rmtree(f"{build_name}_files", ignore_errors=True)
+            Path(handwork_pdf).unlink(missing_ok=True)
     finally:
+        Path(handwork_ipynb).unlink(missing_ok=True)
         os.chdir(caller_dir)
 
     pdf_out.parent.mkdir(parents=True, exist_ok=True)

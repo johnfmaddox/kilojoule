@@ -121,17 +121,22 @@ class _Section:
 def _contents_layout(n_sections, n_subsections):
     """Where each section of the contents starts, as (page, x, baseline),
     filling the columns top to bottom without splitting a section; and the
-    number of pages and the column width"""
+    number of pages and the column width
+
+    :param n_subsections: each section's number of subsections, or one
+        number for all of them
+    """
     width, height = _LETTER
     column_width = (width - 2 * _MARGIN - (_COLUMNS - 1) * _COLUMN_GAP) / _COLUMNS
-    depth = (_SECTION_LEAD + (n_subsections - 1) * _SUB_LEAD) if n_subsections else 0.0
-    step = _SECTION_LEAD + n_subsections * _SUB_LEAD + _SECTION_GAP
+    counts = [n_subsections] * n_sections if isinstance(n_subsections, int) else list(n_subsections)
 
     def top(page):
         return height - _MARGIN - (_TITLE_DEPTH if page == 0 else _SECTION_SIZE)
 
     slots, page, column, y = [], 0, 0, top(0)
-    for _ in range(n_sections):
+    for n in counts:
+        depth = (_SECTION_LEAD + (n - 1) * _SUB_LEAD) if n else 0.0
+        step = _SECTION_LEAD + n * _SUB_LEAD + _SECTION_GAP
         if y - depth < _MARGIN:
             page, column = (page + 1, 0) if column + 1 == _COLUMNS else (page, column + 1)
             y = top(page)
@@ -220,8 +225,50 @@ class PacketResult:
         return "\n".join(lines)
 
 
+def _parts(reader, offset):
+    """The parts of a combined PDF (hand work and code), from its
+    bookmarks: ``(title, first page, count)`` for each bookmark that
+    starts with a part label, ``(a)``, or ``Hand work``, and the
+    notebook's first heading (``Notebook``), with pages counted from
+    `offset`"""
+    import re
+
+    marks, others = [], []
+
+    def walk(items):
+        for item in items:
+            if isinstance(item, list):
+                walk(item)
+                continue
+            title = str(item.title).strip()
+            try:
+                page = reader.get_destination_page_number(item)
+            except Exception:
+                continue
+            if re.match(r"^(Hand work\b|\(\w{1,4}\))", title):
+                marks.append((page, title))
+            else:
+                others.append(page)
+
+    try:
+        walk(reader.outline)
+    except Exception:
+        return []
+    # where the notebook itself starts, after hand work placed before it
+    if others and min(others) not in {page for page, _ in marks}:
+        marks.append((min(others), "Notebook"))
+    marks.sort(key=lambda m: m[0])
+    total = len(reader.pages)
+    parts = []
+    for k, (page, title) in enumerate(marks):
+        end = marks[k + 1][0] if k + 1 < len(marks) else total
+        short = title if len(title) <= 40 else title[:39] + "…"
+        parts.append((short, offset + page, max(end - page, 1 if page < total else 0)))
+    return parts
+
+
 def build_grading_packets(students, problems, output_dir, paper=None, code=None,
-                          paper_pages=None, title_pages=0):
+                          paper_pages=None, title_pages=0, combined=None):
     """Build one PDF per problem with every student's work on it, so a
     problem can be graded for the whole class before moving to the next
 
@@ -255,6 +302,12 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         problem, every page after the title pages)
     :param title_pages: pages before the first problem in the printed exam
         (Default value = 0)
+    :param combined: pattern for each student's combined PDF for a problem,
+        the notebook exported with their hand work
+        (``export_pdf(handwork=...)``), e.g.
+        ``"Combined/{student}-{problem}.pdf"``. It replaces `paper` and
+        `code`: each student's section lists the PDF's parts, from its
+        bookmarks ("Hand work (a)", "(a) …") (Default value = None)
     :returns: a :class:`PacketResult`; its warnings list students with no
         paper or notebook PDF, and paper scans with an unexpected page count
         (their pages all go in every problem's packet, to be safe)
@@ -264,6 +317,9 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
 
     students = [str(s) for s in students]
     problems = [str(p) for p in problems]
+    if combined and (paper or code):
+        raise ValueError("combined replaces paper and code: each combined PDF holds a student's hand work "
+                         "and notebook for a problem")
     if paper_pages is None and paper and len(problems) > 1:
         raise ValueError("paper_pages is needed to divide the paper exam among the problems")
     if paper_pages is not None and len(paper_pages) != len(problems):
@@ -283,8 +339,9 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
             readers[path] = pypdf.PdfReader(str(path))
         return readers[path]
 
+    parts = {}  # (student, problem) -> the combined PDF's parts
     for student in students:
-        pages[student] = {p: {"paper": [], "code": []} for p in problems}
+        pages[student] = {p: {"paper": [], "code": [], "work": []} for p in problems}
         files = _matches(paper, student=student) if paper else []
         paper_files[student] = [str(f.resolve()) for f in files]
         if paper and not files:
@@ -314,9 +371,23 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
                 warnings.append(f"{student}: no notebook PDF matches {_fill(code, student=student, problem=p)}")
             for f in matches:
                 pages[student][p]["code"] += [(reader(f), i) for i in range(len(reader(f).pages))]
+            matches = _matches(combined, student=student, problem=p) if combined else []
+            if combined and not matches:
+                warnings.append(f"{student}: no combined PDF matches {_fill(combined, student=student, problem=p)}")
+            found = []
+            for f in matches:
+                found += _parts(reader(f), len(pages[student][p]["work"]))
+                pages[student][p]["work"] += [(reader(f), i) for i in range(len(reader(f).pages))]
+            if matches and not found:
+                found = [("Work", 0, len(pages[student][p]["work"]))]
+            parts[student, p] = found
 
-    sources = [s for s, pattern in (("paper", paper), ("code", code)) if pattern]
-    layout = _contents_layout(len(students), len(sources))
+    sources = [s for s, pattern in (("paper", paper), ("code", code), ("work", combined)) if pattern]
+    if combined:
+        layout = _contents_layout(len(students), [max((len(parts[s, p]) for p in problems), default=1) or 1
+                                                  for s in students])
+    else:
+        layout = _contents_layout(len(students), len(sources))
     contents_pages = layout[1]
     index = {"generated-by": BUILT_BY, "title_pages": title_pages, "paper": paper_files, "packets": []}
     written = []
@@ -325,7 +396,10 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         sections, entries, start = [], [], contents_pages
         for student in students:
             subsections, cursor = [], start
-            for source in sources:
+            if combined:
+                subsections = [(t, start + first, n) for t, first, n in parts[student, p]] or [("Work", start, 0)]
+                cursor += len(pages[student][p]["work"])
+            for source in ([] if combined else sources):
                 count = len(pages[student][p][source])
                 title = "Paper (whole scan)" if source == "paper" and student in whole_scan else source.title()
                 subsections.append((title, cursor, count))
@@ -363,6 +437,59 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
                                  "contents_pages": contents_pages, "students": entries})
     (output_dir / PACKET_INDEX).write_text(json.dumps(index, indent=2), encoding="utf-8")
     return PacketResult(written, warnings)
+
+
+def combine_handwork(students, problems, notebook, handwork, output, engine=None):
+    """Export each student's notebook for each problem with their hand
+    work (``export_pdf(handwork=...)``), ready for
+    :func:`build_grading_packets` ``(combined=...)``
+
+    The hand work is the scan (or annotated PDF) of their worksheet; each
+    problem's notebook takes its own pages, by the page map its student
+    version carries.
+
+    :param students: student names
+    :param problems: problem names, for ``{problem}``
+    :param notebook: pattern for a student's notebook for a problem, e.g.
+        ``"Submissions/{student}/{problem}.ipynb"``
+    :param handwork: pattern for a student's hand work, e.g.
+        ``"Paper_Submissions/{student}*.pdf"`` (``{problem}`` may be used
+        too, for hand work handed in by problem)
+    :param output: pattern for the combined PDF, e.g.
+        ``"Combined/{student}-{problem}.pdf"``
+    :param engine: the LaTeX engine (default: as ``export_pdf``)
+    :returns: a :class:`PacketResult`
+    """
+    import warnings as _warnings
+
+    from ..export import export_pdf
+
+    written, problems_found = [], []
+    for student in [str(s) for s in students]:
+        for problem in [str(p) for p in problems]:
+            notebooks = _matches(notebook, student=student, problem=problem)
+            scans = _matches(handwork, student=student, problem=problem)
+            if not notebooks:
+                problems_found.append(f"{student}, {problem}: no notebook matches "
+                                      f"{_fill(notebook, student=student, problem=problem)}")
+                continue
+            if len(scans) != 1:
+                problems_found.append(
+                    f"{student}, {problem}: {len(scans)} hand-work PDFs match "
+                    f"{_fill(handwork, student=student, problem=problem)}, so the notebook is exported without "
+                    "hand work")
+            out = Path(_fill(output, student=student, problem=problem))
+            with _warnings.catch_warnings(record=True) as caught:
+                _warnings.simplefilter("always")
+                try:
+                    export_pdf(filename=str(notebooks[0]), output=str(out), engine=engine,
+                               handwork=str(scans[0]) if len(scans) == 1 else None)
+                except (RuntimeError, OSError, ValueError) as e:
+                    problems_found.append(f"{student}, {problem}: not exported: {e}")
+                    continue
+            problems_found += [f"{student}, {problem}: {w.message}" for w in caught if "handwork" in str(w.message)]
+            written.append(out)
+    return PacketResult(written, problems_found)
 
 
 def _marked_copy(packet, marked_dir):

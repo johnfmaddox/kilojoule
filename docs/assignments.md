@@ -190,6 +190,24 @@ The style and preamble come from the file's `profile:` if it has one, else from 
 > [!note]
 > The text below the front matter is on the cover page and at the top of the rubric, so keep grading notes out of it.
 
+## Hand work
+
+A student does their hand work on the worksheet: on a tablet, annotating the PDF, or on paper, then scanned. When they export their notebook, the hand work goes beside the code, each part's pages just before that part's heading:
+
+```python
+kj.export_pdf(handwork="HW3-Worksheet-annotated.pdf")
+kj.export_html(handwork="HW3-Worksheet-scan.pdf")
+```
+
+- **The page map says which part each page is.** The student version carries its worksheet's map in its metadata, so the student needs no other file. Export the worksheet before the student version, or use `build`, which does them in that order; `export_worksheet()` warns when a student version beside the solution carries another map.
+- **Matching pages to the map**: by the hand-work PDF's page labels first (an annotated copy of the worksheet usually keeps them, so pages may be missing or out of order), else by position when it has the worksheet's page count, or that count less the appendix (a scan handed in without it). Anything else goes at the start, whole, with a warning.
+- **Where pages go**: the statement's pages (and, for the first problem of an assignment, the cover) at the start; each part's pages before its heading; a `Work` page before its question. In an assignment, each problem's notebook takes only its own problem's pages, so the whole scan can be given to each.
+- **In the PDF**, the pages are included as they are (pdfpages), each block bookmarked: `Hand work`, `Hand work (a)`. The notebook's own headings keep their numbers.
+- **In the HTML**, each page is an image (JPEG, about 300 KB a page). Turning pages into images needs `pypdfium2` (`pip install pypdfium2`) or `pdftoppm` (poppler's, or the one in TeX Live).
+- Both need `pypdf` (`pip install kilojoule[grading]`). `page_map=` gives the map's `.json` when the notebook doesn't carry it, such as a solution notebook.
+
+To grade, `combine_handwork()` does this for every student and problem, and `build_grading_packets(combined=...)` builds the packets from the results: see [grading a class](rubrics.md#grading-a-class).
+
 ## Files beside it
 
 The student version is written to `student/<name>.ipynb`, with the files it needs at the same relative paths, so the `student` folder can be handed out as it is:
@@ -232,4 +250,4 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
-- Hand work placed beside each part's code when the notebook is exported.
+- Each course's notebook pass: the migrate rule, `#[student]` marks and `find` markers in place of hand-written scaffolds.
