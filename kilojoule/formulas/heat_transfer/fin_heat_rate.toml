@@ -1,0 +1,85 @@
+schema = 1
+name = "Fin heat rate, uniform cross section"
+aliases = ["heat rate from a fin", "fin heat transfer rate"]
+kind = "model"
+description = "Heat rate from a fin of uniform cross section through its base, for each of four conditions at its tip, or with a corrected length in place of a convecting tip"
+output = "q_f"
+instructions = "The tip convects (tip = \"convection\"), is insulated (\"adiabatic\"), is held at T_L (\"prescribed\"), or is far enough away that the fin is effectively infinite (\"infinite\": within 1% once mL > 2.65). \"corrected length\" treats a convecting tip as an insulated one at L_c (corrected_fin_length gives it). A fin of nonuniform cross section: fin_efficiency, then fin_heat_rate_from_efficiency."
+assumptions = ["steady, one-dimensional conduction along the fin", "constant thermal conductivity", "uniform convection coefficient, at the tip too", "no radiation or heat generation"]
+references = [{ key = "Harper1922" }]
+see_also = ["fin_temperature", "fin_parameter", "corrected_fin_length", "fin_effectiveness", "fin_resistance"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+m = "sqrt(h*P/(k*A_c))"
+M = "sqrt(h*P*k*A_c)*theta_b"
+
+[options]
+tip = ["convection", "adiabatic", "prescribed", "infinite", "corrected length"]
+
+[[cases]]
+when = { tip = "convection" }
+equation = "q_f = M*(sinh(m*L) + h/(m*k)*cosh(m*L))/(cosh(m*L) + h/(m*k)*sinh(m*L))"
+
+[[cases]]
+when = { tip = "adiabatic" }
+equation = "q_f = M*tanh(m*L)"
+
+[[cases]]
+when = { tip = "prescribed" }
+equation = "q_f = M*(cosh(m*L) - theta_L/theta_b)/sinh(m*L)"
+intermediates = { theta_L = "T_L - T_inf" }
+
+[[cases]]
+when = { tip = "infinite" }
+equation = "q_f = M"
+
+[[cases]]
+when = { tip = "corrected length" }
+equation = "q_f = M*tanh(m*L_c)"
+
+[symbols]
+q_f = { quantity = "heat rate from the fin", units = "W" }
+M = { quantity = "heat rate of an infinitely long fin", units = "W" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+theta_b = { quantity = "excess temperature at the base, T_b - T_inf", units = "K", latex = "\\theta_b" }
+T_b = { quantity = "temperature at the fin's base", units = "K" }
+m = { quantity = "fin parameter", units = "1/m", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+P = { quantity = "perimeter of the fin's cross section", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the fin", units = "W/m/K", positive = true }
+A_c = { quantity = "cross-sectional area of the fin", units = "m^2", positive = true }
+L = { quantity = "length of the fin", units = "m", positive = true }
+theta_L = { quantity = "excess temperature at the tip, T_L - T_inf", units = "K", latex = "\\theta_L" }
+T_L = { quantity = "temperature at the fin's tip, when it's held there", units = "K" }
+L_c = { quantity = "corrected length of the fin", units = "m", positive = true }
+
+[[figures]]
+file = "figures/fin_uniform.svg"
+symbols = ["T_b", "T_inf", "h", "P", "A_c", "L"]
+caption = "A fin of uniform cross section, area A_c and perimeter P, length L, its base at T_b, in a fluid at T_inf with convection coefficient h; x is measured from the base"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L = 0.05, tip = "convection" }
+expect = { q_f = 5.1601 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L = 0.05, tip = "adiabatic" }
+expect = { q_f = 5.06862 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L = 0.05, T_L = 313.15, tip = "prescribed" }
+expect = { q_f = 11.4638 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, tip = "infinite" }
+expect = { q_f = 8.30955 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L_c = 0.05125, tip = "corrected length" }
+expect = { q_f = 5.16009 }

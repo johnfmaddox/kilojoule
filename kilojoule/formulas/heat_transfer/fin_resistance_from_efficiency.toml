@@ -1,0 +1,21 @@
+schema = 1
+name = "Fin resistance from its efficiency"
+kind = "definition"
+description = "Thermal resistance of a fin from its efficiency and surface area"
+equation = "R_tf = 1/(h*A_f*eta_f)"
+output = "R_tf"
+see_also = ["fin_resistance", "fin_efficiency", "fin_surface_area"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[symbols]
+R_tf = { quantity = "thermal resistance of the fin", units = "K/W", positive = true, latex = "R_{t,f}" }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_f = { quantity = "surface area of the fin", units = "m^2", positive = true }
+eta_f = { quantity = "fin efficiency", positive = true }
+
+[[examples]]
+given = { h = 50, A_f = 0.01, eta_f = 0.8 }
+expect = { R_tf = 2.5 }

@@ -1,7 +1,7 @@
 ---
 title: Formulas
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Formulas
@@ -71,11 +71,21 @@ Replace each `...` with a value or a name. An argument that's commented out is o
 - **Units.** A symbol with units takes a quantity in anything that converts (`Quantity(27, "degC")` for a temperature in K). A plain number is refused, so a value in the wrong units can't slip through. A dimensionless symbol takes a number.
 - **Cases.** Coefficients that depend on a value are chosen from it: Hilpert's `C` and `m` from `Re_D`, and solving for `Re_D` tries each case. Coefficients that depend on something no value gives need an option: Dittus–Boelter's `process="heating"` or `"cooling"`. Leaving the option out is an error that lists the choices. `f.case(Re_D=2e4)` shows the case that applies.
 - **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above (`formulas.laminar_friction_factor` and `formulas.colebrook` are aliases for it), so `kj.formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
+- **Arrays.** Give any symbol an array and the others single values, and the result is an array: the formula at each element, the others held. Arrays given together broadcast as NumPy's do (a 2 × 1 array and 3 values give 2 × 3), each element gets its own case, and a list of quantities, `L=[qty(10, "mm"), qty(20, "mm")]`, is an array of them.
+- **Intermediates.** Some formulas work out a group of symbols before the equation: the fin formulas' fin parameter `m = sqrt(h*P/(k*A_c))` and excess temperature `theta_b = T_b - T_inf`. They're worked out from their inputs unless the call gives them: `fin_heat_rate(m=m, M=M, L=L, tip="adiabatic")` uses your `m` and needs no `h`, `P`, `k` or `A_c`. Solving for a symbol inside one, `evaluate("h", …)`, writes the intermediate out in full first.
+- **A function of position.** A formula with a position, such as the fin's temperature `T` at `x`, gives a function when the call leaves the position out: `T_fin = kj.formulas.fin_temperature(…, tip="adiabatic")`. `T_fin(qty(20, "mm"))` is the temperature there, and `T_fin(x_values)` gives one for each point of an array. In a `%%showcalc` cell it's shown in closed form, `(59.432 cosh(14.178 x − 0.70888) + 25) °C`, in the units the base temperature was given in. `kj.d(T_fin)/kj.d(x)` and `kj.Integral(T_fin, x)` take it. When other arguments are arrays (three conductivities), the result holds a function for each, and calling it with 100 points gives a 3 × 100 array. Giving any symbol as `kj.Variable("m", name="x")` makes the result a function of it, for any formula.
 - **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `kj.params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
 
 ## Showing a formula
 
 The formula itself, as a cell's last line, shows everything about it: the general form, its note, its cases, its figures, range, assumptions, symbols, instructions, sources and a link to its docs (`f.docs_url`). When its cases have equations of their own, the general form is each case's equation beside when it applies, in a brace (`\begin{cases}`); once the values decide the case, that case's equation is shown.
+
+**Charts.** A formula can have charts drawn from its own equation, such as the fin efficiency against $L_c^{3/2}(h/kA_p)^{1/2}$, a curve for each profile, which redraws a textbook's chart from its equations. `f.charts`, as a cell's last line, draws them, and `f.charts.figure(1)` is the first as a matplotlib figure. `f.plot(...)` draws a chart for your own values: one symbol given as `(low, high)` is the x axis, and a symbol or option given as a list gives a curve for each value:
+
+```python
+kj.formulas.fin_heat_rate.plot(L=(qty(1, "mm"), qty(100, "mm")), tip=["adiabatic", "convection"],
+                               h=h, P=P, k=k, A_c=A_c, T_b=T_b, T_inf=T_inf)
+```
 
 **Figures.** A formula can have figures, most often a schematic that shows what its symbols measure: the diameter `D` and roughness `epsilon` of a tube, `x` and `x_c` along a flat plate. `f.figures`, as a cell's last line, shows them with their captions, and the formula itself shows them under its general form. Its symbol table says which figure shows each symbol, "Rayleigh number based on L = A_s/P (Figure 2)", and on the docs pages that's a link to the figure. In a notebook, a search result's table has a column of thumbnails of each formula's figures (hover over one for its caption; `params["formulas.thumbnails"] = False` leaves them out). Its `.figures` shows them full size, each once, headed by the formulas that use it. They're for working out a solution, so a `%%showcalc` cell never shows them. The docs show them in each formula's section.
 
@@ -186,7 +196,10 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `schema` | yes | `1`, the format the file is written in |
 | `name` | yes | its name as people write it |
 | `kind` | yes | `"law"`, `"definition"`, `"correlation"` or `"model"` |
-| `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi` |
+| `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi`, the modified Bessel functions `I_0`, `I_1`, `I_2`, `K_0`, `K_1`, the Bessel functions `J_0`, `J_1`, `Y_0`, `Y_1`, the error functions `erf`, `erfc`, `erfinv`, `ierfc`, the gamma function `Gamma` and the exponential integral `exp1` |
+| `intermediates` | no | name = expression: groups worked out from other symbols before the equation, unless a call gives them (`m = "sqrt(h*P/(k*A_c))"`). Each is declared under `[symbols]` too, for its units. A case can have its own, `intermediates = { … }` in its table |
+| `function_of` | no | the symbol, a position such as `x`, that leaving out of a call makes the output a function of |
+| `charts` | no | charts worked out from the equation, each a `[[charts]]` table: see "Intermediates, positions and charts" below |
 | `output` | no | the symbol it's usually used for; without one, use `evaluate("symbol", …)` |
 | `symbols` | yes | every symbol: `quantity`, `description`, `units` (none means dimensionless), `latex`, `positive` (lets rearranging drop negative roots), `default` (its value when a call leaves it out: a number in its units, or a string with units) |
 | `description` | no | what it gives, in a sentence |
@@ -250,6 +263,57 @@ symbols = ["Re_D", "Nubar_D"]
 `symbols` lists what the figure shows: a symbol it draws (`D`, `epsilon`), one whose length it draws (`Re_D` and `Nubar_D` for a figure of the diameter), or an option it pictures (`orientation`). Each must be one of the formula's symbols or options.
 
 SVG keeps lines sharp at any size. Give it a white background, since a notebook in a dark theme shows a transparent one dark, and give each `id` inside it a prefix of its own (`kj-tube-arrow`), since a notebook page holds every figure shown. A figure from a textbook needs the publisher's permission to share; a figure of your own doesn't.
+
+### Intermediates, positions and charts
+
+The fin formulas use all three. The temperature along a fin works out the fin parameter and the excess temperature at the base first, and is a function of `x` when a call leaves `x` out:
+
+```toml
+output = "T"
+function_of = "x"
+range = ["0 <= x <= L"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+m = "sqrt(h*P/(k*A_c))"
+
+[options]
+tip = ["convection", "adiabatic", "prescribed", "infinite"]
+
+[[cases]]
+when = { tip = "adiabatic" }
+equation = "T = T_inf + theta_b*cosh(m*(L - x))/cosh(m*L)"
+```
+
+An intermediate can use another declared before it. One only some cases use goes in those cases' tables: the fin efficiency's `m` is `sqrt(2*h/(k*t))` for a straight fin and `sqrt(4*h/(k*D))` for a pin.
+
+```toml
+[[cases]]
+when = { profile = "annular rectangular" }
+equation = "eta_f = C_2*(K_1(m*r_1)*I_1(m*r_2c) - I_1(m*r_1)*K_1(m*r_2c))/(I_0(m*r_1)*K_1(m*r_2c) + K_0(m*r_1)*I_1(m*r_2c))"
+intermediates = { m = "sqrt(2*h/(k*t))", r_2c = "r_2 + t/2", C_2 = "2*r_1/m/(r_2c**2 - r_1**2)" }
+```
+
+A chart sweeps one symbol over a range and plots an expression of the symbols and intermediates against it, a curve for each set of values in `curves`:
+
+```toml
+[[charts]]
+caption = "Efficiency of straight fins"
+x = "L_c*sqrt(h/(k*t))"                   # the axis, worked out at each point
+xlabel = "$L_c^{3/2}\\,(h/kA_p)^{1/2}$"
+ylabel = "$\\eta_f$ (%)"
+sweep = { h = ["0.01 W/m^2/K", "1e5 W/m^2/K"] }
+given = { k = "200 W/m/K", t = "1 mm", L = "20 mm" }
+xlim = [0, 2.5]
+ylim = [0, 100]
+percent = true                            # y times 100
+curves = [
+    { label = "rectangular", profile = "straight rectangular" },
+    { label = "triangular", profile = "straight triangular", x = "L*sqrt(2*h/(k*t))" },
+]
+```
+
+`y` (default: the output) is the plotted symbol, and a curve's `x` replaces the chart's. The sweep is log-spaced when its range spans a factor of 100 or more (`scale = "linear"` or `"log"` says otherwise), at `points` values (default 400). `validate` works out each chart, and the docs pages show them as images.
 
 ### A set's `set.toml`
 

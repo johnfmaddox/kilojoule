@@ -1,6 +1,6 @@
 schema = 1
 title = "Heat transfer"
-description = "Convection correlations, rate equations, heat exchanger analysis and the dimensionless groups they use."
+description = "Fins, convection correlations, rate equations, heat exchanger analysis and the dimensionless groups they use."
 version = "2026.12"
 
 [applies_to]
@@ -8,7 +8,7 @@ flow = ["internal", "external", "enclosure"]
 convection = ["forced", "free", "mixed"]
 regime = ["laminar", "transition", "turbulent"]
 development = ["fully developed", "developing", "thermal entry", "combined entry"]
-geometry = ["circular tube", "noncircular duct", "annulus", "helical coil", "flat plate", "inclined plate", "circular cylinder", "noncircular cylinder", "sphere", "tube bank", "packed bed", "vertical plate", "horizontal plate", "horizontal cylinder", "vertical cylinder", "parallel plates", "rectangular cavity", "concentric cylinders", "concentric spheres", "impinging jet"]
+geometry = ["circular tube", "noncircular duct", "annulus", "helical coil", "flat plate", "inclined plate", "circular cylinder", "noncircular cylinder", "sphere", "tube bank", "packed bed", "vertical plate", "horizontal plate", "horizontal cylinder", "vertical cylinder", "parallel plates", "rectangular cavity", "concentric cylinders", "concentric spheres", "impinging jet", "straight fin", "pin fin", "annular fin"]
 surface = ["isothermal", "isoflux"]
 mode = ["conduction", "convection", "radiation"]
 equipment = ["heat exchanger"]

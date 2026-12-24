@@ -409,7 +409,8 @@ def numeric_to_string(numeric, absolute=False):
     """
     if isinstance(numeric, bool) or numeric is None:
         return f" \\mathrm{{{numeric}}} "
-    if isinstance(numeric, _calculus.SolvedFunction):
+    if isinstance(numeric, _calculus.SolvedFunction) or getattr(numeric, "_kj_function_array", False):
+        # a function of x (a formula's array of them too): its closed form
         return numeric.describe_latex(significant_figures)
     if _unknowns.is_unknown(numeric):
         return _unknowns.value_latex(numeric, significant_figures)
@@ -977,7 +978,8 @@ class FormatCalculation:
             (``Quantity(20, 'degC')``): one in the display unit is the
             result as written, rather than converted back from K
         """
-        if outcome.ok and isinstance(outcome.value, _calculus.SolvedFunction):
+        if outcome.ok and (isinstance(outcome.value, _calculus.SolvedFunction)
+                           or getattr(outcome.value, "_kj_function_array", False)):
             return numeric_to_string(outcome.value)  # a function of t: its closed form (D106)
         if not (outcome.ok and display_units(outcome.value)):
             return numeric

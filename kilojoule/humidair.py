@@ -31,7 +31,7 @@ from .common import (
     to_preferred,
 )
 from .realfluid import Properties as rfprop
-from . import conventions, substances
+from . import _broadcast, conventions, substances
 from .plotting import PropertyPlot, plt
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -465,10 +465,15 @@ class Properties(PropertyNames):
         :param **kwargs: any three dimensional quantities of T,T_wb,T_dp,p,p_w,w,v,v_ha,h,h_ha,s,s_ha,rel_hum,mole_fraction,
         """
         unit_system = kwargs.pop("unit_system", self.unit_system)
-        if not self._shift:
-            result = PropertyLookup(desired, unit_system=self.unit_system, **kwargs)
-        else:
-            result = self._shifted_lookup(desired, kwargs)
+
+        def lookup(**given):
+            if not self._shift:
+                return PropertyLookup(desired, unit_system=self.unit_system, **given)
+            return self._shifted_lookup(desired, given)
+
+        # HAPropsSI takes one state at a time: arrays are looked up an
+        # element at a time, broadcast together
+        result = _broadcast.elementwise(lookup, kwargs)
         return units.tag_lookup(result, self.substance)
 
     def _shifted_lookup(self, desired, kwargs):

@@ -43,7 +43,7 @@ from .common import (
 )
 from .plotting import PropertyPlot
 from .aliases import PropertyNames, keywords
-from . import _gas_transport, _liquids, conventions, substances
+from . import _broadcast, _gas_transport, _liquids, conventions, substances
 from ._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -710,6 +710,8 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,u_molar,h_molar,s_molar,d_molar
 
         """
+        # a list of quantities is an array of them
+        kwargs = {key: _broadcast.as_array(value) for key, value in kwargs.items()}
         self._check_inputs(kwargs)
         shift = self._shift
         if shift:  # CoolProp's own h, u and s, from the convention's
@@ -721,9 +723,12 @@ class Properties(PropertyNames, SubstanceUnits):
                     value = Quantity(value, input_units_from_type(unit_type, self.unit_system))
                 kwargs[key] = value - shift[kind]
         try:
-            result = PropertyLookup(
-                desired, fluid=self._coolprop, unit_system=self.unit_system, **kwargs
-            )
+            # arrays broadcast: PropsSI takes 1-D arrays of one length, and
+            # other shapes are looked up an element at a time
+            result = _broadcast.elementwise(
+                lambda **given: PropertyLookup(desired, fluid=self._coolprop, unit_system=self.unit_system,
+                                               **given),
+                kwargs, vectorized=True)
         except ValueError as error:
             if not self._mixture:
                 raise

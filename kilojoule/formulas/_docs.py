@@ -21,7 +21,7 @@ Obsidian and GitHub all show. Two things write them:
 from pathlib import Path
 
 from . import _figures
-from ._formula import _format_value, _markdown_text, _render_latex, _units_text
+from ._formula import _format_value, _markdown_text, _render_latex, _units_text  # noqa: F401
 from ._formula import textbook_of
 from ._sets import additions_text
 
@@ -67,11 +67,13 @@ def _figure_anchor(formula, number):
     return f"{formula.anchor}-figure-{number}"
 
 
-def formula_section(formula, level=2, figure_paths=None):
+def formula_section(formula, level=2, figure_paths=None, chart_paths=None):
     """A formula's section: everything about it
 
     :param figure_paths: figure path -> where the page finds it (default:
         the file as the formula gives it)
+    :param chart_paths: where the page finds each of its charts, in order
+        (default: none, and its charts are listed by caption)
     """
     latex = formula._latex_names()
     # an anchor search results and formulas link to (formula.docs_url),
@@ -84,9 +86,14 @@ def formula_section(formula, level=2, figure_paths=None):
     if formula.description:
         lines += [_text(formula.description) + ".", ""]
     lines += [_equation_latex(formula), ""]
+    where = formula._where_markdown(None)
+    if where:
+        lines += [_markdown_text(where), ""]
+    if formula.function_of:
+        lines += [formula._function_of_markdown(), ""]
     for note in formula.notes:
         lines += [_text(note), ""]
-    if formula.cases and formula.params:
+    if formula._has_cases_table:
         lines += [formula._cases_table(), ""]
     figures = formula.figures
     for number, figure in enumerate(figures, 1):
@@ -94,6 +101,13 @@ def formula_section(formula, level=2, figure_paths=None):
         # an anchor the symbol table links to
         lines += [f'<a id="{_figure_anchor(formula, number)}"></a>', "",
                   f"![{_text(figure.text)}]({link})", "", figure.caption_markdown(number), ""]
+
+    for number, chart in enumerate(formula._charts, 1):
+        caption = f"**Chart {number}.** {_text(chart.caption)}"
+        if chart_paths and number <= len(chart_paths):
+            lines += [f"![{_text(chart.caption)}]({chart_paths[number - 1]})", "", caption, ""]
+        else:
+            lines += [caption + f" (`kj.formulas.{formula.id}.charts` draws it)", ""]
 
     def refer(name):
         shown = _figures.reference(figures.numbers(name), lambda n: f"#{_figure_anchor(formula, n)}")
@@ -119,6 +133,7 @@ def formula_section(formula, level=2, figure_paths=None):
             what = _text(symbol.quantity or symbol.description) + refer(name)
             if name in formula.defaults:
                 what = "; ".join(filter(None, [what, f"default {_text(_format_value(formula.defaults[name]))}"]))
+            what = "; ".join(filter(None, [what, formula._intermediate_markdown(name).replace("|", "\\|")]))
             units = _units_text(symbol.units) if symbol.units else "—"
             lines.append(f"| ${_render_latex(name, latex)}$ `{name}` | {what} | {units} |")
         lines.append("")
@@ -160,7 +175,7 @@ def formula_section(formula, level=2, figure_paths=None):
     return "\n".join(lines)
 
 
-def set_page(formula_set, figure_paths=None, pages=None):
+def set_page(formula_set, figure_paths=None, pages=None, chart_paths=None):
     """A set's page: its description, its subsets, what it adds to other
     sets' formulas, its ``applies_to`` values as a table, a table of its
     formulas, then a section for each
@@ -168,6 +183,7 @@ def set_page(formula_set, figure_paths=None, pages=None):
     :param figure_paths: as :func:`formula_section` takes it
     :param pages: the names of the sets with pages beside this one, which
         it links to; others are linked by their ``docs_url``
+    :param chart_paths: formula ID -> where the page finds its charts
     """
     title = formula_set.title
     if formula_set.formulas and formula_set.title != formula_set.name:
@@ -233,7 +249,8 @@ def set_page(formula_set, figure_paths=None, pages=None):
         lines.append(f"| {_text(formula.name)} | `{formula.id}` | {gives} | {_text(formula.description)} |")
     lines.append("")
     for formula in formula_set:
-        lines += [formula_section(formula, figure_paths=figure_paths), ""]
+        lines += [formula_section(formula, figure_paths=figure_paths,
+                                  chart_paths=(chart_paths or {}).get(formula.id)), ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -274,9 +291,20 @@ def write(out, sets, title="Formula sets", guide=None):
     out.mkdir(parents=True, exist_ok=True)
     sets = list(sets)
     figures = {}  # destination -> source, relative to `out`
+    charts = {}  # destination -> SVG text, relative to `out`
     pages = {}
     for formula_set in sets:
         figure_paths = {}
+        chart_paths = {}
+        for formula in formula_set:
+            if formula.set != formula_set.name or not formula._charts:
+                continue
+            from . import _charts
+
+            for number, chart in enumerate(formula._charts, 1):
+                destination = f"{FIGURES}/{formula_set.name}/charts/{formula.id}-{number}.svg"
+                charts[destination] = _charts.svg(formula, chart)
+                chart_paths.setdefault(formula.id, []).append(destination)
         for formula in formula_set:
             for figure in formula.figures:
                 if figure.path in figure_paths:
@@ -289,7 +317,7 @@ def write(out, sets, title="Formula sets", guide=None):
                 destination = f"{FIGURES}/{formula_set.name}/{relative}"
                 figures[destination] = figure.path
                 figure_paths[figure.path] = destination
-        pages[f"{formula_set.name}.md"] = set_page(formula_set, figure_paths, {s.name for s in sets})
+        pages[f"{formula_set.name}.md"] = set_page(formula_set, figure_paths, {s.name for s in sets}, chart_paths)
     pages["index.md"] = index_page(sets, title, guide)
     written = []
     for name, text in pages.items():
@@ -298,9 +326,10 @@ def write(out, sets, title="Formula sets", guide=None):
             continue
         path.write_text(text, encoding="utf-8", newline="\n")
         written.append(path)
-    for name, source in figures.items():
+    files = {name: source.read_bytes() for name, source in figures.items()}
+    files.update({name: text.encode("utf-8") for name, text in charts.items()})
+    for name, data in files.items():
         path = out / name
-        data = source.read_bytes()
         if path.is_file() and path.read_bytes() == data:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -309,7 +338,7 @@ def write(out, sets, title="Formula sets", guide=None):
     for path in out.glob("*.md"):
         if path.name not in pages and _generated(path):
             path.unlink()
-    copied = {(out / name).resolve() for name in figures}
+    copied = {(out / name).resolve() for name in files}
     if (out / FIGURES).is_dir():
         for path in sorted((out / FIGURES).rglob("*"), reverse=True):  # files before their folders
             if path.is_file() and path.resolve() not in copied:

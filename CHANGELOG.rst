@@ -144,6 +144,54 @@ kiloJoule now needs Python 3.14.
   - ``textbooks.bergman7`` numbers every formula the 7th edition has,
     and a new subset, ``textbooks.bergman8``, numbers them for the 8th
     edition (``kj.setup(..., textbook="bergman8")``).
+- Fins in ``heat_transfer``: 17 formulas from Bergman's section 3.6 and
+  the papers it cites (Harper and Brown 1922, Gardner 1945, Schneider
+  1955). They cover:
+
+  - the temperature along a fin of uniform cross section
+    (``fin_temperature``) and its heat rate (``fin_heat_rate``), for a
+    convecting, adiabatic, prescribed-temperature or infinitely long
+    tip, or with a corrected length;
+  - the fin parameter, effectiveness and resistance, and the corrected
+    length;
+  - the efficiency (``fin_efficiency``) of straight, annular and pin
+    fins of rectangular, triangular and parabolic profile, as equations,
+    including those the textbook shows only as charts, with each
+    profile's surface area and volume;
+  - the annular fin's temperature and heat rate;
+  - fin arrays: the total surface area, the overall surface efficiency
+    with contact resistance, and the array's resistance.
+
+  ``textbooks.bergman7`` and ``bergman8`` number them.
+- New in formula files, and used by the fins:
+
+  - ``intermediates``: groups such as the fin parameter
+    ``m = sqrt(h*P/(k*A_c))``, worked out before the equation unless a
+    call gives them. They're shown under the formula ("where m = …"),
+    written out in a ``%%showcalc`` calculation, and assigned in
+    ``code()``. A case can have its own.
+  - ``function_of``: a call that leaves out the position (``x``) gives
+    the output as a function of it, ``T_fin(qty(20, "mm"))``, shown in
+    closed form in ``%%showcalc`` and taken by ``kj.d`` and
+    ``kj.Integral``. With array arguments it's a function for each
+    element, and its values have their shape followed by the points'.
+    Giving any symbol as a ``kj.Variable`` does the same for any
+    formula.
+  - Special functions in equations: the Bessel functions ``I_0``,
+    ``I_1``, ``I_2``, ``K_0``, ``K_1``, ``J_0``, ``J_1``, ``Y_0``,
+    ``Y_1``, ``erf``, ``erfc``, ``erfinv``, ``ierfc``, ``Gamma`` and
+    ``exp1``, as ``kilojoule.symbols`` has them. Rearranging, closed
+    forms and copied code (from scipy) handle them.
+  - ``[[charts]]``: charts worked out from the equation, such as the
+    fin efficiency against L_c^{3/2}(h/kA_p)^{1/2} for each profile.
+    ``f.charts`` draws them, the docs pages show them, and
+    ``f.plot(...)`` draws one for a notebook's own values.
+
+- A list of quantities, ``T=[qty(300, "K"), qty(80, "degC")]``, is an
+  array of them in every property lookup and formula. ``realfluid``
+  lookups now broadcast arrays of different shapes (a 2 × 1 array of
+  temperatures and 3 pressures give 2 × 3 values), and ``humidair``
+  lookups take arrays, which they refused before.
 - Heat exchanger formulas in ``heat_transfer``. These cover:
 
   - the overall heat transfer coefficient, with fins and fouling

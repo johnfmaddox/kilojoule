@@ -51,7 +51,7 @@ Each liquid has the same methods, at a temperature. Each is named in full, with 
 | `Pr`       | `prandtl_number`                           | Prandtl number, $\mu c_p/k$                                                    |
 | `beta`     | `isobaric_expansion_coefficient`           | volumetric thermal expansion coefficient, $-(1/\rho)(\partial\rho/\partial T)$ |
 
-A plain number is taken in the unit system's temperature unit, and arrays work.
+A plain number is taken in the unit system's temperature unit. Arrays work: an array for one argument and single values for the others give the property at each element, the others held. Arrays given together broadcast as NumPy's do, so a 2 × 1 array of temperatures and 3 pressures give 2 × 3 values. A list of quantities, `T=[qty(300, "K"), qty(80, "degC")]`, is an array of them. This holds for every property module, `realfluid`, `idealgas`, `humidair` and `solid`, and for formulas.
 
 The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min` and `T_max` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
 

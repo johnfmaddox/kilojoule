@@ -142,7 +142,8 @@ class Expansion:
         and note (each once)"""
         seen, notes = set(), []
         for use in self.uses:
-            note = use.formula._note_line(use.case, given=use.given)
+            # an expanded call has its intermediates written out
+            note = use.formula._note_line(use.case, given=use.given, where=not use.expanded)
             if note not in seen:
                 seen.add(note)
                 notes.append(note)
@@ -196,8 +197,7 @@ class Expansion:
                      if isinstance(n, ast.Name) and n.id == formula.output), None)
         if side is None:
             return None
-        needed = formula._symbols_of(case) if formula.per_case else formula.equation_symbols
-        if not set(needed) - {formula.output} <= given.keys() | formula.defaults.keys():
+        if formula._missing(case, given.keys() | formula.defaults.keys() | {formula.output}):
             return None
         if not self._functions(formula, case):
             return None
@@ -232,6 +232,7 @@ class Expansion:
         from ..formulas._formula import _NUMPY, FUNCTIONS
 
         _, nodes = formula.equation_of(case)
+        nodes = [*nodes, *(node for _, node in formula._intermediates_of(case).values())]
         used = {n.func.id for node in nodes for n in ast.walk(node) if isinstance(n, ast.Call)}
         used |= {n.id for node in nodes for n in ast.walk(node)
                  if isinstance(n, ast.Name) and n.id == "pi"}
@@ -254,16 +255,17 @@ class Expansion:
         from ..formulas._formula import _is_quantity, _plain_number
 
         text = formula.equation_of(case)[0][index]
-        row = len(self.lines)
-        self.lines.append(text)
-        tree = ast.parse(text, mode="eval").body
-        ast.increment_lineno(tree, row)
+        tree = self._parsed(text)
         expansion = self
+        intermediates = formula._intermediates_of(case)
 
         class Names(ast.NodeTransformer):
             def visit_Name(self, node):
                 if node.id in given:
                     return copy.deepcopy(given[node.id])
+                if node.id in intermediates:
+                    # written out: its expression, expanded the same way
+                    return self.visit(expansion._parsed(intermediates[node.id][0]))
                 if case is not None and node.id in case.params:
                     value = case.params[node.id]
                     if not _is_quantity(value):
@@ -280,6 +282,15 @@ class Expansion:
                 return node
 
         return Names().visit(tree)
+
+    def _parsed(self, text):
+        """`text` parsed, added to `lines` so its nodes' positions point
+        into it"""
+        row = len(self.lines)
+        self.lines.append(text)
+        tree = ast.parse(text, mode="eval").body
+        ast.increment_lineno(tree, row)
+        return tree
 
     def _hidden(self, node, value):
         name = f"{HIDDEN}{len(self.bindings)}_{node.id}"
@@ -298,9 +309,12 @@ class Expansion:
             return None
         have = given.keys() | formula.defaults.keys()
         if not set(formula.equation_symbols) <= have:
-            # with cases of their own, every symbol of the case's equation
-            case = self.case(formula, given) if formula.per_case else _UNDECIDED
-            if case is _UNDECIDED or not set(formula._symbols_of(case)) <= have:
+            # every symbol of the equation of the case the call decides (an
+            # intermediate's symbols in its place, if it doesn't give it)
+            case = self.case(formula, given) if formula.cases else None
+            if case is _UNDECIDED and formula.per_case:
+                return None
+            if formula._missing(None if case is _UNDECIDED else case, have):
                 return None
         use = Use(formula, given=frozenset(given))
         self.uses.append(use)

@@ -1,0 +1,26 @@
+schema = 1
+name = "Fin resistance"
+aliases = ["thermal resistance of a fin"]
+kind = "definition"
+description = "Thermal resistance of a fin, from its base to the fluid"
+equation = "R_tf = theta_b/q_f"
+output = "R_tf"
+see_also = ["fin_resistance_from_efficiency", "fin_heat_rate", "fin_effectiveness"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+
+[symbols]
+R_tf = { quantity = "thermal resistance of the fin", units = "K/W", positive = true, latex = "R_{t,f}" }
+theta_b = { quantity = "excess temperature at the base, T_b - T_inf", units = "K", latex = "\\theta_b" }
+T_b = { quantity = "temperature at the fin's base", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+q_f = { quantity = "heat rate from the fin", units = "W" }
+
+[[examples]]
+given = { T_b = 373.15, T_inf = 298.15, q_f = "8.3 W" }
+expect = { R_tf = 9.036 }

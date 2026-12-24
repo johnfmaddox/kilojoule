@@ -188,9 +188,10 @@ def _formula_problems(formula, formula_set):
         found.append(f"figure {number} shows {name}, which isn't one of its symbols or options")
     if formula.computes:
         for case in formula.cases or [None]:
-            # distinct values, so a difference of two symbols isn't zero
+            # distinct values, so a difference of two symbols isn't zero;
+            # intermediates worked out, so their units are checked too
             ones = {n: Quantity(1 + 0.37 * (k + 1), formula.symbols[n].units)
-                    for k, n in enumerate(formula.equation_symbols)}
+                    for k, n in enumerate(formula.equation_symbols) if n not in formula.all_intermediates}
             try:
                 # only units matter: a log of these made-up values may be NaN
                 with np.errstate(all="ignore"):
@@ -203,6 +204,15 @@ def _formula_problems(formula, formula_set):
                 break
     for i, example in enumerate(formula.examples, 1):
         found += _example_problems(formula, i, example)
+    from . import _charts
+
+    for i, chart in enumerate(formula._charts, 1):
+        try:
+            for label, x, y in _charts.data(formula, chart, points=9):
+                if not np.isfinite(y).any():
+                    found.append(f"chart {i}: its curve {label or ''} has no finite value")
+        except Exception as error:
+            found.append(f"chart {i} can't be worked out: {type(error).__name__}: {error}")
     return found
 
 

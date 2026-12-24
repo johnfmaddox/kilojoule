@@ -9,7 +9,7 @@ note = "A is the whole area, fins plus exposed base, and A_f the area of all the
 instructions = "With fouling, use the partial coefficient U_p = h/(1 + h*R''_f) in place of h to find eta_f."
 assumptions = ["the same h on fins and base", "no contact resistance at the fin base"]
 range = ["0 <= A_f/A <= 1", "0 < eta_f <= 1"]
-see_also = ["overall_heat_transfer_coefficient"]
+see_also = ["overall_heat_transfer_coefficient", "fin_efficiency", "finned_surface_area", "overall_surface_efficiency_contact", "fin_array_resistance"]
 
 [applies_to]
 mode = ["conduction", "convection"]

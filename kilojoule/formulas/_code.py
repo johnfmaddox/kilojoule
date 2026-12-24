@@ -7,10 +7,11 @@ works on numbers in each symbol's declared units, which its comments list.
 
 import ast
 
-from ._formula import FUNCTIONS, BUILTIN_CONSTANTS, _format_value, _plain_number, rename
+from ._formula import FUNCTIONS, BUILTIN_CONSTANTS, SPECIAL_FUNCTIONS, _format_value, _plain_number, rename
 
-#: a formula's function names as :mod:`math` spells them
-_MATH = {name: entry[2] for name, entry in FUNCTIONS.items()}
+#: a formula's function names as :mod:`math` spells them (the others, such
+#: as the Bessel functions, come from scipy: SPECIAL_FUNCTIONS)
+_MATH = {name: entry[2] for name, entry in FUNCTIONS.items() if entry[2] is not None}
 
 
 def code(formula, target=None, names=None, style="python", options=None):
@@ -61,7 +62,8 @@ def code(formula, target=None, names=None, style="python", options=None):
              and n in formula.equation_symbols]
     if units:
         lines.append(f"{comment} Units: " + ", ".join(units))
-    inputs = [n for n in formula.equation_symbols if n != target and n not in formula.defaults]
+    inputs = [n for n in formula.equation_symbols if n != target and n not in formula.defaults
+              and n not in formula.all_intermediates]
     lines.append(f"{comment} Inputs: " + ", ".join(
         f"{name_of(n)} ({formula.symbols[n].label})" for n in inputs))
 
@@ -85,7 +87,10 @@ def code(formula, target=None, names=None, style="python", options=None):
         body += _cases(formula, chosen, names)
         computing, root = _computing(formula, None, target, mapping, name_of)
         if root:
-            body += ["from scipy.optimize import brentq", "", ""] + computing[:2] + ["", ""] + computing[2:]
+            # the intermediates, then the residual's function, then the root
+            start = next(i for i, line in enumerate(computing) if line.startswith("def _residual"))
+            body += computing[:start] + ["from scipy.optimize import brentq", "", ""] \
+                + computing[start:start + 2] + ["", ""] + computing[start + 2:]
         else:
             body += computing
         imports = []
@@ -96,7 +101,8 @@ def code(formula, target=None, names=None, style="python", options=None):
             used |= _all_names(line.split("  #")[0])
     math_names = sorted({_MATH[f] if f in _MATH else f for f in used}
                         & (set(_MATH.values()) | set(BUILTIN_CONSTANTS)) - {"abs"})
-    imports = ([f"from math import {', '.join(math_names)}"] if math_names else []) + imports
+    special = [SPECIAL_FUNCTIONS[f][1] for f in sorted(used & set(SPECIAL_FUNCTIONS))]
+    imports = ([f"from math import {', '.join(math_names)}"] if math_names else []) + special + imports
     head = imports + [""] if imports else []
     return "\n".join(lines + head + body) + "\n"
 
@@ -104,8 +110,22 @@ def code(formula, target=None, names=None, style="python", options=None):
 def _computing(formula, case, target, mapping, name_of):
     """``(lines, root)``: the lines that compute `target` from the equation
     `case` uses (a side by itself, a closed form, or ``brentq`` on a
-    residual), and whether they find a root"""
+    residual), after those working out its intermediates, and whether
+    they find a root"""
     sides, nodes = formula.equation_of(case)
+    # an intermediate the target is in is written out in the equation; the
+    # others are worked out first, each a line
+    sides = formula._with_target_written_out(sides, case, target)
+    nodes = [ast.parse(side, mode="eval").body for side in sides]
+    intermediates = formula._intermediates_of(case)
+    names = [n.id for node in nodes for n in ast.walk(node) if isinstance(n, ast.Name)]
+    first = [f"{name_of(n)} = {rename(intermediates[n][0], mapping)}  # {formula.symbols[n].label}"
+             for n in formula._intermediate_order(case, names, (target,))]
+    lines, root = _computed(formula, case, target, mapping, name_of, sides, nodes)
+    return first + lines, root
+
+
+def _computed(formula, case, target, mapping, name_of, sides, nodes):
     t = name_of(target)
     for index, node in enumerate(nodes):
         if isinstance(node, ast.Name) and node.id == target:
@@ -113,7 +133,7 @@ def _computing(formula, case, target, mapping, name_of):
     uses = sum(1 for node in nodes for n in ast.walk(node) if isinstance(n, ast.Name) and n.id == target)
     if uses == 1:
         try:
-            texts = formula._solved_texts(sides, target)
+            texts = formula._solved_texts(sides, target, case=case)
         except ValueError:
             texts = []
         if len(texts) == 1:
@@ -194,8 +214,17 @@ def template(formula, target=None, prefix="kj.formulas"):
     target = target or formula.output or formula.equation_symbols[0]
 
     rows = []  # (argument, comment)
+    later = []  # intermediates, and what it's a function of: optional
     for name in formula.equation_symbols:
         if name == target or name in formula.defaults:
+            continue
+        if name in formula.all_intermediates:
+            later.append((f"# {name}=...,", _about(formula, name) + "; optional, in place of "
+                          + ", ".join(_inputs_of(formula, name))))
+            continue
+        if name == formula.function_of and not evaluate:
+            later.append((f"# {name}=...,", _about(formula, name) + f"; leave it out for {target} as a "
+                          f"function of {name}"))
             continue
         comment = _about(formula, name)
         picks = any(c.condition is not None and name in c.condition.names for c in formula.cases)
@@ -208,6 +237,7 @@ def template(formula, target=None, prefix="kj.formulas"):
         rows.append((f"{name}=...,", comment))
     for name, choices in formula.options.items():
         rows.append((f"{name}=...,", " or ".join(f'"{c}"' for c in choices)))
+    rows += later
     for name, value in formula.defaults.items():
         if name != target:
             rows.append((f"# {name}={_default_text(value)},",
@@ -239,6 +269,16 @@ class Code(str):
 
     def _repr_markdown_(self):
         return f"```python\n{self}```"
+
+
+def _inputs_of(formula, name):
+    """The symbols an intermediate is worked out from (through others)"""
+    for case in formula.cases or [None]:
+        intermediates = formula._intermediates_of(case)
+        if name in intermediates:
+            found = formula._expanded_names([intermediates[name][1]], case)
+            return [n for n in found if n not in formula.all_intermediates]
+    return []
 
 
 def _about(formula, name):

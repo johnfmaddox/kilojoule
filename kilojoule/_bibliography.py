@@ -843,6 +843,31 @@ REFERENCES = (
         url="https://search.worldcat.org/search?q=Convective+Boiling+and+Condensation+Collier+Thome",
         access="print book (libraries)",
     ),
+    # ---- fins (kilojoule.formulas, heat_transfer)
+    Reference(
+        key="Harper1922", authors=("D. R. Harper", "W. B. Brown"), year=1922,
+        title="Mathematical Equations for Heat Conduction in the Fins of Air-Cooled Engines",
+        publication="National Advisory Committee for Aeronautics, Washington, DC",
+        volume="NACA Report 158", url="https://ntrs.nasa.gov/citations/19930091223", label="NACA Report 158",
+        access="public (NASA NTRS: government public use permitted)",
+        note="the fin of uniform cross section, its tip conditions, and the corrected length that "
+             "stands in for a convecting tip",
+    ),
+    Reference(
+        key="Gardner1945", authors=("K. A. Gardner",), year=1945,
+        title="Efficiency of Extended Surface",
+        publication="Transactions of the ASME", volume="67", pages="621-631",
+        doi="10.1115/1.4018343", access=_PAYWALLED,
+        note="the efficiencies of straight, annular and pin fins of rectangular, triangular "
+             "and parabolic profile",
+    ),
+    Reference(
+        key="Schneider1955", authors=("P. J. Schneider",), year=1955,
+        title="Conduction Heat Transfer", publication="Addison-Wesley, Reading, MA",
+        url="https://search.worldcat.org/search?q=Conduction+Heat+Transfer+Schneider+1955",
+        access="print book (libraries)",
+        note="when the corrected length's error is negligible",
+    ),
     # ---- friction factors (kilojoule.formulas, fluids)
     Reference(
         key="Swamee1976", authors=("P. K. Swamee", "A. K. Jain"), year=1976,

@@ -817,7 +817,11 @@ class SolvedFunction:
         if self._lambda is None:
             import sympy
 
-            self._lambda = sympy.lambdify(self.symbol, self.expression, "numpy")
+            import scipy.special
+
+            # scipy: Bessel functions, erf and the rest; sympy's expint(n, x) is scipy's expn
+            self._lambda = sympy.lambdify(self.symbol, self.expression,
+                                          [{"expint": scipy.special.expn}, "scipy", "numpy"])
         values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
         return float(values) if values.ndim == 0 else np.array(values)
 

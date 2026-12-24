@@ -217,16 +217,21 @@ def keywords(kwargs):
     """`kwargs` with any full names replaced by the short keywords the
     property modules read (``temperature`` by ``T``)
 
+    A list of quantities or numbers becomes an array, so a lookup gives
+    the property at each of them.
+
     :param kwargs: keyword arguments of a property lookup
     :returns: a new dict
     :raises TypeError: when a property is given twice, by both names
     """
+    from ._broadcast import as_array
+
     result = {}
     for key, value in kwargs.items():
         short = _KEYWORDS.get(key, key)
         if short in result:
             raise TypeError(f"{key} and {short} are the same property; give one of them")
-        result[short] = value
+        result[short] = as_array(value)
     return result
 
 

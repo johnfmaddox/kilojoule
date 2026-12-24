@@ -1,0 +1,135 @@
+schema = 1
+name = "Fin efficiency"
+aliases = ["efficiency of a fin"]
+kind = "model"
+description = "Efficiency of a straight, annular or pin fin of rectangular, triangular or parabolic profile: its heat rate over what it would transfer were all of it at the base temperature"
+output = "eta_f"
+note = "A rectangular profile (uniform thickness or diameter) includes tip convection through its corrected length L_c (or radius r_2c); the triangular and parabolic profiles end in a point."
+instructions = "Then q_f = eta_f*h*A_f*(T_b - T_inf) (fin_heat_rate_from_efficiency), A_f from fin_surface_area. A \"pin rectangular\" fin is a pin of uniform diameter. The charts plot each profile's efficiency against L_c^{3/2}(h/kA_p)^{1/2}, as textbooks do."
+assumptions = ["steady, one-dimensional conduction along the fin", "constant thermal conductivity", "uniform convection coefficient", "a thin straight fin, w much larger than t", "no radiation or heat generation"]
+range = ["h*t/k <= 0.0625", "h*D/(2*k) <= 0.0625"]
+references = [{ key = "Gardner1945" }, { key = "Harper1922" }]
+see_also = ["fin_heat_rate_from_efficiency", "fin_surface_area", "fin_volume", "corrected_fin_length", "fin_heat_rate", "overall_surface_efficiency"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[options]
+profile = ["straight rectangular", "straight triangular", "straight parabolic", "annular rectangular", "pin rectangular", "pin triangular", "pin parabolic"]
+
+[[cases]]
+when = { profile = "straight rectangular" }
+equation = "eta_f = tanh(m*L_c)/(m*L_c)"
+intermediates = { m = "sqrt(2*h/(k*t))", L_c = "L + t/2" }
+
+[[cases]]
+when = { profile = "straight triangular" }
+equation = "eta_f = I_1(2*m*L)/(m*L*I_0(2*m*L))"
+intermediates = { m = "sqrt(2*h/(k*t))" }
+
+[[cases]]
+when = { profile = "straight parabolic" }
+equation = "eta_f = 2/(sqrt(4*(m*L)**2 + 1) + 1)"
+intermediates = { m = "sqrt(2*h/(k*t))" }
+
+[[cases]]
+when = { profile = "annular rectangular" }
+equation = "eta_f = C_2*(K_1(m*r_1)*I_1(m*r_2c) - I_1(m*r_1)*K_1(m*r_2c))/(I_0(m*r_1)*K_1(m*r_2c) + K_0(m*r_1)*I_1(m*r_2c))"
+intermediates = { m = "sqrt(2*h/(k*t))", r_2c = "r_2 + t/2", C_2 = "2*r_1/m/(r_2c**2 - r_1**2)" }
+
+[[cases]]
+when = { profile = "pin rectangular" }
+equation = "eta_f = tanh(m*L_c)/(m*L_c)"
+intermediates = { m = "sqrt(4*h/(k*D))", L_c = "L + D/4" }
+
+[[cases]]
+when = { profile = "pin triangular" }
+equation = "eta_f = 2*I_2(2*m*L)/(m*L*I_1(2*m*L))"
+intermediates = { m = "sqrt(4*h/(k*D))" }
+
+[[cases]]
+when = { profile = "pin parabolic" }
+equation = "eta_f = 2/(sqrt(4/9*(m*L)**2 + 1) + 1)"
+intermediates = { m = "sqrt(4*h/(k*D))" }
+
+[symbols]
+eta_f = { quantity = "fin efficiency", positive = true }
+m = { quantity = "fin parameter", units = "1/m", positive = true }
+L_c = { quantity = "corrected length of the fin", units = "m", positive = true }
+L = { quantity = "length of the fin", units = "m", positive = true }
+t = { quantity = "thickness of the fin (at its base)", units = "m", positive = true }
+D = { quantity = "diameter of the pin (at its base)", units = "m", positive = true }
+r_1 = { quantity = "inner radius of the annular fin (the tube's)", units = "m", positive = true }
+r_2 = { quantity = "outer radius of the annular fin", units = "m", positive = true }
+r_2c = { quantity = "corrected outer radius of the annular fin", units = "m", positive = true, latex = "r_{2c}" }
+C_2 = { quantity = "annular fin coefficient", latex = "C_2" }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+k = { quantity = "thermal conductivity of the fin", units = "W/m/K", positive = true }
+
+[[figures]]
+file = "figures/fin_profiles.svg"
+symbols = ["L", "t", "r_1", "r_2", "D", "profile"]
+caption = "Fin profiles: a straight fin of thickness t at its base, length L and width w (rectangular, triangular or parabolic profile); an annular fin of thickness t from radius r_1 to r_2 on a tube; a pin fin of diameter D and length L"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[charts]]
+caption = "Efficiency of straight fins (rectangular, triangular and parabolic profiles)"
+x = "L_c*sqrt(h/(k*t))"
+xlabel = "$L_c^{3/2}\\,(h/kA_p)^{1/2}$"
+ylabel = "$\\eta_f$ (%)"
+sweep = { h = ["0.01 W/m^2/K", "1e5 W/m^2/K"] }
+given = { k = "200 W/m/K", t = "1 mm", L = "20 mm" }
+xlim = [0, 2.5]
+ylim = [0, 100]
+percent = true
+curves = [
+    { label = "rectangular, $L_c = L + t/2$, $A_p = L_c t$", profile = "straight rectangular" },
+    { label = "triangular, $L_c = L$, $A_p = Lt/2$", profile = "straight triangular", x = "L*sqrt(2*h/(k*t))" },
+    { label = "parabolic, $L_c = L$, $A_p = Lt/3$", profile = "straight parabolic", x = "L*sqrt(3*h/(k*t))" },
+]
+
+[[charts]]
+caption = "Efficiency of annular fins of rectangular profile"
+x = "(r_2c - r_1)*sqrt(h/(k*t))"
+xlabel = "$L_c^{3/2}\\,(h/kA_p)^{1/2}$, $L_c = r_{2c} - r_1$, $A_p = L_c t$"
+ylabel = "$\\eta_f$ (%)"
+sweep = { h = ["0.01 W/m^2/K", "1e5 W/m^2/K"] }
+given = { k = "200 W/m/K", t = "1 mm", r_1 = "10 mm" }
+xlim = [0, 2.5]
+ylim = [0, 100]
+percent = true
+curves = [
+    { label = "$r_{2c}/r_1 = 1$ (straight)", profile = "straight rectangular", L = "50 mm", x = "L_c*sqrt(h/(k*t))" },
+    { label = "$r_{2c}/r_1 = 2$", profile = "annular rectangular", r_2 = "19.5 mm" },
+    { label = "$r_{2c}/r_1 = 3$", profile = "annular rectangular", r_2 = "29.5 mm" },
+    { label = "$r_{2c}/r_1 = 5$", profile = "annular rectangular", r_2 = "49.5 mm" },
+]
+
+[[examples]]
+given = { h = 50, k = 186, t = 0.002, L = 0.02, profile = "straight rectangular" }
+expect = { eta_f = 0.962272 }
+
+[[examples]]
+given = { h = 50, k = 186, t = 0.002, L = 0.02, profile = "straight triangular" }
+expect = { eta_f = 0.949825 }
+
+[[examples]]
+given = { h = 50, k = 186, t = 0.002, L = 0.02, profile = "straight parabolic" }
+expect = { eta_f = 0.9108 }
+
+[[examples]]
+given = { h = 50, k = 186, t = 0.006, r_1 = 0.025, r_2 = 0.045, profile = "annular rectangular" }
+expect = { eta_f = 0.978552 }
+
+[[examples]]
+given = { h = 50, k = 186, D = 0.005, L = 0.02, profile = "pin rectangular" }
+expect = { eta_f = 0.96884 }
+
+[[examples]]
+given = { h = 50, k = 186, D = 0.005, L = 0.02, profile = "pin triangular" }
+expect = { eta_f = 0.985964 }
+
+[[examples]]
+given = { h = 50, k = 186, D = 0.005, L = 0.02, profile = "pin parabolic" }
+expect = { eta_f = 0.990621 }
