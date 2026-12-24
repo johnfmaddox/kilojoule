@@ -120,6 +120,8 @@ def _function_quantity():
 
             def __call__(self, *args, **point):
                 magnitude = applied(self)
+                if magnitude is not None and len(_variables_of(magnitude.func)) > 1:
+                    return call_at(self, args, point)
                 name = magnitude.func.__name__ if magnitude is not None else "the function"
                 variable = magnitude.func.kilojoule_of if magnitude is not None else None
                 return call(self, one_point(name, variable, args, point))
@@ -128,7 +130,8 @@ def _function_quantity():
                 magnitude = applied(self)
                 if magnitude is None:
                     return super().__getitem__(key)
-                raise TypeError(subscripted(magnitude.func.__name__, _name(magnitude.func.kilojoule_of)))
+                of = ", ".join(_name(v) for v in _variables_of(magnitude.func))
+                raise TypeError(subscripted(magnitude.func.__name__, of))
 
         _FunctionQuantity.__name__ = _FunctionQuantity.__qualname__ = "FunctionQuantity"
         FunctionQuantity = _FunctionQuantity
@@ -139,11 +142,31 @@ FunctionQuantity = None
 
 
 def unknown_function(units, name, of, declaration=None):
-    """``Unknown(units, of=t)``: an unknown function of variable `of`"""
-    symbol, _ = _variable_parts(of)
+    """``Unknown(units, of=t)``: an unknown function of variable `of`, or
+    of each of a tuple of them, ``of=(t, x)`` (D113)"""
+    symbols = _symbols(of)
     function = _function(name or f"unknown{next(_COUNT)}", of, declaration)
     function.kilojoule_dummy = not name
-    return _quantity(function(symbol), units)
+    return _quantity(function(*symbols), units)
+
+
+def _symbols(of) -> tuple:
+    """The symbols of variable `of`, or of each of a tuple of them"""
+    variables = tuple(of) if isinstance(of, tuple | list) else (of,)
+    if not variables:
+        raise TypeError("of= takes an independent variable, or a tuple of them")
+    symbols = tuple(_variable_parts(v)[0] for v in variables)
+    if len(set(symbols)) != len(symbols):
+        raise TypeError("of= takes each variable once")
+    return symbols
+
+
+def _variables_of(function) -> tuple:
+    """The variables unknown function `function` (sympy's) is a function of"""
+    of = getattr(function, "kilojoule_of", None)
+    if of is None:
+        return ()
+    return tuple(of) if isinstance(of, tuple) else (of,)
 
 
 def _function(name, of, declaration=None):
@@ -154,7 +177,8 @@ def _function(name, of, declaration=None):
     import sympy
 
     function = sympy.Function(name, kilojoule=True)
-    function.kilojoule_of = of
+    function.kilojoule_of = tuple(of) if isinstance(of, tuple | list) and len(of) > 1 else (
+        of[0] if isinstance(of, tuple | list) else of)
     function.kilojoule_declaration = declaration
     function.kilojoule_dummy = False
     return function
@@ -179,8 +203,8 @@ def applied(value):
 
     magnitude = _unknowns._magnitude(value)
     if isinstance(magnitude, AppliedUndef) and getattr(magnitude.func, "kilojoule", None) is True:
-        of = getattr(magnitude.func, "kilojoule_of", None)
-        if of is not None and magnitude.args == (_unknowns._magnitude(of),):
+        of = _variables_of(magnitude.func)
+        if of and magnitude.args == tuple(_unknowns._magnitude(v) for v in of):
             return magnitude
     return None
 
@@ -223,16 +247,18 @@ def variable_of(value):
     free = magnitude.free_symbols  # an integral's t is bound: kj.Integral(T, (t, a, b)) is a value
     for atom in _unknowns._unknown_functions(magnitude):
         of = getattr(atom.func, "kilojoule_of", None)
+        if isinstance(of, tuple):
+            continue  # a function of more than one variable (D113)
         if of is not None and atom.args == (_unknowns._magnitude(of),) and atom.args[0] in free:
             found[atom.args[0]] = of
     return next(iter(found.values())) if len(found) == 1 else None
 
 
 def implied_function(name, of, units, display=None):
-    """Unknown function `name` of variable `of`, in `units`: what ``q =
-    UA*(T - T_inf)`` makes of q while T is unknown (D108)"""
-    symbol, _ = _variable_parts(of)
-    return _quantity(_function(name, of)(symbol), units, display)
+    """Unknown function `name` of variable `of` (or of a tuple of them), in
+    `units`: what ``q = UA*(T - T_inf)`` makes of q while T is unknown
+    (D108), and what ``T(t)`` makes of T (D110)"""
+    return _quantity(_function(name, of)(*_symbols(of)), units, display)
 
 
 def function_declaration(value):
@@ -243,8 +269,70 @@ def function_declaration(value):
 
 
 def function_variable(value):
-    """The independent variable unknown function `value` is a function of"""
+    """The independent variable unknown function `value` is a function of
+    (a tuple of them for a function of more than one, D113)"""
     return applied(value).func.kilojoule_of
+
+
+def function_variables(value) -> tuple:
+    """The independent variables `value` is a function of: ``()`` if it
+    isn't an unknown function itself"""
+    if isinstance(value, SolvedFunction):
+        return (value.variable,)
+    magnitude = applied(value) if FunctionQuantity is not None else None
+    return _variables_of(magnitude.func) if magnitude is not None else ()
+
+
+def variables_text(value) -> str:
+    """The names of the variables unknown function `value` is a function
+    of, as LaTeX: ``$t$`` or ``$t$ and $x$``"""
+    from ..display import name_to_latex
+
+    names = [f"${name_to_latex(_name(v))}$" for v in function_variables(value)]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def call_at(function, args, point):
+    """``T(t_0, x)`` or ``T(t=t_0, x=x)``: function `function` of more than
+    one variable at a point of some or all of them (D113), its variables
+    taken in order, or by name
+
+    :raises TypeError: for too many values, a name that isn't one of its
+        variables, or a variable given twice
+    """
+    from ..units import display_units
+
+    magnitude = applied(function)
+    name = magnitude.func.__name__
+    variables = _variables_of(magnitude.func)
+    names = [_name(v) for v in variables]
+    if len(args) > len(variables):
+        raise TypeError(f"{name} is a function of {', '.join(names)}: {name}(...) takes at most {len(names)} values")
+    if point and any(_is_unnamed_variable(v) for v in variables):
+        raise TypeError(f"in plain Python a variable has no name: give {name}'s points in its variables' "
+                        f"order, {name}(a, b)")
+    given = [*args, *([None] * (len(variables) - len(args)))]
+    for key, value in point.items():
+        if key not in names:
+            raise TypeError(f"{name} is a function of {', '.join(names)}, not {key}")
+        index = names.index(key)
+        if given[index] is not None:
+            raise TypeError(f"{name}(...) gives {key} twice")
+        given[index] = value
+
+    def value(at, v):
+        if at is None or (is_variable(at) and _unknowns._magnitude(at) == _unknowns._magnitude(v)):
+            return _unknowns._magnitude(v)  # the variable itself
+        return argument(at, v, f"{name}(...)")
+
+    values = [value(at, v) for at, v in zip(given, variables)]
+    result = magnitude.func(*values)
+    if result == magnitude:
+        return function  # T(t, x): the function itself
+    units = getattr(function, "units", None)
+    if units is None:
+        return result
+    return _unknowns._with_units(result, units, display_units(function))
 
 
 def call(function, at):
@@ -489,16 +577,17 @@ class CallForm:
     unknown function of `variables` when it isn't defined
 
     `variables` is ``None`` for a call that names no variable
-    (``T(t_0)``, ``T(0)``): one that can't make T a function. `point` is
-    a keyword call's value (``R_o``), else ``None``.
+    (``T(t_0)``, ``T(0)``): one that can't make T a function. `keywords`
+    are the variables named by a keyword (``r`` in ``q(r=R_o)``), whose
+    values are points.
     """
 
-    __slots__ = ("function", "variables", "point", "node")
+    __slots__ = ("function", "variables", "keywords", "node")
 
-    def __init__(self, function, variables, point=None, node=None):
+    def __init__(self, function, variables, keywords=frozenset(), node=None):
         self.function = function
         self.variables = variables
-        self.point = point
+        self.keywords = keywords
         self.node = node
 
     def __repr__(self):
@@ -546,18 +635,19 @@ def call_forms(node, namespace, bound=frozenset()) -> list:
             case ast.Lambda() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
                 return
             case ast.Call(func=ast.Name(id=name), args=args, keywords=keywords) if name not in bound:
-                if keywords and not args and len(keywords) == 1 and keywords[0].arg is not None:
-                    forms.append(CallForm(name, (keywords[0].arg,), keywords[0].value, child))
-                elif args and not keywords and all(isinstance(a, ast.Name) for a in args):
-                    forms.append(CallForm(name, tuple(a.id for a in args), None, child))
+                named = [kw.arg for kw in keywords]
+                if ((args or keywords) and all(isinstance(a, ast.Name) for a in args) and None not in named
+                        and len(set(named) | {a.id for a in args}) == len(args) + len(named)):
+                    # T(t), T(t, x), q(r=R_o), T(t, x=L)
+                    forms.append(CallForm(name, (*(a.id for a in args), *named), frozenset(named), child))
                 else:
-                    forms.append(CallForm(name, None, None, child))
+                    forms.append(CallForm(name, None, frozenset(), child))
             case ast.BinOp(op=ast.Div(), left=left, right=right):
                 variable = _differential_of(right, namespace)
                 if variable is not None and variable not in bound:
                     for inner in _numerator_differentials(left, namespace):
                         if inner not in bound:
-                            forms.append(CallForm(inner, (variable,), None, child))
+                            forms.append(CallForm(inner, (variable,), frozenset(), child))
         for grandchild in ast.iter_child_nodes(child):
             visit(grandchild)
 

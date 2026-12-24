@@ -280,6 +280,7 @@ class Renderer:
         self.lines = lines
         self.roles = roles
         self._not_known = 0  # rendering a target or an index: no known role
+        self._partial = False  # a derivative of a function of more than one variable: ∂ (D113)
         # names a comprehension or a loop around the statement binds: not known
         self._bound = frozenset(loop_variables.get())
         self.iscomplex = False  # set once any binary operation is rendered
@@ -685,6 +686,13 @@ class Renderer:
         return "\\,".join(parts)
 
     def _render_binop(self, node):
+        if isinstance(node.op, ast.Div) and not self._partial and self._is_partial(node):
+            # kj.d(T)/kj.d(t), T a function of t and x: ∂T/∂t (D113)
+            self._partial = True
+            try:
+                return self._render_binop(node)
+            finally:
+                self._partial = False
         self.iscomplex = True
         if self.forms and isinstance(node.op, ast.Div):
             from . import forms
@@ -695,7 +703,7 @@ class Renderer:
             isinstance(node.op, ast.Div)
             and isinstance(node.left, ast.BinOp)
             and isinstance(node.left.op, ast.Mult)
-            and self.code_form(node.left.right) == "d"
+            and self.code_form(node.left.right) in ("d", "partial")
             and self._is_code_denominator(node.right)
         ):
             # m*c_p*kj.d(T)/kj.d(t), which Python reads as (m*c_p*dT)/dt:
@@ -1103,32 +1111,60 @@ class Renderer:
             return None
         import kilojoule
 
-        return node.func.attr if self.evaluator.namespace.get(node.func.value.id) is kilojoule else None
+        if self.evaluator.namespace.get(node.func.value.id) is not kilojoule:
+            return None
+        return "partial" if node.func.attr == "d" and self._partial else node.func.attr
+
+    def _is_partial(self, node) -> bool:
+        """Whether `node` is a derivative, ``kj.d(T)/kj.d(t)``, of a
+        function of more than one variable"""
+        if not self._is_code_denominator(node.right):
+            return False
+        from . import calculus
+
+        for child in ast.walk(node.left):
+            if self.code_form(child) == "d" and child.args:
+                outcome = self.evaluator.outcome(child.args[0])
+                if outcome.ok and len(calculus.function_variables(outcome.value)) > 1:
+                    return True
+        return False
 
     def _is_code_denominator(self, node) -> bool:
         """Whether `node` is ``kj.d(t)`` or ``kj.d(t)**n``"""
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
             node = node.left
-        return self.code_form(node) == "d"
+        return self.code_form(node) in ("d", "partial")
 
     def _unknown_function_call(self, node):
         """``T(t_0)`` or ``T(t=t_0)``, with ``T`` an unknown function
         (``Unknown(units, of=t)``, or made by a call form) or one the
-        solver solved: its symbol, styled, and the point; ``None`` for any
-        other call"""
-        if not isinstance(node.func, ast.Name) or len(node.args) + len(node.keywords) != 1:
+        solver solved: its symbol, styled, and the point; ``T(0, x)`` for
+        ``T(t=0)`` of a function of t and x, its variables in order (D113);
+        ``None`` for any other call"""
+        if not isinstance(node.func, ast.Name) or not (node.args or node.keywords):
             return None
-        if node.keywords and node.keywords[0].arg is None:
+        if any(kw.arg is None for kw in node.keywords):
             return None
         from . import calculus
 
         outcome = self.evaluator.outcome(node.func)
         if not (outcome.ok and calculus.is_callable(outcome.value)):
             return None
+        names = [str(unknowns._magnitude(v)) for v in calculus.function_variables(outcome.value)]
+        if len(node.args) + len(node.keywords) > max(len(names), 1):
+            return None
+        if len(names) <= 1:
+            points = [node.args[0] if node.args else node.keywords[0].value]
+        else:
+            given = dict(zip(names, node.args))
+            given.update((kw.arg, kw.value) for kw in node.keywords)
+            if not set(given) <= set(names):
+                return None
+            points = [given.get(n, ast.Name(id=n, ctx=ast.Load())) for n in names]
+        rendered = [self.render(p) for p in points]
         symbol = self._render_name(node.func).symbolic
-        point = self.render(node.args[0] if node.args else node.keywords[0].value)
-        return Rendered(f"{symbol}\\left( {point.symbolic} \\right)",
-                        f"{symbol}\\left( {point.numeric} \\right)")
+        return Rendered(f"{symbol}\\left( {', '.join(r.symbolic for r in rendered)} \\right)",
+                        f"{symbol}\\left( {', '.join(r.numeric for r in rendered)} \\right)")
 
     def _render_conversion(self, node):
         """``x.to(units)``: `x`'s symbol, and its value in the new units

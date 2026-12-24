@@ -558,8 +558,8 @@ def _calls_only(rel, name) -> bool:
     point (``T(t_0)``, or in ``kj.at(...)`` or ``kj.Integral(...)``): a
     condition, not a differential equation"""
     applied = rel.symbols[name][0] if name in rel.symbols else None
-    variable = str(applied.args[0]) if applied is not None and len(applied.args) == 1 else None
-    return all(called_only(side, name, variable) for side in (rel.lhs, rel.rhs) if side is not None)
+    variables = tuple(str(a) for a in applied.args) if applied is not None else None
+    return all(called_only(side, name, variables) for side in (rel.lhs, rel.rhs) if side is not None)
 
 
 def called_only(tree, name, variable=None) -> bool:
@@ -567,8 +567,9 @@ def called_only(tree, name, variable=None) -> bool:
     ``T(t_0)``, or is in ``kj.at(...)`` or ``kj.Integral(...)``: it's
     taken at points, not as a function
 
-    :param variable: the name of the function's variable: ``T(t)`` is the
-        function itself (D110), not a point
+    :param variable: the name of the function's variable, or a tuple of
+        its variables' names: ``T(t)`` is the function itself (D110), not
+        a point
     """
     def visit(node, inside_at):
         if isinstance(node, ast.Call):
@@ -586,11 +587,17 @@ def called_only(tree, name, variable=None) -> bool:
 
 
 def _itself(call, variable) -> bool:
-    """Whether `call` is ``T(t)`` or ``T(t=t)``, its function's variable
-    `variable` its point: the function itself"""
-    point = call.args[0] if len(call.args) == 1 and not call.keywords else (
-        call.keywords[0].value if len(call.keywords) == 1 and not call.args else None)
-    return isinstance(point, ast.Name) and point.id == variable
+    """Whether `call` is ``T(t)`` or ``T(t=t)`` (``T(t, x)``), its
+    function's variable `variable` (a tuple of their names) its point:
+    the function itself"""
+    names = variable if isinstance(variable, tuple) else (variable,)
+    given = dict(zip(names, call.args))
+    for keyword in call.keywords:
+        if keyword.arg is None or keyword.arg in given:
+            return False
+        given[keyword.arg] = keyword.value
+    return (len(call.args) + len(call.keywords) == len(names) and set(given) == set(names)
+            and all(isinstance(given[n], ast.Name) and given[n].id == n for n in names))
 
 
 def function_variable_name(name, registry):
@@ -598,7 +605,8 @@ def function_variable_name(name, registry):
     entry = registry.entries.get(name)
     if entry is None or not _calculus.is_function(entry.value):
         return None
-    return str(_unknowns._magnitude(_calculus.function_variable(entry.value)))
+    names = tuple(str(_unknowns._magnitude(v)) for v in _calculus.function_variables(entry.value))
+    return names[0] if len(names) == 1 else names
 
 
 def _order(rel, name) -> int:
@@ -649,7 +657,12 @@ def _function_groups(relations, registry):
         others = [v for rel in equations for v in dict.fromkeys(rel.variables) if v in registry.entries and v not in names]
         others = list(dict.fromkeys(others))
         note = None
-        if len(equations) > len(names):
+        several = [n for n in names if len(_calculus.function_variables(registry.entries[n].value)) > 1]
+        if several:
+            which = _join([f"${name_latex(n)}$" for n in several])
+            note = (f"{which} {'is a function' if len(several) == 1 else 'are functions'} of more than one "
+                    f"variable: a partial differential equation ({references(equations)}) isn't solved yet")
+        elif len(equations) > len(names):
             note = (f"{references(equations)} are more differential equations than unknown functions ({listed}): "
                     "one is needed for each")
         elif any(is_function_variable(v, registry) for v in others):

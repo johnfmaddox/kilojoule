@@ -712,10 +712,42 @@ theta_L = theta(L)
     assert "x was the `kj.states` column before; it's the variable now" in output
 
 
-def test_a_function_of_two_variables_isnt_made_from_a_call_yet():
-    namespace = _mug()
-    with pytest.raises(TypeError, match="more than one variable"):
-        Calculations(namespace=namespace, input_string="T_c(t, z) == T_0\n")
+HEAT = """kj.d(T(t, x))/kj.d(t) == alpha*kj.d(T, 2)/kj.d(x)**2
+T(t=0, x=x) == T_i
+T(t, x=0) == T_s
+"""
+
+
+def test_a_function_of_two_variables_is_made_and_not_solved_yet():
+    namespace = _columns(alpha=Quantity(1e-5, "m^2/s"), T_i=Quantity(20, "degC"), T_s=Quantity(100, "degC"))
+    output = Calculations(namespace=namespace, input_string=HEAT, solve=True).cell_output
+    T = unknowns.registry(namespace).entries["T"].value
+    assert [str(v.magnitude) for v in calculus.function_variables(T)] == ["t", "x"]
+    # its derivatives are partial, its points in its variables' order
+    assert r"\frac{ \partial " + UNKNOWN + r"T}}}\left( t, x \right) }{ \partial t }" in output
+    assert r"{\partial x}^{2}" in output
+    assert UNKNOWN + r"T}}}\left( 0, x \right) &= T_{i}" in output
+    assert UNKNOWN + r"T}}}\left( t, 0 \right) &= T_{s}" in output
+    assert ("**Not solved:** line 2 for $T$: $T$ is a function of more than one variable: a partial "
+            "differential equation (line 2) isn't solved yet") in output
+    assert "is an unknown function of $t$ and $x$" in output
+
+
+def test_a_function_of_two_variables_in_plain_python():
+    t, x = kj.Variable("s"), kj.Variable("m")
+    T = kj.Unknown("degC", of=(t, x))
+    assert calculus.is_function(T) and len(calculus.function_variables(T)) == 2
+    assert T(t, x) is T
+    at = T(t, Quantity(10, "cm"))  # T(t, 0.1): a function of t still, not one itself
+    assert at.magnitude.args[1] == pytest.approx(0.1) and not calculus.is_function(at)
+    with pytest.raises(TypeError, match="in plain Python a variable has no name"):
+        T(x=Quantity(10, "cm"))
+    partial = kj.d(T)/kj.d(x)
+    assert partial.units == Quantity(1, "K/m").units
+    with pytest.raises(TypeError, match="takes at most 2 values"):
+        T(t, x, x)
+    with pytest.raises(TypeError, match="of= takes each variable once"):
+        kj.Unknown("K", of=(t, t))
 
 
 def test_an_unknown_function_takes_its_variables_name():

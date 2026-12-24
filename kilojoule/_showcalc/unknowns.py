@@ -988,11 +988,8 @@ class Session:
             variables = [self._variable(name, form) for name in form.variables]
             if None in variables:
                 continue
-            if len(variables) > 1:
-                self.refused[form.function] = (
-                    f"{_written(form)}: a function of more than one variable isn't made from a call yet")
-                continue
-            self._function(form.function, variables[0])
+            # T(t, x): a function of more than one variable, not solved yet (D113)
+            self._function(form.function, variables[0] if len(variables) == 1 else tuple(variables))
         for form in forms:
             if form.variables is None and self._free_function(form.function) and form.function not in self.refused:
                 self.refused[form.function] = self._not_a_function(form)
@@ -1027,7 +1024,7 @@ class Session:
             return value
         if name in self.bound or (value is None and hasattr(builtins, name)) or (
                 value is not None and not isinstance(value, Column)):
-            if form.point is None:
+            if name not in form.keywords:
                 # T(t_0), with no T: t_0 is a point, and T's variable isn't named
                 self.refused[form.function] = self._not_a_function(form)
             else:
@@ -1625,8 +1622,7 @@ class Session:
 
             if entry.kind == "undefined" and calculus.is_function(entry.value):
                 # T(t), with no T: a call form made it (D110)
-                variable = _magnitude(calculus.function_variable(entry.value))
-                text = (f"{symbol(name)} is an unknown function of ${name_to_latex(str(variable))}$; "
+                text = (f"{symbol(name)} is an unknown function of {calculus.variables_text(entry.value)}; "
                         f"used on {lines(used_on)}; " + _units_note(entry))
             elif entry.kind == "undefined" and isinstance(name, Cell):
                 text = f"{symbol(name)} isn't in the table; used on {lines(used_on)}; " + _units_note(entry)
@@ -1663,8 +1659,7 @@ class Session:
                 from . import calculus
 
                 if calculus.is_function(entry.value):
-                    variable = _magnitude(calculus.function_variable(entry.value))
-                    text = f"{symbol(name)} is an unknown function of ${name_to_latex(str(variable))}$, declared"
+                    text = f"{symbol(name)} is an unknown function of {calculus.variables_text(entry.value)}, declared"
                 else:
                     text = f"{symbol(name)} is " + ("a design variable" if design else "declared unknown")
                 if entry.line is not None:
@@ -1714,12 +1709,12 @@ class Session:
             entry = self.registry.entries.get(name)
             solved = self.namespace.get(name)
             if entry is not None and calculus.is_function(entry.value):
-                variable = str(_magnitude(calculus.function_variable(entry.value)))
+                variables = calculus.variables_text(entry.value)
             elif isinstance(solved, calculus.SolvedFunction):
-                variable = str(solved.symbol)
+                variables = calculus.variables_text(solved)
             else:
                 continue
-            rows.append(f"${name_to_latex(name)}$ is a function of ${name_to_latex(variable)}$; used on "
+            rows.append(f"${name_to_latex(name)}$ is a function of {variables}; used on "
                         f"{where(used_on)}. {name} was {self.registry.replaced[name]} before; it's the "
                         f"function now, so `{name}[...]` isn't the table's in this notebook")
         functions = bool(rows)
@@ -2027,9 +2022,9 @@ def declaration_latex(value) -> str:
     if calculus.is_variable(value):
         word = "\\text{variable}"
     elif calculus.is_function(value):
-        # T = Unknown("degC", of=t)
-        variable = _magnitude(calculus.function_variable(value))
-        word = f"\\text{{unknown function of}}\\ {name_to_latex(str(variable))}"
+        # T = Unknown("degC", of=t), or of=(t, x)
+        names = ",\\ ".join(name_to_latex(str(_magnitude(v))) for v in calculus.function_variables(value))
+        word = f"\\text{{unknown function of}}\\ {names}"
     else:
         word = "\\text{design variable}" if is_design(value) else "\\text{unknown}"
     units = getattr(value, "units", None)
