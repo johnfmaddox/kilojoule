@@ -53,6 +53,8 @@
 import warnings
 from pathlib import Path
 
+import numpy as np
+
 from ._formula import (
     Balance, Case, Citation, Condition, Formula, FormulaError, FormulaRangeError,
     FormulaRangeWarning, RangeCheck, Symbol,
@@ -190,7 +192,9 @@ def _formula_problems(formula, formula_set):
             ones = {n: Quantity(1 + 0.37 * (k + 1), formula.symbols[n].units)
                     for k, n in enumerate(formula.equation_symbols)}
             try:
-                lhs, rhs = (Quantity(1) * formula._side(i, ones, case) for i in (0, 1))
+                # only units matter: a log of these made-up values may be NaN
+                with np.errstate(all="ignore"):
+                    lhs, rhs = (Quantity(1) * formula._side(i, ones, case) for i in (0, 1))
                 if lhs.dimensionality != rhs.dimensionality:
                     found.append(f"its sides have different dimensions: {lhs.units:~P} and {rhs.units:~P}")
                     break

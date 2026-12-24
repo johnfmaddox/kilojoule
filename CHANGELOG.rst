@@ -4,6 +4,29 @@ Changelog
 
 Unreleased
 ==========
+- Heat exchanger formulas in ``heat_transfer``. These cover:
+
+  - the overall heat transfer coefficient, with fins and fouling
+    (``overall_heat_transfer_coefficient``) and for a plain tube based on
+    either surface (``tube_overall_heat_transfer_coefficient``);
+  - the overall surface efficiency of a finned surface;
+  - the energy balances, the heat capacity rate and the heat capacity
+    rate ratio;
+  - the LMTD method: ``log_mean_temperature_difference`` for parallel
+    flow or counterflow, ``lmtd_rate_equation``, and the
+    one-shell-pass correction factor F (Bowman, Mueller and Nagle 1940);
+  - the effectiveness–NTU method: ``maximum_heat_transfer_rate``,
+    ``heat_exchanger_effectiveness`` and ``number_of_transfer_units``.
+
+  Effectiveness relations from Kays and London (1984) are included for
+  parallel flow, counterflow, shell and tube with one shell pass or n
+  shell passes, the three cross-flow cases, and C_r = 0. Their C_r = 1
+  and C_r = 0 limits are cases of their own. ``evaluate("NTU", ...)``
+  gives NTU from an effectiveness. ``textbooks.bergman7`` adds their
+  chapter 11 equation numbers. The set's ``applies_to`` gains
+  ``equipment`` and ``arrangement``. The formula checker's unit check no
+  longer warns when its made-up values put a logarithm out of its
+  domain.
 - A negative operand after another operator, or as the base of a power,
   is shown in parentheses, in the symbolic line, the numeric line and
   ``#=`` lines: ``a \cdot \left( -b \right)``, ``{\left( -a \right)}^{2}``,

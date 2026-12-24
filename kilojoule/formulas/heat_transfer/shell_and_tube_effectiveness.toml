@@ -1,0 +1,25 @@
+schema = 1
+name = "Effectiveness, shell and tube, one shell pass"
+aliases = ["shell-and-tube effectiveness", "epsilon-NTU shell and tube"]
+kind = "model"
+description = "Effectiveness of one shell pass of a shell-and-tube heat exchanger, with 2, 4, ... tube passes, from its number of transfer units and heat capacity rate ratio"
+equation = "epsilon_1 = 2/(1 + C_r + sqrt(1 + C_r**2)*(1 + exp(-NTU_1*sqrt(1 + C_r**2)))/(1 - exp(-NTU_1*sqrt(1 + C_r**2))))"
+output = "epsilon_1"
+note = "For one shell pass, epsilon = epsilon_1 and NTU = NTU_1. For n shell passes, NTU_1 = NTU/n, from the area of one shell, and multiple_shell_pass_effectiveness combines them."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats", "well mixed across the shell"]
+range = ["0 <= C_r <= 1"]
+references = [{ key = "Kays1984" }]
+see_also = ["multiple_shell_pass_effectiveness", "lmtd_correction_factor", "heat_exchanger_effectiveness", "number_of_transfer_units", "capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[symbols]
+epsilon_1 = { quantity = "effectiveness of one shell pass", positive = true }
+NTU_1 = { quantity = "number of transfer units of one shell pass", latex = '\mathrm{NTU}_1', positive = true }
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+
+[[examples]]
+given = { NTU_1 = 2, C_r = 0.5 }
+expect = { epsilon_1 = 0.693092 }

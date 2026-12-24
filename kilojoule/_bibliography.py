@@ -293,6 +293,18 @@ REFERENCES = (
         doi="10.1016/C2013-0-06152-X", access=_PAYWALLED,
     ),
     Reference(
+        key="Kays1984", authors=("W. M. Kays", "A. L. London"), year=1984,
+        title="Compact Heat Exchangers", publication="3rd ed., McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Compact+Heat+Exchangers+Kays+London",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Bowman1940", authors=("R. A. Bowman", "A. C. Mueller", "W. M. Nagle"), year=1940,
+        title="Mean Temperature Difference in Design",
+        publication="Trans. ASME", volume="62", pages="283-293",
+        doi="10.1115/1.4021450", access=_PAYWALLED,
+    ),
+    Reference(
         key="Hilpert1933", authors=("R. Hilpert",), year=1933,
         title="Wärmeabgabe von geheizten Drähten und Rohren im Luftstrom",
         publication="Forsch. Ingenieurwes.", volume="4", pages="215-224",

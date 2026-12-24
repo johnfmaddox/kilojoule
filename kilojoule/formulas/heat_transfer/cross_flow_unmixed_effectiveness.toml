@@ -1,0 +1,36 @@
+schema = 1
+name = "Effectiveness, cross flow, both fluids unmixed"
+aliases = ["cross-flow effectiveness, unmixed"]
+kind = "correlation"
+description = "Effectiveness of a single-pass cross-flow heat exchanger with both fluids unmixed, from its number of transfer units and heat capacity rate ratio"
+output = "epsilon"
+note = "Exact only for C_r = 1, a good approximation for 0 < C_r <= 1; for C_r = 0 it's 1 - exp(-NTU). It can't be solved for NTU in closed form, but evaluate(\"NTU\", ...) finds it numerically."
+assumptions = ["single pass", "both fluids unmixed", "no heat transfer to the surroundings", "constant U and specific heats"]
+range = ["0 <= C_r <= 1"]
+references = [{ key = "Kays1984" }]
+see_also = ["cross_flow_cmax_mixed_effectiveness", "cross_flow_cmin_mixed_effectiveness", "heat_exchanger_effectiveness", "number_of_transfer_units", "capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "cross flow"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+
+[[cases]]
+when = "C_r > 0"
+equation = "epsilon = 1 - exp(1/C_r*NTU**0.22*(exp(-C_r*NTU**0.78) - 1))"
+
+[[cases]]
+when = "C_r <= 0"
+equation = "epsilon = 1 - exp(-NTU)"
+
+[[examples]]
+given = { NTU = 2, C_r = 0.5 }
+expect = { epsilon = 0.738758 }
+
+[[examples]]
+given = { NTU = 2, C_r = 0 }
+expect = { epsilon = 0.864665 }

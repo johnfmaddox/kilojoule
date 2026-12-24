@@ -1,0 +1,37 @@
+schema = 1
+name = "Effectiveness, shell and tube, n shell passes"
+aliases = ["multiple shell passes"]
+kind = "model"
+description = "Effectiveness of a shell-and-tube heat exchanger with n identical shell passes (2n, 4n, ... tube passes) from the effectiveness of one shell pass"
+output = "epsilon"
+note = "The total NTU is divided equally among the shells: find epsilon_1 from NTU_1 = NTU/n with shell_and_tube_effectiveness, then epsilon from this."
+assumptions = ["identical shell passes", "no heat transfer to the surroundings", "constant U and specific heats"]
+range = ["0 <= C_r <= 1", "0 < epsilon_1 < 1", "n >= 1"]
+references = [{ key = "Kays1984" }]
+see_also = ["shell_and_tube_effectiveness", "heat_exchanger_effectiveness", "number_of_transfer_units", "capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+epsilon_1 = { quantity = "effectiveness of one shell pass", positive = true }
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+n = { quantity = "number of shell passes", positive = true }
+
+[[cases]]
+when = "C_r < 1"
+equation = "epsilon = (((1 - epsilon_1*C_r)/(1 - epsilon_1))**n - 1)/(((1 - epsilon_1*C_r)/(1 - epsilon_1))**n - C_r)"
+
+[[cases]]
+when = "C_r >= 1"
+equation = "epsilon = n*epsilon_1/(1 + (n - 1)*epsilon_1)"
+
+[[examples]]
+given = { epsilon_1 = 0.539940, C_r = 0.5, n = 2 }
+expect = { epsilon = 0.752227 }
+
+[[examples]]
+given = { epsilon_1 = 0.539940, C_r = 1, n = 2 }
+expect = { epsilon = 0.701248 }

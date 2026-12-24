@@ -1,0 +1,22 @@
+schema = 1
+name = "Heat exchanger effectiveness"
+aliases = ["effectiveness"]
+kind = "definition"
+description = "Effectiveness of a heat exchanger: its heat transfer rate as a fraction of the maximum possible"
+equation = "epsilon = q/q_max"
+output = "epsilon"
+note = "Between 0 and 1. For a given flow arrangement it depends on NTU and C_r alone."
+range = ["0 <= epsilon <= 1"]
+see_also = ["maximum_heat_transfer_rate", "counterflow_effectiveness", "parallel_flow_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+q = { quantity = "heat transfer rate", units = "W", positive = true }
+q_max = { quantity = "maximum possible heat transfer rate", units = "W", positive = true }
+
+[[examples]]
+given = { q = 72000, q_max = 90000 }
+expect = { epsilon = 0.8 }

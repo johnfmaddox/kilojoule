@@ -750,6 +750,50 @@ def test_laminar_entry_lengths():
     assert (x_fd_t/x_fd_h).to("").magnitude == pytest.approx(6.4776)
 
 
+def test_heat_exchanger_effectiveness_cases_meet_at_their_limits():
+    """The C_r = 1, C_r = 0 and R = 1 cases are the limits of the general
+    forms, so a value just off the limit gives nearly the same answer"""
+    near = 1e-6
+    for C_r in (1, 1 - near):
+        assert formulas.counterflow_effectiveness(NTU=2, C_r=C_r).magnitude == pytest.approx(2/3, rel=1e-5)
+        assert formulas.multiple_shell_pass_effectiveness(
+            epsilon_1=0.53994, C_r=C_r, n=2).magnitude == pytest.approx(0.701248, rel=1e-5)
+    for name in ("cross_flow_unmixed_effectiveness", "cross_flow_cmax_mixed_effectiveness",
+                 "cross_flow_cmin_mixed_effectiveness", "parallel_flow_effectiveness",
+                 "counterflow_effectiveness"):
+        for C_r in (0, near):
+            assert getattr(formulas, name)(NTU=2, C_r=C_r).magnitude == pytest.approx(
+                formulas.single_stream_effectiveness(NTU=2).magnitude, rel=1e-4), (name, C_r)
+    for R in (1, 1 + near):
+        assert formulas.lmtd_correction_factor(P=0.4, R=R).magnitude == pytest.approx(0.920937, rel=1e-5)
+
+
+def test_heat_exchanger_ntu_and_overall_coefficient():
+    # Bergman et al. (2011) Eq. (11.29b): NTU = ln((epsilon - 1)/(epsilon*C_r - 1))/(C_r - 1)
+    NTU = formulas.counterflow_effectiveness.evaluate("NTU", epsilon=0.8, C_r=0.5)
+    assert NTU.magnitude == pytest.approx(math.log((0.8 - 1)/(0.8*0.5 - 1))/(0.5 - 1))
+    # Example 11.3's answers, from UA = 10 kW/K
+    C_min, C_h = Quantity(3, "kW/K"), Quantity(6, "kW/K")
+    epsilon = formulas.counterflow_effectiveness(
+        NTU=formulas.number_of_transfer_units(UA=Quantity(10, "kW/K"), C_min=C_min),
+        C_r=formulas.capacity_rate_ratio(C_min=C_min, C_max=C_h))
+    q_max = formulas.maximum_heat_transfer_rate(
+        C_min=C_min, T_h_i=Quantity(60, "degC"), T_c_i=Quantity(30, "degC"))
+    assert (epsilon*q_max).to("kW").magnitude == pytest.approx(80.614, rel=1e-4)
+    # U_o A_o = U_i A_i, whatever the length
+    given = dict(h_i=Quantity(5000, "W/m^2/K"), h_o=Quantity(100, "W/m^2/K"), D_i=Quantity(22, "mm"),
+                 D_o=Quantity(27, "mm"), k=Quantity(15, "W/m/K"),
+                 Rprimeprime_f_i=Quantity(4e-4, "m^2*K/W"), Rprimeprime_f_o=Quantity(2e-4, "m^2*K/W"))
+    U_o = formulas.tube_overall_heat_transfer_coefficient(**given, basis="outer surface")
+    U_i = formulas.tube_overall_heat_transfer_coefficient(**given, basis="inner surface")
+    assert (U_o*given["D_o"]).to("W/m/K").magnitude == pytest.approx((U_i*given["D_i"]).to("W/m/K").magnitude)
+    UA = formulas.overall_heat_transfer_coefficient(
+        h_c=given["h_i"], A_c=math.pi*given["D_i"]*Quantity(1, "m"), Rprimeprime_f_c=given["Rprimeprime_f_i"],
+        R_w=(math.log(27/22)/(2*math.pi*given["k"]*Quantity(1, "m"))),
+        h_h=given["h_o"], A_h=math.pi*given["D_o"]*Quantity(1, "m"), Rprimeprime_f_h=given["Rprimeprime_f_o"])
+    assert UA.to("W/K").magnitude == pytest.approx((U_o*math.pi*given["D_o"]*Quantity(1, "m")).to("W/K").magnitude)
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
     params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks

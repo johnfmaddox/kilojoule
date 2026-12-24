@@ -1,0 +1,40 @@
+schema = 1
+name = "Log mean temperature difference"
+aliases = ["LMTD"]
+kind = "definition"
+description = "Log mean of the temperature differences between the hot and cold fluids at a heat exchanger's two ends, for parallel flow or counterflow"
+display = "Delta_T_lm = (Delta_T_2 - Delta_T_1)/ln(Delta_T_2/Delta_T_1)"
+output = "Delta_T_lm"
+note = "End 1 is where the hot fluid enters. In parallel flow the cold fluid enters there too (Delta_T_1 = T_h_i - T_c_i, Delta_T_2 = T_h_o - T_c_o); in counterflow it leaves there (Delta_T_1 = T_h_i - T_c_o, Delta_T_2 = T_h_o - T_c_i)."
+instructions = "When the two end differences are equal, as in counterflow with C_h = C_c, the expression is 0/0 and Delta_T_lm is that difference. For shell-and-tube and cross-flow exchangers, use the counterflow value times the correction factor F (lmtd_correction_factor)."
+see_also = ["lmtd_rate_equation", "lmtd_correction_factor"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = ["parallel flow", "counterflow"]
+
+[symbols]
+Delta_T_lm = { quantity = "log mean temperature difference", units = "K" }
+T_h_i = { quantity = "hot fluid inlet temperature", units = "K", positive = true }
+T_h_o = { quantity = "hot fluid outlet temperature", units = "K", positive = true }
+T_c_i = { quantity = "cold fluid inlet temperature", units = "K", positive = true }
+T_c_o = { quantity = "cold fluid outlet temperature", units = "K", positive = true }
+
+[options]
+arrangement = ["parallel flow", "counterflow"]
+
+[[cases]]
+when = { arrangement = "parallel flow" }
+equation = "Delta_T_lm = ((T_h_o - T_c_o) - (T_h_i - T_c_i))/ln((T_h_o - T_c_o)/(T_h_i - T_c_i))"
+
+[[cases]]
+when = { arrangement = "counterflow" }
+equation = "Delta_T_lm = ((T_h_o - T_c_i) - (T_h_i - T_c_o))/ln((T_h_o - T_c_i)/(T_h_i - T_c_o))"
+
+[[examples]]
+given = { arrangement = "counterflow", T_h_i = 333.15, T_h_o = 321.15, T_c_i = 303.15, T_c_o = 327.15 }
+expect = { Delta_T_lm = 10.922871 }
+
+[[examples]]
+given = { arrangement = "parallel flow", T_h_i = 373.15, T_h_o = 343.15, T_c_i = 293.15, T_c_o = 313.15 }
+expect = { Delta_T_lm = 50.977272 }

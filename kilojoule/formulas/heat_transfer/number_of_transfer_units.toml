@@ -1,0 +1,21 @@
+schema = 1
+name = "Number of transfer units"
+aliases = ["NTU"]
+kind = "definition"
+description = "Number of transfer units of a heat exchanger, its UA product over the smaller heat capacity rate"
+equation = "NTU = UA/C_min"
+output = "NTU"
+note = "With the heat capacity rate ratio C_r, NTU gives the effectiveness of a given flow arrangement."
+see_also = ["capacity_rate_ratio", "counterflow_effectiveness", "parallel_flow_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+UA = { quantity = "overall heat transfer coefficient times area", units = "W/K", positive = true }
+C_min = { quantity = "smaller heat capacity rate", units = "W/K", positive = true }
+
+[[examples]]
+given = { UA = 10000, C_min = 3000 }
+expect = { NTU = 3.333333 }

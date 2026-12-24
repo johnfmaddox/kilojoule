@@ -1,0 +1,21 @@
+schema = 1
+name = "Maximum possible heat transfer rate"
+kind = "definition"
+description = "Largest heat transfer rate a heat exchanger could have: the stream with the smaller heat capacity rate changing temperature by the whole inlet temperature difference"
+equation = "q_max = C_min*(T_h_i - T_c_i)"
+output = "q_max"
+note = "Only an infinitely long counterflow heat exchanger reaches it."
+see_also = ["heat_exchanger_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+q_max = { quantity = "maximum possible heat transfer rate", units = "W", positive = true }
+C_min = { quantity = "smaller heat capacity rate", units = "W/K", positive = true }
+T_h_i = { quantity = "hot fluid inlet temperature", units = "K", positive = true }
+T_c_i = { quantity = "cold fluid inlet temperature", units = "K", positive = true }
+
+[[examples]]
+given = { C_min = 3000, T_h_i = 333.15, T_c_i = 303.15 }
+expect = { q_max = 90000 }

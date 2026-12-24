@@ -1,0 +1,41 @@
+schema = 1
+name = "Heat exchanger energy balance"
+kind = "law"
+description = "Heat transfer rate from an energy balance on the hot or the cold fluid of a heat exchanger that loses no heat to its surroundings"
+output = "q"
+note = "Neither fluid changes phase, and c_p is taken at the stream's mean temperature. The two balances give the same q."
+assumptions = ["no heat transfer to the surroundings", "negligible kinetic and potential energy changes", "no phase change", "constant specific heats"]
+see_also = ["heat_capacity_rate", "lmtd_rate_equation"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+q = { quantity = "heat transfer rate", units = "W" }
+mdot_h = { quantity = "hot fluid mass flow rate", units = "kg/s", positive = true }
+c_p_h = { quantity = "hot fluid specific heat", units = "J/kg/K", positive = true }
+T_h_i = { quantity = "hot fluid inlet temperature", units = "K", positive = true }
+T_h_o = { quantity = "hot fluid outlet temperature", units = "K", positive = true }
+mdot_c = { quantity = "cold fluid mass flow rate", units = "kg/s", positive = true }
+c_p_c = { quantity = "cold fluid specific heat", units = "J/kg/K", positive = true }
+T_c_i = { quantity = "cold fluid inlet temperature", units = "K", positive = true }
+T_c_o = { quantity = "cold fluid outlet temperature", units = "K", positive = true }
+
+[options]
+fluid = ["hot", "cold"]
+
+[[cases]]
+when = { fluid = "hot" }
+equation = "q = mdot_h*c_p_h*(T_h_i - T_h_o)"
+
+[[cases]]
+when = { fluid = "cold" }
+equation = "q = mdot_c*c_p_c*(T_c_o - T_c_i)"
+
+[[examples]]
+given = { fluid = "hot", mdot_h = 1, c_p_h = 2000, T_h_i = 373.15, T_h_o = 343.15 }
+expect = { q = 60000 }
+
+[[examples]]
+given = { fluid = "cold", mdot_c = 0.5, c_p_c = 4000, T_c_i = 293.15, T_c_o = 323.15 }
+expect = { q = 60000 }

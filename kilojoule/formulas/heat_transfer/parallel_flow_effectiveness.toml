@@ -1,0 +1,25 @@
+schema = 1
+name = "Effectiveness, parallel flow"
+aliases = ["parallel-flow effectiveness", "epsilon-NTU parallel flow"]
+kind = "model"
+description = "Effectiveness of a parallel-flow heat exchanger from its number of transfer units and heat capacity rate ratio"
+equation = "epsilon = (1 - exp(-NTU*(1 + C_r)))/(1 + C_r)"
+output = "epsilon"
+note = "As NTU grows, epsilon approaches 1/(1 + C_r), not 1: the two streams leave at a common temperature. evaluate(\"NTU\", ...) gives NTU from epsilon."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats"]
+range = ["0 <= C_r <= 1"]
+references = [{ key = "Kays1984" }]
+see_also = ["counterflow_effectiveness", "heat_exchanger_effectiveness", "number_of_transfer_units", "capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "parallel flow"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+
+[[examples]]
+given = { NTU = 2, C_r = 0.5 }
+expect = { epsilon = 0.633475 }

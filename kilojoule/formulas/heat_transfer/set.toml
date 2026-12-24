@@ -1,6 +1,6 @@
 schema = 1
 title = "Heat transfer"
-description = "Convection correlations, rate equations and the dimensionless groups they use."
+description = "Convection correlations, rate equations, heat exchanger analysis and the dimensionless groups they use."
 version = "2026.12"
 
 [applies_to]
@@ -11,3 +11,5 @@ development = ["fully developed", "developing", "thermal entry", "combined entry
 geometry = ["circular tube", "noncircular duct", "flat plate", "circular cylinder", "noncircular cylinder", "sphere", "tube bank", "vertical plate", "horizontal plate", "horizontal cylinder", "impinging jet"]
 surface = ["isothermal", "isoflux"]
 mode = ["conduction", "convection", "radiation"]
+equipment = ["heat exchanger"]
+arrangement = ["parallel flow", "counterflow", "shell and tube", "cross flow"]
