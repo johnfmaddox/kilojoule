@@ -267,6 +267,36 @@ def test_an_answer_the_kept_find_section_declares_unknown_still_gets_a_scaffold(
     assert version.scaffolds == []
 
 
+def test_an_answer_with_no_saved_units_takes_its_find_sections_units():
+    version = student(
+        md("# T"), code("#[student]\nT_o = Unknown('degC')\nq = kj.Unknown('W')"), md("## (a) Outlet"),
+        code("T_o, q = solve()  #[find]"))
+    assert [(s.targets, s.units) for s in version.scaffolds] == [(["T_o", "q"], ["degC", "W"])]
+    assert not any("no units saved" in w for w in version.warnings)
+    # the Find section's units, as written, over pint's order
+    version = student(
+        md("# T"), code("#[student]\nU = Unknown('W/m^2/K')"), md("## (a) U"),
+        ran("%%showcalc\nU = 5  #[find]", ("U", "W/K/m**2")))
+    assert version.scaffolds[0].units == ["W/m^2/K"]
+
+
+def test_an_image_outside_the_solutions_folder_is_embedded(tmp_path):
+    (tmp_path / "attachments").mkdir()
+    (tmp_path / "attachments" / "pipe one.png").write_bytes(b"\x89PNG fake")
+    folder = tmp_path / "Jupyter"
+    folder.mkdir()
+    source = folder / "T.ipynb"
+    source.write_text(json.dumps(notebook(
+        md("# T"), md("## Given\nA pipe.\n![pipe](../attachments/pipe%20one.png)\n"
+                      "<img src=\"../attachments/pipe one.png\" width=200>"))))
+    result = export_student(source)
+    given = result.notebook["cells"][1]
+    text = "".join(given["source"])
+    assert "(attachment:pipe one.png)" in text and 'src="attachment:pipe one.png"' in text
+    assert list(given["attachments"]["pipe one.png"]) == ["image/png"]
+    assert not any("outside" in w for w in result.warnings) and result.files == []
+
+
 def test_find_in_a_plain_code_cell_is_no_rubric_warning():
     built = build_rubric(notebook(md("# P"), md("## (a) A <!--[2]-->"), code("x = 1  #[find]")), "p.ipynb")
     assert not any("find" in w or "display options" in w for w in built.warnings)

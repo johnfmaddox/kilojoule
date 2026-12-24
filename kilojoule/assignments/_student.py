@@ -28,6 +28,7 @@ in the units of the value the solution saved when it ran.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -39,7 +40,7 @@ import warnings as _warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, NamedTuple, Optional
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from ..rubric._markers import (
     EquationRef,
@@ -560,6 +561,7 @@ def _saved_units(cell) -> dict:
 def _answers(cells, warnings) -> List[_Answer]:
     """The answers statements marked ``find`` calculate, in order"""
     answers = []
+    declared = _declared_units(cells)
     for index, cell in enumerate(cells):
         if cell.get("cell_type") != "code":
             continue
@@ -586,11 +588,38 @@ def _answers(cells, warnings) -> List[_Answer]:
                 warnings.append(f"cell {index}, line {node.lineno}: `find` marks a statement that assigns nothing")
             for target in targets:
                 text = ast.unparse(target)
-                if text not in saved:
+                # as the Find section declares them, else as the solution ran
+                units = declared.get(text, saved.get(text))
+                if text not in saved and text not in declared:
                     warnings.append(f"cell {index}: no units saved for `{text}`, so its scaffold has none: "
                                     "run the solution in a %%showcalc cell and save it")
-                answers.append(_Answer(index, text, saved.get(text), parts.get(i)))
+                answers.append(_Answer(index, text, units, parts.get(i)))
     return answers
+
+
+def _declared_units(cells) -> dict:
+    """name -> units, from the ``name = Unknown('units')`` declarations in
+    a notebook's code cells (its Find section's): an answer's units as
+    students see them asked for, and its only units when showcalc saved
+    none (a plain code cell calculates it)"""
+    declared = {}
+    for cell in cells:
+        if cell.get("cell_type") != "code" or "Unknown" not in _source(cell):
+            continue
+        _, body = _body(_source(cell))
+        try:
+            with _warnings.catch_warnings():
+                _warnings.simplefilter("ignore", SyntaxWarning)
+                tree = ast.parse(body)
+        except SyntaxError:
+            continue
+        for node in tree.body:
+            if (_declares_unknown(node) and isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)):
+                args = node.value.args
+                if args and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str):
+                    declared[node.targets[0].id] = args[0].value
+    return declared
 
 
 def _assigned(text) -> set:
@@ -731,6 +760,35 @@ def _scaffold_cell(scaffold, like, ids) -> dict:
         cell["id"] = new
     _set_source(cell, scaffold.source, like)
     return dict(sorted(cell.items()))
+
+
+_IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+                ".svg": "image/svg+xml"}
+
+
+def _embed(cells, rel, src: Path) -> bool:
+    """Embed image `src`, shown as `rel` in Markdown cells of `cells`, as
+    each such cell's attachment (``attachment:name``), so a student
+    version handed out alone still shows it; whether it was"""
+    mime = _IMAGE_TYPES.get(src.suffix.lower())
+    if mime is None:
+        return False
+    data = base64.b64encode(src.read_bytes()).decode("ascii")
+    embedded = False
+    for cell in cells:
+        if cell.get("cell_type") != "markdown":
+            continue
+        text = _source(cell)
+        spellings = [w for w in dict.fromkeys((rel, quote(rel))) if w in text]
+        if not spellings:
+            continue
+        for written in spellings:
+            text = text.replace(f"({written})", f"(attachment:{src.name})")
+            text = re.sub(r'(src\s*=\s*["\'])' + re.escape(written) + r'(["\'])', rf"\1attachment:{src.name}\2", text)
+        cell["source"] = text.splitlines(keepends=True) if isinstance(cell["source"], list) else text
+        cell.setdefault("attachments", {})[src.name] = {mime: data}
+        embedded = True
+    return embedded
 
 
 def _files_shown(text):
@@ -982,6 +1040,8 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
         if src == dest:
             continue
         if not src.is_relative_to(source.parent):
+            if _embed(student["cells"], rel, src):
+                continue  # an image the student version carries in its cells
             warnings.append(f"`{rel}` is outside the solution's folder, so it isn't copied")
             continue
         copies.append((src, dest))

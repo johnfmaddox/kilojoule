@@ -66,6 +66,7 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 - Rubric items (`#[3]`, `#[-]`, `#[+]`), `student` markers and `find` markers are removed. A marker that also sets display options keeps them: `#[3 box]` becomes `#[box]`. A rubric item on a kept line is reported, since it may give part of the answer away.
 - Markdown comments are removed, hidden points (`<!--[20]-->`) and grader notes included. A comment inside a code fence stays.
 - Outputs and execution counts are cleared. Cell metadata is dropped, except tags and the locks.
+- An image a kept Markdown cell shows from outside the solution's folder (`../attachments/schematic.jpg`) is embedded in the student version's cell as an attachment, so the student version needs no other folder. Files inside the solution's folder are copied beside it.
 - A kept cell that calls `store_solutions()` is reported: it would write the answers. So is a `find` marker on a kept line, whose answer students would get.
 
 ## Answers and scaffolds
@@ -88,7 +89,7 @@ eta_T = ...    # []
 
 - **The target is written as in the solution**: `Wdot_T`, `T[2]`, `states[3, 'h']`.
 - **In a loop's or an `if`'s body**, `find` marks the assignment on its line, and the units are those the value has when the loop is done: `h_bar = (Nu*k/D).to('W/m^2/K')  #[find]` inside a `while` that iterates on the properties.
-- **The units are those of the value when the solution ran**, which `%%showcalc` saves with the cell's output. Run the solution and save it before you export. An answer with no saved units (the solution wasn't run, or the line isn't in a `%%showcalc` cell) gets no unit comment, with a warning. To ask for MW rather than kJ/s, convert in the solution: `(mdot*(h[1] - h[2])).to('MW')`.
+- **The units are those the Find section declares** (`T_o = Unknown('degC')`), as students see them asked for; else **those of the value when the solution ran**, which `%%showcalc` saves with the cell's output. Run the solution and save it before you export. An answer with no saved units (the solution wasn't run, or the line isn't in a `%%showcalc` cell) gets no unit comment, with a warning. To ask for MW rather than kJ/s, convert in the solution: `(mdot*(h[1] - h[2])).to('MW')`.
 - **Each part's answers share one cell**, in order. A part runs from its heading to the next part or question heading. `@c` files an answer under part (c), as it does a rubric item (`#[5 find @c]`). Answers before any part heading get a cell of their own, after the problem statement.
 - **Where it goes:** in place of the part's first removed code cell, or after its last kept cell if none of its code is removed.
 - **An answer that kept code already assigns gets none**, though declaring it `Unknown(...)` in a kept Find section doesn't count: that names the answer, and the student still calculates it. A kept `%%showcalc` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
