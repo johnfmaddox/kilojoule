@@ -75,9 +75,18 @@ A numeric solution starts from the guess, or a typical value for the unknown's k
 
 A line shown with unknowns is drawn again once the solver has given every one of them a value: as the cell would have shown it had they been known, with the values substituted and the result, and the solved values in the `solved` style. An `==` statement is drawn again checked (✓). The report stays where the solve happened, so the cell still says which lines gave which values. A line whose unknowns aren't all solved is left as it was.
 
-This happens within the cell that solves. A line in an earlier cell keeps its unknowns; the report names it ("line 2 of cell [4]").
+A line in an earlier cell is drawn again too, in that cell's output, which is updated where it is. The earlier cell's list of unknowns leaves out the ones solved, and its output ends with a note saying which cell's solve drew it again:
+
+> **Drawn again** with values solved in cell [5]: line 2
+
+The later cell's report names the earlier line as well ("line 2 of cell [4]"). If the values are cleared again, because a cell whose equations gave them runs again, the earlier line goes back to showing its unknowns, and is drawn again once they're solved again. The output saved in the notebook is the updated one.
+
+A line is drawn with the values its other names had when it ran. If a later line gives `c_p` a new value, an earlier line that read `c_p` still shows the old one, which is also the one its equation was solved with.
 
 Drawing a line again doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
+
+> [!note] Editors
+> Updating an earlier output uses Jupyter's display updates, which VS Code and JupyterLab support. An editor that doesn't support them leaves the earlier output as it was first shown; the later cell's report still says what was solved.
 
 ## Solved values
 

@@ -15,13 +15,14 @@ import inspect
 import logging
 import re
 import sys
+import uuid
 from contextvars import ContextVar
 from string.templatelib import Template
 from dataclasses import dataclass, field, replace
 
 import numpy as np
 from IPython import get_ipython
-from IPython.display import display, HTML, Math, Latex, Markdown
+from IPython.display import display, update_display, HTML, Math, Latex, Markdown
 
 from ._showcalc import (
     CommentBlock,
@@ -1385,6 +1386,27 @@ class _Redraw:
     markdown: str
     """what it shows: as first shown, until it's drawn again"""
     done: bool = False
+    first: str = ""
+    """what it showed first, with its unknowns"""
+    result: object = None
+    """what showing it first gave, for the rubric"""
+    reads: dict = field(default_factory=dict)
+    """the names it read that had values, and the values then: it's
+    drawn again with them, though a later line gives a name another"""
+    unknowns: frozenset = frozenset()
+    """the unknowns it read"""
+    by: object = None
+    """the other cell whose solve drew it again
+    (:class:`~kilojoule._showcalc.solver.CellRef`), if it was another"""
+    drawn: dict = field(default_factory=dict)
+    """the values of its unknowns and targets it was drawn again with:
+    a later solve that gives them new ones draws it again"""
+
+
+def _reads(node):
+    """The part of statement `node` that reads values: an assignment's or
+    an expression's value, else the statement"""
+    return node.value if isinstance(node, (ast.Assign, ast.Expr)) else node
 
 
 def _factors_option(options) -> bool:
@@ -1550,9 +1572,17 @@ class Calculations:
         # values its last run solved are unknowns again (D94, D95)
         self._cell = _solver.current_cell(cell.tree)
         registry = _unknowns.registry(self.namespace)
+        # this cell's last output is replaced, not updated
+        registry.outputs = [c for c in registry.outputs if not self._cell.reruns(c._cell)]
         self._cleared = []
+        self._touched = []  # other cells' outputs to update
         if registry.relations or registry.solved or registry.given:
             self._cleared = _solver.forget_cell(registry, self.namespace, self._cell, given=self.solve)
+            # other cells' lines drawn with values just cleared show
+            # their unknowns again (D98)
+            for other in registry.outputs:
+                if other._undraw():
+                    self._touch(other)
         for row, message in cell.marker_problems:
             # the cell's first line is the %%showcalc line
             logger.warning("%%%%showcalc cell, line %d: %s", row + 1, message)
@@ -1591,26 +1621,80 @@ class Calculations:
             # showed (an equation's stages up to the error)
             if IN_COLAB:
                 enable_mathjax_colab()
-            self.cell_output = self._filled(self.cell_output)
-            display(Markdown(self.cell_output))
+            self._template, self._complete = self.cell_output, False
+            self._refresh_others()
+            self._show()
             raise
-        self.cell_output = self._filled(self.cell_output)
-        if self.lenient is not None:
-            self._add_markdown(self.lenient.summary())
-        if self._cleared:
-            self._add_markdown(self._cleared_note())
+        self._template, self._complete = self.cell_output, True
+        self._rubric_args = (rubric_markers, captured, options)
         if IN_COLAB:
             enable_mathjax_colab()
+        self._refresh_others()
+        self._show()
+
+    def _refresh_others(self):
+        """Bring other cells' lines up to date with the values this cell
+        left: put back those whose solved values are gone, and draw again
+        those the solver gave values, or new ones (D98)"""
+        for other in _unknowns.registry(self.namespace).outputs:
+            if other is not self and (other._undraw() | other._redraw_ready(by=self._cell)):
+                self._touch(other)
+
+    def _show(self):
+        """Display the cell's output. With lines the solver can draw
+        again, it gets a display ID, so a later cell's solve can update it
+        in place (D98). Then update the other cells' outputs this run
+        changed."""
+        self.cell_output = self._compose()
+        kwargs = self._display_metadata()
+        if self._redraws:
+            self._display_id = uuid.uuid4().hex
+            kwargs["display_id"] = self._display_id
+            _unknowns.registry(self.namespace).outputs.append(self)
+        display(Markdown(self.cell_output), **kwargs)
+        for other in self._touched:
+            other._update()
+
+    def _update(self):
+        """Show this cell's output again, where it was shown, with the
+        lines drawn again since, or put back"""
+        self.cell_output = self._compose()
+        update_display(Markdown(self.cell_output), display_id=self._display_id, **self._display_metadata())
+
+    def _display_metadata(self) -> dict:
+        """The display's keyword arguments: the rubric items and the
+        Find section's quantities, if any"""
+        if not self._complete:
+            return {}
         saved = {}
-        rubric = self._rubric_payload(rubric_markers, captured, options)
+        rubric = self._rubric_payload(*self._rubric_args)
         if rubric:
             saved["rubric"] = rubric
         if self._finds:
             saved["find"] = self._finds
-        if saved:
-            display(Markdown(self.cell_output), metadata={"kilojoule": saved})
-        else:
-            display(Markdown(self.cell_output))
+        return {"metadata": {"kilojoule": saved}} if saved else {}
+
+    def _compose(self) -> str:
+        """The cell's output: its lines, each kept for drawing again in
+        its place, then (unless a statement raised) the unknowns left, the
+        lines another cell's solve drew again and the values cleared"""
+        body = self._filled(self._template)
+        if not self._complete:
+            return body
+        saved, self.cell_output = self.cell_output, body
+        try:
+            if self.lenient is not None:
+                self._add_markdown(self.lenient.summary())
+            self._add_markdown(self._drawn_note())
+            if self._cleared:
+                self._add_markdown(self._cleared_note())
+            return self.cell_output
+        finally:
+            self.cell_output = saved
+
+    def _touch(self, other):
+        if not any(other is c for c in self._touched):
+            self._touched.append(other)
 
     def _found(self, node):
         """Keep the targets of a statement marked ``find`` (one of its
@@ -1684,6 +1768,10 @@ class Calculations:
             self._add_markdown(self._solver_report(blocks))
         if any(block.solved for block in blocks):
             self._redraw_ready()
+            # earlier cells' lines too, in their outputs (D98)
+            for other in registry.outputs:
+                if other is not self and other._redraw_ready(by=self._cell):
+                    self._touch(other)
 
     # ------------------------------------------------- redrawing (feature 4)
 
@@ -1702,20 +1790,40 @@ class Calculations:
         shown = self.cell_output[start:]
         token = f"\x00redraw{len(self._redraws)}\x00"
         self.cell_output = self.cell_output[:start] + (token + "\n\n" if shown else "")
-        self._redraws[token] = _Redraw(index, node, options, shown.rstrip("\n") if shown else "")
+        reads = _reads(node)
+        names = {
+            n.id for n in ast.walk(reads) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+        }
+        shown = shown.rstrip("\n") if shown else ""
+        self._redraws[token] = _Redraw(
+            index, node, options, shown, first=shown, result=result,
+            reads={n: self.namespace[n] for n in names if n in self.namespace},
+            unknowns=frozenset(self.lenient.missing(reads)))
 
-    def _redraw_ready(self):
+    def _redraw_ready(self, by=None) -> bool:
         """Draw again each line kept for it whose unknowns all have values
-        now: as the cell would have shown it had they been known, with the
-        solved values in the ``solved`` style. Its assignment isn't kept:
-        the values it would store are put back, so a solved value keeps
-        where it came from."""
+        from the solver now: as the cell would have shown it had they been
+        known, with the solved values in the ``solved`` style, and the
+        other names' values as they were when it ran. Its assignment isn't
+        kept: the values it would store are put back, so a solved value
+        keeps where it came from.
+
+        :param by: the cell whose solve gave the values, if it's another
+            (D98)
+        :returns: whether a line was drawn again
+        """
         lenient = self.lenient
+        drew = False
         for token, redraw in self._redraws.items():
-            if redraw.done or not self._known_now(redraw.node):
+            if not self._ready(redraw) or (redraw.done and not self._stale(redraw)):
                 continue
-            redraw.done = True
+            redraw.done, redraw.by = True, by
             saved = self._targets(redraw.node)
+            # names a later line gave other values: as the line read them
+            then = [(name, _solver.current(name, self.namespace)) for name, value in redraw.reads.items()
+                    if self.namespace.get(name, _solver._MISSING) is not value]
+            for name, _ in then:
+                self.namespace[name] = redraw.reads[name]
             start = len(self.cell_output)
             self.lenient = None
             quiet = logging.getLogger(__name__).level
@@ -1730,20 +1838,63 @@ class Calculations:
                 self.lenient = lenient
                 drawn = self.cell_output[start:]
                 self.cell_output = self.cell_output[:start]
-                for name, old in saved:
+                for name, old in saved + then:
                     _solver.restore(name, old, self.namespace)
+                redraw.drawn = self._values(redraw)  # not tried again with them
             redraw.markdown = drawn.rstrip("\n")
+            drew = True
             if redraw.index in self._captured:
                 self._captured[redraw.index] = value
+        return drew
 
-    def _known_now(self, node) -> bool:
-        """Whether every name and table entry statement `node` reads, and
-        every one it assigns, has a value"""
-        lenient = self.lenient
-        reads = node.value if isinstance(node, (ast.Assign, ast.Expr)) else node
-        if lenient.missing(reads):
+    def _undraw(self) -> bool:
+        """Show each line drawn again whose values have since been cleared
+        as it was first shown, with its unknowns (D98)
+
+        :returns: whether a line was put back
+        """
+        changed = False
+        for redraw in self._redraws.values():
+            if redraw.done and not self._ready(redraw):
+                redraw.done, redraw.markdown, redraw.by, redraw.drawn = False, redraw.first, None, {}
+                if redraw.index in self._captured:
+                    self._captured[redraw.index] = redraw.result
+                changed = True
+        return changed
+
+    def _ready(self, redraw) -> bool:
+        """Whether line `redraw` can be drawn again: each unknown it read,
+        and each name or table entry it assigns, has the value the solver
+        or an assignment to the unknown (D31) gave it, and every other name
+        it reads has a value"""
+        registry = _unknowns.registry(self.namespace)
+        if set(self.lenient.missing(_reads(redraw.node))) - set(redraw.reads) - set(redraw.unknowns):
             return False
-        return all(value is not _solver._MISSING for _, value in self._targets(node))
+        names = list(redraw.unknowns) + [name for name, _ in self._targets(redraw.node)]
+        return all(_solver.sourced(name, registry, self.namespace) for name in names)
+
+    def _values(self, redraw) -> dict:
+        """The values line `redraw`'s unknowns and targets have now"""
+        names = list(redraw.unknowns) + [name for name, _ in self._targets(redraw.node)]
+        return {name: _solver.current(name, self.namespace) for name in names}
+
+    def _stale(self, redraw) -> bool:
+        """Whether line `redraw` was drawn again with values the solver
+        has since replaced"""
+        return any(value is not redraw.drawn.get(name) for name, value in self._values(redraw).items())
+
+    def _drawn_note(self) -> str:
+        """The lines another cell's solve drew again, and which cell"""
+        by = {}
+        for redraw in self._redraws.values():
+            if redraw.done and redraw.by is not None:
+                by.setdefault(redraw.by, []).append(redraw.node.lineno + 1)
+        parts = []
+        for cell, rows in by.items():
+            rows = sorted(rows)
+            lines = ("line " if len(rows) == 1 else "lines ") + _solver._join([str(r) for r in rows])
+            parts.append(f"**Drawn again** with values solved in {cell.text()}: {lines}")
+        return "\n\n".join(parts)
 
     def _targets(self, node) -> list:
         """``(name, value)`` for each name or table entry assignment
@@ -1808,11 +1959,16 @@ class Calculations:
     def _cleared_note(self) -> str:
         """Values the cell cleared that other cells' equations helped
         solve: those cells need to run again"""
+        registry = _unknowns.registry(self.namespace)
         lines = []
         for name, cells in self._cleared:
+            if _solver.sourced(name, registry, self.namespace):
+                continue  # solved again since
             where = ", ".join(c.text() for c in cells)
             lines.append(f"- ${_solver.name_latex(name)}$ was solved with equations from {where} too: "
                          f"run {'it' if len(cells) == 1 else 'them'} again to solve it")
+        if not lines:
+            return ""
         return "**Solved values cleared**\n\n" + "\n".join(lines)
 
     def _number_labels(self, cell, options):

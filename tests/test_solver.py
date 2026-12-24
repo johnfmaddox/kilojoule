@@ -360,6 +360,32 @@ def test_an_editor_cell_id_recognizes_an_edited_cell():
         InteractiveShell.clear_instance()
 
 
+def test_another_cell_is_named_by_its_execution_count():
+    # IPython 9 counts on to the next cell while one runs: the running
+    # cell's In [n] is its result's
+    from IPython.core.interactiveshell import InteractiveShell
+    from IPython.utils.capture import capture_output
+
+    from kilojoule.magics import ShowCalcMagics
+
+    shell = InteractiveShell.instance()
+    shell.register_magics(ShowCalcMagics)
+    try:
+        with capture_output() as captured:
+            for code, cell_id in (
+                    ("from kilojoule.units import Quantity\nT_1 = Quantity(300, 'K')\n"
+                     "c_p = Quantity(1.005, 'kJ/kg/K')", "setup"),
+                    ("%%showcalc --solve\nq = c_p*(T_2 - T_1)", "a"),
+                    ("%%showcalc --solve\nq == Quantity(50, 'kJ/kg')", "b")):
+                shell.run_cell(code, store_history=True, cell_id=cell_id).raise_error()
+        text = "".join(output.data.get("text/markdown", "") for output in captured.outputs)
+        assert "**Solved** line 2 of cell [2] for $T_{2}$" in text
+        assert "**Drawn again** with values solved in cell [3]: line 2" in text
+    finally:
+        unknowns.reset()
+        InteractiveShell.clear_instance()
+
+
 # ---------------------------------------------------------------- earlier lines drawn again (D96)
 
 
@@ -435,3 +461,121 @@ def test_the_rubric_gets_the_full_calculation(monkeypatch):
     rubric = shown[-1][1]["metadata"]["kilojoule"]["rubric"]
     text = str(rubric)
     assert "399.5" in text and "red" not in text
+
+
+# ---------------------------------------------------------------- earlier cells updated in place (D98)
+
+
+@pytest.fixture
+def shown(monkeypatch):
+    """What the cells display and update: ``(kind, display_id, markdown,
+    keywords)``"""
+    import kilojoule.display as kd
+
+    found = []
+    monkeypatch.setattr(kd, "display", lambda obj, **kw: found.append(
+        ("display", kw.pop("display_id", None), obj.data, kw)))
+    monkeypatch.setattr(kd, "update_display", lambda obj, **kw: found.append(
+        ("update", kw.pop("display_id", None), obj.data, kw)))
+    return found
+
+
+EARLIER = "q = c_p*(T_2 - T_1)\n"
+LATER = "q == Quantity(50, 'kJ/kg')\n"
+
+
+def _updates(shown, calc):
+    return [markdown for kind, key, markdown, _ in shown if kind == "update" and key == calc._display_id]
+
+
+def test_a_later_cells_solve_draws_an_earlier_cells_line_again(shown):
+    namespace = _heating()
+    earlier = _calc(EARLIER, namespace)
+    kind, key, first, _ = shown[0]
+    assert kind == "display" and key == earlier._display_id and UNKNOWN in first
+    later = _calc(LATER, namespace)
+    (updated,) = _updates(shown, earlier)
+    # the full calculation, where the line was, and nothing left unknown
+    assert "349.75\\ \\mathrm{K} - 300\\ \\mathrm{K}" in updated
+    assert styles.apply("solved", "T_{2}") in updated
+    assert UNKNOWN not in updated and "**Unknowns**" not in updated
+    assert "**Drawn again** with values solved in another cell: line 2" in updated
+    assert earlier.cell_output == updated
+    # the later cell says what it solved, as before
+    assert "**Solved** line 2 of another cell for $T_{2}$" in later.cell_output
+
+
+def test_an_earlier_line_is_drawn_with_the_values_it_read(shown):
+    # a later line gives c_p another value: the earlier line, and the
+    # solve, still use the one it read
+    namespace = _heating()
+    earlier = _calc(EARLIER, namespace)
+    _calc("c_p = Quantity(4.18, 'kJ/kg/K')\n" + LATER, namespace)
+    (updated,) = _updates(shown, earlier)
+    assert "1.005" in updated and "4.18" not in updated
+    assert namespace["c_p"].magnitude == pytest.approx(4.18)
+
+
+def test_an_earlier_line_shows_its_unknowns_again_when_the_values_are_cleared(shown):
+    namespace = _heating()
+    earlier = _calc(EARLIER, namespace)
+    first = earlier.cell_output
+    _calc(LATER, namespace)
+    # the later cell runs again: the values it solved with the earlier
+    # cell's equation are cleared, until that cell runs again
+    _calc(LATER, namespace)
+    restored = _updates(shown, earlier)[-1]
+    assert "T_2" not in namespace
+    # the line as first shown; its list of unknowns less q, which the
+    # later cell's own equation solves
+    assert restored.split("**Unknowns**")[0] == first.split("**Unknowns**")[0]
+    assert "T_{2}}}}$ isn't defined" in restored and "depends on" not in restored
+
+
+def test_a_later_cells_line_is_drawn_again_when_an_earlier_cell_re_solves(shown):
+    namespace = _heating()
+    _calc(EARLIER, namespace)
+    _calc(LATER, namespace)
+    later = _calc(LATER, namespace)
+    # the earlier cell runs again and solves q anew with the later cell's equation
+    shown.clear()
+    _calc(EARLIER, namespace)
+    assert _updates(shown, later)
+    assert "\\checkmark" in later.cell_output
+
+
+def test_the_cleared_note_goes_once_the_value_is_solved_again(shown):
+    namespace = _heating()
+    earlier = _calc(EARLIER, namespace)
+    _calc(LATER, namespace)
+    earlier = _calc(EARLIER, namespace)
+    assert "**Solved values cleared**" in earlier.cell_output
+    _calc(LATER, namespace)
+    updated = _updates(shown, earlier)[-1]
+    assert "**Solved values cleared**" not in updated
+    assert styles.apply("solved", "T_{2}") in updated
+
+
+def test_the_updated_output_keeps_its_rubric(shown):
+    namespace = _heating()
+    earlier = _calc("q = c_p*(T_2 - T_1)  #[2] Heating\n", namespace)
+    _calc(LATER, namespace)
+    kind, key, markdown, keywords = shown[-1]
+    assert kind == "update" and key == earlier._display_id
+    rubric = str(keywords["metadata"]["kilojoule"]["rubric"])
+    assert "349.75" in rubric and "red" not in rubric
+
+
+def test_only_cells_with_lines_to_draw_again_get_a_display_id(shown):
+    namespace = _heating()
+    _calc("a = 2\n", namespace)
+    _calc(EARLIER, namespace, solve=False)
+    assert [key for _, key, _, _ in shown] == [None, None]
+    assert not unknowns.registry(namespace).outputs
+
+
+def test_a_cell_run_again_replaces_its_kept_output(shown):
+    namespace = _heating()
+    _calc(EARLIER, namespace)
+    again = _calc(EARLIER, namespace)
+    assert unknowns.registry(namespace).outputs == [again]

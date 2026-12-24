@@ -41,6 +41,12 @@ Unreleased
   solver gives them values: as a full calculation, the values
   substituted and the result, or for ``==`` checked. Only lines in the
   cell that solves; the rubric gets the full form too.
+- With the solver on, a later cell's solve draws an earlier cell's
+  lines again too, updating that cell's output where it is, with a note
+  naming the cell whose solve did it; the lines show their unknowns
+  again if the values are cleared. A line is drawn with the values its
+  names had when it ran. In a kernel, "cell [n]" in the solver's
+  output was one too high (IPython 9); it's the cell's number now.
 - ``setup(profile=...)`` with a profile no settings file defines warns
   (``ProfileNotFoundWarning``, with where it looked and any near-miss
   name) and goes on with the preset's defaults, instead of stopping, so

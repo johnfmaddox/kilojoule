@@ -734,6 +734,10 @@ class Registry:
         self.failed = {}
         """blocks tried and not solved, so they aren't tried again until
         their relations change: key -> why not"""
+        self.outputs = []
+        """the shown outputs of cells with lines the solver can draw
+        again (:class:`~kilojoule.display.Calculations`, each with its
+        display ID), so a later cell's solve can update them in place"""
 
     def is_variable(self, name) -> bool:
         """Whether `name` is an unknown of a relation the solver hasn't
@@ -869,6 +873,9 @@ class Session:
     """the relations the current statement made, for the solver: the
     cell adds them to the registry once it has run"""
     _locals: LenientLocals = None
+    shown: dict | None = None
+    """the unknowns' entries when the cell ended, so its list can be
+    shown again later without those solved since (D98)"""
 
     def __post_init__(self):
         if self.registry is None:
@@ -1268,8 +1275,10 @@ class Session:
         if self.used or self.made or self.skipped:
             # (empty if the solver gave them all values)
             blocks.append(self._unknowns_summary())
-        if self.columns:
-            blocks.append("**New columns**\n\n" + "\n".join(f"- {self._column_note(n)}" for n in self.columns))
+        # (a column the solver added goes when its value is cleared)
+        columns = [n for n in self.columns if n in self.registry.columns]
+        if columns:
+            blocks.append("**New columns**\n\n" + "\n".join(f"- {self._column_note(n)}" for n in columns))
         return "\n\n".join(b for b in blocks if b)
 
     def _column_note(self, name) -> str:
@@ -1316,7 +1325,15 @@ class Session:
             numbers = sorted(numbers)
             return ("line " if len(numbers) == 1 else "lines ") + joined(str(n) for n in numbers)
 
-        entries = self.registry.entries
+        from . import solver
+
+        if self.shown is None:
+            names = set(self.used) | set(self.made)
+            names |= {d for n in names if n in self.registry.entries for d in self.registry.entries[n].depends}
+            self.shown = {n: self.registry.entries[n] for n in names if n in self.registry.entries}
+        # less those a later cell's solve gave values
+        entries = {n: e for n, e in self.shown.items()
+                   if not solver.sourced(n, self.registry, self.namespace)}
         rows = []
         for name, used_on in self.used.items():
             entry = entries.get(name)

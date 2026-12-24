@@ -73,6 +73,15 @@ class CellRef:
             return self.key == other.key
         return statement is not None and statement in self.statements
 
+    def reruns(self, other: "CellRef") -> bool:
+        """Whether this is a run of the cell `other` was: the same ID, or
+        without IDs, a statement in common"""
+        if other is None:
+            return False
+        if self.key is not None and other.key is not None:
+            return self.key == other.key
+        return not self.statements.isdisjoint(other.statements)
+
     def text(self) -> str:
         return f"cell [{self.count}]" if self.count is not None else "another cell"
 
@@ -88,9 +97,13 @@ def current_cell(tree) -> CellRef:
     except Exception:
         shell = None
     if shell is not None:
-        count = getattr(shell, "execution_count", None)
         result = getattr(getattr(shell, "displayhook", None), "exec_result", None)
         key = getattr(getattr(result, "info", None), "cell_id", None) or None
+        # the running cell's In [n]: the shell's count is the next cell's
+        # by now (IPython 9)
+        count = getattr(result, "execution_count", None)
+        if count is None:
+            count = getattr(shell, "execution_count", None)
     statements = frozenset(ast.unparse(node) for node in getattr(tree, "body", ()))
     return CellRef(key, count, statements)
 
@@ -1042,6 +1055,16 @@ def holds(name, solved, namespace) -> bool:
     """Whether variable `name` still holds the value the solver gave it"""
     now = current(name, namespace)
     return now is not _MISSING and now is solved.value
+
+
+def sourced(name, registry, namespace) -> bool:
+    """Whether variable `name` has the value the solver gave it, or the
+    value an assignment gave it as an unknown (D31): a line that used it
+    as an unknown can be drawn again with it"""
+    solved = registry.solved.get(name)
+    if solved is not None:
+        return holds(name, solved, namespace)
+    return name in registry.given and current(name, namespace) is not _MISSING
 
 
 def clear(name, namespace):
