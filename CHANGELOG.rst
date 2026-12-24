@@ -84,6 +84,21 @@ Unreleased
   again if the values are cleared. A line is drawn with the values its
   names had when it ran. In a kernel, "cell [n]" in the solver's
   output was one too high (IPython 9); it's the cell's number now.
+- Unknown functions and variables from calls (roadmap feature 4, step
+  5, D110-D114): in a ``%%showcalc`` cell, ``T(t)``, ``q(r=R_o)`` and
+  ``kj.d(T)/kj.d(t)`` with T or t not defined make t an independent
+  variable and T an unknown function of it, with no declaration.
+  ``T(t, x)`` is a function of two variables, its derivatives partial
+  (shown with a partial sign); the solver reports that partial
+  differential equations aren't solved yet. A variable takes the units
+  of the first value the cell gives it, else the new ``solver.variables``
+  setting (t in s; x, y, z, r in m). A function takes its name's units
+  if they fit its first equation, else the equation's. A table column of
+  the same name (T, x, q from ``kilojoule.symbols``) is replaced, as
+  ``T = Unknown(..., of=t)`` replaces it; the cell's list says so, and
+  ``T[2]`` then says why it isn't the table's. A function's value at a
+  point can be given by its variable's name, ``T(t=t_0)``, and ``T(t)``
+  is T itself.
 - Equations with no derivative in the solver (roadmap feature 4, step
   5, D108-D109): a name given an expression of unknown functions, ``q =
   UA*(T - T_inf)`` with T unknown, is an unknown function of the same

@@ -178,8 +178,36 @@ T(t_0) == T_0
 
 Here q is a function of t, solved with T: q(t) = 78.0 e^(−0.049214 t) W. An equation of unknown functions with no derivative in it, such as `q = ...` above or `T_2 == T_1 - dT`, is solved for the function that has no derivative anywhere. SymPy rearranges it and puts it into the differential equations, which are then solved as before, and the function follows from their solution. It needs one such equation for each function that has no derivative. When SymPy can't rearrange it, or it has more than one solution (`y**2 == z`), the report says so.
 
+### Functions and variables from calls
+
+A call of a name that isn't defined makes it an unknown function, and a name in the call that isn't defined becomes its variable. Nothing has to be declared:
+
+```python
+%%showcalc
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
+T(t=t_0) == T_0
+```
+
+- `T(t)` makes t an independent variable and T an unknown function of it. `T(t)` is T itself, so `q = UA*(T(t) - T_inf)` and `q = UA*(T - T_inf)` are the same.
+- `kj.d(T)/kj.d(t)` makes them too.
+- A keyword gives a point: `q(r=R_o)` makes r a variable and q a function of r, and it is q at r = R_o. It's shown as $q(R_o)$.
+- Once T is a function, `T(t_0)` and `T(t=t_0)` are both its value at a point. Before T exists, `T(t_0)` is an error: it doesn't say what T's variable is called. Write `T(t=t_0)` or `T(t)` instead.
+
+A variable takes the units of the first value the cell gives it with units (`t_0` above, in min). If the cell gives none, it takes its `solver.variables` setting: t in s, and x, y, z and r in m, unless a profile says otherwise:
+
+```toml
+[profiles.me325.solver.variables]
+t = "min"
+```
+
+A function takes the units its name gives (T in K, shown in °C, as `T[2]` does) when they fit the first equation it's in. Otherwise it takes that equation's units: `q(r=R_o) == h*(T_s - T_inf)` gives q in W/m², not the processes table's kJ/kg. A function whose name gives no units (θ) also takes the equation's.
+
+`from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would. The cell's list says so, and `T[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
+
+A function of more than one variable is made the same way: `T(t, x)`, or `Unknown(units, of=(t, x))`. Its derivatives are partial, $\partial T/\partial t$. `T(t=0, x=x)` and `T(t, x=0)` are its values at a point, shown as $T(0, x)$ and $T(t, 0)$. The solver keeps its equations and reports that a partial differential equation isn't solved yet.
+
 > [!note] Not solved yet
-> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a function of more than one variable (`of=(x, t)`), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
+> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a partial differential equation (a function of more than one variable), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
 
 ## Integrals
 
@@ -196,5 +224,5 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 
 ## What isn't solved yet
 
-- Integral equations, and equations with no derivative that SymPy can't rearrange.
+- Integral equations, partial differential equations, and equations with no derivative that SymPy can't rearrange.
 - Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.
