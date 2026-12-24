@@ -977,6 +977,8 @@ class FormatCalculation:
             (``Quantity(20, 'degC')``): one in the display unit is the
             result as written, rather than converted back from K
         """
+        if outcome.ok and isinstance(outcome.value, _calculus.SolvedFunction):
+            return numeric_to_string(outcome.value)  # a function of t: its closed form (D106)
         if not (outcome.ok and display_units(outcome.value)):
             return numeric
         value = outcome.value

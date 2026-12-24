@@ -61,6 +61,16 @@ Unreleased
   again if the values are cleared. A line is drawn with the values its
   names had when it ran. In a kernel, "cell [n]" in the solver's
   output was one too high (IPython 9); it's the cell's number now.
+- Integrals (roadmap feature 4, step 5, D107): ``kj.Integral(f, (t, a,
+  b))`` is the integral of ``f`` from ``t = a`` to ``b``, shown with its
+  limits as on a ``#=`` line: a value when everything in it is known
+  (``scipy.integrate.quad``), an equation for the solver when it has an
+  unknown (a limit, a value in ``f``, or an unknown function, solved
+  after the function). ``kj.Integral(f, t)`` is the antiderivative, a
+  function of t that is 0 at t = 0.
+- A solved function works in arithmetic (D106): ``UA*(T - T_inf)`` with
+  T solved is a function of t, shown in closed form, so a line reads the
+  same before and after T is solved. Before, it was an error.
 - Differential equations in the solver (roadmap feature 4, step 5,
   D100–D103). ``t = kj.Variable("min")`` declares an independent
   variable and ``T = Unknown("degC", of=t)`` an unknown function of it;

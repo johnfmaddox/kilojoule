@@ -142,12 +142,25 @@ The solved function is an ordinary function in the namespace:
 - `kj.d(T)/kj.d(t)` and `kj.at(...)` work on it too.
 - Equations that use it are solved after it: `T(t_drink) == T_drink` gives `t_drink`.
 - A numeric solution is integrated only as far as it's used, in either direction from its starting point, and the result is kept. Evaluating it further away extends it.
-- It's called, not calculated with: `T + 1` is an error that says to call it at a point.
+- In arithmetic it's a function too: `q = UA*(T - T_inf)` is a function of t, shown in closed form, so a line reads the same before and after T is solved. A function built on a numeric solution is shown as "a function of t, from a numeric solution".
 
 The line with the differential equation keeps its unknowns after the solve, because the report gives its solution. A condition line is drawn again with the values.
 
 > [!note] Not solved yet
-> A system of differential equations, conditions that tie two unknown functions together, a function of more than one variable (`of=(x, t)`), and integrals (`kj.Integral`).
+> A system of differential equations, conditions that tie two unknown functions together, a function of more than one variable (`of=(x, t)`), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
+
+## Integrals
+
+`kj.Integral(f, (t, a, b))` is the integral of `f` from `t = a` to `t = b`, where `t` is a variable made with `kj.Variable`. It's shown as on a `#=` line, with its limits:
+
+```python
+%%showcalc
+Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
+```
+
+- When everything in it is known, it's a value, worked out numerically.
+- When it has an unknown, it's an equation for the solver. The unknown can be a limit (`Q == kj.Integral(q, (t, t_0, t_x))` gives `t_x`), a value in the integrand, or an unknown function. The line above can come before T is solved: it's solved after T. As a condition, `Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` can give an unknown in T's differential equation.
+- `kj.Integral(f, t)`, with no limits, is the antiderivative: a function of t that is 0 at t = 0, called like a solved function. It's in closed form when SymPy finds one in time, else worked out numerically. Its integrand can't have an unknown in it yet.
 
 ## What isn't solved yet
 

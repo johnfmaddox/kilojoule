@@ -27,6 +27,7 @@ quantities with sympy magnitudes, as ``Unknown(...)``'s are.
 
 import itertools
 import numbers
+import operator
 
 from . import unknowns as _unknowns
 
@@ -330,12 +331,14 @@ class _Power:
 
 
 def _register_with_pint():
-    """pint leaves ``quantity * kj.d(T)`` to the differential, as it does
-    an xarray: an upcast type"""
+    """pint leaves ``quantity * kj.d(T)`` to the differential, and
+    ``quantity * T`` to a solved function, as it does an xarray: upcast
+    types"""
     from pint.compat import upcast_type_map
 
     upcast_type_map[f"{__name__}.Differential"] = Differential
     upcast_type_map[f"{__name__}._Power"] = _Power
+    upcast_type_map[f"{__name__}.SolvedFunction"] = SolvedFunction
 
 
 _DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.d(T)/kj.d(t), "
@@ -427,40 +430,64 @@ def is_callable(value) -> bool:
 
 
 class SolvedFunction:
-    """An unknown function the solver solved (D94, D103): called with a
-    value of its variable, ``T(t_2)``, or an array of them, ``T(times)``,
-    it gives its value there, in its units.
+    """A function of an independent variable with no unknowns: an unknown
+    function the solver solved (D94, D103), an expression of one (D106),
+    or an antiderivative, ``kj.Integral(f, t)`` (D107)
 
-    A symbolic solution keeps its closed form, `expression`, a sympy
-    expression in the variable's symbol: the variable's magnitude in its
-    units in, the function's in its units out. A numeric one is
-    integrated from its initial point as far as it's evaluated, and kept
-    (:class:`_Integrated`).
+    Called with a value of its variable, ``T(t_2)``, or an array of them,
+    ``T(times)``, it gives its value there, in its units. In arithmetic
+    it's a function too: ``UA*(T - T_inf)`` is one.
+
+    Its `expression` is a sympy expression in the variable's symbol: the
+    variable's magnitude in its units in, the function's in its units
+    out. A numeric solution is in it as a sympy function that evaluates
+    itself (``implemented_function``), so the expression can be
+    evaluated, combined and integrated all the same.
     """
 
-    def __init__(self, name, variable, units, display=None, *, expression=None, integrated=None, order=0):
+    def __init__(self, name, variable, units, display=None, *, expression=None, evaluate=None, derivative=None,
+                 start=None, how="solved"):
+        """
+        :param expression: its closed form; or else
+        :param evaluate: ``evaluate(x)``, its magnitudes at the magnitudes
+            `x` of the variable (an array)
+        :param derivative: ``derivative(order)``, its derivative, a solved
+            function, for one given by `evaluate`
+        :param start: where a numeric solution starts from, for the report
+        :param how: ``"solved"`` or ``"integrated"``, for the report
+        """
+        import sympy
+
+        _register_with_pint()
         self.name = name
         self.variable = variable
         """the independent variable, ``kj.Variable(...)``"""
         self.symbol = _unknowns._magnitude(variable)
         self.units = units
         self.display = display
-        self.expression = expression
-        self.integrated = integrated
-        self.order = order
-        """the derivative of the solution it is (numeric)"""
+        self.start = start
+        self.how = how
+        self._derivative = derivative
+        if expression is None:
+            from sympy.utilities.lambdify import implemented_function
+
+            function = implemented_function(sympy.Function(str(name)), evaluate)
+            function.kilojoule_solved = self
+            expression = function(self.symbol)
+        self.expression = sympy.sympify(expression)
         self._lambda = None
 
     @property
     def symbolic(self) -> bool:
-        return self.expression is not None
+        """Whether it has a closed form, rather than a numeric solution in it"""
+        return not _implemented(self.expression)
 
     def __call__(self, at):
         import sympy
 
         point = argument(at, self.variable, f"{self.name}(...)")
         if isinstance(point, sympy.Basic) and not point.is_number:
-            if self.expression is None:
+            if not self.symbolic:
                 raise TypeError(f"{self.name} was solved numerically: {self.name}(...) takes a value, "
                                 f"not an unknown")
             return self._quantity(self.expression.subs(self.symbol, point))
@@ -470,14 +497,11 @@ class SolvedFunction:
         import numpy as np
 
         x = np.asarray(point, dtype=float)
-        if self.expression is not None:
-            if self._lambda is None:
-                import sympy
+        if self._lambda is None:
+            import sympy
 
-                self._lambda = sympy.lambdify(self.symbol, self.expression, "numpy")
-            values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
-        else:
-            values = self.integrated.value(x, self.order)
+            self._lambda = sympy.lambdify(self.symbol, self.expression, "numpy")
+        values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
         return float(values) if values.ndim == 0 else np.array(values)
 
     def _quantity(self, value):
@@ -487,8 +511,19 @@ class SolvedFunction:
 
         return mark_temperature(Quantity(value, self.units), self.display)
 
+    def quantity(self):
+        """It as a quantity whose magnitude is its expression"""
+        return self._quantity(self.expression)
+
+    @property
+    def integrated(self):
+        """A numeric solution's integration (:class:`_Integrated`), if it is one"""
+        return getattr(self, "_integrated", None)
+
     def derivative(self, order=1):
         """Its `order`\\ th derivative, a solved function too"""
+        import sympy
+
         units = self.units
         variable_units = getattr(self.variable, "units", None)
         if variable_units is not None:
@@ -496,20 +531,23 @@ class SolvedFunction:
 
             units = (Quantity(1, units) / Quantity(1, variable_units) ** order).units if units is not None \
                 else (1 / Quantity(1, variable_units) ** order).units
-        name = f"d{self.name}/d{self.symbol}"
-        if self.expression is not None:
-            import sympy
-
-            return SolvedFunction(name, self.variable, units,
-                                  expression=sympy.diff(self.expression, self.symbol, order))
-        if self.order + order > self.integrated.n:
-            raise TypeError(f"{self.name}'s derivative of order {self.order + order} isn't kept: its "
-                            f"differential equation is of order {self.integrated.n}")
-        return SolvedFunction(name, self.variable, units, integrated=self.integrated, order=self.order + order)
+        bare = self.expression.func if self._derivative is not None else None
+        if bare is not None and self.expression == bare(self.symbol):
+            return self._derivative(order)
+        found = sympy.diff(self.expression, self.symbol, order)
+        for term in found.atoms(sympy.Derivative):
+            solved = getattr(term.expr.func, "kilojoule_solved", None)
+            if solved is None or solved._derivative is None:
+                continue
+            found = found.subs(term, solved._derivative(term.derivative_count).expression
+                               .subs(solved.symbol, term.expr.args[0]))
+        if found.atoms(sympy.Derivative):
+            raise TypeError(f"{self.name}'s derivative isn't known: part of it was worked out numerically")
+        return SolvedFunction(f"d{self.name}/d{self.symbol}", self.variable, units, expression=found)
 
     def describe_latex(self, significant_figures=5) -> str:
-        """Its right side in the report: the closed form, in the units it's
-        shown in, or how it was solved"""
+        """Its right side in a report or a value: the closed form, in the
+        units it's shown in, or how it was worked out"""
         import sympy
 
         from ..display import name_to_latex
@@ -517,12 +555,14 @@ class SolvedFunction:
 
         variable = name_to_latex(str(self.symbol))
         variable_units = getattr(self.variable, "units", None)
-        if self.expression is None:
-            start = self.integrated.x0
-            point = f"{start:.{significant_figures}g}"
+        if self.start is not None and not self.symbolic:
+            point = f"{self.start:.{significant_figures}g}"
             if variable_units is not None:
                 point += f"\\ {Quantity(1, variable_units).units:~L}"
-            return f"\\text{{solved numerically, from }} {variable} = {point}"
+            return f"\\text{{{self.how} numerically, from }} {variable} = {point}"
+        if not self.symbolic:
+            # an expression of a numeric solution: its magnitudes aren't the units it's shown in
+            return f"\\text{{a function of }} {variable} \\text{{, from a numeric solution}}"
         expression, units = self.expression, self.units
         if units is not None and self.display:
             try:
@@ -531,7 +571,11 @@ class SolvedFunction:
             except Exception:
                 pass
         expression = sympy.sympify(expression)
-        rounded = expression.xreplace({f: sympy.Float(f, significant_figures) for f in expression.atoms(sympy.Float)})
+        floats = expression.atoms(sympy.Float)
+        largest = max((abs(f) for f in floats), default=0)
+        # a float's leftover (1.4e-12 from 293.15 - 293.15) is 0
+        rounded = expression.xreplace({f: sympy.Float(f, significant_figures) if abs(f) > 1e-10 * largest else 0
+                                       for f in floats})
         text = sympy.latex(rounded, symbol_names={self.symbol: variable})
         unit_text = f"{units:~L}" if units is not None else ""
         if unit_text:
@@ -543,16 +587,111 @@ class SolvedFunction:
         return text
 
     def __repr__(self):
-        if self.expression is not None:
+        if self.symbolic:
             units = f" {self.units:~P}" if self.units is not None else ""
             return f"{self.name}({self.symbol}) = {self.expression}{units}"
-        return f"<{self.name}({self.symbol}), solved numerically>"
+        return f"<{self.name}({self.symbol}), worked out numerically>"
 
-    def _refuse(self, *_):
-        raise TypeError(f"{self.name} is a solved function: call it at a point, as {self.name}(...)")
+    # in arithmetic, a function too (D106)
+    def _operate(self, operation, other, reverse=False):
+        mine = self.quantity()
+        if isinstance(other, SolvedFunction):
+            other = other.quantity()
+        result = operation(other, mine) if reverse else operation(mine, other)
+        return as_function(result, self.variable)
 
-    __add__ = __radd__ = __sub__ = __rsub__ = __mul__ = __rmul__ = _refuse
-    __truediv__ = __rtruediv__ = __pow__ = __neg__ = __float__ = _refuse
+    def __add__(self, other):
+        return self._operate(operator.add, other)
+
+    def __radd__(self, other):
+        return self._operate(operator.add, other, True)
+
+    def __sub__(self, other):
+        return self._operate(operator.sub, other)
+
+    def __rsub__(self, other):
+        return self._operate(operator.sub, other, True)
+
+    def __mul__(self, other):
+        return self._operate(operator.mul, other)
+
+    def __rmul__(self, other):
+        return self._operate(operator.mul, other, True)
+
+    def __truediv__(self, other):
+        return self._operate(operator.truediv, other)
+
+    def __rtruediv__(self, other):
+        return self._operate(operator.truediv, other, True)
+
+    def __pow__(self, other):
+        return self._operate(operator.pow, other)
+
+    def __rpow__(self, other):
+        return self._operate(operator.pow, other, True)
+
+    def __neg__(self):
+        return as_function(-self.quantity(), self.variable)
+
+    def __pos__(self):
+        return self
+
+    def __abs__(self):
+        return as_function(abs(self.quantity()), self.variable)
+
+    def to(self, units):
+        """It in other units, a function too"""
+        return as_function(self.quantity().to(units), self.variable)
+
+
+def _implemented(expression) -> bool:
+    """Whether `expression` holds a numeric solution"""
+    from sympy.core.function import AppliedUndef
+
+    return any(hasattr(f.func, "_imp_") for f in expression.atoms(AppliedUndef))
+
+
+def as_function(value, variable):
+    """`value`, a quantity whose magnitude is an expression in `variable`,
+    as a :class:`SolvedFunction`; a value with an unknown in it, or none
+    of the variable, as it is"""
+    import sympy
+
+    from ..units import display_units
+
+    magnitude = _unknowns._magnitude(value)
+    if _unknowns.is_unknown(value) or not isinstance(magnitude, sympy.Basic):
+        return value
+    symbol = _unknowns._magnitude(variable)
+    if symbol not in magnitude.free_symbols and not _implemented(magnitude):
+        return value
+    units = getattr(value, "units", None)
+    return SolvedFunction("f", variable, units, display_units(value) or None if units is not None else None,
+                          expression=magnitude)
+
+
+def ode_function(name, variable, units, display, integrated, order=0):
+    """A numeric solution of an initial-value problem, or its `order`\\ th
+    derivative, as a :class:`SolvedFunction`"""
+    from ..units import Quantity
+
+    derivative_units = units
+    variable_units = getattr(variable, "units", None)
+    if order and variable_units is not None:
+        derivative_units = (Quantity(1, units) / Quantity(1, variable_units) ** order).units if units is not None \
+            else (1 / Quantity(1, variable_units) ** order).units
+
+    def derivative(more):
+        if order + more > integrated.n:
+            raise TypeError(f"{name}'s derivative of order {order + more} isn't kept: its differential "
+                            f"equation is of order {integrated.n}")
+        return ode_function(name, variable, units, display, integrated, order + more)
+
+    found = SolvedFunction(name if not order else f"d{order}{name}", variable, derivative_units,
+                           display if not order else None, evaluate=lambda x: integrated.value(x, order),
+                           derivative=derivative, start=integrated.x0)
+    found._integrated = integrated
+    return found
 
 
 class _Integrated:
@@ -619,3 +758,130 @@ class _Integrated:
         else:
             out = np.array([self.rhs(xi, states[:, i])[-1] for i, xi in enumerate(flat)])
         return out.reshape(x.shape)
+
+
+# ---------------------------------------------------------------- integrals
+
+
+_INTEGRAL = ("kj.Integral(f, (t, a, b)) is the integral of f from t = a to b; kj.Integral(f, t), with no "
+             "limits, is a function of t, 0 at t = 0")
+
+
+def Integral(f, limits):
+    """The integral of `f` over independent variable `t` (D107):
+    ``kj.Integral(f, (t, a, b))`` from ``t = a`` to ``b``, a value, and
+    ``kj.Integral(f, t)`` a function of t that is 0 at ``t = 0`` (the
+    antiderivative), called as a solved function is
+
+    A definite integral of known values is worked out numerically
+    (``scipy.integrate.quad``). One with an unknown in it (in `f`, an
+    unknown function's values, or a limit) is kept as sympy's
+    ``Integral``, an equation's side for the solver. It's shown as the
+    ``#=`` lines' ``Integral`` is, with the limits.
+
+    :param f: the integrand: a quantity, an expression of `t` and of
+        unknown or solved functions of it
+    :param limits: ``(t, a, b)``, or `t`, a variable made with
+        ``kj.Variable(...)``
+    """
+    import sympy
+
+    if isinstance(limits, tuple):
+        if len(limits) != 3:
+            raise TypeError(_INTEGRAL)
+        variable, low, high = limits
+    else:
+        variable, low, high = limits, None, None
+    symbol, variable_units = _variable_parts(variable, "kj.Integral(f, (t, a, b))'s t")
+    if isinstance(f, (Differential, _Power)):
+        raise TypeError(_INTEGRAL + "; its integrand is a value, not a differential: the dt is the t")
+    if isinstance(f, SolvedFunction):
+        f = f.quantity()
+    magnitude = sympy.sympify(_unknowns._magnitude(f))
+    f_units = getattr(f, "units", None)
+    units = _product_units(f_units, variable_units)
+    if low is None:
+        if _unknowns.is_unknown(f):
+            raise TypeError("kj.Integral(f, t), with no limits, is a function of t once f is known: f has an "
+                            "unknown in it. Give limits, kj.Integral(f, (t, a, b)), or write it after the "
+                            "unknown is solved")
+        return _antiderivative(magnitude, variable, f_units, units)
+    a = argument(low, variable, "kj.Integral(f, (t, a, b))'s a")
+    b = argument(high, variable, "kj.Integral(f, (t, a, b))'s b")
+    a, b = sympy.sympify(a), sympy.sympify(b)
+    if _unknowns.is_unknown(f) or not (a.is_number and b.is_number):
+        # a side of an equation for the solver
+        integral = sympy.Integral(magnitude, (symbol, a, b))
+        if not _unknowns.is_unknown(f) and not _implemented(magnitude):
+            worked = _worked_out(lambda: integral.doit())
+            if worked is not None and not worked.has(sympy.Integral):
+                integral = worked
+        return _unknowns._with_units(integral, units)
+    value = _quad(magnitude, symbol, float(a), float(b))
+    if units is None:
+        return value
+    from ..units import Quantity
+
+    return Quantity(value, units)
+
+
+def _product_units(f_units, variable_units):
+    """The units of an integral: the integrand's times the variable's"""
+    if variable_units is None:
+        return f_units
+    from ..units import Quantity
+
+    return (Quantity(1, f_units) * Quantity(1, variable_units)).units if f_units is not None else variable_units
+
+
+def _worked_out(work):
+    """``work()``'s sympy result within the solver's time limit, or ``None``"""
+    from . import solver
+
+    outcome = solver._timed(lambda: {"result": work()})
+    if outcome is None or "error" in outcome:
+        return None
+    return outcome["result"]
+
+
+def _quad(magnitude, symbol, a, b) -> float:
+    """The integral of `magnitude`, an expression in `symbol`, from `a` to
+    `b`, worked out numerically"""
+    import numpy as np
+    import sympy
+    from scipy.integrate import quad
+
+    function = sympy.lambdify(symbol, magnitude, "numpy")
+
+    def at(x):
+        return float(np.asarray(function(x), dtype=float))
+
+    value, _ = quad(at, a, b, epsabs=0.0, epsrel=1e-10, limit=200)
+    return value
+
+
+def _antiderivative(magnitude, variable, f_units, units):
+    """``kj.Integral(f, t)``: the integral of `magnitude` from 0 to t, a
+    :class:`SolvedFunction`; in closed form if sympy finds one in time"""
+    import numpy as np
+    import sympy
+
+    symbol = _unknowns._magnitude(variable)
+    if not _implemented(magnitude):
+        dummy = sympy.Dummy("s")
+        worked = _worked_out(lambda: sympy.integrate(magnitude.subs(symbol, dummy), (dummy, 0, symbol)))
+        if worked is not None and not worked.has(sympy.Integral):
+            return SolvedFunction("Integral", variable, units, expression=worked)
+
+    def evaluate(x):
+        x = np.asarray(x, dtype=float)
+        values = [_quad(magnitude, symbol, 0.0, float(xi)) for xi in x.reshape(-1)]
+        return np.array(values).reshape(x.shape)
+
+    integrand = SolvedFunction("f", variable, f_units, expression=magnitude)
+
+    def derivative(order):
+        return integrand if order == 1 else integrand.derivative(order - 1)
+
+    return SolvedFunction("Integral", variable, units, evaluate=evaluate, derivative=derivative, start=0.0,
+                          how="integrated")

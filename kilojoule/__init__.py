@@ -45,7 +45,7 @@ from kilojoule._sources import Sources
 from kilojoule._showcalc.unknowns import Design, Unknown
 # an independent variable, a derivative and a value at a point (kj.Variable,
 # kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name
-from kilojoule._showcalc.calculus import Variable, at, d
+from kilojoule._showcalc.calculus import Integral, Variable, at, d
 from kilojoule._optimize import maximize, minimize, target, tradeoff
 from kilojoule._logging import debug_logging
 from kilojoule._params import params, ParameterError

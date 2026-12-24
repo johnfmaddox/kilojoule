@@ -1,7 +1,9 @@
 """Tests for unknown functions and their derivatives (roadmap feature 4,
-step 5, D100–D103): ``kj.Variable``, ``Unknown(units, of=t)``,
-``kj.d(T)/kj.d(t)``, ``T(t_0)`` and ``kj.at(f, x=a)``, in plain Python and
-in ``%%showcalc``."""
+step 5, D100–D103, D106–D107): ``kj.Variable``, ``Unknown(units, of=t)``,
+``kj.d(T)/kj.d(t)``, ``T(t_0)``, ``kj.at(f, x=a)`` and ``kj.Integral``, in
+plain Python and in ``%%showcalc``."""
+
+import math
 
 import pytest
 import sympy
@@ -278,13 +280,6 @@ def test_a_differential_equation_is_not_drawn_again():
     assert r"T\left( 0\ \mathrm{min} \right) &= 85\ \mathrm{{}^{\circ}C}" in output
 
 
-def test_a_solved_function_is_called_not_calculated_with():
-    namespace = _mug()
-    Calculations(namespace=namespace, input_string=MUG, solve=True)
-    with pytest.raises(TypeError, match="call it at a point"):
-        namespace["T"] + Quantity(1, "K")
-
-
 def test_a_numeric_solution_is_integrated_as_far_as_it_is_used():
     namespace = _mug()
     Calculations(namespace=namespace, input_string=MUG.replace("T(t_0) == T_0", "T(t_0) == T_0  #[solve=numeric]"),
@@ -296,3 +291,133 @@ def test_a_numeric_solution_is_integrated_as_far_as_it_is_used():
     assert integrated.edges[1][0] >= 1000
     # and back before its initial point
     assert T(Quantity(-10, "min")).to("degC").magnitude == pytest.approx(_exact(namespace, -10), rel=1e-8)
+
+
+# ---------------------------------------------------------------- solved functions in expressions (D106)
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_a_solved_function_in_an_expression_is_a_function(method):
+    namespace = _mug()
+    source = MUG.replace("T(t_0) == T_0", f"T(t_0) == T_0  #[solve={method}]") + "q = UA*(T - T_inf)\n"
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    q = namespace["q"]
+    assert isinstance(q, calculus.SolvedFunction)
+    at = Quantity(30, "min")
+    expected = 1.2 * (_exact(namespace, 30) - 20)
+    assert q(at).to("W").magnitude == pytest.approx(expected, rel=1e-7)
+    if method == "auto":
+        assert r"&= 78.0 e^{- 0.049214 t}\ \mathrm{W}" in output  # no 1e-12 left over from 293.15
+    else:
+        assert r"&= \text{a function of } t \text{, from a numeric solution}" in output
+    # its derivative, from the solution's own
+    slope = (kj.d(q) / kj.d(namespace["t"]))(at).to("W/min").magnitude
+    assert slope == pytest.approx(-expected * (1.2 / (0.35 * 4180) * 60), rel=1e-6)
+
+
+def test_a_solved_function_shows_as_a_function_of_its_variable():
+    namespace = _mug()
+    output = Calculations(namespace=namespace, input_string=MUG + "q = UA*(T - T_inf)\n", solve=True).cell_output
+    assert (r"1.2\ \frac{\mathrm{W}}{\mathrm{K}}  \cdot  \left(  T\left( t \right) - 20\ \mathrm{{}^{\circ}C}  \right)"
+            in output)
+
+
+# ---------------------------------------------------------------- integrals (D107)
+
+
+def test_a_definite_integral_of_known_values_is_a_value():
+    t = kj.Variable("s")
+    distance = kj.Integral(Quantity(2, "m/s**2") * t, (t, Quantity(0, "s"), Quantity(3, "s")))
+    assert distance.to("m").magnitude == pytest.approx(9.0, rel=1e-12)
+    constant = kj.Integral(Quantity(5, "W"), (t, Quantity(0, "s"), Quantity(1, "min")))
+    assert constant.to("J").magnitude == pytest.approx(300.0, rel=1e-12)
+
+
+@pytest.mark.parametrize("wrong, message", [
+    (lambda t, T: kj.Integral(T, (t, Quantity(0, "min"))), "is the integral of f from"),
+    (lambda t, T: kj.Integral(kj.d(T), t), "not a differential"),
+    (lambda t, T: kj.Integral(T, t), "has an unknown in it"),
+    (lambda t, T: kj.Integral(T, (5, 0, 1)), "independent variable"),
+    (lambda t, T: kj.Integral(T, (t, 3, Quantity(1, "min"))), "takes a value of"),
+])
+def test_an_integral_written_wrongly_says_how_to_write_it(wrong, message):
+    t = kj.Variable("min")
+    T = kj.Unknown("degC", of=t)
+    with pytest.raises(TypeError, match=message):
+        wrong(t, T)
+
+
+def test_an_integral_with_an_unknown_is_kept_for_the_solver():
+    t = kj.Variable("min")
+    T = kj.Unknown("degC", of=t)
+    kept = kj.Integral(T, (t, Quantity(0, "min"), Quantity(1, "hr")))
+    assert unknowns.is_unknown(kept) and isinstance(kept.magnitude, sympy.Integral)
+    assert kept.dimensionality == Quantity(1, "K*min").dimensionality
+
+
+LOST = """t = kj.Variable("min")
+T = Unknown("degC", of=t)
+Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)  #[solve=METHOD]
+T(t_0) == T_0
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_integral_of_an_unknown_function_is_solved_after_it(method):
+    namespace = _mug(t_1=Quantity(30, "min"))
+    output = Calculations(namespace=namespace, input_string=LOST.replace("METHOD", method), solve=True).cell_output
+    assert "more than one differential equation" not in output
+    lost = 0.35 * 4.18 * (85 - _exact(namespace, 30))  # m c_p (T_0 - T_1), kJ
+    assert namespace["Q_lost"].to("kJ").magnitude == pytest.approx(lost, rel=1e-7)
+    unknown_T = styles.apply("unknown", "T")
+    assert r"\int_{ t_{0} }^{ t_{1} }" in output and unknown_T in output
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_integral_as_a_condition(method):
+    namespace = _mug(t_1=Quantity(30, "min"))
+    del namespace["UA"]
+    lost = 0.35 * 4.18 * 65 * (1 - math.exp(-1.2 / (0.35 * 4180) * 1800))
+    namespace["Q_lost"] = Quantity(lost, "kJ")
+    source = """t = kj.Variable("min")
+T = Unknown("degC", of=t)
+UA = Unknown("W/K")
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)  #[solve=METHOD]
+T(t_0) == T_0
+Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
+""".replace("METHOD", method)
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** lines 5, 6 and 7 for $T$, $\\mathrm{UA}$" in output
+    assert namespace["UA"].to("W/K").magnitude == pytest.approx(1.2, rel=1e-6)
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_unknown_limit_is_solved(method):
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "Q": Quantity(150, "J"),
+                 "t_0": Quantity(0, "s")}
+    source = """t = kj.Variable("s")
+t_x = Unknown("s")
+Q == kj.Integral(Quantity(3, "W/s")*t, (t, t_0, t_x))  #[solve=METHOD]
+""".replace("METHOD", method)
+    Calculations(namespace=namespace, input_string=source, solve=True)
+    assert namespace["t_x"].to("s").magnitude == pytest.approx(10.0, rel=1e-7)
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_integral_with_no_limits_is_a_function(method):
+    namespace = _mug()
+    source = MUG.replace("T(t_0) == T_0", f"T(t_0) == T_0  #[solve={method}]") + "E = kj.Integral(UA*(T - T_inf), t)\n"
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    E = namespace["E"]
+    assert isinstance(E, calculus.SolvedFunction)
+    assert E(Quantity(0, "min")).to("kJ").magnitude == pytest.approx(0.0, abs=1e-9)
+    lost = 0.35 * 4.18 * (85 - _exact(namespace, 30))
+    assert E(Quantity(30, "min")).to("kJ").magnitude == pytest.approx(lost, rel=1e-7)
+    if method == "auto":
+        assert r"e^{- 0.049214 t} \right)" in output
+    else:
+        assert r"\text{integrated numerically, from } t = 0" in output
+    # its derivative is the integrand
+    rate = (kj.d(E) / kj.d(namespace["t"]))(Quantity(30, "min")).to("W").magnitude
+    assert rate == pytest.approx(1.2 * (_exact(namespace, 30) - 20), rel=1e-7)

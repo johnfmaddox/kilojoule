@@ -1549,8 +1549,8 @@ def only_calculates(node, namespace) -> bool:
     """Whether every call in `node` is one that only calculates:
     builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's and math's
     functions, and unit conversions; and an unknown function's value at a
-    point, ``T(t_0)``, its derivative, ``kj.d(T)/kj.d(t)``, and ``kj.at``
-    (roadmap feature 4, step 5)"""
+    point, ``T(t_0)``, its derivative, ``kj.d(T)/kj.d(t)``, ``kj.at`` and
+    ``kj.Integral`` (roadmap feature 4, step 5)"""
     import math
 
     from . import calculus
@@ -1564,7 +1564,7 @@ def only_calculates(node, namespace) -> bool:
             case ast.Name(id=name) if name in _PURE_FUNCTIONS:
                 continue
             case ast.Attribute(value=ast.Name(id=module), attr=attr) if (
-                    attr in ("d", "at") and calculus.is_kilojoule(namespace.get(module))):
+                    attr in ("d", "at", "Integral") and calculus.is_kilojoule(namespace.get(module))):
                 continue
             case ast.Name(id=name) if calculus.is_callable(_function_value(name, namespace)):
                 continue

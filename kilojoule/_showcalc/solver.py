@@ -544,19 +544,20 @@ class _Group:
 
 def _calls_only(rel, name) -> bool:
     """Whether every use of unknown function `name` in `rel` calls it at a
-    point (``T(t_0)``, or in ``kj.at(...)``): a condition, not a
-    differential equation"""
+    point (``T(t_0)``, or in ``kj.at(...)`` or ``kj.Integral(...)``): a
+    condition, not a differential equation"""
     return all(called_only(side, name) for side in (rel.lhs, rel.rhs) if side is not None)
 
 
 def called_only(tree, name) -> bool:
     """Whether every use of `name` in code `tree` calls it at a point,
-    ``T(t_0)``, or is in ``kj.at(...)``"""
+    ``T(t_0)``, or is in ``kj.at(...)`` or ``kj.Integral(...)``: it's
+    taken at points, not as a function"""
     def visit(node, inside_at):
         if isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id == name:
                 return all(visit(arg, inside_at) for arg in [*node.args, *node.keywords])
-            if isinstance(node.func, ast.Attribute) and node.func.attr == "at":
+            if isinstance(node.func, ast.Attribute) and node.func.attr in ("at", "Integral"):
                 inside_at = True
         if isinstance(node, ast.Name) and node.id == name and not inside_at:
             return False
@@ -1156,6 +1157,8 @@ def _shoot(block, variables, namespace, registry, known):
             break
     if start is None:
         return None, "none of its conditions is at a point that's known, to integrate from"
+    from ..units import display_units
+
     value = registry.entries[group.name].value
     first = _variable(group.name, registry)
     variable_units = getattr(_calculus.function_variable(value), "units", None)
@@ -1179,7 +1182,9 @@ def _shoot(block, variables, namespace, registry, known):
             return [*y[1:], slope(t, *y, *parameters)]
 
         integrated = _calculus._Integrated(rhs, start, x[:n], n)
-        found = {group.name: _solved_function(group, registry, integrated=integrated)}
+        value = registry.entries[group.name].value
+        found = {group.name: _calculus.ode_function(group.name, _calculus.function_variable(value), first.units,
+                                                    display_units(value) or None, integrated)}
         found.update((v.name, v.quantity(xi)) for v, xi in zip(scalars, parameters))
         return found
 

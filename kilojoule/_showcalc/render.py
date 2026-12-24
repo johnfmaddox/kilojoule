@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
-from . import unknowns
+from . import calculus, unknowns
 from .. import styles
 
 logger = logging.getLogger(__name__)
@@ -525,6 +525,12 @@ class Renderer:
             symbolic = styles.apply(unknowns.known_role(self.evaluator.namespace, outcome.value), symbolic)
         if node.id in self._form_bound:
             return Rendered(symbolic, symbolic)
+        if outcome.ok and calculus.is_variable(outcome.value):
+            return Rendered(symbolic, symbolic)  # t, the independent variable
+        if outcome.ok and isinstance(outcome.value, calculus.SolvedFunction):
+            # T, a function of t: T(t) with the values (D106)
+            variable = self._display.name_to_latex(str(outcome.value.symbol))
+            return Rendered(symbolic, f"{symbolic}\\left( {variable} \\right)")
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
 
     def _is_known(self, outcome) -> bool:
@@ -1093,7 +1099,7 @@ class Renderer:
         ``#=`` line shows ``d`` and ``at`` (roadmap feature 4, D100,
         D102); else ``None``"""
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr in ("d", "at") and isinstance(node.func.value, ast.Name)):
+                and node.func.attr in ("d", "at", "Integral") and isinstance(node.func.value, ast.Name)):
             return None
         import kilojoule
 
