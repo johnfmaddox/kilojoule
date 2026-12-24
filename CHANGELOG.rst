@@ -82,9 +82,9 @@ kiloJoule now needs Python 3.14.
   - ``heat_transfer`` gains flat plates (liquid metals, Churchill–Ozoe,
     unheated starting length, uniform heat flux), cylinders and spheres
     (stagnation point, noncircular cylinders, Ranz–Marshall), tube banks
-    (row correction, maximum velocity, outlet temperature, heat rate,
-    pressure drop), impinging jets (arrays of round nozzles, slots and
-    arrays of slots), packed beds, internal flow (energy balances,
+    (row correction, outlet temperature, heat rate), impinging jets
+    (arrays of round nozzles, slots and arrays of slots), packed beds,
+    internal flow (energy balances,
     Baehr–Stephan, entry regions, liquid metals, rectangular and other
     noncircular ducts, annuli, helical coils, slip flow in
     microchannels), free convection (Ostrach, vertical channels,
@@ -94,13 +94,21 @@ kiloJoule now needs Python 3.14.
     radiation, Lienhard–Eichhorn, Kandlikar flow boiling) and
     condensation (Nusselt, wavy and turbulent films, spheres and
     horizontal tubes, finned tubes, tube tiers, Dobson–Chato,
-    dropwise), with the Jakob, Bond and Confinement numbers, and the
-    compact heat exchanger core pressure drop. Its ``applies_to`` gains
-    ``phase`` and more geometries.
+    dropwise), with the Jakob, Bond and Confinement numbers. Its
+    ``applies_to`` gains ``phase`` and more geometries.
   - ``fluids`` gains the hydraulic diameter, Darcy–Weisbach, pumping
-    power, the drag and skin friction coefficients, Stokes drag, and the
+    power, the drag and skin friction coefficients, Stokes drag, the
     friction factors of rectangular and noncircular ducts and helical
-    coils.
+    coils, the critical Reynolds number of a coil, the maximum velocity
+    and pressure drop of a tube bank, and the pressure drop of a compact
+    heat exchanger core.
+  - Formulas with no heat transfer in them move from ``heat_transfer``
+    to ``fluids``: ``reynolds_number``, the flat-plate friction
+    coefficients and velocity boundary layer thicknesses, and
+    ``laminar_hydrodynamic_entry_length``. ``kj.formulas.NAME`` still
+    finds each of them; their full names (``fluids.reynolds_number``)
+    and docs anchors change. ``fluids``' ``applies_to`` gains flat
+    plate, tube bank and ``equipment``.
   - A new set, ``mass_transfer``, holds the mass transfer correlations:
     the Schmidt, Lewis, Sherwood and mass transfer Stanton numbers, the
     heat and mass transfer analogy and the Chilton–Colburn analogy,

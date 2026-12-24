@@ -8,7 +8,7 @@ note = "N_L is the number of rows in the direction of flow; V_max is the largest
 instructions = "Read the friction factor f and the correction factor chi from Zukauskas's charts against Re_D_max. The f charts are for a square aligned bank (S_L = S_T) and an equilateral-triangle staggered bank (S_T = S_D), where chi = 1; chi corrects f to other pitch ratios. The fan or pump power is Delta_p times the volume flow rate."
 assumptions = ["steady flow", "circular tubes"]
 references = [{ key = "Zukauskas1972" }]
-see_also = ["tube_bank_maximum_velocity", "zukauskas_tube_bank"]
+see_also = ["tube_bank_maximum_velocity", "heat_transfer.zukauskas_tube_bank"]
 
 examples = [
   { given = { N_L = 7, chi = 1.1, rho = "1.2 kg/m^3", V_max = "9 m/s", f = 0.2 }, expect = { Delta_p = 74.844 } },

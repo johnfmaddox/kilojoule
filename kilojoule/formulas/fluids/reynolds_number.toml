@@ -7,7 +7,7 @@ output = "Re_D"
 note = "For a tube, V is the mean velocity and D the diameter (the hydraulic diameter for other ducts); across a cylinder or sphere, V is the free-stream velocity."
 
 [applies_to]
-convection = ["forced"]
+flow = ["internal", "external"]
 
 [symbols]
 Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }

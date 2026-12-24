@@ -5,7 +5,7 @@ description = "Ratio of heat carried by the flow (advection) to heat conducted t
 equation = "Pe_L = V*L/alpha"
 output = "Pe_L"
 note = "It equals Re_L*Pr. Use the length the correlation is based on (x, L or D)."
-see_also = ["reynolds_number", "prandtl_number"]
+see_also = ["fluids.reynolds_number", "prandtl_number"]
 
 [applies_to]
 mode = "convection"

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 270" width="520" height="270" font-family="Helvetica, Arial, sans-serif" font-size="16">
+  <title>Parallel flow over a flat plate at surface temperature T_s: free stream velocity u_infinity and temperature T_infinity, laminar boundary layer from the leading edge to the transition point x_c, turbulent beyond; x measured from the leading edge, L the plate length</title>
+  <defs>
+    <marker id="kj-plate-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+    <marker id="kj-plate-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/>
+    </marker>
+    <pattern id="kj-plate-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#777" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <rect width="520" height="270" fill="#fff"/>
+  <!-- free stream -->
+  <g stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-plate-flow)">
+    <line x1="10" y1="80" x2="62" y2="80"/>
+    <line x1="10" y1="115" x2="62" y2="115"/>
+    <line x1="10" y1="150" x2="62" y2="150"/>
+  </g>
+  <text x="8" y="62" fill="#1f5fa8"><tspan font-style="italic">u</tspan><tspan font-size="11" dy="4">∞</tspan><tspan dy="-4">, </tspan><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4">∞</tspan></text>
+  <!-- boundary layer -->
+  <path d="M80,170 C110,160 150,152 230,146" fill="none" stroke="#1f5fa8" stroke-width="1.8"/>
+  <path d="M230,146 C260,128 300,112 470,92" fill="none" stroke="#1f5fa8" stroke-width="1.8"/>
+  <line x1="230" y1="170" x2="230" y2="100" stroke="#666" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="112" y="140" font-size="13" fill="#444">laminar</text>
+  <text x="330" y="88" font-size="13" fill="#444">turbulent</text>
+  <!-- plate -->
+  <rect x="80" y="170" width="390" height="10" fill="url(#kj-plate-hatch)" stroke="#b03a2e" stroke-width="1.5"/>
+  <text x="476" y="182" fill="#b03a2e"><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4" font-style="italic">s</tspan></text>
+  <!-- dimensions from the leading edge -->
+  <line x1="80" y1="182" x2="80" y2="258" stroke="#222" stroke-width="1"/>
+  <line x1="230" y1="182" x2="230" y2="212" stroke="#222" stroke-width="1"/>
+  <line x1="340" y1="182" x2="340" y2="232" stroke="#222" stroke-width="1"/>
+  <line x1="470" y1="182" x2="470" y2="258" stroke="#222" stroke-width="1"/>
+  <line x1="82" y1="202" x2="228" y2="202" stroke="#222" stroke-width="1.3" marker-start="url(#kj-plate-arrow)" marker-end="url(#kj-plate-arrow)"/>
+  <text x="146" y="194"><tspan font-style="italic">x</tspan><tspan font-size="11" dy="4" font-style="italic">c</tspan></text>
+  <line x1="82" y1="224" x2="338" y2="224" stroke="#222" stroke-width="1.3" marker-start="url(#kj-plate-arrow)" marker-end="url(#kj-plate-arrow)"/>
+  <text x="250" y="220" font-style="italic">x</text>
+  <line x1="82" y1="248" x2="468" y2="248" stroke="#222" stroke-width="1.3" marker-start="url(#kj-plate-arrow)" marker-end="url(#kj-plate-arrow)"/>
+  <text x="270" y="244" font-style="italic">L</text>
+</svg>

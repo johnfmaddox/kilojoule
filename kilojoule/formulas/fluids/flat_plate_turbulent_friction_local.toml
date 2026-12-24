@@ -17,7 +17,6 @@ examples = [
 
 [applies_to]
 flow = "external"
-convection = "forced"
 regime = "turbulent"
 geometry = "flat plate"
 

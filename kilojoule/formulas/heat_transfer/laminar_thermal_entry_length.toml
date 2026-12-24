@@ -9,7 +9,7 @@ instructions = "0.05 is a round, slightly long value: exact solutions reach the 
 assumptions = ["laminar flow", "constant properties"]
 range = ["Re_D < 2300"]
 references = [{ key = "Shah1978" }]
-see_also = ["laminar_hydrodynamic_entry_length", "hausen"]
+see_also = ["fluids.laminar_hydrodynamic_entry_length", "hausen"]
 examples = [
   { given = { Re_D = 1000, Pr = 7, D = "10 mm" }, expect = { x_fd_t = "3.5 m" } },
 ]

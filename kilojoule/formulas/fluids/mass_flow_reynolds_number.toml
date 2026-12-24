@@ -5,7 +5,7 @@ description = "Reynolds number of flow in a circular tube, from its mass flow ra
 equation = "Re_D = 4*mdot/(pi*D*mu)"
 output = "Re_D"
 note = "The same as rho*u_m*D/mu with u_m the mean velocity. Flow in a smooth tube is laminar below about 2300."
-see_also = ["heat_transfer.reynolds_number", "moody_friction_factor"]
+see_also = ["reynolds_number", "moody_friction_factor"]
 
 examples = [
   { given = { mdot = "0.01 kg/s", D = "0.02 m", mu = "1e-3 Pa*s" }, expect = { Re_D = 636.62 } },

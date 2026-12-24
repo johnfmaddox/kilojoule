@@ -9,7 +9,7 @@ instructions = "Find delta with the laminar boundary layer thickness formula. Th
 assumptions = ["laminar boundary layer", "heated from the leading edge", "steady, incompressible flow", "constant properties"]
 range = ["Pr >= 0.6"]
 references = [{ key = "Pohlhausen1921" }]
-see_also = ["flat_plate_laminar_boundary_layer", "flat_plate_laminar_local"]
+see_also = ["fluids.flat_plate_laminar_boundary_layer", "flat_plate_laminar_local"]
 examples = [
   { given = { delta = "10 mm", Pr = 0.7 }, expect = { delta_t = "11.262 mm" } },
 ]

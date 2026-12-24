@@ -7,7 +7,7 @@ note = "Nu_F and Nu_N are the forced and natural (free) convection Nusselt numbe
 instructions = "Assisting flow (buoyancy and the forced flow in the same direction, as upward flow over a hot vertical plate) and transverse flow (as horizontal flow over a hot cylinder) add; opposing flow subtracts. n = 3 usually fits best; 7/2 and 4 may suit transverse flow over horizontal plates and over cylinders or spheres. It's a first approximation."
 assumptions = ["first approximation"]
 references = [{ key = "Churchill2002b" }]
-see_also = ["grashof_number", "reynolds_number"]
+see_also = ["grashof_number", "fluids.reynolds_number"]
 
 examples = [
   { given = { Nu_F = 50, Nu_N = 20, n = 3, flow = "assisting" }, expect = { Nu = 51.045 } },

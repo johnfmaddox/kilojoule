@@ -8,7 +8,7 @@ instructions = "The secondary flow raises the friction factor above the straight
 assumptions = ["fully developed laminar flow", "C/D >= 3"]
 range = ["C/D >= 3"]
 references = [{ key = "Shah1987" }]
-see_also = ["moody_friction_factor", "heat_transfer.helical_coil_critical_reynolds", "heat_transfer.helical_coil_laminar"]
+see_also = ["moody_friction_factor", "helical_coil_critical_reynolds", "heat_transfer.helical_coil_laminar"]
 
 examples = [
   { given = { Re_D = 50, D = "10 mm", C = "100 mm" }, expect = { f = 1.28 } },

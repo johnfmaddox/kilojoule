@@ -8,7 +8,7 @@ instructions = "Zukauskas tabulates C_2 for N_L = 1, 2, 3, 4, 5, 7, 10, 13 and 1
 assumptions = ["Re_D_max >= 1000"]
 range = ["N_L >= 1"]
 references = [{ key = "Zukauskas1972" }]
-see_also = ["zukauskas_tube_bank", "tube_bank_maximum_velocity"]
+see_also = ["zukauskas_tube_bank", "fluids.tube_bank_maximum_velocity"]
 
 examples = [
   { given = { N_L = 3, arrangement = "aligned" }, expect = { C_2 = 0.86 } },

@@ -9,7 +9,7 @@ instructions = "Re_x_c is the Reynolds number at transition, usually 5e5, where 
 assumptions = ["laminar to x_c, turbulent from x_c to L", "abrupt transition", "smooth plate", "steady, incompressible flow", "constant properties"]
 range = ["Re_x_c <= Re_L <= 1e8"]
 references = [{ key = "Schlichting2000" }]
-see_also = ["flat_plate_turbulent_friction_local", "flat_plate_laminar_friction_average", "flat_plate_mixed_average"]
+see_also = ["flat_plate_turbulent_friction_local", "flat_plate_laminar_friction_average", "heat_transfer.flat_plate_mixed_average"]
 
 examples = [
   { given = { Re_L = 1e6, Re_x_c = 5e5 }, expect = { Cbar_f_L = 0.0029264 } },
@@ -18,7 +18,6 @@ examples = [
 
 [applies_to]
 flow = "external"
-convection = "forced"
 regime = ["laminar", "turbulent"]
 geometry = "flat plate"
 

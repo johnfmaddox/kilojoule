@@ -10,7 +10,7 @@ instructions = "Here a = 1 + 927*(C/D)/(Re_D**2*Pr) and b = 1 + 0.477/Pr. The he
 assumptions = ["fully developed laminar flow", "uniform surface temperature", "C/D >= 3"]
 range = ["0.005 <= Pr <= 1600", "1 <= Re_D*(D/C)**(1/2) <= 1000", "C/D >= 3"]
 references = [{ key = "Shah1987" }]
-see_also = ["helical_coil_critical_reynolds", "fluids.helical_coil_friction"]
+see_also = ["fluids.helical_coil_critical_reynolds", "fluids.helical_coil_friction"]
 
 examples = [
   { given = { Re_D = 1000, Pr = 5, D = "10 mm", C = "100 mm", mu = "1.2e-3 Pa*s", mu_s = "1e-3 Pa*s" }, expect = { Nu_D = 18.837 } },

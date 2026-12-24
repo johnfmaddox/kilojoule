@@ -7,7 +7,7 @@ note = "V is the velocity approaching the bank. In an aligned bank, and in a sta
 instructions = "Use V_max in Re_D_max = V_max*D/nu for the Zukauskas tube-bank correlation."
 assumptions = ["incompressible flow", "circular tubes"]
 references = [{ key = "Zukauskas1972" }]
-see_also = ["zukauskas_tube_bank", "tube_bank_row_correction"]
+see_also = ["heat_transfer.zukauskas_tube_bank", "heat_transfer.tube_bank_row_correction"]
 
 examples = [
   { given = { V = "6 m/s", S_T = "30 mm", S_L = "20 mm", D = "10 mm", arrangement = "aligned" }, expect = { V_max = 9 } },

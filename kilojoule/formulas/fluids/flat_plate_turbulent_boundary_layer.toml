@@ -9,14 +9,13 @@ instructions = "From von Kármán's momentum integral with a 1/7-power velocity 
 assumptions = ["turbulent boundary layer from the leading edge", "zero pressure gradient", "smooth surface", "steady, incompressible flow", "constant properties"]
 range = ["Re_x <= 1e8"]
 references = [{ key = "Karman1921" }]
-see_also = ["flat_plate_laminar_boundary_layer", "flat_plate_turbulent_local"]
+see_also = ["flat_plate_laminar_boundary_layer", "heat_transfer.flat_plate_turbulent_local"]
 examples = [
   { given = { x = "1 m", Re_x = 1e7 }, expect = { delta = "0.014730 m" } },
 ]
 
 [applies_to]
 flow = "external"
-convection = "forced"
 regime = "turbulent"
 geometry = "flat plate"
 

@@ -9,14 +9,13 @@ instructions = "0.05 rounds Langhaar's 0.0575, the distance at which the centerl
 assumptions = ["laminar flow", "uniform velocity at the entrance", "constant properties"]
 range = ["Re_D < 2300"]
 references = [{ key = "Langhaar1942" }]
-see_also = ["laminar_thermal_entry_length"]
+see_also = ["heat_transfer.laminar_thermal_entry_length"]
 examples = [
   { given = { Re_D = 1000, D = "10 mm" }, expect = { x_fd_h = "0.5 m" } },
 ]
 
 [applies_to]
 flow = "internal"
-convection = "forced"
 regime = "laminar"
 development = "developing"
 geometry = "circular tube"
