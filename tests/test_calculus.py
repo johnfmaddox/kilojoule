@@ -263,11 +263,12 @@ def test_a_condition_with_no_equation_waits():
     assert "Solved" not in output and "T" not in namespace
 
 
-def test_two_equations_for_one_function_are_not_solved_yet():
+def test_more_equations_than_functions_are_not_solved():
     namespace = _mug()
     source = MUG.replace("T(t_0)", "kj.d(T)/kj.d(t) == Quantity(1, 'K/min')\nT(t_0)")
     output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
-    assert "**Not solved:** lines 4 and 5 for $T$: it has more than one differential equation" in output
+    assert ("**Not solved:** lines 4 and 5 for $T$: lines 4 and 5 are more differential equations than unknown "
+            "functions ($T$): one is needed for each") in output
     assert output.count("**Not solved:**") == 1
 
 
@@ -421,3 +422,90 @@ def test_an_integral_with_no_limits_is_a_function(method):
     # its derivative is the integrand
     rate = (kj.d(E) / kj.d(namespace["t"]))(Quantity(30, "min")).to("W").magnitude
     assert rate == pytest.approx(1.2 * (_exact(namespace, 30) - 20), rel=1e-7)
+
+
+# ---------------------------------------------------------------- systems
+
+
+TWO = """t = kj.Variable("min")
+T_1 = Unknown("degC", of=t)
+T_2 = Unknown("degC", of=t)
+kj.d(T_1)/kj.d(t) == -k*(T_1 - T_2)  #[solve=METHOD]
+kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)
+T_1(t_0) == T_10
+T_2(t_0) == T_20
+T_1e = T_1(t_1)
+"""
+
+
+def _two(**more):
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "k": Quantity(0.1, "1/min"),
+                 "t_0": Quantity(0, "min"), "t_1": Quantity(5, "min"), "T_10": Quantity(80, "degC"),
+                 "T_20": Quantity(20, "degC")}
+    namespace.update(more)
+    return namespace
+
+
+def _two_exact(minutes, k=0.1):
+    """Two bodies exchanging heat: the mean stays, the difference decays"""
+    return 50 + 30 * math.exp(-2 * k * minutes)
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_a_system_of_two_functions_is_solved(method):
+    namespace = _two()
+    output = Calculations(namespace=namespace, input_string=TWO.replace("METHOD", method), solve=True).cell_output
+    how = "symbolically" if method == "auto" else "numerically"
+    assert f"**Solved** lines 5, 6, 7 and 8 for $T_{{1}}$, $T_{{2}}$, {how}" in output
+    assert namespace["T_1e"].to("degC").magnitude == pytest.approx(_two_exact(5), rel=1e-7)
+    at = Quantity(12, "min")
+    total = namespace["T_1"](at).to("K").magnitude + namespace["T_2"](at).to("K").magnitude
+    assert total == pytest.approx(2 * (50 + 273.15), rel=1e-9)
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_unknown_in_a_system_takes_one_more_condition(method):
+    namespace = _two(T_1x=Quantity(_two_exact(5, k=0.3), "degC"))
+    del namespace["k"]
+    source = TWO.replace("T_1e = T_1(t_1)\n", "T_1(t_1) == T_1x\n").replace(
+        "T_2 = Unknown", "k = Unknown('1/min')\nT_2 = Unknown")
+    Calculations(namespace=namespace, input_string=source.replace("METHOD", method), solve=True)
+    assert namespace["k"].to("1/min").magnitude == pytest.approx(0.3, rel=1e-6)
+
+
+def test_a_second_order_system_two_masses_on_springs():
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "w": Quantity(2, "1/s"),
+                 "t_0": Quantity(0, "s"), "t_1": Quantity(1.3, "s")}
+    source = """t = kj.Variable("s")
+x_1 = Unknown("m", of=t)
+x_2 = Unknown("m", of=t)
+kj.d(x_1, 2)/kj.d(t)**2 == -2*w**2*x_1 + w**2*x_2  #[solve=numeric]
+kj.d(x_2, 2)/kj.d(t)**2 == w**2*x_1 - 2*w**2*x_2
+x_1(t_0) == Quantity(1, "m")
+x_2(t_0) == Quantity(1, "m")
+kj.at(kj.d(x_1)/kj.d(t), t=t_0) == Quantity(0, "m/s")
+kj.at(kj.d(x_2)/kj.d(t), t=t_0) == Quantity(0, "m/s")
+"""
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** lines 5, 6, 7, 8, 9 and 10 for $x_{1}$, $x_{2}$, numerically" in output
+    # the in-phase mode: both move as cos(w t)
+    for name in ("x_1", "x_2"):
+        assert namespace[name](namespace["t_1"]).to("m").magnitude == pytest.approx(math.cos(2.6), abs=1e-7)
+    velocity = (kj.d(namespace["x_1"]) / kj.d(namespace["t"]))(namespace["t_1"]).to("m/s").magnitude
+    assert velocity == pytest.approx(-2 * math.sin(2.6), abs=1e-6)
+
+
+def test_a_system_short_of_equations_waits():
+    namespace = _two()
+    source = TWO.replace("kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)\n", "")
+    output = Calculations(namespace=namespace, input_string=source.replace("METHOD", "auto"), solve=True).cell_output
+    assert "Solved" not in output and "T_1" not in namespace
+
+
+def test_an_equation_with_no_derivative_of_a_function_is_not_solved_yet():
+    namespace = _two()
+    source = TWO.replace("kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)", "T_2 == T_1 - Quantity(5, 'delta_degC')")
+    output = Calculations(namespace=namespace, input_string=source.replace("METHOD", "auto"), solve=True).cell_output
+    assert ("**Not solved:** lines 5 and 6 for $T_{1}$, $T_{2}$: lines 5 and 6 have no derivative of $T_{2}$: "
+            "an equation of unknown functions with no derivative isn't solved yet") in output
+    assert output.count("**Not solved:**") == 1

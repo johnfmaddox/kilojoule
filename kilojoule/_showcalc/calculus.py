@@ -670,11 +670,15 @@ def as_function(value, variable):
                           expression=magnitude)
 
 
-def ode_function(name, variable, units, display, integrated, order=0):
+def ode_function(name, variable, units, display, integrated, order=0, offset=0, n=None):
     """A numeric solution of an initial-value problem, or its `order`\\ th
-    derivative, as a :class:`SolvedFunction`"""
+    derivative, as a :class:`SolvedFunction`: the function whose values
+    and derivatives are the integration's states `offset` on (of a
+    system's, those of one of its functions), `n` of them (its order)"""
     from ..units import Quantity
 
+    if n is None:
+        n = integrated.n
     derivative_units = units
     variable_units = getattr(variable, "units", None)
     if order and variable_units is not None:
@@ -682,14 +686,21 @@ def ode_function(name, variable, units, display, integrated, order=0):
             else (1 / Quantity(1, variable_units) ** order).units
 
     def derivative(more):
-        if order + more > integrated.n:
+        if order + more > n:
             raise TypeError(f"{name}'s derivative of order {order + more} isn't kept: its differential "
-                            f"equation is of order {integrated.n}")
-        return ode_function(name, variable, units, display, integrated, order + more)
+                            f"equation is of order {n}")
+        return ode_function(name, variable, units, display, integrated, order + more, offset, n)
+
+    if order < n:
+        def evaluate(x):
+            return integrated.value(x, offset + order)
+    else:
+        def evaluate(x):
+            return integrated.value(x, offset + n - 1, slope=True)
 
     found = SolvedFunction(name if not order else f"d{order}{name}", variable, derivative_units,
-                           display if not order else None, evaluate=lambda x: integrated.value(x, order),
-                           derivative=derivative, start=integrated.x0)
+                           display if not order else None, evaluate=evaluate, derivative=derivative,
+                           start=integrated.x0)
     found._integrated = integrated
     return found
 
@@ -733,8 +744,10 @@ class _Integrated:
                 raise ValueError(f"the differential equation couldn't be integrated past {end:g} "
                                  f"({result.message})")
 
-    def value(self, x, k=0):
-        """The `k`\\ th derivative of the solution at `x`, an array"""
+    def value(self, x, k=0, slope=False):
+        """State `k` of the solution at `x`, an array: for a single
+        equation, its `k`\\ th derivative; with `slope`, the derivative of
+        state `k` instead, from the equations"""
         import numpy as np
 
         x = np.asarray(x, dtype=float)
@@ -753,10 +766,10 @@ class _Integrated:
                 mask = (flat >= low) & (flat <= high) & ~at_start & np.isnan(states[0])
                 if mask.any():
                     states[:, mask] = solution(flat[mask]).reshape(self.n, -1)
-        if k < self.n:
+        if not slope:
             out = states[k]
         else:
-            out = np.array([self.rhs(xi, states[:, i])[-1] for i, xi in enumerate(flat)])
+            out = np.array([self.rhs(xi, states[:, i])[k] for i, xi in enumerate(flat)])
         return out.reshape(x.shape)
 
 

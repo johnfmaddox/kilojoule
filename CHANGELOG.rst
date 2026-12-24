@@ -84,6 +84,12 @@ Unreleased
   again if the values are cleared. A line is drawn with the values its
   names had when it ran. In a kernel, "cell [n]" in the solver's
   output was one too high (IPython 9); it's the cell's number now.
+- Systems of differential equations in the solver (roadmap feature 4,
+  step 5): unknown functions whose equations hold each other are solved
+  together, with ``dsolve`` or by shooting their states together, one
+  equation for each function, of any order. A function short of an
+  equation waits; more equations than functions, or one with no
+  derivative of a function, is reported as not solved.
 - Integrals (roadmap feature 4, step 5, D107): ``kj.Integral(f, (t, a,
   b))`` is the integral of ``f`` from ``t = a`` to ``b``, shown with its
   limits as on a ``#=`` line: a value when everything in it is known

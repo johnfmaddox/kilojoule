@@ -146,8 +146,25 @@ The solved function is an ordinary function in the namespace:
 
 The line with the differential equation keeps its unknowns after the solve, because the report gives its solution. A condition line is drawn again with the values.
 
+### Systems
+
+Several unknown functions of one variable whose differential equations hold each other are solved together, as a system. Write one differential equation for each function:
+
+```python
+%%showcalc
+t = kj.Variable("min")
+T_1 = Unknown("degC", of=t)
+T_2 = Unknown("degC", of=t)
+kj.d(T_1)/kj.d(t) == -k*(T_1 - T_2)
+kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)
+T_1(t_0) == T_10
+T_2(t_0) == T_20
+```
+
+The system needs a condition for each order of each function: here one each. Until it has an equation for each function, it waits. More equations than functions, or an equation with no derivative of a function in it (`T_2 == T_1 - dT`), is reported as not solved. The report gives each function's closed form, or says it was solved numerically.
+
 > [!note] Not solved yet
-> A system of differential equations, conditions that tie two unknown functions together, a function of more than one variable (`of=(x, t)`), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
+> Conditions that tie two separate systems together, an equation of unknown functions with no derivative in it, a system whose equation uses another function's value at a point, a function of more than one variable (`of=(x, t)`), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
 
 ## Integrals
 
@@ -164,5 +181,5 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 
 ## What isn't solved yet
 
-- Integral equations, and systems of differential equations.
+- Integral equations, and equations of unknown functions with no derivative in them.
 - Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.
