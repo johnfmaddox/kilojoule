@@ -256,6 +256,30 @@ def test_a_sum_inside_a_product_is_in_parentheses():
     assert symbolic.endswith(r"\right)")
 
 
+@pytest.mark.parametrize(
+    "source, symbolic, numeric",
+    [
+        # a · −b read as a minus sign between factors
+        ("x = a*(-b)", r"a \cdot \left( -b \right)", r"1\ \mathrm{kg} \cdot \left( -\left( 2\ \mathrm{kg} \right) \right)"),
+        ("x = a*(-2)", r"a \cdot \left( -2 \right)", r"1\ \mathrm{kg} \cdot \left( -2 \right)"),
+        ("x = a*c", r"a \cdot c", r"1\ \mathrm{kg} \cdot \left( -3\ \mathrm{kg} \right)"),
+        # a factor on the left needs no parentheses
+        ("x = c*a", r"c \cdot a", r"-3\ \mathrm{kg} \cdot 1\ \mathrm{kg}"),
+        # {-a}^{2} read as −a²
+        ("x = (-a)**2", r"{\left( -a \right)}^{2}", r"{\left(-\left( 1\ \mathrm{kg} \right) \right)}^{2}"),
+        ("x = n**2", r"{n}^{2}", r"{\left( -2 \right)}^{2}"),
+        ("x = -a**2", r"-{a}^{2}", r"-\left( {\left(1\ \mathrm{kg} \right)}^{2} \right)"),
+        # a + −b and a − −b
+        ("x = a + (-b)", r"a + \left( -b \right)", r"1\ \mathrm{kg} + \left( -\left( 2\ \mathrm{kg} \right) \right)"),
+        ("x = a + c", r"a + c", r"1\ \mathrm{kg} + \left( -3\ \mathrm{kg} \right)"),
+        ("x = a - (-b)", r"a - \left( -b \right)", r"1\ \mathrm{kg} - \left( -\left( 2\ \mathrm{kg} \right) \right)"),
+    ],
+)
+def test_a_negative_operand_after_an_operator_is_in_parentheses(source, symbolic, numeric):
+    namespace = {**_sequence_namespace(), "c": Quantity(-3, "kg"), "n": -2}
+    assert _rhs(source, namespace) == (symbolic, numeric)
+
+
 def test_list_comprehension_values_that_are_strings_are_not_run_as_code():
     """The values went through to_numeric, which evaluates a string, so
     ["a", "b"] showed the values of a and b"""

@@ -153,6 +153,15 @@ def _parenthesized(rendered: "Rendered") -> "Rendered":
     return Rendered(f"\\left( {rendered.symbolic} \\right)", f"\\left( {rendered.numeric} \\right)")
 
 
+def _unsigned(latex: str) -> str:
+    """`latex` in parentheses if it starts with a sign, for an operand
+    after another operator or under an exponent: a · (−b), not a · −b;
+    (−a)², not −a²"""
+    if latex.lstrip().startswith(("-", "+")):
+        return f"\\left( {latex} \\right)"
+    return latex
+
+
 def _is_plus_minus(node: ast.AST) -> bool:
     """Whether `node` is pint's ``x.plus_minus(u)`` with an uncertainty"""
     return (
@@ -700,13 +709,14 @@ class Renderer:
 
         match node.op:
             case ast.Add():
+                # a + (−b), not a + −b: in the code, or for a negative value
+                rs, rn = self._unsigned(node.right, rs, rn)
                 return Rendered(f"{ls} + {rs}", f"{ln} + {rn}")
             case ast.Sub():
                 if _is_sum(node.right):
                     rs = f" \\left( {rs} \\right)"
                     rn = f"\\left( {rn} \\right)"
-                if rn.startswith("-"):
-                    rn = f"\\left( {rn} \\right)"
+                rs, rn = self._unsigned(node.right, rs, rn)
                 return Rendered(f" {ls} - {rs} ", f" {ln} - {rn} ")
             case ast.Mult():
                 if _is_sum(node.left):
@@ -715,6 +725,8 @@ class Renderer:
                 if _is_sum(node.right):
                     rs = f"\\left( {rs} \\right)"
                     rn = f"\\left( {rn} \\right)"
+                # a · (−b), not a · −b; a factor on the left needs none
+                rs, rn = self._unsigned(node.right, rs, rn)
                 times = self._display.multiplication_symbol
                 if self.forms:
                     from . import forms
@@ -730,8 +742,11 @@ class Renderer:
                 if isinstance(node.left, ast.BinOp):
                     ls = f"\\left({ls}\\right)"
                     ln = f"\\left({ln}\\right)"
-                elif "\\ " in ln or "^" in ln:
-                    ln = f"\\left({ln} \\right)"
+                else:
+                    if "\\ " in ln or "^" in ln:
+                        ln = f"\\left({ln} \\right)"
+                    # (−a)², not −a²: a negative base, written or as a value
+                    ls, ln = self._unsigned(node.left, ls, ln)
                 if isinstance(node.right, ast.BinOp) and not isinstance(node.right.op, ast.Div):
                     rs = f"\\left({rs}\\right)"
                     rn = f"\\left({rn}\\right)"
@@ -773,6 +788,14 @@ class Renderer:
                 )
                 code = _code_latex(self.source(node))
                 return Rendered(code, code)
+
+    def _unsigned(self, node, symbolic, numeric):
+        """An operand's symbolic and numeric forms, each in parentheses if
+        it starts with a sign (:func:`_unsigned`); a ``$…$`` atom is shown
+        as written"""
+        if isinstance(node, ast.Name) and node.id in self.atoms:
+            return symbolic, numeric
+        return _unsigned(symbolic), _unsigned(numeric)
 
     def _temperatures_shown(self, node, left, right):
         """The operands of a sum or difference, with temperatures in their

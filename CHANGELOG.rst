@@ -4,6 +4,14 @@ Changelog
 
 Unreleased
 ==========
+- A negative operand after another operator, or as the base of a power,
+  is shown in parentheses, in the symbolic line, the numeric line and
+  ``#=`` lines: ``a \cdot \left( -b \right)``, ``{\left( -a \right)}^{2}``,
+  ``a + \left( -b \right)``, where ``a \cdot -b`` and ``a + -b`` were
+  shown before. This covers a value that is negative, such as a
+  ``\Delta h`` of −73.6 kJ/kg, as well as a minus sign written in the
+  code. ``-a**2`` is still shown as ``-a^{2}``, and a ``$…$`` atom as
+  written.
 - kiloJoule bundles the Latin Modern Roman text fonts (regular, italic,
   bold, bold italic; about 460 KB), so figures look the same on every
   machine and match LaTeX documents and notebook math.
