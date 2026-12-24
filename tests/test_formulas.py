@@ -119,6 +119,49 @@ def test_implicit_equation_is_solved():
     assert formulas.haaland(**rough).magnitude == pytest.approx(f, rel=0.02)
 
 
+def test_arrays_in_different_cases_are_found_element_by_element():
+    import numpy as np
+
+    rough = dict(epsilon=Quantity(0.0015, "mm"), D=Quantity(2, "cm"))
+    re = [1000, 5e4, 1e5]  # laminar, then Colebrook, solved for numerically
+    f = formulas.moody_friction_factor(Re_D=Quantity(np.array(re), ""), **rough)
+    assert f.shape == (3,)
+    for value, r in zip(f.magnitude, re):
+        assert value == pytest.approx(formulas.moody_friction_factor(Re_D=r, **rough).magnitude)
+    # an explicit equation solved for numerically
+    f_H = formulas.haaland(Re_D=np.array([5e4, 1e5]), **rough)
+    assert list(f_H.magnitude) == pytest.approx([formulas.haaland(Re_D=r, **rough).magnitude for r in (5e4, 1e5)])
+    # arrays broadcast together
+    grid = formulas.moody_friction_factor(Re_D=np.array([[5e4], [1e5]]), D=rough["D"],
+                                          epsilon=Quantity(np.array([0.0015, 0.05]), "mm"))
+    assert grid.shape == (2, 2)
+    assert grid.magnitude[1, 0] == pytest.approx(f.magnitude[2])
+    with pytest.raises(ValueError, match="don't broadcast"):
+        formulas.moody_friction_factor(Re_D=np.array([5e4, 1e5, 2e5]), epsilon=rough["epsilon"],
+                                       D=Quantity(np.array([1, 2]), "cm"))
+
+
+def test_an_array_out_of_range_warns_once():
+    import numpy as np
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        nu = formulas.dittus_boelter(Re_D=np.array([5e3, 5e4]), Pr=0.7, process="heating")
+    assert nu.magnitude[1] == pytest.approx(0.023 * 5e4**0.8 * 0.7**0.4)
+    assert len(caught) == 1 and "Re_D = [5000, 50000]" in str(caught[0].message)
+    # a chained range compares each element
+    assert formulas.hilpert.check(Re_D=np.array([10, 1e3]), Pr=0.7)
+    assert not formulas.hilpert.check(Re_D=np.array([10, 1e6]), Pr=0.7)
+
+
+def test_an_element_without_a_value_says_which():
+    import numpy as np
+
+    with pytest.raises(ValueError, match=r"element 1: Nu_D = 1e-09"):
+        formulas.dittus_boelter.evaluate("Re_D", Nu_D=np.array([150, 1e-9]), Pr=0.7, process="heating",
+                                         bounds=(1, 1e7))
+
+
 @pytest.mark.parametrize("re", [1, 20, 1000, 2e4, 1e5])
 def test_cases_chosen_by_value_both_ways(re):
     case = formulas.hilpert.case(Re_D=re)

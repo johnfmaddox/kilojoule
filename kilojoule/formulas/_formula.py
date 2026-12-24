@@ -14,6 +14,7 @@ import contextlib
 import copy
 import contextvars
 import difflib
+import functools
 import io
 import keyword
 import logging
@@ -309,8 +310,7 @@ class Condition:
         if not self.names <= magnitudes.keys():
             return None
         namespace = {**_NUMPY, **{n: magnitudes[n] for n in self.names}}
-        result = eval(compile(ast.Expression(self.node), "<condition>", "eval"),
-                      {"__builtins__": {}}, namespace)
+        result = eval(_elementwise_code(self.text, self.node), {"__builtins__": {}, "_np": np}, namespace)
         return bool(np.all(result))
 
     def bounds(self, name, known=None):
@@ -353,6 +353,41 @@ class Condition:
             text, powers = _powers_of_ten(comparison)
             parts.append(_render_latex(_tidy(text), {**(latex_names or {}), **powers}))
         return ("\\ \\text{or}\\ " if _is_or(self.node) else ",\\ ").join(parts)
+
+
+@functools.cache
+def _elementwise_code(text, node):
+    """A condition's code, comparing arrays element by element: a chain
+    (``a <= x < b``) and ``and``/``or`` don't take arrays, so they become
+    numpy's logical functions; numbers behave as before"""
+
+    class Elementwise(ast.NodeTransformer):
+        @staticmethod
+        def call(function, args):
+            return ast.Call(func=ast.Attribute(value=ast.Name("_np", ast.Load()), attr=function, ctx=ast.Load()),
+                            args=args, keywords=[])
+
+        def visit_Compare(self, n):
+            self.generic_visit(n)
+            if len(n.ops) == 1:
+                return n
+            operands = [n.left, *n.comparators]
+            pairs = [ast.Compare(left=operands[i], ops=[op], comparators=[operands[i + 1]])
+                     for i, op in enumerate(n.ops)]
+            return self.reduce("logical_and", pairs)
+
+        def visit_BoolOp(self, n):
+            self.generic_visit(n)
+            return self.reduce("logical_and" if isinstance(n.op, ast.And) else "logical_or", n.values)
+
+        def reduce(self, function, values):
+            result = values[0]
+            for value in values[1:]:
+                result = self.call(function, [result, value])
+            return result
+
+    tree = ast.fix_missing_locations(Elementwise().visit(ast.Expression(copy.deepcopy(node))))
+    return compile(tree, f"<condition {text}>", "eval")
 
 
 def _powers_of_ten(node):
@@ -442,6 +477,12 @@ def _format_value(value):
     if isinstance(value, numbers.Number) and not isinstance(value, bool):
         number = _plain_number(value)
         return f"{number:g}" if isinstance(number, float) else f"{number}"
+    if isinstance(value, np.ndarray) and value.ndim > 0:
+        # [5000, 50000], and past six numbers [1, 2, 3, ..., 98, 99, 100]
+        flat = [_format_value(x.item()) for x in value.ravel()]
+        if len(flat) > 6:
+            flat = [*flat[:3], "...", *flat[-3:]]
+        return "[" + ", ".join(flat) + "]"
     return str(value)
 
 
@@ -1008,6 +1049,13 @@ class Formula:
         (:class:`FormulaRangeWarning`); ``params["formulas.out_of_range"]``
         can make it an error or turn it off.
 
+        Values may be arrays, which broadcast as numpy's do: the result
+        is an array of the same shape, each element found from the
+        others' elements, each in its own case (laminar and turbulent
+        Reynolds numbers in one array) and solved for on its own when it
+        has to be found numerically. A value out of range warns once, for
+        the whole array.
+
         :param target: the symbol to find
         :param bounds: ``(low, high)`` to look for it in, numbers in its
             declared units or quantities
@@ -1016,6 +1064,68 @@ class Formula:
         :raises ValueError: if no case applies, or no root (or more than
             one) is found
         """
+        shape = self._array_shape(given)
+        if shape is None:
+            return self._evaluate(target, bounds, given)
+        try:
+            # all at once, where the elements share a case and the
+            # equation gives the target directly
+            return self._evaluate(target, bounds, given)
+        except FormulaRangeError:
+            raise
+        except (TypeError, ValueError):
+            pass  # cases differ between elements, or it's solved for numerically
+        return self._evaluate_each(target, bounds, given, shape)
+
+    def _array_shape(self, given):
+        """The shape the symbols' array values in `given` broadcast to,
+        or ``None`` if none is an array
+
+        :raises ValueError: if their shapes don't broadcast
+        """
+        shapes = {name: np.shape(value.magnitude if _is_quantity(value) else value)
+                  for name, value in given.items()
+                  if name in self.symbols and not isinstance(value, (str, bool))
+                  and np.ndim(value.magnitude if _is_quantity(value) else value) > 0}
+        if not shapes:
+            return None
+        try:
+            return np.broadcast_shapes(*shapes.values())
+        except ValueError:
+            shown = ", ".join(f"{n} {s}" for n, s in shapes.items())
+            raise ValueError(f"{self.name}: arrays of shapes that don't broadcast together: {shown}") from None
+
+    def _evaluate_each(self, target, bounds, given, shape):
+        """:meth:`evaluate` for each element of `given`'s arrays, which
+        broadcast to `shape`, put together in an array of that shape"""
+        arrays = {}
+        for name, value in given.items():
+            if name not in self.symbols or isinstance(value, (str, bool)):
+                continue
+            magnitude = value.magnitude if _is_quantity(value) else value
+            if np.ndim(magnitude) > 0:
+                arrays[name] = (np.broadcast_to(np.asarray(magnitude), shape),
+                                value.units if _is_quantity(value) else None)
+        found = []
+        for index in np.ndindex(shape):
+            one = dict(given)
+            for name, (magnitudes, units) in arrays.items():
+                element = magnitudes[index].item()
+                one[name] = element if units is None else _quantity(element, units)
+            try:
+                found.append(self._evaluate(target, bounds, one, warn=False).magnitude)
+            except ValueError as error:
+                where = index[0] if len(shape) == 1 else index
+                shown = ", ".join(f"{n} = {_format_value(one[n])}" for n in arrays)
+                raise type(error)(f"{error} (element {where}: {shown})") from None
+        value = _quantity(np.array(found, dtype=float).reshape(shape), self.symbols[target].units)
+        values, _ = self._split(given, target)
+        self._warn_range({**values, target: value})
+        return value
+
+    def _evaluate(self, target, bounds, given, warn=True):
+        """:meth:`evaluate` for values that are numbers, or arrays whose
+        elements share a case; `warn` false leaves out the range warning"""
         _sources.record_formula(self)
         self._need_equation()
         if target not in self.equation_symbols:
@@ -1067,7 +1177,8 @@ class Formula:
                 shown = ", ".join(_format_value(r[0]) for r in results)
                 raise ValueError(f"{self.name}: {target} could be {shown}; give bounds=(low, high)")
         value, _ = results[0]
-        self._warn_range({**values, target: value})
+        if warn:
+            self._warn_range({**values, target: value})
         return value
 
     def balance(self, **given):
@@ -1138,18 +1249,37 @@ class Formula:
             size = abs(_quantity(lhs).to_base_units().magnitude) + abs(_quantity(rhs).to_base_units().magnitude)
             return float(difference.to_base_units().magnitude), size
 
+        if any(np.ndim(v.magnitude) > 0 for v in values.values()):
+            # evaluate() finds each element on its own
+            raise TypeError(f"{self.name}: {target} is found numerically one value at a time")
+
+        def residuals(xs):
+            """The residual at every trial value at once"""
+            trial = {**values, target: _quantity(xs, units)}
+            lhs, rhs = self._side(0, trial, case), self._side(1, trial, case)
+            difference = (_quantity(lhs) - _quantity(rhs)).to_base_units().magnitude
+            return np.broadcast_to(np.asarray(difference, dtype=float), xs.shape)
+
         low, high = self._bounds(target, bounds)
         grid = _grid(low, high, self.symbols[target].positive)
-        samples = []
+        samples = None
         with np.errstate(all="ignore"), warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            for x in grid:
-                try:
-                    r, _ = residual(x)
-                except (ValueError, ZeroDivisionError, OverflowError, TypeError):
-                    continue
-                if np.isfinite(r):
-                    samples.append((x, r))
+            try:
+                # the whole grid in one evaluation: an equation is numpy's arithmetic
+                found = residuals(np.array(grid, dtype=float))
+                samples = [(x, float(r)) for x, r in zip(grid, found) if np.isfinite(r)]
+            except Exception as error:
+                logger.debug("%s: residual one trial value at a time: %s", self.id, error)
+            if samples is None:
+                samples = []
+                for x in grid:
+                    try:
+                        r, _ = residual(x)
+                    except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+                        continue
+                    if np.isfinite(r):
+                        samples.append((x, r))
             roots = []
             for (xa, ra), (xb, rb) in zip(samples, samples[1:]):
                 if ra == 0:
