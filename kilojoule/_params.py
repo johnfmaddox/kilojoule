@@ -93,6 +93,12 @@ def _fraction(value):
     return float(value)
 
 
+def _seconds(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < float("inf"):
+        raise ParameterError(f"must be a number of seconds greater than 0, not {value!r}")
+    return float(value)
+
+
 def _boolean(value):
     if not isinstance(value, bool):
         raise ParameterError(f"must be True or False, not {value!r}")
@@ -443,7 +449,13 @@ def _parameters():
             "auto", _choice(*SOLVER_METHODS),
             "how the solver works: 'auto' tries a symbolic solution first and solves numerically "
             "if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; "
-            "%%showcalc --solve METHOD says otherwise for one cell"),
+            "%%showcalc --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker "
+            "for the equations solved with its line"),
+        "solver.time_limit": _Parameter(
+            5.0, _seconds,
+            "how long, in seconds, the solver tries for a symbolic solution of a group of "
+            "equations before it solves them numerically ('auto') or gives up ('symbolic')",
+            _attribute("kilojoule._showcalc.solver", "time_limit")),
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "

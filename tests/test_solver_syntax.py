@@ -255,3 +255,24 @@ def test_the_magic_flag_takes_a_method():
     assert parse_argstring(magic, "--solve --strict").solve is True
     with pytest.raises(UsageError, match="takes no value, or one of auto, symbolic, numeric"):
         parse_argstring(magic, "--solve fast")
+
+
+# ---------------------------------------------------------------- the time limit (step 4)
+
+
+def test_the_time_limit_is_a_setting():
+    from kilojoule._showcalc import solver
+
+    assert params["solver.time_limit"] == 5.0
+    params["solver.time_limit"] = 20
+    assert params["solver.time_limit"] == 20.0 and solver.time_limit == 20.0
+    setup("thermo", solver={"time_limit": 2.5}, quiet=True)
+    assert solver.time_limit == 2.5
+    setup("thermo", quiet=True)
+    assert solver.time_limit == 5.0
+
+
+@pytest.mark.parametrize("value", [0, -1, float("inf"), True, "5 s"])
+def test_a_time_limit_that_is_not_a_positive_number_is_refused(value):
+    with pytest.raises(ParameterError, match="number of seconds greater than 0"):
+        params["solver.time_limit"] = value

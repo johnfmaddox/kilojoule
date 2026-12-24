@@ -43,7 +43,8 @@ from . import unknowns as _unknowns
 logger = logging.getLogger(__name__)
 
 #: how long a symbolic solution may take, in seconds, before the block
-#: is solved numerically (or, with ``"symbolic"``, left unsolved)
+#: is solved numerically (or, with ``"symbolic"``, left unsolved): the
+#: ``solver.time_limit`` setting
 time_limit = 5.0
 
 
@@ -146,6 +147,9 @@ class Relation:
     cell: CellRef | None = None
     problem: str | None = None
     """why it can't be used (its sides' units differ), if it can't"""
+    method: str | None = None
+    """its line's ``#[solve=…]`` marker: how the equations solved with it
+    are solved, rather than the cell's method"""
     _code: tuple = None
 
     def reference(self, cell: CellRef | None = None) -> str:
@@ -714,6 +718,17 @@ def _solve_block(block, namespace, registry, known, method):
     if any(v is None for v in variables):
         block.note = "an unknown went away"
         return
+    # a #[solve=METHOD] marker on one of its equations
+    asked = {}
+    for rel in block.relations:
+        if rel.method is not None:
+            asked.setdefault(rel.method, []).append(rel)
+    if len(asked) > 1:
+        block.note = "its equations ask for different methods: " + _join(
+            [f"`solve={m}` on {references(rels)}" for m, rels in asked.items()])
+        return
+    if asked:
+        method = next(iter(asked))
     reasons = []
     if method in ("auto", "symbolic"):
         values, reason = _symbolic(block, variables, namespace, registry, known)

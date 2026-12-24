@@ -52,9 +52,21 @@ Equations from earlier cells count too. A cell can leave $T_2$ unknown, with its
 
 | Method | What it does |
 | --- | --- |
-| `"auto"` (default) | Symbolically first, with SymPy, for up to 5 seconds; numerically if there's no symbolic solution. |
+| `"auto"` (default) | Symbolically first, with SymPy, for up to 5 seconds (`solver.time_limit`); numerically if there's no symbolic solution. |
 | `"symbolic"` | Symbolically only. A group with no symbolic solution stays unsolved, with a note saying why. |
 | `"numeric"` | Numerically only. |
+
+A `#[solve=…]` marker on one of the equations chooses for the group of equations solved with it, whatever the cell's method:
+
+```python
+%%showcalc
+h = c_p*(T_2 - T_1)   #[solve=numeric]
+h = 100*kJ/kg
+```
+
+The marker applies only to that group: other equations in the cell are solved the cell's way. If two equations of one group ask for different methods, the group isn't solved, and the report says which lines ask for which. A marker on a line that isn't an equation for the solver (it has no unknown) is warned about.
+
+`solver.time_limit` is how long, in seconds, SymPy may try before the group is solved numerically (`"auto"`) or left unsolved (`"symbolic"`): `kj.setup(..., solver={"time_limit": 20})`. A hard system can take SymPy a long time; the limit keeps a cell from hanging.
 
 A property call, such as `water.h(T=T[2], x=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
 
@@ -101,5 +113,4 @@ kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab sen
 ## What isn't solved yet
 
 - Differential and integral equations.
-- Choosing a method for one group of equations rather than a whole cell.
 - Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.

@@ -76,6 +76,10 @@ _PAGES_RE = re.compile(r"^pages=(?P<count>.*)$", re.I)
 # factors=off, factors=on: show unit conversions as factors (feature 16)
 _FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
 _FACTOR_CHOICES = {"on": True, "off": False}
+# solve=numeric: how the solver solves the equations solved with the line
+# (roadmap feature 4); the same methods as the solver.method setting
+_SOLVE_RE = re.compile(r"^solve=(?P<method>.*)$", re.I)
+SOLVE_METHODS = ("auto", "symbolic", "numeric")
 # eq:first-law: an equation's label, referenced as \eqref{eq:first-law}
 _LABEL_START_RE = re.compile(r"^eq:", re.I)
 #: what a label can be: ``eq:`` then letters, digits, ``-``, ``.`` and
@@ -97,6 +101,7 @@ def _is_option(token):
         or _SHOW_RE.match(low) is not None
         or _PASSES_RE.match(low) is not None
         or _FACTORS_RE.match(low) is not None
+        or _SOLVE_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
     )
@@ -229,6 +234,9 @@ class Marker:
     :ivar factors: ``factors=on`` or ``factors=off``: show unit
         conversions in the substituted form as factors, or ``None`` for
         the notebook's setting (``display.conversion_factors``)
+    :ivar solve: ``solve=numeric`` (or ``symbolic``, ``auto``): how the
+        solver solves the equations solved with this line's, or ``None``
+        for the cell's method
     :ivar tex: ``tex.before="…"``, ``tex.after="…"`` and
         ``tex.symbolic="…"``: raw LaTeX by key (:data:`TEX_KEYS`), as
         written
@@ -255,6 +263,7 @@ class Marker:
     passes: Optional[int | str] = None
     label: Optional[str] = None
     factors: Optional[bool] = None
+    solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
     student: bool = False
     locked: bool = False
@@ -266,7 +275,7 @@ class Marker:
         """Whether the marker sets any display option"""
         return (
             self.hide or self.box or self.emph or self.plot or self.table or self.show is not None
-            or self.passes is not None or self.factors is not None
+            or self.passes is not None or self.factors is not None or self.solve is not None
             or self.label is not None or bool(self.tex)
         )
 
@@ -409,6 +418,15 @@ def _parse(text):
             if choice not in _FACTOR_CHOICES:
                 return None, f"`{tok}` needs on or off, as in `factors=off`"
             marker.factors = _FACTOR_CHOICES[choice]
+            continue
+        solve = _SOLVE_RE.match(tok)
+        if solve:
+            if marker.solve is not None:
+                return None, f"`{tok}` repeats `solve=`, which can appear once"
+            method = solve.group("method").lower()
+            if method not in SOLVE_METHODS:
+                return None, f"`{tok}` needs auto, symbolic or numeric, as in `solve=numeric`"
+            marker.solve = method
             continue
         if marker.kind is not None:
             if marker.display is None and set(low) <= set(DISPLAY_LETTERS):
@@ -1094,7 +1112,7 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 class DisplayOptions:
     """How a ``%%showcalc`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
-    ``#[passes=8]``, ``#[eq:first-law]``, ``#[tex.after="…"]``, and on an
+    ``#[passes=8]``, ``#[solve=numeric]``, ``#[eq:first-law]``, ``#[tex.after="…"]``, and on an
     optimizer's call ``#[plot]`` and ``#[table]``)"""
 
     hide: bool = False
@@ -1109,6 +1127,9 @@ class DisplayOptions:
     """the row of the marker that gave the label"""
     factors: Optional[bool] = None
     """show unit conversions as factors, or None for the notebook's setting"""
+    solve: Optional[str] = None
+    """how the solver solves the equations solved with the statement's,
+    or None for the cell's method (roadmap feature 4)"""
     tex: dict = field(default_factory=dict)
     """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
     find: bool = False
@@ -1206,6 +1227,15 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
                 old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
                 problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
             current.factors = marker.factors
+        if marker.solve is not None:
+            if not isinstance(key, int):
+                problems.append((row, f"`solve={marker.solve}` marks a statement whose equation the solver "
+                                      "uses, not a `#=` line or a loop in a body"))
+            else:
+                if current.solve is not None and current.solve != marker.solve:
+                    problems.append((row, f"`solve={marker.solve}` replaces `solve={current.solve}` "
+                                          "from an earlier marker"))
+                current.solve = marker.solve
         if marker.label is not None:
             if current.label is not None and current.label != marker.label:
                 problems.append((row, f"`{marker.label}` replaces `{current.label}` from an earlier marker"))

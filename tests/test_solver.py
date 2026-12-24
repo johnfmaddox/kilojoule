@@ -579,3 +579,84 @@ def test_a_cell_run_again_replaces_its_kept_output(shown):
     _calc(EARLIER, namespace)
     again = _calc(EARLIER, namespace)
     assert unknowns.registry(namespace).outputs == [again]
+
+
+# ---------------------------------------------------------------- a method per group, and the time limit (step 4)
+
+
+def test_a_marker_chooses_the_method_for_its_equations():
+    namespace = _heating()
+    output = _calc("h = c_p*(T_2 - T_1)   #[solve=numeric]\nh = Quantity(100, 'kJ/kg')\n",
+                   namespace).cell_output
+    assert "**Solved** lines 2 and 3 for $T_{2}$, numerically" in output
+    assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
+
+
+def test_a_marker_wins_over_the_cells_method():
+    namespace = _heating()
+    output = _calc("h = c_p*(T_2 - T_1)   #[solve=auto]\nh = Quantity(100, 'kJ/kg')\n",
+                   namespace, solve="numeric").cell_output
+    assert "for $T_{2}$, symbolically" in output
+
+
+def test_a_marker_applies_only_to_its_own_group():
+    namespace = _heating()
+    source = ("h = c_p*(T_2 - T_1)   #[solve=numeric]\nh = Quantity(100, 'kJ/kg')\n"
+              "q = c_p*(T_3 - T_1)\nq = Quantity(50, 'kJ/kg')\n")
+    output = _calc(source, namespace).cell_output
+    assert "for $T_{2}$, numerically" in output and "for $T_{3}$, symbolically" in output
+
+
+def test_equations_asking_for_different_methods_are_not_solved():
+    namespace = _namespace()
+    output = _calc("a*b == 6   #[solve=numeric]\na + b == 5   #[solve=symbolic]\n", namespace).cell_output
+    assert ("**Not solved:** lines 2 and 3 for $a$, $b$: its equations ask for different methods: "
+            "`solve=numeric` on line 2 and `solve=symbolic` on line 3.") in output
+    assert "a" not in namespace
+
+
+def test_another_cells_marker_counts():
+    namespace = _heating()
+    _calc("q = c_p*(T_2 - T_1)   #[solve=numeric]\n", namespace)
+    output = _calc("q == Quantity(50, 'kJ/kg')\n", namespace).cell_output
+    assert "for $T_{2}$, numerically" in output
+
+
+def test_a_marker_on_a_line_without_an_equation_warns(caplog):
+    with caplog.at_level("WARNING", logger="kilojoule.display"):
+        _calc("x2 = c_p*T_1   #[solve=numeric]\n", _heating())
+    assert "line 2: `solve=numeric` applies to no equation the solver uses" in caplog.text
+
+
+def test_the_solve_marker_grammar():
+    from kilojoule.rubric._markers import marker_problem, parse_marker
+    from kilojoule._showcalc import parse_cell
+
+    assert parse_marker("[solve=numeric]").solve == "numeric"
+    assert parse_marker("[3 solve=Symbolic box]").solve == "symbolic"
+    assert "auto, symbolic or numeric" in marker_problem("[solve=newton]")
+    assert "repeats `solve=`" in marker_problem("[solve=auto solve=numeric]")
+    cell = parse_cell("#= a = b  #[solve=numeric]\n")
+    assert any("not a `#=` line" in message for _, message in cell.marker_problems)
+
+
+def test_the_time_limit_setting_limits_the_symbolic_attempt(monkeypatch):
+    import time
+
+    import sympy
+
+    solve = sympy.solve
+
+    def slow(*args, **kwargs):
+        time.sleep(0.3)
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(sympy, "solve", slow)
+    params["solver.time_limit"] = 0.05
+    namespace = _heating()
+    output = _calc(REASSIGNED, namespace, solve="symbolic").cell_output
+    assert "no symbolic solution within 0.05 s" in output
+    assert "T_2" not in namespace
+    # auto goes on to solve it numerically
+    output = _calc(REASSIGNED, _heating(), solve="auto").cell_output
+    assert "for $T_{2}$, numerically" in output

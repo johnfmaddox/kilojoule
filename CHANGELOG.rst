@@ -41,6 +41,12 @@ Unreleased
   solver gives them values: as a full calculation, the values
   substituted and the result, or for ``==`` checked. Only lines in the
   cell that solves; the rubric gets the full form too.
+- A ``#[solve=numeric]`` marker (or ``symbolic``, ``auto``) on an
+  equation's line chooses how the solver solves the group of equations
+  with it, whatever the cell's method; equations of one group asking for
+  different methods leave it unsolved, with a note. ``solver.time_limit``
+  (default 5 s) is a setting: how long SymPy may try for a symbolic
+  solution.
 - With the solver on, a later cell's solve draws an earlier cell's
   lines again too, updating that cell's output where it is, with a note
   naming the cell whose solve did it; the lines show their unknowns

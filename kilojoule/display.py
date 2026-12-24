@@ -1738,11 +1738,16 @@ class Calculations:
             return
         registry = lenient.registry
         problems = []
+        method = options.solve if options is not None else None
+        if method is not None and not any(rel.given is None for rel in lenient.pending):
+            # the cell's first line is the %%showcalc line
+            logger.warning("%%%%showcalc cell, line %s: `solve=%s` applies to no equation the solver uses: "
+                           "the line has no unknown", lenient.line, method)
         if lenient.pending:
             label = options.label if options is not None else None
             number = self._labels.get(label) if label else None
             for rel in lenient.pending:
-                rel.cell, rel.label = self._cell, number
+                rel.cell, rel.label, rel.method = self._cell, number, method
                 if rel.given is not None:
                     registry.given[rel.target] = rel
                 else:
