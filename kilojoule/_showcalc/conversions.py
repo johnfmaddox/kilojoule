@@ -37,9 +37,10 @@ or are a kiloJoule object's methods (property lookups).
 """
 
 import ast
+import functools
 import logging
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from pint.util import UnitsContainer
 
@@ -128,22 +129,26 @@ def _normalized(units: UnitsContainer) -> UnitsContainer:
 class Factor:
     """A conversion factor equal to one, ``(top / bottom)``: `top` of the
     units converted to over `bottom` of those converted from, each a
-    number and units, with the units both share cancelled"""
+    number and units, with the units both share cancelled. `then` is a
+    second factor written after it, for a ratio unit such as %:
+    (1 kW·min / 60 kJ) (100 % / 1)"""
 
     top: float
     to_units: UnitsContainer
     bottom: float
     from_units: UnitsContainer
+    then: "Factor | None" = None
 
     @property
     def scale(self) -> float:
         """What a value in the units converted from is multiplied by"""
-        return self.top / self.bottom
+        return self.top / self.bottom * (self.then.scale if self.then else 1)
 
     def latex(self, significant_figures: int = 5) -> str:
         top = _quantity_latex(self.top, self.to_units, significant_figures)
         bottom = _quantity_latex(self.bottom, self.from_units, significant_figures)
-        return f"\\left( \\frac{{ {top} }}{{ {bottom} }} \\right)"
+        text = f"\\left( \\frac{{ {top} }}{{ {bottom} }} \\right)"
+        return f"{text} {self.then.latex(significant_figures)}" if self.then else text
 
 
 def conversion(from_units, to_units):
@@ -156,6 +161,15 @@ def conversion(from_units, to_units):
         return None
     if any(name in _OFFSETS for name in (*from_units, *to_units)):
         return None
+    ratio_from, rest_from = _split_ratios(from_units)
+    ratio_to, rest_to = _split_ratios(to_units)
+    if (ratio_from or ratio_to) and (rest_from or rest_to):
+        # a ratio unit gets a factor of its own, (1 kW·min / 60 kJ) (100 % / 1),
+        # not one folded into the rest's, (1 kW·min·% / 0.6 kJ)
+        first, second = conversion(rest_from, rest_to), conversion(ratio_from, ratio_to)
+        if first is None or second is None:
+            return first or second
+        return replace(first, then=second)
     from ..units import _drop
 
     source, target = _normalized(from_units), _normalized(to_units)
@@ -212,6 +226,27 @@ def conversion(from_units, to_units):
 #: conversion constant is exact (1 atm = 101.325 kPa), so it isn't
 #: rounded to the value's significant figures
 _EXACT = 7
+
+
+def _split_ratios(units):
+    """`units` as (its ratio units, the rest): a ratio unit is a plain
+    number's other than 1 (%, ‰, ppm); an angle's (°) isn't, since it's
+    a radian's"""
+    ratios, rest = {}, {}
+    for name, exponent in units.items():
+        (ratios if _is_ratio(name) else rest)[name] = exponent
+    return UnitsContainer(ratios), UnitsContainer(rest)
+
+
+@functools.cache
+def _is_ratio(name) -> bool:
+    from ..units import ureg
+
+    try:
+        scale, root = ureg.get_root_units(name)
+    except Exception:
+        return False
+    return not root.dimensionality and not dict(root._units) and not math.isclose(scale, 1)
 
 
 def _scale(source, target):

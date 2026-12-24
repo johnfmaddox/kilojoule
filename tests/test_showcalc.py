@@ -1384,6 +1384,40 @@ def test_a_conversion_constant_is_written_exactly():
     assert factor.latex(significant_figures=3).startswith("\\left( \\frac{ 101.325\\ ")
 
 
+@pytest.mark.parametrize(
+    "from_units, to_units, first, then",
+    [
+        # a ratio unit gets a factor of its own: (1 kW·min / 60 kJ) (100 % / 1)
+        ("kJ/(percent*kW)", "min", (1, "kW*min", 60, "kJ"), (100, "percent", 1, "")),
+        ("percent*kW*min", "kJ", (60, "kJ", 1, "kW*min"), (1, "", 100, "percent")),
+        ("ppm*kg", "g", (1000, "g", 1, "kg"), (1, "", 1e6, "ppm")),
+        # alone, or the same on both sides, it's one factor as before
+        ("percent*kJ", "kJ", (1, "", 100, "percent"), None),
+        ("percent*kW", "percent*W", (1000, "W", 1, "kW"), None),
+    ],
+)
+def test_a_ratio_unit_gets_a_factor_of_its_own(from_units, to_units, first, then):
+    from kilojoule._showcalc.conversions import conversion
+
+    factor = conversion(Quantity(1, from_units)._units, Quantity(1, to_units)._units)
+    assert factor.scale == pytest.approx(Quantity(1, from_units).to(to_units).magnitude)
+    for got, (top, to_text, bottom, from_text) in [(factor, first), (factor.then, then or (None,) * 4)]:
+        if top is None:
+            assert got is None
+            continue
+        assert got.top == pytest.approx(top) and got.bottom == pytest.approx(bottom)
+        assert got.to_units == Quantity(1, to_text)._units and got.from_units == Quantity(1, from_text)._units
+
+
+def test_a_ratio_units_factor_is_shown_after_the_rest():
+    namespace = {"Quantity": Quantity, "Q": Quantity(668.8, "kJ"), "eta": Quantity(40, "percent"),
+                 "Wdot": Quantity(1.8, "kW")}
+    line = _factored("t = (Q/(eta*Wdot)).to('min')", namespace)
+    assert line.rstrip("\\ ").endswith(
+        f"\\left( \\frac{{ 1\\ {_unit('kW')} \\cdot {_unit('min')} }}{{ 60\\ {_unit('kJ')} }} \\right) "
+        f"\\left( \\frac{{ 100\\ {_unit(r'\%')} }}{{ 1 }} \\right)")
+
+
 def test_a_factors_units_are_written_inline():
     from kilojoule._showcalc.conversions import units_latex
 
