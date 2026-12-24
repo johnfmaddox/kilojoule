@@ -333,19 +333,22 @@ The rubric follows the notebook's Markdown headings:
 
 ### Assignment rubric
 
-List the problem rubrics in a short assignment file:
+An assignment's rubric comes from its [assignment file](assignments.md#an-assignment), which lists the problems' notebooks:
 
 ```markdown
 ---
 title: ME321 - Fall 2026 - Final Exam
 author: student_name
-rubrics:
-  - ME321-26Fa-FinalExam-P1/ME321-26Fa-FinalExam-P1-Rubric.md
-  - ME321-26Fa-FinalExam-P2/ME321-26Fa-FinalExam-P2-Rubric.md
+problems:
+  - ME321-26Fa-FinalExam-P1/ME321-26Fa-FinalExam-P1.ipynb
+  - ME321-26Fa-FinalExam-P2/ME321-26Fa-FinalExam-P2.ipynb
 ---
 ```
 
-Paths are relative to this file. Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed the same way.
+Paths are relative to this file. A notebook's rubric is `<notebook>-Rubric.md` beside it, as `export_rubric()` writes it (`python -m kilojoule.assignments build` writes them all). Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed by its `.md` path.
+
+> [!note]
+> Before 2026-12-23 the list was `rubrics:`, of rubric files. A file that still has it gets an error saying how to convert it: rename the key to `problems:`, and list each notebook in place of the `-Rubric.md` beside it.
 
 - **Render it** with `render_rubric("Exam-Rubric.md")`. The problems are read as it renders, so the result is always current.
 - **Combine it** into one self-contained file to copy per student with `combine_rubrics("Exam-Rubric.md", output="Exam-Rubric-Combined.md")`. Pass `author="Smith, Pat"` to write a student's copy with their name in place of `student_name`.

@@ -1,7 +1,7 @@
 """Just enough YAML front-matter handling for rubric files
 
 kilojoule doesn't depend on PyYAML, and rubric files only need a few simple
-keys (``title``, ``rubrics``, ``generated-by``), so this reads those
+keys (``title``, ``problems``, ``generated-by``), so this reads those
 directly and otherwise leaves the front matter's text untouched.
 """
 

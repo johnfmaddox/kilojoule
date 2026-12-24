@@ -11,6 +11,15 @@
 %%   \kjanswer{target}{units}            an answer line, in \kjworkpage's answers
 %%   \kjpagelabel{text}                  the page's footer and PDF page label
 %%
+%% An assignment (kilojoule.assignments.build_assignment) adds:
+%%
+%%   \kjcover{title}{date}{text}{problems}  the cover page
+%%   \kjproblem{number}{title}           starts a problem's pages
+%%   \kjappendix{label}{file.pdf}        a PDF's pages, as they are
+%%
+%% Each page's label is written to \jobname.pages as the page goes out,
+%% one line a page: kiloJoule's page map is made from it.
+%%
 %% With engrpaper.sty loaded first (a course profile's worksheet style),
 %% the statement is engrpaper's \problemstatementgivenfind, every page is on
 %% its grid, and the page label is its center footer.
@@ -50,6 +59,12 @@
 \RequirePackage[hypertexnames=false,pdfpagelabels=true,hidelinks]{hyperref}
 
 \newcommand{\kj@label}{}
+\newcommand{\kj@number}{}
+% each page's label, as the page goes out, for the page map
+\newwrite\kj@pages
+\AtBeginDocument{\immediate\openout\kj@pages=\jobname.pages\relax}
+\AddToHook{shipout/before}{\immediate\write\kj@pages{\unexpanded\expandafter{\kj@label}}}
+\RequirePackage{pdfpages}
 % the answer line's length
 \newlength{\kjanswerwidth}
 \setlength{\kjanswerwidth}{10em}
@@ -64,7 +79,12 @@
   \newcommand{\kjstatement}[3]{%
     \probleminfo[title={#1}]%
     \problemstatementgivenfind{#2}{#3}}
+  \newcommand{\kjproblem}[2]{\clearpage\gdef\kj@number{#1}\probleminfo[number={#1},title={#2}]}
   \newcommand{\kj@box}[1]{\colorbox{white}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}}
+  % no grid, no problem header: the cover and an appendix's pages
+  \newcommand{\kj@cover}{\let\engrgridbackground\relax
+    \def\theleftheader{}\def\theleftfooter{}}
+  \newcommand{\kj@appendix}{\kj@cover\let\engrgridforeground\relax}
 }{%
   %% plain pages
   \RequirePackage{fancyhdr}
@@ -77,13 +97,42 @@
   \newcommand{\kjpagelabel}[1]{\gdef\kj@label{#1}\gdef\thepage{#1}}
   \newcommand{\kjstatement}[3]{%
     \gdef\kj@title{#1}%
-    {\noindent\Large\bfseries #1\par}\medskip
+    {\noindent\Large\bfseries\ifx\kj@number\@empty\else Problem \kj@number: \fi #1\par}\medskip
     \subsection*{Given}
     #2
     \subsection*{Find}
     #3}
+  \newcommand{\kjproblem}[2]{\clearpage\gdef\kj@number{#1}}
   \newcommand{\kj@box}[1]{#1}
+  \newcommand{\kj@cover}{\def\kj@title{}}
+  \newcommand{\kj@appendix}{\thispagestyle{empty}}
 }
+
+% #1 title, #2 date, #3 text (instructions), #4 the problems' table
+\newcommand{\kjcover}[4]{%
+  \begingroup
+  \kj@cover
+  \kjpagelabel{Cover}%
+  \begin{center}
+    {\LARGE\bfseries #1\par}
+    \ifx\relax#2\relax\else\medskip{\large #2\par}\fi
+  \end{center}
+  \bigskip
+  \noindent Name:\ \underline{\hspace{0.6\linewidth}}\par
+  \bigskip
+  #3\par
+  \bigskip
+  #4\par
+  \clearpage
+  \endgroup}
+
+% #1 the pages' label, #2 the PDF
+\newcommand{\kjappendix}[2]{%
+  \clearpage
+  \begingroup
+  \kj@appendix
+  \includepdf[pages=-,pagecommand={\kj@appendix\kjpagelabel{#1}}]{#2}%
+  \endgroup}
 
 % #1 label, #2 question, #3 points ("" for none), #4 answer lines,
 % #5 this page of the part, #6 its pages, #7 the page's label
@@ -91,9 +140,9 @@
   \clearpage
   \kjpagelabel{#7}%
   \ifnum#5=1
-    \noindent\kj@box{\textbf{(#1)}\ #2\ifx\relax#3\relax\else\hfill\textbf{[#3]}\fi}\par
+    \noindent\kj@box{\ifx\relax#1\relax\else\textbf{(#1)}\ \fi #2\ifx\relax#3\relax\else\hfill\textbf{[#3]}\fi}\par
   \else
-    \noindent\kj@box{\textbf{(#1)}, continued}\par
+    \noindent\kj@box{\ifx\relax#1\relax Work\else\textbf{(#1)}\fi, continued}\par
   \fi
   \vfill
   \ifnum#5=#6

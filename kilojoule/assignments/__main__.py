@@ -1,10 +1,11 @@
-"""``python -m kilojoule.assignments``: student versions and worksheets
-from the command line"""
+"""``python -m kilojoule.assignments``: student versions, worksheets and
+assignment builds from the command line"""
 
 import argparse
 import sys
 from pathlib import Path
 
+from ._assignment import build_assignment
 from ._run import run_notebook
 from ._student import EditedByHandError, NbgraderMetadataError, export_student
 from ._worksheet import export_worksheet
@@ -57,8 +58,30 @@ def main(argv=None) -> int:
                                              "(default: the one the notebook's setup() names)")
     worksheet.add_argument("--style", help="a LaTeX package to load first, such as engrpaper")
     worksheet.add_argument("--engine", help="the LaTeX engine (default: xelatex, lualatex or pdflatex)")
+    build = commands.add_parser(
+        "build", help="build an assignment from its file: the student versions, the rubrics, the worksheet "
+                      "with a cover page and its page map, and the assignment's rubric")
+    build.add_argument("manifest", type=Path, metavar="ASSIGNMENT",
+                       help="the assignment file (.md) listing its notebooks under 'problems:'")
+    build.add_argument("--no-pdf", action="store_true",
+                       help="write the .tex, the page map and the Markdown only")
+    build.add_argument("--overwrite", action="store_true",
+                       help="replace student versions edited by hand, and rubrics with scores typed in")
+    build.add_argument("--run", action="store_true", help="run each student version and report its errors")
+    build.add_argument("--profile", help="the profile whose worksheet style to use")
+    build.add_argument("--style", help="a LaTeX package to load first, such as engrpaper")
+    build.add_argument("--engine", help="the LaTeX engine (default: xelatex, lualatex or pdflatex)")
     args = parser.parse_args(argv)
 
+    if args.command == "build":
+        try:
+            result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
+                                      profile=args.profile, style=args.style, engine=args.engine)
+        except (RuntimeError, ValueError, OSError) as e:
+            print(f"{args.manifest}: not built: {e}")
+            return 1
+        print(result.report())
+        return 0
     notebooks = list(_notebooks(args.notebooks))
     if args.command == "worksheet":
         return _worksheets(notebooks, args)

@@ -305,7 +305,7 @@ def test_unusable_entry_is_listed_with_the_rest(sheet):
 def test_problem_not_graded_until_something_is_entered(tmp_path):
     _write(tmp_path, "P1/P1-Rubric.md", RUBRIC)
     _write(tmp_path, "P2/P2-Rubric.md", "---\ntitle: 'Mixing'\n---\n\n##### (a) ( / 5 ) Mix\n\n- [ / 5] x\n")
-    manifest = _write(tmp_path, "Exam-Rubric.md", "---\ntitle: Final\nauthor: student_name\nrubrics:\n"
+    manifest = _write(tmp_path, "Exam-Rubric.md", "---\ntitle: Final\nauthor: student_name\nproblems:\n"
                       "  - P1/P1-Rubric.md\n  - P2/P2-Rubric.md\n---\n")
     sheet = tmp_path / "Scores.xlsx"
     write_score_sheet(manifest, [JANE], sheet)

@@ -23,7 +23,7 @@ from . import _xlsx
 from ._frontmatter import front_matter_value, front_matter_with, split_front_matter
 from ._notebook import fmt_points
 from ._plaintext import text_with_math
-from ._render import combine_rubrics, render_rubric
+from ._render import combine_rubrics, is_assignment, render_rubric
 
 FILLED_BY = "kilojoule.fill_rubrics"
 SHEET_COLUMNS = ("id", "points", "item")
@@ -209,7 +209,7 @@ def rubric_text(rubric):
     """A rubric file's text, combining an assignment manifest's problems"""
     rubric = Path(rubric)
     text = rubric.read_text(encoding="utf-8")
-    if front_matter_value(split_front_matter(text)[0], "rubrics") is not None:
+    if is_assignment(split_front_matter(text)[0]):
         text = combine_rubrics(rubric)
     return text
 

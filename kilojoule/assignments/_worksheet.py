@@ -14,7 +14,9 @@ the same solution notebook as the student version (D88-D90):
   answers, in the units the solution saved.
 * **A page map** (D90): ``<name>-Worksheet.json`` lists each page's part
   and its page within the part; every page's footer and PDF page label
-  say the same (``(a) 1/2``).
+  say the same (``(a) 1/2``). The labels are the ones LaTeX writes as
+  each page goes out (``<name>-Worksheet.pages``), so a statement that
+  runs long, or a part that doesn't fit its page, shows in the map.
 
 The layout is ``latex/kjworksheet.sty``. A course's profile can load a
 style of its own first, and add LaTeX to the preamble::
@@ -58,7 +60,7 @@ _FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.I | re.S)
 _TABLE_RE = re.compile(r"<table\b.*?</table>", re.I | re.S)
 _VISIBLE_POINTS_RE = re.compile(r"^\s*\[\s*\d+(?:\.\d+)?\s*(?:pts?|points?)?\s*\]\s*", re.I)
 _PROFILE_RE = re.compile(r"""\bprofile\s*=\s*["']([^"']+)["']""")
-_PAGES_WRITTEN_RE = re.compile(r"Output written on .*?\((\d+) pages?")
+_MD_IMAGE_RE = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)")
 
 
 @dataclass
@@ -89,9 +91,8 @@ class WorksheetExport:
     :ivar tex: the worksheet's LaTeX file
     :ivar pdf: its PDF, or ``None`` if it wasn't compiled
     :ivar map: the page map, ``<name>-Worksheet.json``
-    :ivar pages: the page map's entries: ``{"page", "label", "part",
-        "question", "of"}`` for each page (``of`` is ``[page, pages]``
-        within its part)
+    :ivar pages: the page map's entries, one for each page (see
+        :func:`page_map`)
     :ivar parts: a :class:`WorkPart` for each part
     :ivar warnings: problems to look at
     :ivar files: figures written beside it
@@ -152,10 +153,20 @@ class _Figures:
     """Figures the statement shows, written beside the worksheet where
     they aren't files already"""
 
-    def __init__(self, folder: Path, stem: str):
+    def __init__(self, folder: Path, stem: str, source: Optional[Path] = None):
         self.folder = folder
         self.stem = stem
+        #: the notebook's folder, which its figures' paths are relative to
+        self.source = source
         self.written: List[Path] = []
+
+    def _relocate(self, src: str) -> str:
+        """A figure's path relative to the notebook, made relative to the
+        worksheet's folder"""
+        if (self.source is None or self.source == self.folder or ":" in src or src.startswith(("/", "#"))
+                or Path(src).is_absolute()):
+            return src
+        return Path(os.path.relpath(self.source / src, self.folder)).as_posix()
 
     def _write(self, data: bytes, suffix: str) -> str:
         directory = self.folder / f"{self.stem}-files"
@@ -196,7 +207,7 @@ class _Figures:
             if img is None:
                 return block
             caption = re.search(r"<figcaption>(.*?)</figcaption>", block, re.S | re.I)
-            src = data_uri(attachment(img.group(1)))
+            src = data_uri(attachment(self._relocate(img.group(1))))
             latex = (f"\\begin{{center}}\\includegraphics[width=0.6\\linewidth,height=0.3\\textheight,"
                      f"keepaspectratio]{{{src}}}")
             if caption:
@@ -205,9 +216,8 @@ class _Figures:
 
         text = _FIGURE_RE.sub(figure, text)
         text = _TABLE_RE.sub(lambda m: f"\n\n```{{=latex}}\n{html_table_to_latex(m.group(0))}\n```\n\n", text)
-        text = _IMG_RE.sub(lambda m: f"![]({data_uri(attachment(m.group(1)))})", text)
-        text = re.sub(r"(!\[[^\]]*\]\()attachment:([^)\s]+)", lambda m: m.group(1) + attachment(
-            "attachment:" + m.group(2)), text)
+        text = _MD_IMAGE_RE.sub(lambda m: m.group(1) + data_uri(attachment(self._relocate(m.group(2)))), text)
+        text = _IMG_RE.sub(lambda m: f"![]({data_uri(attachment(self._relocate(m.group(1))))})", text)
         return text
 
 
@@ -310,9 +320,13 @@ def _sections(cells, statement):
     return sorted(given), sorted(find), range(start, end)
 
 
-def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook"):
+def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source: Optional[Path] = None):
     """What a worksheet holds
 
+    :param folder: the worksheet's folder, where figures are written
+    :param stem: the worksheet's name, without a suffix
+    :param source: the notebook's folder, if not `folder` (its figures'
+        paths are made relative to `folder`)
     :returns: ``(title, given, find, parts, warnings, figures)``: the
         title as text, the Given and Find as LaTeX, a :class:`WorkPart`
         for each part, warnings and the figures written
@@ -323,7 +337,7 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook"):
     from ._student import statement_cells
 
     statement = statement_cells(cells)
-    figures = _Figures(folder, stem)
+    figures = _Figures(folder, stem, source)
 
     # the title
     title_index = next((i for i, r in statement.items() if r == "title"), None)
@@ -428,17 +442,25 @@ def _points_text(points) -> str:
 # ------------------------------------------------------------------ LaTeX
 
 
-def _page_label(part: WorkPart, page: int, questions: int) -> str:
-    prefix = f"Q{part.number} " if questions > 1 else ""
+def _page_label(part: WorkPart, page: int, questions: int, prefix: str = "") -> str:
+    """A work page's label: ``(a)``, ``(b) 1/2``, ``Q2 (a)``, with the
+    problem's `prefix` (``P1 ``) in an assignment"""
+    question = f"Q{part.number} " if questions > 1 else ""
     label = f"({part.label})" if part.label is not None else "Work"
-    return prefix + label + (f" {page}/{part.pages}" if part.pages > 1 else "")
+    return prefix + question + label + (f" {page}/{part.pages}" if part.pages > 1 else "")
 
 
-def worksheet_latex(title, given, find, parts, style=None, preamble="") -> str:
-    """The worksheet's LaTeX document"""
-    questions = max((p.number for p in parts), default=1)
+def _inline_latex(text: str) -> str:
+    """A line of Markdown (a title) as LaTeX: as it is without pandoc"""
+    if not text or shutil.which("pandoc") is None:
+        return text
+    return _pandoc_latex(text)
+
+
+def latex_head(style=None, preamble="", generator="kilojoule.export_worksheet") -> List[str]:
+    """The worksheet's LaTeX up to ``\\begin{document}``"""
     lines = [
-        "% Written by kilojoule.export_worksheet; changes are lost when it's written again.",
+        f"% Written by {generator}; changes are lost when it's written again.",
         "\\documentclass[11pt]{article}",
     ]
     if style:
@@ -446,27 +468,84 @@ def worksheet_latex(title, given, find, parts, style=None, preamble="") -> str:
     lines += ["\\usepackage{geometry}", "\\geometry{margin=0.9in}", "\\usepackage{kjworksheet}"]
     if preamble:
         lines.append(preamble.strip())
-    lines += ["", "\\begin{document}", "\\kjpagelabel{Statement}",
-              f"\\kjstatement{{{title}}}{{%\n{given}\n}}{{%\n{find}\n}}", ""]
+    return lines + ["", "\\begin{document}"]
+
+
+def problem_latex(title, given, find, parts, prefix="") -> List[str]:
+    """A problem's statement and work pages, as LaTeX lines; `prefix` goes
+    before each page label (``P1 `` in an assignment)"""
+    questions = max((p.number for p in parts), default=1)
+    lines = [f"\\kjpagelabel{{{prefix}Statement}}",
+             f"\\kjstatement{{{_inline_latex(title)}}}{{%\n{given}\n}}{{%\n{find}\n}}", ""]
     for part in parts:
         answers = "\n".join(f"\\kjanswer{{{target}}}{{{units}}}" for target, units in part.answers)
         for page in range(1, part.pages + 1):
             lines.append(
                 f"\\kjworkpage{{{part.label or ''}}}{{{part.question}}}{{{part.points}}}{{{answers}}}"
-                f"{{{page}}}{{{part.pages}}}{{{_page_label(part, page, questions)}}}")
-    lines += ["", "\\end{document}", ""]
-    return "\n".join(lines)
+                f"{{{page}}}{{{part.pages}}}{{{_page_label(part, page, questions, prefix)}}}")
+    return lines
 
 
-def _page_map(parts, statement_pages: int) -> List[dict]:
+def worksheet_latex(title, given, find, parts, style=None, preamble="") -> str:
+    """The worksheet's LaTeX document"""
+    lines = latex_head(style, preamble) + problem_latex(title, given, find, parts)
+    return "\n".join(lines + ["", "\\end{document}", ""])
+
+
+def page_info(parts, prefix="", problem=None) -> dict:
+    """What each of a problem's page labels stands for: ``{label: {"kind",
+    "problem", "question", "part", "of"}}``"""
     questions = max((p.number for p in parts), default=1)
-    pages = [{"page": n, "label": "Statement", "part": None, "question": None, "of": [n, statement_pages]}
-             for n in range(1, statement_pages + 1)]
+    info = {f"{prefix}Statement": {"kind": "statement", "problem": problem, "question": None, "part": None}}
     for part in parts:
         for page in range(1, part.pages + 1):
-            pages.append({"page": len(pages) + 1, "label": _page_label(part, page, questions),
-                          "part": part.label, "question": part.number, "of": [page, part.pages]})
-    return pages
+            info[_page_label(part, page, questions, prefix)] = {
+                "kind": "work", "problem": problem, "question": part.number, "part": part.label,
+                "of": [page, part.pages]}
+    return info
+
+
+def predicted_labels(parts, prefix="") -> List[str]:
+    """A problem's page labels, one a page, if its statement takes a page
+    and each part the pages it asks for (for a worksheet not compiled)"""
+    questions = max((p.number for p in parts), default=1)
+    return [f"{prefix}Statement"] + [_page_label(part, page, questions, prefix)
+                                     for part in parts for page in range(1, part.pages + 1)]
+
+
+def page_map(labels, info) -> tuple:
+    """The page map's entries, from the pages' labels in order and what
+    each label stands for (:func:`page_info`)
+
+    Each entry is ``{"page", "label", "kind", "problem", "question",
+    "part", "of"}``: ``kind`` is ``cover``, ``statement``, ``work`` or
+    ``appendix``, and ``of`` is ``[page, pages]`` within the part (or the
+    statement, or the appendix PDF).
+
+    :returns: ``(entries, warnings)``; a warning for each part whose work
+        took more pages than it was given
+    """
+    from collections import Counter
+
+    counts = Counter(labels)
+    seen = Counter()
+    pages, warnings = [], []
+    for n, label in enumerate(labels, start=1):
+        seen[label] += 1
+        data = dict(info.get(label, {"kind": None, "problem": None, "question": None, "part": None}))
+        of = data.pop("of", None)
+        if of is None or counts[label] > 1:
+            of = [seen[label], counts[label]]
+        pages.append({"page": n, "label": label, "kind": data.get("kind"), "problem": data.get("problem"),
+                      "question": data.get("question"), "part": data.get("part"), "of": of})
+    for label, count in counts.items():
+        kind = info.get(label, {}).get("kind")
+        if kind == "work" and count > 1:
+            warnings.append(f"{label} takes {count} pages: its question or answers don't fit one; shorten it "
+                            "or give the part more with pages=N")
+        elif kind == "statement" and count > 1:
+            warnings.append(f"the statement takes {count} pages" + (f" ({label})" if label != "Statement" else ""))
+    return pages, warnings
 
 
 @contextlib.contextmanager
@@ -482,6 +561,28 @@ def _texinputs():
             os.environ.pop("TEXINPUTS", None)
         else:
             os.environ["TEXINPUTS"] = old
+
+
+def compile_worksheet(tex: Path, engine=None) -> tuple:
+    """Compile a worksheet's `tex` (twice, with kiloJoule's LaTeX folder
+    on the search path) and clean up after it
+
+    :returns: ``(pdf, labels)``: the PDF and its pages' labels, in order
+    """
+    from .._pdf_export import compile_latex, pick_latex_engine
+
+    engine = pick_latex_engine(engine)
+    pages = tex.with_suffix(".pages")
+    tex.with_suffix(".pdf").unlink(missing_ok=True)
+    with _texinputs():
+        pdf = compile_latex(tex, engine, passes=2)
+    if not pdf.exists():
+        raise RuntimeError(f"{engine} wrote no PDF for {tex.name}: a PDF it includes (an appendix) may be one "
+                           f"it can't read. The log is {tex.with_suffix('.log')}")
+    labels = pages.read_text(encoding="utf-8", errors="replace").splitlines() if pages.exists() else []
+    for suffix in (".aux", ".log", ".out", ".pages"):
+        tex.with_suffix(suffix).unlink(missing_ok=True)
+    return pdf, labels
 
 
 def _profile(nb, folder, profile=None) -> dict:
@@ -542,28 +643,13 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
     style = settings.get("style") if style is None else style
     preamble = settings.get("preamble", "") if preamble is None else preamble
 
-    title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name)
+    title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name, source.parent)
     tex = folder / f"{stem}.tex"
     tex.write_text(worksheet_latex(title, given, find, parts, style, preamble), encoding="utf-8", newline="\n")
 
-    statement_pages = 1
-    pdf_path = None
-    if pdf:
-        from .._pdf_export import compile_latex, pick_latex_engine
-
-        engine = pick_latex_engine(engine)
-        with _texinputs():
-            pdf_path = compile_latex(tex, engine, passes=2)
-        log = tex.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
-        written = _PAGES_WRITTEN_RE.findall(log.replace("\n", ""))
-        if written:
-            total = int(written[-1])
-            statement_pages = max(1, total - sum(p.pages for p in parts))
-        for suffix in (".aux", ".log", ".out"):
-            tex.with_suffix(suffix).unlink(missing_ok=True)
-    pages = _page_map(parts, statement_pages)
-    if statement_pages > 1:
-        warnings.append(f"the statement takes {statement_pages} pages")
+    pdf_path, labels = compile_worksheet(tex, engine) if pdf else (None, [])
+    pages, page_warnings = page_map(labels or predicted_labels(parts), page_info(parts))
+    warnings += page_warnings
     map_path = folder / f"{stem}.json"
     map_path.write_text(json.dumps({
         "generated_by": GENERATED_BY,

@@ -36,7 +36,7 @@ def main(argv=None):
     render.add_argument("--engine", help="LaTeX engine for pandoc (default: pdflatex)")
 
     combine = sub.add_parser("combine", help="combine an assignment's problem rubrics into one .md")
-    combine.add_argument("manifest", help="assignment rubric .md listing problem rubrics under 'rubrics:'")
+    combine.add_argument("manifest", help="assignment file (.md) listing its problems under 'problems:'")
     combine.add_argument("-o", "--output", help="combined .md to write (default: MANIFEST-Combined.md)")
     combine.add_argument("--overwrite", action="store_true", help="replace the output even if it has scores in it")
     combine.add_argument("--author", help='student name for the header, e.g. "Last, First"')

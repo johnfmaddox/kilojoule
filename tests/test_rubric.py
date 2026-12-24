@@ -637,7 +637,7 @@ def _manifest(tmp_path):
     _problem_rubric(tmp_path, "P2", "Psychrometrics: mixing", 15)
     manifest = tmp_path / "Exam-Rubric.md"
     manifest.write_text(
-        "---\ntitle: ME321 - Fall 2026 - Final Exam\nauthor: student_name\nrubrics:\n"
+        "---\ntitle: ME321 - Fall 2026 - Final Exam\nauthor: student_name\nproblems:\n"
         "  - P1/P1-Rubric.md\n  - P2/P2-Rubric.md\n---\n\nIntro text.\n",
         encoding="utf-8",
     )
@@ -650,7 +650,7 @@ def test_combine_rubrics(tmp_path):
     text = combine_rubrics(manifest, output=out)
     front, body = split_front_matter(text)
     assert front_matter_value(front, "title") == "ME321 - Fall 2026 - Final Exam"
-    assert front_matter_value(front, "rubrics") is None
+    assert front_matter_value(front, "problems") is None
     assert front_matter_value(front, "generated-by") == "kilojoule.combine_rubrics"
     assert body.index("Intro text.") < body.index("## Problem 1: Brayton cycle")
     assert "## Problem 2: Psychrometrics: mixing" in body
@@ -658,6 +658,24 @@ def test_combine_rubrics(tmp_path):
     out.write_text(text.replace("[ / 10]", "[8 / 10]"), encoding="utf-8")
     with pytest.raises(FileExistsError):
         combine_rubrics(manifest, output=out)
+
+
+def test_assignment_lists_notebooks_and_finds_their_rubrics(tmp_path):
+    manifest = _manifest(tmp_path)
+    (tmp_path / "P1" / "P1.ipynb").write_text("{}", encoding="utf-8")
+    manifest.write_text(manifest.read_text(encoding="utf-8").replace("P1/P1-Rubric.md", "P1/P1.ipynb"),
+                        encoding="utf-8")
+    assert "## Problem 1: Brayton cycle" in combine_rubrics(manifest)
+    (tmp_path / "P1" / "P1-Rubric.md").unlink()
+    with pytest.raises(FileNotFoundError, match="export_rubric"):
+        combine_rubrics(manifest)
+
+
+def test_old_rubrics_list_says_how_to_convert(tmp_path):
+    manifest = _manifest(tmp_path)
+    manifest.write_text(manifest.read_text(encoding="utf-8").replace("problems:", "rubrics:"), encoding="utf-8")
+    with pytest.raises(ValueError, match="now `problems:`"):
+        combine_rubrics(manifest)
 
 
 def test_combine_rubrics_author_replaces_student_name_placeholder(tmp_path):

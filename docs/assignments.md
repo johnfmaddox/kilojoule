@@ -121,7 +121,7 @@ Run the solution and save it first: the states table and the answer lines' units
 - **A work page for each part**: the part's label, question and points at the top, and at the bottom of its last page an answer line for each `find` answer, in the units of the student version's scaffold: $\dot{W}_T = \underline{\qquad\qquad}\ [\mathrm{kW}]$.
 - **More pages for a part**: `pages=2` in the part heading's marker, as in `### (b) Exergy destroyed <!--[15 pages=2]-->`.
 - **Laid out by hand**: a raw cell with format `text/latex` in the Given section replaces the generated Given in the worksheet, for a `wrapfigure`, say. Raw cells aren't shown in the notebook.
-- **The page map**, `<name>-Worksheet.json`, lists each page's label, part and page within the part. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question: `Q2 (a)`.
+- **The page map**, `<name>-Worksheet.json`, lists each page's label, kind (`statement` or `work`), part and page within the part. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question: `Q2 (a)`. The map is made from the labels LaTeX writes as each page goes out, so a statement that runs to a second page, or a part whose question doesn't fit its page, is in the map as it printed, with a warning.
 - Figures that are attachments or embedded images are written to `<name>-Worksheet-files/`. Figures that are files are used where they are.
 - It needs pandoc and a LaTeX engine (xelatex, lualatex or pdflatex), as rubrics and `export_pdf()` do.
 
@@ -139,6 +139,56 @@ preamble = '''
 ```
 
 With `engrpaper`, the statement is its `\problemstatementgivenfind`, every page is on its grid, and the page label is its center footer. The profile is the one the notebook's `setup(..., profile=...)` names; `export_worksheet(profile=..., style=..., preamble=...)` and `--profile`/`--style` override it. A problem's worksheet has no problem number, course or term: the assignment adds those.
+
+## An assignment
+
+An exam or homework set is a short assignment file that lists its problems' notebooks. One command builds everything from it:
+
+```markdown
+---
+title: ME321 - Fall 2026 - Exam 1
+date: October 1, 2026
+author: student_name
+problems:
+  - ME321-26Fa-Exam1-P1/ME321-26Fa-Exam1-P1.ipynb
+  - ME321-26Fa-Exam1-P2/ME321-26Fa-Exam1-P2.ipynb
+  - ME321-26Fa-Exam1-P3-Rubric.md
+appendix:
+  - ../ME321-Exam1-Resources.pdf
+---
+
+Closed book. Show your work on the pages provided.
+```
+
+```
+python -m kilojoule.assignments build ME321-26Fa-Exam1-Rubric.md
+```
+
+```python
+from kilojoule.assignments import build_assignment
+build_assignment("ME321-26Fa-Exam1-Rubric.md")
+```
+
+Paths are relative to the file. Run and save each notebook first. For each notebook, `build` writes:
+
+- its student version, in the `student` folder beside it, as `export_student()` does;
+- its rubric, `<notebook>-Rubric.md` beside it, as `export_rubric()` does. A rubric kiloJoule didn't write, or one with scores typed in, is kept, with a warning; `--overwrite` replaces it.
+
+Beside the assignment file, named after it less any `-Rubric` (`ME321-26Fa-Exam1`):
+
+- **`<name>-Worksheet.pdf`** (and `.tex`): a cover page, then each problem's statement and work pages, numbered in list order, then the appendix PDFs as they are.
+  - The cover has the title, the date, a line for the student's name, the text below the front matter, and a table of the problems with their points and the total, from the rubrics.
+  - Page labels start with the problem: `Cover`, `P1 Statement`, `P1 (a)`, `P2 (b) 1/2`, `Appendix` (`Appendix 2` with several).
+  - With `engrpaper`, each problem's number goes in `\probleminfo[number=…]`, so it's in the header. The cover and the appendix pages are off the grid.
+- **`<name>-Worksheet.json`**: the page map, with each page's problem (`kind` is `cover`, `statement`, `work` or `appendix`) and the list of problems with their points.
+- **`<name>-Rubric.pdf`**: the assignment's rubric, as `render_rubric()` renders the same file.
+
+A problem without a notebook is listed by its hand-written rubric (`P3` above). It's numbered and in the rubric, but it has no student version or pages in the worksheet.
+
+The style and preamble come from the file's `profile:` if it has one, else from the profile the first notebook's `setup()` names. `--no-pdf` writes the `.tex`, the page map (assuming each statement takes one page) and the Markdown rubrics only. `--run` runs each student version and reports its errors.
+
+> [!note]
+> The text below the front matter is on the cover page and at the top of the rubric, so keep grading notes out of it.
 
 ## Files beside it
 
@@ -182,5 +232,4 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
-- An assignment file that builds the whole assignment.
 - Hand work placed beside each part's code when the notebook is exported.

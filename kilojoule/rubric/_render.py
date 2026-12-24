@@ -55,17 +55,64 @@ def check_overwrite(path, overwrite=False):
         )
 
 
+def is_assignment(front):
+    """Whether front matter is an assignment file's: it lists ``problems:``
+    (or the old ``rubrics:``, which :func:`problem_entries` refuses)"""
+    return front_matter_value(front, "problems") is not None or front_matter_value(front, "rubrics") is not None
+
+
+def problem_entries(manifest, front=None) -> list:
+    """The ``problems:`` an assignment file lists, as written
+
+    :raises ValueError: for the old ``rubrics:`` list, saying how to
+        convert it, or for no problems
+    """
+    manifest = Path(manifest)
+    if front is None:
+        front = split_front_matter(manifest.read_text(encoding="utf-8"))[0]
+    if front_matter_value(front, "rubrics") is not None:
+        raise ValueError(
+            f"{manifest.name} lists `rubrics:`, which is now `problems:` (roadmap D91): list each problem's "
+            "notebook (its rubric, <notebook>-Rubric.md, is found beside it) or, for a problem without one, "
+            "its hand-written rubric. Change `rubrics:` to `problems:` and each `…-Rubric.md` whose notebook "
+            "is beside it to that `.ipynb`.")
+    entries = front_matter_value(front, "problems")
+    if isinstance(entries, str):
+        entries = [entries]
+    if not entries:
+        raise ValueError(f"{manifest.name} has no `problems:` list in its front matter")
+    return entries
+
+
+def rubric_for(entry: str) -> str:
+    """The rubric of a ``problems:`` entry: a notebook's is
+    ``<notebook>-Rubric.md`` beside it; anything else is a rubric"""
+    path = Path(entry)
+    if path.suffix.lower() == ".ipynb":
+        return str(path.with_name(f"{path.stem}-Rubric.md")).replace("\\", "/")
+    return entry
+
+
+def problem_rubrics(manifest, front=None) -> list:
+    """The rubric files of an assignment file's problems, in order"""
+    manifest = Path(manifest).resolve()
+    return [(manifest.parent / rubric_for(entry)).resolve() for entry in problem_entries(manifest, front)]
+
+
 def combine_rubrics(manifest, output=None, overwrite=False, author=None):
     """Combine problem rubrics into one assignment rubric
 
-    The `manifest` is a Markdown file whose front matter lists the problem
-    rubrics, in order, under ``rubrics:`` (paths relative to the manifest)::
+    The `manifest` is an assignment file: Markdown whose front matter
+    lists the problems, in order, under ``problems:`` (paths relative to
+    the manifest). A notebook's rubric is ``<notebook>-Rubric.md`` beside
+    it (:func:`export_rubric`'s); a problem without a notebook is listed
+    by its hand-written rubric::
 
         ---
         title: ME321 - Fall 2026 - Final Exam
         author: student_name
-        rubrics:
-          - P1/ME321-26Fa-FinalExam-P1-Rubric.md
+        problems:
+          - P1/ME321-26Fa-FinalExam-P1.ipynb
           - P2/ME321-26Fa-FinalExam-P2-Rubric.md
         ---
 
@@ -86,15 +133,15 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None):
     """
     manifest = Path(manifest).resolve()
     front, body = split_front_matter(manifest.read_text(encoding="utf-8"))
-    entries = front_matter_value(front, "rubrics")
-    if isinstance(entries, str):
-        entries = [entries]
-    if not entries:
-        raise ValueError(f"{manifest.name} has no 'rubrics:' list of problem rubric files in its front matter")
+    entries = problem_entries(manifest, front)
     problems = []
     for n, entry in enumerate(entries, start=1):
-        path = (manifest.parent / entry).resolve()
+        path = (manifest.parent / rubric_for(entry)).resolve()
         if not path.exists():
+            if Path(entry).suffix.lower() == ".ipynb":
+                raise FileNotFoundError(
+                    f"{manifest.name} lists {entry}, whose rubric {path.name} isn't beside it: export it from "
+                    "the notebook (export_rubric(), or python -m kilojoule.assignments build)")
             raise FileNotFoundError(f"{manifest.name} lists {entry}, which doesn't exist ({path})")
         problem_front, problem_body = split_front_matter(path.read_text(encoding="utf-8"))
         title = front_matter_value(problem_front, "title")
@@ -105,7 +152,8 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None):
             problems.append(problem_body)
         else:
             problems.append(f"## Problem {n}: {title or path.stem}\n\n{problem_body}")
-    front = front_matter_without(front, "rubrics")
+    for key in ("problems", "appendix", "profile"):
+        front = front_matter_without(front, key)
     if author:
         front = front_matter_with(front, "author", author)
     front = front.rstrip("\n")
@@ -141,7 +189,7 @@ def render_rubric(path, output=None, author=None, engine=None):
     path = Path(path).resolve()
     output = Path(output).resolve() if output else path.with_suffix(".pdf")
     text = path.read_text(encoding="utf-8")
-    if front_matter_value(split_front_matter(text)[0], "rubrics") is not None:
+    if is_assignment(split_front_matter(text)[0]):
         text = combine_rubrics(path)
     pandoc = shutil.which("pandoc")
     if pandoc is None:

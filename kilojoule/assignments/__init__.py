@@ -8,12 +8,16 @@
     python -m kilojoule.assignments student "ME325 HW1.ipynb" --run
     python -m kilojoule.assignments student Homework/ --dry-run
     python -m kilojoule.assignments worksheet "ME325 HW1.ipynb"
+    python -m kilojoule.assignments build ME321-26Fa-Exam1.md
 
 The student version keeps the problem statement and the cells and
 statements marked ``#[student]``, and gets a scaffold cell for each
 part's answers, marked ``#[find]`` in the solution; everything else is
 removed. The worksheet is the problem statement with a work page for
-each part, as LaTeX and PDF, with a page map. See ``docs/assignments.md``.
+each part, as LaTeX and PDF, with a page map. An assignment file lists
+problem notebooks, and ``build`` makes all of it for each, plus one
+worksheet with a cover page and the assignment's rubric. See
+``docs/assignments.md``.
 """
 
 from ._student import (
@@ -27,20 +31,24 @@ from ._student import (
     export_student,
     student_notebook,
 )
+from ._assignment import AssignmentBuild, Problem, build_assignment
 from ._run import RunError, run_notebook
 from ._worksheet import WorkPart, WorksheetExport, export_worksheet
 
 __all__ = [
+    "AssignmentBuild",
     "GENERATED_BY",
     "CellReport",
     "EditedByHandError",
     "NbgraderMetadataError",
+    "Problem",
     "RunError",
     "Scaffold",
     "StudentExport",
     "StudentVersion",
     "WorkPart",
     "WorksheetExport",
+    "build_assignment",
     "export_student",
     "export_worksheet",
     "run_notebook",
