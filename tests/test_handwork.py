@@ -178,7 +178,7 @@ def test_the_student_version_carries_the_worksheet_map(tmp_path):
     assert _stale_student(source, MAP)  # the student version was written before the map
     result = export_student(source)
     carried = result.notebook["metadata"]["kilojoule"]["worksheet"]
-    assert carried == {"file": "T-Worksheet.pdf", "problem": None, "pages": MAP}
+    assert carried == {"file": "T-Worksheet.pdf", "problem": None, "key": None, "pages": MAP}
     assert _stale_student(source, MAP) == []
     result = export_student(source, worksheet={"file": "E.pdf", "problem": 2, "pages": MAP})
     assert result.notebook["metadata"]["kilojoule"]["worksheet"]["problem"] == 2

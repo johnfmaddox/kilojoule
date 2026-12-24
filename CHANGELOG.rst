@@ -68,6 +68,11 @@ kiloJoule now needs Python 3.14.
     builds an exam or homework set from a short Markdown file listing
     its notebooks: each student version and rubric, one worksheet with a
     cover page and appendix, and the assignment's rubric.
+  - Every worksheet page has a QR code naming the worksheet and the page
+    (``KJ1/<key>/<page>``), for scans that come back out of order, and
+    ``extra=N`` (``extra: N`` in an assignment file) adds extra-work
+    sheets, which hand work places after the page before them. Needs
+    TeX's ``qrcode`` package; ``codes=False`` leaves the codes out.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

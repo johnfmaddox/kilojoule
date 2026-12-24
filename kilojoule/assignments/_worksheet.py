@@ -17,6 +17,11 @@ the same solution notebook as the student version (D88-D90):
   say the same (``(a) 1/2``). The labels are the ones LaTeX writes as
   each page goes out (``<name>-Worksheet.pages``), so a statement that
   runs long, or a part that doesn't fit its page, shows in the map.
+* **QR codes** (D115-D117): every page's bottom right corner has its
+  page code, ``KJ1/<key>/<page>``, where the key is hashed from the
+  worksheet's LaTeX, so scans name the printing they came from. The map
+  has the key and each page's code. ``extra=N`` adds extra-work sheets
+  (D119), whose code is ``KJ1X/<key>``.
 
 The layout is ``latex/kjworksheet.sty``. A course's profile can load a
 style of its own first, and add LaTeX to the preamble::
@@ -103,6 +108,8 @@ class WorksheetExport:
     :ivar parts: a :class:`WorkPart` for each part
     :ivar warnings: problems to look at
     :ivar files: figures written beside it
+    :ivar key: the worksheet's key, in its pages' QR codes (``None``
+        without codes)
     """
 
     tex: Path
@@ -112,9 +119,11 @@ class WorksheetExport:
     parts: List[WorkPart]
     warnings: List[str]
     files: List[Path] = field(default_factory=list)
+    key: Optional[str] = None
 
     def report(self) -> str:
-        out = [f"wrote {self.tex}" + (f" and {self.pdf.name}" if self.pdf else "")]
+        out = [f"wrote {self.tex}" + (f" and {self.pdf.name}" if self.pdf else "")
+               + (f"; QR codes with key {self.key}" if self.key else "")]
         for page in self.pages:
             out.append(f"  page {page['page']:2d}  {page['label']}")
         for w in self.warnings:
@@ -548,6 +557,79 @@ def latex_head(style=None, preamble="", generator="kilojoule.export_worksheet") 
     return lines + ["", "\\begin{document}"]
 
 
+# ------------------------------------------------------------ QR codes
+
+#: the page code's format version: ``KJ1/<key>/<page>``
+CODE_VERSION = "KJ1"
+_KJWORKSHEET_LINE = "\\usepackage{kjworksheet}"
+
+
+def worksheet_key(latex: str) -> str:
+    """The key of a worksheet whose LaTeX is `latex`: six base-32
+    characters (``A``-``Z``, ``2``-``7``) of its SHA-256 (D116)
+
+    The same LaTeX gives the same key, so a worksheet written again
+    unchanged prints the same codes; a change to anything on it gives a
+    new key, and scans of the old printing don't match the new map.
+    """
+    return base64.b32encode(hashlib.sha256(latex.encode("utf-8")).digest()).decode("ascii")[:6]
+
+
+def page_code(key: str, page: int, kind: Optional[str] = None) -> str:
+    """The QR code of a worksheet's `page` (its number in the map), as
+    ``kjworksheet.sty`` prints it: ``KJ1/<key>/<page>``, or
+    ``KJ1X/<key>`` on an extra-work sheet"""
+    if kind == "extra":
+        return f"{CODE_VERSION}X/{key}"
+    return f"{CODE_VERSION}/{key}/{page}"
+
+
+def qrcode_available() -> bool:
+    """Whether TeX finds ``qrcode.sty`` (assumed so when ``kpsewhich``
+    isn't on the path)"""
+    kpsewhich = shutil.which("kpsewhich")
+    if kpsewhich is None:
+        return True
+    try:
+        found = subprocess.run([kpsewhich, "qrcode.sty"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return bool(found.stdout.strip())
+
+
+def with_codes(latex: str, codes=True) -> tuple:
+    """`latex` with ``\\kjcodes{key}`` after ``\\usepackage{kjworksheet}``,
+    which prints the pages' QR codes
+
+    :returns: ``(latex, key, warnings)``: the key is ``None`` and the
+        LaTeX as it was when `codes` is off or TeX has no ``qrcode.sty``
+    """
+    if not codes:
+        return latex, None, []
+    if not qrcode_available():
+        return latex, None, ["TeX has no qrcode.sty (the qrcode package), so the pages have no QR codes"]
+    key = worksheet_key(latex)
+    assert latex.count(_KJWORKSHEET_LINE) == 1
+    latex = latex.replace(_KJWORKSHEET_LINE, f"{_KJWORKSHEET_LINE}\n\\kjcodes{{{key}}}")
+    return latex, key, []
+
+
+def extra_labels(extra: int) -> List[str]:
+    """The labels of `extra` extra-work sheets: ``Extra 1``, ..."""
+    return [f"Extra {k}" for k in range(1, (extra or 0) + 1)]
+
+
+def extra_latex(extra: int) -> List[str]:
+    """`extra` extra-work sheets (D119), as LaTeX lines"""
+    return [f"\\kjextrapage{{{label}}}" for label in extra_labels(extra)]
+
+
+def extra_info(extra: int) -> dict:
+    """What the extra-work sheets' labels stand for (see :func:`page_info`)"""
+    return {label: {"kind": "extra", "problem": None, "question": None, "part": None}
+            for label in extra_labels(extra)}
+
+
 def _braced(latex: str) -> str:
     """`latex` as a macro argument's contents: on lines of its own, or
     nothing when it's empty (so the macro can leave its heading out)"""
@@ -570,9 +652,10 @@ def problem_latex(title, given, find, parts, prefix="") -> List[str]:
     return lines
 
 
-def worksheet_latex(title, given, find, parts, style=None, preamble="") -> str:
-    """The worksheet's LaTeX document"""
-    lines = latex_head(style, preamble) + problem_latex(title, given, find, parts)
+def worksheet_latex(title, given, find, parts, style=None, preamble="", extra=0) -> str:
+    """The worksheet's LaTeX document, with `extra` extra-work sheets at
+    the end (its QR codes are added by :func:`with_codes`)"""
+    lines = latex_head(style, preamble) + problem_latex(title, given, find, parts) + extra_latex(extra)
     return "\n".join(lines + ["", "\\end{document}", ""])
 
 
@@ -597,14 +680,15 @@ def predicted_labels(parts, prefix="") -> List[str]:
                                      for part in parts for page in range(1, part.pages + 1)]
 
 
-def page_map(labels, info) -> tuple:
+def page_map(labels, info, key=None) -> tuple:
     """The page map's entries, from the pages' labels in order and what
     each label stands for (:func:`page_info`)
 
     Each entry is ``{"page", "label", "kind", "problem", "question",
-    "part", "of"}``: ``kind`` is ``cover``, ``statement``, ``work`` or
-    ``appendix``, and ``of`` is ``[page, pages]`` within the part (or the
-    statement, or the appendix PDF).
+    "part", "of"}``: ``kind`` is ``cover``, ``statement``, ``work``,
+    ``extra`` or ``appendix``, and ``of`` is ``[page, pages]`` within the
+    part (or the statement, or the appendix PDF). With the worksheet's
+    `key`, each entry also has its page's QR ``code`` (:func:`page_code`).
 
     :returns: ``(entries, warnings)``; a warning for each part whose work
         took more pages than it was given
@@ -620,8 +704,11 @@ def page_map(labels, info) -> tuple:
         of = data.pop("of", None)
         if of is None or counts[label] > 1:
             of = [seen[label], counts[label]]
-        pages.append({"page": n, "label": label, "kind": data.get("kind"), "problem": data.get("problem"),
-                      "question": data.get("question"), "part": data.get("part"), "of": of})
+        entry = {"page": n, "label": label, "kind": data.get("kind"), "problem": data.get("problem"),
+                 "question": data.get("question"), "part": data.get("part"), "of": of}
+        if key:
+            entry["code"] = page_code(key, n, entry["kind"])
+        pages.append(entry)
     for label, count in counts.items():
         kind = info.get(label, {}).get("kind")
         if kind == "work" and count > 1:
@@ -692,7 +779,7 @@ def _profile(nb, folder, profile=None) -> dict:
 
 
 def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=None, preamble=None,
-                     engine=None) -> WorksheetExport:
+                     engine=None, codes=True, extra=0) -> WorksheetExport:
     """Write the worksheet of a solution notebook: ``<name>-Worksheet.tex``,
     its PDF and its page map, ``<name>-Worksheet.json``
 
@@ -712,6 +799,9 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
         ``\\courseinfo[...]`` (default: the profile's ``preamble``)
     :param engine: the LaTeX engine (default: the first found of
         xelatex, lualatex and pdflatex)
+    :param codes: print each page's QR code (D115-D117; needs TeX's
+        ``qrcode`` package)
+    :param extra: how many extra-work sheets to add at the end (D119)
     :returns: a :class:`WorksheetExport`
     """
     if notebook is None:
@@ -729,20 +819,24 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
 
     title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name, source.parent)
     tex = folder / f"{stem}.tex"
-    tex.write_text(worksheet_latex(title, given, find, parts, style, preamble), encoding="utf-8", newline="\n")
+    latex, key, code_warnings = with_codes(worksheet_latex(title, given, find, parts, style, preamble, extra), codes)
+    warnings += code_warnings
+    tex.write_text(latex, encoding="utf-8", newline="\n")
 
     pdf_path, labels = compile_worksheet(tex, engine) if pdf else (None, [])
-    pages, page_warnings = page_map(labels or predicted_labels(parts), page_info(parts))
+    info = {**page_info(parts), **extra_info(extra)}
+    pages, page_warnings = page_map(labels or predicted_labels(parts) + extra_labels(extra), info, key)
     warnings += page_warnings
     map_path = folder / f"{stem}.json"
     map_path.write_text(json.dumps({
         "generated_by": GENERATED_BY,
         "notebook": source.name,
         "title": title,
+        "key": key,
         "pages": pages,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     warnings += _stale_student(source, pages)
-    return WorksheetExport(tex, pdf_path, map_path, pages, parts, warnings, files)
+    return WorksheetExport(tex, pdf_path, map_path, pages, parts, warnings, files, key)
 
 
 def _stale_student(source: Path, pages) -> List[str]:

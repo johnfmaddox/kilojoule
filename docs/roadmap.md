@@ -2031,11 +2031,22 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 
 **Steps.**
 
-7. **Page codes and the worksheet key**, in both layouts, for homework and exams; extra-work sheets.
+7. ~~**Page codes and the worksheet key**, in both layouts, for homework and exams; extra-work sheets.~~ (done 2026-12-24)
 8. **Reading scans** (`sort_scans`, the report), for worksheets without copies.
 9. **Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.
 10. **Grading without names:** packets and score sheets by number, `link_scores`.
 11. **Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.
+
+#### Step 7, done 2026-12-24: page codes and extra-work sheets
+
+`worksheet_key`, `page_code`, `with_codes`, `qrcode_available` and the extra-sheet helpers in `kilojoule/assignments/_worksheet.py`; `codes=` and `extra=` on `export_worksheet` and `build_assignment` (`codes:` and `extra:` in an assignment file; `--no-codes`, `--extra N`); `\kjcodes` and `\kjextrapage` in `kjworksheet.sty`. D115–D117 and D119 built as decided. Documented in [assignments.md](assignments.md#qr-codes-and-extra-work-sheets).
+
+- **The key** is hashed from the worksheet's LaTeX before `\kjcodes{key}` goes in after `\usepackage{kjworksheet}`, so it's known before compiling, the same for a worksheet written again unchanged, and new when anything on it changes. The map has `key`, and each entry its `code`; the student version carries the key with the map (so a student version written before this warns as stale until it's exported again).
+- **The code** is drawn in `shipout/foreground`: `KJ1/<key>/<n>`, n counted as pages go out, the same count as the map's; `KJ1X/<key>` on an extra-work sheet (a flag the sheet sets and the next work or appendix page clears). 12 mm (`\kjcodesize`), 5 mm from the edges (`\kjcodemargin`), on a white box 2.5 mm wider all round (`\kjcodequiet`) for QR's quiet zone, anchored by its bottom right corner (the `qrcode` box has depth, which put it 7.5 mm low at first). Level M. On engrpaper the box covers the grid's corner.
+- **Without `qrcode.sty`** (checked with `kpsewhich`), no codes, with a warning; `\kjcodes` itself also warns in TeX if the package isn't loaded.
+- **Extra-work sheets** come after the work pages (an assignment's: after the last problem, before the appendix), labeled `Extra 1` …, kind `extra`, headed "Extra work" with Problem (in an assignment) and Part boxes. Hand-work placement puts one after the page before it in the PDF, and leaves it out of a problem whose page that was not.
+- **Checked:** the codes of a test worksheet, ME325 Ex7.2 (engrpaper, its grid) and ME590 HW10 (plain) read back with zxing-cpp at 300, 200 and 150 dpi, each page's code matching its map entry.
+- Tests: `tests/test_worksheet_codes.py` (13; the PDF decode check runs when zxing-cpp is installed, which step 8 adds as an extra).
 
 #### Order
 

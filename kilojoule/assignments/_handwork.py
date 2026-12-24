@@ -225,11 +225,17 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     parts, questions = _targets(cells)
     groups: dict = {}
     order: list = []
+    last = None  # the block of the page before, or False when that page isn't this notebook's
     for page, entry in enumerate(page_entries):
         kind = entry.get("kind")
-        if kind == "appendix" or not _ours(entry, problem):
-            continue
-        if kind == "cover" and problem not in (None, 1):
+        if kind == "extra":  # an extra-work sheet follows the page before it (D119)
+            if last is False:
+                continue
+            if last is not None:
+                groups[last].pages.append(page)
+                continue
+        elif kind == "appendix" or not _ours(entry, problem) or (kind == "cover" and problem not in (None, 1)):
+            last = False
             continue
         question, part = entry.get("question"), entry.get("part")
         title = "Hand work"
@@ -247,6 +253,7 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
             groups[before] = Block(before, [], title, _level(cells, before) if before else 1)
             order.append(before)
         groups[before].pages.append(page)
+        last = before
     blocks = [groups[b] for b in sorted(order)]
     return Placement(handwork, blocks, matched, warnings)
 

@@ -808,7 +808,8 @@ def worksheet_metadata(map_path: Path, problem=None) -> dict:
     if not map_path.exists():
         return {}
     data = json.loads(map_path.read_text(encoding="utf-8"))
-    return {"file": map_path.with_suffix(".pdf").name, "problem": problem, "pages": data.get("pages", [])}
+    return {"file": map_path.with_suffix(".pdf").name, "problem": problem, "key": data.get("key"),
+            "pages": data.get("pages", [])}
 
 
 def _content_hash(nb) -> str:
@@ -991,7 +992,7 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
         notebook's folder (data files the kept code reads)
     :param write: ``False`` for a dry run, which only reports
     :param worksheet: the page map the student version carries, for
-        placing hand work (``{"file", "problem", "pages"}``; default: the
+        placing hand work (``{"file", "problem", "key", "pages"}``; default: the
         one in ``<name>-Worksheet.json`` beside the solution, if there is
         one)
     :returns: a :class:`StudentExport`

@@ -20,6 +20,14 @@
 %% Each page's label is written to \jobname.pages as the page goes out,
 %% one line a page: kiloJoule's page map is made from it.
 %%
+%% QR codes (D115-D117), when the preamble has \kjcodes{key} (the
+%% worksheet's key, from kiloJoule) and qrcode.sty is installed: every
+%% page's bottom right corner has its page code, KJ1/<key>/<page> (the
+%% page's number in the map), and an extra-work sheet's has KJ1X/<key>.
+%% kilojoule.assignments.page_code writes the same codes into the map.
+%%
+%%   \kjextrapage{label}                 an extra-work sheet (D119)
+%%
 %% With engrpaper.sty loaded first (a course profile's worksheet style),
 %% the statement is engrpaper's \problemstatementgivenfind, every page is on
 %% its grid, and the page label is its center footer.
@@ -70,6 +78,31 @@
 \newwrite\kj@pages
 \AtBeginDocument{\immediate\openout\kj@pages=\jobname.pages\relax}
 \AddToHook{shipout/before}{\immediate\write\kj@pages{\unexpanded\expandafter{\kj@label}}}
+
+% the page code (D115-D117): on a white box, so the grid doesn't touch it
+\IfFileExists{qrcode.sty}{\RequirePackage{qrcode}}{}
+\newcount\kj@sheet
+\newif\ifkj@codes
+\newif\ifkj@extra
+\def\kj@key{}
+% the code's size, its distance from the paper's edges, and the white
+% around it (QR's quiet zone is four modules: 2.3 mm at 12 mm)
+\newlength{\kjcodesize}\setlength{\kjcodesize}{12mm}
+\newlength{\kjcodemargin}\setlength{\kjcodemargin}{5mm}
+\newlength{\kjcodequiet}\setlength{\kjcodequiet}{2.5mm}
+\newcommand{\kjcodes}[1]{\gdef\kj@key{#1}\@ifpackageloaded{qrcode}{\kj@codestrue}{%
+  \PackageWarningNoLine{kjworksheet}{qrcode.sty isn't installed, so the pages have no QR codes}}}
+\AddToHook{shipout/before}{\global\advance\kj@sheet\@ne}
+\newcommand{\kj@pagecode}{%
+  \edef\kj@payload{\ifkj@extra KJ1X/\kj@key\else KJ1/\kj@key/\the\kj@sheet\fi}%
+  % its box's bottom right corner \kjcodemargin from the paper's
+  \put(\dimexpr\paperwidth-\kjcodemargin\relax,-\dimexpr\paperheight-\kjcodemargin\relax){%
+    \makebox(0,0)[rb]{%
+      \setlength{\fboxsep}{\kjcodequiet}%
+      % the payload as characters, not a macro, for qrcode
+      \edef\kj@qr{\noexpand\qrcode[height=\the\kjcodesize,level=M]{\kj@payload}}%
+      \raisebox{\depth}{\colorbox{white}{\kj@qr}}}}}
+\AddToHook{shipout/foreground}{\ifkj@codes\kj@pagecode\fi}
 \RequirePackage{pdfpages}
 % the answer line's length
 \newlength{\kjanswerwidth}
@@ -144,6 +177,7 @@
 % #1 the pages' label, #2 the PDF
 \newcommand{\kjappendix}[2]{%
   \clearpage
+  \global\kj@extrafalse
   \begingroup
   \kj@appendix
   \includepdf[pages=-,pagecommand={\kj@appendix\kjpagelabel{#1}}]{#2}%
@@ -153,6 +187,7 @@
 % #5 this page of the part, #6 its pages, #7 the page's label
 \newcommand{\kjworkpage}[7]{%
   \clearpage
+  \global\kj@extrafalse
   \kjpagelabel{#7}%
   \ifnum#5=1
     \noindent\kj@box{\ifx\relax#1\relax\else\textbf{(#1)}\ \fi #2\ifx\relax#3\relax\else\hfill\textbf{[#3]}\fi}\par
@@ -163,4 +198,17 @@
   \ifnum#5=#6
     \noindent\kj@box{#4}\par
   \fi
+  \null}
+
+% an extra-work sheet (D119): #1 its label. The student writes the part it
+% continues (and the problem, in an assignment); scans put it after the
+% page before it
+\newcommand{\kjextrapage}[1]{%
+  \clearpage
+  \global\kj@extratrue
+  \kjpagelabel{#1}%
+  \noindent\kj@box{\textbf{Extra work}\hfill
+    \ifx\kj@number\@empty\else Problem:\ \underline{\hspace{3em}}\qquad\fi
+    Part:\ \underline{\hspace{3em}}}\par
+  \vfill
   \null}

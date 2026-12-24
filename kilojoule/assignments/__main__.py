@@ -58,6 +58,8 @@ def main(argv=None) -> int:
                                              "(default: the one the notebook's setup() names)")
     worksheet.add_argument("--style", help="a LaTeX package to load first, such as engrpaper")
     worksheet.add_argument("--engine", help="the LaTeX engine (default: xelatex, lualatex or pdflatex)")
+    worksheet.add_argument("--no-codes", action="store_true", help="leave out the pages' QR codes")
+    worksheet.add_argument("--extra", type=int, default=0, metavar="N", help="add N extra-work sheets at the end")
     build = commands.add_parser(
         "build", help="build an assignment from its file: the student versions, the rubrics, the worksheet "
                       "with a cover page and its page map, and the assignment's rubric")
@@ -71,12 +73,16 @@ def main(argv=None) -> int:
     build.add_argument("--profile", help="the profile whose worksheet style to use")
     build.add_argument("--style", help="a LaTeX package to load first, such as engrpaper")
     build.add_argument("--engine", help="the LaTeX engine (default: xelatex, lualatex or pdflatex)")
+    build.add_argument("--no-codes", action="store_true", help="leave out the pages' QR codes")
+    build.add_argument("--extra", type=int, metavar="N",
+                       help="add N extra-work sheets before the appendix (default: the file's extra:)")
     args = parser.parse_args(argv)
 
     if args.command == "build":
         try:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
-                                      profile=args.profile, style=args.style, engine=args.engine)
+                                      profile=args.profile, style=args.style, engine=args.engine,
+                                      codes=False if args.no_codes else None, extra=args.extra)
         except (RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1
@@ -117,7 +123,8 @@ def _worksheets(notebooks, args) -> int:
     for nb in notebooks:
         try:
             result = export_worksheet(nb, output=args.output, pdf=not args.no_pdf, profile=args.profile,
-                                      style=args.style, engine=args.engine)
+                                      style=args.style, engine=args.engine, codes=not args.no_codes,
+                                      extra=args.extra)
         except (NbgraderMetadataError, RuntimeError, ValueError, OSError) as e:
             print(f"{nb}: not written: {e}")
             failed += 1

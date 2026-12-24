@@ -124,9 +124,18 @@ Run the solution and save it first: the states table and the answer lines' units
 - **A work page for each part**: the part's label, question and points at the top, and at the bottom of its last page an answer line for each `find` answer, in the units of the student version's scaffold: $\dot{W}_T = \underline{\qquad\qquad}\ [\mathrm{kW}]$.
 - **More pages for a part**: `pages=2` in the part heading's marker, as in `### (b) Exergy destroyed <!--[15 pages=2]-->`.
 - **Laid out by hand**: a raw cell with format `text/latex` in the Given section replaces the generated Given in the worksheet, for a `wrapfigure` (`wrapfig` is loaded), say. Raw cells aren't shown in the notebook, and a figure's path is used as written, relative to the notebook's folder.
-- **The page map**, `<name>-Worksheet.json`, lists each page's label, kind (`statement` or `work`), part and page within the part. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question's number as its heading gives it (`## Question 3` gives `Q3 Work`, `Q3 (a)`), or its place if the heading has none. The map is made from the labels LaTeX writes as each page goes out, so a statement that runs to a second page, or a part whose question doesn't fit its page, is in the map as it printed, with a warning.
+- **The page map**, `<name>-Worksheet.json`, lists each page's label, kind (`statement`, `work` or `extra`), part, page within the part, and QR code. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question's number as its heading gives it (`## Question 3` gives `Q3 Work`, `Q3 (a)`), or its place if the heading has none. The map is made from the labels LaTeX writes as each page goes out, so a statement that runs to a second page, or a part whose question doesn't fit its page, is in the map as it printed, with a warning.
 - Figures that are attachments or embedded images are written to `<name>-Worksheet-files/`. Figures that are files are used where they are.
 - It needs pandoc and a LaTeX engine (xelatex, lualatex or pdflatex), as rubrics and `export_pdf()` do.
+
+### QR codes and extra-work sheets
+
+Every page has a QR code in its bottom right corner, so a printed worksheet scanned back in can be put in order and matched to its parts even when its page labels are lost.
+
+- **The page code** reads `KJ1/K7Q2MX/3`: the format, the worksheet's **key**, and the page's number in the map. The key is six characters hashed from the worksheet's LaTeX. A worksheet written again unchanged has the same key; any change to it gives a new one, so scans of an old printing are never matched against a new page map. The map has the key and each page's code; the student version carries the key with the map.
+- **Extra-work sheets**: `export_worksheet(extra=2)` (`--extra 2`) adds two sheets at the end, headed "Extra work" with a box for the part they continue (and the problem, in an assignment). Their code is `KJ1X/<key>`, the same on each. When hand work is placed, an extra sheet goes after the page before it, so students put it behind the part it continues; a sheet of their own paper can go there too, once scans are sorted (coming next).
+- **Size and place**: 12 mm, 5 mm from the paper's edges, on a white square, so the grid doesn't touch it. Scan at 200 dpi or more; the codes read at 150 dpi in testing.
+- **Turning them off**: `codes=False` (`--no-codes`). They need TeX's `qrcode` package (in TeX Live and MiKTeX); without it the worksheet has no codes, with a warning.
 
 ### The course's look
 
@@ -158,6 +167,7 @@ problems:
   - ME321-26Fa-Exam1-P3-Rubric.md
 appendix:
   - ../ME321-Exam1-Resources.pdf
+extra: 2
 ---
 
 Closed book. Show your work on the pages provided.
@@ -183,7 +193,8 @@ Beside the assignment file, named after it less any `-Rubric` (`ME321-26Fa-Exam1
   - The cover has the title, the date, a line for the student's name, the text below the front matter, and a table of the problems with their points and the total, from the rubrics.
   - Page labels start with the problem: `Cover`, `P1 Statement`, `P1 (a)`, `P2 (b) 1/2`, `Appendix` (`Appendix 2` with several).
   - With `engrpaper`, each problem's number goes in `\probleminfo[number=…]`, so it's in the header. The cover and the appendix pages are off the grid.
-- **`<name>-Worksheet.json`**: the page map, with each page's problem (`kind` is `cover`, `statement`, `work` or `appendix`) and the list of problems with their points.
+  - Every page has its QR code; `extra: 2` adds two extra-work sheets after the last problem, before the appendix (`--extra` overrides it), and `codes: false` leaves the codes out.
+- **`<name>-Worksheet.json`**: the page map, with each page's problem (`kind` is `cover`, `statement`, `work`, `extra` or `appendix`), its QR code and the worksheet's key, and the list of problems with their points.
 - **`<name>-Rubric.pdf`**: the assignment's rubric, as `render_rubric()` renders the same file.
 
 A problem without a notebook is listed by its hand-written rubric (`P3` above). It's numbered and in the rubric, but it has no student version or pages in the worksheet.
@@ -205,7 +216,7 @@ export_html(handwork="HW3-Worksheet-scan.pdf")
 
 - **The page map says which part each page is.** The student version carries its worksheet's map in its metadata, so the student needs no other file. The worksheet's PDF, when it's beside the solution, is copied beside the student version, for students to print. Export the worksheet before the student version, or use `build`, which does them in that order; `export_worksheet()` warns when a student version beside the solution carries another map.
 - **Matching pages to the map**: by the hand-work PDF's page labels first (an annotated copy of the worksheet usually keeps them, so pages may be missing or out of order), else by position when it has the worksheet's page count, or that count less the appendix (a scan handed in without it). Anything else goes at the start, whole, with a warning.
-- **Where pages go**: the statement's pages (and, for the first problem of an assignment, the cover) at the start; each part's pages before its heading; a `Work` page before its question. In an assignment, each problem's notebook takes only its own problem's pages, so the whole scan can be given to each.
+- **Where pages go**: the statement's pages (and, for the first problem of an assignment, the cover) at the start; each part's pages before its heading; a `Work` page before its question; an extra-work sheet after the page before it. In an assignment, each problem's notebook takes only its own problem's pages, so the whole scan can be given to each.
 - **In the PDF**, the pages are included as they are (pdfpages), each block bookmarked: `Hand work`, `Hand work (a)`. The notebook's own headings keep their numbers.
 - **In the HTML**, each page is an image (JPEG, about 300 KB a page). Turning pages into images needs `pypdfium2` (`pip install pypdfium2`) or `pdftoppm` (poppler's, or the one in TeX Live).
 - Both need `pypdf` (`pip install kilojoule[grading]`). `page_map=` gives the map's `.json` when the notebook doesn't carry it, such as a solution notebook.
@@ -255,3 +266,6 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
 - Each course's notebook pass: the migrate rule, `#[student]` marks and `find` markers in place of hand-written scaffolds.
+- Reading scans: a whole class's stack, in any order, sorted by its QR codes into one PDF a student, labeled as the map is.
+- Numbered exam copies, with a copy code and number on every page, graded without names and linked back after.
+- Parts sharing a page (`space=1/2`).

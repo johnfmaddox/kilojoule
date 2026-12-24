@@ -12,6 +12,7 @@ notebooks, and appendix PDFs; the text below it is the cover page's::
       - ME321-26Fa-Exam1-P2/ME321-26Fa-Exam1-P2.ipynb
     appendix:
       - ../ME321-Exam1-Resources.pdf
+    extra: 2
     ---
 
     Instructions for the cover page.
@@ -22,6 +23,10 @@ beside it), and beside the assignment file the worksheet of the whole
 assignment (a cover page, each problem's statement and work pages, the
 appendix), its page map and the assignment's rubric. The same file is
 what :func:`kilojoule.rubric.render_rubric` reads.
+
+Every page has its QR code (D115-D117), and ``extra: N`` adds N
+extra-work sheets after the last problem, before the appendix (D119);
+``codes: false`` leaves the codes out.
 """
 
 from __future__ import annotations
@@ -40,11 +45,15 @@ from ._worksheet import (
     _pandoc_latex,
     _profile,
     compile_worksheet,
+    extra_info,
+    extra_labels,
+    extra_latex,
     latex_head,
     page_info,
     page_map,
     predicted_labels,
     problem_latex,
+    with_codes,
     worksheet_content,
 )
 
@@ -88,6 +97,8 @@ class AssignmentBuild:
     :ivar rubric: the assignment's rubric PDF, or ``None``
     :ivar warnings: problems to look at
     :ivar files: figures written beside the worksheet
+    :ivar key: the worksheet's key, in its pages' QR codes (``None``
+        without codes)
     """
 
     manifest: Path
@@ -99,6 +110,7 @@ class AssignmentBuild:
     rubric: Optional[Path] = None
     warnings: List[str] = field(default_factory=list)
     files: List[Path] = field(default_factory=list)
+    key: Optional[str] = None
 
     def report(self) -> str:
         out = [f"{self.manifest.name}: {len(self.problems)} problem" + ("" if len(self.problems) == 1 else "s")]
@@ -107,7 +119,8 @@ class AssignmentBuild:
             points = "" if p.points is None else f" ({_fmt(p.points)} points)"
             out.append(f"  P{p.number}: {p.title}{points}: rubric {p.rubric.name}{student}")
         out.append(f"wrote {self.tex.name}" + (f" and {self.pdf.name}" if self.pdf else "")
-                   + f", {self.map.name}" + (f", {self.rubric.name}" if self.rubric else ""))
+                   + f", {self.map.name}" + (f", {self.rubric.name}" if self.rubric else "")
+                   + (f"; QR codes with key {self.key}" if self.key else ""))
         for page in self.pages:
             out.append(f"  page {page['page']:2d}  {page['label']}")
         for w in self.warnings:
@@ -149,6 +162,33 @@ def _cover_table(problems: List[Problem]) -> str:
     return "\n".join(lines)
 
 
+def _extra(front) -> int:
+    """The file's ``extra:``, the number of extra-work sheets"""
+    value = front_matter_value(front, "extra")
+    if value in (None, ""):
+        return 0
+    try:
+        count = int(str(value).strip())
+    except ValueError:
+        raise ValueError(f"extra: {value!r} isn't a number of extra-work sheets") from None
+    if count < 0:
+        raise ValueError(f"extra: {count} can't be negative")
+    return count
+
+
+def _codes(front) -> bool:
+    """The file's ``codes:`` (default yes)"""
+    value = front_matter_value(front, "codes")
+    if value in (None, ""):
+        return True
+    text = str(value).strip().lower()
+    if text in ("true", "yes", "on"):
+        return True
+    if text in ("false", "no", "off"):
+        return False
+    raise ValueError(f"codes: {value!r} should be true or false")
+
+
 def _appendix_pages(path: Path) -> Optional[int]:
     """How many pages a PDF has, if pypdf is installed"""
     try:
@@ -162,7 +202,7 @@ def _appendix_pages(path: Path) -> Optional[int]:
 
 
 def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=None, style=None, preamble=None,
-                     engine=None) -> AssignmentBuild:
+                     engine=None, codes=None, extra=None) -> AssignmentBuild:
     """Build an assignment from its file: the student versions, the
     rubrics, the worksheet with its page map, and the assignment's rubric
 
@@ -186,6 +226,10 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     :param preamble: LaTeX added to the preamble (default: the profile's)
     :param engine: the LaTeX engine (default: the first found of xelatex,
         lualatex and pdflatex)
+    :param codes: print each page's QR code (default: the file's
+        ``codes:``, else yes)
+    :param extra: how many extra-work sheets to add (default: the file's
+        ``extra:``, else none)
     :returns: an :class:`AssignmentBuild`
     """
     from ..rubric import write_rubric
@@ -262,6 +306,12 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         info.update(page_info(parts, prefix, problem.number))
         predicted += predicted_labels(parts, prefix)
 
+    extra = _extra(front) if extra is None else int(extra)
+    codes = _codes(front) if codes is None else bool(codes)
+    lines += [""] + extra_latex(extra)
+    info.update(extra_info(extra))
+    predicted += extra_labels(extra)
+
     appendix = _list(front_matter_value(front, "appendix"))
     for k, entry in enumerate(appendix, start=1):
         path = (folder / entry).resolve()
@@ -276,16 +326,19 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         predicted += [label] * (count or 1)
     lines += ["", "\\end{document}", ""]
     tex = folder / f"{stem}.tex"
-    tex.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    latex, key, code_warnings = with_codes("\n".join(lines), codes)
+    warnings += code_warnings
+    tex.write_text(latex, encoding="utf-8", newline="\n")
 
     worksheet_pdf, labels = compile_worksheet(tex, engine) if pdf else (None, [])
-    pages, page_warnings = page_map(labels or predicted, info)
+    pages, page_warnings = page_map(labels or predicted, info, key)
     warnings += page_warnings
     map_path = folder / f"{stem}.json"
     map_path.write_text(json.dumps({
         "generated_by": GENERATED_BY,
         "assignment": manifest.name,
         "title": title,
+        "key": key,
         "problems": [{"number": p.number, "title": p.title,
                       "notebook": None if p.notebook is None else Path(p.entry).as_posix(),
                       "points": p.points} for p in problems],
@@ -295,7 +348,7 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     # each problem's student version, carrying the page map for its hand work
     for problem in notebooks:
         n = problem.number
-        carried = {"file": f"{stem}.pdf", "problem": n, "pages": pages}
+        carried = {"file": f"{stem}.pdf", "problem": n, "key": key, "pages": pages}
         try:
             problem.student = export_student(problem.notebook, overwrite=overwrite, worksheet=carried)
             warnings += [f"P{n}: {w}" for w in problem.student.warnings]
@@ -315,4 +368,5 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             warnings += [f"rubric: {w}" for w in render_warnings]
         except RuntimeError as e:
             warnings.append(f"the rubric wasn't rendered: {e}")
-    return AssignmentBuild(manifest, problems, tex, worksheet_pdf, map_path, pages, rubric_pdf, warnings, files)
+    return AssignmentBuild(manifest, problems, tex, worksheet_pdf, map_path, pages, rubric_pdf, warnings, files,
+                           key)
