@@ -50,8 +50,9 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
-test = ["pytest", "pypdf", "openpyxl"]
+test = ["pytest", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2"]
 grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
+scan = ["pypdf", "zxing-cpp", "pypdfium2"]  # sort_scans: reading worksheets' QR codes (zxing-cpp) from rendered pages (pypdfium2)
 docs = ["sphinx", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the Docs; see .readthedocs.yaml
 
 [tool.setuptools.packages.find]

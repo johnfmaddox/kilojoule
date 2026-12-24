@@ -9,6 +9,7 @@
     python -m kilojoule.assignments student Homework/ --dry-run
     python -m kilojoule.assignments worksheet "ME325 HW1.ipynb"
     python -m kilojoule.assignments build ME321-26Fa-Exam1.md
+    python -m kilojoule.assignments scan Scans/ --map Homework/
 
 The student version keeps the problem statement and the cells and
 statements marked ``#[student]``, and gets a scaffold cell for each
@@ -16,7 +17,8 @@ part's answers, marked ``#[find]`` in the solution; everything else is
 removed. The worksheet is the problem statement with a work page for
 each part, as LaTeX and PDF, with a page map. An assignment file lists
 problem notebooks, and ``build`` makes all of it for each, plus one
-worksheet with a cover page and the assignment's rubric. See
+worksheet with a cover page and the assignment's rubric. ``scan`` sorts
+scanned worksheets by their QR codes, one PDF per student. See
 ``docs/assignments.md``.
 """
 
@@ -33,6 +35,7 @@ from ._student import (
 )
 from ._assignment import AssignmentBuild, Problem, build_assignment
 from ._run import RunError, run_notebook
+from ._scan import ScanPage, ScanSort, SortedScan, load_maps, read_scan, sort_scans
 from ._worksheet import WorkPart, WorksheetExport, export_worksheet
 
 __all__ = [
@@ -44,6 +47,9 @@ __all__ = [
     "Problem",
     "RunError",
     "Scaffold",
+    "ScanPage",
+    "ScanSort",
+    "SortedScan",
     "StudentExport",
     "StudentVersion",
     "WorkPart",
@@ -51,6 +57,9 @@ __all__ = [
     "build_assignment",
     "export_student",
     "export_worksheet",
+    "load_maps",
+    "read_scan",
     "run_notebook",
+    "sort_scans",
     "student_notebook",
 ]

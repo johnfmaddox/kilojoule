@@ -13,7 +13,9 @@ How the pages are matched to the map, in order:
 
 1. by the hand-work PDF's page labels (``(a)``, ``P1 (b) 1/2``), which an
    annotated copy of the worksheet usually keeps, so pages may be
-   missing or out of order;
+   missing or out of order; a page labeled ``(b) +1`` (a page the
+   student added, as :func:`kilojoule.assignments.sort_scans` labels
+   it) goes with the page before it;
 2. by position, when it has as many pages as the map, or as many less
    the appendix at its end (a scan handed in without it);
 3. otherwise the whole PDF goes at the start, with a warning.
@@ -45,6 +47,8 @@ from ._student import _PART_RE, _headings, _source, statement_cells
 START = "start"
 _TOKEN = "KJHANDWORKBLOCK"
 _TOKEN_RE = re.compile(rf"^[ \t]*{_TOKEN}(\d+)[ \t]*$", re.M)
+#: a page the student added after the page labeled ``base`` (``(b) +1``), or at the start (``+1``)
+_ADDED_RE = re.compile(r"^(?:(?P<base>.*) )?\+(?P<n>\d+)$")
 
 
 @dataclass
@@ -200,9 +204,12 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     matched = None
     if labels == map_labels:
         page_entries, matched = list(entries), "position"
-    elif labels and all(label in map_labels for label in labels):
+    elif labels and all(label in map_labels or _ADDED_RE.match(label) for label in labels):
         page_entries, seen = [], {}
         for label in labels:  # the k-th page labeled (b) 1/2 is the map's k-th
+            if label not in map_labels:  # added by the student: with the page before it, as an extra sheet is
+                page_entries.append({"label": label, "kind": "extra"})
+                continue
             k = seen.get(label, 0)
             seen[label] = k + 1
             same = [e for e in entries if e.get("label") == label]

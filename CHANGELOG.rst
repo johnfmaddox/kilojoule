@@ -86,6 +86,13 @@ kiloJoule now needs Python 3.14.
     ``extra=N`` (``extra: N`` in an assignment file) adds extra-work
     sheets, which hand work places after the page before them. Needs
     TeX's ``qrcode`` package; ``codes=False`` leaves the codes out.
+  - ``sort_scans()`` (``python -m kilojoule.assignments scan``) reads
+    those codes from scanned worksheets and writes each student's pages
+    in the worksheet's order, turned upright, blank backs left out, and
+    labeled as the worksheet's pages are, so hand work placement takes
+    the result as it is. Pages a student adds follow the page before
+    them (``(b) +1``). A new extra, ``kilojoule[scan]``, installs
+    zxing-cpp and pypdfium2 for it.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

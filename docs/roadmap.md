@@ -2032,7 +2032,7 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 **Steps.**
 
 7. ~~**Page codes and the worksheet key**, in both layouts, for homework and exams; extra-work sheets.~~ (done 2026-12-24)
-8. **Reading scans** (`sort_scans`, the report), for worksheets without copies.
+8. ~~**Reading scans** (`sort_scans`, the report), for worksheets without copies.~~ (done 2026-12-24)
 9. **Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.
 10. **Grading without names:** packets and score sheets by number, `link_scores`.
 11. **Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.
@@ -2047,6 +2047,20 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 - **Extra-work sheets** come after the work pages (an assignment's: after the last problem, before the appendix), labeled `Extra 1` …, kind `extra`, headed "Extra work" with Problem (in an assignment) and Part boxes. Hand-work placement puts one after the page before it in the PDF, and leaves it out of a problem whose page that was not.
 - **Checked:** the codes of a test worksheet, ME325 Ex7.2 (engrpaper, its grid) and ME590 HW10 (plain) read back with zxing-cpp at 300, 200 and 150 dpi, each page's code matching its map entry.
 - Tests: `tests/test_worksheet_codes.py` (13; the PDF decode check runs when zxing-cpp is installed, which step 8 adds as an extra).
+
+#### Step 8, done 2026-12-24: reading scans
+
+`sort_scans`, `read_scan` and `load_maps` in `kilojoule/assignments/_scan.py`; `python -m kilojoule.assignments scan SCAN... --map MAP [--stack] [-o DIR] [--dpi N] [--dry-run]`; the `scan` extra (`pypdf`, `zxing-cpp`, `pypdfium2`; the last two also in `test`). D119 and D121 built for worksheets without copies. Documented in [assignments.md](assignments.md#sorting-scans).
+
+- **Maps** by key, from page maps, student versions (their carried map) or folders. Maps from before step 7 have no key and are skipped.
+- **Grouping:** one scan, one student; with `stack`, a new student where a page number comes again, taking the unread pages just before it when there are k of them and the page is k + 1 (the student's first pages didn't read). A change of key starts a new group either way. Each group is written as `<scan>.pdf` (`-01`, `-02` … for a stack or a scan of two worksheets) in `sorted/` beside the first scan, with `scan-report.txt`.
+- **Order and labels:** the map's order, each page labeled with the map's label. A page the student added (an extra-work sheet, a page with no code, a second scan of a page) follows the coded page before it in the scan and is labeled `(b) +1`, or `+1` before any coded page. `place_handwork` now takes a label `<map label> +k` or `+k` as an extra-work sheet, so it goes with the page before it, and the sorted PDF is matched by labels.
+- **Guessing:** pages with no code read take the missing numbers only when they fill a gap exactly; before the first or after the last coded page, only statement, work or cover pages are guessed (so a plain sheet at the end isn't taken for the appendix). Each guess is in the report.
+- **Turning:** zxing's `rotation` (degrees clockwise) is undone with `/Rotate`; a page with no code read is turned like the coded pages on both sides when they agree, else like most of the group.
+- **Blank pages:** no code and less than 0.02% of the area inside a 4% border darker than 128 (`blank=`); left out and listed. The threshold isn't checked on real two-sided scans yet.
+- **Reading:** rendered by pypdfium2, else `pdftoppm` (TeX Live's xpdf one names its files differently; both handled); 200 dpi, and 300 dpi with denoising for a page with no code read.
+- **Checked:** fake scans of ME325 Ex7.2's real worksheet (page images, blurred, JPEG at quality 40–60, at 100–200 dpi, skewed up to 10°, one page upside down) all read. A sheet skewed more than about 3° in a scan cut to the page size loses the code's corner, which is 5 mm from the edges (`\kjcodemargin`): a wider margin would allow more skew, to be decided with real scans.
+- Tests: `tests/test_scan.py` (23; fake scans drawn with Pillow and zxing-cpp's QR writer, and one real worksheet printed with LaTeX).
 
 #### Order
 

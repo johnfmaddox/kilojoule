@@ -133,7 +133,7 @@ Run the solution and save it first: the states table and the answer lines' units
 Every page has a QR code in its bottom right corner, so a printed worksheet scanned back in can be put in order and matched to its parts even when its page labels are lost.
 
 - **The page code** reads `KJ1/K7Q2MX/3`: the format, the worksheet's **key**, and the page's number in the map. The key is six characters hashed from the worksheet's LaTeX. A worksheet written again unchanged has the same key; any change to it gives a new one, so scans of an old printing are never matched against a new page map. The map has the key and each page's code; the student version carries the key with the map.
-- **Extra-work sheets**: `export_worksheet(extra=2)` (`--extra 2`) adds two sheets at the end, headed "Extra work" with a box for the part they continue (and the problem, in an assignment). Their code is `KJ1X/<key>`, the same on each. When hand work is placed, an extra sheet goes after the page before it, so students put it behind the part it continues; a sheet of their own paper can go there too, once scans are sorted (coming next).
+- **Extra-work sheets**: `export_worksheet(extra=2)` (`--extra 2`) adds two sheets at the end, headed "Extra work" with a box for the part they continue (and the problem, in an assignment). Their code is `KJ1X/<key>`, the same on each. When hand work is placed, an extra sheet goes after the page before it, so students put it behind the part it continues; a sheet of their own paper can go there too, once [scans are sorted](#sorting-scans).
 - **Size and place**: 12 mm, 5 mm from the paper's edges, on a white square, so the grid doesn't touch it. Scan at 200 dpi or more; the codes read at 150 dpi in testing.
 - **Turning them off**: `codes=False` (`--no-codes`). They need TeX's `qrcode` package (in TeX Live and MiKTeX); without it the worksheet has no codes, with a warning.
 
@@ -221,6 +221,32 @@ export_html(handwork="HW3-Worksheet-scan.pdf")
 - **In the HTML**, each page is an image (JPEG, about 300 KB a page). Turning pages into images needs `pypdfium2` (`pip install pypdfium2`) or `pdftoppm` (poppler's, or the one in TeX Live).
 - Both need `pypdf` (`pip install kilojoule[grading]`). `page_map=` gives the map's `.json` when the notebook doesn't carry it, such as a solution notebook.
 
+### Sorting scans
+
+Pages scanned on paper lose the worksheet's page labels, and come back out of order, upside down, with blank backs and with sheets of the student's own. `sort_scans()` reads each page's QR code and writes each student's pages in the worksheet's order, labeled as the worksheet's pages are, so `export_pdf(handwork=...)` and grading take the result as they would an annotated copy:
+
+```python
+from kilojoule.assignments import sort_scans
+result = sort_scans(["Scans/Doe.pdf", "Scans/Roe.pdf"], maps="Homework/")
+print(result.report())
+```
+
+```
+python -m kilojoule.assignments scan Scans/ --map Homework/
+python -m kilojoule.assignments scan stack.pdf --map "HW3-Worksheet.json" --stack -o sorted/
+```
+
+- **The maps** are found by the key in the codes: give the page maps (`<name>-Worksheet.json`), student versions (which carry their maps), or folders to look for maps in. Maps written before the codes (step 7) have no key, so export those worksheets again.
+- **One scan, one student**, by default; the sorted PDF has the scan's name, in `sorted/` beside the scans (`output=` or `-o` for another folder). With `stack=True` (`--stack`), a scan is a class's stack, each student's pages together: a new student starts where a page comes again or the worksheet changes (with the unread pages just before it, when they're as many as the pages before the one that came again, so a first page whose code didn't read stays with its student), and the PDFs are numbered `-01`, `-02`, …. A scan holding two worksheets is split by worksheet either way.
+- **Pages the student added** (an extra-work sheet, a sheet of their own, a page whose code didn't read) follow the coded page before them in the scan, labeled after it: `(b) +1`, `(b) +2`, or `+1` before any coded page. Hand-work placement puts such a page with the page it follows. A page scanned twice is kept, as an added page after the first.
+- **A page whose code didn't read** is taken for a missing page when it fills a gap exactly: one unread page between pages 2 and 4, with page 3 missing, is page 3. Before the first coded page and after the last, it fills the missing statement or work pages next to it. The report lists each such guess.
+- **Turned pages** are turned upright, from the direction of their code; a page with no code read is turned like the coded pages on both sides of it.
+- **Blank pages** with no code (the backs of a two-sided scan) are left out, when less than 0.02% of the page inside a 4% border is dark (`blank=`). The report lists them.
+- **The report** (`result.report()`, and `scan-report.txt` beside the sorted PDFs) lists for each student the pages missing (statement, work and cover pages; the appendix isn't expected back), the guesses, the added pages and the extra-work sheets, whose part the grader should check.
+- **Reading**: each page is rendered at 200 dpi (`dpi=`, `--dpi`), and a page with no code read is tried again at 300 dpi. Needs `zxing-cpp` and `pypdf`, and `pypdfium2` or `pdftoppm` to render: `pip install kilojoule[scan]`. `--dry-run` (`write=False`) reports without writing.
+
+A whole class's stack in any order, with students' pages mixed, needs the numbered copies still to come.
+
 To grade, `combine_handwork()` does this for every student and problem, and `build_grading_packets(combined=...)` builds the packets from the results: see [grading a class](rubrics.md#grading-a-class).
 
 ## Files beside it
@@ -266,6 +292,5 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
 - Each course's notebook pass: the migrate rule, `#[student]` marks and `find` markers in place of hand-written scaffolds.
-- Reading scans: a whole class's stack, in any order, sorted by its QR codes into one PDF a student, labeled as the map is.
-- Numbered exam copies, with a copy code and number on every page, graded without names and linked back after.
+- Numbered exam copies, with a copy code and number on every page, sorted by copy from a stack in any order, graded without names and linked back after.
 - Parts sharing a page (`space=1/2`).

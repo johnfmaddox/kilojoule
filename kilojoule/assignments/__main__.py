@@ -1,5 +1,5 @@
-"""``python -m kilojoule.assignments``: student versions, worksheets and
-assignment builds from the command line"""
+"""``python -m kilojoule.assignments``: student versions, worksheets,
+assignment builds and sorting scans from the command line"""
 
 import argparse
 import sys
@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ._assignment import build_assignment
 from ._run import run_notebook
+from ._scan import _scan_files, sort_scans
 from ._student import EditedByHandError, NbgraderMetadataError, export_student
 from ._worksheet import export_worksheet
 
@@ -76,8 +77,30 @@ def main(argv=None) -> int:
     build.add_argument("--no-codes", action="store_true", help="leave out the pages' QR codes")
     build.add_argument("--extra", type=int, metavar="N",
                        help="add N extra-work sheets before the appendix (default: the file's extra:)")
+    scan = commands.add_parser(
+        "scan", help="sort scanned worksheets by their QR codes: one PDF per student, its pages in the "
+                     "worksheet's order and labeled as its pages are")
+    scan.add_argument("scans", nargs="+", type=Path, metavar="SCAN",
+                      help="a scanned PDF, or a folder of them")
+    scan.add_argument("-m", "--map", action="append", required=True, type=Path, dest="maps", metavar="MAP",
+                      help="a worksheet's page map (-Worksheet.json), a student version, or a folder of maps "
+                           "(repeatable)")
+    scan.add_argument("-o", "--output", type=Path, help="the folder to write in (default: sorted, beside the scans)")
+    scan.add_argument("--stack", action="store_true",
+                      help="each scan is several students' worksheets, each student's pages together")
+    scan.add_argument("--dpi", type=int, default=200, help="the resolution to read the codes at (default 200)")
+    scan.add_argument("--dry-run", action="store_true", help="report how the pages would be sorted, write nothing")
     args = parser.parse_args(argv)
 
+    if args.command == "scan":
+        try:
+            result = sort_scans(_scan_files(args.scans), args.maps, output=args.output, stack=args.stack,
+                                dpi=args.dpi, write=not args.dry_run)
+        except (ImportError, RuntimeError, ValueError, OSError) as e:
+            print(f"not sorted: {e}")
+            return 1
+        print(result.report())
+        return 0
     if args.command == "build":
         try:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
