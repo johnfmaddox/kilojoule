@@ -26,13 +26,24 @@ class RunError:
     first_line: str
 
     @property
+    def why_expected(self) -> str:
+        """Why the error is expected (``""`` if it isn't): ``name_and_date()``
+        refusing the ``Name = 'Jane Doe'`` placeholder, or an export cell
+        that can't find its notebook in a run without an editor"""
+        if self.name == "ValueError" and "Update the Name variable" in self.value:
+            return "the Name placeholder"
+        if self.name == "RuntimeError" and "Could not determine the current notebook's filename" in self.value:
+            return "an export cell, run without an editor"
+        return ""
+
+    @property
     def expected(self) -> bool:
-        """Whether students are meant to see it: ``name_and_date()``
-        refusing the ``Name = 'Jane Doe'`` placeholder"""
-        return self.name == "ValueError" and "Update the Name variable" in self.value
+        """Whether students are meant to see it, or would only in this run
+        (see :attr:`why_expected`)"""
+        return bool(self.why_expected)
 
     def __str__(self) -> str:
-        note = " (expected: the Name placeholder)" if self.expected else ""
+        note = f" (expected: {self.why_expected})" if self.expected else ""
         return f"cell {self.cell} ({self.first_line}): {self.name}: {self.value}{note}"
 
 

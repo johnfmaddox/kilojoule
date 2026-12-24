@@ -228,7 +228,7 @@ python -m kilojoule.assignments student "HW1.ipynb" -o handout/ --include data.c
 ```
 
 - A folder stands for every notebook under it, outside `student` folders.
-- `--run` runs each student version from the top in a fresh kernel, in a copy of its folder, and lists the errors. It checks that the kept cells work without the removed ones, with the scaffolds' placeholders as unknowns. The `Name = 'Jane Doe'` placeholder's error is expected and doesn't count as a failure.
+- `--run` runs each student version from the top in a fresh kernel, in a copy of its folder, and lists the errors. It checks that the kept cells work without the removed ones, with the scaffolds' placeholders as unknowns. Two errors are expected and don't count as failures: the `Name = 'Jane Doe'` placeholder's, and an export cell's (`export_html()` can't find its notebook when no editor runs it).
 - `--dry-run` only reports. `-q` lists only the output path and warnings.
 
 ## Notebooks marked with nbgrader

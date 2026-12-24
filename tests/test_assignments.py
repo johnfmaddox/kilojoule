@@ -475,3 +475,14 @@ def test_migrate_file_rewrites_metadata_in_the_notebooks_style(tmp_path):
     assert sources(saved)[2] == "#[student locked]\ny = 2"
     assert not any("nbgrader" in c["metadata"] for c in saved["cells"])
     assert path.read_text().startswith('{\n "cells": [\n  {')
+
+
+def test_run_errors_students_see_or_only_this_run_sees_are_expected():
+    from kilojoule.assignments import RunError
+
+    name = RunError(3, "ValueError", "Update the Name variable before exporting", "name_and_date()")
+    export = RunError(9, "RuntimeError", "Could not determine the current notebook's filename. This is ...",
+                      "export_html()")
+    other = RunError(4, "NameError", "name 'x' is not defined", "y = x")
+    assert name.expected and export.expected and not other.expected
+    assert "(expected: an export cell, run without an editor)" in str(export)

@@ -1934,6 +1934,14 @@ A new module, `kilojoule.assignments` (`export_student`, `export_worksheet`, `bu
 - **Not built:** QR codes (scans out of order without labels still need the right order); `pypdfium2` isn't in an extra yet (pdftoppm covers it here). *Follow-up suggested by the formula-library session:* the nbgrader migrate rule marks an untagged cell `#[student]`, so a new answers cell left unmarked in a notebook that still has nbgrader metadata would be kept at migration; a warning for untagged solution-looking cells (a `#[find]`, showcalc assignments) would catch it.
 - Tests: `tests/test_handwork.py` (12).
 
+#### Step 6, started 2026-12-23: the notebook passes
+
+ME325's eight homework solutions with nbgrader metadata (HW1, HW3.1, HW3.2-C, HW3.3-C, HW4.2C, HW7.1-C, HW7.2-C, HW8-C) are done: migrated (`#[student]` marks, no nbgrader metadata left), solution hashes regenerated from a scratch run, and their `student/` copies rewritten by `export_student(overwrite=True)`; each runs clean. Their placeholders were written by hand in kept prompt cells by the formula-library session, with `#[find]` on the answers, so no scaffold cells are added. Details, and the backup, in the spring plan note (`kilojoule/Notebook pass - Spring 2027.md`, outside the repo).
+
+- `--run` now counts an export cell's "Could not determine the current notebook's filename" as expected (`RunError.why_expected`), as it does the Name placeholder.
+- **Open (user):** student versions for ME325's examples and exams and ME590's notebooks, which have no nbgrader metadata or copies, so they'd need `#[student]` marks by hand; and whether homework gets worksheets.
+- **Still to do:** ME321 before the summer (with its exams' move to the new layout and their assignment files), ME330 before the fall.
+
 #### Order
 
 1. ~~**The student export:** the statement rule, `#[student]` markers, cleaning, locks, `--run`, the migrate rule for nbgrader metadata and the CoCalc comparison. This is enough to stop CoCalc making the copies, so it should be done before the spring term, for ME325's homework.~~ (done 2026-12-23)
@@ -1941,7 +1949,7 @@ A new module, `kilojoule.assignments` (`export_student`, `export_worksheet`, `bu
 3. ~~**The worksheet and its page map**, one problem at a time.~~ (done 2026-12-23)
 4. ~~**The assignment file and `build`.**~~ (done 2026-12-23)
 5. ~~**Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.~~ (done 2026-12-23)
-6. **Each course's notebook pass** applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
+6. **Each course's notebook pass** (started 2026-12-23: ME325 homework done) applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
 
 ### 21. Course files handed out with git
 
