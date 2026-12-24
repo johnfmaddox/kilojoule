@@ -1370,8 +1370,11 @@ def _units_text(value):
     shown = display_units(value)
     if shown:
         return str(shown)
-    # ASCII, as a comment is typed: degC rather than °C
-    return f"{value.units:~C}".replace("°C", "degC").replace("°F", "degF").replace("°R", "degR")
+    # ASCII, as a comment is typed: degC rather than °C, delta_degC rather than Δ°C
+    text = f"{value.units:~C}"
+    for symbol, name in (("°C", "degC"), ("°F", "degF"), ("°R", "degR")):
+        text = text.replace("Δ" + symbol, "delta_" + name).replace(symbol, name)
+    return text
 
 
 #: the stages a line whose right side uses an unknown shows, unless its
@@ -1633,7 +1636,7 @@ class Calculations:
                         self._keep_for_redraw(index, node, options.get(index), result, start)
                         self._after_statement(options.get(index))
                         if options.get(index) is not None and options[index].find:
-                            self._found(node)
+                            self._found(node, options[index].find_rows)
                         if isinstance(result, _Shown):
                             # #= lines in its bodies, for their markers
                             for row, equation in result.equations.items():
@@ -1722,26 +1725,26 @@ class Calculations:
         if not any(other is c for c in self._touched):
             self._touched.append(other)
 
-    def _found(self, node):
+    def _found(self, node, rows=()):
         """Keep the targets of a statement marked ``find`` (one of its
-        part's answers) and the units of their values, for the student
-        version's scaffold (:mod:`kilojoule.assignments`)"""
-        if isinstance(node, ast.Assign):
-            targets = list(node.targets)
-        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
-            targets = [node.target]
-        else:
+        part's answers), or of the assignments its markers mark in its
+        body, and the units of their values once it's done, for the
+        student version's scaffold (:mod:`kilojoule.assignments`)"""
+        assignments = _rubric_markers.found_assignments(node, rows)
+        if not assignments:
             logger.warning("%%%%showcalc cell, line %d: `find` marks the line that calculates an answer, "
                            "and this one assigns nothing", node.lineno + 1)
             return
         flat = []
-        while targets:
-            target = targets.pop(0)
-            if isinstance(target, (ast.Tuple, ast.List)):
-                targets[:0] = target.elts
-            else:
-                flat.append(target)
-        for target in flat:
+        for assignment in assignments:
+            targets = list(assignment.targets) if isinstance(assignment, ast.Assign) else [assignment.target]
+            while targets:
+                target = targets.pop(0)
+                if isinstance(target, (ast.Tuple, ast.List)):
+                    targets[:0] = target.elts
+                else:
+                    flat.append((target, assignment.lineno))
+        for target, lineno in flat:
             value = _solver._MISSING
             if isinstance(target, ast.Name):
                 value = _solver.current(target.id, self.namespace)
@@ -1753,7 +1756,7 @@ class Calculations:
                 if outcome.ok:
                     value = outcome.value
             self._finds.append({"target": ast.unparse(target), "units": _units_text(value),
-                                "line": node.lineno + 1})
+                                "line": lineno + 1})
 
     def _after_statement(self, options):
         """Keep the equations the statement made for the solver, with its

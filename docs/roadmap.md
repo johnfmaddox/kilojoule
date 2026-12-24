@@ -1942,7 +1942,15 @@ A new module, `kilojoule.assignments` (`export_student`, `export_worksheet`, `bu
 ME325's eight homework solutions with nbgrader metadata (HW1, HW3.1, HW3.2-C, HW3.3-C, HW4.2C, HW7.1-C, HW7.2-C, HW8-C) are done: migrated (`#[student]` marks, no nbgrader metadata left), solution hashes regenerated from a scratch run, and their `student/` copies rewritten by `export_student(overwrite=True)`; each runs clean. Their placeholders were written by hand in kept prompt cells by the formula-library session, with `#[find]` on the answers, so no scaffold cells are added. Details, and the backup, in the spring plan note (`kilojoule/Notebook pass - Spring 2027.md`, outside the repo).
 
 - `--run` now counts an export cell's "Could not determine the current notebook's filename" as expected (`RunError.why_expected`), as it does the Name placeholder.
-- **Open (user):** student versions for ME325's examples and exams and ME590's notebooks, which have no nbgrader metadata or copies, so they'd need `#[student]` marks by hand; and whether homework gets worksheets.
+- **Every example, homework and exam gets a student version and a worksheet** (the user, 2026-12-23). The eight homework solutions have worksheets beside them, and their student versions carry the page maps, with the worksheet PDF copied into `student/`. HW7.1-C, HW7.2-C and HW8-C got `#[find]` on their answers and `x = ...  # [units]` placeholders in place of commented ones, outputs refreshed from a scratch run. HW5.2C is a plain numpy student template, not a kiloJoule solution, and HW4.1's folder is empty: both are left out.
+- What homework needed, built along the way:
+  - a statement headed **Problem** from the question cells (and kept Markdown before the first part) when there's no Given section; a heading alone (`### Summary of Results`) is left out; no Find heading when there's nothing to list;
+  - page labels by the question's own number (`## Question 3` gives `Q3 Work`);
+  - answer lines for answers whose placeholders sit in kept cells (`answer_groups`), not only for scaffolds;
+  - lists right after a paragraph, as Jupyter shows them (pandoc's `lists_without_preceding_blankline`); μ for a micro prefix (`um`) and ° for `delta_degC` in answer units, and `_units_text` writes `delta_degC` rather than `Δ°C`;
+  - `find` on an assignment in a loop's or an `if`'s body (`DisplayOptions.find_rows`, `found_assignments`), with the units the value ends the loop with: HW8-C's `h_bar_i` is calculated in a `while` that iterates on the properties;
+  - kjworksheet.sty's `\kj@number` test failed (a `\newcommand` macro is `\long`, `\@empty` isn't), so a problem's title read "Problem : …".
+- **Open (user):** ME325's examples have hand-made engrpaper worksheets (`LaTeX/ME325-Ex7.2-….tex`, a statement page and grid pages, put together into a chapter packet by `Examples_Management.ipynb`), and no `#[student]` marks.
 - **Still to do:** ME321 before the summer (with its exams' move to the new layout and their assignment files), ME330 before the fall.
 
 #### Order
@@ -1952,7 +1960,7 @@ ME325's eight homework solutions with nbgrader metadata (HW1, HW3.1, HW3.2-C, HW
 3. ~~**The worksheet and its page map**, one problem at a time.~~ (done 2026-12-23)
 4. ~~**The assignment file and `build`.**~~ (done 2026-12-23)
 5. ~~**Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.~~ (done 2026-12-23)
-6. **Each course's notebook pass** (started 2026-12-23: ME325 homework done) applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
+6. **Each course's notebook pass** (started 2026-12-23: ME325 homework student versions and worksheets done) applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
 
 ### 21. Course files handed out with git
 

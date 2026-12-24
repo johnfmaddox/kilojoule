@@ -1134,6 +1134,41 @@ class DisplayOptions:
     """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
     find: bool = False
     """``find``: the statement calculates one of its part's answers"""
+    find_rows: tuple = ()
+    """the rows of its ``find`` markers: in a loop's or an ``if``'s body,
+    they say which assignment calculates the answer
+    (:func:`found_assignments`)"""
+
+
+_ASSIGNMENTS = (ast.Assign, ast.AugAssign, ast.AnnAssign)
+
+
+def found_assignments(node, rows=()) -> list:
+    """The assignments that calculate the answers of top-level statement
+    `node`, marked ``find``: the statement itself, or for a loop or an
+    ``if``, the assignment in its body on each of `rows` (its ``find``
+    markers' rows), or below a marker on its own line"""
+    if isinstance(node, _ASSIGNMENTS):
+        return [node]
+    inner = []
+
+    def visit(parent):
+        for child in ast.iter_child_nodes(parent):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                continue  # its names aren't the cell's
+            if isinstance(child, _ASSIGNMENTS):
+                inner.append(child)
+            visit(child)
+
+    visit(node)
+    found = []
+    for row in rows:
+        on_row = [a for a in inner if a.lineno <= row <= a.end_lineno]
+        below = [a for a in inner if a.lineno > row]
+        pick = on_row[:1] or below[:1]
+        if pick and pick[0] not in found:
+            found.append(pick[0])
+    return found
 
 
 def comment_problems(source) -> List[Tuple[int, str]]:
@@ -1207,6 +1242,8 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
                 continue
         current = options.setdefault(key, DisplayOptions())
         current.find = current.find or (marker.find and isinstance(key, int))
+        if marker.find and isinstance(key, int):
+            current.find_rows += (row,)
         current.hide = current.hide or marker.hide
         current.box = current.box or marker.box
         current.emph = current.emph or marker.emph

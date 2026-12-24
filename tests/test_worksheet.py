@@ -9,7 +9,9 @@ import pytest
 
 from kilojoule.assignments import export_worksheet
 from kilojoule.assignments._worksheet import (
+    PROBLEM_TEXT,
     _no_longtables,
+    page_info,
     _target_latex,
     _units_latex,
     worksheet_content,
@@ -73,6 +75,9 @@ def test_targets_and_units_as_latex():
     assert _units_latex("kJ/kg/K") == r"\mathrm{kJ/kg/K}"
     assert _units_latex("m**3/kg") == r"\mathrm{m^{3}/kg}"
     assert _units_latex("degC") == r"\mathrm{{}^{\circ}C}"
+    assert _units_latex("um") == _units_latex("μm") == r"\mathrm{\mu m}"
+    assert _units_latex("W/m^2/K") == r"\mathrm{W/m^2/K}"
+    assert _units_latex("W/delta_degC/m**2") == r"\mathrm{W/{}^{\circ}C/m^{2}}"
     assert _units_latex("") == "" and _units_latex(None) == ""
 
 
@@ -122,6 +127,44 @@ def test_a_question_without_parts_gets_one_work_page_with_its_answers(tmp_path):
     nb = notebook(md("# HW"), md("## Question 1\nA tank."), code("V = 2  #[find]", find=[("V", "m**3")]))
     _, _, _, parts, _, _ = worksheet_content(nb, tmp_path, "HW-Worksheet")
     assert [(p.label, p.answers) for p in parts] == [(None, [("V", r"\mathrm{m^{3}}")])]
+
+
+def homework():
+    return notebook(
+        md("# Homework 1\nME 325"),
+        md("## Question 1\nA pan.\nCalculate:\n* the flux\n* the temperature"),
+        code("%%showcalc\n#[student]\nT_s = ...  # [degC]"),
+        code("%%showcalc\nT_s = 300  #[find]", find=[("T_s", "degC")]),
+        md("## Question 3\nA room."),
+        code("q = 2  #[find]", find=[("q", "W/m**2")]),
+        md("<!--[student]-->\n### Summary of Results"),
+    )
+
+
+def test_answer_groups_hold_answers_a_kept_placeholder_assigns_too():
+    from kilojoule.assignments._student import answer_groups
+
+    # T_s's placeholder is kept, its solution removed: one answer line, not two
+    assert answer_groups(homework()["cells"]) == [(2, None, [("T_s", "degC")]), (3, None, [("q", "W/m**2")])]
+
+
+@needs_pandoc
+def test_homework_states_its_problem_from_its_question_cells(tmp_path):
+    title, given, find, parts, warnings, _ = worksheet_content(homework(), tmp_path, "HW-Worksheet")
+    assert given.startswith(PROBLEM_TEXT)
+    assert "\\textbf{Question 1}" in given and "A pan." in given and "A room." in given
+    # a list right after a paragraph, as Jupyter shows it
+    assert "\\begin{itemize}" in given and "\\item\n  the flux" in given
+    # a heading alone states nothing
+    assert "Summary of Results" not in given
+    assert find == "" and warnings == []
+    # pages are labeled by the questions' own numbers
+    assert list(page_info(parts)) == ["Statement", "Q1 Work", "Q3 Work"]
+    assert [p.answers for p in parts] == [[("T_{s}", r"\mathrm{{}^{\circ}C}")], [("q", r"\mathrm{W/m^{2}}")]]
+    tex = worksheet_latex(title, given, find, parts)
+    assert "\\kjgivenname{Problem}" in tex and "\nA room.\n}{}\n" in tex
+    tex = worksheet_latex(*worksheet_content(turbine(), tmp_path, "T-Worksheet")[:4])
+    assert "\\kjgivenname{Given}" in tex
 
 
 @needs_pandoc
@@ -199,3 +242,25 @@ def test_the_pdf_has_a_page_label_for_each_page(tmp_path):
     result = export_worksheet(path)
     assert result.pdf.exists() and not (tmp_path / "T-Worksheet.aux").exists()
     assert pypdf.PdfReader(result.pdf).page_labels == ["Statement", "(a)", "(b) 1/2", "(b) 2/2"]
+
+
+@needs_pandoc
+@pytest.mark.skipif(shutil.which("xelatex") is None and shutil.which("lualatex") is None
+                    and shutil.which("pdflatex") is None, reason="needs LaTeX")
+@pytest.mark.parametrize("style", [None, "engrpaper"])
+def test_a_homework_pdf_without_a_find_compiles(tmp_path, style):
+    pypdf = pytest.importorskip("pypdf")
+    if style and not shutil.which("kpsewhich"):
+        pytest.skip("needs kpsewhich")
+    if style:
+        import subprocess
+
+        if not subprocess.run(["kpsewhich", f"{style}.sty"], capture_output=True, text=True).stdout.strip():
+            pytest.skip(f"needs {style}.sty")
+    path = tmp_path / "HW.ipynb"
+    path.write_text(json.dumps(homework()))
+    result = export_worksheet(path, style=style)
+    reader = pypdf.PdfReader(result.pdf)
+    assert reader.page_labels == ["Statement", "Q1 Work", "Q3 Work"]
+    text = reader.pages[0].extract_text()
+    assert "Problem" in text and "Find" not in text and "Problem :" not in text

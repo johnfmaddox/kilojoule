@@ -232,6 +232,29 @@ def test_find_applies_to_a_statement():
     assert "`find` marks a top-level statement" in problems[0][1]
 
 
+def test_find_in_a_body_marks_the_assignment_on_its_line():
+    import ast
+
+    from kilojoule.rubric._markers import found_assignments
+
+    source = "for i in range(3):\n    a = i\n    b = 2*i  #[find]\n    #[find]\n    c = 3*i\n"
+    options, problems = scan_options(source)
+    assert options[0].find and options[0].find_rows == (3, 4) and problems == []
+    found = found_assignments(ast.parse(source).body[0], options[0].find_rows)
+    assert [ast.unparse(a.targets[0]) for a in found] == ["b", "c"]
+    # a statement marked on its own line is itself
+    node = ast.parse("x = 1").body[0]
+    assert found_assignments(node, (1,)) == [node]
+
+
+def test_find_in_a_body_gets_a_scaffold():
+    version = student(
+        md("# T"), md("## (a) Heat"),
+        ran("%%showcalc\nwhile True:\n    h = 5  #[find]\n    break", ("h", "W/m^2/K")))
+    assert [(s.targets, s.units) for s in version.scaffolds] == [(["h"], ["W/m^2/K"])]
+    assert not any("assigns nothing" in w for w in version.warnings)
+
+
 def test_find_in_a_plain_code_cell_is_no_rubric_warning():
     built = build_rubric(notebook(md("# P"), md("## (a) A <!--[2]-->"), code("x = 1  #[find]")), "p.ipynb")
     assert not any("find" in w or "display options" in w for w in built.warnings)

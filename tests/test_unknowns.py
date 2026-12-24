@@ -665,6 +665,31 @@ def test_find_saves_each_targets_units_in_the_outputs_metadata(monkeypatch):
     assert [item["points"] for item in saved["rubric"]["items"]] == [2.0]
 
 
+def test_find_in_a_loops_body_saves_the_units_the_loop_ends_with(monkeypatch, caplog):
+    shown = []
+    monkeypatch.setattr(display, "display", lambda *args, **kwargs: shown.append(kwargs))
+    _calc("T = Quantity(30, 'degC')\n"
+          "while True:\n"
+          "    h = Quantity(5, 'kW')  #[find]\n"
+          "    #[find]\n"
+          "    T = Quantity(40, 'degC')\n"
+          "    break\n", _namespace())
+    saved = shown[-1]["metadata"]["kilojoule"]
+    assert saved["find"] == [
+        {"target": "h", "units": "kW", "line": 4},
+        {"target": "T", "units": "degC", "line": 6},
+    ]
+    assert "assigns nothing" not in caplog.text
+
+
+def test_an_answers_units_are_written_as_a_unit_comment_types_them():
+    from kilojoule.display import _units_text
+
+    assert _units_text(Quantity(5, "W/m^2/delta_degC")) == "W/delta_degC/m**2"
+    assert _units_text(Quantity(5, "degF")) == "degF"
+    assert _units_text(5) is None
+
+
 def test_find_on_a_statement_that_assigns_nothing_warns(caplog):
     _calc("print(1)  #[find]\n", _namespace())
     assert "this one assigns nothing" in caplog.text

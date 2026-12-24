@@ -48,6 +48,7 @@ from ..rubric._markers import (
     _statement_spans,
     _target_below,
     equation_lines,
+    found_assignments,
     neutralize_magics,
     parse_marker,
     scan_code,
@@ -580,7 +581,7 @@ def _answers(cells, warnings) -> List[_Answer]:
         saved = _saved_units(cell)
         for i in sorted(marked):
             node = tree.body[i]
-            targets = _flat_targets(node)
+            targets = [t for a in found_assignments(node, options[i].find_rows) for t in _flat_targets(a)]
             if not targets:
                 warnings.append(f"cell {index}, line {node.lineno}: `find` marks a statement that assigns nothing")
             for target in targets:
@@ -636,33 +637,12 @@ def _scaffolds(cells, statement, produced, warnings) -> List[Scaffold]:
     for index, new in produced.items():
         if new["cell_type"] == "code":
             kept_targets |= _assigned(_source(new))
-    # each cell's question and part
-    question, part, place = 0, None, []
-    headings = {}  # (question, label) -> heading cell
-    for index in range(len(cells)):
-        reason = statement.get(index, "")
-        if reason in ("question heading", "title"):
-            question, part = question + 1, None
-        elif reason.startswith("part "):
-            part = _PART_RE.match(reason[5:]).group("label")
-            headings.setdefault((question, part), index)
-        place.append((question, part))
-    groups = {}
-    for a in answers:
-        if a.target in kept_targets:
-            continue
-        q, label = place[a.cell]
-        if a.part is not None and a.part != label:
-            if (q, a.part) in headings:
-                label = a.part
-            else:
-                warnings.append(f"cell {a.cell}: `@{a.part}` files `{a.target}` under a part with no heading, "
-                                "so it stays with " + (f"part ({label})" if label else "the cell's place"))
-        group = groups.setdefault((q, label), [])
-        if all(g.target != a.target for g in group):
-            group.append(a)
+    groups, headings = _group_answers(cells, statement, answers, warnings)
     found = []
     for (q, label), group in groups.items():
+        group = [a for a in group if a.target not in kept_targets]
+        if not group:
+            continue
         if label is not None:
             start = headings[(q, label)]
         else:
@@ -680,6 +660,49 @@ def _scaffolds(cells, statement, produced, warnings) -> List[Scaffold]:
         found.append(Scaffold(label, [a.target for a in group], index, replaces, _scaffold_source(group),
                               [a.units for a in group], q))
     return sorted(found, key=lambda scaffold: scaffold.index)
+
+
+def answer_groups(cells, warnings=None) -> list:
+    """Every ``find`` answer, grouped by question and part, kept code's
+    included (the worksheet's answer lines)
+
+    :returns: ``[(question, part label or None, [(target, units)])]``,
+        in the notebook's order
+    """
+    warnings = [] if warnings is None else warnings
+    answers = _answers(cells, warnings)
+    groups, _ = _group_answers(cells, statement_cells(cells), answers, warnings)
+    ordered = sorted(groups.items(), key=lambda item: min(a.cell for a in item[1]))
+    return [(q, label, [(a.target, a.units) for a in group]) for (q, label), group in ordered]
+
+
+def _group_answers(cells, statement, answers, warnings):
+    """``(groups, headings)``: answers by ``(question, part)``, and each
+    part heading's cell"""
+    # each cell's question and part
+    question, part, place = 0, None, []
+    headings = {}  # (question, label) -> heading cell
+    for index in range(len(cells)):
+        reason = statement.get(index, "")
+        if reason in ("question heading", "title"):
+            question, part = question + 1, None
+        elif reason.startswith("part "):
+            part = _PART_RE.match(reason[5:]).group("label")
+            headings.setdefault((question, part), index)
+        place.append((question, part))
+    groups = {}
+    for a in answers:
+        q, label = place[a.cell]
+        if a.part is not None and a.part != label:
+            if (q, a.part) in headings:
+                label = a.part
+            else:
+                warnings.append(f"cell {a.cell}: `@{a.part}` files `{a.target}` under a part with no heading, "
+                                "so it stays with " + (f"part ({label})" if label else "the cell's place"))
+        group = groups.setdefault((q, label), [])
+        if all(g.target != a.target for g in group):
+            group.append(a)
+    return groups, headings
 
 
 def _scaffold_cell(scaffold, like, ids) -> dict:
@@ -932,6 +955,11 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
             warnings.append(f"kept code calls check_solutions() but there's no {_HASH_FILE} beside the "
                             "solution: run the solution first")
     wanted += [str(f) for f in include]
+    if worksheet is None:
+        worksheet = worksheet_metadata(source.with_name(f"{source.stem}-Worksheet.json"))
+    # the worksheet students print, when it's beside the solution
+    if worksheet and (source.parent / worksheet["file"]).is_file():
+        wanted.append(worksheet["file"])
     copies = []
     for rel in dict.fromkeys(wanted):
         src = (source.parent / rel).resolve()
@@ -954,8 +982,6 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
         },
         "cells_sha256": _content_hash(student),
     }
-    if worksheet is None:
-        worksheet = worksheet_metadata(source.with_name(f"{source.stem}-Worksheet.json"))
     if worksheet:
         student["metadata"]["kilojoule"]["worksheet"] = worksheet
     result = StudentExport(path, source, reports, [d for _, d in copies], warnings, student, scaffolds=scaffolds)

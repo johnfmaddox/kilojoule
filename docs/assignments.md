@@ -87,10 +87,11 @@ eta_T = ...    # []
 ```
 
 - **The target is written as in the solution**: `Wdot_T`, `T[2]`, `states[3, 'h']`.
+- **In a loop's or an `if`'s body**, `find` marks the assignment on its line, and the units are those the value has when the loop is done: `h_bar = (Nu*k/D).to('W/m^2/K')  #[find]` inside a `while` that iterates on the properties.
 - **The units are those of the value when the solution ran**, which `%%showcalc` saves with the cell's output. Run the solution and save it before you export. An answer with no saved units (the solution wasn't run, or the line isn't in a `%%showcalc` cell) gets no unit comment, with a warning. To ask for MW rather than kJ/s, convert in the solution: `(mdot*(h[1] - h[2])).to('MW')`.
 - **Each part's answers share one cell**, in order. A part runs from its heading to the next part or question heading. `@c` files an answer under part (c), as it does a rubric item (`#[5 find @c]`). Answers before any part heading get a cell of their own, after the problem statement.
 - **Where it goes:** in place of the part's first removed code cell, or after its last kept cell if none of its code is removed.
-- **An answer that kept code already assigns gets none.**
+- **An answer that kept code already assigns gets none.** A kept `%%showcalc` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
 - The export's report lists each scaffold: `add  scaffold for part (a) in place of cell 7: Wdot_T`.
 
 ### `x = ...` in `%%showcalc`
@@ -117,11 +118,12 @@ python -m kilojoule.assignments worksheet Exams/ --no-pdf      # the .tex and pa
 
 Run the solution and save it first: the states table and the answer lines' units come from its outputs.
 
-- **The statement page**: the title, the Given section with its figures and tables, the outputs of the Given section's kept code cells (the states table, a calculation's given values) without their code, and the Find section. Without a Find section, the parts' questions are listed instead.
+- **The statement page**: the title, the Given section with its figures and tables, the outputs of the Given section's kept code cells (the states table, a calculation's given values) without their code, and the Find section. Without a Find section, the parts' questions are listed instead, and with no parts either, there's no Find.
+- **Homework without a Given section**: the statement is headed **Problem**, and holds the question cells (`## Question 3` and the text under it, each headed by its question when there are several) and the kept Markdown cells before the first part (`## Challenge Problem`). A heading alone, such as `### Summary of Results`, is left out.
 - **A work page for each part**: the part's label, question and points at the top, and at the bottom of its last page an answer line for each `find` answer, in the units of the student version's scaffold: $\dot{W}_T = \underline{\qquad\qquad}\ [\mathrm{kW}]$.
 - **More pages for a part**: `pages=2` in the part heading's marker, as in `### (b) Exergy destroyed <!--[15 pages=2]-->`.
 - **Laid out by hand**: a raw cell with format `text/latex` in the Given section replaces the generated Given in the worksheet, for a `wrapfigure`, say. Raw cells aren't shown in the notebook.
-- **The page map**, `<name>-Worksheet.json`, lists each page's label, kind (`statement` or `work`), part and page within the part. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question: `Q2 (a)`. The map is made from the labels LaTeX writes as each page goes out, so a statement that runs to a second page, or a part whose question doesn't fit its page, is in the map as it printed, with a warning.
+- **The page map**, `<name>-Worksheet.json`, lists each page's label, kind (`statement` or `work`), part and page within the part. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question's number as its heading gives it (`## Question 3` gives `Q3 Work`, `Q3 (a)`), or its place if the heading has none. The map is made from the labels LaTeX writes as each page goes out, so a statement that runs to a second page, or a part whose question doesn't fit its page, is in the map as it printed, with a warning.
 - Figures that are attachments or embedded images are written to `<name>-Worksheet-files/`. Figures that are files are used where they are.
 - It needs pandoc and a LaTeX engine (xelatex, lualatex or pdflatex), as rubrics and `export_pdf()` do.
 
@@ -199,7 +201,7 @@ kj.export_pdf(handwork="HW3-Worksheet-annotated.pdf")
 kj.export_html(handwork="HW3-Worksheet-scan.pdf")
 ```
 
-- **The page map says which part each page is.** The student version carries its worksheet's map in its metadata, so the student needs no other file. Export the worksheet before the student version, or use `build`, which does them in that order; `export_worksheet()` warns when a student version beside the solution carries another map.
+- **The page map says which part each page is.** The student version carries its worksheet's map in its metadata, so the student needs no other file. The worksheet's PDF, when it's beside the solution, is copied beside the student version, for students to print. Export the worksheet before the student version, or use `build`, which does them in that order; `export_worksheet()` warns when a student version beside the solution carries another map.
 - **Matching pages to the map**: by the hand-work PDF's page labels first (an annotated copy of the worksheet usually keeps them, so pages may be missing or out of order), else by position when it has the worksheet's page count, or that count less the appendix (a scan handed in without it). Anything else goes at the start, whole, with a warning.
 - **Where pages go**: the statement's pages (and, for the first problem of an assignment, the cover) at the start; each part's pages before its heading; a `Work` page before its question. In an assignment, each problem's notebook takes only its own problem's pages, so the whole scan can be given to each.
 - **In the PDF**, the pages are included as they are (pdfpages), each block bookmarked: `Hand work`, `Hand work (a)`. The notebook's own headings keep their numbers.

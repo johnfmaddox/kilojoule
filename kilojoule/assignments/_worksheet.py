@@ -60,6 +60,9 @@ _FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.I | re.S)
 _TABLE_RE = re.compile(r"<table\b.*?</table>", re.I | re.S)
 _VISIBLE_POINTS_RE = re.compile(r"^\s*\[\s*\d+(?:\.\d+)?\s*(?:pts?|points?)?\s*\]\s*", re.I)
 _PROFILE_RE = re.compile(r"""\bprofile\s*=\s*["']([^"']+)["']""")
+_QUESTION_NUMBER_RE = re.compile(r"^[*_\s]*(?:question|problem)\s*(\d+)", re.I)
+#: starts a statement made from question cells, which the layout heads "Problem", not "Given"
+PROBLEM_TEXT = "% the problem, from its question cells\n"
 _MD_IMAGE_RE = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)")
 
 
@@ -73,7 +76,10 @@ class WorkPart:
     :ivar points: its points as text (``"10 points"``), or ``""``
     :ivar pages: how many work pages it gets
     :ivar answers: ``(target, units)`` for each answer line, as LaTeX
-    :ivar number: the question it's in (1 for the first)
+    :ivar number: the question it's in (1 for the first; the title
+        counts as one)
+    :ivar shown: the question's number as its heading writes it
+        (``Question 3``), for the page label (``None``: `number`)
     """
 
     label: Optional[str]
@@ -82,6 +88,7 @@ class WorkPart:
     pages: int = 1
     answers: List[tuple] = field(default_factory=list)
     number: int = 1
+    shown: Optional[int] = None
 
 
 @dataclass
@@ -130,7 +137,7 @@ def _pandoc_latex(markdown: str) -> str:
         raise RuntimeError("A worksheet needs pandoc, which isn't installed or isn't on PATH "
                            "(https://pandoc.org/installing.html).")
     proc = subprocess.run(
-        [pandoc, "-f", "markdown+tex_math_dollars+raw_tex+raw_attribute-implicit_figures", "-t", "latex",
+        [pandoc, "-f", "markdown+tex_math_dollars+raw_tex+raw_attribute+lists_without_preceding_blankline-implicit_figures", "-t", "latex",
          "--wrap=preserve"],
         input=markdown, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
@@ -283,6 +290,22 @@ def _target_latex(target: str) -> str:
     return f"\\text{{{target}}}"
 
 
+def _micro(match) -> str:
+    """A unit's micro prefix (``um``, ``μm``) as LaTeX's ``\\mu``"""
+    word = match.group(0)
+    if word[0] in "µμ":
+        return "\\mu " + word[1:]
+    if word[0] == "u" and len(word) > 1:
+        from ..units import ureg
+
+        try:
+            if ureg.parse_units(word) == ureg.parse_units("μ" + word[1:]):
+                return "\\mu " + word[1:]
+        except Exception:
+            pass
+    return word
+
+
 def _units_latex(units: Optional[str]) -> str:
     """Units as a unit comment gives them, as LaTeX (``""`` for none)"""
     if not units:
@@ -294,7 +317,10 @@ def _units_latex(units: Optional[str]) -> str:
         text = units
     except Exception:
         return f"\\text{{{units}}}"
-    # inline, as written: kJ/s, m^3/kg, °C
+    # inline, as written: kJ/s, m^3/kg, °C, μm
+    text = re.sub(r"[A-Za-zµμ]+", _micro, text)
+    # a temperature difference's degree is a degree
+    text = re.sub(r"(?:delta_|Δ)(deg[CFR]|°[CFR])", r"\1", text)
     text = text.replace("degC", "°C").replace("degF", "°F").replace("degR", "°R")
     text = text.replace("°C", "{}^{\\circ}C").replace("°F", "{}^{\\circ}F").replace("°R", "{}^{\\circ}R")
     text = re.sub(r"\*\*(-?\d+(?:\.\d+)?)", r"^{\1}", text).replace("*", "\\cdot ")
@@ -368,24 +394,42 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
                 pieces.append(figures.markdown(text, cell.get("attachments", {})))
             elif cell.get("cell_type") == "code" and version.cells[i].kept:
                 pieces.append(figures.markdown(_output_markdown(cell), {}))
-        given = _pandoc_latex("\n\n".join(p for p in pieces if p.strip()))
         if not given_cells:
-            warnings.append("the notebook has no Given section, so the worksheet's Given is empty")
+            # homework: the problem is in its question cells, or kept Markdown before the first part
+            problem = _problem_cells(cells, statement, version, title_index, find_cells)
+            many = len(problem) > 1
+            for i in problem:
+                text = _clean_markdown(_source(cells[i]))
+                heads_i = _headings(_source(cells[i]))
+                body = _without_first_heading(text)
+                if many and heads_i:
+                    body = f"**{_COMMENT_RE.sub('', heads_i[0][2]).strip()}**\n\n{body}"
+                pieces.append(figures.markdown(body, cells[i].get("attachments", {})))
+            if not problem:
+                warnings.append("the notebook has no Given section or question cells, so the worksheet's "
+                                "statement is only its title")
+        given = _pandoc_latex("\n\n".join(p for p in pieces if p.strip()))
+        if not given_cells and pieces:
+            given = PROBLEM_TEXT + given
 
     # the parts, by question
-    number, heads = 0, []
+    number, heads, shown = 0, [], {}
     for i, cell in enumerate(cells):
         reason = statement.get(i, "")
         if reason in ("title", "question heading"):
             number += 1
+            written = _QUESTION_NUMBER_RE.match(_headings(_source(cell))[0][2]) if reason != "title" else None
+            if written:
+                shown[number] = int(written.group(1))
         if reason.startswith("part "):
             heads.append((number or 1, i))
     rubric_points = _points(nb, name)
+    # every find answer, those kept code assigns too (a placeholder in a kept cell)
+    from ._student import answer_groups
+
     answers = {}
-    for scaffold in version.scaffolds:
-        key = (scaffold.question, scaffold.part)
-        answers.setdefault(key, []).extend(
-            (_target_latex(t), _units_latex(u)) for t, u in zip(scaffold.targets, scaffold.units))
+    for question, label, found in answer_groups(cells):
+        answers.setdefault((question, label), []).extend((_target_latex(t), _units_latex(u)) for t, u in found)
     parts = []
     for n, (question, i) in enumerate(heads):
         source = _clean_markdown(_source(cells[i]))
@@ -400,12 +444,12 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
         pages = next((mk.pages for mk in markers if mk.pages), 1)
         points = rubric_points[n] if n < len(rubric_points) else None
         parts.append(WorkPart(label, question_latex, _points_text(points), pages,
-                              answers.pop((question, label), []), question))
+                              answers.pop((question, label), []), question, shown.get(question)))
     # answers before any part, and questions without parts
     for (question, label), found in sorted(answers.items(), key=lambda item: (item[0][0], item[0][1] or "")):
         if label is None:
             at = next((k for k, p in enumerate(parts) if p.number >= question), len(parts))
-            parts.insert(at, WorkPart(None, "", "", 1, found, question))
+            parts.insert(at, WorkPart(None, "", "", 1, found, question, shown.get(question)))
     if not parts:
         parts.append(WorkPart(None, "", "", 1, [], 1))
 
@@ -417,6 +461,25 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
         items = "\n".join(f"\\item[({p.label})] {p.question}" for p in parts if p.label is not None)
         find = f"\\begin{{itemize}}\n{items}\n\\end{{itemize}}" if items else ""
     return title, given, find, parts, warnings, figures.written
+
+
+def _problem_cells(cells, statement, version, title_index, find_cells) -> list:
+    """The cells a notebook without a Given section states its problem
+    in: its question cells (``## Question 3`` and the text under it), and
+    the kept Markdown cells before its first part (``## Challenge
+    Problem``), less the title and the Find section"""
+    first_part = next((i for i in range(len(cells)) if statement.get(i, "").startswith("part ")), len(cells))
+    found = []
+    for i, cell in enumerate(cells):
+        if cell.get("cell_type") != "markdown" or i == title_index or i in find_cells:
+            continue
+        reason = statement.get(i, "")
+        if not _without_first_heading(_clean_markdown(_source(cell))).strip():
+            continue  # a heading alone (### Summary of Results) states nothing
+        if reason == "question heading" or (i < first_part and version.cells[i].kept
+                                             and not reason.startswith("part ")):
+            found.append(i)
+    return found
 
 
 def _points(nb, name) -> list:
@@ -445,7 +508,7 @@ def _points_text(points) -> str:
 def _page_label(part: WorkPart, page: int, questions: int, prefix: str = "") -> str:
     """A work page's label: ``(a)``, ``(b) 1/2``, ``Q2 (a)``, with the
     problem's `prefix` (``P1 ``) in an assignment"""
-    question = f"Q{part.number} " if questions > 1 else ""
+    question = f"Q{part.shown or part.number} " if questions > 1 else ""
     label = f"({part.label})" if part.label is not None else "Work"
     return prefix + question + label + (f" {page}/{part.pages}" if part.pages > 1 else "")
 
@@ -471,12 +534,19 @@ def latex_head(style=None, preamble="", generator="kilojoule.export_worksheet") 
     return lines + ["", "\\begin{document}"]
 
 
+def _braced(latex: str) -> str:
+    """`latex` as a macro argument's contents: on lines of its own, or
+    nothing when it's empty (so the macro can leave its heading out)"""
+    return f"%\n{latex}\n" if latex.strip() else ""
+
+
 def problem_latex(title, given, find, parts, prefix="") -> List[str]:
     """A problem's statement and work pages, as LaTeX lines; `prefix` goes
     before each page label (``P1 `` in an assignment)"""
     questions = max((p.number for p in parts), default=1)
-    lines = [f"\\kjpagelabel{{{prefix}Statement}}",
-             f"\\kjstatement{{{_inline_latex(title)}}}{{%\n{given}\n}}{{%\n{find}\n}}", ""]
+    name = "Problem" if given.startswith(PROBLEM_TEXT) else "Given"
+    lines = [f"\\kjpagelabel{{{prefix}Statement}}", f"\\kjgivenname{{{name}}}",
+             f"\\kjstatement{{{_inline_latex(title)}}}{{%\n{given}\n}}{{{_braced(find)}}}", ""]
     for part in parts:
         answers = "\n".join(f"\\kjanswer{{{target}}}{{{units}}}" for target, units in part.answers)
         for page in range(1, part.pages + 1):

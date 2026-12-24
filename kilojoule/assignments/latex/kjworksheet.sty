@@ -58,8 +58,12 @@
   \fi}
 \RequirePackage[hypertexnames=false,pdfpagelabels=true,hidelinks]{hyperref}
 
-\newcommand{\kj@label}{}
-\newcommand{\kj@number}{}
+\def\kj@label{}
+\def\kj@number{}
+% the statement's first heading: Given, or Problem for one made from question cells
+\def\kj@givenname{Given}
+\def\kj@given{Given}
+\newcommand{\kjgivenname}[1]{\gdef\kj@givenname{#1}}
 % each page's label, as the page goes out, for the page map
 \newwrite\kj@pages
 \AtBeginDocument{\immediate\openout\kj@pages=\jobname.pages\relax}
@@ -78,7 +82,13 @@
   \newcommand{\kjpagelabel}[1]{\gdef\kj@label{#1}\centerfooter{#1}\gdef\thepage{#1}}
   \newcommand{\kjstatement}[3]{%
     \probleminfo[title={#1}]%
-    \problemstatementgivenfind{#2}{#3}}
+    \if\relax\detokenize{#3}\relax
+      \problemstatement{#2}%
+    \else\ifx\kj@givenname\kj@given
+      \problemstatementgivenfind{#2}{#3}%
+    \else
+      \problemstatement{#2\subsubsection*{Find}#3}%
+    \fi\fi}
   \newcommand{\kjproblem}[2]{\clearpage\gdef\kj@number{#1}\probleminfo[number={#1},title={#2}]}
   \newcommand{\kj@box}[1]{\colorbox{white}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}}
   % no grid, no problem header: the cover and an appendix's pages
@@ -98,10 +108,12 @@
   \newcommand{\kjstatement}[3]{%
     \gdef\kj@title{#1}%
     {\noindent\Large\bfseries\ifx\kj@number\@empty\else Problem \kj@number: \fi #1\par}\medskip
-    \subsection*{Given}
+    \subsection*{\kj@givenname}
     #2
-    \subsection*{Find}
-    #3}
+    \if\relax\detokenize{#3}\relax\else
+      \subsection*{Find}
+      #3
+    \fi}
   \newcommand{\kjproblem}[2]{\clearpage\gdef\kj@number{#1}}
   \newcommand{\kj@box}[1]{#1}
   \newcommand{\kj@cover}{\def\kj@title{}}

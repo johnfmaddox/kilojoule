@@ -184,6 +184,20 @@ def test_the_student_version_carries_the_worksheet_map(tmp_path):
     assert result.notebook["metadata"]["kilojoule"]["worksheet"]["problem"] == 2
 
 
+def test_the_worksheet_beside_the_solution_is_copied_for_students(tmp_path):
+    source = tmp_path / "T.ipynb"
+    source.write_text(json.dumps(turbine()))
+    (tmp_path / "T-Worksheet.json").write_text(json.dumps({"pages": MAP}))
+    result = export_student(source)
+    assert not any(f.name == "T-Worksheet.pdf" for f in result.files)  # no PDF yet
+    (tmp_path / "T-Worksheet.pdf").write_bytes(b"%PDF-1.4")
+    result = export_student(source, overwrite=True)
+    assert (tmp_path / "student" / "T-Worksheet.pdf").read_bytes() == b"%PDF-1.4"
+    # an assignment's worksheet isn't beside the problem's solution
+    result = export_student(source, overwrite=True, worksheet={"file": "E.pdf", "problem": 2, "pages": MAP})
+    assert not any(f.name == "E.pdf" for f in result.files)
+
+
 # --------------------------------------------------------------- packets
 
 
