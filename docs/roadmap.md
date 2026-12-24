@@ -1969,6 +1969,74 @@ ME325's eight homework solutions with nbgrader metadata (HW1, HW3.1, HW3.2-C, HW
 - **Open (user):** the chapter in the footer: a profile is defined once, so a chapter folder can't add `\moduleinfo`; the pilot shows the notebook's title in the header and leaves the footer empty. The hand-made sheets' Bergman figure pages aren't carried over.
 - **Still to do:** ME321 before the summer (with its exams' move to the new layout and their assignment files), ME330 before the fall.
 
+#### QR codes and numbered copies (D115–D122, decided 2026-12-24)
+
+**Asked for (the user, 2026-12-24).** QR codes on the worksheet so printed pages scanned back in are identified: in the footer for each page, or in the margins for half pages where parts share a page. Students can add pages of their own to the stack. The same codes make numbered copies of an exam: each copy has a number of its own on every page, as a QR code and as a printed number for backup, so pages can be graded without names and linked back to the student afterwards. The student writes their name on the cover, which carries the number. Perhaps two codes: one for the page, one for the student.
+
+**Today.** Pages are matched by their PDF page labels, which an annotated copy of the worksheet keeps but a paper scan doesn't, or by position, which needs every page there and in order (step 5). Exams are graded with names on them (`build_grading_packets`). TeX Live has the `qrcode` package (LPPL, pure TeX, works with xelatex); nothing here decodes QR codes yet. engrpaper has corner and margin slots around its grid (`\thebottomrightmargin` and the rest); its `\middleleftmargin` and `\middlerightmargin` commands set a misspelled macro (`\themiddelleftmargin`), so those two slots can only be set directly.
+
+**Two codes (D115).** As the user suggested:
+
+- a **page code** on every page of every worksheet, homework included, saying which worksheet and which page it is;
+- a **copy code** on every page of a numbered copy, saying which copy, with the number printed beside it.
+
+The page code is the same on every copy, so a worksheet printed once (homework) needs only it, and the copy code is the same on every page of a copy. Each is small and can be read on its own: a page whose copy code is smudged is still placed by its page code, and the printed number is there when neither reads.
+
+**What they hold (D116).** Short text, uppercase, so it fits QR's alphanumeric mode and the smallest code (21×21 modules) at about 12 mm:
+
+- page code `KJ1/K7Q2MX/12`: format version, the **worksheet key**, and the page's number in the map (its label is in the map, and printed beside the code);
+- copy code `KJ1C/K7Q2MX/48217`: the same key and the copy number.
+
+The key is six base-32 characters hashed from the page map (problem, labels, kinds), written into the map. A scan therefore names the printing it came from: a worksheet rebuilt with a different layout gets a new key, and its scans are never matched against the wrong map. Considered: JSON in the code (larger codes, harder to scan), labels in the code (longer; the map has them).
+
+**Where they go (D117).**
+
+- **Page code:** bottom right corner, beside the page label. On engrpaper, the corner slot outside the grid, where the paper is white, so the code's quiet zone is clear; if 12 mm doesn't fit, the grid gives up a little at the bottom. Plain layout: right end of the footer, with the title moved to the left of it.
+- **Copy code and number:** top right corner of every page, the number in large print below the code.
+- **Cover:** the number large, the copy code, and the name line.
+- Scanning at 300 dpi is recommended; 200 dpi should read a 12 mm code. To be checked on paper before it's relied on.
+
+**Copy numbers (D118).** Four random digits and a check digit (Damm), five in all: unique within one exam, not in printing order and not tied to the roster, so a grader learns nothing from a number, and a misread or miswritten number fails its check. New numbers for each exam.
+
+- **Names aren't printed** (the user: students write them on the cover). The list linking numbers to names is made from the scanned covers after the exam: the sorter writes a covers PDF, and a CSV of the numbers for the names to be typed in. It's kept with the course's FERPA files, never in the grading packets or a repository.
+- *Option:* `roster=` prints each student's name on a cover and writes the list at printing time, for an exam where copies are handed out by name.
+
+**Pages students add (D119).** A page with no page code goes after the coded page before it in the stack: the same copy and the same part, as `(b) +1`.
+
+- `extra=N` adds N **extra-work sheets** at the end of each copy, and the sorter can print a loose stack. Each has an extra-page code (`KJ1X/K7Q2MX`, with the copy number on a numbered copy) and a "Part: ____" box.
+- The sorter places a sheet after the coded page before it, and lists it with the part the student wrote, for the grader to check.
+- A sheet that's out of place, or a plain sheet of paper, still lands beside a page of the right copy, since a copy's pages are scanned together.
+- Considered: extra sheets printed for each part (too many to print).
+
+**Parts sharing a page (D120).** For `space=1/2` (designed in D89, not built), the page has one page code, and LaTeX records where each part starts on it (`zref-savepos`) in the map. The sorter and the hand-work placement cut the scan at that line, using the page code's corners to correct for the scan's scale and skew.
+
+- *Alternative (the user's suggestion):* a code in the margin beside each half. It adds codes and print area, and it's only needed if cutting by position turns out unreliable on real scans.
+
+**Reading scans (D121).** `sort_scans(pdf, maps)` (command line `python -m kilojoule.assignments scan`):
+
+- Each page is rendered (pypdfium2, else `pdftoppm`) and its codes read with **zxing-cpp** (Apache-2.0; wheels on PyPI for Windows, macOS and Linux, with no system libraries). Upside-down pages are turned.
+- A whole class's stack, in any order, is sorted into one PDF per copy (or per student, for homework) in the map's order, with the map's page labels. Step 5's label matching then takes these PDFs unchanged.
+- A report lists the pages it couldn't read (with the image, for the printed number to be typed in), missing pages, duplicates, and extra sheets.
+- In an extra, `kilojoule[scan]`. Considered: pyzbar (needs the zbar DLL on Windows), OpenCV (large).
+
+**Grading without names (D122).**
+
+- Packets, score sheets and `fill` are keyed by copy number, and the covers are kept out of the packets.
+- After grading, `link_scores(names)` joins the numbers to the names for the gradebook and for returning work.
+- The anonymity holds only as long as nothing else in a packet names the student: the notebook PDF's own title cell and file name do. Their names would be replaced by the number in the packet.
+
+**Decided (the user, 2026-12-24):** D115–D122 as proposed. A numbered copy is the same exam with a number of its own. Copies with different values, different questions drawn from a bank, or both are feature 22, which builds on these codes.
+
+**Still open:** whether each student's notebook submission carries the copy number too (typed into a cell, or asked for by the notebook), so the notebook PDF joins the scan without the name. It matters at step 10.
+
+**Steps.**
+
+7. **Page codes and the worksheet key**, in both layouts, for homework and exams; extra-work sheets.
+8. **Reading scans** (`sort_scans`, the report), for worksheets without copies.
+9. **Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.
+10. **Grading without names:** packets and score sheets by number, `link_scores`.
+11. **Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.
+
 #### Order
 
 1. ~~**The student export:** the statement rule, `#[student]` markers, cleaning, locks, `--run`, the migrate rule for nbgrader metadata and the CoCalc comparison. This is enough to stop CoCalc making the copies, so it should be done before the spring term, for ME325's homework.~~ (done 2026-12-23)
@@ -1977,6 +2045,7 @@ ME325's eight homework solutions with nbgrader metadata (HW1, HW3.1, HW3.2-C, HW
 4. ~~**The assignment file and `build`.**~~ (done 2026-12-23)
 5. ~~**Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.~~ (done 2026-12-23)
 6. **Each course's notebook pass** (started 2026-12-23: ME325 homework student versions and worksheets done) applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
+7. **QR codes and numbered copies** (D115–D122, decided 2026-12-24): page codes, reading scans, numbered copies, grading without names, parts sharing a page, as steps 7–11 above.
 
 ### 21. Course files handed out with git
 
@@ -1996,6 +2065,35 @@ Considered: students working only in copies in an ignored folder (relies on them
 **Built (2026-12-23).** `kilojoule/course.py`; tests in `tests/test_course.py` (10, with real repositories: an instructor's, a bare remote and a student's clone); guide [course-files.md](course-files.md). The setup guide students read first is Module 0's (`docs/Teaching/kilojoule/Module 0/setup.md`, built into each course).
 
 **Still to do.** A PyPI release for courses to pin (the user's, before the spring term); the build of each course's student repository from the course folder (which files go in, the student versions of homework, never solutions or exams).
+
+### 22. Problem bank and varied versions
+
+**Goal (the user, 2026-12-24).** Copies of an assignment that differ from student to student. Each student gets questions drawn at random from a bank, with given values that can differ too: numbers, materials, or geometric parameters. This generalizes how problems are written and how assignments are put together, beyond exams.
+
+**What the user asked for.**
+
+- **A problem stays a standalone folder** with a Jupyter notebook as its primary source. The notebook still generates the student version, the worksheet and the rubric (feature 20).
+- **Variations** are given as acceptable ranges, or lists of discrete values, for the given values. They're defined in the notebook or in a separate `.toml` file.
+- **Schematics** in the statement could be redrawn from the given parameters where possible.
+- **Facets** on each problem for searching and sorting.
+- **Problem IDs independent of course and term.** The bank will grow, variants of a problem may have similar names, and a problem may be used in more than one course.
+- **Organized and searched like the formula library** (feature 15): some problems shipped in the public library, others local to the user or to a course folder.
+
+**What it builds on.**
+
+- the solver and `Unknown` (each copy's answers come from running its notebook with its values);
+- feature 20's student versions, worksheets, page maps, rubrics, `build`, and the copy codes and copy numbers (D115–D122): a copy's number would also name the variant it got, so its key can be found;
+- the formula library's sets, locations (package, user config folder, `formulas/` beside a `kilojoule.toml`), `applies_to` facets and search.
+
+**To be designed** (proposal to come; numbers from D123):
+
+- the problem ID scheme, and how variants of a problem relate to it;
+- where variation ranges live (notebook marker or `problem.toml`), and how drawn values reach the Given cell, the statement text and the schematic;
+- the folder layout and locations;
+- facets, and search over problems;
+- an assignment file that draws questions from the bank;
+- solving and keying each copy, and checking that drawn values give a sensible problem (the formulas' ranges, the solver converging);
+- what graders see for each copy (its key and rubric values).
 
 ## Refactoring
 
@@ -2326,6 +2424,14 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D112 | Derivatives make functions and variables (feature 4) | **Decided** (2026-12-24, user): `kj.d(T)/kj.d(t)` makes both; partial for T(t, x). Considered: only call forms |
 | D113 | Functions of more than one variable (feature 4) | **Decided** (2026-12-24, user): made and shown, partial derivatives with ∂, reported as not solved yet. Considered: one variable only for now |
 | D114 | Call forms and table columns (feature 4) | **Decided** (2026-12-24, user): the function or variable replaces the column, with a note; `T[2]` explains. Considered: both, column kept for bare T |
+| D115 | Two QR codes on worksheet pages (feature 20) | **Decided** (2026-12-24, user, as the user suggested): a page code on every page, a copy code on every page of a numbered copy. Considered: one code holding both |
+| D116 | What the codes hold (feature 20) | **Decided** (2026-12-24, user): `KJ1/<key>/<page>` and `KJ1C/<key>/<copy>`, the key hashed from the page map. Considered: JSON, labels in the code |
+| D117 | Where the codes go (feature 20) | **Decided** (2026-12-24, user): page code bottom right beside the label (engrpaper's corner slot), copy code and number top right, both about 12 mm; the cover has the number large |
+| D118 | Copy numbers (feature 20) | **Decided** (2026-12-24, user): four random digits and a Damm check digit, unique within an exam; names written by students, the list made from the scanned covers. Option: `roster=` prints names |
+| D119 | Pages students add (feature 20) | **Decided** (2026-12-24, user): an uncoded page follows the coded page before it; `extra=N` extra-work sheets with an extra-page code and a "Part" box. Considered: sheets for each part |
+| D120 | Half pages (feature 20) | **Decided** (2026-12-24, user): one page code, part positions in the map, scans cut at them. Considered (user's suggestion): a margin code beside each half |
+| D121 | Reading scans (feature 20) | **Decided** (2026-12-24, user): `sort_scans` with zxing-cpp in `kilojoule[scan]`, one PDF per copy with the map's page labels, and a report. Considered: pyzbar, OpenCV |
+| D122 | Grading without names (feature 20) | **Decided** (2026-12-24, user): packets and score sheets by copy number, covers kept out, names replaced in the notebook PDFs, `link_scores` after grading |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
