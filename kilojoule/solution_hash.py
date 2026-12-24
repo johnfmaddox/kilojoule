@@ -547,7 +547,7 @@ def store_solution(
         try:
             if round_machine_zero and value.magnitude < default_machine_zero:
                 round_machine_zero = False
-        except TypeError:
+        except (TypeError, AttributeError):  # a plain number has no magnitude
             pass
     if append:
         hashes.extend(hash_db[key]["hashes"])

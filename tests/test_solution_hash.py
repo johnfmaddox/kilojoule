@@ -228,3 +228,17 @@ def test_store_and_check_a_temperature_in_degC(tmp_path, monkeypatch):
         "T_min", value=Quantity(5.0, "degC"), namespace={}, single_check=False
     )
     assert (kind, kind_given) == ("correct", "correct")
+
+
+@pytest.mark.parametrize("value", [168, 31.6])
+def test_plain_numbers_store_and_check(tmp_path, monkeypatch, value):
+    """A plain int or float (no units) stores and checks: store_solution
+    used to raise AttributeError on its .magnitude."""
+    monkeypatch.chdir(tmp_path)
+    captured = []
+    monkeypatch.setattr(sh, "display", lambda obj: captured.append(obj))
+    sh.store_solution("n", value=value, namespace={}, filename=".h")
+    sh.check_solutions("n", namespace={"n": value}, filename=".h")
+    assert r"\checkmark" in str(captured[0].data)
+    sh.check_solutions("n", namespace={"n": value * 2}, filename=".h")
+    assert r"\times" in str(captured[1].data)

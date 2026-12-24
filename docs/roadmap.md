@@ -1929,6 +1929,25 @@ A new module, `kilojoule.assignments` (`export_student`, `export_worksheet`, `bu
 5. **Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.
 6. **Each course's notebook pass** applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
 
+### 21. Course files handed out with git
+
+**Goal.** Courses hand out their files as a git repository instead of through CoCalc, so students don't need a subscription (the user, 2026-12-23). Students clone it once and set it up with uv: the course repository's `pyproject.toml` pins kiloJoule (a PyPI release) and Jupyter, so `uv sync` gives every student the same versions. Students then run and edit the notebooks in place, which makes a plain `git pull` of the instructor's later changes fail or ask for a merge.
+
+**D104 (decided 2026-12-23, user): a kiloJoule command brings the copy up to date and never loses a student's work.** `python -m kilojoule.course update` (or `kilojoule.course.update()` in a notebook):
+
+- a file only the student changed stays as it is; a file only the instructor changed is updated;
+- a file both changed is updated, and the student's version is kept beside it as `name (mine).ipynb` (`(mine 2)` if that exists), as is a student's file where the instructor adds one of the same name;
+- a deleted file the instructor changed comes back; commits the student made are reset into changes in the files (`git reset --mixed` to the merge base), so nothing is lost;
+- a change to `pyproject.toml`, `uv.lock` or `requirements.txt` ends with a note to run `uv sync` and restart the kernel.
+
+Considered: students working only in copies in an ignored folder (relies on them remembering), and plain `git pull` with `git stash` (a hurdle for students new to programming).
+
+**D105 (decided 2026-12-23, user): work is turned in on Canvas**, as an exported HTML or PDF (with hand work once `export_pdf(handwork=…)` is built), with GitHub Classroom as an option for students who want it. Student work stays out of the course repository.
+
+**Built (2026-12-23).** `kilojoule/course.py`; tests in `tests/test_course.py` (10, with real repositories: an instructor's, a bare remote and a student's clone); guide [course-files.md](course-files.md). The setup guide students read first is Module 0's (`docs/Teaching/kilojoule/Module 0/setup.md`, built into each course).
+
+**Still to do.** A PyPI release for courses to pin (the user's, before the spring term); the build of each course's student repository from the course folder (which files go in, the student versions of homework, never solutions or exams).
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -2247,6 +2266,8 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D101 | Declaring an unknown function (feature 4) | **Decided** (2026-12-23, user): `t = kj.Variable("min")`, `T = Unknown("degC", of=t)`. Considered: `kj.Function(...)` |
 | D102 | Initial and boundary conditions (feature 4) | **Decided** (2026-12-23, user): equations, `T(t_0) == T_0`, `kj.at(kj.d(T)/kj.d(x), x=x_0) == 0`. Considered: `Unknown(..., initial=(t_0, T_0))` |
 | D103 | The range of a numeric solution (feature 4) | **Decided** (2026-12-23, user): a solved function is a function; an initial-value problem is integrated as far as it's evaluated; a boundary-value problem between its boundary points. Considered: a range required on the variable |
+| D104 | Updating a course's files (feature 21) | **Decided** (2026-12-23, user): `python -m kilojoule.course update` fast-forwards the student's clone; a file both changed keeps the student's version beside it as `name (mine).ext`; student commits are reset into file changes; nothing the student wrote is lost. Considered: working in ignored copies, plain `git pull`. **Built** 2026-12-23 |
+| D105 | Turning in work (feature 21) | **Decided** (2026-12-23, user): Canvas upload of the exported notebook (with hand work once D92 is built), GitHub Classroom as an option. Considered: GitHub Classroom only |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

@@ -49,6 +49,7 @@ notebooks.
    Styles by role <styles>
    Grading rubrics <rubrics>
    Student versions <assignments>
+   Course files <course-files>
    Migrating notebooks <migrating>
 
 .. toctree::

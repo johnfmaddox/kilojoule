@@ -1,0 +1,194 @@
+r"""Keep a copy of a course's files up to date
+
+A course hands out its files as a git repository that students clone once.
+Students then run and edit those files in place, so a plain ``git pull`` of
+the instructor's later changes can stop with an error, or ask them to merge.
+:func:`update` brings the copy up to date without either::
+
+    python -m kilojoule.course update          # in the course folder
+    uv run python -m kilojoule.course update   # in a uv-managed course folder
+
+or, in a notebook::
+
+    from kilojoule.course import update
+    update()
+
+What it does:
+
+- A file the student changed that the instructor did not stays as the
+  student left it.
+- A file the instructor changed that the student did not is updated.
+- A file both changed is updated, and the student's version is kept beside
+  it, as ``name (mine).ipynb`` (``name (mine 2).ipynb`` if that exists).
+  The same goes for a file the student created where the instructor has now
+  added one with the same name.
+- A file the student deleted and the instructor changed comes back.
+- Commits the student made are undone into changes in the files, so nothing
+  in them is lost, and those files are then treated as above.
+
+Nothing the student wrote is ever overwritten or deleted. git must be
+installed: the course folder is a git repository, cloned with it.
+"""
+
+import logging
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["update", "UpdateResult", "CourseUpdateError"]
+
+# files whose change means the course's software changed
+_ENVIRONMENT_FILES = ("pyproject.toml", "uv.lock", "requirements.txt")
+
+
+class CourseUpdateError(RuntimeError):
+    """The course folder couldn't be updated; the message says why and what to do."""
+
+
+@dataclass
+class UpdateResult:
+    """What :func:`update` did, by path relative to the course folder."""
+
+    updated: list = field(default_factory=list)   # files the instructor changed
+    kept: dict = field(default_factory=dict)      # file -> the copy of the student's version
+    restored: list = field(default_factory=list)  # files the student had deleted
+    uncommitted: int = 0                          # student commits turned back into file changes
+    environment_changed: bool = False             # pyproject.toml, uv.lock or requirements.txt
+
+    @property
+    def up_to_date(self):
+        return not (self.updated or self.kept or self.restored)
+
+    def __str__(self):
+        if self.up_to_date:
+            return "The course files are already up to date."
+        lines = [f"Updated {len(self.updated)} file(s)."]
+        if self.kept:
+            lines.append("You had changed these too, so your versions were kept beside the new ones:")
+            lines += [f"  {new}  (yours: {mine})" for new, mine in self.kept.items()]
+        if self.restored:
+            lines.append("These files you had deleted were updated, so they are back:")
+            lines += [f"  {p}" for p in self.restored]
+        if self.uncommitted:
+            lines.append(f"Your {self.uncommitted} commit(s) are now changes in your files; nothing was lost.")
+        if self.environment_changed:
+            lines.append("The course's software changed. Run `uv sync` in the course folder, "
+                         "then restart any running notebooks (Restart Kernel).")
+        return "\n".join(lines)
+
+
+def _git(root, *args, check=True):
+    try:
+        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
+                           encoding="utf8", errors="replace")
+    except FileNotFoundError:
+        raise CourseUpdateError(
+            "git isn't installed, or isn't on the PATH. Install it (see the course's setup guide) "
+            "and try again.") from None
+    logger.debug("git %s -> %s\n%s%s", " ".join(args), r.returncode, r.stdout, r.stderr)
+    if check and r.returncode != 0:
+        raise CourseUpdateError(f"`git {' '.join(args)}` failed:\n{r.stderr.strip() or r.stdout.strip()}")
+    return r.stdout
+
+
+def _paths(output):
+    """Paths from git output separated by NUL bytes."""
+    return [p for p in output.split("\0") if p]
+
+
+def _mine(path):
+    """A free name for the student's copy of `path`: "name (mine).ext"."""
+    n = 1
+    while True:
+        tag = "mine" if n == 1 else f"mine {n}"
+        candidate = path.with_name(f"{path.stem} ({tag}){path.suffix}")
+        if not candidate.exists():
+            return candidate
+        n += 1
+
+
+def update(path=".", *, quiet=False):
+    """Bring a cloned course folder up to date with the instructor's copy,
+    keeping every change the student made (see the module's description).
+
+    :param path: the course folder, or any folder inside it (Default value = ".")
+    :param quiet: don't print the summary (Default value = False)
+    :returns: an :class:`UpdateResult`
+    :raises CourseUpdateError: when git is missing, the folder isn't a course
+        clone, or the instructor's copy can't be reached
+    """
+    start = Path(path).resolve()
+    if not start.exists():
+        raise CourseUpdateError(f"{start} doesn't exist.")
+    try:
+        root = Path(_git(start, "rev-parse", "--show-toplevel").strip())
+    except CourseUpdateError:
+        raise CourseUpdateError(
+            f"{start} isn't inside a course folder cloned with git. Open the course folder and try again."
+        ) from None
+    upstream = _git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False).strip()
+    if not upstream or upstream.startswith("fatal"):
+        raise CourseUpdateError("This folder isn't linked to the instructor's copy (it has no upstream branch).")
+    _git(root, "fetch", "--quiet")
+    result = UpdateResult()
+
+    # commits the student made: turn them back into changes in the files
+    ahead = int(_git(root, "rev-list", "--count", f"{upstream}..HEAD").strip() or 0)
+    if ahead:
+        base = _git(root, "merge-base", "HEAD", upstream).strip()
+        _git(root, "reset", "--quiet", "--mixed", base)
+        result.uncommitted = ahead
+
+    changed = set(_paths(_git(root, "diff", "--name-only", "--no-renames", "-z", "HEAD", upstream)))
+    if not changed:
+        if not quiet:
+            print(result)
+        return result
+
+    status = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
+    local = {}
+    for entry in _paths(status):
+        code, p = entry[:2], entry[3:]
+        local[p] = code
+    for p in sorted(changed & set(local)):
+        code = local[p]
+        file = root / p
+        if "D" in code and not file.exists():
+            _git(root, "checkout", "--quiet", "HEAD", "--", p, check=False)  # deleted: let it come back
+            result.restored.append(p)
+            continue
+        copy = _mine(file)
+        shutil.copy2(file, copy)
+        result.kept[p] = copy.relative_to(root).as_posix()
+        if code == "??":
+            file.unlink()  # untracked, where the instructor now adds a file of that name
+        else:
+            _git(root, "reset", "--quiet", "--", p, check=False)  # unstage, if staged
+            _git(root, "checkout", "--quiet", "HEAD", "--", p, check=False)
+    _git(root, "merge", "--ff-only", "--quiet", upstream)
+    result.updated = sorted(changed)
+    result.environment_changed = any(Path(p).name in _ENVIRONMENT_FILES for p in changed)
+    if not quiet:
+        print(result)
+    return result
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv or argv[0] in ("-h", "--help") or argv[0] != "update":
+        print(__doc__)
+        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
+    try:
+        update(argv[1] if len(argv) > 1 else ".")
+    except CourseUpdateError as e:
+        print(e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
