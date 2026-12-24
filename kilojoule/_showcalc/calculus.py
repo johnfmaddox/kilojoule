@@ -558,8 +558,17 @@ def at(f, *args, **point):
         if f.symbol != symbol:
             raise TypeError(f"{f.name} is a function of {f.symbol}, not {symbol}")
         return f(value)
+    import sympy
+    from sympy.core.function import AppliedUndef
+
     magnitude = _unknowns._magnitude(f)
-    result = magnitude.subs(symbol, argument(value, variable, f"kj.at(..., {name}=...)"))
+    point = argument(value, variable, f"kj.at(..., {name}=...)")
+    if isinstance(magnitude, sympy.Basic) and magnitude.atoms(AppliedUndef):
+        # kept as it is until the function is known: r*dT/dr at r = 0
+        # isn't 0 before T is (``.subs`` would make it 0)
+        result = sympy.Subs(magnitude, symbol, point)
+    else:
+        result = magnitude.subs(symbol, point)
     units = getattr(f, "units", None)
     if units is None:
         return result

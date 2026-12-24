@@ -198,6 +198,24 @@ kiloJoule now needs Python 3.14.
   form, or its largest value from where a numeric solution starts. It
   was shown as not holding (≠) for the float noise left after the terms
   cancel.
+- Differential equations from heat conduction (ME325 Module 2). A
+  second-order equation with floats in it, such as a plane wall's
+  ``k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0`` or a fin's, is solved in closed
+  form: ``dsolve`` gets each float as a symbol and the numbers go back
+  into its solution (with the floats themselves it recursed past the
+  time limit, and exact fractions made first-order equations take
+  minutes); an oscillating solution is solved again with the floats, for
+  its real form. A bare 0 on one side of an equation has the other
+  side's units (it was "units don't match"), and doesn't set an unknown
+  function's units: a function keeps its name's units when the equation
+  fits them. ``kj.at`` of an expression with an unknown function keeps
+  its point until the solution is in, so ``kj.at(r*kj.d(T)/kj.d(r), r=0)``
+  is a cylinder's center condition rather than 0, and a point where the
+  solution has 0 times infinity is worked out after simplifying, or as a
+  limit. The order of ``kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)`` is 2, so both
+  conditions are used. In a check row, a side that agrees with an exact
+  0 is shown as 0 (``0 K/m = 0``, not ``3.6e-15 K/m = 0``), and a zero
+  is shown without its sign.
 - Unknown functions and variables from calls (roadmap feature 4, step
   5, D110-D114): in a ``%%showcalc`` cell, ``T(t)``, ``q(r=R_o)`` and
   ``kj.d(T)/kj.d(t)`` with T or t not defined make t an independent

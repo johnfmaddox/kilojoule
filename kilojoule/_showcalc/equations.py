@@ -494,6 +494,17 @@ def as_held(row) -> str:
     return row
 
 
+def _unsigned(value):
+    """`value`, a zero without its sign: ``-0.0 K`` is shown as ``0.0 K``"""
+    try:
+        magnitude = getattr(value, "magnitude", value)
+        if np.ndim(magnitude) == 0 and float(magnitude) == 0:
+            return abs(value)
+    except Exception:
+        pass
+    return value
+
+
 def limit_row(values, ops, relations, value_text) -> str:
     """The row with each side's value and the limits between them, then
     ✓ if every one holds, else the first that doesn't negated, and by how
@@ -501,7 +512,7 @@ def limit_row(values, ops, relations, value_text) -> str:
 
     :param value_text: formats a value as LaTeX
     """
-    texts = [value_text(v).strip() for v in values]
+    texts = [value_text(_unsigned(v)).strip() for v in values]
     row = texts[0]
     for i, (op, relation, text) in enumerate(zip(ops, relations, texts[1:])):
         symbol = LIMITS[type(op)] if relation.holds else _FAILED[type(op)]
@@ -638,13 +649,50 @@ def compare(a, b, size, tolerance) -> Relation:
     return Relation(holds, residual, relative)
 
 
+def _zeros(values, relations):
+    """`values` to show, with a side that agrees with an exact zero shown as
+    0: ``kj.at(kj.d(T)/kj.d(x), x=x_max) == 0`` is ``0 K/m = 0``, not
+    float noise such as ``3.6e-15 K/m = 0``"""
+    shown = list(values)
+    for i, relation in enumerate(relations):
+        if not relation.holds:
+            continue
+        for j, other in ((i, i + 1), (i + 1, i)):
+            if _zero_of(values[other], values[j]):
+                shown[j] = type(values[j])(0, values[j].units) if hasattr(values[j], "units") else 0
+    return shown
+
+
+def _zero_of(zero, value) -> bool:
+    """Whether `zero` is exactly 0 and `value`, which isn't, can be shown as 0
+    too: `zero` is bare, or in `value`'s units, or both are in units with no
+    offset (0 K/m is 0 K/mm; 0 °C isn't 0 K)"""
+    try:
+        if np.ndim(getattr(zero, "magnitude", zero)) or np.ndim(getattr(value, "magnitude", value)):
+            return False
+        if float(getattr(zero, "magnitude", zero)) != 0 or float(getattr(value, "magnitude", value)) == 0:
+            return False
+    except Exception:
+        return False
+    if not hasattr(zero, "units"):
+        return True
+    if not hasattr(value, "units"):
+        return False
+    if zero.units == value.units:
+        return True
+    try:
+        return zero._ok_for_muldiv() and value._ok_for_muldiv() and zero.dimensionality == value.dimensionality
+    except Exception:
+        return False
+
+
 def check_row(values, relations, value_text) -> str:
     """The row with each side's value, then ✓ if every pair agrees, else
     the residual of the first pair that doesn't
 
     :param value_text: formats a value as LaTeX
     """
-    texts = [value_text(v).strip() for v in values]
+    texts = [value_text(_unsigned(v)).strip() for v in _zeros(values, relations)]
     row = texts[0]
     for i, (relation, text) in enumerate(zip(relations, texts[1:])):
         symbol = "=" if relation.holds else "\\neq"

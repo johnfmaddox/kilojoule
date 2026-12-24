@@ -763,3 +763,112 @@ def test_an_unknown_function_takes_its_variables_name():
     Calculations(namespace=namespace, input_string=MUG)
     with pytest.raises(TypeError, match="T is a function of t, not x: T\\(t=a\\)"):
         unknowns.registry(namespace).entries["T"].value(x=Quantity(1, "hr"))
+
+
+# ---------------------------------------------------------------- conduction (ME325 Module 2)
+
+
+def _wall(**more):
+    """A concrete wall with heat generation, convection on both faces"""
+    namespace = {}
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
+    namespace.update({"L": Quantity(0.3, "m"), "k": Quantity(1.407, "W/m/K"), "qdot": Quantity(600, "W/m^3"),
+                      "U": Quantity(5, "W/m^2/K"), "U_2": Quantity(15, "W/m^2/K"),
+                      "T_inf": Quantity(-5, "degC")})
+    namespace.update(more)
+    return namespace
+
+
+WALL = """k*kj.d(T_w, 2)/kj.d(x)**2 + qdot == 0
+-k*kj.at(kj.d(T_w)/kj.d(x), x=L) == U_2*(T_w(x=L) - T_inf)
+k*kj.at(kj.d(T_w)/kj.d(x), x=-L) == U*(T_w(x=-L) - T_inf)
+"""
+
+
+def test_a_bare_zero_side_has_the_other_sides_units():
+    namespace = _wall(U_2=Quantity(5, "W/m^2/K"))
+    output = Calculations(namespace=namespace, input_string=WALL, solve=True).cell_output
+    assert "Not used" not in output
+    # floats in a second-order equation: solved in closed form, within the time limit
+    assert "**Solved** lines 2, 3 and 4 for $T_{w}$, symbolically" in output
+    T_s = -5 + 600 * 0.3 / 5
+    centre = namespace["T_w"](Quantity(0, "m")).to("degC").magnitude
+    assert centre == pytest.approx(T_s + 600 * 0.3**2 / (2 * 1.407), rel=1e-9)
+
+
+def test_where_a_solved_function_peaks():
+    namespace = _wall()
+    source = WALL + "x_max = Unknown('m', bounds=(-L, L))\nkj.at(kj.d(T_w)/kj.d(x), x=x_max) == Quantity(0, 'K/m')\n"
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** line 6 for $x_{\\mathrm{max}}$, symbolically" in output
+    x_max = namespace["x_max"]
+    T_w = namespace["T_w"]
+    assert -0.3 < x_max.to("m").magnitude < 0  # toward the face that keeps its forms
+    slope = kj.d(T_w) / kj.d(namespace["x"])
+    assert slope(x_max).to("K/m").magnitude == pytest.approx(0, abs=1e-9)
+    peak = T_w(x_max).to("K").magnitude
+    assert peak > T_w(Quantity(-0.1, "m")).to("K").magnitude and peak > T_w(Quantity(0, "m")).to("K").magnitude
+
+
+WIRE = """k/r*kj.d(r*kj.d(T)/kj.d(r))/kj.d(r) + qdot == 0
+kj.at(r*kj.d(T)/kj.d(r), r=Quantity(0, 'mm')) == Quantity(0, 'K')
+T(r=r_o) == T_s
+"""
+
+
+def test_a_cylinder_with_its_condition_at_the_center():
+    namespace = {}
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
+    namespace.update({"r_o": Quantity(0.5, "mm"), "k": Quantity(12, "W/m/K"), "qdot": Quantity(5e7, "W/m^3"),
+                      "T_s": Quantity(150, "degC")})
+    output = Calculations(namespace=namespace, input_string=WIRE, solve=True).cell_output
+    # d(r*dT/dr)/dr is second order: both conditions are used, and r*dT/dr at r = 0 isn't 0 before T is known
+    assert "**Solved** lines 2, 3 and 4 for $T$, symbolically" in output
+    assert "-0.0" not in output  # a zero is shown without its sign
+    rise = namespace["T"](Quantity(0, "mm")).to("degC").magnitude - 150
+    assert rise == pytest.approx(5e7 * 0.5e-3**2 / (4 * 12), rel=1e-9)
+
+
+OSCILLATOR = """t = kj.Variable("s")
+y = Unknown("m", of=t)
+m*kj.d(y, 2)/kj.d(t)**2 + c*kj.d(y)/kj.d(t) + k_s*y == F  #[solve=METHOD]
+y(t_0) == Quantity(0, "m")
+kj.at(kj.d(y)/kj.d(t), t=t_0) == Quantity(0, "m/s")
+y_1 = y(t_1)
+"""
+
+
+@pytest.mark.parametrize("method", ["symbolic", "numeric"])
+def test_an_oscillating_solution_is_real(method):
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "m": Quantity(2.5, "kg"),
+                 "c": Quantity(0.3, "N*s/m"), "k_s": Quantity(40.0, "N/m"), "F": Quantity(1.0, "N"),
+                 "t_0": Quantity(0, "s"), "t_1": Quantity(1.7, "s")}
+    output = Calculations(namespace=namespace, input_string=OSCILLATOR.replace("METHOD", method),
+                          solve=True).cell_output
+    assert "**Solved**" in output
+    # underdamped: x = F/k (1 - e^(-zeta w t) (cos(wd t) + zeta w/wd sin(wd t)))
+    w = math.sqrt(40 / 2.5)
+    zeta = 0.3 / (2 * math.sqrt(40 * 2.5))
+    wd = w * math.sqrt(1 - zeta**2)
+    exact = 1 / 40 * (1 - math.exp(-zeta * w * 1.7) * (math.cos(wd * 1.7) + zeta * w / wd * math.sin(wd * 1.7)))
+    assert namespace["y_1"].to("m").magnitude == pytest.approx(exact, rel=1e-6)
+
+
+def test_a_side_that_agrees_with_zero_is_shown_as_zero():
+    namespace = _wall()
+    source = WALL + "x_max = Unknown('m', bounds=(-L, L))\nkj.at(kj.d(T_w)/kj.d(x), x=x_max) == 0\n"
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "10^{-1" not in output  # float noise in the slope at the peak
+    assert r"0\ \frac{\mathrm{K}}{\mathrm{m}} &= 0 \quad \checkmark" in output
+
+
+def test_a_bare_zero_does_not_set_a_functions_units():
+    # the values are given in the cell that solves, so the heat equation can't be worked out when T's
+    # units are settled; the condition r*dT/dr == 0 mustn't make T dimensionless
+    namespace = {}
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
+    source = ("r_o = Quantity(0.5, 'mm')\nk = Quantity(12, 'W/m/K')\nqdot = Quantity(5e7, 'W/m^3')\n"
+              "T_s = Quantity(150, 'degC')\n" + WIRE.replace("Quantity(0, 'K')", "0"))
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** lines 6, 7 and 8 for $T$, symbolically" in output
+    assert "dimensionless" not in output

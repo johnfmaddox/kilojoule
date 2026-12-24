@@ -1102,10 +1102,17 @@ class Session:
                 continue  # on both sides, or neither: the next equation
             variable = calculus.function_variable(entry.value)
             within = 0 if name in used[0] else 1
+            if entry.units_from is not None:
+                named = self._side_values(sides, entry, entry.value)
+                if named is not None and (_same_units(*named) or any(_bare_zero(v) for v in named)):
+                    self.registry.unsettled.discard(name)
+                    continue  # the name's units fit
             found = self._side_values(sides, entry, calculus.implied_function(name, variable, "", None))
             if found is None:
                 continue
             a, b = found[within], found[1 - within]
+            if _bare_zero(b):
+                continue  # a bare 0 has any units: it doesn't say the function's
             units = getattr(b, "units", None) / getattr(a, "units", 1) if hasattr(b, "units") else (
                 1 / a.units if hasattr(a, "units") else None)
             if units is None:
@@ -1967,6 +1974,16 @@ def _cell_fields(name) -> dict:
     if isinstance(name, Indexed):
         return {"base": name.base, "index": name.index}
     return {}
+
+
+def _bare_zero(value) -> bool:
+    """Whether `value` is a 0 with no units, which fits any units"""
+    if hasattr(value, "units"):
+        return False
+    try:
+        return bool(value == 0)
+    except Exception:
+        return False
 
 
 def _same_units(a, b) -> bool:

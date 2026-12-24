@@ -252,6 +252,11 @@ def _magnitudes(lhs, rhs):
     rhs = rhs.quantity() if isinstance(rhs, _calculus.SolvedFunction) else rhs
     if not hasattr(lhs, "units") and not hasattr(rhs, "units"):
         return lhs, rhs
+    # a bare 0 has any units: ``k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0``
+    if _is_zero(rhs):
+        return lhs.to_base_units().magnitude, 0
+    if _is_zero(lhs):
+        return 0, rhs.to_base_units().magnitude
     a = lhs.to_base_units() if hasattr(lhs, "units") else Quantity(lhs, "")
     b = rhs.to_base_units() if hasattr(rhs, "units") else Quantity(rhs, "")
     try:
@@ -260,6 +265,16 @@ def _magnitudes(lhs, rhs):
         raise
     except Exception as error:
         raise DimensionalityError(a.units, b.units, a.dimensionality, b.dimensionality) from error
+
+
+def _is_zero(value) -> bool:
+    """Whether `value` is a bare zero: a number with no units"""
+    if hasattr(value, "units"):
+        return False
+    try:
+        return bool(value == 0) and not getattr(value, "free_symbols", None)
+    except Exception:
+        return False
 
 
 def _difference(lhs, rhs):
@@ -611,11 +626,13 @@ def function_variable_name(name, registry):
 
 def _order(rel, name) -> int:
     """The highest order of unknown function `name`'s derivatives in
-    `rel`'s residual"""
+    `rel`'s residual, with derivatives of products worked out
+    (``d(r*dT/dr)/dr`` is second order)"""
     import sympy
 
     applied = rel.symbols[name][0]
-    orders = [d.derivative_count for d in sympy.sympify(rel.residual).atoms(sympy.Derivative) if d.expr == applied]
+    residual = sympy.sympify(rel.residual).doit()
+    orders = [d.derivative_count for d in residual.atoms(sympy.Derivative) if d.expr == applied]
     return max(orders, default=0)
 
 
@@ -1118,8 +1135,8 @@ def _substituted(rel, names, namespace, known):
             if not value.symbolic:
                 return None, f"${name_latex(name)}$ was solved numerically"
             closed = value
-            expression = expression.replace(
-                symbol.func, lambda *args, closed=closed: closed.expression.subs(closed.symbol, args[0])).doit()
+            expression = _points(expression.replace(
+                symbol.func, lambda *args, closed=closed: closed.expression.subs(closed.symbol, args[0]))).doit()
             continue
         substitutions[symbol] = _magnitude_in(value, units)
     return expression.subs(substitutions), None
@@ -1239,18 +1256,25 @@ def _dsolve(block, variables, namespace, registry, known):
         return None, _Exact(reason)
     applied = [a for _, _, a in remaining]
 
-    def work():
-        if not applied:
-            general = []
-        elif len(applied) == 1:
+    def general_solution(equations):
+        if len(applied) == 1:
             general = sympy.dsolve(equations[0], applied[0])
             if isinstance(general, list):
                 if len(general) != 1:
-                    return {"many": general}
+                    return general
                 general = general[0]
-            general = [general]
+            return [general]
+        return sympy.dsolve(equations, applied)
+
+    def work():
+        if not applied:
+            general = []
         else:
-            general = sympy.dsolve(equations, applied)
+            general = _with_parameters(equations, general_solution)
+            if general is None:  # as written, with its floats
+                general = general_solution(equations)
+            if len(applied) == 1 and len(general) != 1:
+                return {"many": general}
         forms = {eq.lhs: eq.rhs for eq in general}
         if set(forms) != set(applied) or len(general) != len(applied):
             return {"implicit": general}
@@ -1263,7 +1287,7 @@ def _dsolve(block, variables, namespace, registry, known):
             for _, function, call in parts:
                 form = forms[call]
                 condition = condition.replace(function, lambda *args, form=form: form.subs(symbol, args[0]))
-            found.append(condition.doit())
+            found.append(_points(condition).doit())
         wanted = constants + [v.symbol for v in scalars]
         if not wanted:
             return {"forms": forms, "constants": [], "solutions": [{}]}  # nothing left to find
@@ -1292,6 +1316,62 @@ def _dsolve(block, variables, namespace, registry, known):
     return found, note
 
 
+def _with_parameters(equations, solve):
+    """`solve(equations)` with each float in them a positive symbol (with
+    its sign), the numbers put back in its solutions: ``[Eq, ...]``, or
+    ``None`` if that fails or gives complex numbers
+
+    ``sympy.dsolve`` works much faster on symbols than on floats, which
+    can keep it busy past the time limit (``1.407*T'' + 600`` recurses
+    for 10 s), and than on exact fractions, which can make a first-order
+    equation take minutes. Its solutions in symbols can't know the signs
+    their square roots take, though: an oscillating solution comes out
+    in complex exponentials, and then the floats as written give the
+    real one."""
+    import sympy
+
+    floats = sorted(set().union(*(e.atoms(sympy.Float) for e in equations)) - {sympy.Float(0)}, key=float)
+    if not floats:
+        return None
+    symbols = {f: sympy.Dummy(f"c{i}", positive=True) for i, f in enumerate(floats)}
+    put = {f: s if f > 0 else -s for f, s in symbols.items()}
+    back = {s: abs(f) for f, s in symbols.items()}
+    try:
+        general = solve([e.xreplace(put) for e in equations])
+    except Exception:
+        return None
+    found = []
+    for eq in general:
+        if not isinstance(eq, sympy.Eq):
+            return None
+        rhs = sympy.nfloat(eq.rhs.xreplace(back))
+        if rhs.has(sympy.I):
+            return None
+        found.append(sympy.Eq(eq.lhs, rhs))
+    return found
+
+
+def _points(expression):
+    """`expression` with each of its points (``Subs``, from ``kj.at``)
+    worked out: simplified before the point is put in, or as a limit
+    there, so ``r*dT/dr`` at ``r = 0`` with ``T = C1 + C2*log(r)`` is
+    ``C2``, not ``0*oo``"""
+    import sympy
+
+    def at(subs):
+        inner = subs.expr.doit()
+        value = inner.subs(dict(zip(subs.variables, subs.point)))
+        if not value.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo):
+            return value
+        inner = sympy.cancel(sympy.expand(inner))
+        value = inner.subs(dict(zip(subs.variables, subs.point)))
+        if value.has(sympy.nan, sympy.zoo, sympy.oo, -sympy.oo) and len(subs.variables) == 1:
+            value = sympy.limit(inner, subs.variables[0], subs.point[0])
+        return value
+
+    return expression.replace(lambda e: isinstance(e, sympy.Subs), at)
+
+
 def _shoot(block, variables, namespace, registry, known):
     """``(values, None)``: the block's unknown functions solved
     numerically, by shooting: integrated together from a condition's
@@ -1312,7 +1392,7 @@ def _shoot(block, variables, namespace, registry, known):
         equation, reason = _substituted(rel, block.variables, namespace, known)
         if equation is None:
             return None, reason
-        equations.append(equation)
+        equations.append(equation.doit())  # d(r*dT/dr)/dr as r*T'' + T'
     remaining, equations, flat, reason = _eliminated(group, parts, equations)
     if reason is not None:
         return None, _Exact(reason)

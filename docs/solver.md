@@ -124,11 +124,12 @@ T(t_0) == T_0
 
 - `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines.
 - `T(t_0)` is the function's value at a point. The point is a value of the variable, with its units.
-- `kj.at(kj.d(T)/kj.d(x), x=L)` is a derivative at a point, for a condition such as an insulated end: `kj.at(kj.d(T)/kj.d(x), x=L) == Quantity(0, "K/m")`.
+- `kj.at(kj.d(T)/kj.d(x), x=L)` is a derivative at a point, for a condition such as an insulated end: `kj.at(kj.d(T)/kj.d(x), x=L) == 0`. `kj.at` takes any expression of the function: the center of a cylinder, where the equation has $1/r$, takes `kj.at(r*kj.d(T)/kj.d(r), r=0) == 0` (no heat crosses r = 0). The point is put in after the solution, so `r*dT/dr` at r = 0 isn't 0 before T is known.
+- A bare 0 on one side of an equation has the other side's units: `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0`. It doesn't set a function's units (see [Functions and variables from calls](#functions-and-variables-from-calls)). In a check row, a side that agrees with an exact 0 is shown as 0, not as float noise.
 
 A differential equation of order n needs n conditions. Each condition is a line with its own number in the report. Conditions can be at one point (an initial-value problem) or at several points (a boundary-value problem, such as a fin with its base temperature and an insulated tip). An unknown in the differential equation, such as `UA` above when it isn't known, takes one more condition: `T(t_1) == T_1` gives it.
 
-The solver works on the function the same way it works on other unknowns. With method `auto` it tries SymPy's `dsolve` first and then uses the conditions to find the constants. If that fails, it solves numerically by shooting: it integrates from the point of the first condition and adjusts the values there until every condition holds.
+The solver works on the function the same way it works on other unknowns. With method `auto` it tries SymPy's `dsolve` first and then uses the conditions to find the constants. `dsolve` gets the equation with each number a symbol, which is much faster than with the numbers themselves, then the numbers go back into its solution; if that gives complex exponentials (an oscillation), it solves again with the numbers, for the real form. The order counts derivatives of products, so `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)` is second order and takes two conditions. If that fails, it solves numerically by shooting: it integrates from the point of the first condition and adjusts the values there until every condition holds.
 
 The report gives the solution. A symbolic solution is shown in closed form, in the units the function is shown in, along with the variable's units:
 
