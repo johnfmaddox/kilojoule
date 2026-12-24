@@ -291,6 +291,13 @@ Unreleased
   thickness (``flat_plate_turbulent_boundary_layer``, 0.37 x Re_x^-1/5),
   from von Kármán (1921), who joins the bibliography; Bergman's Eq.
   (7.35) with ``textbook="bergman7"``.
+- New built-in formulas: Hausen's average Nusselt number for laminar
+  flow in a tube's thermal entry region (``hausen``, Bergman's Eq.
+  (8.57) with ``textbook="bergman7"``) and the Graetz number it uses
+  (``graetz_number``). Hausen (1943) joins the bibliography, and the
+  heat-transfer set's ``development`` facet gains "thermal entry".
+  ``textbooks.bergman7`` also numbers Dittus–Boelter (8.60) and
+  Gnielinski (8.62).
 - A notebook can cite its course's textbook:
   ``kj.setup("heat transfer", textbook="bergman7")`` makes a Hilpert
   calculation cite "Bergman et al. (2011), Eq. (7.52)" too. Without

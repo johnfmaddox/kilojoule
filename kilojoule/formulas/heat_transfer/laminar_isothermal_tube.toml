@@ -10,7 +10,7 @@ instructions = "Holds once the flow is thermally fully developed; nearer the ent
 assumptions = ["fully developed (hydrodynamically and thermally)", "constant properties"]
 range = ["Re_D < 2300"]
 references = [{ key = "Shah1978" }]
-see_also = ["laminar_isoflux_tube"]
+see_also = ["laminar_isoflux_tube", "hausen"]
 
 [applies_to]
 flow = "internal"

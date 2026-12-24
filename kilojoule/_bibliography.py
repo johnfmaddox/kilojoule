@@ -379,6 +379,13 @@ REFERENCES = (
         doi="10.1002/aic.690180219", access=_PAYWALLED,
     ),
     Reference(
+        key="Hausen1943", authors=("H. Hausen",), year=1943,
+        title="Darstellung des Wärmeüberganges in Rohren durch verallgemeinerte Potenzbeziehungen",
+        publication="Z. VDI Beih. Verfahrenstech.", volume="4", pages="91-98",
+        url="https://search.worldcat.org/search?q=Zeitschrift+VDI+Beiheft+Verfahrenstechnik+1943",
+        access="print journal (libraries)",
+    ),
+    Reference(
         key="Churchill1975a", authors=("S. W. Churchill", "H. H. S. Chu"), year=1975,
         title="Correlating Equations for Laminar and Turbulent Free Convection from a "
               "Vertical Plate",

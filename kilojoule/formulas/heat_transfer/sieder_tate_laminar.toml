@@ -10,7 +10,7 @@ instructions = "Whitaker recommends it where (Re_D*Pr/(L/D))**(1/3)*(mu/mu_s)**0
 assumptions = ["combined entry (hydrodynamic and thermal)", "uniform surface temperature", "smooth tube"]
 range = ["Re_D < 2300", "0.48 <= Pr <= 16700", "0.0044 <= mu/mu_s <= 9.75"]
 references = [{ key = "Sieder1936" }, { key = "Whitaker1972" }]
-see_also = ["laminar_isothermal_tube", "sieder_tate_turbulent"]
+see_also = ["laminar_isothermal_tube", "hausen", "sieder_tate_turbulent"]
 
 examples = [
   { given = { Re_D = 1000, Pr = 5, L = 1, D = 0.01, mu = 1.5e-3, mu_s = 1e-3 }, expect = { Nubar_D = 7.2525 } },

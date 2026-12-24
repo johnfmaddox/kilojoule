@@ -735,6 +735,13 @@ def test_turbulent_boundary_layer_grows_faster_than_laminar():
     assert turbulent > laminar  # 0.37 Re**(4/5) vs 5 Re**(1/2) at the same x
 
 
+def test_hausen_falls_to_the_fully_developed_value():
+    Gz_D = formulas.graetz_number(D=Quantity(50, "mm"), L=Quantity(25, "m"), Re_D=1000, Pr=7)
+    assert Gz_D.magnitude == pytest.approx(14.0)
+    assert formulas.hausen(Gz_D=Gz_D).magnitude == pytest.approx(4.4189, rel=1e-4)
+    assert formulas.hausen(Gz_D=1e-3).magnitude == pytest.approx(3.66, rel=1e-4)
+
+
 def test_the_textbooks_set_has_a_subset_for_each_book():
     params["formulas.textbooks"] = ["bergman7"]
     books = formulas.textbooks
