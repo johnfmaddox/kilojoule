@@ -37,7 +37,11 @@
     temporary working folder with an empty ``student/`` folder in it
     (course notebooks copy diagrams and solution hashes there). As
     Jupyter's inline backend does, figures are closed after each cell, so
-    a cell's ``plt.plot`` starts a new figure. Writing into the folders
+    a cell's ``plt.plot`` starts a new figure. The ``kilojoule.toml``
+    files above a notebook are kept in its entry (``settings``) and put
+    back above the replay's working folder, so a profile the notebook
+    names is found as it is in Jupyter; the user's own settings file is
+    never read. Writing into the folders
     the notebooks came from is blocked, and
     ``export_html``/``export_pdf``/``export_rubric``,
     ``name_and_date`` and ``Image`` are replaced with stand-ins that do
@@ -69,6 +73,7 @@ CORPUS_ENV = "KILOJOULE_GOLDEN_DIR"
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_CORPUS = REPO.parent / "golden-outputs"
 NOTEBOOKS_DIR = "notebooks"
+SETTINGS_FILE = "kilojoule.toml"
 
 # outputs recorded, in this order; plain text only when there's nothing else
 RECORDED_MIMES = ("text/latex", "text/markdown", "text/html")
@@ -130,6 +135,17 @@ def snapshot_cells(notebook_path):
         if cleaned is not None:
             cells.append(cleaned)
     return cells
+
+
+def settings_files(notebook_path):
+    """The settings files (``kilojoule.toml``) a notebook's ``kj.setup()``
+    finds, in its folder and each folder above it, nearest first, as text.
+    An entry keeps them, and its replay puts them back above the folder it
+    runs in, so a profile the notebook names (``profile="me325"``) is
+    found then too"""
+    folder = Path(notebook_path).resolve().parent
+    return [(d / SETTINGS_FILE).read_text(encoding="utf-8")
+            for d in (folder, *folder.parents) if (d / SETTINGS_FILE).is_file()]
 
 
 def entry_name(notebook_path, root):
@@ -420,9 +436,17 @@ def _close_figures():
 def run_worker(cells_path, out_path, protected):
     """Replay one notebook's cells (runs in its own process; see
     :func:`replay`) and write the per-cell records to `out_path`"""
-    cells = json.loads(Path(cells_path).read_text(encoding="utf-8"))
+    job = json.loads(Path(cells_path).read_text(encoding="utf-8"))
+    cells, settings = (job, []) if isinstance(job, list) else (job["cells"], job.get("settings", []))
     tmp = tempfile.mkdtemp(prefix="kj-golden-")
-    os.chdir(tmp)
+    # the notebook's settings files, each a folder further down, the
+    # nearest in the folder the cells run in
+    work = Path(tmp)
+    for text in reversed(settings):
+        work = work / "nb"
+        work.mkdir()
+        (work / SETTINGS_FILE).write_text(text, encoding="utf-8")
+    os.chdir(work)
     os.mkdir("student")  # course notebooks copy diagrams and solution hashes here
     _guard_writes(protected)
 
@@ -466,8 +490,9 @@ def run_worker(cells_path, out_path, protected):
 # ------------------------------------------------------------------ replay
 
 
-def replay(cells, protected, timeout=600):
-    """Replay `cells` in a fresh Python process
+def replay(cells, protected, timeout=600, settings=()):
+    """Replay `cells` in a fresh Python process, with the notebook's
+    `settings` files (:func:`settings_files`) and none of the user's own
 
     :returns: list of per-cell records (``outputs``, ``error``,
         ``seconds``), or a dict ``{"failed": message}`` if the process
@@ -476,13 +501,15 @@ def replay(cells, protected, timeout=600):
     with tempfile.TemporaryDirectory(prefix="kj-golden-run-") as work:
         cells_path = Path(work) / "cells.json"
         out_path = Path(work) / "records.json"
-        cells_path.write_text(json.dumps(cells), encoding="utf-8")
+        cells_path.write_text(json.dumps({"cells": cells, "settings": list(settings)}), encoding="utf-8")
         env = dict(os.environ)
         env.update(
             MPLBACKEND="Agg",
             PYTHONHASHSEED="0",
             PYTHONIOENCODING="utf-8",
             IPYTHONDIR=str(Path(work) / "ipython"),
+            # an empty folder: the user's own kilojoule.toml isn't read
+            KILOJOULE_CONFIG_DIR=str(Path(work) / "config"),
         )
         cmd = [sys.executable, "-X", "utf8", str(Path(__file__).resolve()), "_worker",
                str(cells_path), str(out_path), *[str(p) for p in protected]]
@@ -497,16 +524,17 @@ def replay(cells, protected, timeout=600):
         return json.loads(out_path.read_text(encoding="utf-8"))
 
 
-def replay_many(jobs_by_key, protected, jobs=None, timeout=600, progress=None):
+def replay_many(jobs_by_key, protected, jobs=None, timeout=600, progress=None, settings=None):
     """Replay several cell lists in parallel
 
     :param jobs_by_key: key -> list of cell sources
+    :param settings: key -> that notebook's settings files (none if missing)
     :returns: key -> what :func:`replay` returned
     """
     jobs = jobs or max(1, (os.cpu_count() or 2) - 2)
     results = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = {pool.submit(replay, cells, protected, timeout): key
+        futures = {pool.submit(replay, cells, protected, timeout, (settings or {}).get(key, ())): key
                    for key, cells in jobs_by_key.items()}
         for done, future in enumerate(concurrent.futures.as_completed(futures), 1):
             key = futures[future]
@@ -702,7 +730,8 @@ def replay_corpus(entries, jobs=None, progress=None):
     :returns: entry name -> records (or ``{"failed": ...}``)
     """
     return replay_many({e["name"]: [c["source"] for c in e["cells"]] for e in entries},
-                       protected_roots(entries), jobs=jobs, progress=progress)
+                       protected_roots(entries), jobs=jobs, progress=progress,
+                       settings={e["name"]: e.get("settings", []) for e in entries})
 
 
 # --------------------------------------------------------------- commands
@@ -723,15 +752,18 @@ def cmd_record(args):
         except (OSError, ValueError) as e:
             print(f"  skipped {path}: {e}")
             continue
-        snapshots[entry_name(path, root)] = (path, root, cells)
-    protected = sorted({str(root) for _, root, _ in snapshots.values()})
-    keys = {key: cells for key, (_, _, cells) in snapshots.items()}
+        snapshots[entry_name(path, root)] = (path, root, cells, settings_files(path))
+    protected = sorted({str(root) for _, root, _, _ in snapshots.values()})
+    keys = {key: cells for key, (_, _, cells, _) in snapshots.items()}
+    settings = {key: found for key, (_, _, _, found) in snapshots.items()}
     print("Replaying each notebook twice ...")
-    first = replay_many(keys, protected, jobs=args.jobs, timeout=args.timeout, progress=_progress)
-    second = replay_many(keys, protected, jobs=args.jobs, timeout=args.timeout, progress=_progress)
+    first = replay_many(keys, protected, jobs=args.jobs, timeout=args.timeout, progress=_progress,
+                        settings=settings)
+    second = replay_many(keys, protected, jobs=args.jobs, timeout=args.timeout, progress=_progress,
+                         settings=settings)
 
     survey = []
-    for key, (path, root, cells) in sorted(snapshots.items()):
+    for key, (path, root, cells, found) in sorted(snapshots.items()):
         a, b = first[key], second[key]
         row = {"name": key, "source": str(path), "statements": count_statements(cells)}
         if isinstance(a, dict) or isinstance(b, dict):
@@ -759,6 +791,7 @@ def cmd_record(args):
                     "kilojoule": _kilojoule_version(),
                     "python": sys.version.split()[0],
                     "seconds": row["seconds"],
+                    **({"settings": found} if found else {}),
                     "cells": [{"source": src, **rec} for src, rec in zip(cells, merged)],
                 }
         survey.append(row)
@@ -850,8 +883,9 @@ def cmd_update(args):
     corpus = Path(args.corpus or corpus_dir())
     jobs = {e["name"]: [c["source"] for c in e["cells"]] for e in entries}
     protected = protected_roots(entries)
-    first = replay_many(jobs, protected, jobs=args.jobs, progress=_progress)
-    second = replay_many(jobs, protected, jobs=args.jobs, progress=_progress)
+    settings = {e["name"]: e.get("settings", []) for e in entries}
+    first = replay_many(jobs, protected, jobs=args.jobs, progress=_progress, settings=settings)
+    second = replay_many(jobs, protected, jobs=args.jobs, progress=_progress, settings=settings)
     changed = 0
     for entry in entries:
         a, b = first[entry["name"]], second[entry["name"]]

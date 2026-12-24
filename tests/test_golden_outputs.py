@@ -107,3 +107,22 @@ def test_merge_runs_marks_outputs_that_differ_between_runs():
     merged = golden.merge_runs(a, b)
     assert merged[0]["outputs"][0] == {"kind": "display", "text/latex": "1"}
     assert merged[0]["outputs"][1] == {"kind": "display", "unstable": True}
+
+
+def test_a_replay_finds_the_profile_in_the_notebooks_settings_file(tmp_path):
+    """An entry keeps the kilojoule.toml files above its notebook, nearest
+    first, and the replay puts them back, so ``kj.setup(profile=...)``
+    finds the profile as it does in Jupyter"""
+    course = tmp_path / "course"
+    (course / "unit" / "Jupyter").mkdir(parents=True)
+    (tmp_path / "kilojoule.toml").write_text("[profiles.outer]\nunits = { T = 'degF' }\n", encoding="utf-8")
+    (course / "kilojoule.toml").write_text("[profiles.mine]\nunits = { T = 'degC' }\n", encoding="utf-8")
+    notebook = course / "unit" / "Jupyter" / "nb.ipynb"
+    found = golden.settings_files(notebook)
+    assert [("mine" in text, "outer" in text) for text in found] == [(True, False), (False, True)]
+    cells = ["import kilojoule as kj\nkj.setup('heat transfer', profile='mine')",
+             "from IPython.display import Markdown\nMarkdown(str(kj.params['units.T']))"]
+    with_settings = golden.replay(cells, [str(tmp_path)], settings=found)
+    without = golden.replay(cells, [str(tmp_path)])
+    assert with_settings[1]["outputs"][0]["text/markdown"] == "degC"
+    assert without[1]["outputs"][0]["text/markdown"] != "degC"
