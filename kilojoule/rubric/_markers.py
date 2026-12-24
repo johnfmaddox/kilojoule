@@ -6,7 +6,8 @@ A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``, ``#[emph]``,
 ``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``), or
 keeps a cell or statement in the student version (``#[student]``,
-``#[student locked]``, :mod:`kilojoule.assignments`). See ``docs/rubrics.md`` for the
+``#[student locked]``, :mod:`kilojoule.assignments`), or marks the line
+that calculates one of a part's answers (``#[5 find]``, ``#[find]``). See ``docs/rubrics.md`` for the
 full syntax; this module only knows how to read markers, not what to do
 with them.
 
@@ -62,6 +63,10 @@ _FLAGS = ("hide", "box", "emph", "plot", "table")
 #: (:mod:`kilojoule.assignments`), and lock it there. They aren't display
 #: options: showcalc and the rubric ignore them. Not pint units either.
 _KEEP_WORDS = ("student", "locked")
+#: The word that marks the line calculating one of a part's answers: the
+#: student version gets a scaffold for it (``Wdot_T = ...   # [MW]``) and
+#: showcalc saves its units. Not a display option, and not a pint unit.
+_FIND = "find"
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
@@ -228,6 +233,8 @@ class Marker:
     :ivar student: ``student``: kept in the student version
         (:mod:`kilojoule.assignments`)
     :ivar locked: ``locked``, with ``student``: kept and read-only there
+    :ivar find: ``find``: the statement calculates one of its part's
+        answers, which the student version asks for
     """
 
     kind: Optional[str]
@@ -247,6 +254,7 @@ class Marker:
     tex: dict = field(default_factory=dict)
     student: bool = False
     locked: bool = False
+    find: bool = False
 
     @property
     def has_options(self) -> bool:
@@ -328,7 +336,7 @@ def _parse(text):
         marker = Marker("append")
     elif _NUMBER_RE.match(first):
         marker = Marker("points", points=float(first))
-    elif _is_option(first) or first.lower() in _KEEP_WORDS:
+    elif _is_option(first) or first.lower() in _KEEP_WORDS or first.lower() == _FIND:
         marker, rest = Marker(None), tokens
     else:
         return None, None
@@ -341,8 +349,8 @@ def _parse(text):
         low = tok.lower()
         if marker.kind == "points" and i == 0 and low in _POINT_WORDS:
             continue  # [3 pts]
-        if low in _FLAGS or low in _KEEP_WORDS:
-            if low in _KEEP_WORDS and getattr(marker, low):
+        if low in _FLAGS or low in _KEEP_WORDS or low == _FIND:
+            if (low in _KEEP_WORDS or low == _FIND) and getattr(marker, low):
                 return None, f"`{tok}` appears twice"
             setattr(marker, low, True)
             continue
@@ -412,7 +420,7 @@ def _starts_marker(token):
     malformed one)"""
     return (
         token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
-        or token.lower() in _KEEP_WORDS
+        or token.lower() in _KEEP_WORDS or token.lower() == _FIND
     )
 
 
@@ -1087,6 +1095,8 @@ class DisplayOptions:
     """show unit conversions as factors, or None for the notebook's setting"""
     tex: dict = field(default_factory=dict)
     """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
+    find: bool = False
+    """``find``: the statement calculates one of its part's answers"""
 
 
 def comment_problems(source) -> List[Tuple[int, str]]:
@@ -1131,7 +1141,7 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
     options, problems = {}, []
     for row, text, own_line in comments:
         marker = parse_marker(text)
-        if marker is None or not marker.has_options:
+        if marker is None or not (marker.has_options or marker.find):
             continue
         at = _target_at(targets, row)
         if isinstance(at, LoopRef) and not own_line:
@@ -1150,9 +1160,16 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
                 elif key is None:
                     key = _target_below(targets, row, lines)
         if key is None:
-            problems.append((row, f"`#{text.strip()}`: its display options apply to no statement"))
+            what = "its display options apply" if marker.has_options else "`find` applies"
+            problems.append((row, f"`#{text.strip()}`: {what} to no statement"))
             continue
+        if marker.find and not isinstance(key, int):
+            problems.append((row, f"`#{text.strip()}`: `find` marks a top-level statement that calculates an "
+                                  "answer, not a `#=` line or a loop in a body"))
+            if not marker.has_options:
+                continue
         current = options.setdefault(key, DisplayOptions())
+        current.find = current.find or (marker.find and isinstance(key, int))
         current.hide = current.hide or marker.hide
         current.box = current.box or marker.box
         current.emph = current.emph or marker.emph

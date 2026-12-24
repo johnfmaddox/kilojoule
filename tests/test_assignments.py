@@ -1,5 +1,6 @@
 """kilojoule.assignments: the student version of a solution notebook
-(roadmap feature 20, step 1), and the migrate rule for nbgrader metadata"""
+(roadmap feature 20, steps 1 and 2: scaffolds for `find` answers), and
+the migrate rule for nbgrader metadata"""
 
 import json
 
@@ -13,7 +14,14 @@ from kilojoule.assignments import (
 )
 from kilojoule.assignments._student import statement_cells
 from kilojoule.migrate import describe, migrate_file, migrate_notebook
-from kilojoule.rubric._markers import comment_problems, is_marker_comment_line, marker_problem, parse_marker
+from kilojoule.rubric._markers import (
+    comment_problems,
+    is_marker_comment_line,
+    marker_problem,
+    parse_marker,
+    scan_options,
+)
+from kilojoule.units import ureg
 from kilojoule.rubric._notebook import build_rubric
 
 
@@ -70,7 +78,7 @@ def test_a_student_marker_is_no_display_option_and_no_rubric_item():
 
 
 def test_the_statement_is_kept_without_a_mark_and_locked():
-    out, reports, warnings, _ = student(
+    out, reports, warnings, _, _ = student(
         md("# Turbine\nIntro"),
         md("## Given\nSteam enters"),
         md("A table of the streams"),
@@ -99,13 +107,13 @@ def test_statement_cells_end_at_the_next_heading_of_their_level():
 
 
 def test_everything_else_is_removed_by_default():
-    out, reports, _, _ = student(md("# T"), code("x = 1"), code("%%showcalc\ny = 2"), md("Notes"))
+    out, reports, _, _, _ = student(md("# T"), code("x = 1"), code("%%showcalc\ny = 2"), md("Notes"))
     assert sources(out) == ["# T"]
     assert [r.kept for r in reports] == ["title", "", "", ""]
 
 
 def test_a_marker_on_the_first_line_keeps_the_cell():
-    out, reports, _, _ = student(
+    out, reports, _, _, _ = student(
         md("# T"),
         code("%%showcalc\n#[student]\n# Pan wall thickness\nt = Quantity(5,'mm')"),
         code("#[student locked]\nkj.check_solutions(['T_s'])"),
@@ -131,7 +139,7 @@ def test_a_marker_ending_a_statement_keeps_that_statement_and_the_comments_above
         "p[1] = Quantity(\n"
         "    3, 'MPa')\n"
     )
-    out, reports, warnings, _ = student(md("# T"), code(source))
+    out, reports, warnings, _, _ = student(md("# T"), code(source))
     assert sources(out)[1] == (
         "import kilojoule as kj\n\n# Inlet temperature\nT[1] = Quantity(600, 'degC')\np[1] = Quantity(\n    3, 'MPa')"
     )
@@ -148,7 +156,7 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
         "q_r = sigma*(T_s**4 - T_sur**4)\n"
         "#= q = h*A*(T_s - T_inf)   #[2 show=sn]\n"
     )
-    out, _, warnings, _ = student(md("# T"), code(source))
+    out, _, warnings, _, _ = student(md("# T"), code(source))
     assert sources(out)[1] == (
         "%%showcalc\n"
         "sigma = kj.constants.stefan_boltzmann  #[hide]\n"
@@ -160,26 +168,26 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
 
 
 def test_markdown_comments_are_removed_from_kept_cells():
-    out, _, _, _ = student(md("# T <!--[90]-->"), md("## (a) Power [10 points] <!--[10] Turbine-->\n"
+    out, _, _, _, _ = student(md("# T <!--[90]-->"), md("## (a) Power [10 points] <!--[10] Turbine-->\n"
                                                      "<!--\n[3] uses the first law\n-->\nFind it."),
                            md("```\n<!-- in code -->\n```", ), md("<!--[student]-->\n```\n<!-- in code -->\n```"))
     assert sources(out) == ["# T", "## (a) Power [10 points]\nFind it.", "```\n<!-- in code -->\n```"]
 
 
 def test_a_marker_that_keeps_nothing_warns():
-    _, _, warnings, _ = student(md("# T"), code("x = 1\n\n#[student]\n"))
+    _, _, warnings, _, _ = student(md("# T"), code("x = 1\n\n#[student]\n"))
     assert warnings == ["cell 1, line 3: `#[student]` keeps no statement"]
 
 
 def test_store_solutions_in_a_kept_cell_warns():
-    _, _, warnings, _ = student(md("# T"), code("#[student]\nstore_solutions(['x'])"))
+    _, _, warnings, _, _ = student(md("# T"), code("#[student]\nstore_solutions(['x'])"))
     assert "store_solutions()" in warnings[0]
 
 
 def test_only_the_attachments_a_kept_cell_shows_are_kept():
     cell = md("<!--[student]-->\n![s](attachment:a.png)")
     cell["attachments"] = {"a.png": {"image/png": "AAAA"}, "b.png": {"image/png": "BBBB"}}
-    out, _, _, _ = student(md("# T"), cell)
+    out, _, _, _, _ = student(md("# T"), cell)
     assert out["cells"][1]["attachments"] == {"a.png": {"image/png": "AAAA"}}
 
 
@@ -189,8 +197,128 @@ def test_nbgrader_metadata_is_refused():
 
 
 def test_notebook_metadata_keeps_the_kernel_and_drops_the_rest():
-    out, _, _, _ = student(md("# T"))
+    out, _, _, _, _ = student(md("# T"))
     assert out["metadata"] == {"kernelspec": {"name": "python3"}}
+
+
+# ----------------------------------------------- find and scaffolds (step 2)
+
+
+def ran(source, *found, **metadata):
+    """A code cell as saved after showcalc ran it, with `find` data:
+    ``(target, units)`` pairs"""
+    cell = code(source, **metadata)
+    saved = [{"target": t, "units": u, "line": 2} for t, u in found]
+    cell["outputs"] = [{"output_type": "display_data", "data": {"text/markdown": "..."},
+                        "metadata": {"kilojoule": {"find": saved}}}]
+    return cell
+
+
+def test_find_is_a_marker_word():
+    mk = parse_marker("[find]")
+    assert mk.find and mk.kind is None and not mk.has_options
+    mk = parse_marker("[5 find @b]")
+    assert mk.find and mk.kind == "points" and mk.part == "b"
+    assert parse_marker("[find box]").box
+    assert "twice" in marker_problem("[find find]")
+    with pytest.raises(Exception):
+        ureg.parse_units("find")  # a unit comment is never a find marker
+
+
+def test_find_applies_to_a_statement():
+    options, problems = scan_options("x = 1  #[find]\n#[find]\ny = 2\nz = 3\n")
+    assert options[0].find and options[1].find and 2 not in options and problems == []
+    _, problems = scan_options("#= a = b  #[find]\n")
+    assert "`find` marks a top-level statement" in problems[0][1]
+
+
+def test_find_in_a_plain_code_cell_is_no_rubric_warning():
+    built = build_rubric(notebook(md("# P"), md("## (a) A <!--[2]-->"), code("x = 1  #[find]")), "p.ipynb")
+    assert not any("find" in w or "display options" in w for w in built.warnings)
+
+
+def test_each_part_gets_a_scaffold_in_place_of_its_first_removed_code_cell():
+    out, reports, warnings, _, scaffolds = student(
+        md("# Turbine") | {"id": "title"},
+        md("## Given\nSteam"),
+        code("#[student]\nimport kilojoule as kj"),
+        md("## Solution"),
+        md("### (a) Power"),
+        code("%%showcalc\nh[1] = 3000"),
+        ran("%%showcalc\nWdot_T = mdot*(h[1] - h[2])  #[5 find]\neta_T = 0.9  #[find]", ("Wdot_T", "MW"),
+            ("eta_T", "")),
+        md("### (b) Exit temperature"),
+        md("<!--[student]-->\nUse the table."),
+        ran("%%showcalc\n#[find]\nT[2] = 300", ("T[2]", "degC")),
+    )
+    assert warnings == []
+    assert sources(out) == [
+        "# Turbine", "## Given\nSteam", "import kilojoule as kj", "### (a) Power",
+        "%%showcalc\nWdot_T = ...   # [MW]\neta_T = ...    # []",
+        "### (b) Exit temperature", "Use the table.",
+        "%%showcalc\nT[2] = ...   # [degC]",
+    ]
+    assert [(s.part, s.index, s.replaces) for s in scaffolds] == [("a", 5, True), ("b", 9, True)]
+    scaffold = out["cells"][4]
+    assert scaffold["id"] == "find-a" and scaffold["outputs"] == [] and scaffold["metadata"] == {}
+
+
+def test_a_part_with_no_removed_code_cell_gets_its_scaffold_after_its_last_kept_cell():
+    out, _, _, _, scaffolds = student(
+        md("# T"), md("### (a) Power"), md("<!--[student]-->\nHint"), md("Discussion"),
+        ran("#[student]\nx = 1\ny = 2  #[find]", ("y", "kW")),
+        md("### (b) Next"),
+    )
+    # y's line is kept, so it gets no scaffold: the kept code assigns it
+    assert scaffolds == [] and sources(out)[3] == "x = 1\ny = 2"
+    out, _, _, _, scaffolds = student(
+        md("# T"), md("### (a) Power"), md("<!--[student]-->\nHint"),
+        md("### (b) Next"),
+    )
+    assert scaffolds == []
+
+
+def test_find_on_a_kept_line_warns_and_is_removed():
+    out, _, warnings, _, _ = student(md("# T"), code("#[student]\nx = 1  #[find]\n#[find]\ny = 2"))
+    assert sources(out)[1] == "x = 1\ny = 2"
+    assert sum("`find` on a kept line" in w for w in warnings) == 2
+
+
+def test_answers_before_any_part_and_a_moved_answer():
+    out, _, warnings, _, scaffolds = student(
+        md("# T"), md("## Find\nthe power and the heat"),
+        md("## Solution"),
+        ran("%%showcalc\nW = 5  #[find]", ("W", "kJ")),
+        md("### (a) Heat"),
+        ran("%%showcalc\nQ = 3  #[2 find @b]\nR = 1  #[1 find @c]", ("Q", "kJ"), ("R", "kJ")),
+        md("### (b) Later"),
+        code("print('removed')"),
+    )
+    assert [(s.part, s.targets, s.index) for s in scaffolds] == [(None, ["W"], 3), ("a", ["R"], 5), ("b", ["Q"], 7)]
+    assert any("`@c` files `R` under a part with no heading" in w for w in warnings)
+
+
+def test_an_answer_without_saved_units_gets_no_unit_comment_and_a_warning():
+    out, _, warnings, _, _ = student(md("# T"), md("### (a) A"), code("%%showcalc\nx = 1  #[find]"))
+    assert sources(out)[2] == "%%showcalc\nx = ..."
+    assert any("no units saved for `x`" in w for w in warnings)
+
+
+def test_questions_keep_their_answers_apart():
+    out, _, _, _, scaffolds = student(
+        md("# HW"), md("## Question 1\nFirst"), ran("a = 1  #[find]", ("a", "m")),
+        md("## Question 2\nSecond"), md("### (a) Part"), ran("b = 1  #[find]", ("b", "s")),
+    )
+    assert [(s.part, s.targets, s.index) for s in scaffolds] == [(None, ["a"], 2), ("a", ["b"], 5)]
+
+
+def test_the_report_lists_scaffolds(solution):
+    nb = json.loads(solution.read_text())
+    nb["cells"].insert(1, md("### (a) A"))
+    nb["cells"].append(ran("%%showcalc\nT_s = 1  #[find]", ("T_s", "degC")))
+    solution.write_text(json.dumps(nb))
+    result = export_student(solution, write=False)
+    assert "add  scaffold for part (a) in place of cell 4: T_s" in result.report()
 
 
 # ---------------------------------------------------------------- the file

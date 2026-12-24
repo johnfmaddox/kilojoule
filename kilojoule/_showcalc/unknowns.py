@@ -50,6 +50,12 @@ the value, with a note at the end of the cell that gives the line plain
 Python needs instead. :func:`reset` (``setup()``) takes the column away
 again, so running the notebook from the top starts clean.
 
+``x = ...`` is a *placeholder* (roadmap D85): ``x`` is an unknown with
+nothing to calculate it from, listed as still to do, in the units of a
+unit comment (``Wdot_T = ...   # [MW]``) or else those its name gives.
+The student version of a notebook asks for its answers this way
+(:mod:`kilojoule.assignments`). Plain Python binds ``Ellipsis``.
+
 Every unknown a line makes keeps that line's right side, as written and
 worked out with the unknowns as symbols where that's possible, for the
 solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
@@ -440,11 +446,13 @@ class Entry:
     name: str
     kind: str
     """``"undefined"`` (a name nothing defines), ``"declared"``
-    (``Unknown(...)``) or ``"depends"`` (calculated from unknowns)"""
+    (``Unknown(...)``), ``"placeholder"`` (``x = ...``, still to do) or
+    ``"depends"`` (calculated from unknowns)"""
     value: object
     units_from: str | None = None
     """where its units came from: ``"name"``, ``"declaration"``,
-    ``"equation"``, ``"column"`` (a table entry's), or ``None`` for none"""
+    ``"equation"``, ``"column"`` (a table entry's), ``"comment"`` (a
+    placeholder's unit comment), or ``None`` for none"""
     depends: tuple = ()
     line: int | None = None
     source: str | None = None
@@ -1110,6 +1118,29 @@ class Session:
                 units_from = units_from if units is not None else None
             entry = Entry(name, "depends", unknown, units_from, depends=depends, line=self.line, source=source,
                           expression=value if is_unknown(value) else None, **cell)
+        return self._register(name, entry)
+
+    def make_placeholder(self, name, units=None):
+        """Make `name` a placeholder (``x = ...``, roadmap D85): an unknown
+        nothing calculates, still to do
+
+        :param units: the units of its unit comment (``"MW"``, ``"degC"``,
+            ``""`` for dimensionless), or ``None`` for those of its column
+            or its name
+        """
+        if units is None:
+            units, display, units_from = _units_for(name)
+            units_from = units_from if units is not None else None
+        else:
+            display, units_from = None, "comment"
+        symbol = _symbol(name)
+        value = symbol if units is None else _with_units(symbol, units, display)
+        entry = Entry(name, "placeholder", value, units_from, line=self.line, **_cell_fields(name))
+        return self._register(name, entry)
+
+    def _register(self, name, entry):
+        """Keep unknown `entry` for `name`, taking away the value `name`
+        held from an earlier run"""
         if isinstance(name, Cell):
             if name.held:
                 # a value from an earlier run: the table doesn't keep it
@@ -1304,6 +1335,8 @@ class Session:
                     # cancel(x) on a calculation: a #= line's display form
                     call = "tex.NAME(…)" if name == "tex" else f"{name}(…)"
                     text += f"; if it's meant as `{call}`, a display form, write it on a `#=` line"
+            elif entry.kind == "placeholder":
+                text = f"{symbol(name)} is still to do, in an earlier cell; used on {lines(used_on)}"
             else:
                 text = f"{symbol(name)}, from an earlier cell"
                 if entry.depends:
@@ -1314,7 +1347,12 @@ class Session:
             entry = entries.get(name)
             if entry is None:
                 continue
-            if entry.kind == "declared":
+            if entry.kind == "placeholder":
+                text = f"{symbol(name)} is still to do"
+                if entry.line is not None:
+                    text += f" (line {entry.line})"
+                text += "; " + _units_note(entry)
+            elif entry.kind == "declared":
                 design = entry.declaration is not None and entry.declaration.design
                 text = f"{symbol(name)} is " + ("a design variable" if design else "declared unknown")
                 if entry.line is not None:
@@ -1565,6 +1603,20 @@ def declaration_latex(value) -> str:
     return f"\\text{{{word}}}\\ \\left[ {unit_text} \\right]"
 
 
+def placeholder_latex(value) -> str:
+    """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
+    highlighted ?, with its units"""
+    text = style("?", value)
+    units = getattr(value, "units", None)
+    if units is None:
+        return text
+    from ..units import display_units
+
+    shown = display_units(value)
+    unit_text = f"{value._REGISTRY.Unit(shown):~L}" if shown else f"{units:~L}"
+    return f"{text}\\ {unit_text}" if unit_text else text
+
+
 def _is_dummy(value) -> bool:
     """Whether `value` is ``Unknown(...)``'s unnamed symbol, alone or with units"""
     return isinstance(_magnitude(value), _classes()[1])
@@ -1575,6 +1627,8 @@ def _units_note(entry) -> str:
     if units is None and entry.declaration is not None and entry.declaration.design:
         # a ratio, a count or a refrigerant's name, as often as a slip
         return "no units"
+    if units is None and entry.kind == "placeholder":
+        return f"no units: give them in a comment, `{entry.name} = ...   # [kJ/kg]`"
     if units is None:
         return "no units: declare them with `name = Unknown('units')`".replace("name", entry.name)
     from ..units import display_units

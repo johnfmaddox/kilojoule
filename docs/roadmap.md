@@ -1703,7 +1703,7 @@ print(kj.Sources().bibtex())   # BibTeX, for a .bib file
 - **Grading packets** (`build_grading_packets`) put a student's paper pages for a problem before their notebook PDF for it. How many pages each problem takes on paper is typed into the driver notebook (`number_of_paper_pages`).
 - **local-canvas** (August 2026) reaches the same goal from the other direction: a `*.problem.md` source with parts and answer variables (`{.solution kind=kilojoule vars="X[1] X[2]"}`) produces the LaTeX, the instructor and student notebooks and the rubrics. `ME321/bin/remove_solutions_from_ipynb.py` is a start on deleting `remove` cells.
 
-**Proposal (D80–D93; D82, D84, D91 and D92 decided by the user 2026-12-23, the rest open).**
+**Proposal (D80–D93; D82, D84, D85, D91 and D92 decided by the user 2026-12-23, the rest open).**
 
 #### The solution notebook is the source (D80)
 
@@ -1750,7 +1750,7 @@ Wdot_T = ...   # [MW]
 ```
 
 - **The target is written as in the solution (D84):** `Wdot_T`, `T[2]`, `states[3, 'h']`. Its units are those of the value when the solution ran, saved in the cell's output metadata as the rubric data is, and written as a unit comment. A part with several answers gets one line for each, in order. A part that already has a kept cell assigning the answer gets no generated scaffold. Answers are filed under parts by the rubric's rules (the latest part heading, or `@c`).
-- **A placeholder in showcalc (D85).** `x = ...` assigns `Ellipsis` in plain Python, which is valid (guideline 1). In `%%showcalc` it would be a placeholder: shown as the target with a highlighted "?" in its units, listed in the cell's summary as still to do, and bound to nothing, as unknowns aren't (guideline 3). A later cell or a `kj.Summary()` that uses it sees an unknown. With this, scaffolds no longer need to be commented out.
+- **A placeholder in showcalc (D85, decided by the user 2026-12-23).** `x = ...` assigns `Ellipsis` in plain Python, which is valid (guideline 1). In `%%showcalc` it would be a placeholder: shown as the target with a highlighted "?" in its units, listed in the cell's summary as still to do, and bound to nothing, as unknowns aren't (guideline 3). A later cell or a `kj.Summary()` that uses it sees an unknown. With this, scaffolds no longer need to be commented out.
 - **Check cells (D86, later).** Homework hashes answers with `store_solutions` in removed cells and checks them with `kj.check_solutions` in kept ones, both written by hand. With `find` markers, both could be generated: the answers hashed when the solution runs with an assignment prefix in `setup()`, and a check cell placed after each scaffold. Left until steps 1–3 are in use.
 
 #### The student notebook
@@ -1840,10 +1840,22 @@ A new module, `kilojoule.assignments` (`export_student`, `export_worksheet`, `bu
 - **Not built:** showcalc's "student" label on kept cells' output (D81). The marker in the source already shows which cells are kept, and the export's report lists them; the label waits until the user asks for it.
 - Tests: `tests/test_assignments.py` (26).
 
+#### Step 2, done 2026-12-23: `find`, the placeholder and scaffolds
+
+`find` in `rubric/_markers.py` (`Marker.find`, `DisplayOptions.find`), the placeholder in `_showcalc/unknowns.py` (`Session.make_placeholder`, entries of kind `placeholder`) and `display.py`, and the scaffolds in `assignments/_student.py`. D84 and D85 are built as decided.
+
+- **`find`** is a word of its own, like `student`: first in a marker (`#[find]`) or after a rubric item's tokens (`#[5 find @b]`). It isn't a display option, so the rubric doesn't warn about it in a plain code cell. It attaches to a statement as display options do; on a `#=` line or a loop in a body it's a marker problem.
+- **What showcalc saves.** After a statement marked `find` runs, each target (tuples unpacked) and the units of its value go into the cell's output metadata beside the rubric data: `metadata.kilojoule.find = [{"target": "Wdot_T", "units": "kJ/s", "line": 3}]`. Units are pint's compact form in ASCII (`kJ/kg`, `degC` for a temperature shown in °C, `""` dimensionless), `None` for a value that isn't a quantity. A statement that assigns nothing is warned about.
+- **The placeholder.** `x = ...` (any targets that are names or table entries) makes each target an unknown of kind `placeholder`: shown as the target equal to a highlighted ? with its units, and listed as "still to do" in the cell's unknowns (or "still to do, in an earlier cell" where a later cell uses it). Its units come from a unit comment ending the line (`# [MW]`, `# []`), which then isn't shown, else from its column or name; a unit comment pint can't read is warned about and ignored. It makes no equation for the solver, and isn't drawn again once solved. `--strict` and plain cells bind `Ellipsis`.
+- **Scaffolds.** The export finds the targets of `find` statements by reading the code, and their units in the saved outputs; an answer with none saved gets no unit comment, with a warning. Answers are grouped by part: the latest part heading, reset at a question heading, or `@c` when part (c) has a heading in the same question (else a warning). Answers before any part heading are a group starting at the last statement cell before them. Each group's cell goes in place of its first removed **code** cell (a removed Markdown cell, such as discussion, isn't replaced), or after its last kept cell. Targets assigned by kept code are left out, target by target. Unit comments are lined up. A scaffold has an id (`find-a`) when the solution's cells have ids.
+- **`student_notebook()`** returns a `StudentVersion` (a named tuple, now with `scaffolds`), and the report lists each scaffold.
+- **End to end (scratch notebook):** a turbine solution with `#[5 find]` and `#[find]` run in the notebook kernel saved `Wdot_T` in kJ/s and `T[2]` in degC; the export put `Wdot_T = ...   # [kJ/s]` in part (a) and `T[2] = ...   # [degC]` in part (b), and `--run` gave no errors.
+- Tests: `tests/test_assignments.py` (36), `tests/test_unknowns.py` (7 new).
+
 #### Order
 
 1. ~~**The student export:** the statement rule, `#[student]` markers, cleaning, locks, `--run`, the migrate rule for nbgrader metadata and the CoCalc comparison. This is enough to stop CoCalc making the copies, so it should be done before the spring term, for ME325's homework.~~ (done 2026-12-23)
-2. **`find`, the showcalc placeholder and scaffolds.**
+2. ~~**`find`, the showcalc placeholder and scaffolds.**~~ (done 2026-12-23)
 3. **The worksheet and its page map**, one problem at a time.
 4. **The assignment file and `build`.**
 5. **Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.
@@ -2147,8 +2159,8 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D81 | Marking what students keep (feature 20) | **Built** (2026-12-23, as proposed, open to change): `#[student]` on a code cell's first line, `<!--[student]-->` on a Markdown cell's, keeps the cell; at the end of a statement, that statement; `locked` adds a lock; no regions. showcalc labels kept cells. Considered: Jupyter cell tags, nbgrader metadata (neither shows in the source) |
 | D82 | What the student version removes (feature 20) | **Decided** (2026-12-23, user): everything by default, except the problem statement (title, Given and Find sections, part headings); the instructor marks what to keep. Every export lists what it kept and why. Considered: marking what to remove, and rubric items implying it |
 | D83 | nbgrader metadata (feature 20) | **Built** (2026-12-23, as proposed, open to change): converted by a migrate rule in each course's notebook pass (cells without `remove` get `#[student]`, `locked`/`grade` add `locked`), not read by the export, which refuses a notebook that still has it |
-| D84 | A part's answers (feature 20) | **Decided** (2026-12-23, user: `find`, matching the Find list; considered `answer`): a `find` option on the line that calculates it (`#[5 find]`, `#[find]`); the student copy gets `target = ...   # [units]` in place of the part's first removed cell, units from the value the solution saved |
-| D85 | `x = ...` in `%%showcalc` (feature 20) | **Proposed** (2026-12-23): a placeholder, shown with a highlighted ? in its units, listed as to do, bound to nothing (an unknown); plain Python binds `Ellipsis` |
+| D84 | A part's answers (feature 20) | **Decided** (2026-12-23, user: `find`, matching the Find list; considered `answer`): a `find` option on the line that calculates it (`#[5 find]`, `#[find]`); the student copy gets `target = ...   # [units]` in place of the part's first removed code cell, units from the value the solution saved. **Built** 2026-12-23 |
+| D85 | `x = ...` in `%%showcalc` (feature 20) | **Decided** (2026-12-23, user): a placeholder, shown with a highlighted ? in its units, listed as to do, bound to nothing (an unknown); plain Python binds `Ellipsis`. Units from a unit comment (`# [MW]`), else its column or name. **Built** 2026-12-23 |
 | D86 | Generated check cells (feature 20) | **Open, later** (2026-12-23): hash `find` values when the solution runs with an assignment prefix and generate the `check_solutions` cells, in place of hand-written `store_solutions`/`check_solutions` cells |
 | D87 | Locks in the student copy (feature 20) | **Built** (2026-12-23, as proposed, open to change): the statement's cells and cells marked `locked` written `editable: false`, `deletable: false`; no nbgrader metadata written. Considered: writing it on locked cells, as CoCalc does |
 | D88 | How the worksheet is made (feature 20) | **Proposed** (2026-12-23): pandoc with a template shipped with kiloJoule, the course's style and fields from its profile; Given Markdown, the Given code cells' outputs, the Find list; a raw `text/latex` cell overrides the Given for hand layout |

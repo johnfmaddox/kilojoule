@@ -6,7 +6,7 @@ updated: 2026-12-23
 
 # Student versions
 
-Write the solution notebook once, and generate the notebook students get from it. The student version keeps the problem statement and the cells you mark for students. Everything else is removed.
+Write the solution notebook once, and generate the notebook students get from it. The student version keeps the problem statement and the cells you mark for students, and asks for each part's answers in a cell of its own. Everything else is removed.
 
 ```python
 from kilojoule.assignments import export_student
@@ -63,10 +63,43 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 
 ### What's cleaned from kept cells
 
-- Rubric items (`#[3]`, `#[-]`, `#[+]`) and `student` markers are removed. A marker that also sets display options keeps them: `#[3 box]` becomes `#[box]`. A rubric item on a kept line is reported, since it may give part of the answer away.
+- Rubric items (`#[3]`, `#[-]`, `#[+]`), `student` markers and `find` markers are removed. A marker that also sets display options keeps them: `#[3 box]` becomes `#[box]`. A rubric item on a kept line is reported, since it may give part of the answer away.
 - Markdown comments are removed, hidden points (`<!--[20]-->`) and grader notes included. A comment inside a code fence stays.
 - Outputs and execution counts are cleared. Cell metadata is dropped, except tags and the locks.
-- A kept cell that calls `store_solutions()` is reported: it would write the answers.
+- A kept cell that calls `store_solutions()` is reported: it would write the answers. So is a `find` marker on a kept line, whose answer students would get.
+
+## Answers and scaffolds
+
+Mark the line that calculates each answer a part asks for with `find`, alone or with the rubric item's points:
+
+```python
+%%showcalc
+Wdot_T = mdot*(h[1] - h[2])   #[5 find]
+eta_T = Wdot_T/Wdot_s         #[find]
+```
+
+The student version gets a cell in that part with a placeholder for each answer, in place of the part's first removed code cell:
+
+```python
+%%showcalc
+Wdot_T = ...   # [kJ/s]
+eta_T = ...    # []
+```
+
+- **The target is written as in the solution**: `Wdot_T`, `T[2]`, `states[3, 'h']`.
+- **The units are those of the value when the solution ran**, which `%%showcalc` saves with the cell's output. Run the solution and save it before you export. An answer with no saved units (the solution wasn't run, or the line isn't in a `%%showcalc` cell) gets no unit comment, with a warning. To ask for MW rather than kJ/s, convert in the solution: `(mdot*(h[1] - h[2])).to('MW')`.
+- **Each part's answers share one cell**, in order. A part runs from its heading to the next part or question heading. `@c` files an answer under part (c), as it does a rubric item (`#[5 find @c]`). Answers before any part heading get a cell of their own, after the problem statement.
+- **Where it goes:** in place of the part's first removed code cell, or after its last kept cell if none of its code is removed.
+- **An answer that kept code already assigns gets none.**
+- The export's report lists each scaffold: `add  scaffold for part (a) in place of cell 7: Wdot_T`.
+
+### `x = ...` in `%%showcalc`
+
+`x = ...` is a placeholder: the answer still to do.
+
+- It's shown as the target equal to a highlighted ?, in the units of its unit comment (`# [MW]`; `# []` is dimensionless), else those of its name or its table column (`h_2`, `T[2]`). The unit comment isn't shown.
+- The cell's list of unknowns says it's still to do. A later line that uses it is an unknown that depends on it, so the student version runs from the top without errors before any work is done.
+- It's bound to nothing: a value it held from an earlier run is removed, as for any unknown. In a plain cell, or with `%%showcalc --strict`, it's Python's `x = ...`, which binds `Ellipsis`.
 
 ## Files beside it
 
@@ -88,7 +121,7 @@ python -m kilojoule.assignments student "HW1.ipynb" -o handout/ --include data.c
 ```
 
 - A folder stands for every notebook under it, outside `student` folders.
-- `--run` runs each student version from the top in a fresh kernel, in a copy of its folder, and lists the errors. It checks that the kept cells work without the removed ones. The `Name = 'Jane Doe'` placeholder's error is expected and doesn't count as a failure.
+- `--run` runs each student version from the top in a fresh kernel, in a copy of its folder, and lists the errors. It checks that the kept cells work without the removed ones, with the scaffolds' placeholders as unknowns. The `Name = 'Jane Doe'` placeholder's error is expected and doesn't count as a failure.
 - `--dry-run` only reports. `-q` lists only the output path and warnings.
 
 ## Notebooks marked with nbgrader
@@ -110,7 +143,6 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
-- `#[5 find]` to mark a part's answer, with a `Wdot_T = ...   # [MW]` scaffold generated in its place.
 - A printable worksheet with a work page per part.
 - An assignment file that builds the whole assignment.
 - Hand work placed beside each part's code when the notebook is exported.

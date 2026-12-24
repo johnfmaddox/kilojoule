@@ -43,7 +43,7 @@ from ._showcalc import text as _text
 from ._showcalc import solver as _solver
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
-from ._showcalc.parse import get_node_source
+from ._showcalc.parse import get_node_source, is_placeholder, unit_comment
 from ._showcalc.render import (
     _code_latex,
     _text_latex,
@@ -1015,6 +1015,8 @@ class FormatCalculation:
         renderer = Renderer(evaluator, self.input_lines)
         if lenient is not None:
             lenient.begin(node.lineno + 1, node)
+            if is_placeholder(node) and self._placeholder(evaluator, renderer):
+                return
             missing = lenient.missing(node.value)
             if missing:
                 for name in sorted(missing):
@@ -1182,6 +1184,66 @@ class FormatCalculation:
             **self._tex_parts(),
         }
 
+    def _placeholder(self, evaluator, renderer) -> bool:
+        """``x = ...``, a placeholder (roadmap D85): each target is an
+        unknown nothing calculates, still to do, in the units of the
+        line's unit comment (``# [MW]``) or else its column's or its
+        name's; shown as the target equal to a highlighted ?
+
+        :returns: ``False``, and nothing done, if a target isn't a name or
+            a table entry (it runs as plain Python)
+        """
+        node = self.input_node
+        lenient = self.lenient
+        names = []
+        for target in node.targets:
+            match target:
+                case ast.Name(id=name):
+                    names.append(name)
+                case ast.Subscript() if (cell := self._target_cell(evaluator, target)) is not None:
+                    names.append(cell)
+                case ast.Subscript(value=ast.Name(id=base)) if (
+                    not lenient.defined(base) and (element := self._target_element(evaluator, target)) is not None
+                ):
+                    names.append(element)
+                case _:
+                    return False
+        units = self._unit_comment(node)
+        entries = [lenient.make_placeholder(name, units) for name in names]
+        text = _unknowns.placeholder_latex(entries[0].value)
+        rhs = self._with_tex(Rendered(text, text))
+        targets = [_unknowns.styled(renderer.target(t).symbolic, e.value) for t, e in zip(node.targets, entries)]
+        mid_symbolic = "".join(t + " = " for t in targets[1:])
+        self.unknown = True
+        self.declaration = True  # nothing to draw again once solved
+        self.output_string = assemble_equation(
+            targets[0], mid_symbolic, rhs, "", self.progression, False,
+            stages=self.show or unknown_stages, box=self.box, tex=self.tex, emph=self.emph)
+        self.rubric_parts = {"lhs": targets[0], "mid": mid_symbolic, "symbolic": rhs.symbolic,
+                             "numeric": rhs.numeric, "result": "", "complex": False, **self._tex_parts()}
+        return True
+
+    def _unit_comment(self, node):
+        """The units of a unit comment ending statement `node`'s last line
+        (``# [MW]``; ``# []`` is dimensionless), or ``None`` if there's
+        none or pint doesn't know them"""
+        lines = self.input_lines or []
+        if not 0 < node.end_lineno <= len(lines):
+            return None
+        comments = _rubric_markers.find_comments(lines[node.end_lineno - 1])
+        if not comments or comments[-1][2]:
+            return None
+        units = unit_comment(comments[-1][1])
+        if units is None:
+            return None
+        try:
+            Quantity(1, units)
+        except Exception:
+            logger.warning("%%%%showcalc cell, line %d: `# [%s]` isn't a unit kiloJoule knows, so the "
+                           "placeholder takes its units from its name", node.lineno + 1, units)
+            return None
+        return units
+
     def _make_unknown(self, evaluator, target, value, depends, source):
         """Make assignment target `target` an unknown (see
         :meth:`_unknown_assignment`)
@@ -1270,6 +1332,19 @@ class FormatCalculation:
         if not index.ok or _unknowns.contains_unknown(index.value):
             return None
         return _unknowns.table_cell(self.namespace[target.value.id], index.value, target.value.id)
+
+
+def _units_text(value):
+    """The units of an answer's value as a unit comment writes them
+    (``"MW"``, ``"degC"``, ``""`` for dimensionless), or ``None`` for a
+    value that isn't a quantity"""
+    if not isinstance(value, Quantity):
+        return None
+    shown = display_units(value)
+    if shown:
+        return str(shown)
+    # ASCII, as a comment is typed: degC rather than °C
+    return f"{value.units:~C}".replace("°C", "degC").replace("°F", "degF").replace("°R", "degR")
 
 
 #: the stages a line whose right side uses an unknown shows, unless its
@@ -1490,6 +1565,7 @@ class Calculations:
         captured = {}
         self._captured = captured
         self._redraws = {}
+        self._finds = []
         try:
             for part in cell.parts:
                 match part:
@@ -1500,6 +1576,8 @@ class Calculations:
                             captured[index] = result
                         self._keep_for_redraw(index, node, options.get(index), result, start)
                         self._after_statement(options.get(index))
+                        if options.get(index) is not None and options[index].find:
+                            self._found(node)
                         if isinstance(result, _Shown):
                             # #= lines in its bodies, for their markers
                             for row, equation in result.equations.items():
@@ -1523,11 +1601,49 @@ class Calculations:
             self._add_markdown(self._cleared_note())
         if IN_COLAB:
             enable_mathjax_colab()
+        saved = {}
         rubric = self._rubric_payload(rubric_markers, captured, options)
         if rubric:
-            display(Markdown(self.cell_output), metadata={"kilojoule": {"rubric": rubric}})
+            saved["rubric"] = rubric
+        if self._finds:
+            saved["find"] = self._finds
+        if saved:
+            display(Markdown(self.cell_output), metadata={"kilojoule": saved})
         else:
             display(Markdown(self.cell_output))
+
+    def _found(self, node):
+        """Keep the targets of a statement marked ``find`` (one of its
+        part's answers) and the units of their values, for the student
+        version's scaffold (:mod:`kilojoule.assignments`)"""
+        if isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+            targets = [node.target]
+        else:
+            logger.warning("%%%%showcalc cell, line %d: `find` marks the line that calculates an answer, "
+                           "and this one assigns nothing", node.lineno + 1)
+            return
+        flat = []
+        while targets:
+            target = targets.pop(0)
+            if isinstance(target, (ast.Tuple, ast.List)):
+                targets[:0] = target.elts
+            else:
+                flat.append(target)
+        for target in flat:
+            value = _solver._MISSING
+            if isinstance(target, ast.Name):
+                value = _solver.current(target.id, self.namespace)
+                if value is _solver._MISSING:
+                    entry = _unknowns.registry(self.namespace).entries.get(target.id)
+                    value = entry.value if entry is not None else value
+            else:
+                outcome = Evaluator(self.namespace).outcome(target)
+                if outcome.ok:
+                    value = outcome.value
+            self._finds.append({"target": ast.unparse(target), "units": _units_text(value),
+                                "line": node.lineno + 1})
 
     def _after_statement(self, options):
         """Keep the equations the statement made for the solver, with its

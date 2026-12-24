@@ -586,3 +586,85 @@ def test_an_unknown_prints_outside_showcalc():
     assert f"{u - Quantity(300, 'K'):~L}" == r"unknown - 300\ \mathrm{K}"
     assert u._repr_latex_() == r"$unknown\ \mathrm{K}$"
     assert str(Quantity(1.23456789, "kJ/kg")) == "1.2346 kJ/kg"  # numbers as before
+
+
+# ------------------------------------------------------- placeholders (D85)
+
+
+def test_a_placeholder_is_an_unknown_still_to_do_in_its_unit_comments_units():
+    namespace = _namespace(Wdot_T=Quantity(5, "MW"))
+    calc = _calc("Wdot_T = ...   # [MW]\nWdot_net = Wdot_T - Quantity(1, 'MW')\n", namespace)
+    output = calc.cell_output
+    # the target, equal to a highlighted ?, in its units; the unit comment isn't shown
+    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}}&=" + UNKNOWN + r"?}}}\mathrm{MW}") in _squeezed(output)
+    assert "[MW]" not in output
+    assert r"is still to do (line 2); units MW. It held $5\ \mathrm{MW}$ before this run; that's removed" in output
+    # bound to nothing (guideline 3), and later lines use it as an unknown
+    assert "Wdot_T" not in namespace and "Wdot_net" not in namespace
+    assert "depends on" in output
+    entry = unknowns.registry(namespace).entries["Wdot_T"]
+    assert entry.kind == "placeholder" and entry.units_from == "comment"
+    # nothing calculates it: no equation for the solver but the later line's
+    assert [rel.target for rel in unknowns.registry(namespace).relations] == ["Wdot_net"]
+
+
+def test_a_placeholder_without_a_unit_comment_takes_its_names_or_columns_units():
+    states, namespace = _table()
+    calc = _calc("h_2 = ...\nT[2] = ...\neta = ...  # []\nanswer = ...\n", namespace)
+    output = calc.cell_output
+    assert "units kJ/kg from its name" in output
+    assert "units °C from its column" in output
+    assert "\\eta}}}$ is still to do (line 4); units dimensionless" in output
+    assert "no units: give them in a comment, `answer = ...   # [kJ/kg]`" in output
+    assert "2" not in states.dict["T"].dict  # the table isn't changed
+
+
+def test_a_unit_comment_pint_doesnt_know_is_ignored_with_a_warning(caplog):
+    calc = _calc("c = ...  # [furlongs per frob]\n", _namespace())
+    assert "isn't a unit kiloJoule knows" in caplog.text
+    assert "no units" in calc.cell_output
+
+
+def test_a_placeholder_is_plain_python_outside_lenient_mode():
+    namespace = _namespace()
+    _calc("x = ...  # [MW]\n", namespace, strict=True)
+    assert namespace["x"] is Ellipsis
+    exec("y = ...", namespace)
+    assert namespace["y"] is Ellipsis
+
+
+def test_a_placeholder_used_in_a_later_cell_is_listed_as_still_to_do():
+    namespace = _namespace()
+    _calc("Q = ...  # [kJ]\n", namespace)
+    output = _calc("W = Q*2\n", namespace).cell_output
+    assert "is still to do, in an earlier cell; used on line 2" in output
+
+
+# ------------------------------------------------------------- find (D84)
+
+
+def test_find_saves_each_targets_units_in_the_outputs_metadata(monkeypatch):
+    shown = []
+    monkeypatch.setattr(display, "display", lambda *args, **kwargs: shown.append(kwargs))
+    states, namespace = _table()
+    _calc("x = Quantity(3, 'kJ/kg')  #[find]\n"
+          "y, z = Quantity(2, 'degC'), 4  #[2 find]\n"
+          "#[find]\n"
+          "T[1] = Quantity(25, 'degC')\n"
+          "eta = Quantity(0.4, '')  #[find]\n"
+          "count = ...  #[find]\n", namespace)
+    saved = shown[-1]["metadata"]["kilojoule"]
+    assert saved["find"] == [
+        {"target": "x", "units": "kJ/kg", "line": 2},
+        {"target": "y", "units": "degC", "line": 3},
+        {"target": "z", "units": None, "line": 3},
+        {"target": "T[1]", "units": "degC", "line": 5},
+        {"target": "eta", "units": "", "line": 6},
+        {"target": "count", "units": None, "line": 7},
+    ]
+    assert [item["points"] for item in saved["rubric"]["items"]] == [2.0]
+
+
+def test_find_on_a_statement_that_assigns_nothing_warns(caplog):
+    _calc("print(1)  #[find]\n", _namespace())
+    assert "this one assigns nothing" in caplog.text

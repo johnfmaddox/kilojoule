@@ -7,6 +7,7 @@ stages fit together.
 """
 
 import ast
+import re
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -174,7 +175,8 @@ class Cell:
         before, between and after them
 
         A statement's trailing comment is a block of its own, right after
-        it. Comments inside a statement (one spanning lines, or a ``for``
+        it, except a placeholder's unit comment (``x = ...   # [MW]``),
+        which gives its units. Comments inside a statement (one spanning lines, or a ``for``
         loop's body) aren't shown, and neither are markers (``#[3]
         label``, ``#[hide]``), which belong in the rubric or set how a
         statement is displayed.
@@ -184,8 +186,10 @@ class Cell:
         for statement in self.statements:
             parts += self._between(row, _first_row(statement.node) - 1)
             parts.append(statement)
-            if statement.trailing_comment is not None and not _is_marker(statement.trailing_comment):
-                parts.append(CommentBlock(statement.trailing_comment))
+            comment = statement.trailing_comment
+            if comment is not None and not _is_marker(comment) and not (
+                    is_placeholder(statement.node) and unit_comment(comment) is not None):
+                parts.append(CommentBlock(comment))
             row = statement.node.end_lineno + 1
         parts += self._between(row, len(self.lines))
         return [p for p in parts if not isinstance(p, CommentBlock) or p.text.strip()]
@@ -249,6 +253,25 @@ class Cell:
             + _rubric_markers.equation_problems(self.source)
             + self._options[1]
         )
+
+
+_UNIT_COMMENT_RE = re.compile(r"\s*\[([^\[\]]*)\]\s*")
+
+
+def is_placeholder(node) -> bool:
+    """Whether statement `node` is ``x = ...``, a placeholder (roadmap
+    D85): an answer still to do"""
+    return (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+            and node.value.value is Ellipsis)
+
+
+def unit_comment(comment_text: str):
+    """The units a unit comment gives (``[MW]`` -> ``"MW"``, ``[]`` ->
+    ``""``), or ``None`` if `comment_text` (without its ``#``) isn't one"""
+    match = _UNIT_COMMENT_RE.fullmatch(comment_text)
+    if match is None or _is_marker(comment_text):
+        return None
+    return match.group(1).strip()
 
 
 def _is_marker(comment_text: str) -> bool:

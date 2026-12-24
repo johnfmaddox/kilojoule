@@ -1,4 +1,4 @@
-"""The student version of a solution notebook (roadmap feature 20, step 1)
+"""The student version of a solution notebook (roadmap feature 20, steps 1 and 2)
 
 Everything is removed unless it's part of the problem statement or marked
 to be kept (D82):
@@ -16,8 +16,14 @@ to be kept (D82):
   the comment lines directly above it.
 
 ``locked`` (``#[student locked]``) makes the kept cell read-only. Kept
-cells lose their rubric markers, ``student`` markers and Markdown
-comments; outputs are cleared.
+cells lose their rubric markers, ``student`` and ``find`` markers and
+Markdown comments; outputs are cleared.
+
+**Scaffolds** (step 2, D84): a statement marked ``find`` (``#[5 find]``,
+``#[find]``) calculates one of its part's answers. Each part with answers
+gets a ``%%showcalc`` cell in place of its first removed code cell, with
+a placeholder for each answer (``Wdot_T = ...   # [MW]``, roadmap D85),
+in the units of the value the solution saved when it ran.
 """
 
 from __future__ import annotations
@@ -28,10 +34,11 @@ import json
 import re
 import shutil
 import tokenize
+import ast
 import warnings as _warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
+from typing import List, NamedTuple, Optional
 from urllib.parse import unquote
 
 from ..rubric._markers import (
@@ -43,6 +50,8 @@ from ..rubric._markers import (
     equation_lines,
     neutralize_magics,
     parse_marker,
+    scan_code,
+    scan_options,
 )
 
 #: ``metadata.kilojoule.generated_by`` of a student version this module
@@ -88,6 +97,45 @@ class CellReport:
 
 
 @dataclass
+class Scaffold:
+    """A ``%%showcalc`` cell the student version gets for a part's answers
+
+    :ivar part: the part's label (``"b"``), or ``None`` for answers before
+        any part heading
+    :ivar targets: the answers, as the solution writes them (``Wdot_T``,
+        ``T[2]``)
+    :ivar index: the solution cell it replaces, or follows
+    :ivar replaces: whether it takes that cell's place (a removed code
+        cell), rather than following it
+    :ivar source: the cell's code
+    """
+
+    part: Optional[str]
+    targets: List[str]
+    index: int
+    replaces: bool
+    source: str
+
+    def describe(self) -> str:
+        where = f"in place of cell {self.index}" if self.replaces else f"after cell {self.index}"
+        part = f"part ({self.part})" if self.part else "the answers before any part"
+        return f"scaffold for {part} {where}: {', '.join(self.targets)}"
+
+
+class StudentVersion(NamedTuple):
+    """What :func:`student_notebook` makes of a solution"""
+
+    notebook: dict
+    """the student version's JSON"""
+    cells: List[CellReport]
+    """a :class:`CellReport` for each cell of the solution"""
+    warnings: List[str]
+    shown: List[str]
+    """relative paths of the files kept cells show"""
+    scaffolds: List[Scaffold]
+
+
+@dataclass
 class StudentExport:
     """The result of :func:`export_student`
 
@@ -99,6 +147,7 @@ class StudentExport:
         kept cell
     :ivar notebook: the student version's JSON, as a dict
     :ivar written: whether the file was written (``False`` for a dry run)
+    :ivar scaffolds: the cells added for the parts' answers
     """
 
     path: Path
@@ -108,6 +157,7 @@ class StudentExport:
     warnings: List[str]
     notebook: dict = field(repr=False, default_factory=dict)
     written: bool = False
+    scaffolds: List[Scaffold] = field(default_factory=list)
 
     @property
     def kept(self) -> List[CellReport]:
@@ -123,6 +173,8 @@ class StudentExport:
             mark = "keep" if c.kept else "    "
             why = f"  [{c.kept}{', locked' if c.locked else ''}]" if c.kept else ""
             out.append(f"  {mark} {c.index:3d} {c.cell_type:<8} {c.first_line}{why}")
+        for scaffold in self.scaffolds:
+            out.append(f"  add  {scaffold.describe()}")
         for f in self.files:
             out.append(f"  copied {f}")
         for w in self.warnings:
@@ -297,6 +349,9 @@ def _clean_code(body, where, warnings) -> str:
         if mk.kind is not None:
             warnings.append(f"{where}, line {row}: a rubric item (`#{original.strip()}`) on a kept line; "
                             "removed from the student version")
+        if mk.find:
+            warnings.append(f"{where}, line {row}: `find` on a kept line, so its answer is in the student "
+                            "version")
         options = _options_text(mk)
         line = lines[row - 1]
         if own_line:
@@ -317,7 +372,7 @@ def _clean_code(body, where, warnings) -> str:
             if inner is None:
                 continue
             mk = parse_marker(inner)
-            if mk is None or (mk.kind is None and not mk.student):
+            if mk is None or (mk.kind is None and not mk.student and not mk.find):
                 continue
             line = lines[row - 1]
             at = line.rfind("#" + inner)
@@ -326,7 +381,7 @@ def _clean_code(body, where, warnings) -> str:
             replace(row, at, False, mk, inner)
             continue
         mk = parse_marker(text)
-        if mk is None or (mk.kind is None and not mk.student):
+        if mk is None or (mk.kind is None and not mk.student and not mk.find):
             continue
         replace(row, col, own_line, mk, text)
     return "\n".join(line for i, line in enumerate(lines, 1) if i not in drop)
@@ -440,6 +495,202 @@ def _keep_code(source, where, warnings):
         "s " if len(shown) > 1 else " ") + ", ".join(map(str, shown)), locked
 
 
+# ---------------------------------------------------------------- scaffolds
+
+
+@dataclass
+class _Answer:
+    """A target of a statement marked ``find``"""
+
+    cell: int
+    target: str
+    units: Optional[str]
+    part: Optional[str]
+    """the part an ``@c`` option files it under, or ``None``"""
+
+
+def _body(source):
+    """``(magic, body)``: a code cell's ``%%`` magic line (or ``None``)
+    and the rest, with line magics turned into comments"""
+    lines = source.split("\n")
+    first = _first_row(lines)
+    if first is not None and lines[first].lstrip().startswith("%%"):
+        return lines[first], neutralize_magics("\n".join(lines[first + 1:]))
+    return None, neutralize_magics(source)
+
+
+def _flat_targets(node) -> list:
+    """The targets an assignment statement stores into, tuples unpacked"""
+    if isinstance(node, ast.Assign):
+        targets = list(node.targets)
+    elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        targets = [node.target]
+    else:
+        return []
+    flat = []
+    while targets:
+        target = targets.pop(0)
+        if isinstance(target, (ast.Tuple, ast.List)):
+            targets[:0] = target.elts
+        elif not isinstance(target, ast.Starred):
+            flat.append(target)
+    return flat
+
+
+def _saved_units(cell) -> dict:
+    """target -> units, from the ``find`` data showcalc saved in a code
+    cell's outputs when the solution ran"""
+    found = {}
+    for output in cell.get("outputs", []):
+        saved = output.get("metadata", {}).get("kilojoule", {})
+        if isinstance(saved, dict):
+            for item in saved.get("find", []):
+                if isinstance(item, dict) and "target" in item:
+                    found[item["target"]] = item.get("units")
+    return found
+
+
+def _answers(cells, warnings) -> List[_Answer]:
+    """The answers statements marked ``find`` calculate, in order"""
+    answers = []
+    for index, cell in enumerate(cells):
+        if cell.get("cell_type") != "code":
+            continue
+        source = _source(cell)
+        if "find" not in source:
+            continue
+        _, body = _body(source)
+        with _warnings.catch_warnings():
+            _warnings.simplefilter("ignore", SyntaxWarning)
+            options, _ = scan_options(body)
+            marked = [i for i, o in options.items() if isinstance(i, int) and o.find]
+            if not marked:
+                continue
+            tree, markers = scan_code(body)
+        if tree is None:
+            warnings.append(f"cell {index}: has `find` markers but isn't valid Python")
+            continue
+        parts = {cm.stmt: cm.marker.part for cm in markers if cm.stmt is not None and cm.marker.part}
+        saved = _saved_units(cell)
+        for i in sorted(marked):
+            node = tree.body[i]
+            targets = _flat_targets(node)
+            if not targets:
+                warnings.append(f"cell {index}, line {node.lineno}: `find` marks a statement that assigns nothing")
+            for target in targets:
+                text = ast.unparse(target)
+                if text not in saved:
+                    warnings.append(f"cell {index}: no units saved for `{text}`, so its scaffold has none: "
+                                    "run the solution in a %%showcalc cell and save it")
+                answers.append(_Answer(index, text, saved.get(text), parts.get(i)))
+    return answers
+
+
+def _assigned(text) -> set:
+    """The targets a code cell's top-level statements assign, as written"""
+    _, body = _body(text)
+    try:
+        with _warnings.catch_warnings():
+            _warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(body)
+    except SyntaxError:
+        return set()
+    return {ast.unparse(t) for node in tree.body for t in _flat_targets(node)}
+
+
+def _scaffold_source(answers) -> str:
+    """A scaffold's code: ``%%showcalc`` and a placeholder for each
+    answer, its unit comments lined up"""
+    width = max(len(a.target) for a in answers) + len(" = ...")
+    lines = ["%%showcalc"]
+    for a in answers:
+        line = f"{a.target} = ..."
+        lines.append(line if a.units is None else f"{line:<{width}}   # [{a.units}]")
+    return "\n".join(lines)
+
+
+def _scaffolds(cells, statement, produced, warnings) -> List[Scaffold]:
+    """Where each part's scaffold goes, and what it holds
+
+    A part runs from its heading to the next part or question heading.
+    Its answers are those of its ``find`` statements, or filed under it
+    by ``@c``; answers before any part heading are a group of their own,
+    from the last statement cell before them. The scaffold takes the
+    place of the group's first removed code cell, or follows its last
+    kept cell. An answer that kept code already assigns gets none.
+
+    :param statement: :func:`statement_cells`'s result
+    :param produced: solution cell index -> its student cell, for the
+        kept ones
+    """
+    answers = _answers(cells, warnings)
+    if not answers:
+        return []
+    kept_targets = set()
+    for index, new in produced.items():
+        if new["cell_type"] == "code":
+            kept_targets |= _assigned(_source(new))
+    # each cell's question and part
+    question, part, place = 0, None, []
+    headings = {}  # (question, label) -> heading cell
+    for index in range(len(cells)):
+        reason = statement.get(index, "")
+        if reason in ("question heading", "title"):
+            question, part = question + 1, None
+        elif reason.startswith("part "):
+            part = _PART_RE.match(reason[5:]).group("label")
+            headings.setdefault((question, part), index)
+        place.append((question, part))
+    groups = {}
+    for a in answers:
+        if a.target in kept_targets:
+            continue
+        q, label = place[a.cell]
+        if a.part is not None and a.part != label:
+            if (q, a.part) in headings:
+                label = a.part
+            else:
+                warnings.append(f"cell {a.cell}: `@{a.part}` files `{a.target}` under a part with no heading, "
+                                "so it stays with " + (f"part ({label})" if label else "the cell's place"))
+        group = groups.setdefault((q, label), [])
+        if all(g.target != a.target for g in group):
+            group.append(a)
+    found = []
+    for (q, label), group in groups.items():
+        if label is not None:
+            start = headings[(q, label)]
+        else:
+            first = min(a.cell for a in group)
+            start = max([i for i in statement if i < first], default=-1)
+        # to the next part or question heading
+        end = next((i for i in range(start + 1, len(cells))
+                    if statement.get(i, "").startswith("part ") or statement.get(i) in ("question heading", "title")),
+                   len(cells))
+        removed = [i for i in range(start + 1, end) if cells[i].get("cell_type") == "code" and i not in produced]
+        if removed:
+            index, replaces = removed[0], True
+        else:
+            index, replaces = max([i for i in range(start, end) if i in produced], default=max(start, 0)), False
+        found.append(Scaffold(label, [a.target for a in group], index, replaces, _scaffold_source(group)))
+    return sorted(found, key=lambda scaffold: scaffold.index)
+
+
+def _scaffold_cell(scaffold, like, ids) -> dict:
+    """A scaffold as a notebook cell, its source written as `like` (a
+    solution cell's source) is, with an id if the notebook's cells have
+    them (`ids`: those in use)"""
+    cell = {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": []}
+    if ids is not None:
+        base = "find-" + (scaffold.part or "answers")
+        new, n = base, 2
+        while new in ids:
+            new, n = f"{base}-{n}", n + 1
+        ids.add(new)
+        cell["id"] = new
+    _set_source(cell, scaffold.source, like)
+    return dict(sorted(cell.items()))
+
+
 def _files_shown(text):
     """Relative paths of the files a Markdown cell shows or links to"""
     found = []
@@ -527,9 +778,9 @@ def student_notebook(nb: dict, name="notebook"):
 
     :param nb: the solution, as a dict (not changed)
     :param name: what messages call it
-    :returns: ``(student, reports, warnings, shown)``: the student
-        version's JSON, a :class:`CellReport` per cell, warnings, and the
-        relative paths of files kept cells show
+    :returns: a :class:`StudentVersion`: the student version's JSON, a
+        :class:`CellReport` per cell, warnings, the relative paths of
+        files kept cells show, and the :class:`Scaffold` cells added
     :raises NbgraderMetadataError: if a cell has nbgrader metadata
     """
     graded = [i for i, c in enumerate(nb.get("cells", [])) if "nbgrader" in c.get("metadata", {})]
@@ -538,7 +789,7 @@ def student_notebook(nb: dict, name="notebook"):
             f"{name}: {len(graded)} cell(s) have nbgrader metadata (first: cell {graded[0]}), which marks what "
             "to remove; kiloJoule marks what to keep. Convert it first: python -m kilojoule.migrate --write "
             f"\"{name}\"")
-    warnings, reports, cells, shown = [], [], [], []
+    warnings, reports, produced, shown = [], [], {}, []
     statement = statement_cells(nb.get("cells", []))
     for index, cell in enumerate(nb.get("cells", [])):
         kind = cell.get("cell_type")
@@ -587,13 +838,32 @@ def student_notebook(nb: dict, name="notebook"):
         if kind == "code":
             new["execution_count"] = None
             new["outputs"] = []
-        cells.append(dict(sorted(new.items())))  # in the order Jupyter writes them
+        produced[index] = dict(sorted(new.items()))  # in the order Jupyter writes them
+
+    # scaffolds for the parts' answers, in place of a removed cell or
+    # after a kept one
+    solution_cells = nb.get("cells", [])
+    scaffolds = _scaffolds(solution_cells, statement, produced, warnings)
+    ids = {c["id"] for c in solution_cells if "id" in c} if any("id" in c for c in solution_cells) else None
+    like = next((c.get("source", "") for c in solution_cells if c.get("cell_type") == "code"), "")
+    before = {s.index: s for s in scaffolds if s.replaces}
+    after = {}
+    for s in scaffolds:
+        if not s.replaces:
+            after.setdefault(s.index, []).append(s)
+    cells = []
+    for index in range(len(solution_cells)):
+        if index in before:
+            cells.append(_scaffold_cell(before[index], like, ids))
+        if index in produced:
+            cells.append(produced[index])
+        cells += [_scaffold_cell(s, like, ids) for s in after.get(index, [])]
     if "title" not in statement.values():
         warnings.append("the notebook has no heading, so it has no title cell")
     metadata = {k: v for k, v in nb.get("metadata", {}).items() if k in ("kernelspec", "language_info")}
     student = {"cells": cells, "metadata": metadata,
                "nbformat": nb.get("nbformat", 4), "nbformat_minor": nb.get("nbformat_minor", 5)}
-    return student, reports, warnings, list(dict.fromkeys(shown))
+    return StudentVersion(student, reports, warnings, list(dict.fromkeys(shown)), scaffolds)
 
 
 def export_student(notebook=None, output=None, overwrite=False, include=(), write=True) -> StudentExport:
@@ -620,7 +890,7 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     raw = source.read_bytes().decode("utf-8")
     text = raw.replace("\r\n", "\n")
     nb = json.loads(text)
-    student, reports, warnings, shown = student_notebook(nb, source.name)
+    student, reports, warnings, shown, scaffolds = student_notebook(nb, source.name)
 
     if output is None:
         path = source.parent / "student" / source.name
@@ -663,7 +933,7 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
         },
         "cells_sha256": _content_hash(student),
     }
-    result = StudentExport(path, source, reports, [d for _, d in copies], warnings, student)
+    result = StudentExport(path, source, reports, [d for _, d in copies], warnings, student, scaffolds=scaffolds)
     if not write:
         return result
     if path.exists() and not overwrite:
