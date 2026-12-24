@@ -1,4 +1,5 @@
-"""``python -m kilojoule.assignments``: student versions from the command line"""
+"""``python -m kilojoule.assignments``: student versions and worksheets
+from the command line"""
 
 import argparse
 import sys
@@ -6,6 +7,7 @@ from pathlib import Path
 
 from ._run import run_notebook
 from ._student import EditedByHandError, NbgraderMetadataError, export_student
+from ._worksheet import export_worksheet
 
 #: folders whose notebooks are never solutions
 _SKIP = {"student", ".ipynb_checkpoints"}
@@ -45,9 +47,21 @@ def main(argv=None) -> int:
     student.add_argument("--run", action="store_true",
                          help="run each student version from the top and report the errors")
     student.add_argument("-q", "--quiet", action="store_true", help="list only warnings and errors")
+    worksheet = commands.add_parser(
+        "worksheet", help="write the worksheet of each notebook: <name>-Worksheet.tex, .pdf and .json")
+    worksheet.add_argument("notebooks", nargs="+", type=Path, metavar="NOTEBOOK",
+                           help="a solution notebook, or a folder of them")
+    worksheet.add_argument("-o", "--output", type=Path, help="the folder to write in (default: the notebook's)")
+    worksheet.add_argument("--no-pdf", action="store_true", help="write the .tex and the page map only")
+    worksheet.add_argument("--profile", help="the profile whose worksheet style to use "
+                                             "(default: the one the notebook's setup() names)")
+    worksheet.add_argument("--style", help="a LaTeX package to load first, such as engrpaper")
+    worksheet.add_argument("--engine", help="the LaTeX engine (default: xelatex, lualatex or pdflatex)")
     args = parser.parse_args(argv)
 
     notebooks = list(_notebooks(args.notebooks))
+    if args.command == "worksheet":
+        return _worksheets(notebooks, args)
     if args.output and len(notebooks) > 1:
         parser.error("--output works with one notebook")
     failed = 0
@@ -72,6 +86,20 @@ def main(argv=None) -> int:
             if not errors:
                 print("  run: no errors")
             failed += any(not e.expected for e in errors)
+    return 1 if failed else 0
+
+
+def _worksheets(notebooks, args) -> int:
+    failed = 0
+    for nb in notebooks:
+        try:
+            result = export_worksheet(nb, output=args.output, pdf=not args.no_pdf, profile=args.profile,
+                                      style=args.style, engine=args.engine)
+        except (NbgraderMetadataError, RuntimeError, ValueError, OSError) as e:
+            print(f"{nb}: not written: {e}")
+            failed += 1
+            continue
+        print(result.report())
     return 1 if failed else 0
 
 

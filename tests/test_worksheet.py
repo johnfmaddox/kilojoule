@@ -1,0 +1,201 @@
+"""kilojoule.assignments: the worksheet of a solution notebook (roadmap
+feature 20, step 3): the statement, a work page per part with its answer
+lines, and the page map"""
+
+import json
+import shutil
+
+import pytest
+
+from kilojoule.assignments import export_worksheet
+from kilojoule.assignments._worksheet import (
+    _no_longtables,
+    _target_latex,
+    _units_latex,
+    worksheet_content,
+    worksheet_latex,
+)
+from kilojoule.rubric._markers import marker_problem, parse_marker
+
+needs_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="needs pandoc")
+
+
+def md(source, **extra):
+    return {"cell_type": "markdown", "metadata": {}, "source": source, **extra}
+
+
+def code(source, outputs=(), find=()):
+    cell = {"cell_type": "code", "execution_count": 1, "metadata": {}, "outputs": list(outputs), "source": source}
+    if find:
+        cell["outputs"].append({"output_type": "display_data", "data": {"text/markdown": "..."},
+                                "metadata": {"kilojoule": {"find": [
+                                    {"target": t, "units": u, "line": 2} for t, u in find]}}})
+    return cell
+
+
+def notebook(*cells):
+    return {"cells": list(cells), "metadata": {"kernelspec": {"name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
+
+
+TABLE = ('<table><caption>State Properties</caption><thead><tr><th></th><th>T [°C]</th></tr></thead>'
+         '<tbody><tr><td>1</td><td>400</td></tr></tbody></table>')
+
+
+def turbine():
+    return notebook(
+        md("# Steam turbine\nA power plant."),
+        md("## Given\nSteam enters at $T_1 = 400\\ \\mathrm{^\\circ C}$."),
+        code("#[student locked]\nkj.states.display()",
+             outputs=[{"output_type": "display_data", "data": {"text/html": TABLE}, "metadata": {}}]),
+        md("## Find\n(a) the power\n\n(b) the efficiency"),
+        md("## Solution"),
+        md("### (a) Power output [10 points]"),
+        code("%%showcalc\nWdot_T = mdot*(h[1] - h[2])  #[10 find]", find=[("Wdot_T", "kW")]),
+        md("### (b) Efficiency <!--[15 pages=2]-->\nUse the isentropic state."),
+        code("%%showcalc\neta = 0.8  #[find]\nT[2] = 300  #[find]", find=[("eta", ""), ("T[2]", "degC")]),
+    )
+
+
+# ---------------------------------------------------------------- markers
+
+
+def test_pages_is_a_marker_option():
+    assert parse_marker("[15 pages=2]").pages == 2
+    assert parse_marker("[pages=3]").pages == 3
+    assert "whole number of pages" in marker_problem("[pages=0]")
+    assert "repeats" in marker_problem("[pages=2 pages=3]")
+
+
+def test_targets_and_units_as_latex():
+    assert _target_latex("Wdot_T") == r"\dot{W}_{T}"
+    assert _target_latex("T[2]") == "T_{2}"
+    assert _target_latex("states[3, 'h']") == "h_{3}"
+    assert _units_latex("kJ/kg/K") == r"\mathrm{kJ/kg/K}"
+    assert _units_latex("m**3/kg") == r"\mathrm{m^{3}/kg}"
+    assert _units_latex("degC") == r"\mathrm{{}^{\circ}C}"
+    assert _units_latex("") == "" and _units_latex(None) == ""
+
+
+def test_longtables_become_tabulars_that_work_in_a_box():
+    latex = "\\begin{longtable}[]{@{}ll@{}}\n\\toprule\\noalign{}\na & b \\\\\n\\endhead\n\\end{longtable}"
+    assert _no_longtables(latex) == "\\begin{center}\\begin{tabular}{@{}ll@{}}\n\\toprule\\noalign{}\na & b \\\\\n\\end{tabular}\\end{center}"
+
+
+# ---------------------------------------------------------------- content
+
+
+@needs_pandoc
+def test_the_statement_and_the_parts(tmp_path):
+    title, given, find, parts, warnings, files = worksheet_content(turbine(), tmp_path, "T-Worksheet")
+    assert title == "Steam turbine"
+    assert "A power plant." in given and "Steam enters at" in given and "## Given" not in given
+    # the kept code cell's table, without its code
+    assert "\\begin{tabular}" in given and "kj.states" not in given
+    assert "the power" in find and "the efficiency" in find
+    assert [(p.label, p.points, p.pages) for p in parts] == [("a", "10 points", 1), ("b", "15 points", 2)]
+    assert "Efficiency" in parts[1].question and "isentropic state" in parts[1].question
+    assert "pages=2" not in parts[1].question
+    assert parts[0].answers == [(r"\dot{W}_{T}", r"\mathrm{kW}")]
+    assert parts[1].answers == [(r"\eta", ""), ("T_{2}", r"\mathrm{{}^{\circ}C}")]
+    assert warnings == []
+
+
+@needs_pandoc
+def test_without_a_find_section_the_parts_are_the_find_list(tmp_path):
+    nb = turbine()
+    del nb["cells"][3]
+    _, _, find, _, _, _ = worksheet_content(nb, tmp_path, "T-Worksheet")
+    assert "\\item[(a)] Power output" in find and "\\item[(b)]" in find
+
+
+@needs_pandoc
+def test_a_raw_latex_cell_in_the_given_replaces_it(tmp_path):
+    nb = turbine()
+    nb["cells"].insert(2, {"cell_type": "raw", "metadata": {"format": "text/latex"},
+                           "source": "\\begin{wrapfigure}{r}{2in}x\\end{wrapfigure} Laid out by hand."})
+    _, given, _, _, _, _ = worksheet_content(nb, tmp_path, "T-Worksheet")
+    assert given.startswith("\\begin{wrapfigure}") and "Steam enters" not in given
+
+
+@needs_pandoc
+def test_a_question_without_parts_gets_one_work_page_with_its_answers(tmp_path):
+    nb = notebook(md("# HW"), md("## Question 1\nA tank."), code("V = 2  #[find]", find=[("V", "m**3")]))
+    _, _, _, parts, _, _ = worksheet_content(nb, tmp_path, "HW-Worksheet")
+    assert [(p.label, p.answers) for p in parts] == [(None, [("V", r"\mathrm{m^{3}}")])]
+
+
+@needs_pandoc
+def test_embedded_and_attached_images_are_written_beside_it(tmp_path):
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    nb = notebook(md("# T"), md("## Given\n![pump](attachment:pump.png)\n\n<img src=\"figures/a.png\">",
+                                 attachments={"pump.png": {"image/png": png}}))
+    _, given, _, _, _, files = worksheet_content(nb, tmp_path, "T-Worksheet")
+    assert len(files) == 1 and files[0].parent.name == "T-Worksheet-files" and files[0].exists()
+    assert "T-Worksheet-files/" in given and "figures/a.png" in given
+
+
+# ------------------------------------------------------------------ LaTeX
+
+
+@needs_pandoc
+def test_the_latex_calls_the_layouts_commands(tmp_path):
+    title, given, find, parts, _, _ = worksheet_content(turbine(), tmp_path, "T-Worksheet")
+    tex = worksheet_latex(title, given, find, parts)
+    assert "\\usepackage{kjworksheet}" in tex and "engrpaper" not in tex
+    assert "\\kjstatement{Steam turbine}" in tex
+    assert "{1}{1}{(a)}" in tex and "{1}{2}{(b) 1/2}" in tex and "{2}{2}{(b) 2/2}" in tex
+    assert "\\kjanswer{\\dot{W}_{T}}{\\mathrm{kW}}" in tex
+    styled = worksheet_latex(title, given, find, parts, style="engrpaper", preamble="\\courseinfo[id=X]")
+    assert styled.index("\\usepackage{engrpaper}") < styled.index("\\usepackage{kjworksheet}") < styled.index(
+        "\\courseinfo[id=X]")
+
+
+@needs_pandoc
+def test_export_writes_the_tex_and_the_page_map(tmp_path):
+    path = tmp_path / "T.ipynb"
+    path.write_text(json.dumps(turbine()))
+    result = export_worksheet(path, pdf=False)
+    assert result.tex == tmp_path / "T-Worksheet.tex" and result.pdf is None
+    saved = json.loads((tmp_path / "T-Worksheet.json").read_text())
+    assert saved["generated_by"] == "kilojoule.export_worksheet" and saved["notebook"] == "T.ipynb"
+    assert [(p["page"], p["label"], p["part"], p["of"]) for p in saved["pages"]] == [
+        (1, "Statement", None, [1, 1]), (2, "(a)", "a", [1, 1]), (3, "(b) 1/2", "b", [1, 2]),
+        (4, "(b) 2/2", "b", [2, 2])]
+    assert "page  3  (b) 1/2" in result.report()
+
+
+@needs_pandoc
+def test_the_profile_names_the_style_and_the_preamble(tmp_path):
+    (tmp_path / "kilojoule.toml").write_text(
+        "[profiles.course]\nunits = { system = \"kSI\", T = \"degC\" }\n\n"
+        "[profiles.course.worksheet]\nstyle = \"engrpaper\"\npreamble = '''\\courseinfo[id=ME 321]'''\n")
+    nb = turbine()
+    nb["cells"].insert(1, code("kj.setup('thermo', profile='course')"))
+    path = tmp_path / "T.ipynb"
+    path.write_text(json.dumps(nb))
+    tex = export_worksheet(path, pdf=False).tex.read_text()
+    assert "\\usepackage{engrpaper}" in tex and "\\courseinfo[id=ME 321]" in tex
+    tex = export_worksheet(path, pdf=False, style="", preamble="").tex.read_text()
+    assert "engrpaper" not in tex
+
+
+def test_setup_accepts_a_profile_with_a_worksheet_table(tmp_path, monkeypatch):
+    import kilojoule as kj
+
+    (tmp_path / "kilojoule.toml").write_text(
+        "[profiles.course]\nunits = { system = \"kSI\", T = \"degC\" }\n\n[profiles.course.worksheet]\n"
+        "style = \"engrpaper\"\n")
+    monkeypatch.chdir(tmp_path)
+    kj.setup("thermo", profile="course", quiet=True)
+
+
+@needs_pandoc
+@pytest.mark.skipif(shutil.which("xelatex") is None and shutil.which("lualatex") is None
+                    and shutil.which("pdflatex") is None, reason="needs LaTeX")
+def test_the_pdf_has_a_page_label_for_each_page(tmp_path):
+    pypdf = pytest.importorskip("pypdf")
+    path = tmp_path / "T.ipynb"
+    path.write_text(json.dumps(turbine()))
+    result = export_worksheet(path)
+    assert result.pdf.exists() and not (tmp_path / "T-Worksheet.aux").exists()
+    assert pypdf.PdfReader(result.pdf).page_labels == ["Statement", "(a)", "(b) 1/2", "(b) 2/2"]

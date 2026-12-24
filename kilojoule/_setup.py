@@ -478,7 +478,9 @@ def _temperature(value, system):
 
 
 _PROFILE_KEYS = ("preset", "units", "convention", "textbook", "display", "styles", "names",
-                 "matplotlib", "aliases", "properties", "solver")
+                 "matplotlib", "aliases", "properties", "solver",
+                 # read by kilojoule.assignments.export_worksheet, not setup()
+                 "worksheet")
 
 
 def _profile_settings(name, config):

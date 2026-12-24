@@ -22,6 +22,7 @@ A marker is a bracket at the start of a comment.
 | `[3 @c]` | filed under part (c), wherever the cell is                      |
 | `[student]` | kept in the student version, not a rubric item ([Student versions](assignments.md)) |
 | `[5 find]`, `[find]` | the line calculates one of its part's answers: the student version asks for it ([Student versions](assignments.md#answers-and-scaffolds)) |
+| `[15 pages=2]` | on a part heading: the part gets 2 work pages on the worksheet ([The worksheet](assignments.md#the-worksheet)) |
 
 Options combine, e.g. `[2 r @c]`. Text after the bracket is the item's label, or a note.
 

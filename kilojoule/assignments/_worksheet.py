@@ -1,0 +1,574 @@
+"""The worksheet of a solution notebook (roadmap feature 20, step 3)
+
+A printable problem statement with a work page for each part, made from
+the same solution notebook as the student version (D88-D90):
+
+* **The statement**: the title (the first heading), the Given section's
+  Markdown with its figures and tables, the outputs of the Given
+  section's kept code cells (the states table) without their code, and
+  the Find section (else the parts' questions). A raw cell of format
+  ``text/latex`` in the Given section replaces the generated Given.
+* **Work pages** (D89): each part starts a page with its label, question
+  and points; ``pages=2`` in the part heading's marker gives it more. At
+  the bottom of its last page is an answer line for each of its ``find``
+  answers, in the units the solution saved.
+* **A page map** (D90): ``<name>-Worksheet.json`` lists each page's part
+  and its page within the part; every page's footer and PDF page label
+  say the same (``(a) 1/2``).
+
+The layout is ``latex/kjworksheet.sty``. A course's profile can load a
+style of its own first, and add LaTeX to the preamble::
+
+    [profiles.me321.worksheet]
+    style = "engrpaper"
+    preamble = '''\\courseinfo[id=ME/AER 321]'''
+"""
+
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import List, Optional
+
+from ..rubric._markers import parse_marker
+from ._student import (
+    _COMMENT_RE,
+    _PART_RE,
+    _clean_markdown,
+    _headings,
+    _source,
+    student_notebook,
+)
+
+#: the folder of ``kjworksheet.sty``
+LATEX_DIR = Path(__file__).with_name("latex")
+#: ``metadata.kilojoule.generated_by`` of the page map
+GENERATED_BY = "kilojoule.export_worksheet"
+
+_IMG_RE = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", re.I)
+_FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.I | re.S)
+_TABLE_RE = re.compile(r"<table\b.*?</table>", re.I | re.S)
+_VISIBLE_POINTS_RE = re.compile(r"^\s*\[\s*\d+(?:\.\d+)?\s*(?:pts?|points?)?\s*\]\s*", re.I)
+_PROFILE_RE = re.compile(r"""\bprofile\s*=\s*["']([^"']+)["']""")
+_PAGES_WRITTEN_RE = re.compile(r"Output written on .*?\((\d+) pages?")
+
+
+@dataclass
+class WorkPart:
+    """A part's work pages
+
+    :ivar label: its label (``"a"``), or ``None`` for a question without
+        parts
+    :ivar question: its question, as LaTeX
+    :ivar points: its points as text (``"10 points"``), or ``""``
+    :ivar pages: how many work pages it gets
+    :ivar answers: ``(target, units)`` for each answer line, as LaTeX
+    :ivar number: the question it's in (1 for the first)
+    """
+
+    label: Optional[str]
+    question: str
+    points: str = ""
+    pages: int = 1
+    answers: List[tuple] = field(default_factory=list)
+    number: int = 1
+
+
+@dataclass
+class WorksheetExport:
+    """The result of :func:`export_worksheet`
+
+    :ivar tex: the worksheet's LaTeX file
+    :ivar pdf: its PDF, or ``None`` if it wasn't compiled
+    :ivar map: the page map, ``<name>-Worksheet.json``
+    :ivar pages: the page map's entries: ``{"page", "label", "part",
+        "question", "of"}`` for each page (``of`` is ``[page, pages]``
+        within its part)
+    :ivar parts: a :class:`WorkPart` for each part
+    :ivar warnings: problems to look at
+    :ivar files: figures written beside it
+    """
+
+    tex: Path
+    pdf: Optional[Path]
+    map: Path
+    pages: List[dict]
+    parts: List[WorkPart]
+    warnings: List[str]
+    files: List[Path] = field(default_factory=list)
+
+    def report(self) -> str:
+        out = [f"wrote {self.tex}" + (f" and {self.pdf.name}" if self.pdf else "")]
+        for page in self.pages:
+            out.append(f"  page {page['page']:2d}  {page['label']}")
+        for w in self.warnings:
+            out.append(f"  warning: {w}")
+        return "\n".join(out)
+
+    def __str__(self) -> str:
+        return self.report()
+
+
+# ------------------------------------------------------------ Markdown
+
+
+def _pandoc_latex(markdown: str) -> str:
+    """`markdown` as LaTeX, by pandoc"""
+    if not markdown.strip():
+        return ""
+    pandoc = shutil.which("pandoc")
+    if pandoc is None:
+        raise RuntimeError("A worksheet needs pandoc, which isn't installed or isn't on PATH "
+                           "(https://pandoc.org/installing.html).")
+    proc = subprocess.run(
+        [pandoc, "-f", "markdown+tex_math_dollars+raw_tex+raw_attribute-implicit_figures", "-t", "latex",
+         "--wrap=preserve"],
+        input=markdown, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if proc.returncode != 0:
+        raise RuntimeError(f"pandoc couldn't convert the problem statement:\n{proc.stderr}")
+    return _no_longtables(proc.stdout.strip())
+
+
+def _no_longtables(latex: str) -> str:
+    """pandoc's ``longtable`` as a ``tabular``, which works in a box (the
+    statement is one on engineering paper)"""
+    if "longtable" not in latex:
+        return latex
+    latex = re.sub(r"\\begin\{longtable\}\[\]", r"\\begin{center}\\begin{tabular}", latex)
+    latex = latex.replace(r"\end{longtable}", r"\end{tabular}\end{center}")
+    latex = re.sub(r"^\\end(firsthead|head|foot|lastfoot)\s*$\n?", "", latex, flags=re.M)
+    return latex
+
+
+class _Figures:
+    """Figures the statement shows, written beside the worksheet where
+    they aren't files already"""
+
+    def __init__(self, folder: Path, stem: str):
+        self.folder = folder
+        self.stem = stem
+        self.written: List[Path] = []
+
+    def _write(self, data: bytes, suffix: str) -> str:
+        directory = self.folder / f"{self.stem}-files"
+        directory.mkdir(exist_ok=True)
+        path = directory / (hashlib.sha1(data).hexdigest()[:12] + suffix)
+        if not path.exists():
+            path.write_bytes(data)
+        if path not in self.written:
+            self.written.append(path)
+        return path.relative_to(self.folder).as_posix()
+
+    def markdown(self, text: str, attachments: dict) -> str:
+        """A Markdown cell's text ready for pandoc: attachments and
+        embedded images as files, ``<img>`` as a Markdown image, HTML
+        tables and figures as raw LaTeX"""
+        from .._pdf_export import html_table_to_latex
+
+        def attachment(src):
+            if not src.startswith("attachment:"):
+                return src
+            name = src[len("attachment:"):]
+            bundle = attachments.get(name, {})
+            for mime, data in bundle.items():
+                if mime.startswith("image/"):
+                    suffix = "." + mime.split("/")[1].replace("svg+xml", "svg").replace("jpeg", "jpg")
+                    return self._write(base64.b64decode(data), suffix)
+            return src
+
+        def data_uri(src):
+            match = re.match(r"data:image/(\w+)[^,]*;base64,(.*)", src, re.S)
+            if match is None:
+                return src
+            return self._write(base64.b64decode(match.group(2)), "." + match.group(1).replace("jpeg", "jpg"))
+
+        def figure(match):
+            block = match.group(0)
+            img = _IMG_RE.search(block)
+            if img is None:
+                return block
+            caption = re.search(r"<figcaption>(.*?)</figcaption>", block, re.S | re.I)
+            src = data_uri(attachment(img.group(1)))
+            latex = (f"\\begin{{center}}\\includegraphics[width=0.6\\linewidth,height=0.3\\textheight,"
+                     f"keepaspectratio]{{{src}}}")
+            if caption:
+                latex += f"\\captionof{{figure}}{{{caption.group(1).strip()}}}"
+            return f"\n\n```{{=latex}}\n{latex}\\end{{center}}\n```\n\n"
+
+        text = _FIGURE_RE.sub(figure, text)
+        text = _TABLE_RE.sub(lambda m: f"\n\n```{{=latex}}\n{html_table_to_latex(m.group(0))}\n```\n\n", text)
+        text = _IMG_RE.sub(lambda m: f"![]({data_uri(attachment(m.group(1)))})", text)
+        text = re.sub(r"(!\[[^\]]*\]\()attachment:([^)\s]+)", lambda m: m.group(1) + attachment(
+            "attachment:" + m.group(2)), text)
+        return text
+
+
+def _without_first_heading(text: str) -> str:
+    """A cell's Markdown without its first line, when that is a heading"""
+    lines = text.split("\n")
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if first is not None and lines[first].lstrip().startswith("#"):
+        del lines[first]
+    return "\n".join(lines).strip("\n")
+
+
+def _output_markdown(cell) -> str:
+    """A kept Given cell's outputs, as Markdown for pandoc: LaTeX and
+    Markdown as they are, HTML tables and figures as raw LaTeX, images as
+    embedded ones"""
+    pieces = []
+    for output in cell.get("outputs", []):
+        data = output.get("data", {})
+        if not data:
+            continue
+        joined = {k: "".join(v) if isinstance(v, list) else v for k, v in data.items()}
+        if "text/latex" in joined:
+            pieces.append(f"```{{=latex}}\n{joined['text/latex']}\n```")
+        elif "text/markdown" in joined:
+            # a calculation's equations, unnumbered: they're given values
+            text = re.sub(r"\\(begin|end)\{align\}", r"\\\1{align*}", joined["text/markdown"])
+            # and one block, not one for each statement
+            pieces.append(re.sub(r"\\end\{align\*\}\s*\\begin\{align\*\}", r"\\\\", text))
+        elif "text/html" in joined and ("<table" in joined["text/html"] or "<figure" in joined["text/html"]):
+            pieces.append(joined["text/html"])
+        else:
+            image = next((m for m in ("image/png", "image/jpeg", "image/svg+xml") if m in joined), None)
+            if image is not None:
+                pieces.append(f'<img src="data:{image};base64,{joined[image].strip()}">')
+    return "\n\n".join(pieces)
+
+
+# ---------------------------------------------------------------- content
+
+
+def _target_latex(target: str) -> str:
+    """An answer's target as LaTeX: ``Wdot_T`` -> ``\\dot{W}_{T}``,
+    ``T[2]`` -> ``T_{2}``"""
+    import ast
+
+    from ..display import name_to_latex
+
+    try:
+        node = ast.parse(target, mode="eval").body
+    except SyntaxError:
+        return f"\\text{{{target}}}"
+    if isinstance(node, ast.Name):
+        return name_to_latex(node.id)
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name):
+        index = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        if all(isinstance(i, ast.Constant) for i in index):
+            text = [str(i.value) for i in index]
+            if node.value.id in ("states", "processes") and len(text) == 2:
+                # states[3, 'h'] -> h_3
+                return f"{name_to_latex(text[1])}_{{{text[0]}}}"
+            return f"{name_to_latex(node.value.id)}_{{{','.join(text)}}}"
+    return f"\\text{{{target}}}"
+
+
+def _units_latex(units: Optional[str]) -> str:
+    """Units as a unit comment gives them, as LaTeX (``""`` for none)"""
+    if not units:
+        return ""
+    from ..units import Quantity
+
+    try:
+        Quantity(1, units)  # pint would reorder them: kJ/K/kg
+        text = units
+    except Exception:
+        return f"\\text{{{units}}}"
+    # inline, as written: kJ/s, m^3/kg, °C
+    text = text.replace("degC", "°C").replace("degF", "°F").replace("degR", "°R")
+    text = text.replace("°C", "{}^{\\circ}C").replace("°F", "{}^{\\circ}F").replace("°R", "{}^{\\circ}R")
+    text = re.sub(r"\*\*(-?\d+(?:\.\d+)?)", r"^{\1}", text).replace("*", "\\cdot ")
+    return f"\\mathrm{{{text}}}"
+
+
+def _part_markers(source: str) -> list:
+    """The markers in a Markdown cell's comments"""
+    return [mk for mk in (parse_marker(m.group(1).strip()) for m in _COMMENT_RE.finditer(source)) if mk is not None]
+
+
+def _sections(cells, statement):
+    """``(given, find, given_range)``: the indices of the Markdown cells of
+    the Given (or Problem Statement) and Find sections, and the range of
+    cell indices the Given section spans (for its code cells)"""
+    given = [i for i, r in statement.items() if r in ("Given section", "Problem statement section")]
+    find = [i for i, r in statement.items() if r == "Find section"]
+    if not given:
+        return [], find, range(0)
+    start = min(given)
+    end = next((i for i in range(max(given) + 1, len(cells))
+                if cells[i].get("cell_type") == "markdown" and i not in given), len(cells))
+    return sorted(given), sorted(find), range(start, end)
+
+
+def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook"):
+    """What a worksheet holds
+
+    :returns: ``(title, given, find, parts, warnings, figures)``: the
+        title as text, the Given and Find as LaTeX, a :class:`WorkPart`
+        for each part, warnings and the figures written
+    """
+    cells = nb.get("cells", [])
+    version = student_notebook(nb, name)
+    warnings = [w for w in version.warnings if "find" in w or "no units saved" in w]
+    from ._student import statement_cells
+
+    statement = statement_cells(cells)
+    figures = _Figures(folder, stem)
+
+    # the title
+    title_index = next((i for i, r in statement.items() if r == "title"), None)
+    title = ""
+    intro = ""
+    if title_index is not None:
+        source = _source(cells[title_index])
+        heads = _headings(source)
+        title = heads[0][2] if heads else ""
+        title = _COMMENT_RE.sub("", title).strip()
+        intro = _without_first_heading(_clean_markdown(source))
+
+    # the Given
+    given_cells, find_cells, given_range = _sections(cells, statement)
+    raw = [i for i in given_range if cells[i].get("cell_type") == "raw" and (
+        cells[i].get("metadata", {}).get("format") == "text/latex"
+        or cells[i].get("metadata", {}).get("raw_mimetype") == "text/latex")]
+    if raw:
+        given = "\n".join(_source(cells[i]) for i in raw)
+    else:
+        pieces = [figures.markdown(intro, cells[title_index].get("attachments", {}))] if intro else []
+        for i in given_range:
+            cell = cells[i]
+            if i in given_cells:
+                text = _clean_markdown(_source(cell))
+                if i == given_cells[0]:
+                    text = _without_first_heading(text)
+                pieces.append(figures.markdown(text, cell.get("attachments", {})))
+            elif cell.get("cell_type") == "code" and version.cells[i].kept:
+                pieces.append(figures.markdown(_output_markdown(cell), {}))
+        given = _pandoc_latex("\n\n".join(p for p in pieces if p.strip()))
+        if not given_cells:
+            warnings.append("the notebook has no Given section, so the worksheet's Given is empty")
+
+    # the parts, by question
+    number, heads = 0, []
+    for i, cell in enumerate(cells):
+        reason = statement.get(i, "")
+        if reason in ("title", "question heading"):
+            number += 1
+        if reason.startswith("part "):
+            heads.append((number or 1, i))
+    rubric_points = _points(nb, name)
+    answers = {}
+    for scaffold in version.scaffolds:
+        key = (scaffold.question, scaffold.part)
+        answers.setdefault(key, []).extend(
+            (_target_latex(t), _units_latex(u)) for t, u in zip(scaffold.targets, scaffold.units))
+    parts = []
+    for n, (question, i) in enumerate(heads):
+        source = _clean_markdown(_source(cells[i]))
+        heading = _headings(_source(cells[i]))[0][2]
+        match = _PART_RE.match(heading)
+        label = match.group("label")
+        text = _VISIBLE_POINTS_RE.sub("", _COMMENT_RE.sub("", heading[match.end():])).strip()
+        body = _without_first_heading(source)
+        question_latex = _pandoc_latex(figures.markdown("\n\n".join(p for p in (text, body) if p),
+                                                        cells[i].get("attachments", {})))
+        markers = _part_markers(_source(cells[i]))
+        pages = next((mk.pages for mk in markers if mk.pages), 1)
+        points = rubric_points[n] if n < len(rubric_points) else None
+        parts.append(WorkPart(label, question_latex, _points_text(points), pages,
+                              answers.pop((question, label), []), question))
+    # answers before any part, and questions without parts
+    for (question, label), found in sorted(answers.items(), key=lambda item: (item[0][0], item[0][1] or "")):
+        if label is None:
+            at = next((k for k, p in enumerate(parts) if p.number >= question), len(parts))
+            parts.insert(at, WorkPart(None, "", "", 1, found, question))
+    if not parts:
+        parts.append(WorkPart(None, "", "", 1, [], 1))
+
+    # the Find
+    if find_cells:
+        text = "\n\n".join(_clean_markdown(_source(cells[i])) for i in find_cells)
+        find = _pandoc_latex(figures.markdown(_without_first_heading(text), {}))
+    else:
+        items = "\n".join(f"\\item[({p.label})] {p.question}" for p in parts if p.label is not None)
+        find = f"\\begin{{itemize}}\n{items}\n\\end{{itemize}}" if items else ""
+    return title, given, find, parts, warnings, figures.written
+
+
+def _points(nb, name) -> list:
+    """Each part's points, in order, from the rubric's reading of the
+    notebook (``None`` where a part has none)"""
+    from ..rubric._notebook import build_rubric
+
+    try:
+        built = build_rubric(nb, name)
+    except Exception:
+        return []
+    return [points for _, points in built.parts]
+
+
+def _points_text(points) -> str:
+    if not points:
+        return ""
+    from ..rubric._notebook import fmt_points
+
+    return f"{fmt_points(points)} point" + ("" if points == 1 else "s")
+
+
+# ------------------------------------------------------------------ LaTeX
+
+
+def _page_label(part: WorkPart, page: int, questions: int) -> str:
+    prefix = f"Q{part.number} " if questions > 1 else ""
+    label = f"({part.label})" if part.label is not None else "Work"
+    return prefix + label + (f" {page}/{part.pages}" if part.pages > 1 else "")
+
+
+def worksheet_latex(title, given, find, parts, style=None, preamble="") -> str:
+    """The worksheet's LaTeX document"""
+    questions = max((p.number for p in parts), default=1)
+    lines = [
+        "% Written by kilojoule.export_worksheet; changes are lost when it's written again.",
+        "\\documentclass[11pt]{article}",
+    ]
+    if style:
+        lines.append(f"\\usepackage{{{style}}}")
+    lines += ["\\usepackage{geometry}", "\\geometry{margin=0.9in}", "\\usepackage{kjworksheet}"]
+    if preamble:
+        lines.append(preamble.strip())
+    lines += ["", "\\begin{document}", "\\kjpagelabel{Statement}",
+              f"\\kjstatement{{{title}}}{{%\n{given}\n}}{{%\n{find}\n}}", ""]
+    for part in parts:
+        answers = "\n".join(f"\\kjanswer{{{target}}}{{{units}}}" for target, units in part.answers)
+        for page in range(1, part.pages + 1):
+            lines.append(
+                f"\\kjworkpage{{{part.label or ''}}}{{{part.question}}}{{{part.points}}}{{{answers}}}"
+                f"{{{page}}}{{{part.pages}}}{{{_page_label(part, page, questions)}}}")
+    lines += ["", "\\end{document}", ""]
+    return "\n".join(lines)
+
+
+def _page_map(parts, statement_pages: int) -> List[dict]:
+    questions = max((p.number for p in parts), default=1)
+    pages = [{"page": n, "label": "Statement", "part": None, "question": None, "of": [n, statement_pages]}
+             for n in range(1, statement_pages + 1)]
+    for part in parts:
+        for page in range(1, part.pages + 1):
+            pages.append({"page": len(pages) + 1, "label": _page_label(part, page, questions),
+                          "part": part.label, "question": part.number, "of": [page, part.pages]})
+    return pages
+
+
+@contextlib.contextmanager
+def _texinputs():
+    """kiloJoule's LaTeX folder on TeX's search path while compiling"""
+    old = os.environ.get("TEXINPUTS")
+    # a trailing separator keeps TeX's own search path
+    os.environ["TEXINPUTS"] = os.pathsep.join([str(LATEX_DIR), old or ""])
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop("TEXINPUTS", None)
+        else:
+            os.environ["TEXINPUTS"] = old
+
+
+def _profile(nb, folder, profile=None) -> dict:
+    """The ``worksheet`` table of the notebook's profile (the one its
+    ``setup(..., profile=...)`` names, or `profile`), or ``{}``"""
+    if profile is None:
+        for cell in nb.get("cells", []):
+            if cell.get("cell_type") == "code":
+                found = _PROFILE_RE.search(_source(cell))
+                if found:
+                    profile = found.group(1)
+                    break
+    if profile is None:
+        return {}
+    from .._params import find_definition
+
+    try:
+        definition, _ = find_definition("profiles", profile, start=folder)
+    except Exception:
+        return {}
+    table = definition.get("worksheet", {}) if isinstance(definition, dict) else {}
+    return table if isinstance(table, dict) else {}
+
+
+def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=None, preamble=None,
+                     engine=None) -> WorksheetExport:
+    """Write the worksheet of a solution notebook: ``<name>-Worksheet.tex``,
+    its PDF and its page map, ``<name>-Worksheet.json``
+
+    Reads the notebook as saved on disk, so save it first, after running
+    it: the answer lines' units and the Given's tables come from its
+    outputs.
+
+    :param notebook: the solution notebook (default: the notebook this
+        runs in)
+    :param output: the folder to write in (default: the notebook's)
+    :param pdf: compile the PDF (needs a LaTeX engine and pandoc)
+    :param profile: the profile whose ``worksheet`` table gives the style
+        and preamble (default: the one the notebook's ``setup()`` names)
+    :param style: a LaTeX package loaded before kiloJoule's layout, such
+        as ``"engrpaper"`` (default: the profile's ``style``, else none)
+    :param preamble: LaTeX added to the preamble, such as
+        ``\\courseinfo[...]`` (default: the profile's ``preamble``)
+    :param engine: the LaTeX engine (default: the first found of
+        xelatex, lualatex and pdflatex)
+    :returns: a :class:`WorksheetExport`
+    """
+    if notebook is None:
+        from ..export import get_notebook_path
+
+        notebook = get_notebook_path()
+    source = Path(notebook).resolve()
+    nb = json.loads(source.read_bytes().decode("utf-8"))
+    folder = Path(output).resolve() if output else source.parent
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = f"{source.stem}-Worksheet"
+    settings = _profile(nb, source.parent, profile)
+    style = settings.get("style") if style is None else style
+    preamble = settings.get("preamble", "") if preamble is None else preamble
+
+    title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name)
+    tex = folder / f"{stem}.tex"
+    tex.write_text(worksheet_latex(title, given, find, parts, style, preamble), encoding="utf-8", newline="\n")
+
+    statement_pages = 1
+    pdf_path = None
+    if pdf:
+        from .._pdf_export import compile_latex, pick_latex_engine
+
+        engine = pick_latex_engine(engine)
+        with _texinputs():
+            pdf_path = compile_latex(tex, engine, passes=2)
+        log = tex.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
+        written = _PAGES_WRITTEN_RE.findall(log.replace("\n", ""))
+        if written:
+            total = int(written[-1])
+            statement_pages = max(1, total - sum(p.pages for p in parts))
+        for suffix in (".aux", ".log", ".out"):
+            tex.with_suffix(suffix).unlink(missing_ok=True)
+    pages = _page_map(parts, statement_pages)
+    if statement_pages > 1:
+        warnings.append(f"the statement takes {statement_pages} pages")
+    map_path = folder / f"{stem}.json"
+    map_path.write_text(json.dumps({
+        "generated_by": GENERATED_BY,
+        "notebook": source.name,
+        "title": title,
+        "pages": pages,
+    }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return WorksheetExport(tex, pdf_path, map_path, pages, parts, warnings, files)

@@ -108,6 +108,10 @@ class Scaffold:
     :ivar replaces: whether it takes that cell's place (a removed code
         cell), rather than following it
     :ivar source: the cell's code
+    :ivar units: each target's units as its unit comment gives them
+        (``"MW"``, ``""`` dimensionless), or ``None`` if none were saved
+    :ivar question: the question the part is in (1 for the first; a
+        title or a ``Question N`` heading starts one)
     """
 
     part: Optional[str]
@@ -115,6 +119,8 @@ class Scaffold:
     index: int
     replaces: bool
     source: str
+    units: List[Optional[str]] = field(default_factory=list)
+    question: int = 1
 
     def describe(self) -> str:
         where = f"in place of cell {self.index}" if self.replaces else f"after cell {self.index}"
@@ -671,7 +677,8 @@ def _scaffolds(cells, statement, produced, warnings) -> List[Scaffold]:
             index, replaces = removed[0], True
         else:
             index, replaces = max([i for i in range(start, end) if i in produced], default=max(start, 0)), False
-        found.append(Scaffold(label, [a.target for a in group], index, replaces, _scaffold_source(group)))
+        found.append(Scaffold(label, [a.target for a in group], index, replaces, _scaffold_source(group),
+                              [a.units for a in group], q))
     return sorted(found, key=lambda scaffold: scaffold.index)
 
 

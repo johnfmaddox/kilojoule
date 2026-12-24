@@ -101,6 +101,45 @@ eta_T = ...    # []
 - The cell's list of unknowns says it's still to do. A later line that uses it is an unknown that depends on it, so the student version runs from the top without errors before any work is done.
 - It's bound to nothing: a value it held from an earlier run is removed, as for any unknown. In a plain cell, or with `%%showcalc --strict`, it's Python's `x = ...`, which binds `Ellipsis`.
 
+## The worksheet
+
+A printable copy of the problem, with a work page for each part, made from the same solution notebook:
+
+```python
+from kilojoule.assignments import export_worksheet
+export_worksheet()        # this notebook -> <name>-Worksheet.tex, .pdf and .json, beside it
+```
+
+```
+python -m kilojoule.assignments worksheet "ME321-Fa26-Exam1-P1.ipynb"
+python -m kilojoule.assignments worksheet Exams/ --no-pdf      # the .tex and page maps only
+```
+
+Run the solution and save it first: the states table and the answer lines' units come from its outputs.
+
+- **The statement page**: the title, the Given section with its figures and tables, the outputs of the Given section's kept code cells (the states table, a calculation's given values) without their code, and the Find section. Without a Find section, the parts' questions are listed instead.
+- **A work page for each part**: the part's label, question and points at the top, and at the bottom of its last page an answer line for each `find` answer, in the units of the student version's scaffold: $\dot{W}_T = \underline{\qquad\qquad}\ [\mathrm{kW}]$.
+- **More pages for a part**: `pages=2` in the part heading's marker, as in `### (b) Exergy destroyed <!--[15 pages=2]-->`.
+- **Laid out by hand**: a raw cell with format `text/latex` in the Given section replaces the generated Given in the worksheet, for a `wrapfigure`, say. Raw cells aren't shown in the notebook.
+- **The page map**, `<name>-Worksheet.json`, lists each page's label, part and page within the part. The same label is each page's footer and its PDF page label: `Statement`, `(a)`, `(b) 1/2`, `(b) 2/2`. In a notebook with several questions, labels start with the question: `Q2 (a)`.
+- Figures that are attachments or embedded images are written to `<name>-Worksheet-files/`. Figures that are files are used where they are.
+- It needs pandoc and a LaTeX engine (xelatex, lualatex or pdflatex), as rubrics and `export_pdf()` do.
+
+### The course's look
+
+The layout is kiloJoule's `kjworksheet.sty`: plain pages with the label in the footer. A course's profile can load a style of its own first and add to the preamble, under `[profiles.<name>.worksheet]` in its `kilojoule.toml`:
+
+```toml
+[profiles.me321.worksheet]
+style = "engrpaper"
+preamble = '''
+\courseinfo[prefix=ME/AER, number=321, id=ME/AER 321]
+\moduleinfo[number=1, title=Exergy and Gas Power Cycles]
+'''
+```
+
+With `engrpaper`, the statement is its `\problemstatementgivenfind`, every page is on its grid, and the page label is its center footer. The profile is the one the notebook's `setup(..., profile=...)` names; `export_worksheet(profile=..., style=..., preamble=...)` and `--profile`/`--style` override it. A problem's worksheet has no problem number, course or term: the assignment adds those.
+
 ## Files beside it
 
 The student version is written to `student/<name>.ipynb`, with the files it needs at the same relative paths, so the `student` folder can be handed out as it is:
@@ -143,6 +182,5 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
-- A printable worksheet with a work page per part.
 - An assignment file that builds the whole assignment.
 - Hand work placed beside each part's code when the notebook is exported.

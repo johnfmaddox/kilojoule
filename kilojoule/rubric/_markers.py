@@ -71,6 +71,8 @@ _FIND = "find"
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
 _PASSES_RE = re.compile(r"^passes=(?P<count>.*)$", re.I)
+# pages=2: the work pages a part gets on its worksheet (feature 20, D89)
+_PAGES_RE = re.compile(r"^pages=(?P<count>.*)$", re.I)
 # factors=off, factors=on: show unit conversions as factors (feature 16)
 _FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
 _FACTOR_CHOICES = {"on": True, "off": False}
@@ -235,6 +237,8 @@ class Marker:
     :ivar locked: ``locked``, with ``student``: kept and read-only there
     :ivar find: ``find``: the statement calculates one of its part's
         answers, which the student version asks for
+    :ivar pages: ``pages=2``, on a part heading: the work pages the part
+        gets on the worksheet, or ``None`` for one
     """
 
     kind: Optional[str]
@@ -255,6 +259,7 @@ class Marker:
     student: bool = False
     locked: bool = False
     find: bool = False
+    pages: Optional[int] = None
 
     @property
     def has_options(self) -> bool:
@@ -336,7 +341,8 @@ def _parse(text):
         marker = Marker("append")
     elif _NUMBER_RE.match(first):
         marker = Marker("points", points=float(first))
-    elif _is_option(first) or first.lower() in _KEEP_WORDS or first.lower() == _FIND:
+    elif (_is_option(first) or first.lower() in _KEEP_WORDS or first.lower() == _FIND
+          or _PAGES_RE.match(first) is not None):
         marker, rest = Marker(None), tokens
     else:
         return None, None
@@ -386,6 +392,15 @@ def _parse(text):
             except ValueError:
                 return None, f"`{tok}` needs a number of passes, as in `passes=8`, or `passes=all`"
             continue
+        pages = _PAGES_RE.match(tok)
+        if pages:
+            if marker.pages is not None:
+                return None, f"`{tok}` repeats `pages=`, which can appear once"
+            count = pages.group("count")
+            if not count.isdigit() or int(count) < 1:
+                return None, f"`{tok}` needs a whole number of pages, as in `pages=2`"
+            marker.pages = int(count)
+            continue
         factors = _FACTORS_RE.match(tok)
         if factors:
             if marker.factors is not None:
@@ -421,6 +436,7 @@ def _starts_marker(token):
     return (
         token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
         or token.lower() in _KEEP_WORDS or token.lower() == _FIND
+        or _PAGES_RE.match(token) is not None
     )
 
 
