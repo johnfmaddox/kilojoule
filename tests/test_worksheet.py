@@ -106,6 +106,30 @@ def test_the_statement_and_the_parts(tmp_path):
 
 
 @needs_pandoc
+def test_an_empty_table_is_left_out_and_given_values_are_unnumbered(tmp_path):
+    empty = ('<table><caption>State Properties</caption><thead><tr><th></th></tr></thead>'
+             '<tbody></tbody></table>')
+    nb = notebook(md("# T"), md("## Given\nA pipe."), code("#[student]\nkj.Summary()", outputs=[
+        {"output_type": "display_data", "metadata": {},
+         "data": {"text/latex": "\\begin{align}{ D }&={ 25 }\\end{align}", "text/plain": ""}},
+        {"output_type": "display_data", "data": {"text/html": empty}, "metadata": {}}]))
+    _, given, _, _, _, _ = worksheet_content(nb, tmp_path, "T-Worksheet")
+    assert "State Properties" not in given and "\\begin{align*}" in given
+
+
+@needs_pandoc
+def test_the_title_cells_byline_isnt_part_of_the_statement(tmp_path):
+    nb = turbine()
+    nb["cells"][0] = md("# Steam turbine\n\n*Jane Doe<br>\nME 321<br>*\n\nA power plant.")
+    _, given, _, _, _, _ = worksheet_content(nb, tmp_path, "T-Worksheet")
+    assert "A power plant." in given and "Jane Doe" not in given
+    # italics within a paragraph are the statement's
+    nb["cells"][0] = md("# Steam turbine\nA *large* power plant.")
+    _, given, _, _, _, _ = worksheet_content(nb, tmp_path, "T-Worksheet")
+    assert "large" in given
+
+
+@needs_pandoc
 def test_without_a_find_section_the_parts_are_the_find_list(tmp_path):
     nb = turbine()
     del nb["cells"][3]

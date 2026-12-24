@@ -248,14 +248,19 @@ def _output_markdown(cell) -> str:
             continue
         joined = {k: "".join(v) if isinstance(v, list) else v for k, v in data.items()}
         if "text/latex" in joined:
-            pieces.append(f"```{{=latex}}\n{joined['text/latex']}\n```")
+            # given values, unnumbered (kj.Summary()'s)
+            latex = re.sub(r"\\(begin|end)\{align\}", r"\\\1{align*}", joined["text/latex"])
+            pieces.append(f"```{{=latex}}\n{latex}\n```")
         elif "text/markdown" in joined:
             # a calculation's equations, unnumbered: they're given values
             text = re.sub(r"\\(begin|end)\{align\}", r"\\\1{align*}", joined["text/markdown"])
             # and one block, not one for each statement
             pieces.append(re.sub(r"\\end\{align\*\}\s*\\begin\{align\*\}", r"\\\\", text))
         elif "text/html" in joined and ("<table" in joined["text/html"] or "<figure" in joined["text/html"]):
-            pieces.append(joined["text/html"])
+            html = joined["text/html"]
+            if "<table" in html and "<td" not in html:
+                continue  # an empty table (no states yet)
+            pieces.append(html)
         else:
             image = next((m for m in ("image/png", "image/jpeg", "image/svg+xml") if m in joined), None)
             if image is not None:
@@ -374,7 +379,7 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
         heads = _headings(source)
         title = heads[0][2] if heads else ""
         title = _COMMENT_RE.sub("", title).strip()
-        intro = _without_first_heading(_clean_markdown(source))
+        intro = _without_byline(_without_first_heading(_clean_markdown(source)))
 
     # the Given
     given_cells, find_cells, given_range = _sections(cells, statement)
@@ -480,6 +485,15 @@ def _problem_cells(cells, statement, version, title_index, find_cells) -> list:
                                              and not reason.startswith("part ")):
             found.append(i)
     return found
+
+
+_BYLINE_RE = re.compile(r"^\s*([*_])(?![*_\s]).*(?<![*_\s])\1\s*$", re.S)
+
+
+def _without_byline(text: str) -> str:
+    """The title cell's text less its byline: a paragraph all in italics
+    (``*John Doe<br>University of Kentucky*``)"""
+    return "\n\n".join(p for p in re.split(r"\n\s*\n", text) if p.strip() and not _BYLINE_RE.match(p))
 
 
 def _points(nb, name) -> list:

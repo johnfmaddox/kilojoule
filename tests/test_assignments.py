@@ -255,6 +255,18 @@ def test_find_in_a_body_gets_a_scaffold():
     assert not any("assigns nothing" in w for w in version.warnings)
 
 
+def test_an_answer_the_kept_find_section_declares_unknown_still_gets_a_scaffold():
+    version = student(
+        md("# T"), code("#[student]\nq = Unknown('W')\nkj.Summary()"), md("## (a) Heat"),
+        ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    assert [(s.targets, s.units) for s in version.scaffolds] == [(["q"], ["W"])]
+    # a placeholder in kept code is the scaffold, written by hand
+    version = student(
+        md("# T"), md("## (a) Heat"), code("%%showcalc\n#[student]\nq = ...  # [W]"),
+        ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    assert version.scaffolds == []
+
+
 def test_find_in_a_plain_code_cell_is_no_rubric_warning():
     built = build_rubric(notebook(md("# P"), md("## (a) A <!--[2]-->"), code("x = 1  #[find]")), "p.ipynb")
     assert not any("find" in w or "display options" in w for w in built.warnings)

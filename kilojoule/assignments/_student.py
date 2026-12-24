@@ -594,7 +594,9 @@ def _answers(cells, warnings) -> List[_Answer]:
 
 
 def _assigned(text) -> set:
-    """The targets a code cell's top-level statements assign, as written"""
+    """The targets a code cell's top-level statements assign, as written,
+    less those it declares ``Unknown(...)``: the Find section names an
+    answer that way, and the student still calculates it"""
     _, body = _body(text)
     try:
         with _warnings.catch_warnings():
@@ -602,7 +604,17 @@ def _assigned(text) -> set:
             tree = ast.parse(body)
     except SyntaxError:
         return set()
-    return {ast.unparse(t) for node in tree.body for t in _flat_targets(node)}
+    return {ast.unparse(t) for node in tree.body if not _declares_unknown(node) for t in _flat_targets(node)}
+
+
+def _declares_unknown(node) -> bool:
+    """Whether statement `node` is ``x = Unknown(...)`` (or ``kj.Unknown``)"""
+    value = getattr(node, "value", None)
+    if not isinstance(node, (ast.Assign, ast.AnnAssign)) or not isinstance(value, ast.Call):
+        return False
+    func = value.func
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+    return name == "Unknown"
 
 
 def _scaffold_source(answers) -> str:
