@@ -1112,10 +1112,13 @@ class Renderer:
         return self.code_form(node) == "d"
 
     def _unknown_function_call(self, node):
-        """``T(t_0)``, with ``T`` an unknown function (``Unknown(units,
-        of=t)``) or one the solver solved: its symbol, styled, and the
-        point; ``None`` for any other call"""
-        if not isinstance(node.func, ast.Name) or node.keywords or len(node.args) != 1:
+        """``T(t_0)`` or ``T(t=t_0)``, with ``T`` an unknown function
+        (``Unknown(units, of=t)``, or made by a call form) or one the
+        solver solved: its symbol, styled, and the point; ``None`` for any
+        other call"""
+        if not isinstance(node.func, ast.Name) or len(node.args) + len(node.keywords) != 1:
+            return None
+        if node.keywords and node.keywords[0].arg is None:
             return None
         from . import calculus
 
@@ -1123,7 +1126,7 @@ class Renderer:
         if not (outcome.ok and calculus.is_callable(outcome.value)):
             return None
         symbol = self._render_name(node.func).symbolic
-        point = self.render(node.args[0])
+        point = self.render(node.args[0] if node.args else node.keywords[0].value)
         return Rendered(f"{symbol}\\left( {point.symbolic} \\right)",
                         f"{symbol}\\left( {point.numeric} \\right)")
 

@@ -1598,6 +1598,9 @@ class Calculations:
         self.lenient = None if self.strict else _unknowns.Session(self.namespace)
         cell = parse_cell(self.cell_string)
         self.tree = cell.tree
+        if self.lenient is not None:
+            # the points call forms' variables take their units from (D111)
+            self.lenient.tree = cell.tree
         # values its last run solved are unknowns again (D94, D95)
         self._cell = _solver.current_cell(cell.tree)
         registry = _unknowns.registry(self.namespace)
@@ -1822,7 +1825,8 @@ class Calculations:
         elif not (isinstance(result, _CheckedEquation) and getattr(result, "unknown", False)):
             return
         registry = self.lenient.registry
-        if any(_solver.is_function_variable(name, registry) and not _solver.called_only(node, name)
+        if any(_solver.is_function_variable(name, registry)
+               and not _solver.called_only(node, name, _solver.function_variable_name(name, registry))
                for name in self.lenient.missing(_reads(node))):
             return  # a differential equation: its solution is in the report
         shown = self.cell_output[start:]

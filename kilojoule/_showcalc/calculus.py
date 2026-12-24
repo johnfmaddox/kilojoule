@@ -115,10 +115,20 @@ def _function_quantity():
         class _FunctionQuantity(Quantity):
             """An unknown function, ``T(t)``: a quantity whose magnitude is
             the function applied to its variable. Calling it gives its
-            value at a point: ``T(t_0)``."""
+            value at a point: ``T(t_0)``, or ``T(t=t_0)``; ``T(t)`` is T
+            itself."""
 
-            def __call__(self, at):
-                return call(self, at)
+            def __call__(self, *args, **point):
+                magnitude = applied(self)
+                name = magnitude.func.__name__ if magnitude is not None else "the function"
+                variable = magnitude.func.kilojoule_of if magnitude is not None else None
+                return call(self, one_point(name, variable, args, point))
+
+            def __getitem__(self, key):
+                magnitude = applied(self)
+                if magnitude is None:
+                    return super().__getitem__(key)
+                raise TypeError(subscripted(magnitude.func.__name__, _name(magnitude.func.kilojoule_of)))
 
         _FunctionQuantity.__name__ = _FunctionQuantity.__qualname__ = "FunctionQuantity"
         FunctionQuantity = _FunctionQuantity
@@ -250,12 +260,42 @@ def call(function, at):
     if magnitude is None:
         raise TypeError("only an unknown function itself can be called, as T(t_0); not an expression of one")
     variable = magnitude.func.kilojoule_of
+    if is_variable(at) and _unknowns._magnitude(at) == _unknowns._magnitude(variable):
+        # T(t): the function itself (D110)
+        return function
     point = argument(at, variable, f"{magnitude.func.__name__}(...)")
     value = magnitude.func(point)
     units = getattr(function, "units", None)
     if units is None:
         return value
     return _unknowns._with_units(value, units, display_units(function))
+
+
+def one_point(name, variable, args, point):
+    """The one point a call ``name(...)`` of a function of `variable`
+    gives: ``T(t_0)`` or ``T(t=t_0)``, the variable's name as the keyword
+    (D110)
+
+    :raises TypeError: for none, more than one, or another keyword
+    """
+    of = _name(variable) if variable is not None else "its variable"
+    if len(args) + len(point) != 1:
+        raise TypeError(f"{name}(...) takes one value of {of}: {name}(a), or {name}({of}=a)")
+    if point:
+        (key, value), = point.items()
+        if variable is not None and not _is_unnamed_variable(variable) and key != of:
+            # (in plain Python a variable has no name: any keyword names it)
+            raise TypeError(f"{name} is a function of {of}, not {key}: {name}({of}=a)")
+        return value
+    return args[0]
+
+
+def subscripted(name, of) -> str:
+    """Why ``T[2]`` isn't a table entry when T is a function"""
+    return (f"{name} is a function of {of} here, so {name}[...] isn't a table entry: {name}({of}=a) is its "
+            f"value at a point. A cell that writes {name}({of}) or kj.d({name})/kj.d({of}) makes {name} a "
+            f"function, in place of a table column of that name; a function named otherwise "
+            f"({name}_f({of})) leaves the column as it is")
 
 
 def argument(at, variable, what):
@@ -440,6 +480,131 @@ def at(f, *args, **point):
     return _unknowns._with_units(result, units, display_units(f))
 
 
+# ---------------------------------------------------------------- call forms
+
+
+class CallForm:
+    """A call form in a ``%%showcalc`` statement (D110, D112): ``T(t)``,
+    ``q(r=R_o)``, or ``kj.d(T)/kj.d(t)``, which make `function` an
+    unknown function of `variables` when it isn't defined
+
+    `variables` is ``None`` for a call that names no variable
+    (``T(t_0)``, ``T(0)``): one that can't make T a function. `point` is
+    a keyword call's value (``R_o``), else ``None``.
+    """
+
+    __slots__ = ("function", "variables", "point", "node")
+
+    def __init__(self, function, variables, point=None, node=None):
+        self.function = function
+        self.variables = variables
+        self.point = point
+        self.node = node
+
+    def __repr__(self):
+        return f"CallForm({self.function!r}, {self.variables!r})"
+
+
+def _is_d(node, namespace) -> bool:
+    """Whether `node` is ``kj.d`` (the module under any name) or a name for it"""
+    import ast
+
+    match node:
+        case ast.Attribute(value=ast.Name(id=module), attr="d"):
+            return is_kilojoule(namespace.get(module))
+        case ast.Name(id=name):
+            return namespace.get(name) is d
+    return False
+
+
+def _differential_of(node, namespace):
+    """The name `node`, ``kj.d(name)``, ``kj.d(name, n)`` or
+    ``kj.d(name)**n``, takes the differential of; else ``None``"""
+    import ast
+
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+        node = node.left
+    if (isinstance(node, ast.Call) and _is_d(node.func, namespace) and node.args
+            and isinstance(node.args[0], ast.Name)):
+        return node.args[0].id
+    return None
+
+
+def call_forms(node, namespace, bound=frozenset()) -> list:
+    """The call forms statement `node` writes, in the order written
+    (D110, D112): ``T(t)`` and ``q(r=R_o)``, a call of a name with names
+    or one keyword; ``kj.d(T)/kj.d(t)``, a derivative of a name with
+    respect to a name; and any other call of a name, with ``None`` for its
+    variables. Calls in a ``lambda`` or ``def`` body aren't counted, nor
+    names the statement binds itself (`bound`)."""
+    import ast
+
+    forms = []
+
+    def visit(child):
+        match child:
+            case ast.Lambda() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
+                return
+            case ast.Call(func=ast.Name(id=name), args=args, keywords=keywords) if name not in bound:
+                if keywords and not args and len(keywords) == 1 and keywords[0].arg is not None:
+                    forms.append(CallForm(name, (keywords[0].arg,), keywords[0].value, child))
+                elif args and not keywords and all(isinstance(a, ast.Name) for a in args):
+                    forms.append(CallForm(name, tuple(a.id for a in args), None, child))
+                else:
+                    forms.append(CallForm(name, None, None, child))
+            case ast.BinOp(op=ast.Div(), left=left, right=right):
+                variable = _differential_of(right, namespace)
+                if variable is not None and variable not in bound:
+                    for inner in _numerator_differentials(left, namespace):
+                        if inner not in bound:
+                            forms.append(CallForm(inner, (variable,), None, child))
+        for grandchild in ast.iter_child_nodes(child):
+            visit(grandchild)
+
+    visit(node)
+    return forms
+
+
+def _numerator_differentials(node, namespace) -> list:
+    """The names a derivative's numerator takes differentials of: the
+    ``kj.d(T)`` in ``m*c_p*kj.d(T)``, not in a quotient of its own"""
+    import ast
+
+    found = []
+
+    def visit(child):
+        if isinstance(child, ast.BinOp) and isinstance(child.op, ast.Div):
+            visit(child.left)
+            return
+        name = _differential_of(child, namespace) if isinstance(child, ast.Call) else None
+        if name is not None:
+            found.append(name)
+            return
+        if isinstance(child, (ast.BinOp, ast.UnaryOp)):
+            for grandchild in ast.iter_child_nodes(child):
+                visit(grandchild)
+
+    visit(node)
+    return found
+
+
+def points(tree, name) -> list:
+    """The values a cell's code takes variable `name` at, in the order
+    written: the ``R_o`` of ``q(r=R_o)`` and of ``kj.at(f, r=R_o)``. A
+    method's keywords (``water.h(T=..., x=0)``) aren't counted."""
+    import ast
+
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if not (isinstance(node.func, ast.Name)
+                or (isinstance(node.func, ast.Attribute) and node.func.attr == "at")):
+            continue
+        found.extend(kw.value for kw in node.keywords if kw.arg == name)
+    return sorted(found, key=lambda n: (n.lineno, n.col_offset))
+
+
 # ---------------------------------------------------------------- solved functions
 
 
@@ -509,9 +674,13 @@ class SolvedFunction:
         """Whether it has a closed form, rather than a numeric solution in it"""
         return not _implemented(self.expression)
 
-    def __call__(self, at):
+    def __call__(self, *args, **at):
         import sympy
 
+        at = one_point(self.name, self.variable, args, at)
+        if is_variable(at) and _unknowns._magnitude(at) == self.symbol:
+            # T(t): the function itself (D110)
+            return self
         point = argument(at, self.variable, f"{self.name}(...)")
         if isinstance(point, sympy.Basic) and not point.is_number:
             if not self.symbolic:
@@ -519,6 +688,9 @@ class SolvedFunction:
                                 f"not an unknown")
             return self._quantity(self.expression.subs(self.symbol, point))
         return self._quantity(self._numbers(point))
+
+    def __getitem__(self, key):
+        raise TypeError(subscripted(self.name, str(self.symbol)))
 
     def _numbers(self, point):
         import numpy as np

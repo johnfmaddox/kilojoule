@@ -557,16 +557,24 @@ def _calls_only(rel, name) -> bool:
     """Whether every use of unknown function `name` in `rel` calls it at a
     point (``T(t_0)``, or in ``kj.at(...)`` or ``kj.Integral(...)``): a
     condition, not a differential equation"""
-    return all(called_only(side, name) for side in (rel.lhs, rel.rhs) if side is not None)
+    applied = rel.symbols[name][0] if name in rel.symbols else None
+    variable = str(applied.args[0]) if applied is not None and len(applied.args) == 1 else None
+    return all(called_only(side, name, variable) for side in (rel.lhs, rel.rhs) if side is not None)
 
 
-def called_only(tree, name) -> bool:
+def called_only(tree, name, variable=None) -> bool:
     """Whether every use of `name` in code `tree` calls it at a point,
     ``T(t_0)``, or is in ``kj.at(...)`` or ``kj.Integral(...)``: it's
-    taken at points, not as a function"""
+    taken at points, not as a function
+
+    :param variable: the name of the function's variable: ``T(t)`` is the
+        function itself (D110), not a point
+    """
     def visit(node, inside_at):
         if isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id == name:
+                if variable is not None and not inside_at and _itself(node, variable):
+                    return False
                 return all(visit(arg, inside_at) for arg in [*node.args, *node.keywords])
             if isinstance(node.func, ast.Attribute) and node.func.attr in ("at", "Integral"):
                 inside_at = True
@@ -575,6 +583,22 @@ def called_only(tree, name) -> bool:
         return all(visit(child, inside_at) for child in ast.iter_child_nodes(node))
 
     return visit(tree, False)
+
+
+def _itself(call, variable) -> bool:
+    """Whether `call` is ``T(t)`` or ``T(t=t)``, its function's variable
+    `variable` its point: the function itself"""
+    point = call.args[0] if len(call.args) == 1 and not call.keywords else (
+        call.keywords[0].value if len(call.keywords) == 1 and not call.args else None)
+    return isinstance(point, ast.Name) and point.id == variable
+
+
+def function_variable_name(name, registry):
+    """The name of the variable unknown function `name` is a function of"""
+    entry = registry.entries.get(name)
+    if entry is None or not _calculus.is_function(entry.value):
+        return None
+    return str(_unknowns._magnitude(_calculus.function_variable(entry.value)))
 
 
 def _order(rel, name) -> int:

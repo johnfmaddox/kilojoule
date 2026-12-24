@@ -770,6 +770,15 @@ class Registry:
         """the shown outputs of cells with lines the solver can draw
         again (:class:`~kilojoule.display.Calculations`, each with its
         display ID), so a later cell's solve can update them in place"""
+        self.variables = {}
+        """name -> :class:`AutoVariable`, the independent variables call
+        forms made (``T(t)``, D110)"""
+        self.replaced = {}
+        """name -> what a call form's function or variable replaced in the
+        namespace (a table column, D114), as Markdown"""
+        self.unsettled = set()
+        """the functions call forms made whose units no equation has
+        settled yet (D111)"""
 
     def is_variable(self, name) -> bool:
         """Whether `name` is an unknown of a relation the solver hasn't
@@ -824,6 +833,20 @@ def reset():
     _REGISTRIES.clear()
 
 
+@dataclass
+class AutoVariable:
+    """An independent variable a call form made (``T(t)``, D110)"""
+
+    name: str
+    value: object
+    line: int | None = None
+    units_from: str | None = None
+    """``"point"`` (the first value the cell takes it at), ``"setting"``
+    (``solver.variables``) or ``None`` (no units)"""
+    point: str | None = None
+    """for units from a point, the point as written"""
+
+
 class LenientLocals(dict):
     """The local namespace a statement runs with in lenient mode
 
@@ -845,6 +868,9 @@ class LenientLocals(dict):
         return self.session.namespace
 
     def __getitem__(self, name):
+        refused = self.session.refused.get(name)
+        if refused is not None:
+            raise TypeError(refused)
         if self.session.defined(name) or name in self.session.bound:
             raise KeyError(name)
         return self.session.supply(name)
@@ -908,6 +934,17 @@ class Session:
     shown: dict | None = None
     """the unknowns' entries when the cell ended, so its list can be
     shown again later without those solved since (D98)"""
+    tree: object = None
+    """the cell's code, parsed: the points a call form's variable takes
+    its units from (D111)"""
+    refused: dict = field(default_factory=dict)
+    """name -> why the current statement's call of it can't make it a
+    function (``T(t_0)`` with no T, D110), raised where it's used"""
+    variables_used: dict = field(default_factory=dict)
+    """name -> the lines that used it, for each variable a call form made"""
+    functions_used: dict = field(default_factory=dict)
+    """name -> the lines that used it, for each function a call form made
+    in place of a table column (D114)"""
 
     def __post_init__(self):
         if self.registry is None:
@@ -928,6 +965,191 @@ class Session:
         self.families = set()
         self.bound = _nested_bindings(node) if node is not None else frozenset()
         self.indexed = _indexed_only(node)
+        self.refused = {}
+        if node is not None:
+            self._call_forms(node)
+            if self.registry.unsettled:
+                self._settle_units(node)
+
+    # ---------------------------------------------------------- call forms
+
+    def _call_forms(self, node):
+        """Make the unknown functions and independent variables the
+        statement's call forms name: ``T(t)``, ``q(r=R_o)``,
+        ``kj.d(T)/kj.d(t)`` (D110–D114)"""
+        from . import calculus
+
+        forms = calculus.call_forms(node, self.namespace, self.bound)
+        if not forms:
+            return
+        for form in forms:
+            if form.variables is None or not self._free_function(form.function):
+                continue
+            variables = [self._variable(name, form) for name in form.variables]
+            if None in variables:
+                continue
+            if len(variables) > 1:
+                self.refused[form.function] = (
+                    f"{_written(form)}: a function of more than one variable isn't made from a call yet")
+                continue
+            self._function(form.function, variables[0])
+        for form in forms:
+            if form.variables is None and self._free_function(form.function) and form.function not in self.refused:
+                self.refused[form.function] = self._not_a_function(form)
+        for form in forms:
+            for name in form.variables or ():
+                if name in self.registry.variables and self.namespace.get(name) is self.registry.variables[name].value:
+                    _note_line(self.variables_used, name, self.line)
+            if form.function in self.registry.replaced and _is_function_entry(
+                    self.registry.entries.get(form.function)):
+                _note_line(self.functions_used, form.function, self.line)
+
+    def _free_function(self, name) -> bool:
+        """Whether a call form can make `name` a function: it isn't
+        defined, or names a table column, and isn't an unknown already"""
+        from ..organization import Column
+
+        if name in self.bound or _is_display_form(name):
+            return False
+        if name in self.namespace:
+            return isinstance(self.namespace[name], Column)
+        return not hasattr(builtins, name) and name not in self.registry.entries
+
+    def _variable(self, name, form):
+        """Independent variable `name` for call form `form`: the one the
+        namespace holds, or one made now; ``None`` if `name` holds a value
+        (refused)"""
+        from ..organization import Column
+        from . import calculus
+
+        value = self.namespace.get(name)
+        if calculus.is_variable(value):
+            return value
+        if name in self.bound or (value is None and hasattr(builtins, name)) or (
+                value is not None and not isinstance(value, Column)):
+            if form.point is None:
+                # T(t_0), with no T: t_0 is a point, and T's variable isn't named
+                self.refused[form.function] = self._not_a_function(form)
+            else:
+                self.refused[form.function] = (
+                    f"{_written(form)}: {name} is already defined, so it can't be {form.function}'s variable: "
+                    f"a name that isn't defined is made one, or one declared with kj.Variable('units')")
+            return None
+        units, units_from, point = self._variable_units(name)
+        made = calculus.Variable(units, name=name)
+        if value is not None:
+            self.registry.replaced[name] = _column_text(value, self.namespace)
+        self.namespace[name] = made
+        self.registry.entries.pop(name, None)  # t used before as an unknown
+        self.registry.variables[name] = AutoVariable(name, made, self.line, units_from, point)
+        _note_line(self.variables_used, name, self.line)
+        logger.debug("variable %s (call form), units %s from %s", name, units, units_from)
+        return made
+
+    def _variable_units(self, name):
+        """``(units, units_from, point)`` for a variable a call form makes:
+        those of the first value the cell takes it at, else its
+        ``solver.variables`` setting, else none (D111)"""
+        import ast
+
+        from .. import params
+        from ..units import Quantity
+        from . import calculus
+
+        for node in calculus.points(self.tree, name) if self.tree is not None else ():
+            try:
+                value = eval(compile(ast.Expression(node), "<showcalc>", "eval"), self.namespace)
+            except Exception:
+                continue
+            if isinstance(value, Quantity) and not is_unknown(value):
+                return value.units, "point", ast.unparse(node)
+        units = params["solver.variables"].get(name)
+        if units:
+            return units, "setting", None
+        return None, None, None
+
+    def _function(self, name, variable):
+        """Make `name` an unknown function of `variable` (D110), in the
+        units its name gives, else dimensionless; it takes the place of a
+        table column of that name (D114)"""
+        from . import calculus
+
+        units, display, units_from = _units_for(name)
+        if units is None:
+            units, display, units_from = "", None, None
+        value = calculus.implied_function(name, variable, units, display)
+        self.registry.entries[name] = Entry(name, "undefined", value, units_from, line=self.line)
+        self.registry.unsettled.add(name)
+        if name in self.namespace:
+            self.registry.replaced[name] = _column_text(self.namespace.pop(name), self.namespace)
+        logger.debug("unknown function %s of %s (call form), units %s", name, variable, units)
+
+    def _settle_units(self, node):
+        """Give the functions call forms made the units of the first
+        equation they're in: their name's, if those fit it, else the
+        equation's (D111, as D108)"""
+        from ..units import display_units
+        from . import calculus
+
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Compare)
+                and len(node.value.ops) == 1 and isinstance(node.value.ops[0], ast.Eq)):
+            return
+        sides = [node.value.left, node.value.comparators[0]]
+        used = [{n.id for n in ast.walk(side) if isinstance(n, ast.Name)} for side in sides]
+        for name in sorted((used[0] | used[1]) & self.registry.unsettled):
+            entry = self.registry.entries.get(name)
+            if entry is None or not calculus.is_function(entry.value):
+                self.registry.unsettled.discard(name)
+                continue
+            if (name in used[0]) == (name in used[1]):
+                continue  # on both sides, or neither: the next equation
+            variable = calculus.function_variable(entry.value)
+            within = 0 if name in used[0] else 1
+            found = self._side_values(sides, entry, calculus.implied_function(name, variable, "", None))
+            if found is None:
+                continue
+            a, b = found[within], found[1 - within]
+            units = getattr(b, "units", None) / getattr(a, "units", 1) if hasattr(b, "units") else (
+                1 / a.units if hasattr(a, "units") else None)
+            if units is None:
+                units = ""
+            display = display_units(b) if hasattr(b, "units") and not getattr(a, "units", None) else None
+            trial = calculus.implied_function(name, variable, units, display or None)
+            checked = self._side_values(sides, entry, trial)
+            if checked is None or not _same_units(*checked):
+                continue
+            self.registry.unsettled.discard(name)
+            if _same_units(entry.value, trial) and entry.units_from is not None:
+                continue  # the name's units fit
+            entry.value, entry.units_from = trial, "equation"
+            logger.debug("unknown function %s: units %s from line %s", name, units, self.line)
+
+    def _side_values(self, sides, entry, trial):
+        """The values of an equation's `sides` with `entry`'s function
+        `trial`; ``None`` if they can't be worked out"""
+        original = entry.value
+        entry.value = trial
+        try:
+            return [eval(compile(ast.Expression(side), "<showcalc>", "eval"), self.namespace, self.locals)
+                    for side in sides]
+        except Exception:
+            return None
+        finally:
+            entry.value = original
+
+    def _not_a_function(self, form) -> str:
+        """Why call form `form`, ``T(t_0)`` with T not defined, can't make
+        T a function"""
+        name = form.function
+        if name in self.namespace:
+            text = f"{_written(form)}: {name} is {_column_text(self.namespace[name], self.namespace)}, not a function"
+        else:
+            text = f"{_written(form)}: {name} isn't defined"
+            match = self._close_match(name)
+            if match:
+                text += f" (did you mean `{match}`?)"
+        return (text + f". To make {name} an unknown function, call it with its variable's name, {name}(t), "
+                f"or give a point with it, {name}(t=t_0)")
 
     def defined(self, name) -> bool:
         return name in self.namespace or hasattr(builtins, name)
@@ -937,10 +1159,13 @@ class Session:
 
         A name the statement uses only with an index is a :class:`Family`,
         listed by its elements."""
-        if name in self.indexed and not isinstance(name, (Cell, Indexed)):
+        refused = self.refused.get(name)
+        if refused is not None:
+            raise TypeError(refused)
+        entry = self.registry.entries.get(name)
+        if name in self.indexed and not isinstance(name, (Cell, Indexed)) and not _is_function_entry(entry):
             self.families.add(name)
             return Family(self, name)
-        entry = self.registry.entries.get(name)
         if entry is None:
             units, display, units_from = _units_for(name)
             symbol = _symbol(name)
@@ -989,6 +1214,7 @@ class Session:
                     names.add(name)
                 case ast.Subscript(value=ast.Name(id=container), slice=index, ctx=ast.Load()) if (
                     container in indexed and container not in bound and not self.defined(container)
+                    and not _is_function_entry(self.registry.entries.get(container))
                 ):
                     # cp[3] with no cp: the unknown cp[3]
                     key = self._index(index, bound)
@@ -1329,6 +1555,8 @@ class Session:
         if self.used or self.made or self.skipped:
             # (empty if the solver gave them all values)
             blocks.append(self._unknowns_summary())
+        if self.variables_used or self.functions_used:
+            blocks.append(self._variables_summary())
         # (a column the solver added goes when its value is cleared)
         columns = [n for n in self.columns if n in self.registry.columns]
         if columns:
@@ -1393,7 +1621,14 @@ class Session:
             entry = entries.get(name)
             if entry is None or name in self.made:
                 continue
-            if entry.kind == "undefined" and isinstance(name, Cell):
+            from . import calculus
+
+            if entry.kind == "undefined" and calculus.is_function(entry.value):
+                # T(t), with no T: a call form made it (D110)
+                variable = _magnitude(calculus.function_variable(entry.value))
+                text = (f"{symbol(name)} is an unknown function of ${name_to_latex(str(variable))}$; "
+                        f"used on {lines(used_on)}; " + _units_note(entry))
+            elif entry.kind == "undefined" and isinstance(name, Cell):
                 text = f"{symbol(name)} isn't in the table; used on {lines(used_on)}; " + _units_note(entry)
             elif entry.kind == "undefined":
                 text = f"{symbol(name)} isn't defined"
@@ -1459,6 +1694,58 @@ class Session:
         if not rows:
             return ""
         return "**Unknowns**\n\n" + "\n".join(f"- {row}" for row in rows)
+
+    def _variables_summary(self) -> str:
+        """The Markdown list of the independent variables call forms made
+        that this run used (D110, D111)"""
+        from .. import params
+        from ..display import name_to_latex
+        from ..units import display_units
+
+        from . import calculus
+
+        def where(used_on):
+            numbers = [str(n) for n in sorted(used_on)]
+            return ("line " if len(numbers) == 1 else "lines ") + (
+                numbers[0] if len(numbers) == 1 else ", ".join(numbers[:-1]) + " and " + numbers[-1])
+
+        rows = []
+        for name, used_on in self.functions_used.items():
+            entry = self.registry.entries.get(name)
+            solved = self.namespace.get(name)
+            if entry is not None and calculus.is_function(entry.value):
+                variable = str(_magnitude(calculus.function_variable(entry.value)))
+            elif isinstance(solved, calculus.SolvedFunction):
+                variable = str(solved.symbol)
+            else:
+                continue
+            rows.append(f"${name_to_latex(name)}$ is a function of ${name_to_latex(variable)}$; used on "
+                        f"{where(used_on)}. {name} was {self.registry.replaced[name]} before; it's the "
+                        f"function now, so `{name}[...]` isn't the table's in this notebook")
+        functions = bool(rows)
+        for name, used_on in self.variables_used.items():
+            auto = self.registry.variables.get(name)
+            if auto is None:
+                continue
+            text = f"${name_to_latex(name)}$ is an independent variable; used on {where(used_on)}; "
+            units = getattr(auto.value, "units", None)
+            if units is None:
+                text += (f"no units: give a point with them, as in T({name}={name}_0), or set "
+                         f"`solver.variables` (`{name} = 'units'`)")
+            else:
+                shown = _unit_text(display_units(auto.value) or f"{units:~P}" or "dimensionless")
+                if auto.units_from == "point":
+                    text += f"units {shown} from `{auto.point}`"
+                else:
+                    text += f"units {shown}, its `solver.variables` setting"
+            if name in self.registry.replaced:
+                text += (f". {name} was {self.registry.replaced[name]} before; it's the variable now, "
+                         f"so `{name}[...]` isn't the table's in this notebook")
+            rows.append(text)
+        if not rows:
+            return ""
+        heading = "**Functions and variables**" if functions else "**Variables**"
+        return heading + "\n\n" + "\n".join(f"- {row}" for row in rows)
 
     def _close_match(self, name):
         """A defined name that `name` is likely a typo of: the same but for
@@ -1604,6 +1891,37 @@ def _function_value(name, namespace):
     return entry.value if entry is not None else None
 
 
+def _note_line(used, name, line):
+    """Add `line` to `name`'s lines in `used`"""
+    lines = used.setdefault(name, [])
+    if line is not None and line not in lines:
+        lines.append(line)
+
+
+def _is_function_entry(entry) -> bool:
+    """Whether registry entry `entry` is an unknown function"""
+    if entry is None:
+        return False
+    from . import calculus
+
+    return calculus.is_function(entry.value)
+
+
+def _written(form) -> str:
+    """Call form `form` as written"""
+    import ast
+
+    return ast.unparse(form.node) if form.node is not None else f"{form.function}(...)"
+
+
+def _column_text(value, namespace) -> str:
+    """What a call form's name held, as Markdown: ``the `states` column``"""
+    table = getattr(value, "table", None)
+    if table is not None:
+        return f"the `{_table_name(table, namespace)}` column"
+    return _held(value)
+
+
 def _is_display_form(name) -> bool:
     """Whether `name` is a ``#=`` line's display form (``cancel``,
     ``Sum``, ``tex``, ...: :mod:`.forms`)"""
@@ -1654,6 +1972,22 @@ def _cell_fields(name) -> dict:
     if isinstance(name, Indexed):
         return {"base": name.base, "index": name.index}
     return {}
+
+
+def _same_units(a, b) -> bool:
+    """Whether `a` and `b` have the same dimensions (a plain number has
+    none)"""
+    from ..units import Quantity
+
+    def dimensions(value):
+        if isinstance(value, Quantity):
+            return value.dimensionality
+        return Quantity(1, "").dimensionality
+
+    try:
+        return dimensions(a) == dimensions(b)
+    except Exception:
+        return False
 
 
 def _same_dimensions(value, units) -> bool:

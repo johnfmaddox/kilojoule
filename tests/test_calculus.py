@@ -604,3 +604,128 @@ def test_a_constraint_between_functions_with_derivatives_is_not_solved_yet():
     output = Calculations(namespace=namespace, input_string=source.replace("METHOD", "auto"),
                           solve=True).cell_output
     assert "line 6 has no derivative but ties functions that have one" in output
+
+
+# ---------------------------------------------------------------- call forms (D110–D114)
+
+
+CALLED = """m*c_p*kj.d(T_c)/kj.d(t) == -UA*(T_c - T_inf)
+T_c(t=t_0) == T_0
+"""
+
+
+def _columns(**more):
+    """A notebook's namespace: the symbols' table columns (T, x, q, ...),
+    then the mug's values"""
+    namespace = {}
+    exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
+    namespace.update(_mug(**more))
+    return namespace
+
+
+def test_a_derivative_of_undefined_names_makes_the_function_and_variable():
+    namespace = _mug()
+    output = Calculations(namespace=namespace, input_string=CALLED, solve=True).cell_output
+    assert "**Solved** lines 2 and 3 for $T_{c}$, symbolically" in output
+    assert calculus.is_variable(namespace["t"]) and namespace["t"].units == Quantity(1, "min").units
+    at = Quantity(30, "min")
+    assert namespace["T_c"](at).to("degC").magnitude == pytest.approx(_exact(namespace, 30), rel=1e-7)
+    assert namespace["T_c"](t=at) == namespace["T_c"](at)  # a point by its variable's name
+    assert namespace["T_c"](namespace["t"]) is namespace["T_c"]  # T_c(t): the function itself
+    assert "- $t$ is an independent variable; used on lines 2 and 3; units min from `t_0`" in output
+
+
+def test_a_call_with_a_variables_name_is_the_function():
+    namespace = _mug()
+    source = "m*c_p*kj.d(T_c(t))/kj.d(t) == -UA*(T_c(t) - T_inf)\nT_c(t_0) == T_0\n"
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** lines 2 and 3 for $T_{c}$, symbolically" in output
+    # no point with units before the equation: t takes its setting's
+    assert namespace["t"].units == Quantity(1, "s").units
+    assert "units s, its `solver.variables` setting" in output
+    assert namespace["T_c"](Quantity(30, "min")).to("degC").magnitude == pytest.approx(_exact(namespace, 30), rel=1e-7)
+
+
+def test_a_variables_units_follow_the_setting():
+    params["solver.variables"] = {"t": "min"}
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string="kj.d(T_c)/kj.d(t) == Quantity(1, 'K/min')\n")
+    assert namespace["t"].units == Quantity(1, "min").units
+
+
+def test_a_variables_setting_takes_units_pint_knows():
+    from kilojoule import ParameterError
+
+    with pytest.raises(ParameterError, match="pint doesn't know"):
+        params["solver.variables"] = {"t": "fortnights2"}
+
+
+def test_a_call_at_a_value_doesnt_make_a_function():
+    namespace = _mug()
+    with pytest.raises(TypeError, match=r"T_c isn't defined\. .* T_c\(t\), or give a point with it, T_c\(t=t_0\)"):
+        Calculations(namespace=namespace, input_string="T_c(t_0) == T_0\n")
+    assert "T_c" not in namespace and "t" not in namespace
+
+
+def test_a_keyword_call_makes_the_variable_with_the_points_units():
+    namespace = _columns(h=Quantity(10, "W/m^2/K"), R_o=Quantity(0.05, "m"), T_s=Quantity(80, "degC"))
+    output = Calculations(namespace=namespace, input_string="q(r=R_o) == h*(T_s - T_inf)\n").cell_output
+    assert calculus.is_variable(namespace["r"]) and namespace["r"].units == Quantity(1, "m").units
+    entry = unknowns.registry(namespace).entries["q"]
+    # q's name gives the processes column's kJ/kg; the equation's W/m² fit it
+    assert calculus.is_function(entry.value) and entry.value.units == Quantity(1, "W/m^2").units
+    assert r"\left( R_{o} \right) &=" in output
+    assert "units m from `R_o`" in output
+
+
+def test_a_defined_name_isnt_made_a_variable():
+    namespace = _mug(r=Quantity(1, "m"), R_o=Quantity(0.05, "m"))
+    with pytest.raises(TypeError, match="r is already defined, so it can't be q_s's variable"):
+        Calculations(namespace=namespace, input_string="q_s(r=R_o) == Quantity(1, 'W/m^2')\n")
+
+
+def test_a_column_name_becomes_the_function():
+    namespace = _columns()
+    source = CALLED.replace("T_c", "T")
+    first = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert isinstance(namespace["T"], calculus.SolvedFunction)
+    assert ("- $T$ is a function of $t$; used on lines 2 and 3. T was the `kj.states` column before; it's the "
+            "function now, so `T[...]` isn't the table's in this notebook") in first
+    with pytest.raises(TypeError, match=r"T is a function of t here, so T\[\.\.\.\] isn't a table entry"):
+        Calculations(namespace=namespace, input_string="T[2]\n")
+    # run again: the same
+    assert Calculations(namespace=namespace, input_string=source, solve=True).cell_output == first
+
+
+def test_a_boundary_value_problem_with_no_declarations():
+    namespace = _columns(m_fin=Quantity(20, "1/m"), theta_b=Quantity(60, "delta_degC"), L=Quantity(0.1, "m"),
+                         x_0=Quantity(0, "m"))
+    source = """kj.d(theta, 2)/kj.d(x)**2 == m_fin**2*theta
+theta(x=x_0) == theta_b
+kj.at(kj.d(theta)/kj.d(x), x=L) == Quantity(0, "K/m")
+theta_L = theta(L)
+"""
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    # theta's name gives no units: line 3's
+    assert "**Solved** lines 2, 3 and 4 for $\\theta$, symbolically" in output
+    assert namespace["theta_L"].to("delta_degC").magnitude == pytest.approx(60 / math.cosh(2.0), rel=1e-6)
+    assert "x was the `kj.states` column before; it's the variable now" in output
+
+
+def test_a_function_of_two_variables_isnt_made_from_a_call_yet():
+    namespace = _mug()
+    with pytest.raises(TypeError, match="more than one variable"):
+        Calculations(namespace=namespace, input_string="T_c(t, z) == T_0\n")
+
+
+def test_an_unknown_function_takes_its_variables_name():
+    t = kj.Variable("min")
+    T = kj.Unknown("degC", of=t)
+    assert T(t=Quantity(1, "hr")).magnitude.args == (60,)
+    assert T(t) is T
+    with pytest.raises(TypeError, match="takes one value of"):
+        T()
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=MUG)
+    with pytest.raises(TypeError, match="T is a function of t, not x: T\\(t=a\\)"):
+        unknowns.registry(namespace).entries["T"].value(x=Quantity(1, "hr"))

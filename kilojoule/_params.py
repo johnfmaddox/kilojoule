@@ -191,6 +191,33 @@ def _regex_rules(value):
     return dict(value)
 
 
+#: ``solver.variables``'s default: the units of a variable a call form
+#: makes (``T(t)``, D111) when the cell gives it no point with units
+DEFAULT_VARIABLE_UNITS = {"t": "s", "x": "m", "y": "m", "z": "m", "r": "m"}
+
+
+def _variable_units(value):
+    """``{name: units}``, each units text pint reads (``""`` for none)"""
+    from kilojoule.units import ureg as registry
+
+    if not isinstance(value, dict):
+        raise ParameterError(f"must be a dict of variable name: units, e.g. {{'t': 'min'}}, not {value!r}")
+    checked = {}
+    for name, units in value.items():
+        if not (isinstance(name, str) and name.isidentifier()):
+            raise ParameterError(f"a variable's name must be a Python name, such as 't', not {name!r}")
+        if units is None:
+            continue
+        if not isinstance(units, str):
+            raise ParameterError(f"solver.variables.{name} must be units text, such as 'min', not {units!r}")
+        try:
+            registry.Unit(units)
+        except Exception:
+            raise ParameterError(f"solver.variables.{name}: pint doesn't know the units {units!r}") from None
+        checked[name] = units
+    return checked
+
+
 def _shortcuts(value):
     from kilojoule import aliases
 
@@ -451,6 +478,11 @@ def _parameters():
             "if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; "
             "%%showcalc --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker "
             "for the equations solved with its line"),
+        "solver.variables": _Parameter(
+            lambda: dict(DEFAULT_VARIABLE_UNITS), _variable_units,
+            "the units of an independent variable a %%showcalc call form makes (T(t), q(r=R_o)) "
+            "when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m "
+            "by default", mapping=True),
         "solver.time_limit": _Parameter(
             5.0, _seconds,
             "how long, in seconds, the solver tries for a symbolic solution of a group of "
