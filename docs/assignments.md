@@ -141,7 +141,7 @@ preamble = '''
 '''
 ```
 
-With `engrpaper`, the statement is its `\problemstatementgivenfind`, every page is on its grid, and the page label is its center footer. The profile is the one the notebook's `setup(..., profile=...)` names; `export_worksheet(profile=..., style=..., preamble=...)` and `--profile`/`--style` override it. A problem's worksheet has no problem number, course or term: the assignment adds those.
+With `engrpaper`, the statement is its `\problemstatementgivenfind`, every page is on its grid, and the page label is its center footer. Without it, the label is at the left of the footer and the title at the right. The profile is the one the notebook's `setup(..., profile=...)` names; `export_worksheet(profile=..., style=..., preamble=...)` and `--profile`/`--style` override it. A problem's worksheet has no problem number, course or term: the assignment adds those.
 
 ## An assignment
 
