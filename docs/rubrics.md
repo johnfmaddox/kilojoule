@@ -20,6 +20,7 @@ A marker is a bracket at the start of a comment.
 | `[+]`    | added to the previous item instead of starting a new one        |
 | `[3 sr]` | how this line's equation appears in the rubric (letters below)  |
 | `[3 @c]` | filed under part (c), wherever the cell is                      |
+| `[student]` | kept in the student version, not a rubric item ([Student versions](assignments.md)) |
 
 Options combine, e.g. `[2 r @c]`. Text after the bracket is the item's label, or a note.
 
@@ -285,7 +286,7 @@ kj.Summary(['F_net', 'mdot_fuel', 'AF'])  #[-]
 - Markdown markers never attach to the next line.
 
 > [!NOTE]
-> Hidden `<!--[…]-->` comments in Markdown cells stay in the notebook's source, so they reach students if those cells are in the student version. Keep grader notes in solution cells, which aren't.
+> The student version made by `export_student()` removes every Markdown comment from the cells it keeps, so hidden points and grader notes don't reach students ([Student versions](assignments.md)). A copy made another way, such as CoCalc's, keeps them.
 
 ## Equations
 

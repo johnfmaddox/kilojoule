@@ -16,6 +16,8 @@ simple syntax and readable output come before speed.
   equations, with the numbers substituted.
 - Grading rubrics written into solution notebooks, and tools to grade a
   class with them (:doc:`rubrics`).
+- Student versions of solution notebooks, from the cells marked for
+  students (:doc:`assignments`).
 
 Installation
 ============
@@ -46,6 +48,7 @@ notebooks.
    Solving equations <solver>
    Styles by role <styles>
    Grading rubrics <rubrics>
+   Student versions <assignments>
    Migrating notebooks <migrating>
 
 .. toctree::

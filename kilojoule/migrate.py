@@ -37,6 +37,15 @@ The rules:
   is left alone. ``import numpy as np`` and ``import
   matplotlib.pyplot as plt`` are added where the notebook uses them.
   ``#=`` lines keep ``formulas.NAME`` (D49).
+- ``nbgrader`` (roadmap D82, D83): nbgrader cell metadata (CoCalc's)
+  marks what the student version removes; kiloJoule marks what it keeps
+  (:mod:`kilojoule.assignments`). Each cell CoCalc kept gets ``#[student]``
+  on its first line (``<!--[student]-->`` in Markdown, ``locked`` added for
+  a locked or graded cell) unless it's part of the problem statement,
+  which is kept without a mark. A cell with hidden tests gets a
+  ``#[student locked]`` on each statement outside them. The metadata is
+  then dropped, so the file is rewritten in its own JSON style. A cell
+  that can't be converted keeps its metadata and is listed.
 """
 
 import argparse
@@ -48,6 +57,7 @@ import re
 import shlex
 import sys
 import tokenize
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
@@ -112,6 +122,7 @@ class Change:
     before: str
     after: Optional[str] = None
     problem: Optional[str] = None
+    note: Optional[str] = None  # a change besides the source's (metadata)
 
 
 # ------------------------------------------------------------ repeat flags
@@ -572,6 +583,125 @@ RULES = [
 ]
 
 
+# ----------------------------------------------------------------- nbgrader
+
+_STUBS = ("YOUR ANSWER HERE", "# YOUR CODE HERE\nraise NotImplementedError()")
+_HIDDEN = re.compile(r"^[ \t]*#+[ \t]*(BEGIN|END) HIDDEN TESTS[ \t]*$", re.M)
+
+
+def _with_first_line(source: str, line: str) -> str:
+    """`source` with `line` added as its first line, after a ``%%`` magic"""
+    lines = source.split("\n")
+    first = next((i for i, ln in enumerate(lines) if ln.strip()), 0)
+    at = first + 1 if lines[first].lstrip().startswith("%%") else first
+    return "\n".join(lines[:at] + [line] + lines[at:])
+
+
+def _mark_outside_hidden(source: str, marker: str) -> str:
+    """`source` with `marker` on each top-level statement outside its
+    hidden-test regions: ending the statement's last line, or on its own
+    line above it if that line has a comment
+
+    :raises ValueError: if it can't be done
+    """
+    lines = source.split("\n")
+    first = next((i for i, ln in enumerate(lines) if ln.strip()), 0)
+    offset = first + 1 if lines[first].lstrip().startswith("%%") else 0
+    body = "\n".join(lines[offset:])
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)  # "\d" in a string
+            tree = ast.parse(body)
+    except SyntaxError:
+        raise ValueError("the cell with hidden tests isn't valid Python: convert it by hand") from None
+    regions, start = [], None
+    for m in _HIDDEN.finditer(body):
+        row = body.count("\n", 0, m.start()) + 1
+        if m.group(1) == "BEGIN":
+            start = row
+        elif start is not None:
+            regions.append((start, row))
+            start = None
+    if start is not None:
+        raise ValueError("a BEGIN HIDDEN TESTS has no END: convert the cell by hand")
+    comment_rows = {tok.start[0] for tok in tokenize.generate_tokens(io.StringIO(body).readline)
+                    if tok.type == tokenize.COMMENT}
+    body_lines = body.split("\n")
+    body_first = next((i for i, ln in enumerate(body_lines) if ln.strip()), 0) + 1
+    above = []
+    for statement in tree.body:
+        if any(a <= statement.lineno <= b for a, b in regions):
+            continue
+        last = statement.end_lineno
+        if last not in comment_rows:
+            body_lines[last - 1] = body_lines[last - 1].rstrip() + f"  {marker}"
+        elif statement.lineno > body_first:
+            above.append(statement.lineno)
+        else:
+            raise ValueError("the cell's first statement ends in a comment: convert the cell by hand")
+    for row in sorted(above, reverse=True):
+        body_lines.insert(row - 1, marker)
+    return "\n".join(lines[:offset] + body_lines)
+
+
+def nbgrader_markers(nb: dict) -> list:
+    """Turn nbgrader cell metadata into ``#[student]`` markers, in place
+    (the ``nbgrader`` rule)
+
+    :returns: a :class:`Change` for each cell changed or that couldn't be
+    """
+    cells = nb.get("cells", [])
+    if not any("nbgrader" in c.get("metadata", {}) for c in cells):
+        return []
+    from .assignments._student import statement_cells
+
+    statement = statement_cells(cells)
+    changes = []
+    for index, cell in enumerate(cells):
+        metadata = cell.get("metadata", {})
+        g = metadata.get("nbgrader") or {}
+        kind = cell.get("cell_type")
+        before = _source(cell)
+        after, note = before, None
+        try:
+            if g.get("remove"):
+                if index in statement:
+                    raise ValueError(
+                        f"marked remove, but it's part of the problem statement ({statement[index]}), "
+                        "which the student version keeps: move it out of that section, or delete it")
+                note = "removed from the student version, as before"
+            elif not before.strip():
+                note = "empty"
+            elif index in statement:
+                note = f"kept as part of the problem statement ({statement[index]})"
+            else:
+                locked = bool(g.get("locked") or g.get("grade"))
+                if g.get("solution") and before.strip() not in _STUBS:
+                    raise ValueError("an nbgrader solution cell, which students fill in: convert it by hand")
+                words = "student locked" if locked else "student"
+                if kind == "markdown":
+                    after = _with_first_line(before, f"<!--[{words}]-->")
+                elif kind == "code" and _HIDDEN.search(before):
+                    after = _mark_outside_hidden(before, f"#[{words}]")
+                elif kind == "code":
+                    after = _with_first_line(before, f"#[{words}]")
+                else:
+                    raise ValueError(f"a {kind} cell kept in the student version: mark it by hand")
+        except ValueError as e:
+            changes.append(Change(index, "nbgrader", before, problem=str(e)))
+            continue
+        if "nbgrader" not in metadata and after == before:
+            continue
+        metadata.pop("nbgrader", None)
+        if after != before:
+            if isinstance(cell.get("source"), list):
+                cell["source"] = after.splitlines(keepends=True)
+            else:
+                cell["source"] = after
+        changes.append(Change(index, "nbgrader", before, after, note=None if after != before else note))
+    return changes
+
+
 # ---------------------------------------------------------------- notebooks
 
 
@@ -592,7 +722,7 @@ def migrate_notebook(nb: dict) -> list:
         context = notebook_context([_source(c) for _, c in code_cells])
     except ValueError as e:
         return [Change(code_cells[0][0] if code_cells else 0, "template-imports", "",
-                       problem=str(e))]
+                       problem=str(e))] + nbgrader_markers(nb)
     for index, cell in code_cells:
         for rule in RULES:
             before = _source(cell)
@@ -608,6 +738,7 @@ def migrate_notebook(nb: dict) -> list:
                 cell["source"] = after.splitlines(keepends=True)
             else:
                 cell["source"] = after
+    changes += nbgrader_markers(nb)
     return changes
 
 
@@ -735,7 +866,7 @@ def migrate_file(path: Path, write: bool = False) -> list:
     changes = migrate_notebook(nb)
     changed = [c.cell for c in changes if c.after is not None]
     if write and changed:
-        out = _patch_sources(text, nb, changed)
+        out = None if any(c.note for c in changes) else _patch_sources(text, nb, changed)
         if out is None:
             split, step, trailing = _style(text)
             out = _dumps(nb, split, step=step) + trailing
@@ -752,6 +883,9 @@ def describe(path, changes) -> str:
         where = f"{path}, cell {change.cell}"
         if change.problem:
             out.append(f"{where}: not changed ({change.rule}): {change.problem}\n")
+            continue
+        if change.note and change.after == change.before:
+            out.append(f"{where} ({change.rule}): metadata dropped; {change.note}\n")
             continue
         diff = difflib.unified_diff(
             change.before.splitlines(keepends=True),

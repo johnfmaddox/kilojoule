@@ -4,7 +4,9 @@ and :func:`kilojoule.rubric.export_rubric`.
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
 ``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``, ``#[emph]``,
-``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``). See ``docs/rubrics.md`` for the
+``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``), or
+keeps a cell or statement in the student version (``#[student]``,
+``#[student locked]``, :mod:`kilojoule.assignments`). See ``docs/rubrics.md`` for the
 full syntax; this module only knows how to read markers, not what to do
 with them.
 
@@ -56,6 +58,10 @@ _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 #: None of these words is a pint unit, so a unit comment such as
 #: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
 _FLAGS = ("hide", "box", "emph", "plot", "table")
+#: Words that keep a cell or statement in the student version
+#: (:mod:`kilojoule.assignments`), and lock it there. They aren't display
+#: options: showcalc and the rubric ignore them. Not pint units either.
+_KEEP_WORDS = ("student", "locked")
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
@@ -219,6 +225,9 @@ class Marker:
     :ivar tex: ``tex.before="…"``, ``tex.after="…"`` and
         ``tex.symbolic="…"``: raw LaTeX by key (:data:`TEX_KEYS`), as
         written
+    :ivar student: ``student``: kept in the student version
+        (:mod:`kilojoule.assignments`)
+    :ivar locked: ``locked``, with ``student``: kept and read-only there
     """
 
     kind: Optional[str]
@@ -236,6 +245,8 @@ class Marker:
     label: Optional[str] = None
     factors: Optional[bool] = None
     tex: dict = field(default_factory=dict)
+    student: bool = False
+    locked: bool = False
 
     @property
     def has_options(self) -> bool:
@@ -317,7 +328,7 @@ def _parse(text):
         marker = Marker("append")
     elif _NUMBER_RE.match(first):
         marker = Marker("points", points=float(first))
-    elif _is_option(first):
+    elif _is_option(first) or first.lower() in _KEEP_WORDS:
         marker, rest = Marker(None), tokens
     else:
         return None, None
@@ -330,7 +341,9 @@ def _parse(text):
         low = tok.lower()
         if marker.kind == "points" and i == 0 and low in _POINT_WORDS:
             continue  # [3 pts]
-        if low in _FLAGS:
+        if low in _FLAGS or low in _KEEP_WORDS:
+            if low in _KEEP_WORDS and getattr(marker, low):
+                return None, f"`{tok}` appears twice"
             setattr(marker, low, True)
             continue
         if _TEX_START_RE.match(tok):
@@ -388,6 +401,8 @@ def _parse(text):
                 "item's points, `-` or `+`, as in `[3 box]`"
             )
         return None, f"`{tok}` isn't a marker option"
+    if marker.locked and not marker.student:
+        return None, "`locked` goes with `student`, as in `[student locked]`"
     marker.text = after.strip()
     return marker, None
 
@@ -395,7 +410,10 @@ def _parse(text):
 def _starts_marker(token):
     """Whether a marker's first token makes the comment a marker (or a
     malformed one)"""
-    return token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
+    return (
+        token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
+        or token.lower() in _KEEP_WORDS
+    )
 
 
 def _tex_option(marker, name, value):

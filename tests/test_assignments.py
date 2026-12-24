@@ -1,0 +1,349 @@
+"""kilojoule.assignments: the student version of a solution notebook
+(roadmap feature 20, step 1), and the migrate rule for nbgrader metadata"""
+
+import json
+
+import pytest
+
+from kilojoule.assignments import (
+    EditedByHandError,
+    NbgraderMetadataError,
+    export_student,
+    student_notebook,
+)
+from kilojoule.assignments._student import statement_cells
+from kilojoule.migrate import describe, migrate_file, migrate_notebook
+from kilojoule.rubric._markers import comment_problems, is_marker_comment_line, marker_problem, parse_marker
+from kilojoule.rubric._notebook import build_rubric
+
+
+def md(source, **metadata):
+    return {"cell_type": "markdown", "metadata": metadata, "source": source}
+
+
+def code(source, **metadata):
+    return {"cell_type": "code", "execution_count": 3, "metadata": metadata,
+            "outputs": [{"output_type": "stream", "name": "stdout", "text": "answer\n"}], "source": source}
+
+
+def notebook(*cells):
+    return {"cells": list(cells), "metadata": {"kernelspec": {"name": "python3"}, "nbgrader": {}},
+            "nbformat": 4, "nbformat_minor": 5}
+
+
+def sources(nb):
+    return ["".join(c["source"]) if isinstance(c["source"], list) else c["source"] for c in nb["cells"]]
+
+
+def student(*cells):
+    return student_notebook(notebook(*cells))
+
+
+# ------------------------------------------------------------------ markers
+
+
+def test_student_and_locked_are_marker_words():
+    assert parse_marker("[student]").student
+    mk = parse_marker("[student locked]")
+    assert mk.student and mk.locked and mk.kind is None and not mk.has_options
+    assert parse_marker("[3 student]").kind == "points"
+
+
+def test_locked_goes_with_student():
+    assert parse_marker("[locked]") is None
+    assert "goes with `student`" in marker_problem("[locked]")
+    assert "twice" in marker_problem("[student student]")
+
+
+def test_a_student_marker_is_no_display_option_and_no_rubric_item():
+    source = "#[student]\nx = 1\ny = 2  #[student locked]\n"
+    assert comment_problems(source) == []
+    assert is_marker_comment_line("#[student]")
+    nb = notebook(md("# P"), md("## (a) Part [4 points]"), md("<!--[student]-->\nText"),
+                  code("%%showcalc\n#[student]\nx = 1"))
+    built = build_rubric(nb, "p.ipynb")
+    assert not any("student" in w for w in built.warnings)
+    assert "[student" not in built.markdown and [p[0] for p in built.parts] == ["a"]
+
+
+# --------------------------------------------------------- the statement
+
+
+def test_the_statement_is_kept_without_a_mark_and_locked():
+    out, reports, warnings, _ = student(
+        md("# Turbine\nIntro"),
+        md("## Given\nSteam enters"),
+        md("A table of the streams"),
+        md("### Properties\nmore given"),
+        md("## Find\n* (a) power"),
+        md("## Solution"),
+        md("Discussion of the method"),
+        md("### (a) Power output"),
+        md("The turbine is adiabatic, so"),
+        md("## Question 2\nA second problem"),
+    )
+    assert sources(out) == ["# Turbine\nIntro", "## Given\nSteam enters", "A table of the streams",
+                            "### Properties\nmore given", "## Find\n* (a) power", "### (a) Power output",
+                            "## Question 2\nA second problem"]
+    assert all(c["metadata"] == {"editable": False, "deletable": False} for c in out["cells"])
+    assert [r.kept for r in reports] == ["title", "Given section", "Given section", "Given section",
+                                         "Find section", "", "", "part (a)", "", "question heading"]
+
+
+def test_statement_cells_end_at_the_next_heading_of_their_level():
+    cells = [md("# T"), md("## Given"), md("x"), md("## Analysis"), md("y")]
+    assert statement_cells(cells) == {0: "title", 1: "Given section", 2: "Given section"}
+
+
+# ------------------------------------------------------------ marked cells
+
+
+def test_everything_else_is_removed_by_default():
+    out, reports, _, _ = student(md("# T"), code("x = 1"), code("%%showcalc\ny = 2"), md("Notes"))
+    assert sources(out) == ["# T"]
+    assert [r.kept for r in reports] == ["title", "", "", ""]
+
+
+def test_a_marker_on_the_first_line_keeps_the_cell():
+    out, reports, _, _ = student(
+        md("# T"),
+        code("%%showcalc\n#[student]\n# Pan wall thickness\nt = Quantity(5,'mm')"),
+        code("#[student locked]\nkj.check_solutions(['T_s'])"),
+        md("<!--[student]-->\n### Summary"),
+        md("<!--[student locked]-->\nRead this."),
+    )
+    assert sources(out)[1:] == ["%%showcalc\n# Pan wall thickness\nt = Quantity(5,'mm')",
+                                "kj.check_solutions(['T_s'])", "### Summary", "Read this."]
+    assert [c["metadata"] for c in out["cells"][1:]] == [{}, {"editable": False, "deletable": False}, {},
+                                                        {"editable": False, "deletable": False}]
+    assert out["cells"][1]["outputs"] == [] and out["cells"][1]["execution_count"] is None
+
+
+def test_a_marker_ending_a_statement_keeps_that_statement_and_the_comments_above_it():
+    source = (
+        "import kilojoule as kj  #[student]\n"
+        "kj.set_latex({'X': 'x'})\n"
+        "\n"
+        "# Inlet temperature\n"
+        "T[1] = Quantity(600, 'degC')   #[student]\n"
+        "h[1] = water.h(T[1])\n"
+        "#[student]\n"
+        "p[1] = Quantity(\n"
+        "    3, 'MPa')\n"
+    )
+    out, reports, warnings, _ = student(md("# T"), code(source))
+    assert sources(out)[1] == (
+        "import kilojoule as kj\n\n# Inlet temperature\nT[1] = Quantity(600, 'degC')\np[1] = Quantity(\n    3, 'MPa')"
+    )
+    assert reports[1].kept == "statements marked on lines 1, 5, 7"
+    assert warnings == []
+
+
+def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
+    source = (
+        "%%showcalc\n#[student]\n"
+        "sigma = kj.constants.stefan_boltzmann  #[hide]\n"
+        "q = h*(T_s - T_inf)   #[3 box] Convection\n"
+        "#[2] Radiation\n"
+        "q_r = sigma*(T_s**4 - T_sur**4)\n"
+        "#= q = h*A*(T_s - T_inf)   #[2 show=sn]\n"
+    )
+    out, _, warnings, _ = student(md("# T"), code(source))
+    assert sources(out)[1] == (
+        "%%showcalc\n"
+        "sigma = kj.constants.stefan_boltzmann  #[hide]\n"
+        "q = h*(T_s - T_inf)  #[box]\n"
+        "q_r = sigma*(T_s**4 - T_sur**4)\n"
+        "#= q = h*A*(T_s - T_inf)  #[show=sn]"
+    )
+    assert len(warnings) == 3 and all("rubric item" in w for w in warnings)
+
+
+def test_markdown_comments_are_removed_from_kept_cells():
+    out, _, _, _ = student(md("# T <!--[90]-->"), md("## (a) Power [10 points] <!--[10] Turbine-->\n"
+                                                     "<!--\n[3] uses the first law\n-->\nFind it."),
+                           md("```\n<!-- in code -->\n```", ), md("<!--[student]-->\n```\n<!-- in code -->\n```"))
+    assert sources(out) == ["# T", "## (a) Power [10 points]\nFind it.", "```\n<!-- in code -->\n```"]
+
+
+def test_a_marker_that_keeps_nothing_warns():
+    _, _, warnings, _ = student(md("# T"), code("x = 1\n\n#[student]\n"))
+    assert warnings == ["cell 1, line 3: `#[student]` keeps no statement"]
+
+
+def test_store_solutions_in_a_kept_cell_warns():
+    _, _, warnings, _ = student(md("# T"), code("#[student]\nstore_solutions(['x'])"))
+    assert "store_solutions()" in warnings[0]
+
+
+def test_only_the_attachments_a_kept_cell_shows_are_kept():
+    cell = md("<!--[student]-->\n![s](attachment:a.png)")
+    cell["attachments"] = {"a.png": {"image/png": "AAAA"}, "b.png": {"image/png": "BBBB"}}
+    out, _, _, _ = student(md("# T"), cell)
+    assert out["cells"][1]["attachments"] == {"a.png": {"image/png": "AAAA"}}
+
+
+def test_nbgrader_metadata_is_refused():
+    with pytest.raises(NbgraderMetadataError, match="kilojoule.migrate --write"):
+        student(md("# T"), code("x = 1", nbgrader={"remove": True}))
+
+
+def test_notebook_metadata_keeps_the_kernel_and_drops_the_rest():
+    out, _, _, _ = student(md("# T"))
+    assert out["metadata"] == {"kernelspec": {"name": "python3"}}
+
+
+# ---------------------------------------------------------------- the file
+
+
+@pytest.fixture
+def solution(tmp_path):
+    folder = tmp_path / "HW1"
+    (folder / "attachments").mkdir(parents=True)
+    (folder / "attachments" / "pan.png").write_bytes(b"png")
+    (folder / "attachments" / "answer.png").write_bytes(b"secret")
+    (folder / ".solution_hashes").write_text("{}")
+    nb = notebook(
+        md("# HW1\n![pan](attachments/pan.png)"),
+        md("Solution sketch: ![a](attachments/answer.png)"),
+        code("#[student locked]\nkj.check_solutions(['T_s'])"),
+    )
+    path = folder / "HW1.ipynb"
+    path.write_text(json.dumps(nb, indent=1))
+    return path
+
+
+def test_export_writes_a_student_folder_with_the_files_kept_cells_use(solution):
+    result = export_student(solution)
+    out = solution.parent / "student" / "HW1.ipynb"
+    assert result.written and result.path == out.resolve()
+    assert (solution.parent / "student" / "attachments" / "pan.png").read_bytes() == b"png"
+    assert not (solution.parent / "student" / "attachments" / "answer.png").exists()
+    assert (solution.parent / "student" / ".solution_hashes").exists()
+    nb = json.loads(out.read_text())
+    assert nb["metadata"]["kilojoule"]["generated_by"] == "kilojoule.export_student"
+    assert nb["metadata"]["kilojoule"]["generated_from"]["notebook"] == "HW1.ipynb"
+    assert "HW1.ipynb" in result.report()
+
+
+def test_export_replaces_its_own_unedited_output(solution):
+    export_student(solution)
+    assert export_student(solution).written
+
+
+def test_export_refuses_a_copy_it_didnt_write_or_one_edited_since(solution):
+    out = solution.parent / "student" / "HW1.ipynb"
+    out.parent.mkdir()
+    out.write_text(json.dumps(notebook(md("# CoCalc's copy"))))
+    with pytest.raises(EditedByHandError, match="wasn't written by export_student"):
+        export_student(solution)
+    export_student(solution, overwrite=True)
+    nb = json.loads(out.read_text())
+    nb["cells"][0]["source"] = "# changed by hand"
+    out.write_text(json.dumps(nb))
+    with pytest.raises(EditedByHandError, match="edited after"):
+        export_student(solution)
+
+
+def test_a_dry_run_writes_nothing(solution):
+    result = export_student(solution, write=False)
+    assert not result.written and not (solution.parent / "student").exists()
+
+
+def test_the_output_can_be_a_folder_or_a_file(solution, tmp_path):
+    assert export_student(solution, output=tmp_path / "out").path == (tmp_path / "out" / "HW1.ipynb").resolve()
+    assert export_student(solution, output=tmp_path / "x.ipynb").path == (tmp_path / "x.ipynb").resolve()
+    with pytest.raises(ValueError, match="replace the solution"):
+        export_student(solution, output=solution)
+
+
+def test_the_hash_file_is_missing(solution):
+    (solution.parent / ".solution_hashes").unlink()
+    result = export_student(solution, write=False)
+    assert any("no .solution_hashes" in w for w in result.warnings)
+
+
+# ----------------------------------------------------- migrate: nbgrader
+
+
+def grader(**flags):
+    base = {"grade": False, "grade_id": "x", "locked": False, "schema_version": 3, "solution": False, "task": False}
+    return {"nbgrader": base | flags}
+
+
+def test_nbgrader_metadata_becomes_student_markers():
+    nb = notebook(
+        md("# HW1\nIntro"),
+        code("Name = 'Jane Doe'"),
+        code("Name = 'Instructor'", **grader(remove=True)),
+        code("name_and_date(Name)", **grader(grade=True, locked=True, points=0)),
+        code("%%showcalc\n##### Given\nt = Quantity(5,'mm')"),
+        code("%%showcalc\nA = pi*D**2/4", **grader(remove=True)),
+        md("### Summary of Results"),
+        md("Locked note", **grader(locked=True)),
+        md("## Question 2\nstatement", **grader(locked=True)),
+        code(""),
+    )
+    changes = migrate_notebook(nb)
+    assert sources(nb) == [
+        "# HW1\nIntro",
+        "#[student]\nName = 'Jane Doe'",
+        "Name = 'Instructor'",
+        "#[student locked]\nname_and_date(Name)",
+        "%%showcalc\n#[student]\n##### Given\nt = Quantity(5,'mm')",
+        "%%showcalc\nA = pi*D**2/4",
+        "<!--[student]-->\n### Summary of Results",
+        "<!--[student locked]-->\nLocked note",
+        "## Question 2\nstatement",
+        "",
+    ]
+    assert not any("nbgrader" in c["metadata"] for c in nb["cells"])
+    assert {c.cell for c in changes} == {1, 2, 3, 4, 5, 6, 7, 8}
+    out = student_notebook(nb)[0]
+    assert sources(out) == ["# HW1\nIntro", "Name = 'Jane Doe'", "name_and_date(Name)",
+                            "%%showcalc\n##### Given\nt = Quantity(5,'mm')", "### Summary of Results",
+                            "Locked note", "## Question 2\nstatement"]
+
+
+def test_a_notebook_without_nbgrader_metadata_is_left_alone():
+    nb = notebook(md("# T"), code("x = 1"))
+    assert migrate_notebook(nb) == []
+    assert sources(nb) == ["# T", "x = 1"]
+
+
+def test_hidden_tests_keep_the_statements_outside_them():
+    source = ("assert T[2] is not None\n\n### BEGIN HIDDEN TESTS\ncheck_solution('T[2]', T[2])\n"
+              "### END HIDDEN TESTS\nprint('done')  # visible\n")
+    nb = notebook(md("# T"), code(source, **grader(grade=True, locked=True)))
+    migrate_notebook(nb)
+    assert sources(nb)[1] == (
+        "assert T[2] is not None  #[student locked]\n\n### BEGIN HIDDEN TESTS\ncheck_solution('T[2]', T[2])\n"
+        "### END HIDDEN TESTS\n#[student locked]\nprint('done')  # visible\n"
+    )
+    assert sources(student_notebook(nb)[0])[1] == "assert T[2] is not None\n\nprint('done')  # visible"
+
+
+def test_a_removed_statement_cell_is_left_for_hand_conversion():
+    nb = notebook(md("# T"), md("## (d) Instructor-only part", **grader(remove=True)),
+                  md("YOUR ANSWER HERE", **grader(grade=True, solution=True)),
+                  md("A worked answer", **grader(grade=True, solution=True)))
+    changes = migrate_notebook(nb)
+    problems = {c.cell: c.problem for c in changes if c.problem}
+    assert set(problems) == {1, 3}
+    assert "part of the problem statement" in problems[1]
+    assert "nbgrader" in nb["cells"][1]["metadata"] and "nbgrader" in nb["cells"][3]["metadata"]
+    assert sources(nb)[2] == "<!--[student locked]-->\nYOUR ANSWER HERE"
+
+
+def test_migrate_file_rewrites_metadata_in_the_notebooks_style(tmp_path):
+    path = tmp_path / "hw.ipynb"
+    nb = notebook(md("# T"), code("x = 1", **grader(remove=True)), code("y = 2", **grader(locked=True)))
+    path.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n")
+    changes = migrate_file(path, write=True)
+    text = describe(path, changes)
+    assert "metadata dropped; removed from the student version" in text
+    assert "+#[student locked]" in text
+    saved = json.loads(path.read_text())
+    assert sources(saved)[2] == "#[student locked]\ny = 2"
+    assert not any("nbgrader" in c["metadata"] for c in saved["cells"])
+    assert path.read_text().startswith('{\n "cells": [\n  {')

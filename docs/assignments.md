@@ -1,0 +1,116 @@
+---
+title: Student versions
+status: draft
+updated: 2026-12-23
+---
+
+# Student versions
+
+Write the solution notebook once, and generate the notebook students get from it. The student version keeps the problem statement and the cells you mark for students. Everything else is removed.
+
+```python
+from kilojoule.assignments import export_student
+export_student()          # this notebook -> student/<name>.ipynb, beside it
+```
+
+`export_student()` reads the notebook **as saved on disk**, like `export_pdf()` and `export_rubric()`, so save it first. It reports which cells it kept and why, and the files it copied.
+
+## What students get
+
+**Removed unless kept.** A new cell is instructor content until you mark it, so a solution can't reach students by being left unmarked.
+
+Kept without a mark, and read-only for students:
+
+- **The title**, the cell with the notebook's first heading.
+- **The Given and Find sections**: every Markdown cell from a `Given`, `Find` or `Problem Statement` heading to the next heading at its level or above. A subheading such as `### Properties` stays in the section.
+- **Each part's heading cell**, one that starts with a heading like `### (a) Determine the power output`.
+- **A question's heading cell**, one that starts with a heading like `## Question 2` or `## Problem 2`.
+
+Code cells are never kept without a mark, even in the Given section.
+
+### Marking what to keep
+
+```python
+%%showcalc
+#[student]
+# Pan wall thickness
+t = Quantity(5, 'mm')
+```
+
+```python
+import kilojoule as kj                     #[student]
+from kilojoule.symbols import *            #[student]
+kj.setup("heat transfer", profile="me325") #[student]
+kj.set_latex({'Rprime': r"R'"})            # not marked: removed
+```
+
+```markdown
+<!--[student]-->
+### Summary of Results
+```
+
+| Marker | Where | Keeps |
+| --- | --- | --- |
+| `#[student]` | alone on a code cell's first line (after a `%%` magic line) | the whole cell |
+| `#[student]` | at the end of a statement, or on its own line above one | that statement, with the comment lines directly above it |
+| `<!--[student]-->` | on a Markdown cell's first line | the whole cell |
+| `locked`, as in `#[student locked]` | with any of these | the cell, read-only for students |
+
+- A cell that mixes student and instructor lines needs no split. Mark its student statements, and the student version holds only those, in order.
+- A statement-level marker can end a `#=` line too.
+- Check cells (`kj.check_solutions(…)`) are usually `#[student locked]`, so students run them but can't change them.
+- `student` and `locked` aren't display options, so `%%showcalc` and the rubric ignore them.
+
+### What's cleaned from kept cells
+
+- Rubric items (`#[3]`, `#[-]`, `#[+]`) and `student` markers are removed. A marker that also sets display options keeps them: `#[3 box]` becomes `#[box]`. A rubric item on a kept line is reported, since it may give part of the answer away.
+- Markdown comments are removed, hidden points (`<!--[20]-->`) and grader notes included. A comment inside a code fence stays.
+- Outputs and execution counts are cleared. Cell metadata is dropped, except tags and the locks.
+- A kept cell that calls `store_solutions()` is reported: it would write the answers.
+
+## Files beside it
+
+The student version is written to `student/<name>.ipynb`, with the files it needs at the same relative paths, so the `student` folder can be handed out as it is:
+
+- Figures and links a kept Markdown cell shows (`![…](attachments/pan.png)`, `<img src="…">`). Figures only removed cells show are left behind, so a solution sketch doesn't leak.
+- `.solution_hashes`, if kept code calls `check_solutions()`. Run the solution first, so the hashes are current.
+- Anything else the kept code reads: `export_student(include=["data.csv"])`.
+
+The student version records the solution it came from and a fingerprint of its cells. `export_student()` replaces its own output freely, but not a file it didn't write (a CoCalc copy, say) or one edited since it wrote it, unless you pass `overwrite=True`.
+
+## From a terminal
+
+```
+python -m kilojoule.assignments student "ME325 HW1.ipynb"
+python -m kilojoule.assignments student Homework/ --dry-run        # every solution under a folder
+python -m kilojoule.assignments student "ME325 HW1.ipynb" --run    # and run it from the top
+python -m kilojoule.assignments student "HW1.ipynb" -o handout/ --include data.csv --overwrite
+```
+
+- A folder stands for every notebook under it, outside `student` folders.
+- `--run` runs each student version from the top in a fresh kernel, in a copy of its folder, and lists the errors. It checks that the kept cells work without the removed ones. The `Name = 'Jane Doe'` placeholder's error is expected and doesn't count as a failure.
+- `--dry-run` only reports. `-q` lists only the output path and warnings.
+
+## Notebooks marked with nbgrader
+
+CoCalc's nbgrader metadata marks the opposite way: what to remove. `export_student()` refuses a notebook that still has it. Convert it first with [the migrate tool](migrating.md):
+
+```
+python -m kilojoule.migrate --write "ME325 HW1.ipynb"
+```
+
+- Each cell CoCalc kept gets `#[student]` (`<!--[student]-->` in Markdown), with `locked` added for a locked or graded cell, unless it's part of the problem statement.
+- A cell with hidden tests gets `#[student locked]` on each statement outside the `BEGIN HIDDEN TESTS` … `END HIDDEN TESTS` region.
+- Cells marked `remove` lose their metadata and stay removed.
+- Some cells are left with their metadata and listed, to convert by hand: a statement cell marked `remove` (move it out of the Given or Find section, or delete it), an nbgrader `solution` cell with more than nbgrader's stub in it, and a raw cell students kept.
+
+Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 solution notebooks with nbgrader metadata and a CoCalc copy, the export keeps the same cells as CoCalc's copy in 93. In the other 43, the differences are cells added to the solution, retagged or edited after the copy was made. One notebook has part headings marked `remove`, left for conversion by hand. Of the 1,339 kept cells in notebooks with the same number of cells, 1,240 have the same text as CoCalc's; the rest differ because the solution was edited after its copy was made, or the copy was edited without the solution.
+
+## Coming next
+
+The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
+
+- `#[5 find]` to mark a part's answer, with a `Wdot_T = ...   # [MW]` scaffold generated in its place.
+- A printable worksheet with a work page per part.
+- An assignment file that builds the whole assignment.
+- Hand work placed beside each part's code when the notebook is exported.

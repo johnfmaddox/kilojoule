@@ -146,3 +146,20 @@ kj.Summary()
 - Left for a person, with a note: a notebook that binds `kj` itself, and one that calls `moody_friction_factor` (now `kj.formulas.moody_friction_factor`, with the formula's symbols `Re_D`, `epsilon` and `D`) or uses `properties_dict` (use a column's units, `kj.states.dict[name].units`).
 
 After this change `from kilojoule import *` gives the math, `Quantity`, `qty` and `Unknown` only, so an unmigrated notebook's `setup(...)` raises `NameError: name 'setup' is not defined`.
+
+### `nbgrader`: nbgrader metadata becomes `#[student]` markers
+
+nbgrader cell metadata, which CoCalc sets, marks what the student version removes. kiloJoule marks what it keeps ([Student versions](assignments.md)), so the metadata becomes markers:
+
+```python
+#[student locked]
+kj.check_solutions(['T_s'], prefix='HW1.1: ')
+```
+
+- Each cell CoCalc kept gets `#[student]` on its first line, after a `%%` magic line, or `<!--[student]-->` in Markdown. A locked or graded cell gets `#[student locked]`.
+- The problem statement (the title, the Given and Find sections, part and question headings) is kept without a mark, so it gets none.
+- A cell with hidden tests gets `#[student locked]` at the end of each statement outside its `BEGIN HIDDEN TESTS` … `END HIDDEN TESTS` region, so the tests stay out of the student version.
+- Cells marked `remove` lose the metadata and nothing else: removed is the default.
+- The metadata is dropped from every cell, so the notebook is saved whole, in the JSON style it had, rather than cell by cell.
+- Left for a person, with their metadata: a statement cell marked `remove` (the student version would now keep it), an nbgrader `solution` cell holding more than nbgrader's stub, and a raw cell students kept.
+- A notebook without nbgrader metadata isn't changed. Its kept cells are marked by hand.
