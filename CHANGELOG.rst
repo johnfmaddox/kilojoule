@@ -84,6 +84,14 @@ Unreleased
   again if the values are cleared. A line is drawn with the values its
   names had when it ran. In a kernel, "cell [n]" in the solver's
   output was one too high (IPython 9); it's the cell's number now.
+- Equations with no derivative in the solver (roadmap feature 4, step
+  5, D108-D109): a name given an expression of unknown functions, ``q =
+  UA*(T - T_inf)`` with T unknown, is an unknown function of the same
+  variable, so ``m*c_p*kj.d(T)/kj.d(t) == -q`` solves; before, T was
+  then reported as not solvable. An equation of unknown functions with
+  no derivative (``T_2 == T_1 - dT``) is rearranged by SymPy for the
+  function with no derivative and put into the differential equations;
+  one it can't rearrange is reported.
 - Systems of differential equations in the solver (roadmap feature 4,
   step 5): unknown functions whose equations hold each other are solved
   together, with ``dsolve`` or by shooting their states together, one

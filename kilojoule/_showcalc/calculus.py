@@ -198,6 +198,33 @@ def named_function(name, value):
     return _quantity(function(*magnitude.args), getattr(value, "units", None), display_units(value))
 
 
+def variable_of(value):
+    """The independent variable an expression of unknown functions applied
+    to it depends on (``UA*(T - T_inf)`` with ``T = Unknown(..., of=t)``
+    depends on t), or ``None``: none, or more than one"""
+    if FunctionQuantity is None:
+        return None
+    import sympy
+
+    magnitude = _unknowns._magnitude(value)
+    if not isinstance(magnitude, sympy.Basic):
+        return None
+    found = {}
+    free = magnitude.free_symbols  # an integral's t is bound: kj.Integral(T, (t, a, b)) is a value
+    for atom in _unknowns._unknown_functions(magnitude):
+        of = getattr(atom.func, "kilojoule_of", None)
+        if of is not None and atom.args == (_unknowns._magnitude(of),) and atom.args[0] in free:
+            found[atom.args[0]] = of
+    return next(iter(found.values())) if len(found) == 1 else None
+
+
+def implied_function(name, of, units, display=None):
+    """Unknown function `name` of variable `of`, in `units`: what ``q =
+    UA*(T - T_inf)`` makes of q while T is unknown (D108)"""
+    symbol, _ = _variable_parts(of)
+    return _quantity(_function(name, of)(symbol), units, display)
+
+
 def function_declaration(value):
     """The :class:`~.unknowns.Declaration` an unknown function was made
     with, if any"""

@@ -1151,7 +1151,19 @@ class Session:
         else:
             # x += 1 with no x: x isn't defined, rather than depending on itself
             depends = tuple(sorted((set(depends) | unknown_names(value)) - {name}))
-            if is_unknown(value) and hasattr(value, "units"):
+            from . import calculus
+
+            of = calculus.variable_of(value)
+            if of is not None and not isinstance(name, Cell):
+                # q = UA*(T - T_inf), T an unknown function of t: q is one too (D108)
+                from ..units import display_units
+
+                units, display, _ = _units_for(name)
+                if not (units is not None and hasattr(value, "units") and _same_dimensions(value, units)):
+                    units = getattr(value, "units", None)
+                    display = display_units(value) or None if units is not None else None
+                unknown, units_from = calculus.implied_function(name, of, units, display), "equation"
+            elif is_unknown(value) and hasattr(value, "units"):
                 units, display, _ = _units_for(name)
                 if units is not None and _same_dimensions(value, units):
                     # Qdot in kW, not the kJ/s the line works out

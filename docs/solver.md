@@ -163,8 +163,23 @@ T_2(t_0) == T_20
 
 The system needs a condition for each order of each function: here one each. Until it has an equation for each function, it waits. More equations than functions, or an equation with no derivative of a function in it (`T_2 == T_1 - dT`), is reported as not solved. The report gives each function's closed form, or says it was solved numerically.
 
+### Equations with no derivative
+
+A name given an expression of unknown functions is an unknown function too, of the same variable, with no declaration:
+
+```python
+%%showcalc
+t = kj.Variable("min")
+T = Unknown("degC", of=t)
+q = UA*(T - T_inf)
+m*c_p*kj.d(T)/kj.d(t) == -q
+T(t_0) == T_0
+```
+
+Here q is a function of t, solved with T: q(t) = 78.0 e^(−0.049214 t) W. An equation of unknown functions with no derivative in it, such as `q = ...` above or `T_2 == T_1 - dT`, is solved for the function that has no derivative anywhere. SymPy rearranges it and puts it into the differential equations, which are then solved as before, and the function follows from their solution. It needs one such equation for each function that has no derivative. When SymPy can't rearrange it, or it has more than one solution (`y**2 == z`), the report says so.
+
 > [!note] Not solved yet
-> Conditions that tie two separate systems together, an equation of unknown functions with no derivative in it, a system whose equation uses another function's value at a point, a function of more than one variable (`of=(x, t)`), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
+> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a function of more than one variable (`of=(x, t)`), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
 
 ## Integrals
 
@@ -181,5 +196,5 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 
 ## What isn't solved yet
 
-- Integral equations, and equations of unknown functions with no derivative in them.
+- Integral equations, and equations with no derivative that SymPy can't rearrange.
 - Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.

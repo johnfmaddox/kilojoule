@@ -1,5 +1,5 @@
 """Tests for unknown functions and their derivatives (roadmap feature 4,
-step 5, D100–D103, D106–D107): ``kj.Variable``, ``Unknown(units, of=t)``,
+step 5, D100–D103, D106–D109): ``kj.Variable``, ``Unknown(units, of=t)``,
 ``kj.d(T)/kj.d(t)``, ``T(t_0)``, ``kj.at(f, x=a)`` and ``kj.Integral``, in
 plain Python and in ``%%showcalc``."""
 
@@ -502,10 +502,105 @@ def test_a_system_short_of_equations_waits():
     assert "Solved" not in output and "T_1" not in namespace
 
 
-def test_an_equation_with_no_derivative_of_a_function_is_not_solved_yet():
-    namespace = _two()
-    source = TWO.replace("kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)", "T_2 == T_1 - Quantity(5, 'delta_degC')")
-    output = Calculations(namespace=namespace, input_string=source.replace("METHOD", "auto"), solve=True).cell_output
-    assert ("**Not solved:** lines 5 and 6 for $T_{1}$, $T_{2}$: lines 5 and 6 have no derivative of $T_{2}$: "
-            "an equation of unknown functions with no derivative isn't solved yet") in output
-    assert output.count("**Not solved:**") == 1
+# ---------------------------------------------------------------- equations with no derivative (D108, D109)
+
+
+IMPLIED = """t = kj.Variable("min")
+T = Unknown("degC", of=t)
+q = UA*(T - T_inf)
+m*c_p*kj.d(T)/kj.d(t) == -q  #[solve=METHOD]
+T(t_0) == T_0
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_a_name_given_an_expression_of_an_unknown_function_is_one(method):
+    namespace = _mug()
+    output = Calculations(namespace=namespace, input_string=IMPLIED.replace("METHOD", method),
+                          solve=True).cell_output
+    how = "symbolically" if method == "auto" else "numerically"
+    assert f"**Solved** lines 4, 5 and 6 for $q$, $T$, {how}" in output
+    at = Quantity(30, "min")
+    assert namespace["T"](at).to("degC").magnitude == pytest.approx(_exact(namespace, 30), rel=1e-7)
+    assert namespace["q"](at).to("W").magnitude == pytest.approx(1.2 * (_exact(namespace, 30) - 20), rel=1e-7)
+    if method == "auto":
+        assert r"&= 78.0 e^{- 0.049214 t}\ \mathrm{W}" in output
+
+
+def test_an_implied_function_is_an_unknown_function():
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=IMPLIED.replace("  #[solve=METHOD]", ""))
+    entry = unknowns.registry(namespace).entries["q"]
+    assert calculus.is_function(entry.value) and entry.value.units == Quantity(1, "W").units
+
+
+def test_an_integral_of_an_unknown_function_is_not_a_function():
+    namespace = _mug(t_1=Quantity(30, "min"))
+    Calculations(namespace=namespace, input_string=LOST.replace("  #[solve=METHOD]", ""))
+    entry = unknowns.registry(namespace).entries["Q_lost"]
+    assert not calculus.is_function(entry.value)
+
+
+OFFSET = """t = kj.Variable("min")
+T_1 = Unknown("degC", of=t)
+T_2 = Unknown("degC", of=t)
+kj.d(T_1)/kj.d(t) == -k*(T_2 - T_inf)  #[solve=METHOD]
+T_2 == T_1 - dT
+T_1(t_0) == T_10
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_equation_with_no_derivative_in_a_system(method):
+    namespace = _two(T_inf=Quantity(20, "degC"), dT=Quantity(5, "delta_degC"))
+    output = Calculations(namespace=namespace, input_string=OFFSET.replace("METHOD", method),
+                          solve=True).cell_output
+    assert "**Solved** lines 5, 6 and 7 for $T_{1}$, $T_{2}$" in output
+    at = Quantity(10, "min")
+    exact = 25 + 55 * math.exp(-1.0)
+    assert namespace["T_1"](at).to("degC").magnitude == pytest.approx(exact, rel=1e-7)
+    assert namespace["T_2"](at).to("degC").magnitude == pytest.approx(exact - 5, rel=1e-7)
+
+
+def test_a_function_given_by_a_solved_one():
+    namespace = _mug()
+    source = MUG + 'T_s = Unknown("degC", of=t)\nT_s == T - Quantity(5, "delta_degC")\n'
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** line 7 for $T_{s}$, symbolically" in output
+    at = Quantity(30, "min")
+    assert namespace["T_s"](at).to("degC").magnitude == pytest.approx(_exact(namespace, 30) - 5, rel=1e-7)
+
+
+SQUARE = """x = kj.Variable("s")
+z = Unknown("", of=x)
+y = Unknown("", of=x)
+kj.d(z)/kj.d(x) == -y*Quantity(1, "1/s")
+y**2 == z
+z(x_0) == Quantity(4, "")
+"""
+
+
+def test_an_equation_with_more_than_one_solution_for_a_function_is_reported():
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "x_0": Quantity(0, "s")}
+    output = Calculations(namespace=namespace, input_string=SQUARE, solve=True).cell_output
+    assert "line 6 has more than one solution for $y$" in output
+    assert "y" not in namespace
+
+
+def test_a_function_with_no_derivative_needs_an_equation_with_none():
+    namespace = _two(T_inf=Quantity(20, "degC"))
+    source = OFFSET.replace("T_2 == T_1 - dT", "kj.d(T_1)/kj.d(t) == -k*(T_1 - T_2)")
+    output = Calculations(namespace=namespace, input_string=source.replace("METHOD", "auto"),
+                          solve=True).cell_output
+    assert ("$T_{2}$ has no derivative in lines 5 and 6: each needs an equation with no derivative to give it, "
+            "and of those there's none") in output
+
+
+def test_a_constraint_between_functions_with_derivatives_is_not_solved_yet():
+    namespace = _two(dT=Quantity(5, "delta_degC"))
+    source = TWO.replace("kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)", "T_2 == T_1 - dT")
+    source = source.replace("kj.d(T_1)/kj.d(t) == -k*(T_1 - T_2)",
+                            "kj.d(T_1)/kj.d(t) + kj.d(T_2)/kj.d(t) == -k*(T_1 - T_2)")
+    output = Calculations(namespace=namespace, input_string=source.replace("METHOD", "auto"),
+                          solve=True).cell_output
+    assert "line 6 has no derivative but ties functions that have one" in output
