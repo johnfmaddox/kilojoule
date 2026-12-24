@@ -409,6 +409,8 @@ def numeric_to_string(numeric, absolute=False):
     """
     if isinstance(numeric, bool) or numeric is None:
         return f" \\mathrm{{{numeric}}} "
+    if isinstance(numeric, _calculus.SolvedFunction):
+        return numeric.describe_latex(significant_figures)
     if _unknowns.is_unknown(numeric):
         return _unknowns.value_latex(numeric, significant_figures)
     if isinstance(numeric, str):
@@ -1814,6 +1816,10 @@ class Calculations:
                 return
         elif not (isinstance(result, _CheckedEquation) and getattr(result, "unknown", False)):
             return
+        registry = self.lenient.registry
+        if any(_solver.is_function_variable(name, registry) and not _solver.called_only(node, name)
+               for name in self.lenient.missing(_reads(node))):
+            return  # a differential equation: its solution is in the report
         shown = self.cell_output[start:]
         token = f"\x00redraw{len(self._redraws)}\x00"
         self.cell_output = self.cell_output[:start] + (token + "\n\n" if shown else "")
@@ -1976,10 +1982,15 @@ class Calculations:
             text = f"**Solved** {refs} for {names}, {how}"
             if block.note:
                 text += f" ({block.note})"
-            rows = [
-                f"  {styles.apply('solved', _solver.name_latex(name))} &= {numeric_to_string(value)}"
-                for name, value in block.values.items()
-            ]
+            rows = []
+            for name, value in block.values.items():
+                shown = styles.apply('solved', _solver.name_latex(name))
+                if isinstance(value, _calculus.SolvedFunction):
+                    # T(t) = its closed form, or how it was solved
+                    variable = _solver.name_latex(str(value.symbol))
+                    rows.append(f"  {shown}\\left( {variable} \\right) &= {value.describe_latex(significant_figures)}")
+                else:
+                    rows.append(f"  {shown} &= {numeric_to_string(value)}")
             parts.append(text + ":\n\n\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
         return "\n\n".join(parts)
 

@@ -110,7 +110,46 @@ kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab sen
 
 `kj.setup()` clears every solved value, so a notebook run from the top starts clean.
 
+## Differential equations
+
+An unknown can be a function of an independent variable. Declare the variable with `kj.Variable(units)` and the function with `Unknown(units, of=...)`, then write its differential equation and its conditions as equations:
+
+```python
+%%showcalc
+t = kj.Variable("min")
+T = Unknown("degC", of=t)
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
+T(t_0) == T_0
+```
+
+- `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines.
+- `T(t_0)` is the function's value at a point. The point is a value of the variable, with its units.
+- `kj.at(kj.d(T)/kj.d(x), x=L)` is a derivative at a point, for a condition such as an insulated end: `kj.at(kj.d(T)/kj.d(x), x=L) == Quantity(0, "K/m")`.
+
+A differential equation of order n needs n conditions. Each condition is a line with its own number in the report. Conditions can be at one point (an initial-value problem) or at several points (a boundary-value problem, such as a fin with its base temperature and an insulated tip). An unknown in the differential equation, such as `UA` above when it isn't known, takes one more condition: `T(t_1) == T_1` gives it.
+
+The solver works on the function the same way it works on other unknowns. With method `auto` it tries SymPy's `dsolve` first and then uses the conditions to find the constants. If that fails, it solves numerically by shooting: it integrates from the point of the first condition and adjusts the values there until every condition holds.
+
+The report gives the solution. A symbolic solution is shown in closed form, in the units the function is shown in, along with the variable's units:
+
+$$T(t) = \left( 20.0 + 65.0\, e^{-0.049214\, t} \right)\ \mathrm{°C} \quad (t \text{ in min})$$
+
+A numeric solution is reported as "solved numerically, from t = 0 min".
+
+The solved function is an ordinary function in the namespace:
+
+- `T(t_2)` gives its value at a point, and `T(times)` gives an array of values, for a plot.
+- `kj.d(T)/kj.d(t)` and `kj.at(...)` work on it too.
+- Equations that use it are solved after it: `T(t_drink) == T_drink` gives `t_drink`.
+- A numeric solution is integrated only as far as it's used, in either direction from its starting point, and the result is kept. Evaluating it further away extends it.
+- It's called, not calculated with: `T + 1` is an error that says to call it at a point.
+
+The line with the differential equation keeps its unknowns after the solve, because the report gives its solution. A condition line is drawn again with the values.
+
+> [!note] Not solved yet
+> A system of differential equations, conditions that tie two unknown functions together, a function of more than one variable (`of=(x, t)`), and integrals (`kj.Integral`).
+
 ## What isn't solved yet
 
-- Differential and integral equations.
+- Integral equations, and systems of differential equations.
 - Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.

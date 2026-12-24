@@ -1548,8 +1548,12 @@ _MATH_MODULES = frozenset({"np", "numpy", "math"})
 def only_calculates(node, namespace) -> bool:
     """Whether every call in `node` is one that only calculates:
     builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's and math's
-    functions, and unit conversions"""
+    functions, and unit conversions; and an unknown function's value at a
+    point, ``T(t_0)``, its derivative, ``kj.d(T)/kj.d(t)``, and ``kj.at``
+    (roadmap feature 4, step 5)"""
     import math
+
+    from . import calculus
 
     for child in ast.walk(node):
         if not isinstance(child, ast.Call):
@@ -1558,6 +1562,11 @@ def only_calculates(node, namespace) -> bool:
             continue
         match child.func:
             case ast.Name(id=name) if name in _PURE_FUNCTIONS:
+                continue
+            case ast.Attribute(value=ast.Name(id=module), attr=attr) if (
+                    attr in ("d", "at") and calculus.is_kilojoule(namespace.get(module))):
+                continue
+            case ast.Name(id=name) if calculus.is_callable(_function_value(name, namespace)):
                 continue
             case ast.Name(id=name):
                 function = namespace.get(name)
@@ -1572,6 +1581,15 @@ def only_calculates(node, namespace) -> bool:
             case _:
                 return False
     return True
+
+
+def _function_value(name, namespace):
+    """What `name` holds, or the unknown it is: an unknown function, or
+    one the solver solved, is called as ``T(t_0)``"""
+    if name in namespace:
+        return namespace[name]
+    entry = registry(namespace).entries.get(name)
+    return entry.value if entry is not None else None
 
 
 def _is_display_form(name) -> bool:

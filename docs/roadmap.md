@@ -484,7 +484,7 @@ The display forms are independent of the highlighting:
 t = kj.Variable("min")
 T = Unknown("degC", of=t)
 m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
-T(0*min) == T_0
+T(t_0) == T_0              # t_0 = Quantity(0, 'min')
 T(t_1) == T_1              # with UA unknown: solved for it too
 T_2 = T(t_2)
 T(t_drink) == T_drink      # solved for t_drink
@@ -492,10 +492,11 @@ T(t_drink) == T_drink      # solved for t_drink
 
 - **Derivatives (D100).** `kj.d(T)/kj.d(t)`, the `#=` lines' spelling (D41) with `kj.`; `kj.d(T, 2)/kj.d(x)**2` for higher orders; shown as dT/dt with the upright d (`display.differential`). A bare `d` is out: 22 course notebooks use `d` as a name. Integrals follow: `kj.Integral(f, (t, a, b))`, sympy's spelling, as on `#=` lines. Considered: `kj.Derivative(T, t)` (sympy's), `T.diff(t)`.
 - **Declaring (D101).** `t = kj.Variable("min")` declares an independent variable, which is a name in plain Python too (guideline 1); `T = Unknown("degC", of=t)` makes `T` an unknown function of it, the keyword the reserved syntax left room for. `guess=` and `bounds=` keep their meaning, for `T`'s values. Later, `of=(x, t)`. Considered: a separate `kj.Function(...)`.
-- **Conditions (D102).** Equations: `T(0*min) == T_0`, and a derivative at a point with the `#=` lines' `at`: `kj.at(kj.d(T)/kj.d(x), x=0*m) == 0`. Each is a line with its number in the report; boundary-value problems are written the same way. Considered: `Unknown(..., initial=(0*min, T_0))`.
+- **Conditions (D102).** Equations: `T(t_0) == T_0`, and a derivative at a point with the `#=` lines' `at`: `kj.at(kj.d(T)/kj.d(x), x=x_0) == 0`. Each is a line with its number in the report; boundary-value problems are written the same way. Considered: `Unknown(..., initial=(t_0, T_0))`.
 - **Range (D103).** A solved function is a function: `T(t_2)` gives a value, `T(times)` an array for a plot (D94: an ordinary value). A numeric solution of an initial-value problem is integrated from its initial point as far as it's evaluated, and kept, so `T(t_drink) == T_drink` needs no range chosen. A boundary-value problem's range is between its boundary points. Considered: a range required on the variable (`kj.Variable("min", bounds=(0, 180))`).
 - **How (plan).** An unknown function's magnitude is a sympy function applied to the variable's symbol, `T(t)`, made with `Function("T", kilojoule=True)` so a notebook's own `Function("T")` is never one (sympy keeps the two apart; `dsolve` takes it). Its quantity is a `Quantity` subclass whose call gives `T(0)`, the argument in the variable's units. A group of an equation with derivatives of `T` (order n) and the conditions on `T` is solved together: symbolically with `dsolve` (general solution, then the conditions with any scalar unknowns, `sympy.solve`), numerically by shooting (`solve_ivp` from the first condition's point, `least_squares` on the rest). A symbolic solution is shown as its closed form; a numeric one as "solved numerically", evaluated from a kept dense solution, extended as needed.
 - **Order of the build.** (a) the syntax in plain Python and `%%showcalc`, shown, with the unknowns listed; (b) initial-value problems, symbolic then numeric, with scalar unknowns in the conditions; (c) boundary-value problems; (d) `kj.Integral`.
+- **Built (2026-12-23).** (a) and (b), and with them (c): `dsolve` and shooting from the first condition's point both take conditions at any points, so a boundary-value problem is solved the same way (tested on a fin with an insulated tip). A solved function is a `SolvedFunction` in the namespace; a numeric one is integrated as far as it's used, either way from its starting point, so a boundary-value problem's solution extends past its boundary points when evaluated there. The differential equation's line isn't drawn again; its conditions are. `sympy.solve` gets `rational=False` for equations with an exponential or the like: by default it turns their floats into fractions and can run for minutes. Not yet: systems of equations, conditions tying functions together, `of=(x, t)`, (d) `kj.Integral`.
 
 ### 5. Substance-specific units
 
@@ -2244,7 +2245,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D99 | A method per group of equations (feature 4) | **Decided** (2026-12-23, user chose it as step 4; the rules here were proposed with it): a `#[solve=METHOD]` marker on one equation chooses for its group, over the cell's method; equations of one group asking for different methods leave it unsolved, with a note; `solver.time_limit` a setting. **Built** 2026-12-23 |
 | D100 | Derivatives in solver equations (feature 4) | **Decided** (2026-12-23, user): `kj.d(T)/kj.d(t)`, the `#=` lines' spelling with `kj.`; `kj.d(T, 2)/kj.d(x)**2`; integrals `kj.Integral(f, (t, a, b))`. Considered: `kj.Derivative(T, t)`, `T.diff(t)` |
 | D101 | Declaring an unknown function (feature 4) | **Decided** (2026-12-23, user): `t = kj.Variable("min")`, `T = Unknown("degC", of=t)`. Considered: `kj.Function(...)` |
-| D102 | Initial and boundary conditions (feature 4) | **Decided** (2026-12-23, user): equations, `T(0*min) == T_0`, `kj.at(kj.d(T)/kj.d(x), x=0*m) == 0`. Considered: `Unknown(..., initial=(t_0, T_0))` |
+| D102 | Initial and boundary conditions (feature 4) | **Decided** (2026-12-23, user): equations, `T(t_0) == T_0`, `kj.at(kj.d(T)/kj.d(x), x=x_0) == 0`. Considered: `Unknown(..., initial=(t_0, T_0))` |
 | D103 | The range of a numeric solution (feature 4) | **Decided** (2026-12-23, user): a solved function is a function; an initial-value problem is integrated as far as it's evaluated; a boundary-value problem between its boundary points. Considered: a range required on the variable |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.

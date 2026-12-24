@@ -131,7 +131,168 @@ def test_the_equations_are_kept_for_the_solver():
     assert all(rel.variables == ("T",) for rel in registry.relations)
 
 
-def test_the_algebraic_solver_leaves_an_unknown_function_alone():
+def _exact(namespace, minutes):
+    """The mug's temperature at `minutes`, worked out by hand, in degC"""
+    import math
+
+    rate = (namespace["UA"] / (namespace["m"] * namespace["c_p"])).to("1/min").magnitude
+    return 20 + 65 * math.exp(-rate * minutes)
+
+
+# ---------------------------------------------------------------- solving (step 5b)
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_initial_value_problem_is_solved(method):
+    namespace = _mug()
+    source = MUG.replace("T(t_0) == T_0", f"T(t_0) == T_0  #[solve={method}]")
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    T = namespace["T"]
+    assert isinstance(T, calculus.SolvedFunction) and T.symbolic == (method == "auto")
+    assert "**Solved** lines 4 and 5 for $T$, " + ("symbolically" if method == "auto" else "numerically") in output
+    for minutes in (0, 30, 200):
+        value = T(Quantity(minutes, "min")).to("degC").magnitude
+        assert value == pytest.approx(_exact(namespace, minutes), rel=1e-7)
+    if method == "auto":
+        assert r"\left( 20.0 + 65.0 e^{- 0.049214 t} \right)\ \mathrm{{}^{\circ}C}" in output
+        assert r"\left( t\ \text{in}\ \mathrm{min} \right)" in output
+    else:
+        assert r"\text{solved numerically, from } t = 0\ \mathrm{min}" in output
+
+
+def test_a_solved_function_takes_an_array_for_a_plot():
+    import numpy as np
+
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=MUG, solve=True)
+    times = Quantity(np.array([0.0, 30.0, 60.0]), "min")
+    values = namespace["T"](times).to("degC").magnitude
+    assert values == pytest.approx([_exact(namespace, m) for m in (0, 30, 60)], rel=1e-9)
+
+
+COOLING = """t = kj.Variable("min")
+T = Unknown("degC", of=t)
+UA = Unknown("W/K")
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)  #[solve=METHOD]
+T(t_0) == T_0
+T_2 = T(t_2)
+T(t_1) == T_1
+t_drink = Unknown("min")
+T(t_drink) == T_drink
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_unknowns_in_the_equation_and_uses_of_the_solution(method):
+    namespace = _mug(t_1=Quantity(30, "min"), T_1=Quantity(60, "degC"), t_2=Quantity(60, "min"),
+                     T_drink=Quantity(50, "degC"))
+    del namespace["UA"]
+    output = Calculations(namespace=namespace, input_string=COOLING.replace("METHOD", method),
+                          solve=True).cell_output
+    how = "symbolically" if method == "auto" else "numerically"
+    assert f"**Solved** lines 5, 6 and 8 for $T$, $\\mathrm{{UA}}$, {how}" in output
+    assert namespace["UA"].to("W/K").magnitude == pytest.approx(0.394610, rel=1e-5)
+    # T_2 = T(t_2), before T was solved, and T(t_drink) == T_drink, after
+    assert namespace["T_2"].to("degC").magnitude == pytest.approx(44.615, rel=1e-4)
+    assert namespace["t_drink"].to("min").magnitude == pytest.approx(47.776, rel=1e-4)
+
+
+SECOND = """x = kj.Variable("m")
+y = Unknown("m", of=x)
+kj.d(y, 2)/kj.d(x)**2 == Quantity(2, "1/m")  #[solve=METHOD]
+y(x_0) == Quantity(0, "m")
+kj.at(kj.d(y)/kj.d(x), x=x_0) == Quantity(1, "")
+y_1 = y(x_1)
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_a_second_order_equation_with_a_condition_on_its_derivative(method):
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "x_0": Quantity(0, "m"),
+                 "x_1": Quantity(2, "m")}
+    output = Calculations(namespace=namespace, input_string=SECOND.replace("METHOD", method),
+                          solve=True).cell_output
+    assert "**Solved** lines 4, 5 and 6 for $y$" in output
+    assert namespace["y_1"].to("m").magnitude == pytest.approx(6.0, rel=1e-7)  # x**2 + x
+    slope = kj.d(namespace["y"]) / kj.d(namespace["x"])
+    assert slope(Quantity(2, "m")).to("").magnitude == pytest.approx(5.0, rel=1e-6)
+
+
+FIN = """x = kj.Variable("m")
+theta = Unknown("delta_degC", of=x)
+kj.d(theta, 2)/kj.d(x)**2 == m_fin**2*theta  #[solve=METHOD]
+theta(x_0) == theta_b
+kj.at(kj.d(theta)/kj.d(x), x=L) == Quantity(0, "K/m")
+theta_L = theta(L)
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_a_boundary_value_problem_a_fin(method):
+    import math
+
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "m_fin": Quantity(20, "1/m"),
+                 "theta_b": Quantity(60, "delta_degC"), "L": Quantity(0.1, "m"), "x_0": Quantity(0, "m")}
+    output = Calculations(namespace=namespace, input_string=FIN.replace("METHOD", method), solve=True).cell_output
+    assert "**Solved**" in output
+    # an adiabatic tip: theta_L = theta_b/cosh(mL)
+    assert namespace["theta_L"].to("delta_degC").magnitude == pytest.approx(60 / math.cosh(2.0), rel=1e-6)
+
+
+def test_a_cell_run_again_solves_again():
+    namespace = _mug()
+    first = Calculations(namespace=namespace, input_string=MUG, solve=True).cell_output
+    solved = namespace["T"]
+    second = Calculations(namespace=namespace, input_string=MUG, solve=True).cell_output
+    assert second == first and namespace["T"] is not solved
+
+
+def test_an_equation_with_no_condition_yet_waits():
+    namespace = _mug()
+    source = MUG.replace("T(t_0) == T_0\n", "")
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "Solved" not in output and "T" not in namespace
+
+
+def test_a_condition_with_no_equation_waits():
+    namespace = _mug()
+    source = MUG.replace("m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)\n", "")
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "Solved" not in output and "T" not in namespace
+
+
+def test_two_equations_for_one_function_are_not_solved_yet():
+    namespace = _mug()
+    source = MUG.replace("T(t_0)", "kj.d(T)/kj.d(t) == Quantity(1, 'K/min')\nT(t_0)")
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Not solved:** lines 4 and 5 for $T$: it has more than one differential equation" in output
+    assert output.count("**Not solved:**") == 1
+
+
+def test_a_differential_equation_is_not_drawn_again():
     namespace = _mug()
     output = Calculations(namespace=namespace, input_string=MUG, solve=True).cell_output
-    assert "**Solved**" not in output and "T" not in namespace
+    unknown_T = styles.apply("unknown", "T")
+    # the equation keeps its unknown; the condition is drawn again with T(t_0)'s value
+    assert r"\frac{ \mathrm{d} " + unknown_T + r" }{ \mathrm{d} t }" in output
+    assert r"T\left( 0\ \mathrm{min} \right) &= 85\ \mathrm{{}^{\circ}C}" in output
+
+
+def test_a_solved_function_is_called_not_calculated_with():
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=MUG, solve=True)
+    with pytest.raises(TypeError, match="call it at a point"):
+        namespace["T"] + Quantity(1, "K")
+
+
+def test_a_numeric_solution_is_integrated_as_far_as_it_is_used():
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=MUG.replace("T(t_0) == T_0", "T(t_0) == T_0  #[solve=numeric]"),
+                 solve=True)
+    T = namespace["T"]
+    integrated = T.integrated
+    assert integrated.edges[1][0] < 1000
+    assert T(Quantity(1000, "min")).to("degC").magnitude == pytest.approx(_exact(namespace, 1000), abs=1e-6)
+    assert integrated.edges[1][0] >= 1000
+    # and back before its initial point
+    assert T(Quantity(-10, "min")).to("degC").magnitude == pytest.approx(_exact(namespace, -10), rel=1e-8)

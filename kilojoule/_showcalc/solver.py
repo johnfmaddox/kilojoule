@@ -27,6 +27,17 @@ cell shows it as an unknown again and solves again (guideline 3). A
 cell is recognized by the ID the editor sends (VS Code, JupyterLab), or
 on CoCalc, which sends none, by its statements' text (D95).
 
+An unknown function, ``T = Unknown("degC", of=t)`` (step 5, D100–D103),
+is solved from its differential equation and its conditions, the
+equations that call it at a point (``T(t_0) == T_0``): in the matching,
+a function whose equation is of order n is n unknowns, which its
+conditions determine, with the unknowns its equation has. It's solved
+symbolically with ``sympy.dsolve`` and the conditions, or numerically
+by shooting: integrated from a condition's point, with the values there
+found so that the conditions hold. A solved function is a
+:class:`~kilojoule._showcalc.calculus.SolvedFunction`, a function of its
+variable.
+
 Nothing here runs unless the solver is on: ``solver.enabled``, or
 ``%%showcalc --solve`` (D33).
 """
@@ -475,6 +486,8 @@ class Block:
     """the assignments that gave values its relations used (D31)"""
     key: tuple | None = None
     """what it's remembered by if it isn't solved"""
+    group: object = None
+    """the unknown function's :class:`_Group`, if it solves one"""
 
     @property
     def solved(self) -> bool:
@@ -491,8 +504,6 @@ def active(registry, namespace) -> list:
         unknown = [v for v in rel.variables if v in registry.entries]
         if not unknown:
             continue
-        if any(is_function_variable(v, registry) for v in unknown):
-            continue  # an unknown function's equations are solved together (functions)
         if any(v not in registry.entries and current(v, namespace) is _MISSING for v in rel.variables):
             continue
         found.append(rel)
@@ -504,6 +515,117 @@ def is_function_variable(name, registry) -> bool:
     of=t)`` (step 5)"""
     entry = registry.entries.get(name)
     return entry is not None and _calculus.is_function(entry.value)
+
+
+@dataclass(frozen=True)
+class _Constant:
+    """One of the n values that pin down unknown function `function`
+    whose differential equation is of order n, in the matching: n
+    conditions determine them"""
+
+    function: str
+    index: int
+
+    def __str__(self):
+        return f"{self.function}#{self.index}"
+
+
+@dataclass(eq=False)
+class _Group:
+    """An unknown function, its differential equation, and what solving
+    it needs"""
+
+    name: str
+    ode: Relation
+    order: int
+    scalars: list
+    """the equation's other unknowns: a condition determines them too"""
+
+
+def _calls_only(rel, name) -> bool:
+    """Whether every use of unknown function `name` in `rel` calls it at a
+    point (``T(t_0)``, or in ``kj.at(...)``): a condition, not a
+    differential equation"""
+    return all(called_only(side, name) for side in (rel.lhs, rel.rhs) if side is not None)
+
+
+def called_only(tree, name) -> bool:
+    """Whether every use of `name` in code `tree` calls it at a point,
+    ``T(t_0)``, or is in ``kj.at(...)``"""
+    def visit(node, inside_at):
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id == name:
+                return all(visit(arg, inside_at) for arg in [*node.args, *node.keywords])
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "at":
+                inside_at = True
+        if isinstance(node, ast.Name) and node.id == name and not inside_at:
+            return False
+        return all(visit(child, inside_at) for child in ast.iter_child_nodes(node))
+
+    return visit(tree, False)
+
+
+def _order(rel, name) -> int:
+    """The highest order of unknown function `name`'s derivatives in
+    `rel`'s residual"""
+    import sympy
+
+    applied = rel.symbols[name][0]
+    orders = [d.derivative_count for d in sympy.sympify(rel.residual).atoms(sympy.Derivative) if d.expr == applied]
+    return max(orders, default=0)
+
+
+def _function_groups(relations, registry):
+    """``(groups, waiting, unsolvable)``: each unknown function's
+    :class:`_Group`; the relations of functions with no differential
+    equation yet, which wait for one; and a :class:`Block` for each
+    function whose equations can't be solved, saying why"""
+    functions = list(dict.fromkeys(v for rel in relations for v in rel.variables if is_function_variable(v, registry)))
+    groups, waiting, unsolvable = {}, set(), []
+    for name in functions:
+        mine = [rel for rel in relations if name in rel.variables]
+        odes = [rel for rel in mine if not _calls_only(rel, name)]
+        note = None
+        if not odes:
+            waiting.update(mine)
+            continue
+        ode = odes[0]
+        others = [v for v in dict.fromkeys(ode.variables) if v in registry.entries and v != name]
+        if len(odes) > 1:
+            note = (f"it has more than one differential equation, {references(odes)}: a system of them "
+                    "isn't solved yet")
+        elif any(is_function_variable(v, registry) for v in others):
+            note = f"{ode.reference()} has more than one unknown function: a system of them isn't solved yet"
+        elif ode.residual is None:
+            note = f"{ode.reference()} can't be worked out with symbols (a function call, or units that don't match)"
+        elif _order(ode, name) == 0:
+            note = f"{ode.reference()} has no derivative of ${name_latex(name)}$"
+        if note is not None:
+            # said once, when its differential equations are entered
+            block = Block(odes, [name], note=note)
+            block.key = (frozenset(odes), frozenset([name]), frozenset())
+            unsolvable.append(block)
+            waiting.update(mine)
+            continue
+        groups[name] = _Group(name, ode, _order(ode, name), others)
+    return groups, waiting, unsolvable
+
+
+def _expanded(rel, registry, groups) -> list:
+    """`rel`'s unknowns for the matching: an unknown function's
+    constants (:class:`_Constant`) and its equation's other unknowns in its
+    place"""
+    found = []
+    for v in dict.fromkeys(rel.variables):
+        if v not in registry.entries:
+            continue
+        group = groups.get(v)
+        if group is None:
+            found.append(v)
+        else:
+            found.extend(_Constant(v, k) for k in range(group.order))
+            found.extend(group.scalars)
+    return list(dict.fromkeys(found))
 
 
 def _matching(relations, adjacency):
@@ -577,7 +699,7 @@ def _strong_components(nodes, edges):
     return found
 
 
-def decompose(relations, registry):
+def decompose(relations, registry, adjacency=None):
     """``(over, square, checks)``: the blocks of the part with more
     equations than unknowns, those of the part with as many, each in the
     order they can be solved, and the relations of the first part left
@@ -586,7 +708,8 @@ def decompose(relations, registry):
     The part with more unknowns than equations is left out: its unknowns
     stay unknown.
     """
-    adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in registry.entries] for rel in relations}
+    if adjacency is None:
+        adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in registry.entries] for rel in relations}
     match_rel, match_var = _matching(relations, adjacency)
     users = {}
     for rel in relations:
@@ -633,7 +756,7 @@ def decompose(relations, registry):
         for component in _strong_components(chosen, edges):
             component = sorted(component, key=relations.index)
             mine = {match_rel[rel] for rel in component}
-            order = [v for rel in component for v in rel.variables if v in mine]
+            order = [v for rel in component for v in adjacency[rel] if v in mine]
             found.append(Block(component, list(dict.fromkeys(order))))
         return found
 
@@ -661,9 +784,19 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
     relations = active(registry, namespace)
     if not relations:
         return []
-    over, square, checks = decompose(relations, registry)
+    groups, waiting, unsolvable = _function_groups(relations, registry)
+    odes = {group.ode for group in groups.values()}
+    relations = [rel for rel in relations if rel not in waiting and rel not in odes]
+    adjacency = {rel: _expanded(rel, registry, groups) for rel in relations}
+    over, square, checks = decompose(relations, registry, adjacency)
+    for block in over + square:
+        _function_block(block, groups)
     known = {}
     tried = []
+    for block in unsolvable:
+        if block.key not in registry.failed:
+            registry.failed[block.key] = block.note
+            tried.append(block)
     for group, group_checks in ((over, checks), (square, [])):
         solved_here = {}
         for block in group:
@@ -699,6 +832,18 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
         if block.solved:
             _write(block, namespace, registry, known, cell, add_column)
     return tried
+
+
+def _function_block(block, groups):
+    """A block that determines an unknown function's constants (:class:`_Constant`)
+    solves the function: its variable is the function, and its first
+    relation the function's differential equation"""
+    functions = list(dict.fromkeys(v.function for v in block.variables if isinstance(v, _Constant)))
+    if not functions:
+        return
+    block.variables = list(dict.fromkeys(v.function if isinstance(v, _Constant) else v for v in block.variables))
+    block.relations = [groups[f].ode for f in functions] + block.relations
+    block.group = [groups[f] for f in functions]
 
 
 def _check(relations, namespace, registry, known):
@@ -739,9 +884,16 @@ def _solve_block(block, namespace, registry, known, method):
         return
     if asked:
         method = next(iter(asked))
+    symbolic, numeric = _symbolic, _numeric
+    if block.group is not None:
+        if len(block.group) > 1:
+            block.note = ("its conditions tie unknown functions " + _join([f"${name_latex(g.name)}$" for g in block.group])
+                          + " together, which the solver doesn't do yet")
+            return
+        symbolic, numeric = _dsolve, _shoot
     reasons = []
     if method in ("auto", "symbolic"):
-        values, reason = _symbolic(block, variables, namespace, registry, known)
+        values, reason = symbolic(block, variables, namespace, registry, known)
         if values is not None:
             block.values, block.method = values, "symbolic"
             block.note = reason
@@ -750,7 +902,7 @@ def _solve_block(block, namespace, registry, known, method):
         if method == "symbolic" or isinstance(reason, _Exact):
             block.note = reason
             return
-    values, reason = _numeric(block, variables, namespace, registry, known)
+    values, reason = numeric(block, variables, namespace, registry, known)
     if values is not None:
         block.values, block.method = values, "numeric"
         return
@@ -774,37 +926,92 @@ def _symbolic(block, variables, namespace, registry, known):
 
     residuals = []
     for rel in block.relations:
-        if rel.residual is None:
-            return None, f"{rel.reference()} can't be worked out with symbols (a function call, or units that don't match)"
-        expression = rel.residual
-        substitutions = {}
-        for name, (symbol, units) in rel.symbols.items():
-            if name in block.variables:
-                continue
-            value = _known_value(name, namespace, known)
-            if value is _MISSING:
-                return None, f"{name} has no value"
-            substitutions[symbol] = _magnitude_in(value, units)
-        residuals.append(sympy.sympify(expression).subs(substitutions))
+        expression, reason = _substituted(rel, block.variables, namespace, known)
+        if expression is None:
+            return None, reason
+        residuals.append(expression)
     symbols = [v.symbol for v in variables]
-    outcome = {}
-
-    def work():
-        try:
-            outcome["solutions"] = sympy.solve(residuals, symbols, dict=True)
-        except Exception as error:  # NotImplementedError and the like
-            outcome["error"] = error
-
-    thread = threading.Thread(target=work, daemon=True, name="kilojoule-solver")
-    thread.start()
-    thread.join(time_limit)
-    if thread.is_alive():
+    outcome = _timed(lambda: {"solutions": sympy.solve(residuals, symbols, dict=True,
+                                                         **_floats(residuals))})
+    if outcome is None:
         return None, f"no symbolic solution within {time_limit:g} s"
     if "error" in outcome:
         return None, "sympy found no symbolic solution"
+    values, note = _choose(variables, outcome["solutions"])
+    if values is None:
+        return None, note
+    return {v.name: v.quantity(x) for v, x in zip(variables, values)}, note
+
+
+def _timed(work):
+    """``work()``'s result, a dict, worked out in a thread for at most
+    `time_limit` seconds: ``None`` if it took longer, ``{"error": ...}``
+    if it raised"""
+    outcome = {}
+
+    def run():
+        try:
+            outcome.update(work())
+        except Exception as error:  # NotImplementedError and the like
+            outcome["error"] = error
+
+    thread = threading.Thread(target=run, daemon=True, name="kilojoule-solver")
+    thread.start()
+    thread.join(time_limit)
+    if thread.is_alive():
+        return None
+    return outcome
+
+
+def _floats(expressions) -> dict:
+    """``sympy.solve``'s options for `expressions`: with an exponential,
+    a logarithm or the like, their floats are kept as they are, which
+    sympy otherwise turns into fractions that can keep it busy for
+    minutes (``exp(-1.2303*x) == 0.6154``)"""
+    import sympy
+    from sympy.core.function import AppliedUndef
+
+    for expression in expressions:
+        if any(not isinstance(f, AppliedUndef) for f in expression.atoms(sympy.Function)):
+            return {"rational": False}
+    return {}
+
+
+def _substituted(rel, names, namespace, known):
+    """``(expression, None)``: `rel`'s residual with the values of its
+    unknowns not among `names` put in, a solved function's closed form
+    for its calls; or ``(None, why not)``"""
+    import sympy
+
+    if rel.residual is None:
+        return None, f"{rel.reference()} can't be worked out with symbols (a function call, or units that don't match)"
+    expression = sympy.sympify(rel.residual)
+    substitutions = {}
+    for name, (symbol, units) in rel.symbols.items():
+        if name in names:
+            continue
+        value = _known_value(name, namespace, known)
+        if value is _MISSING:
+            return None, f"{name} has no value"
+        if isinstance(value, _calculus.SolvedFunction):
+            if not value.symbolic:
+                return None, f"${name_latex(name)}$ was solved numerically"
+            closed = value
+            expression = expression.replace(
+                symbol.func, lambda *args, closed=closed: closed.expression.subs(closed.symbol, args[0])).doit()
+            continue
+        substitutions[symbol] = _magnitude_in(value, units)
+    return expression.subs(substitutions), None
+
+
+def _choose(variables, found):
+    """``(values, note)``: the one real solution among sympy's `found`
+    within the variables' bounds (the one nearest the guesses, if they
+    were given), or ``(None, why not)``"""
+    symbols = [v.symbol for v in variables]
     solutions = []
     rejected = []
-    for solution in outcome.get("solutions", []):
+    for solution in found:
         if any(s not in solution for s in symbols):
             continue
         try:
@@ -837,7 +1044,147 @@ def _symbolic(block, variables, namespace, registry, known):
         unique = [chosen]
     elif rejected:
         note = "also " + _roots(variables, rejected) + ", outside the bounds" + _bounds_text(variables)
-    return {v.name: v.quantity(x) for v, x in zip(variables, unique[0])}, note
+    return unique[0], note
+
+
+def _function_parts(block, registry):
+    """``(group, function, applied, symbol)``: the block's unknown
+    function's group, its sympy function, it applied to its variable
+    (``T(t)``), and the variable's symbol"""
+    group = block.group[0]
+    applied = _calculus.applied(registry.entries[group.name].value)
+    return group, applied.func, applied, applied.args[0]
+
+
+def _solved_function(group, registry, **how):
+    from ..units import display_units
+
+    value = registry.entries[group.name].value
+    return _calculus.SolvedFunction(group.name, _calculus.function_variable(value), getattr(value, "units", None),
+                                    display_units(value) or None, **how)
+
+
+def _dsolve(block, variables, namespace, registry, known):
+    """``(values, note)``: the block's unknown function solved with
+    ``sympy.dsolve``, its conditions then giving the constants and any
+    unknowns with them; or ``(None, why not)``"""
+    import sympy
+
+    group, function, applied, symbol = _function_parts(block, registry)
+    scalars = [v for v in variables if v.name != group.name]
+    expressions = []
+    for rel in block.relations:
+        expression, reason = _substituted(rel, block.variables, namespace, known)
+        if expression is None:
+            return None, reason
+        expressions.append(expression)
+    equation, conditions = expressions[0], expressions[1:]
+
+    def work():
+        general = sympy.dsolve(equation, applied)
+        if isinstance(general, list):
+            if len(general) != 1:
+                return {"many": general}
+            general = general[0]
+        if general.lhs != applied:
+            return {"implicit": general}
+        form = general.rhs
+        constants = sorted(form.free_symbols - {symbol} - {v.symbol for v in scalars}, key=str)
+        equations = [c.replace(function, lambda *args: form.subs(symbol, args[0])).doit() for c in conditions]
+        return {"form": form, "constants": constants,
+                "solutions": sympy.solve(equations, constants + [v.symbol for v in scalars], dict=True,
+                                         **_floats(equations))}
+
+    outcome = _timed(work)
+    if outcome is None:
+        return None, f"no symbolic solution within {time_limit:g} s"
+    if "error" in outcome or "implicit" in outcome:
+        return None, f"sympy found no symbolic solution of {group.ode.reference()}"
+    if "many" in outcome:
+        return None, f"sympy found more than one general solution of {group.ode.reference()}"
+    constants = [Variable(str(c), c) for c in outcome["constants"]]
+    values, note = _choose(constants + scalars, outcome["solutions"])
+    if values is None:
+        return None, note
+    numbers = dict(zip([v.symbol for v in constants + scalars], values))
+    closed = outcome["form"].subs(numbers)
+    if closed.free_symbols - {symbol}:
+        return None, f"sympy's solution of {group.ode.reference()} keeps " + ", ".join(
+            map(str, closed.free_symbols - {symbol}))
+    found = {group.name: _solved_function(group, registry, expression=closed)}
+    found.update((v.name, v.quantity(x)) for v, x in zip(scalars, values[len(constants):]))
+    return found, note
+
+
+def _shoot(block, variables, namespace, registry, known):
+    """``(values, None)``: the block's unknown function solved
+    numerically, by shooting: integrated from a condition's point, with
+    its values there (and any unknowns with them) found so that the
+    conditions hold; or ``(None, why not)``"""
+    import sympy
+
+    group, function, applied, symbol = _function_parts(block, registry)
+    n = group.order
+    scalars = [v for v in variables if v.name != group.name]
+    equation, reason = _substituted(group.ode, block.variables, namespace, known)
+    if equation is None:
+        return None, reason
+    highest = sympy.Derivative(applied, (symbol, n))
+    outcome = _timed(lambda: {"solutions": sympy.solve(equation, highest)})
+    if outcome is None or "error" in outcome or len(outcome["solutions"]) != 1:
+        return None, (f"{group.ode.reference()} couldn't be written with the highest derivative of "
+                      f"${name_latex(group.name)}$ alone")
+    states = sympy.symbols(f"y0:{n}", cls=sympy.Dummy)
+    slope = outcome["solutions"][0]
+    for k in range(n - 1, 0, -1):
+        slope = slope.subs(sympy.Derivative(applied, (symbol, k)), states[k])
+    slope = slope.subs(applied, states[0])
+    if slope.atoms(sympy.Derivative) or slope.atoms(sympy.core.function.AppliedUndef):
+        return None, f"{group.ode.reference()} has a function the solver can't integrate"
+    slope = sympy.lambdify([symbol, *states, *[v.symbol for v in scalars]], slope, "math")
+    # where to start: the first condition's point that's known
+    start = None
+    for rel in block.relations[1:]:
+        expression, _ = _substituted(rel, block.variables, namespace, known)
+        if expression is None:
+            continue
+        points = [a.args[0] for a in expression.atoms(sympy.core.function.AppliedUndef) if a.func == function]
+        points += [s.point[0] for s in expression.atoms(sympy.Subs) if s.expr.has(function)]
+        points = [p for p in points if p.is_number]
+        if points:
+            start = float(points[0])
+            break
+    if start is None:
+        return None, "none of its conditions is at a point that's known, to integrate from"
+    value = registry.entries[group.name].value
+    first = _variable(group.name, registry)
+    variable_units = getattr(_calculus.function_variable(value), "units", None)
+    unknowns = []
+    for k in range(n):
+        if k == 0:
+            state = Variable(_Constant(group.name, 0), None, first.units, first.display, first.guess, first.low,
+                             first.high, first.guessed, first.kind)
+        else:
+            units = first.units
+            if variable_units is not None:
+                units = units / variable_units ** k if units is not None else 1 / variable_units ** k
+            state = Variable(_Constant(group.name, k), None, units, guess=0.0)
+        unknowns.append(state)
+
+    def trials(x):
+        x = [float(xi) for xi in x]
+        parameters = x[n:]
+
+        def rhs(t, y):
+            return [*y[1:], slope(t, *y, *parameters)]
+
+        integrated = _calculus._Integrated(rhs, start, x[:n], n)
+        found = {group.name: _solved_function(group, registry, integrated=integrated)}
+        found.update((v.name, v.quantity(xi)) for v, xi in zip(scalars, parameters))
+        return found
+
+    return _numeric(block, unknowns + scalars, namespace, registry, known, relations=block.relations[1:],
+                    trials=trials)
 
 
 class _Exact(str):
@@ -898,23 +1245,33 @@ def _evaluate(rel, namespace, registry, known, trials):
         _TRIAL.reset(token)
 
 
-def _numeric(block, variables, namespace, registry, known):
+def _numeric(block, variables, namespace, registry, known, relations=None, trials=None):
     """``(values, None)``: the block's solution found numerically, or
-    ``(None, why not)``"""
+    ``(None, why not)``
+
+    :param relations: the relations to hold, if not the block's
+    :param trials: ``trials(x)``, the values of the block's unknowns for
+        the numbers `x`, if not the variables' values themselves
+    """
     import numpy as np
     from scipy.optimize import least_squares
 
     from .. import display
 
-    n = len(variables)
+    if relations is None:
+        relations = block.relations
+    if trials is None:
+        def trials(x):
+            return {v.name: v.quantity(float(xi)) for v, xi in zip(variables, x)}
+    n = len(relations)
     low = np.array([v.low for v in variables])
     high = np.array([v.high for v in variables])
 
     def sides(x):
-        trials = {v.name: v.quantity(float(xi)) for v, xi in zip(variables, x)}
+        values = trials(x)
         out = []
-        for rel in block.relations:
-            lhs, rhs = _evaluate(rel, namespace, registry, known, trials)
+        for rel in relations:
+            lhs, rhs = _evaluate(rel, namespace, registry, known, values)
             try:
                 out.append(_sized(lhs, rhs))
             except Exception as error:
@@ -953,7 +1310,7 @@ def _numeric(block, variables, namespace, registry, known):
             last_error = error
             continue
         if all(abs(d) <= display.check_tolerance * max(size, 1e-300) or abs(d) < 1e-12 for d, size in final):
-            return {v.name: v.quantity(float(x)) for v, x in zip(variables, result.x)}, None
+            return trials(result.x), None
     if last_error is not None:
         return None, f"no numeric solution found ({type(last_error).__name__}: {last_error})"
     return None, "no numeric solution found from the guesses tried: give a guess, as Unknown(..., guess=...)"

@@ -53,6 +53,24 @@ Unreleased
   again if the values are cleared. A line is drawn with the values its
   names had when it ran. In a kernel, "cell [n]" in the solver's
   output was one too high (IPython 9); it's the cell's number now.
+- Differential equations in the solver (roadmap feature 4, step 5,
+  D100–D103). ``t = kj.Variable("min")`` declares an independent
+  variable and ``T = Unknown("degC", of=t)`` an unknown function of it;
+  ``kj.d(T)/kj.d(t)`` is its derivative (``kj.d(T, 2)/kj.d(t)**2`` the
+  second), ``T(t_0)`` its value at a point, and ``kj.at(f, x=L)`` an
+  expression at a point. A differential equation and its conditions,
+  written as equations (``T(t_0) == T_0``), are solved with
+  ``sympy.dsolve`` and the conditions, or numerically by shooting;
+  initial- and boundary-value problems both work, and an unknown in the
+  equation (``UA``) is solved with it from one more condition. The
+  report shows the closed form, or that it was solved numerically. A
+  solved function is a function in the namespace: ``T(t_2)``,
+  ``T(times)`` for a plot, and equations that use it
+  (``T(t_drink) == T_drink``) are solved after it. A numeric solution
+  is integrated as far as it's used. ``sympy.solve`` keeps the floats of
+  an equation with an exponential or the like as they are, which it
+  otherwise turned into fractions that could keep it busy past the time
+  limit.
 - ``setup(profile=...)`` with a profile no settings file defines warns
   (``ProfileNotFoundWarning``, with where it looked and any near-miss
   name) and goes on with the preset's defaults, instead of stopping, so

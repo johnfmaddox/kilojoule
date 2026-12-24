@@ -363,6 +363,10 @@ def derivative(of, variable, order=1, power=1):
     if power != order:
         raise TypeError(f"kj.d(..., {order}) is divided by kj.d(...)**{power}: the orders differ, "
                         f"as in kj.d(T, 2)/kj.d(t)**2")
+    if isinstance(of, SolvedFunction):
+        if of.symbol != symbol:
+            raise TypeError(f"{of.name} is a function of {of.symbol}, not {symbol}")
+        return of.derivative(order)
     magnitude = _unknowns._magnitude(of)
     result = sympy.Derivative(magnitude, (symbol, order))
     if not _unknowns.is_unknown(magnitude):
@@ -392,6 +396,10 @@ def at(f, *args, **point):
     (name, value), = point.items()
     variable = get_caller_namespace().get(name)
     symbol, _ = _variable_parts(variable, f"kj.at(..., {name}=...)'s {name}")
+    if isinstance(f, SolvedFunction):
+        if f.symbol != symbol:
+            raise TypeError(f"{f.name} is a function of {f.symbol}, not {symbol}")
+        return f(value)
     magnitude = _unknowns._magnitude(f)
     result = magnitude.subs(symbol, argument(value, variable, f"kj.at(..., {name}=...)"))
     units = getattr(f, "units", None)
@@ -400,3 +408,214 @@ def at(f, *args, **point):
     from ..units import display_units
 
     return _unknowns._with_units(result, units, display_units(f))
+
+
+# ---------------------------------------------------------------- solved functions
+
+
+def is_kilojoule(value) -> bool:
+    """Whether `value` is the kilojoule module, under any name (``kj``)"""
+    import kilojoule
+
+    return value is kilojoule
+
+
+def is_callable(value) -> bool:
+    """Whether `value` is an unknown function or one the solver solved:
+    ``T(t_0)`` is its value at a point"""
+    return isinstance(value, SolvedFunction) or is_function(value)
+
+
+class SolvedFunction:
+    """An unknown function the solver solved (D94, D103): called with a
+    value of its variable, ``T(t_2)``, or an array of them, ``T(times)``,
+    it gives its value there, in its units.
+
+    A symbolic solution keeps its closed form, `expression`, a sympy
+    expression in the variable's symbol: the variable's magnitude in its
+    units in, the function's in its units out. A numeric one is
+    integrated from its initial point as far as it's evaluated, and kept
+    (:class:`_Integrated`).
+    """
+
+    def __init__(self, name, variable, units, display=None, *, expression=None, integrated=None, order=0):
+        self.name = name
+        self.variable = variable
+        """the independent variable, ``kj.Variable(...)``"""
+        self.symbol = _unknowns._magnitude(variable)
+        self.units = units
+        self.display = display
+        self.expression = expression
+        self.integrated = integrated
+        self.order = order
+        """the derivative of the solution it is (numeric)"""
+        self._lambda = None
+
+    @property
+    def symbolic(self) -> bool:
+        return self.expression is not None
+
+    def __call__(self, at):
+        import sympy
+
+        point = argument(at, self.variable, f"{self.name}(...)")
+        if isinstance(point, sympy.Basic) and not point.is_number:
+            if self.expression is None:
+                raise TypeError(f"{self.name} was solved numerically: {self.name}(...) takes a value, "
+                                f"not an unknown")
+            return self._quantity(self.expression.subs(self.symbol, point))
+        return self._quantity(self._numbers(point))
+
+    def _numbers(self, point):
+        import numpy as np
+
+        x = np.asarray(point, dtype=float)
+        if self.expression is not None:
+            if self._lambda is None:
+                import sympy
+
+                self._lambda = sympy.lambdify(self.symbol, self.expression, "numpy")
+            values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
+        else:
+            values = self.integrated.value(x, self.order)
+        return float(values) if values.ndim == 0 else np.array(values)
+
+    def _quantity(self, value):
+        if self.units is None:
+            return value
+        from ..units import Quantity, mark_temperature
+
+        return mark_temperature(Quantity(value, self.units), self.display)
+
+    def derivative(self, order=1):
+        """Its `order`\\ th derivative, a solved function too"""
+        units = self.units
+        variable_units = getattr(self.variable, "units", None)
+        if variable_units is not None:
+            from ..units import Quantity
+
+            units = (Quantity(1, units) / Quantity(1, variable_units) ** order).units if units is not None \
+                else (1 / Quantity(1, variable_units) ** order).units
+        name = f"d{self.name}/d{self.symbol}"
+        if self.expression is not None:
+            import sympy
+
+            return SolvedFunction(name, self.variable, units,
+                                  expression=sympy.diff(self.expression, self.symbol, order))
+        if self.order + order > self.integrated.n:
+            raise TypeError(f"{self.name}'s derivative of order {self.order + order} isn't kept: its "
+                            f"differential equation is of order {self.integrated.n}")
+        return SolvedFunction(name, self.variable, units, integrated=self.integrated, order=self.order + order)
+
+    def describe_latex(self, significant_figures=5) -> str:
+        """Its right side in the report: the closed form, in the units it's
+        shown in, or how it was solved"""
+        import sympy
+
+        from ..display import name_to_latex
+        from ..units import Quantity
+
+        variable = name_to_latex(str(self.symbol))
+        variable_units = getattr(self.variable, "units", None)
+        if self.expression is None:
+            start = self.integrated.x0
+            point = f"{start:.{significant_figures}g}"
+            if variable_units is not None:
+                point += f"\\ {Quantity(1, variable_units).units:~L}"
+            return f"\\text{{solved numerically, from }} {variable} = {point}"
+        expression, units = self.expression, self.units
+        if units is not None and self.display:
+            try:
+                expression = Quantity(expression, units).to(self.display).magnitude
+                units = Quantity(1, self.display).units
+            except Exception:
+                pass
+        expression = sympy.sympify(expression)
+        rounded = expression.xreplace({f: sympy.Float(f, significant_figures) for f in expression.atoms(sympy.Float)})
+        text = sympy.latex(rounded, symbol_names={self.symbol: variable})
+        unit_text = f"{units:~L}" if units is not None else ""
+        if unit_text:
+            if isinstance(rounded, sympy.Add):
+                text = f"\\left( {text} \\right)"
+            text += f"\\ {unit_text}"
+        if variable_units is not None and self.symbol in rounded.free_symbols:
+            text += f"\\quad \\left( {variable}\\ \\text{{in}}\\ {Quantity(1, variable_units).units:~L} \\right)"
+        return text
+
+    def __repr__(self):
+        if self.expression is not None:
+            units = f" {self.units:~P}" if self.units is not None else ""
+            return f"{self.name}({self.symbol}) = {self.expression}{units}"
+        return f"<{self.name}({self.symbol}), solved numerically>"
+
+    def _refuse(self, *_):
+        raise TypeError(f"{self.name} is a solved function: call it at a point, as {self.name}(...)")
+
+    __add__ = __radd__ = __sub__ = __rsub__ = __mul__ = __rmul__ = _refuse
+    __truediv__ = __rtruediv__ = __pow__ = __neg__ = __float__ = _refuse
+
+
+class _Integrated:
+    """A numeric solution of an initial-value problem: integrated from its
+    initial point as far as it's evaluated, either way, and kept (D103)
+
+    :param rhs: ``rhs(x, y)``, the derivative of the state ``y = [F, F',
+        ..., F^(n-1)]``
+    """
+
+    def __init__(self, rhs, x0, y0, n):
+        import numpy as np
+
+        self.rhs = rhs
+        self.x0 = float(x0)
+        self.y0 = np.array(y0, dtype=float)
+        self.n = n
+        self.pieces = {1: [], -1: []}
+        """each way, ``(start, end, dense solution)``, away from `x0`"""
+        self.edges = {1: (self.x0, self.y0), -1: (self.x0, self.y0)}
+        self.atol = 1e-12 * max(1.0, float(np.max(np.abs(self.y0))) if n else 1.0)
+
+    def _cover(self, low, high):
+        from scipy.integrate import solve_ivp
+
+        for way, target in ((1, high), (-1, low)):
+            edge, y = self.edges[way]
+            if (target - edge) * way <= 0:
+                continue
+            # a little past it, so a search nearby doesn't integrate again each step
+            reach = target + way * 0.25 * abs(target - self.x0)
+            result = solve_ivp(self.rhs, (edge, reach), y, method="LSODA", dense_output=True, rtol=1e-10,
+                               atol=self.atol)
+            end = float(result.t[-1])
+            if result.t.size > 1:
+                self.pieces[way].append((edge, end, result.sol))
+                self.edges[way] = (end, result.y[:, -1])
+            if (target - end) * way > 0:
+                raise ValueError(f"the differential equation couldn't be integrated past {end:g} "
+                                 f"({result.message})")
+
+    def value(self, x, k=0):
+        """The `k`\\ th derivative of the solution at `x`, an array"""
+        import numpy as np
+
+        x = np.asarray(x, dtype=float)
+        if not np.all(np.isfinite(x)):
+            raise ValueError("a solved function is evaluated at finite values of its variable")
+        flat = x.reshape(-1)
+        if flat.size:
+            self._cover(min(flat.min(), self.x0), max(flat.max(), self.x0))
+        out = np.full(flat.shape, np.nan)
+        states = np.full((self.n, flat.size), np.nan)
+        at_start = flat == self.x0
+        states[:, at_start] = self.y0[:, None]
+        for way in (1, -1):
+            for start, end, solution in self.pieces[way]:
+                low, high = min(start, end), max(start, end)
+                mask = (flat >= low) & (flat <= high) & ~at_start & np.isnan(states[0])
+                if mask.any():
+                    states[:, mask] = solution(flat[mask]).reshape(self.n, -1)
+        if k < self.n:
+            out = states[k]
+        else:
+            out = np.array([self.rhs(xi, states[:, i])[-1] for i, xi in enumerate(flat)])
+        return out.reshape(x.shape)
