@@ -12,8 +12,11 @@
 
     - the math functions and constants: ``pi``, ``e``, ``sqrt``, ``exp``,
       ``log``, ``ln``, ``log10``, the trigonometric and hyperbolic
-      functions with ``sec``, ``csc`` and ``cot``, and the Bessel
-      functions ``I_0`` ... ``J_1``
+      functions with ``sec``, ``csc`` and ``cot``, and the special
+      functions: Bessel ``I_0``, ``I_1``, ``I_2``, ``K_0``, ``K_1``,
+      ``J_0``, ``J_1``, ``Y_0``, ``Y_1``; ``erf``, ``erfc``, ``erfinv``,
+      ``ierfc``; ``Gamma`` (``gamma`` is the heat capacity ratio); and
+      ``exp1``, the exponential integral $E_1$
     - ``Quantity``, its short name ``qty`` (D61), and ``Unknown``
     - every table column, whatever the preset: the ``states`` columns
       (``T``, ``p``, ``h``, ...), the ``processes`` columns (``q``, ``w``,

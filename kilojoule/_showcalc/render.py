@@ -29,6 +29,15 @@ _LEAVES = (ast.Name, ast.Subscript, ast.Attribute)
 # in, as a property lookup's doesn't
 _SELECTIONS = frozenset({"min", "max"})
 _MATH_MODULES = frozenset({"np", "numpy", "math", "scipy", "sp", "sympy"})
+#: functions written as mathematics writes them, not upright by name:
+#: kiloJoule's Bessel functions (``I_0(x)`` is $I_0(x)$), the error
+#: functions, the gamma function and the exponential integral
+_SPECIAL_FUNCTIONS = {
+    "I_0": "I_{0}", "I_1": "I_{1}", "I_2": "I_{2}", "K_0": "K_{0}", "K_1": "K_{1}",
+    "J_0": "J_{0}", "J_1": "J_{1}", "Y_0": "Y_{0}", "Y_1": "Y_{1}",
+    "erf": "\\operatorname{erf}", "erfc": "\\operatorname{erfc}", "erfinv": "\\operatorname{erf}^{-1}",
+    "ierfc": "\\operatorname{ierfc}", "Gamma": "\\Gamma", "exp1": "E_{1}",
+}
 
 # pint's methods that give a quantity in other units
 _CONVERSIONS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact"})
@@ -1070,6 +1079,8 @@ class Renderer:
             opening, closing = " \\left| ", " \\right|"
         elif name == "sqrt":
             opening, closing = "\\sqrt{", "}"
+        elif name in _SPECIAL_FUNCTIONS and isinstance(node.func, ast.Name):
+            opening, closing = f"{_SPECIAL_FUNCTIONS[name]}\\left( ", " \\right)"
         else:
             if not isinstance(node.func, ast.Attribute):
                 # an attribute's symbol is already escaped

@@ -27,6 +27,15 @@ kiloJoule now needs Python 3.14.
   once for the whole array. ``formula.check()`` works for arrays too.
   Solving numerically is also faster: a Colebrook solve takes about
   5 ms, down from 0.23 s.
+- More special functions, in ``kilojoule.symbols`` and both star
+  imports: ``erf``, ``erfc``, ``erfinv``, ``ierfc`` (the integral of
+  ``erfc``), Bessel ``Y_0`` and ``Y_1``, ``Gamma`` (``gamma`` stays the
+  heat capacity ratio) and ``exp1``, the exponential integral $E_1$
+  (``E_1`` would be the energy at state 1). Each takes a number, an
+  array or a dimensionless quantity, as the Bessel functions now do too.
+  ``%%showcalc`` writes them as mathematics does: $I_0(x)$,
+  $\operatorname{erf}(x)$, $\Gamma(x)$, $E_1(x)$, not
+  $\mathrm{I\_0}(x)$.
 - In ``%%showcalc``, a check (``a == b``) or limit (``a <= b``) whose
   sides have the same dimensions but different units shows both sides,
   and the residual, in the simpler of the two units:

@@ -783,7 +783,7 @@ The rule: **a name used inside calculations comes in bare. Everything else is re
 **Two star imports, no more (decided 2026-12-22).**
 
 - **`from kilojoule.symbols import *`** is the taught form, and the one in the course notebooks. Its `__all__` is a fixed list, so Pylance sees each name:
-  - the math functions and constants: `pi`, `e`, `sqrt`, `exp`, `log`, `ln`, `log10`, the trigonometric and hyperbolic functions with `sec`, `csc` and `cot`, and the Bessel functions `I_0` … `J_1`
+  - the math functions and constants: `pi`, `e`, `sqrt`, `exp`, `log`, `ln`, `log10`, the trigonometric and hyperbolic functions with `sec`, `csc` and `cot`, and the special functions (Bessel `I_0` … `Y_1`, `erf`, `erfc`, `erfinv`, `ierfc`, `Gamma`, `exp1`)
   - `Quantity`, `qty` (D61) and `Unknown`, which appear on the right side of most input lines. They're the same objects as `kj.Quantity` and `kj.Unknown`.
   - every table column, whatever the preset: the `states` columns (`T`, `p`, `h`, …, the names in `_setup.COLUMNS`), the `processes` columns (`q`, `w`, `Q`, `W`, `Qdot`, `Wdot`), and the `Delta_` columns (`_setup.DIFFERENCE_COLUMNS`, D60)
 - **`from kilojoule import *`** gives the functions and constants only: the math, `Quantity`, `qty` and `Unknown`, with no variable names. It's for a notebook or script that doesn't want the columns. sympy works the same way: `from sympy import *` gives sympy's functions and constants (`pi`, `E`, `I`, `oo`) but defines no `x`, which comes from `from sympy.abc import *` (sympy 1.14, checked 2026-12-22).
