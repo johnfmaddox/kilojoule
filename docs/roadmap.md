@@ -1853,8 +1853,9 @@ python -m kilojoule.assignments build ME321-26Fa-Exam1.md
 **Combined when the notebook is exported (the user's decision):** `export_pdf` and `export_html` take the hand work and place each part's pages just before that part's heading, so (a)'s hand work is followed by (a)'s code, then (b)'s hand work.
 
 ```python
-kj.export_pdf(handwork="HW3-Worksheet-annotated.pdf")     # a student, before submitting
-kj.export_html(handwork="HW3-Worksheet-scan.pdf")
+from kilojoule.export import export_html, export_pdf
+export_pdf(handwork="HW3-Worksheet-annotated.pdf")     # a student, before submitting
+export_html(handwork="HW3-Worksheet-scan.pdf")
 ```
 
 - **The page map finds each part's pages.** The hand-work PDF is the worksheet, annotated on a tablet or printed and scanned, so its pages are the map's. One with a different page count is added at the start, whole, with a warning. Pages before the first part (the statement) go first.

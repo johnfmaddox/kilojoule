@@ -2,11 +2,12 @@
 
 A student's hand work is the worksheet, annotated on a tablet or printed
 and scanned. Its pages are the worksheet's, so the page map says which
-part each one belongs to, and :func:`kilojoule.export_pdf` and
-:func:`kilojoule.export_html` place each part's pages just before that
+part each one belongs to, and :func:`kilojoule.export.export_pdf` and
+:func:`kilojoule.export.export_html` place each part's pages just before that
 part's heading::
 
-    kj.export_pdf(handwork="HW3-Worksheet-annotated.pdf")
+    from kilojoule.export import export_pdf
+    export_pdf(handwork="HW3-Worksheet-annotated.pdf")
 
 How the pages are matched to the map, in order:
 

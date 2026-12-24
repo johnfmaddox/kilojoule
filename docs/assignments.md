@@ -197,8 +197,9 @@ The style and preamble come from the file's `profile:` if it has one, else from 
 A student does their hand work on the worksheet: on a tablet, annotating the PDF, or on paper, then scanned. When they export their notebook, the hand work goes beside the code, each part's pages just before that part's heading:
 
 ```python
-kj.export_pdf(handwork="HW3-Worksheet-annotated.pdf")
-kj.export_html(handwork="HW3-Worksheet-scan.pdf")
+from kilojoule.export import export_html, export_pdf
+export_pdf(handwork="HW3-Worksheet-annotated.pdf")
+export_html(handwork="HW3-Worksheet-scan.pdf")
 ```
 
 - **The page map says which part each page is.** The student version carries its worksheet's map in its metadata, so the student needs no other file. The worksheet's PDF, when it's beside the solution, is copied beside the student version, for students to print. Export the worksheet before the student version, or use `build`, which does them in that order; `export_worksheet()` warns when a student version beside the solution carries another map.

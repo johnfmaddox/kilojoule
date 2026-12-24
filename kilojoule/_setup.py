@@ -739,8 +739,22 @@ def _summary(name, system, T, profile, profile_path, user_file):
 
 
 def _short(path):
+    """A settings file's path for setup()'s line, which an exported notebook
+    shows, so it doesn't name the user's folders: relative to the working
+    folder (``../../kilojoule.toml`` for a course's), unless that climbs more
+    than three folders or crosses drives, then from the home folder
+    (``~/...``)"""
+    import os
+
     path = Path(path)
     try:
-        return str(path.relative_to(Path.cwd()))
+        relative = Path(os.path.relpath(path)).as_posix()
+    except ValueError:  # on another drive
+        relative = None
+    try:
+        home = "~/" + path.relative_to(Path.home()).as_posix()
     except ValueError:
-        return str(path)
+        home = None
+    if relative and (relative.count("../") <= 3 or not home):
+        return relative
+    return home or str(path)

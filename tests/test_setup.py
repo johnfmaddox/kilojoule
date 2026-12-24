@@ -287,7 +287,8 @@ aliases = { k = "heat_capacity_ratio" }
     monkeypatch.chdir(notebook_dir)
     setup(profile="me321")
     line = capsys.readouterr().out
-    assert "profile 'me321' from" in line and "T in °C" in line
+    assert "profile 'me321' from ../kilojoule.toml" in line and "T in °C" in line
+    assert str(tmp_path) not in line  # exported notebooks show it: no user's folders
     assert kilojoule.T.shown_units == "degC" and kilojoule.T.units == "K"
     assert params["display.significant_figures"] == 4
     assert display.name_latex["mdot"] == r"\dot{m}"
@@ -374,3 +375,18 @@ def test_secant_cosecant_cotangent_take_angles():
     assert names["cot"](Quantity(45, "deg")).magnitude == pytest.approx(1)
     assert names["sin"](Quantity(30, "deg")).magnitude == pytest.approx(0.5)
     assert np.isclose(names["ln"](np.e), 1)
+
+
+def test_a_settings_file_far_up_is_shown_from_the_home_folder(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from kilojoule._setup import _short
+
+    home = tmp_path / "home"
+    deep = home / "a" / "b" / "c" / "d" / "e"
+    deep.mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.chdir(deep)
+    assert _short(deep / "kilojoule.toml") == "kilojoule.toml"
+    assert _short(home / "a" / "b" / "kilojoule.toml") == "../../../kilojoule.toml"
+    assert _short(home / ".kilojoule.toml") == "~/.kilojoule.toml"  # five folders up
