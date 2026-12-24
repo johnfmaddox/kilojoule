@@ -41,6 +41,7 @@ from ._showcalc import formulas as _formulas
 from . import _optimize
 from ._showcalc import labels as _labels
 from ._showcalc import text as _text
+from ._showcalc import calculus as _calculus
 from ._showcalc import solver as _solver
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.flow import HOOK, breaks_out, instrument
@@ -1028,6 +1029,11 @@ class FormatCalculation:
                 self._unknown_assignment(evaluator, renderer, evaluator.outcome(node.value) if calculates else None)
                 return
             outcome = evaluator.outcome(node.value)
+            if (outcome.ok and _calculus.is_variable(outcome.value) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)):
+                # t = kj.Variable("min") (roadmap feature 4, D101)
+                self._variable_assignment(evaluator, renderer)
+                return
             if (outcome.ok and _unknowns.contains_unknown(outcome.value)) or (
                 not outcome.ok and (lenient.supplied or lenient.families)
             ):
@@ -1118,6 +1124,22 @@ class FormatCalculation:
                     enable_mathjax_colab()
                 display(Markdown(self.output_string))
                 raise error
+
+    def _variable_assignment(self, evaluator, renderer):
+        """``t = kj.Variable("min")``: an independent variable, named
+        after its target, shown as *variable* in its units"""
+        node = self.input_node
+        error = evaluator.execute(self.source)
+        if error:
+            error.add_note(_source_note(node, self.source))
+            raise error
+        text = _unknowns.declaration_latex(self.namespace[node.targets[0].id])
+        lhs = renderer.target(node.targets[0]).symbolic
+        self.output_string = assemble_equation(
+            lhs, "", Rendered(text, text), "", self.progression, False,
+            stages=self.show or unknown_stages, box=self.box, tex=self.tex, emph=self.emph)
+        self.rubric_parts = {"lhs": lhs, "mid": "", "symbolic": text, "numeric": text, "result": "",
+                             "complex": False, **self._tex_parts()}
 
     def _unknown_assignment(self, evaluator, renderer, outcome):
         """A line whose right side uses an unknown: it doesn't run, and

@@ -676,6 +676,22 @@ class Renderer:
 
             if forms.is_operator_derivative(node):
                 return forms.operator_derivative(self, node)
+        if (
+            isinstance(node.op, ast.Div)
+            and isinstance(node.left, ast.BinOp)
+            and isinstance(node.left.op, ast.Mult)
+            and self.code_form(node.left.right) == "d"
+            and self._is_code_denominator(node.right)
+        ):
+            # m*c_p*kj.d(T)/kj.d(t), which Python reads as (m*c_p*dT)/dt:
+            # shown as m c_p dT/dt
+            factor = self.render(node.left.left)
+            fraction = self.render(ast.BinOp(node.left.right, ast.Div(), node.right))
+            times = self._display.multiplication_symbol
+            if _is_sum(node.left.left):
+                factor = Rendered(f"\\left( {factor.symbolic} \\right)", f"\\left( {factor.numeric} \\right)")
+            return Rendered(f" {factor.symbolic} {times} {fraction.symbolic} ",
+                            f" {factor.numeric} {times} {fraction.numeric} ")
         left = self.render(node.left)
         right = self.render(node.right)
         if isinstance(node.op, (ast.Add, ast.Sub)):
@@ -993,6 +1009,13 @@ class Renderer:
 
             if (name := forms.form_name(node)) is not None:
                 return forms.render(self, node, name)
+        if (name := self.code_form(node)) is not None:
+            # kj.d(T), kj.at(f, x=a) on a code line, shown as on a #= line
+            from . import forms
+
+            return forms.render(self, node, name)
+        if (function := self._unknown_function_call(node)) is not None:
+            return function
         if (net := self._render_net(node)) is not None:
             return net
         if _is_conversion(node):
@@ -1040,6 +1063,40 @@ class Renderer:
         if unknowns.is_quantity_call(node, self.evaluator.namespace):
             symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
         return Rendered(symbolic, numeric)
+
+    def code_form(self, node) -> str | None:
+        """``"d"`` or ``"at"`` for a call of ``kj.d`` or ``kj.at`` (the
+        kilojoule module under any name), which a code line shows as a
+        ``#=`` line shows ``d`` and ``at`` (roadmap feature 4, D100,
+        D102); else ``None``"""
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("d", "at") and isinstance(node.func.value, ast.Name)):
+            return None
+        import kilojoule
+
+        return node.func.attr if self.evaluator.namespace.get(node.func.value.id) is kilojoule else None
+
+    def _is_code_denominator(self, node) -> bool:
+        """Whether `node` is ``kj.d(t)`` or ``kj.d(t)**n``"""
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            node = node.left
+        return self.code_form(node) == "d"
+
+    def _unknown_function_call(self, node):
+        """``T(t_0)``, with ``T`` an unknown function (``Unknown(units,
+        of=t)``): its symbol, styled, and the point; ``None`` for any
+        other call"""
+        if not isinstance(node.func, ast.Name) or node.keywords or len(node.args) != 1:
+            return None
+        from . import calculus
+
+        outcome = self.evaluator.outcome(node.func)
+        if not (outcome.ok and calculus.is_function(outcome.value)):
+            return None
+        symbol = self._render_name(node.func).symbolic
+        point = self.render(node.args[0])
+        return Rendered(f"{symbol}\\left( {point.symbolic} \\right)",
+                        f"{symbol}\\left( {point.numeric} \\right)")
 
     def _render_conversion(self, node):
         """``x.to(units)``: `x`'s symbol, and its value in the new units

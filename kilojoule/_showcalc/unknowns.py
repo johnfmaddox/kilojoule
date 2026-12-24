@@ -116,8 +116,22 @@ def _symbol(name):
 
 
 def _unknown_symbols(magnitude) -> set:
-    classes = _classes()
+    if _CLASSES is None:
+        return set()  # none has been made
+    classes = _CLASSES
     return {s for s in magnitude.free_symbols if isinstance(s, classes)}
+
+
+def _unknown_functions(magnitude) -> set:
+    """kiloJoule's unknown functions applied in `magnitude`, ``T(t)`` or
+    ``T(0)`` (``Unknown(units, of=t)``, roadmap feature 4 step 5)"""
+    from . import calculus
+
+    if calculus.FunctionQuantity is None:
+        return set()  # none has been made
+    from sympy.core.function import AppliedUndef
+
+    return {a for a in magnitude.atoms(AppliedUndef) if getattr(a.func, "kilojoule", None) is True}
 
 
 def _magnitude(value):
@@ -133,13 +147,15 @@ def is_unknown(value) -> bool:
 
     Never loads sympy: until an unknown is made, nothing can be one.
     """
-    if _CLASSES is None:
+    from . import calculus
+
+    if _CLASSES is None and calculus.FunctionQuantity is None:
         # no unknown has been made
         return False
     from sympy import Basic
 
     magnitude = _magnitude(value)
-    return isinstance(magnitude, Basic) and bool(_unknown_symbols(magnitude))
+    return isinstance(magnitude, Basic) and bool(_unknown_symbols(magnitude) or _unknown_functions(magnitude))
 
 
 def contains_unknown(value) -> bool:
@@ -155,7 +171,9 @@ def unknown_names(value) -> set:
         return set().union(*(unknown_names(item) for item in value)) if value else set()
     if not is_unknown(value):
         return set()
-    return {symbol.name for symbol in _unknown_symbols(_magnitude(value))}
+    magnitude = _magnitude(value)
+    return ({symbol.name for symbol in _unknown_symbols(magnitude)}
+            | {applied.func.__name__ for applied in _unknown_functions(magnitude)})
 
 
 @dataclass(frozen=True)
@@ -177,8 +195,8 @@ class Declaration:
     (roadmap feature 14), which the equations leave free"""
 
 
-def Unknown(units=None, *, name=None, guess=None, bounds=None):
-    """An unknown quantity, in `units`
+def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None):
+    """An unknown quantity, in `units`; with `of`, an unknown function
 
     In a ``%%showcalc`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
     unknown: later lines use it as a symbol, highlighted, and the cell
@@ -201,14 +219,24 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None):
     :param bounds: ``(low, high)``, each a quantity, a number in `units`,
         or ``None`` for no bound on that side: ``(0, None)`` (Default
         value = None)
+    :param of: an independent variable, ``kj.Variable(...)``: makes an
+        unknown function of it (roadmap feature 4, D101), for an equation
+        with its derivatives, ``kj.d(T)/kj.d(t)``. ``T(t_0)`` is its value
+        at a point. `guess` and `bounds` are for its values. (Default
+        value = None)
     :raises TypeError: for a guess or bound that isn't one number or
-        quantity, or whose units don't fit `units`
+        quantity, or whose units don't fit `units`, or an `of` that isn't
+        an independent variable
     :raises ValueError: for one that isn't finite, bounds that aren't
         low below high, or a guess outside them
     """
     declaration = None
     if guess is not None or bounds is not None:
         declaration = _declaration(units, guess, bounds)
+    if of is not None:
+        from . import calculus
+
+        return calculus.unknown_function(units, name, of, declaration)
     symbol_class, dummy_class = _classes()
     symbol = symbol_class(name) if name else dummy_class("unknown")
     # sympy keeps one symbol per name, so a named one takes the latest
@@ -384,6 +412,10 @@ def _declared(what, value, units):
 def declaration(value) -> Declaration | None:
     """The :class:`Declaration` that ``Unknown(...)`` made `value` with, if
     it was given a guess or bounds"""
+    from . import calculus
+
+    if calculus.is_function(value):
+        return calculus.function_declaration(value)
     return getattr(_magnitude(value), "kilojoule_declaration", None)
 
 
@@ -1032,6 +1064,10 @@ class Session:
 
     def store(self, name, value):
         """An assignment to `name`: into the namespace, or an unknown"""
+        from . import calculus
+
+        # t = kj.Variable("min"): the variable is named t
+        value = calculus.named_variable(name, value)
         if contains_unknown(value):
             self.make_unknown(name, value)
         else:
@@ -1100,10 +1136,16 @@ class Session:
         cell = _cell_fields(name)
         if is_declaration(value):
             # T_s = Unknown("K"): a declaration
-            named = _named(name, value)
-            # later lines see the named symbol: it keeps the declaration
-            # (a design variable's, for over= in maximize(...))
-            _magnitude(named).kilojoule_declaration = declaration(value)
+            from . import calculus
+
+            if calculus.is_function(value):
+                # T = Unknown("degC", of=t): its function keeps the declaration
+                named = calculus.named_function(name, value)
+            else:
+                named = _named(name, value)
+                # later lines see the named symbol: it keeps the declaration
+                # (a design variable's, for over= in maximize(...))
+                _magnitude(named).kilojoule_declaration = declaration(value)
             entry = Entry(name, "declared", named, "declaration" if hasattr(value, "units") else None,
                           line=self.line, declaration=declaration(value), **cell)
         else:
@@ -1371,7 +1413,13 @@ class Session:
                 text += "; " + _units_note(entry)
             elif entry.kind == "declared":
                 design = entry.declaration is not None and entry.declaration.design
-                text = f"{symbol(name)} is " + ("a design variable" if design else "declared unknown")
+                from . import calculus
+
+                if calculus.is_function(entry.value):
+                    variable = _magnitude(calculus.function_variable(entry.value))
+                    text = f"{symbol(name)} is an unknown function of ${name_to_latex(str(variable))}$, declared"
+                else:
+                    text = f"{symbol(name)} is " + ("a design variable" if design else "declared unknown")
                 if entry.line is not None:
                     text += f" on line {entry.line}"
                 text += "; " + _units_note(entry)
@@ -1606,18 +1654,28 @@ def is_declaration(value) -> bool:
 
 def declaration_latex(value) -> str:
     """``Unknown("degC")`` as LaTeX: *unknown*, with its units;
-    ``Design(...)``, *design variable*"""
+    ``Design(...)``, *design variable*; ``Unknown("degC", of=t)``,
+    *unknown function of t*; ``kj.Variable("min")``, *variable*"""
+    from ..display import name_to_latex
     from ..units import display_units
+    from . import calculus
 
-    word = "design variable" if is_design(value) else "unknown"
+    if calculus.is_variable(value):
+        word = "\\text{variable}"
+    elif calculus.is_function(value):
+        # T = Unknown("degC", of=t)
+        variable = _magnitude(calculus.function_variable(value))
+        word = f"\\text{{unknown function of}}\\ {name_to_latex(str(variable))}"
+    else:
+        word = "\\text{design variable}" if is_design(value) else "\\text{unknown}"
     units = getattr(value, "units", None)
     if units is None:
-        return f"\\text{{{word}}}"
+        return word
     shown = display_units(value)
     unit_text = f"{value._REGISTRY.Unit(shown):~L}" if shown else f"{units:~L}"
     if not unit_text:
-        return f"\\text{{{word}}}"
-    return f"\\text{{{word}}}\\ \\left[ {unit_text} \\right]"
+        return word
+    return f"{word}\\ \\left[ {unit_text} \\right]"
 
 
 def placeholder_latex(value) -> str:
@@ -1635,8 +1693,11 @@ def placeholder_latex(value) -> str:
 
 
 def _is_dummy(value) -> bool:
-    """Whether `value` is ``Unknown(...)``'s unnamed symbol, alone or with units"""
-    return isinstance(_magnitude(value), _classes()[1])
+    """Whether `value` is ``Unknown(...)``'s unnamed symbol, alone or with
+    units, or its unnamed function"""
+    from . import calculus
+
+    return isinstance(_magnitude(value), _classes()[1]) or calculus.is_unnamed_function(value)
 
 
 def _units_note(entry) -> str:

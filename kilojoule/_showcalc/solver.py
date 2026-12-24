@@ -38,6 +38,7 @@ import math
 import threading
 from dataclasses import dataclass, field
 
+from . import calculus as _calculus
 from . import unknowns as _unknowns
 
 logger = logging.getLogger(__name__)
@@ -490,10 +491,19 @@ def active(registry, namespace) -> list:
         unknown = [v for v in rel.variables if v in registry.entries]
         if not unknown:
             continue
+        if any(is_function_variable(v, registry) for v in unknown):
+            continue  # an unknown function's equations are solved together (functions)
         if any(v not in registry.entries and current(v, namespace) is _MISSING for v in rel.variables):
             continue
         found.append(rel)
     return found
+
+
+def is_function_variable(name, registry) -> bool:
+    """Whether unknown `name` is an unknown function, ``Unknown(units,
+    of=t)`` (step 5)"""
+    entry = registry.entries.get(name)
+    return entry is not None and _calculus.is_function(entry.value)
 
 
 def _matching(relations, adjacency):
