@@ -356,13 +356,14 @@ COOLPROP_GROUPS = {
     "thermal_conductivity": ("CONDUCTIVITY",),
     "thermal_diffusivity": ("CONDUCTIVITY", "EOS"),
     "prandtl_number": ("VISCOSITY", "CONDUCTIVITY", "EOS"),
+    "surface_tension": ("SURFACE_TENSION",),
 }
 
 
 def coolprop_reference(fluid, group):
     """The :class:`~kilojoule.references.Reference` CoolProp cites for
-    `fluid`'s `group` (``"EOS"``, ``"VISCOSITY"``, ``"CONDUCTIVITY"``),
-    or ``None`` if it cites none (or `fluid` isn't one of its pure fluids)"""
+    `fluid`'s `group` (``"EOS"``, ``"VISCOSITY"``, ``"CONDUCTIVITY"``,
+    ``"SURFACE_TENSION"``), or ``None`` if it cites none (or `fluid` isn't one of its pure fluids)"""
     try:
         from CoolProp.CoolProp import get_BibTeXKey
 

@@ -80,6 +80,7 @@ Shortcuts marked * are the adjustable defaults. Specific values in `humidair` ar
 | `kinematic_viscosity`               | `nu`                              | kinematic viscosity                                 | realfluid, humidair, liquids                  |
 | `thermal_diffusivity`               | `alpha`                           | thermal diffusivity                                 | realfluid, liquids, solid                     |
 | `prandtl_number`                    | `Pr`                              | Prandtl number                                      | realfluid, liquids                            |
+| `surface_tension`                   | `sigma`                           | surface tension of a liquid against its vapor       | realfluid                                     |
 | `total_hemispherical_emissivity`    | `emissivity`*, `epsilon`*         | total hemispherical emissivity                      | solid                                         |
 | `molar_mass`                        | `M`, `mm`, `mw`                   | molar mass                                          | realfluid, idealgas                           |
 | `specific_gas_constant`             | `R`                               | specific gas constant                               | realfluid, idealgas                           |

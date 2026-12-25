@@ -76,6 +76,7 @@ _NAMES = {
     "kinematic_viscosity": ("kinematic viscosity", ("nu",)),
     "thermal_diffusivity": ("thermal diffusivity", ("alpha",)),
     "prandtl_number": ("Prandtl number", ("Pr",)),
+    "surface_tension": ("surface tension of a liquid against its vapor", ("sigma",)),
     # radiation
     "total_hemispherical_emissivity": ("total hemispherical emissivity", ()),
     # constants of a substance

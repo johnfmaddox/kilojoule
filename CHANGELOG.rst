@@ -441,6 +441,13 @@ kiloJoule now needs Python 3.14.
   term, each problem's statement and details, and an assignment's
   ``problems:`` lines for the problems added to it, with their minutes
   added up.
+- Surface tension in ``realfluid``: ``fluid.surface_tension(T=T, x=0)``,
+  or ``fluid.sigma(...)``, on the saturation line (T or p alone means
+  the saturated liquid; T and p together raise an error saying why),
+  from CoolProp's correlations (Mulero et al. 2012, now in
+  ``kj.Sources()``). In N/m, lbf/ft in English units. CoolProp's
+  incompressible liquids say they have none. The deprecated
+  ``tables.water.sigma_f`` calls it.
 - An option the values given decide needn't be named: giving ``T_s``
   to ``plane_wall_generation_temperature`` means both surfaces are at
   it, giving ``T_s1`` and ``T_s2`` that they differ.

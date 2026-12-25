@@ -58,6 +58,18 @@ The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p
 > [!note] Gases in realfluid
 > realfluid's gases need a pressure as well as a temperature: `air.k(T=T, p=p)`. In every kiloJoule module `k` is the thermal conductivity and `gamma` the ratio of specific heats.
 
+## Surface tension
+
+Boiling and condensation formulas (Rohsenow's nucleate boiling, the critical heat flux, the Bond number) take the surface tension of the liquid against its vapor. realfluid gives it on the saturation line, from CoolProp's correlations (Mulero et al. 2012):
+
+```python
+water = kj.realfluid.Properties("Water")
+sigma = water.sigma(T=T_sat, x=0)        # or water.surface_tension(p=p, x=0)
+sigma = water.sigma(p=Quantity(1, "atm"))  # T or p alone: the saturated liquid
+```
+
+Any quality gives the same value, since the liquid and the vapor share the interface. A temperature and a pressure together are off the saturation line, and raise an error saying so. kiloJoule's own liquids and CoolProp's incompressible ones have no surface tension; a problem with one gives it.
+
 ## Gases CoolProp has no transport model for
 
 CoolProp has no viscosity or thermal conductivity model for some of its gases. For these, `kilojoule.realfluid` uses NASA's fits for the dilute gas (Svehla, NASA TM-4647, 1995, as distributed with NASA CEA):

@@ -36,15 +36,13 @@
         water.k(T=T, x=0)                          # was k_f(T)
         water.h(T=T, x=1) - water.h(T=T, x=0)      # was h_fg(T)
 
-    realfluid has no surface tension yet; ``sigma_f`` calls CoolProp
-    for it.
+        water.sigma(T=T, x=0)                      # was sigma_f(T)
 """
 import importlib
 import os
 import warnings
 
 from kilojoule.common import KilojouleDeprecationWarning
-from kilojoule.units import Quantity
 
 MESSAGE = """\
 kilojoule.tables.water is deprecated: kiloJoule no longer ships the textbook table it held. Its functions now answer from realfluid (CoolProp), with the same names and units, at saturation.
@@ -56,6 +54,7 @@ To move to realfluid, which gives any state (x=0 is the saturated liquid, x=1 th
     water.p(T=T, x=0)                        # was tables.water.p_sat(T)
     water.k(T=T, x=0)                        # was k_f(T); also v, c_p, mu, Pr
     water.h(T=T, x=1) - water.h(T=T, x=0)    # was h_fg(T)
+    water.sigma(T=T, x=0)                    # was sigma_f(T)
 
 The values differ slightly from the old table's. help(kilojoule.tables.water) repeats this."""
 
@@ -150,9 +149,4 @@ def Pr_g(T):
 
 def sigma_f(T):
     """Surface tension of saturated liquid water, in N/m"""
-    from CoolProp.CoolProp import PropsSI
-
-    # realfluid reads T as the other functions do (a plain number is in
-    # the unit system's temperature unit) and checks the state.
-    T = _property("temperature", T, 0, "K")
-    return Quantity(PropsSI("surface_tension", "T", T.magnitude, "Q", 0, "Water"), "N/m")
+    return _property("surface_tension", T, 0, "N/m")

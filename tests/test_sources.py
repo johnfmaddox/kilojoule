@@ -113,7 +113,7 @@ def test_a_failed_lookup_records_nothing():
 
 def test_realfluid_references_include_the_fluids_papers():
     keys = [r.key for r in kj.realfluid.Properties("water").references]
-    assert keys == ["Bell2014", "Wagner-JPCRD-2002", "Huber-JPCRD-2009", "Huber-JPCRD-2012"]
+    assert keys == ["Bell2014", "Wagner-JPCRD-2002", "Huber-JPCRD-2009", "Huber-JPCRD-2012", "Mulero-JPCRD-2012"]
     assert "equation of state: Wagner and Pruß (2002)" in kj.realfluid.Properties("water").source
 
 

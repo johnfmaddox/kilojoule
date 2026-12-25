@@ -82,6 +82,7 @@ CP_units_to_symb = {
     "m/s": ["speed_of_sound"],
     "W/m/delta_degC": ["conductivity"],
     "Pa*s": ["viscosity"],
+    "N/m": ["surface_tension"],
     " ": ["phase", "Q", "Prandtl", "x"],
 }
 CP_symb_to_units = invert_dict(CP_units_to_symb)
@@ -127,6 +128,7 @@ CP_type_to_symb = {
     "velocity": ["speed_of_sound"],
     "conductivity": ["conductivity"],
     "viscosity": ["viscosity"],
+    "surface tension": ["surface_tension"],
     "dimensionless": ["phase", "Q", "Prandtl"],
 }
 CP_symb_to_type = invert_dict(CP_type_to_symb)
@@ -650,7 +652,7 @@ class Properties(PropertyNames, SubstanceUnits):
         from .references import get
 
         refs = [get("Bell2014")]
-        for group in ("EOS", "VISCOSITY", "CONDUCTIVITY"):
+        for group in ("EOS", "VISCOSITY", "CONDUCTIVITY", "SURFACE_TENSION"):
             for ref, _ in self._group_sources(group, ""):
                 if ref not in refs:
                     refs.append(ref)
@@ -689,7 +691,7 @@ class Properties(PropertyNames, SubstanceUnits):
                  f"models ({get('Bell2014').short}; coolprop.org cites each fluid's)"]
         cited = [(what, self._group_sources(group, "")) for what, group in (
             ("equation of state", "EOS"), ("viscosity", "VISCOSITY"),
-            ("thermal conductivity", "CONDUCTIVITY"))]
+            ("thermal conductivity", "CONDUCTIVITY"), ("surface tension", "SURFACE_TENSION"))]
         lines += [f"{what}: {found[0][0].short}" for what, found in cited
                   if found and not found[0][1]]  # NASA's fits are listed below
         correlations = self.correlations
@@ -1265,6 +1267,36 @@ class Properties(PropertyNames, SubstanceUnits):
         return (self._lookup("conductivity", **kwargs) / (
             self._lookup("D", **kwargs) * self._lookup("CpMass", **kwargs)
         )).to("m^2/s")
+
+    def surface_tension(self, *args, **kwargs):
+        """
+        surface tension of the liquid against its vapor, on the saturation
+        line, from the temperature or the pressure and a quality
+        {also accessible as .sigma()}
+
+        example:
+        >> water.sigma(T=T1, x=0)
+        >> water.surface_tension(p=p1, x=0)
+
+        :param **kwargs: T or p, with x (any quality: it's the same for the
+            liquid and the vapor); or T or p alone, for the saturated liquid
+        :returns: surface tension as a dimensional quantity
+        :raises ValueError: for a state off the saturation line (T and p),
+            or one of CoolProp's incompressible liquids, which have none
+        """
+        if str(self._coolprop).upper().startswith("INCOMP::"):
+            raise ValueError(f"{self._coolprop}: CoolProp's incompressible liquids have no surface tension "
+                             "(nor a vapor to have one against); give it in the problem")
+        kwargs = self._update_kwargs(args, kwargs)
+        given = {k for k, v in kwargs.items() if v is not None}
+        if given in ({"T"}, {"p"}):
+            kwargs["x"] = 0  # the saturated liquid
+        elif "x" not in given:
+            raise ValueError(
+                "surface tension is a property of a liquid against its vapor, so it's found on the "
+                "saturation line: give T or p with x, such as fluid.sigma(T=T, x=0), or T or p alone; "
+                "not " + " and ".join(sorted(given)))
+        return self._lookup("surface_tension", **kwargs)
 
     def prandtl_number(self, *args, **kwargs):
         """
