@@ -55,6 +55,9 @@ AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib", "f
 PROFILE_ONLY_SECTIONS = ("properties", "units", "solver")
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
+# sections read by kiloJoule's tools, not by notebooks: [problems] lists
+# problem banks (kilojoule.problems, D133)
+TOOL_SECTIONS = ("problems",)
 
 
 class ParameterError(ValueError):
@@ -923,7 +926,7 @@ def user_display_settings(path):
     data = read_file(path)
     flat = {}
     for section, values in data.items():
-        if section in DEFINITION_SECTIONS:
+        if section in DEFINITION_SECTIONS or section in TOOL_SECTIONS:
             continue
         if section in PROFILE_ONLY_SECTIONS:
             raise ParameterError(
@@ -934,7 +937,8 @@ def user_display_settings(path):
             raise ParameterError(
                 f"{path} has a section [{section}] kiloJoule doesn't know. "
                 f"Sections that apply to every notebook: {', '.join(AUTO_SECTIONS)}; "
-                f"definitions: {', '.join(DEFINITION_SECTIONS)}.")
+                f"definitions: {', '.join(DEFINITION_SECTIONS)}; for kiloJoule's tools: "
+                f"{', '.join(TOOL_SECTIONS)}.")
         if not isinstance(values, dict):
             raise ParameterError(f"{section} in {path} must be a table, [{section}]")
         if section in _SECTIONS:

@@ -51,6 +51,7 @@ notebooks.
    Grading rubrics <rubrics>
    Student versions <assignments>
    Course files <course-files>
+   Problem banks <problems>
    Migrating notebooks <migrating>
 
 .. toctree::

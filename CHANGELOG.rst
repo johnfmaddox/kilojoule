@@ -180,6 +180,14 @@ kiloJoule now needs Python 3.14.
     work placement and ``sort_scans()`` cut such a page between its
     parts, so each part's piece goes before its heading; scans are cut
     where the page's QR code says, even when crooked or scaled.
+  - Problem banks (``kj.problems``, ``python -m kilojoule.problems``):
+    folders of problems, each registered by a ``Solution/problem.toml``
+    with an ID that outlasts courses and terms (``HT-0142``), a title,
+    what it suits, facets, and the library formulas its solution calls.
+    ``new`` gives a problem folder the bank's next number; ``search``
+    finds problems by words, facets, kind or formula; ``validate``
+    checks the banks. Banks are found where formula sets are, and
+    wherever a ``kilojoule.toml`` lists them (``[problems] banks``).
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

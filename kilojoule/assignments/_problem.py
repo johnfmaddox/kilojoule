@@ -275,4 +275,11 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
                 result.exports.append(target)
     if run:
         result.run_errors = [e for e in run_notebook(found.student)]
+    # a problem in a bank: the library formulas its solution calls, for search (feature 22, D128)
+    from ..problems import refresh_formulas
+
+    try:
+        refresh_formulas(found.folder)
+    except (OSError, ValueError) as e:
+        result.warnings.append(f"problem.toml's formulas not written: {e}")
     return result

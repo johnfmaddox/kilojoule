@@ -2248,12 +2248,24 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 
 **Steps.**
 
-1. **Banks and IDs** (D127, D128, D133): `bank.toml`, `problem.toml`, the four places and `kilojoule.toml`'s banks, `kj.problems` with `get` and `search`, and the `new`, `list`, `search` and `validate` commands. Pilot: an ME325 heat-transfer bank made from the examples already in the D123 layout.
+1. ~~**Banks and IDs** (D127, D128, D133): `bank.toml`, `problem.toml`, the four places and `kilojoule.toml`'s banks, `kj.problems` with `get` and `search`, and the `new`, `list`, `search` and `validate` commands.~~ (done 2026-12-24). Pilot, still to do: an ME325 heat-transfer bank made from the examples already in the D123 layout, once the user says where the bank lives.
 2. **Versions of one problem** (D129–D132): the `vary` marker and `[vary]`, seeded drawing, the rewritten copy, `<!--[given …]-->`, `build FOLDER --version B`, `problems check`.
 3. **Per offering** (D131): `version:` and `vary: offering` in the course file, before ME325's homework is published.
 4. **Assignments** (D134): `draw:` and `versions:`, copies with different bodies, per-copy page lists for the sorter, rubrics and keys by version, version names in grading packets.
 5. **Schematics**: SVG labels filled from the givens (D130), and a code-drawn schematic for one pilot problem.
 6. **Per student** (D131, level 3), when wanted: a file per student and answer checking keyed by version.
+
+#### Step 1, done 2026-12-24: banks and IDs
+
+`kilojoule/problems/` (`_bank.py`: `Library`, `Bank`, `Problem`, `ProblemList`, `new_problem`, `refresh_formulas`, `formulas_used`; `__init__.py`: `get`, `all`, `search`, `variants`, `banks`, `reload`, `validate`; `__main__.py`: `list`, `search`, `show`, `new`, `validate`, `banks`); `kj.problems` loads on first use; `[problems]` is a section the user's own `kilojoule.toml` may have (`TOOL_SECTIONS` in `_params.py`). D127, D128 and D133 built. Documented in [problems.md](problems.md).
+
+- **Places:** the formula library's four, then the banks `[problems] banks` lists in each `kilojoule.toml` (the course's, folders up, and the user's own), relative to the file. A place is a bank or a folder of banks. A bank's problems are the `Solution/problem.toml` files under it (not inside a `Solution`, `student` or hidden folder, or a bank inside it); problem folders with a solution and no `problem.toml` are listed by `validate`.
+- **IDs:** `PREFIX-NNNN`, prefix 2–4 capitals; `new` takes one more than the highest of `bank.toml`'s `last` and every number the bank's files use, and writes `last` back (before the file's first table, keeping the rest of the file as written). `get` forgives case and missing zeros. Two problems with one ID: the first found (folder order) is kept, the other skipped with a warning naming both files; `--renumber` fixes it.
+- **Checks:** unknown fields, schema, kinds (`example`, `homework`, `exam`), positive `minutes`, `derived_from` that no bank has, facets and values the bank doesn't list; a bank without a valid prefix, or with another bank's, is skipped. Loading warns (`ProblemFileWarning`) and keeps what it can use; `validate` returns the same list without warning.
+- **Formulas:** `formulas_used` finds `formulas.NAME(` and `formulas.SET.NAME(` calls in code cells and qualifies them through the formula library (library methods such as `search` and unknown names are skipped); `build_problem` writes them into `problem.toml` when it has one (`refresh_formulas`, only if they changed).
+- **Titles:** `new` takes the solution's first heading without a course's numbering (`Example 7.2:`, `Ex7.2`, `HW 3.1 -`).
+- **Checked:** on ME325 Ex7.2, `formulas_used` gives Churchill–Bernstein, Hilpert and Zukauskas, and the title "Cylinder in Crossflow".
+- Tests: `tests/test_problem_bank.py` (12).
 
 ## Refactoring
 
