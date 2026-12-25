@@ -560,3 +560,118 @@ def _value_text(value) -> str:
     if isinstance(value, float):
         return f"{value:.4g}"
     return str(value)
+
+
+# ---------------------------------------------------------------- the derivation
+
+
+def derivation_markdown(search, best, objective, numeric_to_string, role) -> str:
+    """How a symbolic search found `best`, as Markdown for the report: the
+    objective as a formula in the design variables, its derivative (or
+    gradient) set to zero, or the formula set to the target, where that
+    holds, and the candidates it was compared with; ``""`` if `best` wasn't
+    found symbolically
+
+    :param objective: the objective's LaTeX
+    :param role: styles a design variable's LaTeX
+    """
+    import ast
+
+    import sympy
+
+    from .optimizer import _fixed_key, _signed
+
+    fixed = {d.name: best.designs[d.name] for d in search.lists}
+    derivation = search.derivations.get(_fixed_key(fixed))
+    if derivation is None:
+        return ""
+    ranges = search.ranges
+    # in symbols that know their sign, (1/p)**0.2857 is p**(-0.2857)
+    signed = _signed(ranges)
+    formula = sympy.expand_power_base(sympy.powdenest(derivation.formula.subs(signed), force=True), force=True)
+    names = {d.variable.symbol: role(_solver.name_latex(d.name)) for d in ranges}
+    names.update({signed[x]: name for x, name in list(names.items())})
+
+    def tex(expression):
+        return sympy.latex(_rounded(expression), symbol_names=names)
+
+    simple = isinstance(search.node, (ast.Name, ast.Subscript, ast.Attribute))
+    rows = []
+    if derivation.kind == "target":
+        target = numeric_to_string(search.value).strip()
+        rows.append(f"  {objective} &= {tex(formula)} = {target}")
+    else:
+        rows.append(f"  {objective} &= {tex(formula)}")
+        d_ = "d" if len(ranges) == 1 else "\\partial"
+        for d in ranges:
+            x = signed[d.variable.symbol]
+            of = (f"\\frac{{{d_} {objective}}}{{{d_} {names[x]}}}" if simple
+                  else f"\\frac{{{d_}}}{{{d_} {names[x]}}}\\left( {objective} \\right)")
+            rows.append(f"  {of} &= {tex(sympy.diff(formula, x))} = 0")
+    text = "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"
+
+    def at(values):
+        return ", ".join(f"{names[d.variable.symbol]} = {numeric_to_string(d.variable.quantity(values[d.variable.symbol])).strip()}"
+                         for d in ranges if d.variable.symbol in values)
+
+    inside = [r for r in derivation.roots if all(d.variable.low <= r.get(d.variable.symbol, d.variable.low)
+                                                 <= d.variable.high for d in ranges)]
+    outside = [r for r in derivation.roots if r not in inside]
+    holds = "It holds" if derivation.kind == "target" else (
+        "It's zero" if len(ranges) == 1 else "They're all zero")
+    if inside:
+        sentence = f"{holds} at " + _solver._join([f"${at(r)}$" for r in inside])
+    else:
+        sentence = f"{holds} nowhere in the range" + ("s" if len(ranges) > 1 else "")
+    if outside:
+        beyond = ", outside the range" + ("s" if len(ranges) > 1 else "")
+        listed = _solver._join([f"${at(r)}$" for r in outside])
+        sentence += f" (and at {listed}{beyond})" if inside else f": only at {listed}{beyond}"
+    sentence += "."
+    units = []
+    shown = getattr(search.goals[0].value if derivation.kind == "target" else search.objective, "units", None)
+    if _units_text(shown):
+        units.append(f"${objective}$ in {_units_text(shown)}")
+    units += [f"${names[d.variable.symbol]}$ in {_units_text(d.variable.units)}" for d in ranges
+              if _units_text(d.variable.units)]
+    if units:
+        sentence += " The formula has " + _solver._join(units) + "."
+    if derivation.kind == "optimum":
+        others = [p for p in derivation.points if p is not best and p.score is not None]
+        word = "largest" if search.kind == "maximize" else "smallest"
+        if others and len(others) <= 4:
+            listed = _solver._join([f"${objective} = {numeric_to_string(p.value).strip()}$ at "
+                                    f"${_point_at(p, ranges, names, numeric_to_string)}$" for p in others])
+            where = "the ends of the range" if len(ranges) == 1 else "the boundary of the ranges"
+            sentence += f" Compared with {where}, where {listed}, it's the {word}."
+        elif others:
+            sentence += (f" Compared with the {len(others)} other candidates on the boundary of the ranges, it's "
+                         f"the {word}.")
+    if search.lists:
+        given = ", ".join(f"{_solver.name_latex(d.name)} = {numeric_to_string(fixed[d.name]).strip()}"
+                          for d in search.lists)
+        text = f"With ${given}$:\n\n" + text
+    return text + "\n\n" + sentence
+
+
+def _point_at(point, ranges, names, numeric_to_string) -> str:
+    return ", ".join(f"{names[d.variable.symbol]} = {numeric_to_string(point.designs[d.name]).strip()}"
+                     for d in ranges)
+
+
+def _rounded(expression, figures=4):
+    """`expression` with its floats to `figures` significant figures, and
+    those that are whole numbers as integers (``3.0 - 2.0 r`` as ``3 - 2
+    r``)"""
+    import sympy
+
+    # an exponent keeps the figures it was given (k = 0.2857: p**1.2857)
+    exponents = {p.exp for p in expression.atoms(sympy.Pow) if isinstance(p.exp, sympy.Float)}
+    replaced = {}
+    for number in expression.atoms(sympy.Float):
+        value = float(f"{float(number):.{figures + 2 if number in exponents else figures}g}")
+        if value.is_integer() and abs(value) < 1e15:
+            replaced[number] = sympy.Integer(int(value))
+        else:
+            replaced[number] = sympy.Float(value, figures + 2 if number in exponents else figures)
+    return expression.xreplace(replaced)

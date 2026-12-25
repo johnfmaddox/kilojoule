@@ -1032,3 +1032,66 @@ def test_tol_with_differential_evolution():
               "y = -(a - 7)**2 - (b - 13)**2 + a*b/10\nmaximize(y, tol=0.5)\n")
     output = _calc(source, _namespace()).cell_output
     assert "differential evolution" in output and ", to within 50 % of the optimum;" in output
+
+
+# ------------------------------------------------------------------ the derivation of a symbolic optimum
+
+
+def test_a_symbolic_optimum_shows_its_derivative():
+    output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
+    r = r"{\color{purple}{\boxed{r}}}"
+    assert ("\\begin{align}\n"
+            f"  y &= - {r}^{{2}} + 3 {r} \\\\\n"
+            f"  \\frac{{d y}}{{d {r}}} &= 3 - 2 {r} = 0\n"
+            "\\end{align}") in output
+    assert (f"It's zero at ${r} = 1.5$. Compared with the ends of the range, where $y = 1.25$ at ${r} = 0.5$ and "
+            f"$y = -4.0$ at ${r} = 4.0$, it's the largest.") in output
+    # before the result
+    assert output.index("It's zero at") < output.index("y &=  2.25")
+
+
+def test_the_intercoolers_derivative_has_its_units_and_exponents():
+    output = _calc(INTERCOOLER + "minimize(w)\n", _intercooler_namespace()).cell_output
+    p = r"{\color{purple}{\boxed{p_{x}}}}"
+    assert f"w &= \\frac{{2481}}{{{p}^{{0.2857}}}} + 80.89 {p}^{{0.2857}} - 603" in output
+    assert f"&= - \\frac{{708.9}}{{{p}^{{1.2857}}}} + \\frac{{23.11}}{{{p}^{{0.7143}}}} = 0" in output
+    assert f"The formula has $w$ in kJ/kg and ${p}$ in kPa." in output
+
+
+def test_a_derivative_zero_only_outside_the_range():
+    output = _calc("r = Design(bounds=(0.5, 1))\ny = r*(3 - r)\nmaximize(y)\n", _namespace()).cell_output
+    assert "It's zero nowhere in the range: only at ${\\color{purple}{\\boxed{r}}} = 1.5$, outside the range." in output
+
+
+def test_a_gradient_over_two_ranges():
+    source = ("a = Design(bounds=(0, 2))\nb = Design(bounds=(0, 2))\nf = -(a - 1)**2 - (b - 0.5)**2 + a*b/4\n"
+              "maximize(f)\n")
+    output = _calc(source, _namespace()).cell_output
+    assert "\\frac{\\partial f}{\\partial {\\color{purple}{\\boxed{a}}}} &= " in output
+    assert "\\frac{\\partial f}{\\partial {\\color{purple}{\\boxed{b}}}} &= " in output
+    assert "They're all zero at " in output
+    assert "Compared with the 8 other candidates on the boundary of the ranges, it's the largest." in output
+
+
+def test_an_expression_objectives_derivative():
+    output = _calc(PARABOLA + "maximize(y - r)\n", _namespace()).cell_output
+    assert "\\frac{d}{d {\\color{purple}{\\boxed{r}}}}\\left( " in output
+
+
+def test_a_symbolic_targets_equation():
+    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)\n", _namespace()).cell_output
+    r = r"{\color{purple}{\boxed{r}}}"
+    assert f"  y &= - {r}^{{2}} + 3 {r} = 2\n" in output
+    assert f"It holds at ${r} = 2.0$ (and at ${r} = 1.0$, outside the range)." in output
+
+
+def test_the_derivation_with_listed_values_is_the_best_ones():
+    source = "r = Design(bounds=(0.5, 4))\nn = Design(values=[1, 2])\ny = r*(n + 2 - r)\nmaximize(y)\n"
+    output = _calc(source, _namespace()).cell_output
+    assert "With $n = 2$:" in output
+    assert "&= 4 - 2 {\\color{purple}{\\boxed{r}}} = 0" in output
+
+
+def test_a_numeric_search_shows_no_derivation():
+    output = _calc(PARABOLA + "maximize(y, method='numeric')\n", _namespace()).cell_output
+    assert "It's zero" not in output and "\\frac{d y}" not in output

@@ -177,6 +177,24 @@ class Result:
 
 
 @dataclass
+class Derivation:
+    """How a symbolic search found its optimum, for the report"""
+
+    kind: str
+    """``"optimum"``: where the gradient is zero; ``"target"``: where the
+    objective equals the target"""
+    formula: object
+    """the objective, a sympy expression in the ranges' symbols (each a
+    magnitude in its variable's units), in the objective's units or the
+    target's"""
+    roots: list
+    """``{symbol: number}`` for each real point where the gradient is
+    zero (the objective equals the target), in the ranges or not"""
+    points: list
+    """the candidates, worked out by the model"""
+
+
+@dataclass
 class FrontResult:
     """What a trade-off found (D29)"""
 
@@ -247,6 +265,9 @@ class Search:
         the design variables, else numerically; ``"symbolic"`` or
         ``"numeric"`` only"""
         self._symbolic_off = None  # why not, once a symbolic attempt timed out
+        self.derivations = {}
+        """the listed values' key -> the :class:`Derivation` of a symbolic
+        search with them, for the report"""
         self.goals = goals if goals is not None else [Goal(kind, node, objective, value)]
         node, objective = self.goals[0].node, self.goals[0].objective
         self.points = points
@@ -1201,7 +1222,7 @@ class Search:
             raise _NoSymbolic(f"sympy couldn't: {type(error).__name__}: {error}") from error
         return outcome["result"]
 
-    def _box(self, expression):
+    def _box(self, expression, roots=None):
         """The candidates for the best of `expression` over the ranges'
         box: where its gradient is zero inside, and the same on each face,
         down to the corners. Each is ``{symbol: number}``.
@@ -1214,9 +1235,12 @@ class Search:
         signed = _signed(self.ranges)
         bounds = {signed[d.variable.symbol]: (d.variable.low, d.variable.high) for d in self.ranges}
         found = []
-        _faces(expression.subs(signed), list(bounds), bounds, {}, found)
+        top = [] if roots is not None else None
+        _faces(expression.subs(signed), list(bounds), bounds, {}, found, top)
         back = {v: k for k, v in signed.items()}
         found = [{back[x]: value for x, value in candidate.items()} for candidate in found]
+        if roots is not None:
+            roots.extend({back[x]: value for x, value in root.items()} for root in top)
         unique = []
         for candidate in found:
             if not any(all(math.isclose(candidate[x], u[x], rel_tol=1e-9, abs_tol=1e-12) for x in u)
@@ -1263,15 +1287,17 @@ class Search:
         """
         sense = -1 if self.kind == "maximize" else 1
 
+        roots = []
+
         def work():
             expression = self._formula(fixed)
-            candidates = self._box(expression)
+            candidates = self._box(expression, roots)
             if not candidates:
                 raise _NoSymbolic("no candidates")
             self._checked(expression, candidates, sense)
-            return candidates
+            return expression, candidates
 
-        candidates = self._symbolic(fixed, work)
+        expression, candidates = self._symbolic(fixed, work)
         points = [self._at(fixed, self._fractions(c)) for c in candidates]
         failed = [p for p in points if p.score is None]
         if failed:
@@ -1283,6 +1309,7 @@ class Search:
                                                                        "a limit"))
         ties = [p for p in points if p is not best and abs(p.score - best.score) <= self._tie(best.score)
                 and p.feasible(self.tolerance)]
+        self.derivations[_fixed_key(fixed)] = Derivation("optimum", expression, roots, points)
         return best, _symbolic_method(len(self.ranges)), ties
 
     def fill_grid(self):
@@ -1319,11 +1346,15 @@ class Search:
         d = self.ranges[0]
         x, low, high = d.variable.symbol, d.variable.low, d.variable.high
 
+        every = []
+
         def work():
             expression = self._formula(fixed)
             signed = _signed(self.ranges)
             found = sympy.solve(expression.subs(signed) - self.target, signed[x], rational=False)
-            roots = sorted(r for r in (_real(v) for v in found) if r is not None and low <= r <= high)
+            every.extend(sorted(r for r in (_real(v) for v in found) if r is not None))
+            every.insert(0, expression)
+            roots = [r for r in every[1:] if low <= r <= high]
             if roots:
                 return "roots", [{x: r} for r in roots]
             squared = (expression - self.target) ** 2
@@ -1339,6 +1370,7 @@ class Search:
         if kind == "roots":
             if not all(self.met(p) for p in points):
                 raise _NoSymbolic("a root sympy found doesn't meet the target, or misses a limit")
+            self.derivations[_fixed_key(fixed)] = Derivation("target", every[0], [{x: r} for r in every[1:]], points)
             return points[0], "symbolically, solving for where it equals the target", points
         best = min(points, key=lambda p: p.score)
         if not best.feasible(self.tolerance):
@@ -1407,10 +1439,15 @@ class Search:
 # ---------------------------------------------------------------- helpers
 
 
-def _faces(expression, symbols, bounds, at, found):
+def _faces(expression, symbols, bounds, at, found, top=None):
     """Add to `found` the points where `expression`'s gradient in
     `symbols` is zero inside their bounds, with the symbols already fixed
-    `at`, then do the same on each face (one more symbol at an end)"""
+    `at`, then do the same on each face (one more symbol at an end)
+
+    :param top: a list for the real points where the gradient is zero,
+        inside the bounds or not, on this call's level only (for the
+        report's derivation)
+    """
     import sympy
 
     if not symbols:
@@ -1426,6 +1463,8 @@ def _faces(expression, symbols, bounds, at, found):
             numbers = {x: _real(solution[x]) for x in free}
             if any(v is None for v in numbers.values()):
                 continue
+            if top is not None:
+                top.append(dict(numbers))
             if all(bounds[x][0] < numbers[x] < bounds[x][1] for x in free):
                 point = dict(at)
                 point.update(numbers)
@@ -1451,6 +1490,10 @@ def _nested_root(expression) -> bool:
 
     return any(fractional(p) and any(fractional(q) for q in p.base.atoms(sympy.Pow))
                for p in expression.atoms(sympy.Pow))
+
+
+def _fixed_key(fixed) -> tuple:
+    return tuple((str(n), _key(v)) for n, v in fixed.items())
 
 
 def _signed(ranges) -> dict:

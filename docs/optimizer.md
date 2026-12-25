@@ -163,9 +163,17 @@ kj.minimize(w)
 > [!example] Output
 > **Minimized** $w$ over $\boxed{p_x} \in [110\ \mathrm{kPa},\ 1500\ \mathrm{kPa}]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated.
 >
+> $$w = \frac{2481}{\boxed{p_x}^{0.2857}} + 80.89\,\boxed{p_x}^{0.2857} - 603$$
+>
+> $$\frac{dw}{d\boxed{p_x}} = -\frac{708.9}{\boxed{p_x}^{1.2857}} + \frac{23.11}{\boxed{p_x}^{0.7143}} = 0$$
+>
+> It's zero at $\boxed{p_x} = 400.0\ \mathrm{kPa}$. The formula has $w$ in kJ/kg and $\boxed{p_x}$ in kPa. Compared with the ends of the range, where $w = 354.68\ \mathrm{kJ/kg}$ at $\boxed{p_x} = 110.0\ \mathrm{kPa}$ and $w = 357.69\ \mathrm{kJ/kg}$ at $\boxed{p_x} = 1500.0\ \mathrm{kPa}$, it's the smallest.
+>
 > $w = 293.04\ \mathrm{kJ/kg}$, $\boxed{p_x} = 400.0\ \mathrm{kPa}$
 
-A target is solved the same way: where the objective equals the target, or, if it never does in the range, where the miss is least.
+The report shows the work, as a hand solution would: the objective as a formula in the design variable, with the equations it depends on put in and the known values substituted, its derivative set to zero, where that holds (and where it holds outside the range), and the candidates it was compared with. Over two or three ranges, each partial derivative is set to zero. With listed values, it's the best combination's ("With $n = 2$:"). Numbers are shown to 4 significant figures, exponents to 6.
+
+A target is solved the same way: where the objective equals the target, shown as the formula set equal to it, or, if it never does in the range, where the miss is least.
 
 The numeric search below takes over, with no note, when:
 
@@ -259,4 +267,3 @@ grid_points = 41
 
 ## Not here yet
 
-- The derivative step shown in the report of a symbolic optimum.

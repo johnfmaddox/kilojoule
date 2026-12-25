@@ -69,7 +69,10 @@ kiloJoule now needs Python 3.14.
   that it's a heuristic. ``tol=`` for ``kj.maximize`` and ``kj.minimize``:
   how near the best value counts as the optimum, a fraction of it or an
   amount in the objective's units; the search stops within it, and ties
-  are within it.
+  are within it. A symbolic optimum's report shows the work: the
+  objective as a formula in the design variables, its derivative set to
+  zero (a target's formula set equal to it), where that holds, and the
+  candidates it was compared with.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds

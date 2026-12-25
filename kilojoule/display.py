@@ -2981,9 +2981,14 @@ class Calculations:
         extra = (f", and {result.extra} more for the " + ("plot" if options.plot and not options.table else "table"
                                                            if not options.plot else "plot and the table")
                  if result.extra else "")
+        from ._showcalc import optimizer_views as _views
+
+        derivation = _views.derivation_markdown(search, best, objective, numeric_to_string,
+                                                lambda t: styles.apply("design", t))
         text = (f"**{verb}** {head}: {result.method}; {result.evaluations} "
                 f"point{'' if result.evaluations == 1 else 's'} evaluated{extra}.\n\n"
-                "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
+                + (derivation + "\n\n" if derivation else "")
+                + "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
         if request.kind == "target" and not met:
             text += "\n\n" + self._target_miss(search, best, objective)
         notes = search.notes(result) + view_notes
