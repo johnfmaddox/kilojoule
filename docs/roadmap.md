@@ -2299,6 +2299,86 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 - Tests: `tests/test_problem_bank.py` (13).
 - **D135, done 2026-12-24:** `Term` (parsed from many spellings, ordered in time, written `Spring 2023`), `Provenance`, `Use`, `Problem.authors/copyright/license/inherited/provenance/used`, `uses()`, `last_used()`; `Bank` defaults; `record_use` and `kj.problems.record_use` (by ID, problem or folder); `ProblemList.where` conditions and `unused()`; a "Last used" column when any problem has a use; `validate(strict=True)` and `rights_notes`; `used` command, `search --unused-since/--course`, `validate --strict`; the `new` template shows the fields commented out, with an empty `[provenance] origin`. Tests: 6 more (19).
 
+### 23. Scoring answers automatically
+
+**Goal (the user, 2026-12-25).** Rubrics fill in scores for correct answers by themselves, so the grader marks only what needs a person.
+
+**What the user asked for.**
+
+- **Every rubric item's values go into the solution hashes,** so they can be checked.
+- **Find answers are checked by name:** the student's variable of the same name.
+- **Other rubric items are checked against everything the student's notebook holds,** quantities and objects, for a match that may be a correct answer under another name.
+- **Close matches are summarized in a note to the grader.**
+
+**What it builds on.**
+
+- rubric items from `%%showcalc` markers, with `find` marking the answers (feature 20);
+- `solution_hash` (`hashq`: base units, 3 significant figures, and a first-figure check);
+- the score sheet, mistake codes and `fill_rubrics()` scoring rules ([rubrics.md](rubrics.md#grading-a-class)), grading packets, and grading by copy number (D122);
+- `build --execute`'s headless runner;
+- D86 (open): generating the hash and check cells from `find` markers.
+
+**Decided (the user, 2026-12-25): D136–D141 as proposed, with two hash files in D137** ("One is passed to the students and only contains the find values, the other is kept by the instructor and contains hashes for all intermediate tests").
+
+- **D136, the values a rubric item records.** When a marked line runs in the solution, its item records what the line assigns: each target as the solution writes it (`T[2]`, `Wdot_T`), its value in base units, its display units, and whether it's a `find` answer.
+  - A marked `kj.Summary` records its quantities. A marked `if` records its branch's assignments.
+  - Items with no value are graded by hand as now: `#=` lines, text, `==` checks, Markdown items and loops.
+  - Two new marker words:
+    - `#[3 manual]` keeps a valued item out of automatic scoring, where the method earns the points;
+    - `#[3 tol=5%]` widens "correct" for a value read from a chart.
+
+- **D137, two hash files.** The build writes both from the solution's rubric items, replacing hand-written `store_solutions` cells (D86):
+  - **The students' file,** `.solution_hashes` at the top of the problem folder, holds the `find` answers only, in the format `check_solutions` reads. An assignment's `checks: none` (the default for exams) leaves it out until the exam is over; `checks: find` is the default otherwise.
+  - **The instructor's file,** `Solution/<name>-Hashes.json`, holds every valued item: its ID in the problem's rubric (`a.3`), its points, whether it's a `find` answer, and its targets' hashes in the same format, plus their values. It's the instructor's, like the rubric (D123), and never handed out.
+  - **Grading reads the instructor's file.** Its hashes say "correct" as `check_solution` does; its values find close matches, which hashes can't.
+  - *A caution:* a hash of a 3-figure value doesn't hide the value from a student who hashes every 3-figure number, which is about 50,000 tries, a second's work. That's why the students' file holds only the answers they're asked for.
+
+- **D138, collecting a student's values.** `check_submissions(students, problems, notebook="Submissions/{student}/{problem}.ipynb", output="Checks")` works on each student's notebook (by copy number for numbered exams):
+  - It runs the notebook headless in the course's kernel, in a temporary copy of its folder, with a time limit per cell.
+  - It goes on past errors and records each one with its cell.
+  - At the end it collects everything the namespace holds: names bound to quantities, numbers and arrays, and every entry of the states, processes and other quantity tables (`T[2]`, `q[2,3]`). These go to `Checks/<student>-<problem>.json`.
+  - This runs students' code on the grader's computer, as nbgrader does, but in its own process.
+  - *Considered:*
+    - reading values from the saved outputs, which show rounded values and miss everything not printed;
+    - checking in the student's kernel at submission, which trusts their environment.
+
+- **D139, matching.** Each of an item's targets is compared with the student's values:
+  - **By name:** the student's value of the same name. It's correct when it agrees at the stored significant figures, as `check_solution` decides (or within `tol=`).
+  - **By value**, for a target not correct by name: any value of the same dimensions that agrees, which means "found under another name".
+  - **Close:** within 2% (`grading.close`), or agreeing apart from a typical slip: the sign, a factor of 1000, a 273.15 offset (°C for K), or a plain number equal to the value in the solution's display units (units dropped).
+  - **An item is correct** when all its targets are.
+
+- **D140, what's scored automatically.**
+  - An item correct by its own name gets full points: a `find` answer, and any other valued item whose variable has the solution's name.
+  - A value found under another name, or a close one, is never scored, only listed for the grader.
+  - Nothing ever loses points automatically: an item that isn't correct stays blank, so `fill_rubrics()`'s "a blank is not full credit" still holds.
+  - Scores go into the score sheet's blank item cells only, so checking again never overwrites a grader's entry. Each gets a green fill and a comment saying what matched.
+  - A grader's number replaces a score. A mistake code needs the item's cell cleared, since a number entered wins (as now); `fill_rubrics()` lists a code whose items all carry numbers.
+  - Part and problem rows aren't filled; they add up from their items as now.
+
+- **D141, the note for the grader.**
+  - **In the grading packet:** a Checks page at the start of each student's section lists, by part:
+    - the items scored, with the student's name and value;
+    - values found under other names, beside the solution's name and value;
+    - close values, with the difference and the likely slip;
+    - items with nothing found;
+    - cells that raised errors (values after them are missing, so look at the work).
+  - **In the score sheet:** the same, item by item, as cell comments.
+  - **For the class:** `Checks/summary.csv` (items by students: correct, renamed, close, none) shows items nearly everyone misses, which usually means a rubric or problem error.
+
+- **Versions** (feature 22): the answers file is written per version (`-Answers-B.json`), and each copy's version comes from the copies map (D134).
+
+**Steps.**
+
+1. **Values and hashes** (D136, D137): item values in the rubric payload, the two hash files, `checks:` for what students get, `manual` and `tol=`.
+2. **Collecting** (D138): `check_submissions()` and `python -m kilojoule.rubric check`.
+3. **Matching and scoring** (D139, D140): auto scores in the score sheet's blank cells, with comments.
+4. **The grader's note** (D141): the packets' Checks pages and the class summary.
+5. **Generated check cells** (D86) in student versions, for the items `checks:` hands out.
+6. **Versions**, with feature 22's assignments (step 4 there).
+
+Pilot: ME325 Exam 2 P1 (converted 2026-12-24), with made-up student notebooks (right, renamed, close and wrong answers), before a real class.
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -2649,6 +2729,12 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D133 | Where problems are found (feature 22) | **Decided** (2026-12-24, user): the formula library's four places, plus banks listed in `kilojoule.toml`; `kj.problems.search`/`get` and `python -m kilojoule.problems` |
 | D134 | Assignments from the bank (feature 22) | **Decided** (2026-12-24, user): problems by ID or path, `draw: N` `from:` IDs or `where:` facets, `versions: N`; per-copy problems, versions, values and page lists in the map; rubrics by version and a key PDF |
 | D135 | Authors, license, provenance and uses (feature 22) | **Built** (2026-12-24, at the user's request; names open): `authors`, `copyright`, `license` (bank defaults), `[provenance]` origin and source, `[[used]]` course, term, assignment, kind, version, date, solutions, public; `problems used`, search by use, `validate --strict`. Considered: a separate usage log |
+| D136 | Values of rubric items (feature 23) | **Decided** (2026-12-25, user): a marked line's item records its targets' values (base units, display units, `find`); Summary and `if` items too; `#[3 manual]` and `#[3 tol=5%]` |
+| D137 | Two hash files (feature 23) | **Decided** (2026-12-25, user: two files): students' `.solution_hashes` with the `find` answers only (left out with `checks: none`, the exams' default); the instructor's `Solution/<name>-Hashes.json` with every valued item's hashes and values. Considered: one file with every item, `checks: all` |
+| D138 | Collecting a student's values (feature 23) | **Decided** (2026-12-25, user): run each submission headless (time limit, past errors), collect names, arrays and table entries into `Checks/<student>-<problem>.json`. Considered: saved outputs, checking at submission |
+| D139 | Matching (feature 23) | **Decided** (2026-12-25, user): by name at the stored significant figures (or `tol=`), by value under another name (same dimensions), close (2%, sign, ×1000, 273.15, units dropped) |
+| D140 | Automatic scores (feature 23) | **Decided** (2026-12-25, user): full points for items correct by their own name; other-name and close matches only noted; never takes points off; blank cells only, green with a comment |
+| D141 | The grader's note (feature 23) | **Decided** (2026-12-25, user): a Checks page per student in the packets, cell comments in the score sheet, a class summary |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
