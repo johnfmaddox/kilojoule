@@ -593,12 +593,15 @@ def derivation_markdown(search, best, objective, numeric_to_string, role) -> str
     names.update({signed[x]: name for x, name in list(names.items())})
 
     def tex(expression):
-        return sympy.latex(_rounded(expression), symbol_names=names)
+        # 2.502 \times 10^{9}, as kiloJoule writes numbers elsewhere
+        return sympy.latex(_rounded(expression), symbol_names=names).replace(r" \cdot 10^{", r" \times 10^{")
 
     simple = isinstance(search.node, (ast.Name, ast.Subscript, ast.Attribute))
     rows = []
     if derivation.kind == "target":
-        target = numeric_to_string(search.value).strip()
+        goal = search.goals[0]
+        value = goal.value if goal.formula_units == goal.units else goal.value.to(goal.formula_units)
+        target = numeric_to_string(value).strip()
         rows.append(f"  {objective} &= {tex(formula)} = {target}")
     else:
         rows.append(f"  {objective} &= {tex(formula)}")
@@ -629,7 +632,7 @@ def derivation_markdown(search, best, objective, numeric_to_string, role) -> str
         sentence += f" (and at {listed}{beyond})" if inside else f": only at {listed}{beyond}"
     sentence += "."
     units = []
-    shown = getattr(search.goals[0].value if derivation.kind == "target" else search.objective, "units", None)
+    shown = search.goals[0].formula_units if derivation.kind == "target" else getattr(search.objective, "units", None)
     if _units_text(shown):
         units.append(f"${objective}$ in {_units_text(shown)}")
     units += [f"${names[d.variable.symbol]}$ in {_units_text(d.variable.units)}" for d in ranges
@@ -670,7 +673,7 @@ def _rounded(expression, figures=4):
     replaced = {}
     for number in expression.atoms(sympy.Float):
         value = float(f"{float(number):.{figures + 2 if number in exponents else figures}g}")
-        if value.is_integer() and abs(value) < 1e15:
+        if value.is_integer() and abs(value) < 1e6:  # 2.502e9 isn't 2502000000
             replaced[number] = sympy.Integer(int(value))
         else:
             replaced[number] = sympy.Float(value, figures + 2 if number in exponents else figures)

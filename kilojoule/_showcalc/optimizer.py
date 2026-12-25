@@ -233,6 +233,24 @@ class Goal:
         self.units = getattr(self.value, "units", None) if self.kind == "target" else None
         self.target = _scalar(self.value, "the target", self.units) if self.kind == "target" else None
 
+    @property
+    def formula_units(self):
+        """The units a symbolic formula has the objective in: a target's,
+        but K or °R for one in °C or °F, which adds an offset to a power
+        law (``T = (81 + 2.502e9/ε)**0.25 - 273.15``)"""
+        from ..units import _OFFSET, ABSOLUTE_UNITS, is_offset_temperature
+
+        if self.units is not None and is_offset_temperature(self.value):
+            return self.value.to(ABSOLUTE_UNITS[_OFFSET[self.value._units]]).units
+        return self.units
+
+    @property
+    def formula_target(self):
+        """The target in :attr:`formula_units`, as a number"""
+        if self.formula_units == self.units:
+            return self.target
+        return _scalar(self.value.to(self.formula_units), "the target", self.formula_units)
+
     def score(self, number) -> float:
         """What's minimized for the objective's value `number`"""
         if self.kind == "target":
@@ -572,12 +590,16 @@ class Search:
     def _in_units(self, value, goal=None):
         """The objective's value in the units of its unknown, if it has
         them (an assignment's name); a target's in the target's units"""
+        from ..units import display_units, mark_temperature
+
         goal = goal or self.goals[0]
-        units = getattr(goal.value if goal.kind == "target" else goal.objective, "units", None)
+        like = goal.value if goal.kind == "target" else goal.objective
+        units = getattr(like, "units", None)
         if units is None or not hasattr(value, "to"):
             return value
         try:
-            return value.to(units)
+            # an absolute temperature shown as its unknown is (in °C)
+            return mark_temperature(value.to(units), display_units(like))
         except Exception:
             return value
 
@@ -1162,7 +1184,7 @@ class Search:
         value = goal.objective
         if goal.kind == "target" and goal.units is not None:
             try:
-                value = value.to(goal.units)
+                value = value.to(goal.formula_units)
             except Exception as error:
                 raise _NoSymbolic(f"the objective isn't in the target's units: {error}") from error
         expression = sympy.sympify(_unknowns._magnitude(value)).subs(solved)
@@ -1351,13 +1373,14 @@ class Search:
         def work():
             expression = self._formula(fixed)
             signed = _signed(self.ranges)
-            found = sympy.solve(expression.subs(signed) - self.target, signed[x], rational=False)
+            target = self.goals[0].formula_target
+            found = sympy.solve(expression.subs(signed) - target, signed[x], rational=False)
             every.extend(sorted(r for r in (_real(v) for v in found) if r is not None))
             every.insert(0, expression)
             roots = [r for r in every[1:] if low <= r <= high]
             if roots:
                 return "roots", [{x: r} for r in roots]
-            squared = (expression - self.target) ** 2
+            squared = (expression - target) ** 2
             candidates = self._box(squared)
             self._checked(squared, candidates, 1)
             return "closest", candidates
@@ -1659,12 +1682,16 @@ def _key(value):
 
 
 def _like(value, entry):
-    """`value` in its unknown's units, if they convert"""
-    units = getattr(getattr(entry, "value", None), "units", None)
+    """`value` in its unknown's units, if they convert, and an absolute
+    temperature shown as the unknown is (in °C)"""
+    from ..units import display_units, mark_temperature
+
+    unknown = getattr(entry, "value", None)
+    units = getattr(unknown, "units", None)
     if units is None or not hasattr(value, "to"):
         return value
     try:
-        return value.to(units)
+        return mark_temperature(value.to(units), display_units(unknown))
     except Exception:
         return value
 

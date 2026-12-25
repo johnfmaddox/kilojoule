@@ -158,7 +158,7 @@ def test_listed_names_are_tried():
 def test_lists_and_ranges_together():
     namespace = _namespace(p_1=Quantity(100, "kPa"))
     source = ("r_p = Design(bounds=(2, 30))\nN = Design(values=[1, 2, 3])\np_2 = r_p*p_1\n"
-              "W = N*(p_2 - p_1)*Quantity(1, 'm^3')/r_p**1.5\nmaximize(W)\n")
+              "W = N*(p_2 - p_1)*Quantity(1, 'm^3')/r_p**1.5\nmaximize(W, method='numeric')\n")
     output = _calc(source, namespace).cell_output
     assert namespace["N"] == 3
     assert namespace["r_p"] == pytest.approx(3, rel=1e-5)
@@ -1085,6 +1085,32 @@ def test_a_symbolic_targets_equation():
     assert f"It holds at ${r} = 2.0$ (and at ${r} = 1.0$, outside the range)." in output
 
 
+RADIATOR = ("T_s = Unknown('K')\nepsilon = Design(bounds=(0.1, 0.85))\n"
+            "Q_in == epsilon*sigma*A*(T_s**4 - T_space**4)\n")
+
+
+def _radiator_namespace():
+    return _namespace(Q_in=Quantity(34.054, "W"), sigma=Quantity(5.670374e-8, "W/m^2/K^4"),
+                      A=Quantity(0.24, "m^2"), T_space=Quantity(3, "K"))
+
+
+def test_a_unitless_design_variable_before_a_quantity_is_solved_symbolically():
+    # epsilon*sigma: sympy's operator gives way to the quantity's, which keeps
+    # the units, rather than failing on float(sigma)
+    namespace = _radiator_namespace()
+    output = _calc(RADIATOR + "target(T_s, Quantity(293.15, 'K'))\n", namespace).cell_output
+    assert "symbolically, solving for where it equals the target; 1 point evaluated." in output
+    assert namespace["epsilon"] == pytest.approx(0.3388, rel=1e-3)
+
+
+def test_a_celsius_targets_formula_is_in_kelvin():
+    output = _calc(RADIATOR + "target(T_s, Quantity(20, 'degC'))\n", _radiator_namespace()).cell_output
+    eps = r"{\color{purple}{\boxed{\epsilon}}}"
+    assert f"T_{{s}} &= \\sqrt[4]{{81 + \\frac{{2.502 \\times 10^{{9}}}}{{{eps}}}}} = 293.15\\ \\mathrm{{K}}" in output
+    assert "273" not in output.split("It holds")[0].split("T_{s} &= \\sqrt")[1]
+    assert "The formula has $T_{s}$ in K." in output
+
+
 def test_the_derivation_with_listed_values_is_the_best_ones():
     source = "r = Design(bounds=(0.5, 4))\nn = Design(values=[1, 2])\ny = r*(n + 2 - r)\nmaximize(y)\n"
     output = _calc(source, _namespace()).cell_output
@@ -1095,3 +1121,25 @@ def test_the_derivation_with_listed_values_is_the_best_ones():
 def test_a_numeric_search_shows_no_derivation():
     output = _calc(PARABOLA + "maximize(y, method='numeric')\n", _namespace()).cell_output
     assert "It's zero" not in output and "\\frac{d y}" not in output
+
+
+# ------------------------------------------------------------------ the values written, in their units
+
+
+def test_a_conversion_ending_the_line_sets_the_units_written():
+    # m_x's name gives kg, but the line asks for g
+    namespace = _namespace()
+    output = _calc("x = Design('mm', values=[1, 2])\nm_x = (Quantity(1, 'kg/m')*x).to('g')\nminimize(m_x)\n",
+                   namespace).cell_output
+    assert f"{namespace['m_x'].units:~P}" == "g"
+    assert "m_{x} &= 1.0\\ \\mathrm{g}" in output
+
+
+def test_a_temperature_objective_is_written_in_celsius():
+    kilojoule.setup("thermo", units="kSI", T="degC", quiet=True)
+    namespace = _namespace()
+    source = ("w = Design('mm', values=[1, 2])\nT_w = Quantity(30, 'degC') + (Quantity(1, 'K/mm')*w).to('delta_degC')\n"
+              "T_w <= Quantity(75, 'degC')\nminimize(T_w)\n")
+    output = _calc(source, namespace).cell_output
+    assert "T_{w} &= 31.0\\ \\mathrm{{}^{\\circ}C}" in output
+    assert "304.15" not in output

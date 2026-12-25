@@ -1409,8 +1409,9 @@ class Session:
                 unknown, units_from = calculus.implied_function(name, of, units, display), "equation"
             elif is_unknown(value) and hasattr(value, "units"):
                 units, display, _ = _units_for(name)
-                if units is not None and _same_dimensions(value, units):
-                    # Qdot in kW, not the kJ/s the line works out
+                if units is not None and _same_dimensions(value, units) and not _converted(source):
+                    # Qdot in kW, not the kJ/s the line works out; but
+                    # m = (...).to('g') in the g it asks for
                     unknown, units_from = _with_units(_symbol(name), units, display), "equation"
                 else:
                     unknown, units_from = _named(name, value), "equation"
@@ -1860,6 +1861,20 @@ def is_quantity_call(node, namespace) -> bool:
 _PURE_FUNCTIONS = frozenset({"sum", "min", "max", "abs", "round", "pow", "float", "int"})
 _PURE_METHODS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact", "plus_minus"})
 _MATH_MODULES = frozenset({"np", "numpy", "math"})
+
+
+def _converted(source) -> bool:
+    """Whether `source`, a line's right side as written, ends in a unit
+    conversion, ``(...).to('g')``: its units then win over its name's"""
+    if not isinstance(source, str):
+        return False
+    try:
+        node = ast.parse(source, mode="eval").body
+    except SyntaxError:
+        return False
+    from .render import without_conversion
+
+    return without_conversion(node) is not node
 
 
 def only_calculates(node, namespace) -> bool:

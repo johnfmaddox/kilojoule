@@ -107,3 +107,17 @@ def test_units_text_for_headers_and_axis_labels():
 def test_humid_air_mass_unit_keeps_its_old_spellings():
     assert Quantity(1, "kgha").units == Quantity(1, "kg_humid_air").units
     assert f"{Quantity(1, 'gha').units:~P}" == "g_ha"
+
+
+def test_a_sympy_symbol_times_a_quantity_keeps_its_units():
+    # sympy gives way to the quantity's operator, rather than failing on
+    # float(quantity); a dimensionless quantity is still its number
+    import sympy
+
+    x = sympy.Symbol("x")
+    product = x * Quantity(2, "W")
+    assert isinstance(product, Quantity) and product.units == Quantity(1, "W").units
+    assert product.magnitude == 2 * x
+    assert (x + Quantity(50, "percent")) == x + 0.5
+    with pytest.raises(sympy.SympifyError):
+        sympy.sympify(Quantity(2, "W"))

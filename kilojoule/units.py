@@ -933,6 +933,19 @@ class SubstanceQuantity(TemperatureQuantity):
       converts one substance's mass and amount through its molar mass.
     """
 
+    def _sympy_(self):
+        # sympy calls this for a quantity on the right of a sympy symbol's
+        # operator, as with a unitless unknown, ``epsilon*sigma``. A
+        # quantity with units isn't a sympy number: sympy's operator then
+        # gives way to the quantity's (``__rmul__``), which keeps the
+        # units. Otherwise sympy tries ``float(quantity)``, which raises
+        # DimensionalityError. A dimensionless one is its number.
+        import sympy
+
+        if self.dimensionless:
+            return sympy.sympify(self.to("").magnitude)
+        raise sympy.SympifyError(self)
+
     def _add_sub(self, other, op):
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)

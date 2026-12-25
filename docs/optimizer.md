@@ -173,7 +173,7 @@ kj.minimize(w)
 
 The report shows the work, as a hand solution would: the objective as a formula in the design variable, with the equations it depends on put in and the known values substituted, its derivative set to zero, where that holds (and where it holds outside the range), and the candidates it was compared with. Over two or three ranges, each partial derivative is set to zero. With listed values, it's the best combination's ("With $n = 2$:"). Numbers are shown to 4 significant figures, exponents to 6.
 
-A target is solved the same way: where the objective equals the target, shown as the formula set equal to it, or, if it never does in the range, where the miss is least.
+A target is solved the same way: where the objective equals the target, shown as the formula set equal to it, or, if it never does in the range, where the miss is least. A temperature is solved in K or °R, even with a target in °C or °F, so the formula is a power law without an offset: $T_b = \sqrt[4]{81 + 2.502 \times 10^{9}/\boxed{\varepsilon}} = 293.15\ \mathrm{K}$ for a target of 20 °C.
 
 The numeric search below takes over, with no note, when:
 

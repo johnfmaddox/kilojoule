@@ -74,6 +74,16 @@ kiloJoule now needs Python 3.14.
   objective as a formula in the design variables, its derivative set to
   zero (a target's formula set equal to it), where that holds, and the
   candidates it was compared with.
+- Fixed: an unknown or design variable with no units written before a
+  quantity (``epsilon*sigma``) no longer stops the solver and the
+  optimizer from working with symbols: sympy raised on the quantity, so
+  they fell back to a numeric search. A target in °C or °F is solved,
+  and its formula shown, in K or °R, and large numbers in a derivation
+  are written as 2.502 × 10⁹.
+- Fixed: the optimizer writes back an unknown in the units a conversion
+  ending its line asks for (``m = (...).to('g')``, not the kg its name
+  suggests), and an absolute temperature shown in °C stays in °C
+  (``T_b = 74.4 °C``, not 347.6 K, in the report and in a limit's row).
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds
