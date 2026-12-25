@@ -2159,15 +2159,101 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 - feature 20's student versions, worksheets, page maps, rubrics, `build`, and the copy codes and copy numbers (D115–D122): a copy's number would also name the variant it got, so its key can be found;
 - the formula library's sets, locations (package, user config folder, `formulas/` beside a `kilojoule.toml`), `applies_to` facets and search.
 
-**To be designed** (proposal to come; numbers from D127):
+**Decided (the user, 2026-12-24): D127–D134 as proposed.** The terms used below:
 
-- the problem ID scheme, and how variants of a problem relate to it;
-- where variation ranges live (notebook marker or `problem.toml`), and how drawn values reach the Given cell, the statement text and the schematic;
-- the locations (the folder layout is decided: D123, feature 21; problem banks are private repositories by topic, D126);
-- facets, and search over problems;
-- an assignment file that draws questions from the bank;
-- solving and keying each copy, and checking that drawn values give a sensible problem (the formulas' ranges, the solver converging);
-- what graders see for each copy (its key and rubric values).
+- a **problem** is one folder in the D123 layout, with one ID;
+- a **version** is one set of given values for it, named by a letter: `A` is the notebook as written, and `B`, `C` … are drawn;
+- a **variant** is a different problem made from another one (other unknowns, another geometry), with an ID of its own.
+
+- **D127, problem IDs.** Each bank has a short prefix, and its problems are numbered: `HT-0142`, `TD-0031`, `FL-0007`, and `KJ-0001` for problems shipped with kiloJoule. `python -m kilojoule.problems new` gives the next free number, and a number is never reused. The ID lives in the problem's `problem.toml`, not in its folder name or title, so either can change. A variant records `derived_from = "HT-0142"`, and search lists the two together. The ID is printed small in the worksheet's footer and on the rubric, so a page can be traced back to its problem.
+  - *Recommended* because similar titles can't collide, a rename breaks nothing, and the ID is short enough to say aloud or write on a key.
+  - *Considered:* dotted names like the formulas' (`heat_transfer.cylinder_in_crossflow`), which read better in an assignment file but collide and break on renames; and random keys like the worksheets', which are hard to remember. An assignment file can put the title in a comment beside the ID, and the build report lists titles.
+
+- **D128, `problem.toml`.** It sits in `Solution/`, as it's the instructor's (D123), and holds:
+  - the `id`, `title` and a one-line `description`;
+  - `kind`: what the problem suits (`example`, `homework`, `exam`), for search only, since the build doesn't depend on it (D124);
+  - `[applies_to]` facets, from the vocabulary in the bank's `bank.toml`, as a formula set's `set.toml` gives it;
+  - `topics`, `minutes` (the time it takes a student), `derived_from`, `[vary]` (D129) and `require` (D132).
+
+  The build fills in `formulas`, the library formulas the solution calls, so search can find "every problem using Churchill–Bernstein". `bank.toml` holds the bank's `prefix`, `title`, `description` and `[applies_to]` vocabulary.
+
+- **D129, varied givens.** A given is varied by a marker on the line that sets it, in the line's units:
+
+  ```python
+  D = Quantity(25, 'mm')          #[vary=20..40 step=5]
+  V = Quantity(15, 'm/s')         #[vary=5,10,15,20]
+  T_s = Quantity(100, 'degC')     #[vary=60..120 step=10]
+  air = kj.realfluid.Properties('Air')   #[vary=Air,Nitrogen]
+  ```
+
+  - **The line still runs as written.** Its value is version A, so the notebook stays valid Python with nothing hidden (guidelines 1–2).
+  - **What a marker can say:** a range with a step, a list, or a list of strings; a range without a step rounds to 2 significant figures.
+  - **`[vary]` in `problem.toml`** says the same things and more:
+    - labels for the statement text (`Nitrogen = "nitrogen"`);
+    - values that go together (`[[vary.sets]]`: a material and its emissivity);
+    - a distribution other than uniform.
+  - **One place per given.** The same name in both places is an error.
+
+- **D130, how drawn values reach the statement.** A version is built from a copy of the solution notebook with the drawn values written in, so the student version, worksheet, rubric and solution PDF are made from it by the existing build, unchanged.
+  - **Code:** the given lines' literals are rewritten (through the AST, as `migrate` does).
+  - **Markdown:** `<!--[given D]-->` after a `$…$` span, or after a word, replaces that span or word with D's drawn value in the line's units. The instructor still sees version A's value in Jupyter, and the comment is invisible everywhere.
+  - **A raw LaTeX statement:** `%[given D]` after the span does the same.
+  - **Figures:** one drawn by code from the givens follows them already. An SVG schematic can label its dimensions `{D}`, and the build fills them in.
+  - **A check:** the build warns when version A's value of a varied given still appears in the built statement's text, which catches a missing marker.
+
+- **D131, versions and where they're used.** A version's values come from a seed made of the problem's ID, its letter and a salt kept in the course folder, so the same version is rebuilt the same and can't be predicted from the public files. Its values are recorded wherever it's used. They're used at three levels:
+  1. **Per offering.** A course file entry takes `version: C` or `vary: offering` (a letter picked from the repository's name). Each term's public repository then has its own numbers, so last term's posted solutions don't answer this term's homework. This is the gap D126 left.
+  2. **Per copy, for numbered exams.** An assignment file takes `versions: 4`, and the copies are dealt versions so that neighbours differ. The copy number already on every page (D117) names the copy's versions.
+  3. **Per student, for homework (later).** Each student needs a file of their own, handed out on Canvas rather than in the shared repository, and answer checking keyed by version. This waits until the first two are in use.
+  - *Recommended:* a few keyed versions per assignment rather than a fresh draw for every copy, so graders work from 4 keys rather than 40. `versions: per-copy` stays possible.
+
+- **D132, checking a draw.** Each version's solution is run headless (`build --execute`'s kernel), and the draw is rejected and redrawn (up to 20 tries) when:
+  - it raises an error;
+  - a formula warns that it's out of range;
+  - the solver doesn't converge;
+  - an answer isn't finite or breaks its symbol's sign;
+  - a `require` line in `problem.toml` fails (`require = ["T_s > T_inf + 20 delta_degC"]`).
+
+  `python -m kilojoule.problems check HT-0142 --versions 30` draws 30 versions, lists the rejections by cause, and says which givens' ranges lead to them. It also warns when a varied given changes no answer. A solution that reads a chart by eye (Ex7.2's "C_D ≈ 1 from Figure 7.9") can vary only the givens that reading doesn't depend on, unless the reading becomes a lookup (the library's charts, feature 15).
+
+- **D133, where problems are found, and search.** Banks are found in the formula library's four places (D50):
+  - kiloJoule's own (`kilojoule/problems/`, a few public problems such as Module 0's practice problems);
+  - installed packages (the entry point `kilojoule.problems`);
+  - `problems/` in the user's config folder;
+  - `problems/` beside a course's `kilojoule.toml`.
+
+  Private banks (D126) are clones kept anywhere, listed in `kilojoule.toml` as `[problems] banks = ["~/Banks/heat-transfer"]`. A bank is a folder with `bank.toml` and problem folders, nested by topic as the author likes.
+  - **From Python:** `kj.problems.search("cylinder", geometry="circular cylinder", kind="exam")` and `kj.problems.get("HT-0142")`.
+  - **From a terminal:** `python -m kilojoule.problems search|list|new|check|validate`.
+  - Search covers the title, description, topics, facets and the formulas used. A list of the offerings that used each problem and version, gathered from course and assignment files, is a later addition (`problems used`).
+
+- **D134, assignments drawn from the bank.** An assignment file lists a problem by ID or by path, and can draw some:
+
+  ```yaml
+  problems:
+    - HT-0142                       # Cylinder in crossflow
+    - draw: 1
+      from: [HT-0150, HT-0151, HT-0157]
+    - draw: 1
+      where: {geometry: tube bank, kind: exam}
+    - P4/Solution/P4-Solution.ipynb
+  versions: 4
+  copies: 40
+  ```
+
+  - **What a copy gets:** each copy is dealt its problems and their versions. The page map's `copies` records, for each copy number, its problems, their versions and values, and its page list when that differs from the others' (the sorter then uses that copy's list).
+  - **One build:** the build keeps one key. `<name>-Copies.pdf` gets a different body for each copy.
+  - **Keys and rubrics:** a rubric for each problem and version (`-Rubric-B.md`), and `<name>-Key.pdf`, with each version's given values and answers on a page of its own.
+  - **For graders:** each copy's packet header names its versions, and packets can be ordered by version within a problem.
+
+**Steps.**
+
+1. **Banks and IDs** (D127, D128, D133): `bank.toml`, `problem.toml`, the four places and `kilojoule.toml`'s banks, `kj.problems` with `get` and `search`, and the `new`, `list`, `search` and `validate` commands. Pilot: an ME325 heat-transfer bank made from the examples already in the D123 layout.
+2. **Versions of one problem** (D129–D132): the `vary` marker and `[vary]`, seeded drawing, the rewritten copy, `<!--[given …]-->`, `build FOLDER --version B`, `problems check`.
+3. **Per offering** (D131): `version:` and `vary: offering` in the course file, before ME325's homework is published.
+4. **Assignments** (D134): `draw:` and `versions:`, copies with different bodies, per-copy page lists for the sorter, rubrics and keys by version, version names in grading packets.
+5. **Schematics**: SVG labels filled from the givens (D130), and a code-drawn schematic for one pilot problem.
+6. **Per student** (D131, level 3), when wanted: a file per student and answer checking keyed by version.
 
 ## Refactoring
 
@@ -2510,6 +2596,14 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D124 | One build for any problem (feature 21) | **Built** (2026-12-24, user): `build FOLDER` makes the worksheet, student version, rubric and the solution's PDF and HTML; `layout` moves an existing notebook in |
 | D125 | The course file (feature 21) | **Built** (2026-12-24, user): an assignment file's format; `contents:` folders of entries with `release:` and `solutions:` dates; `publish` copies what's released to a local clone and commits, never pushes. Considered: adding entries as they're handed out (still works) |
 | D126 | Repositories (feature 21) | **Decided** (2026-12-24, user): private problem banks by topic, a private course folder, a public repository per offering (`ME325-2027sp`). Considered: one public repository per course, reused |
+| D127 | Problem IDs (feature 22) | **Decided** (2026-12-24, user): a bank prefix and a number (`HT-0142`) in `problem.toml`, never reused, separate from the folder name and title; `derived_from` for variants. Considered: dotted names like the formulas', random keys |
+| D128 | `problem.toml` (feature 22) | **Decided** (2026-12-24, user): in `Solution/`: id, title, description, kind, `applies_to` facets from the bank's `bank.toml`, topics, minutes, `derived_from`, `[vary]`, `require`; `formulas` filled in by the build |
+| D129 | Varied givens (feature 22) | **Decided** (2026-12-24, user): `#[vary=20..40 step=5]`, a list or strings on the given's line, in its units, the line's own value being version A; `[vary]` in `problem.toml` for labels, values that go together and distributions; one place per given |
+| D130 | Drawn values in the statement (feature 22) | **Decided** (2026-12-24, user): a version is a rewritten copy of the solution notebook built as usual; `<!--[given D]-->` in Markdown and `%[given D]` in raw LaTeX replace the span before them; SVG labels `{D}` filled; a warning when version A's value is left in the text |
+| D131 | Versions (feature 22) | **Decided** (2026-12-24, user): letters seeded by ID, letter and a course-folder salt; used per offering (course file), per copy (`versions: N`, neighbours differ) and later per student; a few keyed versions recommended over a draw per copy |
+| D132 | Checking a draw (feature 22) | **Decided** (2026-12-24, user): run each version headless, redraw on errors, formula range warnings, solver failure, non-finite answers or failed `require` lines; `problems check ID --versions N` reports causes and givens that change no answer |
+| D133 | Where problems are found (feature 22) | **Decided** (2026-12-24, user): the formula library's four places, plus banks listed in `kilojoule.toml`; `kj.problems.search`/`get` and `python -m kilojoule.problems` |
+| D134 | Assignments from the bank (feature 22) | **Decided** (2026-12-24, user): problems by ID or path, `draw: N` `from:` IDs or `where:` facets, `versions: N`; per-copy problems, versions, values and page lists in the map; rubrics by version and a key PDF |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
