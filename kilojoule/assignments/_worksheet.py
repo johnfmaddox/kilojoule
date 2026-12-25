@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ..rubric._markers import parse_marker
+from ._layout import layout_name, student_path
 from ._student import (
     _COMMENT_RE,
     _PART_RE,
@@ -151,7 +152,9 @@ def _pandoc_latex(markdown: str) -> str:
         input=markdown, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         raise RuntimeError(f"pandoc couldn't convert the problem statement:\n{proc.stderr}")
-    return _no_longtables(proc.stdout.strip())
+    # headings in the statement are unnumbered, as the worksheet's own are ("### Find", not "0.0.1 Find")
+    latex = re.sub(r"\\((?:sub)*section|(?:sub)?paragraph)\{", r"\\\1*{", proc.stdout.strip())
+    return _no_longtables(latex)
 
 
 def _no_longtables(latex: str) -> str:
@@ -360,6 +363,24 @@ def _sections(cells, statement):
     return sorted(given), sorted(find), range(start, end)
 
 
+def _is_latex(cell):
+    meta = cell.get("metadata", {})
+    return cell.get("cell_type") == "raw" and "text/latex" in (meta.get("format"), meta.get("raw_mimetype"))
+
+
+def statement_layout_cells(cells) -> list:
+    """The indices of the raw ``text/latex`` cells in the Given section: the
+    worksheet's statement, laid out by hand, which replaces the generated
+    Given on the worksheet and is left out of the solution's PDF"""
+    from ._student import statement_cells
+
+    statement = statement_cells(cells)
+    if not any(r in ("Given section", "Problem statement section") for r in statement.values()):
+        return []
+    _, _, given_range = _sections(cells, statement)
+    return [i for i in given_range if _is_latex(cells[i])]
+
+
 def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source: Optional[Path] = None):
     """What a worksheet holds
 
@@ -392,9 +413,7 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
 
     # the Given
     given_cells, find_cells, given_range = _sections(cells, statement)
-    raw = [i for i in given_range if cells[i].get("cell_type") == "raw" and (
-        cells[i].get("metadata", {}).get("format") == "text/latex"
-        or cells[i].get("metadata", {}).get("raw_mimetype") == "text/latex")]
+    raw = [i for i in given_range if _is_latex(cells[i])]
     if raw:
         given = "\n".join(_source(cells[i]) for i in raw)
     else:
@@ -812,7 +831,7 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
     nb = json.loads(source.read_bytes().decode("utf-8"))
     folder = Path(output).resolve() if output else source.parent
     folder.mkdir(parents=True, exist_ok=True)
-    stem = f"{source.stem}-Worksheet"
+    stem = f"{layout_name(source) or source.stem}-Worksheet"  # <name>-Solution.ipynb -> <name>-Worksheet
     settings = _profile(nb, source.parent, profile)
     style = settings.get("style") if style is None else style
     preamble = settings.get("preamble", "") if preamble is None else preamble
@@ -842,7 +861,7 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
 def _stale_student(source: Path, pages) -> List[str]:
     """A warning if the student version beside the solution carries
     another page map than `pages` (it places hand work by it)"""
-    student = source.parent / "student" / source.name
+    student = student_path(source) or source.parent / "student" / source.name
     if not student.exists():
         return []
     try:
@@ -852,5 +871,6 @@ def _stale_student(source: Path, pages) -> List[str]:
     carried = saved.get("worksheet", {})
     if carried.get("pages") == pages or carried.get("problem") is not None:
         return []  # current, or an assignment's map (build_assignment's)
-    return [f"student/{source.name} doesn't carry this page map, which it places hand work by: export the "
+    shown = student.relative_to(source.parent.parent if student_path(source) else source.parent).as_posix()
+    return [f"{shown} doesn't carry this page map, which it places hand work by: export the "
             "student version again"]

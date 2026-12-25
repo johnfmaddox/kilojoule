@@ -86,10 +86,14 @@ def problem_entries(manifest, front=None) -> list:
 
 def rubric_for(entry: str) -> str:
     """The rubric of a ``problems:`` entry: a notebook's is
-    ``<notebook>-Rubric.md`` beside it; anything else is a rubric"""
+    ``<notebook>-Rubric.md`` beside it (``<name>-Rubric.md`` for a problem
+    folder's ``Solution/<name>-Solution.ipynb``); anything else is a
+    rubric"""
+    from ..assignments._layout import layout_name  # not at the top: assignments imports this module
+
     path = Path(entry)
     if path.suffix.lower() == ".ipynb":
-        return str(path.with_name(f"{path.stem}-Rubric.md")).replace("\\", "/")
+        return str(path.with_name(f"{layout_name(path) or path.stem}-Rubric.md")).replace("\\", "/")
     return entry
 
 

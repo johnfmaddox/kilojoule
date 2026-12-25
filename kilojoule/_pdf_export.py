@@ -1529,7 +1529,8 @@ def patch_cancel_package(tex_path):
     can caption a state table via ``\\captionof`` without it being a
     floating ``table`` environment), and ``\\usepackage[version=4]{mhchem}``
     (so ``\\ce{...}`` chemical-formula/reaction macros -- common in
-    combustion problems -- compile) to a generated `.tex` file."""
+    combustion problems -- compile), and ``wrapfig`` when it's installed (so a
+    raw LaTeX cell's ``wrapfigure`` compiles) to a generated `.tex` file."""
     content = tex_path.read_text(encoding="utf-8")
     anchor = r"\usepackage{amsmath} % Equations"
     if anchor not in content:
@@ -1546,6 +1547,7 @@ def patch_cancel_package(tex_path):
         anchor + "\n    " + r"\usepackage{cancel} % Strikethrough cancellation in equations"
         + "\n    " + r"\usepackage{capt-of} % \captionof{table/figure}{...} outside a float"
         + "\n    " + r"\usepackage[version=4]{mhchem} % \ce{...} chemical formulas/reactions"
+        + "\n    " + r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{} % wrapfigure in raw LaTeX cells"
     )
     tex_path.write_text(content.replace(anchor, replacement, 1), encoding="utf-8")
 

@@ -1660,6 +1660,7 @@ def patch_cancel_package(tex_path):
         anchor + "\n    " + r"\usepackage{cancel} % Strikethrough cancellation in equations"
         + "\n    " + r"\usepackage{capt-of} % \captionof{table/figure}{...} outside a float"
         + "\n    " + r"\usepackage[version=4]{mhchem} % \ce{...} chemical formulas/reactions"
+        + "\n    " + r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{} % wrapfigure in raw LaTeX cells"
     )
     tex_path.write_text(content.replace(anchor, replacement, 1), encoding="utf-8")
 

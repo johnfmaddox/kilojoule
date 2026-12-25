@@ -17,6 +17,34 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- Problem folders: one layout for a problem in a problem bank, a course
+  folder and a student's copy. ``Solution/<name>-Solution.ipynb`` is the
+  source, beside the instructor's files (the rubric, the worksheet's
+  source); the top level is what students get, made from it.
+  ``python -m kilojoule.assignments build FOLDER`` (``build_problem``)
+  makes the worksheet, the student version, the rubric and the
+  solution's PDF and HTML, whatever the problem is for: an example,
+  homework, or an old exam problem used again. ``python -m
+  kilojoule.assignments layout NOTEBOOK`` moves an existing notebook into
+  the layout. ``export_student`` and ``export_worksheet`` follow the
+  layout for a notebook in it. See docs/assignments.md.
+- ``python -m kilojoule.course publish COURSE.md`` publishes a course to
+  its students' repository. The course file, in an assignment file's
+  format, lists what goes in each folder; entries can have a
+  ``release:`` date and a ``solutions:`` date. Publishing writes into a
+  local clone and commits, and never pushes. It removes what's no
+  longer listed and leaves files changed in the clone alone. It warns
+  about a file that names your home folder (a saved output) and about
+  paths too long for a student's clone on Windows. Needs PyYAML
+  (``kilojoule[course]``). See docs/course-files.md.
+- ``build --execute`` gives the kernel the notebook's path
+  (``KILOJOULE_NOTEBOOK``), so a ``kj.export_html()`` cell works there as
+  it does in Jupyter, instead of saving an error.
+- ``export_pdf`` loads ``wrapfig`` when it's installed, so a raw LaTeX
+  cell's ``wrapfigure`` compiles, and leaves out the worksheet's
+  statement laid out by hand (a raw LaTeX cell in the Given section),
+  which repeated the notebook's own statement. ``export_html`` works when
+  the notebook isn't in the working folder.
 - Formulas take arrays. When any value given is an array, each element
   is worked out in its own case, and solved on its own where the formula
   must be solved numerically (Colebrook), so

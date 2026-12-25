@@ -677,6 +677,7 @@ def test_patch_cancel_package_adds_both_packages(tmp_path):
     assert r"\usepackage{cancel}" in content
     assert r"\usepackage{capt-of}" in content
     assert r"\usepackage[version=4]{mhchem}" in content
+    assert r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{}" in content
 
 
 def test_patch_cancel_package_warns_when_anchor_missing(tmp_path):

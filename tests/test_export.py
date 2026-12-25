@@ -203,6 +203,55 @@ def test_export_html_verbose_gates_autofix_warnings(tmp_path, monkeypatch):
     _assert_no_or_all_autofix_warnings(rec, True, "corrupted cell", "attachment:")
 
 
+
+def test_get_notebook_path_reads_kilojoule_notebook(monkeypatch):
+    # set by kilojoule's headless runs (build --execute) for the kernel
+    monkeypatch.setenv("KILOJOULE_NOTEBOOK", "course/hw/nb.ipynb")
+    assert export_mod.get_notebook_path() == Path("course/hw/nb.ipynb")
+    assert export_mod.get_notebook_path("other.ipynb") == Path("other.ipynb")
+
+
+def test_export_html_works_from_another_folder(tmp_path, monkeypatch):
+    # it opens the notebook, and nbconvert writes the HTML, in the notebook's folder
+    folder = tmp_path / "Problem" / "Solution"
+    folder.mkdir(parents=True)
+    nb_path = folder / "nb-Solution.ipynb"
+    nb_path.write_text(json.dumps(_notebook_with_fixable_issues()), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **k: calls.append((cmd, Path.cwd())))
+    export_mod.export_html(filename=str(nb_path.relative_to(tmp_path)))
+    (cmd, cwd), = calls
+    assert cwd == folder and cmd[-1] == "nb-Solution.export-sanitized.ipynb"
+    assert Path.cwd() == tmp_path  # and comes back
+
+def test_export_pdf_leaves_out_the_worksheets_statement_layout(tmp_path, monkeypatch):
+    # a raw LaTeX cell in the Given is the worksheet's statement: the PDF has the notebook's
+    monkeypatch.chdir(tmp_path)
+    nb = {"cells": [
+        {"cell_type": "markdown", "metadata": {}, "source": "# Pump"},
+        {"cell_type": "markdown", "metadata": {}, "source": "## Given\nWater is pumped."},
+        {"cell_type": "raw", "metadata": {"format": "text/latex"}, "source": "Laid out by hand."},
+        {"cell_type": "markdown", "metadata": {}, "source": "## Solution"},
+        {"cell_type": "raw", "metadata": {"format": "text/latex"}, "source": "\\newpage"},
+    ], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    nb_path = tmp_path / "nb.ipynb"
+    nb_path.write_text(json.dumps(nb), encoding="utf-8")
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    seen = []
+
+    def fake_fix(in_path, out_path, **kwargs):
+        seen.append(json.loads(Path(in_path).read_text(encoding="utf-8")))
+        Path(out_path).write_text("{}", encoding="utf-8")
+        return (0, 0, 0, 0, [], 0, 0)
+
+    monkeypatch.setattr(pdfx, "fix_notebook_tables", fake_fix)
+    export_mod.export_pdf(filename=str(nb_path))
+    sources = [c["source"] for c in seen[0]["cells"]]
+    assert sources[2] == "" and sources[4] == "\\newpage" and len(sources) == 5
+    assert not (tmp_path / "nb.pdf-export-source.ipynb").exists()
+
+
 def _patch_export_pdf_internals(monkeypatch, tmp_path, n_sanitized, n_attachments, n_lists_fixed):
     def fake_fix_notebook_tables(in_path, out_path, **kwargs):
         Path(out_path).write_text("{}", encoding="utf-8")

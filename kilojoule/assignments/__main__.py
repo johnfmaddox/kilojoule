@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 
 from ._assignment import build_assignment
+from ._layout import generated_by_layout
+from ._problem import build_problem
+from ._relayout import move_into_layout
 from ._run import run_notebook
 from ._scan import _scan_files, sort_scans
 from ._student import EditedByHandError, NbgraderMetadataError, export_student
@@ -17,11 +20,12 @@ _SKIP = {"student", ".ipynb_checkpoints"}
 
 def _notebooks(paths):
     """The solution notebooks among `paths`, a folder standing for every
-    notebook under it outside ``student`` folders"""
+    notebook under it outside ``student`` folders, less the student
+    versions a problem folder's layout puts beside its ``Solution``"""
     for path in paths:
         if path.is_dir():
             for nb in sorted(path.rglob("*.ipynb")):
-                if not _SKIP & set(nb.relative_to(path).parts[:-1]):
+                if not _SKIP & set(nb.relative_to(path).parts[:-1]) and not generated_by_layout(nb):
                     yield nb
         else:
             yield path
@@ -62,10 +66,13 @@ def main(argv=None) -> int:
     worksheet.add_argument("--no-codes", action="store_true", help="leave out the pages' QR codes")
     worksheet.add_argument("--extra", type=int, default=0, metavar="N", help="add N extra-work sheets at the end")
     build = commands.add_parser(
-        "build", help="build an assignment from its file: the student versions, the rubrics, the worksheet "
-                      "with a cover page and its page map, and the assignment's rubric")
-    build.add_argument("manifest", type=Path, metavar="ASSIGNMENT",
-                       help="the assignment file (.md) listing its notebooks under 'problems:'")
+        "build", help="build a problem folder from its Solution/<name>-Solution.ipynb (the worksheet, the "
+                      "student version, the rubric, the solution's PDF and HTML), or an assignment from its "
+                      "file (the student versions, the rubrics, the worksheet with a cover page and its page "
+                      "map, and the assignment's rubric)")
+    build.add_argument("manifest", type=Path, metavar="PROBLEM_OR_ASSIGNMENT",
+                       help="a problem folder, or the assignment file (.md) listing its notebooks under "
+                            "'problems:'")
     build.add_argument("--no-pdf", action="store_true",
                        help="write the .tex, the page map and the Markdown only")
     build.add_argument("--overwrite", action="store_true",
@@ -82,6 +89,18 @@ def main(argv=None) -> int:
     build.add_argument("--roster", type=Path, metavar="FILE",
                        help="a copy for each name in FILE (one a line, or a CSV), with the name on its cover; "
                             "the copies and the list of numbers and names are written beside FILE")
+    build.add_argument("--execute", action="store_true",
+                       help="a problem: run its solution first, in place, and save it")
+    build.add_argument("--no-exports", action="store_true",
+                       help="a problem: don't export its solution to PDF and HTML")
+    layout = commands.add_parser(
+        "layout", help="move a solution notebook into a problem folder's layout: Solution/<name>-Solution.ipynb "
+                       "with its files, the generated files removed (then build it)")
+    layout.add_argument("notebook", type=Path, metavar="NOTEBOOK", help="the solution notebook")
+    layout.add_argument("--folder", type=Path,
+                        help="the problem's folder (default: the notebook's, or its parent's for a Jupyter folder)")
+    layout.add_argument("--name", help="the problem's name (default: the notebook's)")
+    layout.add_argument("--dry-run", action="store_true", help="report what would move, change nothing")
     scan = commands.add_parser(
         "scan", help="sort scanned worksheets by their QR codes: one PDF per student, its pages in the "
                      "worksheet's order and labeled as its pages are")
@@ -97,6 +116,14 @@ def main(argv=None) -> int:
     scan.add_argument("--dry-run", action="store_true", help="report how the pages would be sorted, write nothing")
     args = parser.parse_args(argv)
 
+    if args.command == "layout":
+        try:
+            result = move_into_layout(args.notebook, folder=args.folder, name=args.name, write=not args.dry_run)
+        except (ValueError, OSError) as e:
+            print(f"{args.notebook}: not moved: {e}")
+            return 1
+        print(result.report())
+        return 0
     if args.command == "scan":
         try:
             result = sort_scans(_scan_files(args.scans), args.maps, output=args.output, stack=args.stack,
@@ -106,6 +133,17 @@ def main(argv=None) -> int:
             return 1
         print(result.report())
         return 0
+    if args.command == "build" and args.manifest.suffix.lower() != ".md":
+        try:
+            result = build_problem(args.manifest, pdf=not args.no_pdf, exports=not args.no_exports,
+                                   run=args.run, execute=args.execute, overwrite=args.overwrite,
+                                   profile=args.profile, style=args.style, engine=args.engine,
+                                   codes=not args.no_codes, extra=args.extra or 0)
+        except (NbgraderMetadataError, EditedByHandError, RuntimeError, ValueError, OSError) as e:
+            print(f"{args.manifest}: not built: {e}")
+            return 1
+        print(result.report())
+        return 1 if any(not e.expected for e in result.run_errors) else 0
     if args.command == "build":
         try:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,

@@ -55,6 +55,7 @@ from ..rubric._markers import (
     scan_code,
     scan_options,
 )
+from ._layout import layout_name, student_path
 
 #: ``metadata.kilojoule.generated_by`` of a student version this module
 #: wrote, which it may later replace
@@ -1008,7 +1009,9 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     :param notebook: the solution notebook (default: the notebook this
         runs in)
     :param output: where to write it: a ``.ipynb`` path, or a folder
-        (default: a ``student`` folder beside the notebook)
+        (default: ``<problem>/<name>.ipynb`` for a solution in a problem
+        folder's layout, ``<problem>/Solution/<name>-Solution.ipynb``,
+        else a ``student`` folder beside the notebook)
     :param overwrite: replace a file at the output path that this
         function didn't write, or that was edited since
     :param include: more files to copy beside it, relative to the
@@ -1031,7 +1034,8 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     student, reports, warnings, shown, scaffolds = student_notebook(nb, source.name)
 
     if output is None:
-        path = source.parent / "student" / source.name
+        # a problem folder's layout: Solution/<name>-Solution.ipynb -> <name>.ipynb
+        path = student_path(source) or source.parent / "student" / source.name
     else:
         path = Path(output)
         if path.suffix.lower() != ".ipynb":
@@ -1050,7 +1054,7 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
                             "solution: run the solution first")
     wanted += [str(f) for f in include]
     if worksheet is None:
-        worksheet = worksheet_metadata(source.with_name(f"{source.stem}-Worksheet.json"))
+        worksheet = worksheet_metadata(source.with_name(f"{layout_name(source) or source.stem}-Worksheet.json"))
     # the worksheet students print, when it's beside the solution
     if worksheet and (source.parent / worksheet["file"]).is_file():
         wanted.append(worksheet["file"])

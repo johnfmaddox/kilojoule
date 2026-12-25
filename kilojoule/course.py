@@ -28,6 +28,12 @@ What it does:
 
 Nothing the student wrote is ever overwritten or deleted. git must be
 installed: the course folder is a git repository, cloned with it.
+
+The instructor fills that repository from a course file, which lists what
+students get and when (see :func:`publish` and docs/course-files.md)::
+
+    python -m kilojoule.course publish ME325-2027sp.md
+    python -m kilojoule.course publish ME325-2027sp.md --dry-run --on 2027-03-01
 """
 
 import logging
@@ -39,7 +45,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["update", "UpdateResult", "CourseUpdateError"]
+__all__ = ["update", "UpdateResult", "CourseUpdateError", "publish", "read_course_file"]
 
 # files whose change means the course's software changed
 _ENVIRONMENT_FILES = ("pyproject.toml", "uv.lock", "requirements.txt")
@@ -177,8 +183,68 @@ def update(path=".", *, quiet=False):
     return result
 
 
+def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock=True, clone=None):
+    """Publish what a course file lists to the students' repository: a
+    local clone of it, committed but not pushed (the instructor's side;
+    see :mod:`kilojoule._course_publish`)
+
+    :param course_file: the course file (Markdown with front matter)
+    :param on: the date to publish as of (default: today)
+    :param write: ``False`` for a dry run, which only reports
+    :param commit: commit what changed
+    :param overwrite: replace files changed in the clone since they were
+        published, and files publishing didn't write
+    :param lock: run ``uv lock`` when ``pyproject.toml`` changed
+    :param clone: publish into this folder instead of the course file's
+        clone (to try it out)
+    :returns: a :class:`~kilojoule._course_publish.PublishResult`
+    """
+    from ._course_publish import publish as _publish
+
+    return _publish(course_file, on=on, write=write, commit=commit, overwrite=overwrite, lock=lock, clone=clone)
+
+
+def read_course_file(path):
+    """Read a course file: what it lists, and where it publishes to"""
+    from ._course_publish import read_course_file as _read
+
+    return _read(path)
+
+
+def _publish_main(argv):
+    import argparse
+
+    from ._course_publish import CourseFileError
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.course publish",
+                                     description="Publish what a course file lists to the students' repository "
+                                                 "(a local clone; committed, not pushed).")
+    parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
+    parser.add_argument("--dry-run", action="store_true", help="report what would change, write nothing")
+    parser.add_argument("--on", metavar="DATE", help="publish as of this date (default: today), e.g. 2027-03-01")
+    parser.add_argument("--no-commit", action="store_true", help="write the files but don't commit")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="replace files changed in the clone, and files publishing didn't write")
+    parser.add_argument("--no-lock", action="store_true", help="don't run uv lock")
+    parser.add_argument("--to", type=Path, metavar="FOLDER",
+                        help="publish into this folder instead of the course file's clone (to try it out)")
+    args = parser.parse_args(argv)
+    try:
+        result = publish(args.course_file, on=args.on, write=not args.dry_run, commit=not args.no_commit,
+                         overwrite=args.overwrite, lock=not args.no_lock, clone=args.to)
+    except (CourseFileError, ImportError, OSError, RuntimeError) as e:
+        print(f"{args.course_file}: not published: {e}", file=sys.stderr)
+        return 1
+    if hasattr(sys.stdout, "reconfigure"):  # a Windows console can't show every file name
+        sys.stdout.reconfigure(errors="replace")
+    print(result.report())
+    return 0
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["publish"]:
+        return _publish_main(argv[1:])
     if not argv or argv[0] in ("-h", "--help") or argv[0] != "update":
         print(__doc__)
         return 0 if argv[:1] in (["-h"], ["--help"]) else 2

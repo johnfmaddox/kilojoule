@@ -146,6 +146,17 @@ def test_a_raw_latex_cell_in_the_given_replaces_it(tmp_path):
     assert given.startswith("\\begin{wrapfigure}") and "Steam enters" not in given
 
 
+def test_statement_layout_cells_are_the_raw_latex_cells_of_the_given():
+    from kilojoule.assignments._worksheet import statement_layout_cells
+
+    nb = turbine()
+    raw = {"cell_type": "raw", "metadata": {"format": "text/latex"}, "source": "By hand."}
+    nb["cells"].insert(2, raw)
+    nb["cells"].append(dict(raw))  # after the Given: not the statement
+    assert statement_layout_cells(nb["cells"]) == [2]
+    assert statement_layout_cells(turbine()["cells"]) == []
+
+
 @needs_pandoc
 def test_a_question_without_parts_gets_one_work_page_with_its_answers(tmp_path):
     nb = notebook(md("# HW"), md("## Question 1\nA tank."), code("V = 2  #[find]", find=[("V", "m**3")]))

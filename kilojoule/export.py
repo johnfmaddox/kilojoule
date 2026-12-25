@@ -203,7 +203,10 @@ def sanitize_notebook(in_path, out_path):
 def get_notebook_path(filename=None):
     """Determine the path of the currently-running Jupyter notebook
 
-    Resolution order: an explicit `filename` if given; else CoCalc's
+    Resolution order: an explicit `filename` if given; else the
+    `KILOJOULE_NOTEBOOK` environment variable, which kilojoule's own
+    headless runs (``python -m kilojoule.assignments build --execute``)
+    set for the kernel; else CoCalc's
     `COCALC_JUPYTER_FILENAME` environment variable (fast, and the only
     thing that reliably works inside CoCalc); else `ipynbname`, which
     queries the running Jupyter server's session list to find the
@@ -219,6 +222,8 @@ def get_notebook_path(filename=None):
     """
     if filename is not None:
         return Path(filename)
+    if os.environ.get("KILOJOULE_NOTEBOOK"):
+        return Path(os.environ["KILOJOULE_NOTEBOOK"])
     if IN_COCALC:
         return Path(os.environ["COCALC_JUPYTER_FILENAME"])
     try:
@@ -377,6 +382,18 @@ def export_html(
     import warnings
 
     nb_file_relative = get_notebook_path(filename)
+    folder = Path(nb_file_relative).parent
+    if folder.resolve() != Path.cwd().resolve():
+        # the export works in the notebook's folder (it opens the notebook,
+        # and nbconvert writes the HTML, by its name); hand work and page
+        # maps given relative to here are made absolute first
+        import contextlib
+
+        absolute = lambda p: None if p is None else str(Path(p).absolute())  # noqa: E731
+        with contextlib.chdir(folder):
+            return export_html(show_code=show_code, capture_output=capture_output, preview=preview,
+                               filename=Path(nb_file_relative).name, verbose=verbose,
+                               handwork=absolute(handwork), page_map=absolute(page_map), **kwargs)
     nb_file = nb_file_relative.name
     stem = nb_file_relative.stem
     html_file = nb_file_relative.with_suffix(".html")
@@ -546,10 +563,13 @@ def export_pdf(
        labeled `enumerate`.
     7. The PDF opens with nbconvert's generic title page -- the
        notebook's filename as a title, and the compile date.
+    8. A raw LaTeX cell in the Given section -- the worksheet's statement,
+       laid out by hand (see :mod:`kilojoule.assignments`) -- prints the
+       statement a second time. It is left out.
 
     Table rewriting (1, 2) and `\\usepackage{cancel}` patching (1) are
     fixed the same way as the standalone
-    `tools/pdf_export/export_notebook_to_pdf.py` script; the rest (3-7) are
+    `tools/pdf_export/export_notebook_to_pdf.py` script; the rest (3-8) are
     specific to this function -- extracting attachment images to real
     files rewritten as Markdown image syntax, wrapping a too-wide `align`
     row at real measured break points (see :mod:`kilojoule._pdf_export`'s
@@ -673,7 +693,7 @@ def export_pdf(
         handwork = Path(handwork).absolute()
         if isinstance(page_map, (str, Path)):
             page_map = Path(page_map).absolute()
-    handwork_ipynb = f"{stem}.handwork-export.ipynb"
+    source_ipynb = f"{stem}.pdf-export-source.ipynb"
     handwork_pdf = f"{build_name}-handwork.pdf"
     placement = None
 
@@ -684,18 +704,28 @@ def export_pdf(
     os.chdir(build_dir)
     try:
         source = nb_name
+        with open(nb_name, encoding="utf-8") as f:
+            nb = json.load(f)
+        # The worksheet's hand-laid-out statement (a raw LaTeX cell in the
+        # Given section) repeats the notebook's own: blank it, keeping the
+        # cell so the hand work's cell positions still hold.
+        from .assignments._worksheet import statement_layout_cells
+
+        layout = statement_layout_cells(nb.get("cells", []))
+        for i in layout:
+            nb["cells"][i]["source"] = ""
         if handwork is not None:
             from .assignments import _handwork
 
-            with open(nb_name, encoding="utf-8") as f:
-                nb = json.load(f)
             placement = _handwork.place_handwork(nb_path, nb, handwork, page_map)
             for w in placement.warnings:
                 warnings.warn(f"export_pdf(handwork=...): {w}", stacklevel=2)
-            with open(handwork_ipynb, "w", encoding="utf-8") as f:
-                json.dump(_handwork.with_placeholders(nb, placement), f)
-            shutil.copyfile(handwork, handwork_pdf)
-            source = handwork_ipynb
+            nb = _handwork.with_placeholders(nb, placement)
+            shutil.copyfile(placement.pdf, handwork_pdf)  # shared pages cut into their parts
+        if layout or handwork is not None:
+            with open(source_ipynb, "w", encoding="utf-8") as f:
+                json.dump(nb, f)
+            source = source_ipynb
         (
             n_tables_fixed,
             n_sanitized,
@@ -767,7 +797,7 @@ def export_pdf(
             shutil.rmtree(f"{build_name}_files", ignore_errors=True)
             Path(handwork_pdf).unlink(missing_ok=True)
     finally:
-        Path(handwork_ipynb).unlink(missing_ok=True)
+        Path(source_ipynb).unlink(missing_ok=True)
         os.chdir(caller_dir)
 
     pdf_out.parent.mkdir(parents=True, exist_ok=True)

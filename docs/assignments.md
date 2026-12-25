@@ -273,6 +273,51 @@ The student version is written to `student/<name>.ipynb`, with the files it need
 
 The student version records the solution it came from and a fingerprint of its cells. `export_student()` replaces its own output freely, but not a file it didn't write (a CoCalc copy, say) or one edited since it wrote it, unless you pass `overwrite=True`.
 
+## Problem folders
+
+A problem can live in a folder of its own, in one layout everywhere: in a problem bank, in a course folder and in a student's copy of the course (roadmap D123):
+
+```
+Cylinder in Crossflow/
+├── Cylinder in Crossflow.ipynb               the student version (generated)
+├── Cylinder in Crossflow-Worksheet.pdf       (generated)
+├── .solution_hashes, Figures/ ...            (copied from Solution/)
+└── Solution/
+    ├── Cylinder in Crossflow-Solution.ipynb  the source, which you edit
+    ├── Cylinder in Crossflow-Solution.pdf    (generated)
+    ├── Cylinder in Crossflow-Solution.html   (generated)
+    ├── Figures/ ...                          what the solution shows
+    └── Cylinder in Crossflow-Rubric.md, -Worksheet.tex, -Worksheet.json
+```
+
+`Solution/` holds the source and everything only you have. The top level is made from it, and it's what students get. When solutions are handed out, they also get the `-Solution` notebook, PDF and HTML and the files the solution shows, never the rubric or the worksheet's source.
+
+One command makes all of it, whatever the problem is for: a worked example, a homework problem, or an old exam problem used again as an example (D124):
+
+```
+python -m kilojoule.assignments build "Cylinder in Crossflow"
+python -m kilojoule.assignments build "Cylinder in Crossflow" --execute    # run the solution first
+```
+
+```python
+from kilojoule.assignments import build_problem
+build_problem("Cylinder in Crossflow")
+```
+
+It writes the worksheet (in `Solution/`, its PDF copied to the top), the student version with the files it shows, the rubric if the notebook has rubric markers, and the solution's PDF and HTML. `--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's, `--run` runs the student version and reports its errors. `--execute` runs the solution in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()` and `export_worksheet()` follow the layout by themselves for a notebook in it: `Solution/<name>-Solution.ipynb` gives `<name>.ipynb` and `<name>-Worksheet`. In an assignment file, list the solution notebook (`Fin/Solution/Fin-Solution.ipynb`); its rubric is `Fin/Solution/Fin-Rubric.md`.
+
+To move a problem you already have into the layout:
+
+```
+python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb" --dry-run
+python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
+python -m kilojoule.assignments build "Ex7.3-Tube Bank"
+```
+
+The problem's folder is the notebook's, or its parent's when the notebook is in a `Jupyter` folder (`--folder` gives another). Everything in it moves into `Solution/`, keeping its place: the notebook, renamed `<name>-Solution.ipynb`, the files beside it, and the folder's figures and LaTeX. What was made from the notebook (its `student` folder, worksheet, rubric and exports) is removed, for `build` to make again. Links in the notebook's Markdown are rewritten to where their files went. A code cell that names a moved file is listed for you to check. A folder with other notebooks in it is refused: give the problem a folder of its own first.
+
+What students get, and when, is listed in the course file: see [publishing a course](course-files.md#publishing-a-course).
+
 ## From a terminal
 
 ```
@@ -282,7 +327,7 @@ python -m kilojoule.assignments student "ME325 HW1.ipynb" --run    # and run it 
 python -m kilojoule.assignments student "HW1.ipynb" -o handout/ --include data.csv --overwrite
 ```
 
-- A folder stands for every notebook under it, outside `student` folders.
+- A folder stands for every notebook under it, outside `student` folders and less the student versions of problem folders.
 - `--run` runs each student version from the top in a fresh kernel, in a copy of its folder, and lists the errors. It checks that the kept cells work without the removed ones, with the scaffolds' placeholders as unknowns. Two errors are expected and don't count as failures: the `Name = 'Jane Doe'` placeholder's, and an export cell's (`export_html()` can't find its notebook when no editor runs it).
 - `--dry-run` only reports. `-q` lists only the output path and warnings.
 

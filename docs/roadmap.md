@@ -2114,7 +2114,18 @@ Considered: students working only in copies in an ignored folder (relies on them
 
 **Built (2026-12-23).** `kilojoule/course.py`; tests in `tests/test_course.py` (10, with real repositories: an instructor's, a bare remote and a student's clone); guide [course-files.md](course-files.md). The setup guide students read first is Module 0's (`docs/Teaching/kilojoule/Module 0/setup.md`, built into each course).
 
-**Still to do.** A PyPI release for courses to pin (the user's, before the spring term); the build of each course's student repository from the course folder (which files go in, the student versions of homework, never solutions or exams).
+**Still to do.** A PyPI release for courses to pin (the user's, before the spring term; 0.7.0 prepared 2026-12-24). The build of each course's student repository was decided and built 2026-12-24 (D123–D126, below).
+
+#### The problem folder, the course file and publishing (D123–D126, decided 2026-12-24)
+
+The user decided these 2026-12-24, taking each recommendation of the proposal: one layout everywhere, release dates in the course file, a public repository per offering, and `-Solution` to match `-Worksheet` and `-Rubric`.
+
+- **D123, the problem folder.** A problem has one layout in a problem bank, a course folder and a student's clone. The top level is what students get, generated: `<name>.ipynb` (the student version), `<name>-Worksheet.pdf`, `.solution_hashes` and the files they show. `Solution/` holds the source, `<name>-Solution.ipynb`, with its figures, and everything only the instructor has: the rubric, the worksheet's `.tex` and page map, a LaTeX handout. The solution's PDF and HTML are made beside it, `<name>-Solution.pdf` and `.html`. Handing out a problem is a filtered copy: the top level, plus the `-Solution` notebook, PDF and HTML and the files it shows when solutions are handed out. Never the rubric or the worksheet's source.
+- **D124, one build for any problem.** `python -m kilojoule.assignments build FOLDER` (`build_problem`) makes all of it from the solution: the worksheet, the student version (copying the worksheet's PDF and the files it shows to the top), the rubric when the notebook has rubric markers, and the solution's PDF and HTML. The same build serves a worked example, a homework problem or an old exam problem used again; nothing in it depends on what the problem is for. `export_student` and `export_worksheet` follow the layout by default for a notebook in it (`Solution/<name>-Solution.ipynb` gives `<name>.ipynb` and `<name>-Worksheet`), and an assignment file finds such a notebook's rubric as `<name>-Rubric.md`. `python -m kilojoule.assignments layout NOTEBOOK` moves an existing notebook into the layout with its files, rewriting its Markdown links and removing what was generated from it.
+- **D125, the course file.** Markdown with YAML front matter, like an assignment file; its text becomes the repository's README. `contents:` maps each repository folder (`.` for its top) to a list of entries. An entry is a path relative to the file, or a mapping with `path:` and `title:`, `release:`, `solutions:`, `exclude:`; `release:` and `solutions:` at the top are the defaults, and `solutions:` is `true`, `false` or a date (homework solutions after the due date). A problem folder publishes as D123 says, an assignment file as a folder with its worksheet and its problem folders, anything else as it is. `python -m kilojoule.course publish FILE` copies what has been released into the repository's local clone (`clone:`, or a folder beside the file named after `repo:`), runs `uv lock` when `pyproject.toml` changed, and commits; pushing is the user's. A list of what it wrote (`.kilojoule-published.json`) lets it remove what's no longer listed and leave alone a file changed in the clone. `--on DATE` previews a later date, `--dry-run` writes nothing. PyPI's `pyyaml` is needed only to publish (`kilojoule[course]`). Considered: adding items to the file as they're handed out, which still works.
+- **D126, the repositories.** Problem banks are private repositories by topic (thermodynamics, heat transfer, fluids), so a problem can serve several courses (feature 22). A course folder (the course file, exams, rubrics, grades) is private. Each offering of a course has its own public repository (`ME325-2027sp`), written only by `publish`, so each term starts clean. A public repository keeps every released solution in its history: reused homework stays answered there, which feature 22's varied versions will address; until then, `solutions: false` holds homework solutions back.
+
+**Built (2026-12-24).** `kilojoule/assignments/_layout.py`, `_problem.py` (`build_problem`, `find_problem`), `_relayout.py` (`move_into_layout`), the `build FOLDER` and `layout` commands; `kilojoule/_course_publish.py` and `kilojoule.course.publish` (`python -m kilojoule.course publish`); tests in `tests/test_problem_folder.py` and `tests/test_course_publish.py`; guides [assignments.md](assignments.md#problem-folders) and [course-files.md](course-files.md#publishing-a-course).
 
 ### 22. Problem bank and varied versions
 
@@ -2135,11 +2146,11 @@ Considered: students working only in copies in an ignored folder (relies on them
 - feature 20's student versions, worksheets, page maps, rubrics, `build`, and the copy codes and copy numbers (D115–D122): a copy's number would also name the variant it got, so its key can be found;
 - the formula library's sets, locations (package, user config folder, `formulas/` beside a `kilojoule.toml`), `applies_to` facets and search.
 
-**To be designed** (proposal to come; numbers from D123):
+**To be designed** (proposal to come; numbers from D127):
 
 - the problem ID scheme, and how variants of a problem relate to it;
 - where variation ranges live (notebook marker or `problem.toml`), and how drawn values reach the Given cell, the statement text and the schematic;
-- the folder layout and locations;
+- the locations (the folder layout is decided: D123, feature 21; problem banks are private repositories by topic, D126);
 - facets, and search over problems;
 - an assignment file that draws questions from the bank;
 - solving and keying each copy, and checking that drawn values give a sensible problem (the formulas' ranges, the solver converging);
@@ -2482,6 +2493,10 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D120 | Half pages (feature 20) | **Decided** (2026-12-24, user): one page code, part positions in the map, scans cut at them. Considered (user's suggestion): a margin code beside each half |
 | D121 | Reading scans (feature 20) | **Decided** (2026-12-24, user): `sort_scans` with zxing-cpp in `kilojoule[scan]`, one PDF per copy with the map's page labels, and a report. Considered: pyzbar, OpenCV |
 | D122 | Grading without names (feature 20) | **Decided** (2026-12-24, user): packets and score sheets by copy number, covers kept out, names replaced in the notebook PDFs, `link_scores` after grading |
+| D123 | The problem folder (feature 21) | **Built** (2026-12-24, user): one layout in bank, course and clone; generated student files at the top, `Solution/<name>-Solution.ipynb` the source with the instructor's files; `-Solution` like `-Worksheet`. Considered: the bank keeping the solution at the top |
+| D124 | One build for any problem (feature 21) | **Built** (2026-12-24, user): `build FOLDER` makes the worksheet, student version, rubric and the solution's PDF and HTML; `layout` moves an existing notebook in |
+| D125 | The course file (feature 21) | **Built** (2026-12-24, user): an assignment file's format; `contents:` folders of entries with `release:` and `solutions:` dates; `publish` copies what's released to a local clone and commits, never pushes. Considered: adding entries as they're handed out (still works) |
+| D126 | Repositories (feature 21) | **Decided** (2026-12-24, user): private problem banks by topic, a private course folder, a public repository per offering (`ME325-2027sp`). Considered: one public repository per course, reused |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
