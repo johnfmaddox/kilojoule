@@ -120,12 +120,12 @@ def test_values_with_units_are_checked_against_them():
 
 
 def test_each_call_warns_and_changes_nothing():
-    # maximize and minimize search only in %%showcalc; target and
-    # tradeoff not yet
+    # maximize, minimize and target search only in %%showcalc; tradeoff
+    # not yet
     r_p = Design(bounds=(2, 30))
     work = Quantity(1, "kJ") * r_p
     for call, note in ((lambda: maximize(work), OUTSIDE), (lambda: minimize(work, over=[r_p]), OUTSIDE),
-                       (lambda: target(work, Quantity(5, "kJ")), NOT_YET),
+                       (lambda: target(work, Quantity(5, "kJ")), OUTSIDE),
                        (lambda: tradeoff(maximize=work, minimize=r_p, points=5), NOT_YET)):
         with pytest.warns(UserWarning, match=note):
             assert call() is None
@@ -194,12 +194,31 @@ def test_a_targets_value_is_checked(value, error, message):
 
 def test_a_target_converts_units():
     dp = Quantity(1, "kPa") * Design(bounds=(0.5, 2))
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         target(dp, Quantity(0.5, "bar"))
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         target(Design(bounds=(0, 1)), 0.5)  # no units, a plain number
     with pytest.raises(TypeError, match="doesn't convert"):
         target(Design(bounds=(0, 1)), Quantity(1, "kPa"))
+
+
+@pytest.mark.parametrize("tol, error, message", [
+    (0, ValueError, "must be positive"),
+    (-0.1, ValueError, "must be positive"),
+    ("1%", TypeError, "tol= takes a fraction"),
+    (Quantity(1, "kg"), TypeError, "doesn't convert to the objective's units"),
+])
+def test_a_targets_tolerance_is_checked(tol, error, message):
+    dp = Quantity(1, "kPa") * Design(bounds=(0.5, 2))
+    with pytest.raises(error, match=message):
+        target(dp, Quantity(50, "kPa"), tol=tol)
+
+
+def test_a_targets_tolerance_is_a_fraction_or_in_its_units():
+    dp = Quantity(1, "kPa") * Design(bounds=(0.5, 2))
+    for tol in (1e-3, Quantity(0.5, "kPa"), Quantity(0.005, "bar")):
+        with pytest.warns(UserWarning, match=OUTSIDE):
+            target(dp, Quantity(50, "kPa"), tol=tol)
 
 
 # ---------------------------------------------------------------- tradeoff

@@ -39,6 +39,13 @@ kiloJoule now needs Python 3.14.
   and a table of the points evaluated, with the limit each one misses.
   Both go into the PDF export, which now takes figures from a
   ``%%showcalc`` cell's Markdown output.
+- ``kj.target(expr, value)`` (roadmap feature 14, step 3): the design
+  that brings ``expr`` to ``value``, or as close as the ranges and lists
+  allow. Over a range, the grid's crossings of the target are refined
+  with Brent's method; a target met by more than one design, or along a
+  curve over two ranges, is an error naming them. The report gives the
+  miss in the target's units and the nearest result on the other side.
+  ``tol=`` takes a fraction of the target or an amount in its units.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds

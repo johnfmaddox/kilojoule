@@ -100,9 +100,17 @@ def _solver_key(value):
     return _key(value)
 
 
+def _best_word(search, best) -> str:
+    """What the best point is called: ``optimum``, or for a target
+    ``met`` or ``closest``"""
+    if search.kind != "target":
+        return "optimum"
+    return "met" if search.met(best) else "closest"
+
+
 def _status(point, search, best, cell=None) -> str:
     if point is best:
-        return "optimum"
+        return _best_word(search, best)
     if point.score is None:
         return "not evaluated: " + (point.error or "it failed")
     if not point.feasible(search.tolerance):
@@ -138,7 +146,9 @@ def table_markdown(search, result, objective_latex, caption, cell=None) -> str:
     points = [p for p in evaluated if p.grid or not search.ranges or p is best]
     left = len(evaluated) - len(points)
     if left:
-        caption += (f" (the grid's points and the optimum; {left} more "
+        best_text = {"optimum": "the optimum", "met": "the design that meets the target",
+                     "closest": "the closest design"}[_best_word(search, best)] if best is not None else "the best"
+        caption += (f" (the grid's points and {best_text}; {left} more "
                     + ("point of the local search isn't" if left == 1 else "points of the local search aren't")
                     + " listed)")
     columns = []  # (header, [cell text])
@@ -151,6 +161,15 @@ def table_markdown(search, result, objective_latex, caption, cell=None) -> str:
     units = _shown_units(sample)
     columns.append((_header(objective_latex, _units_text(units)),
                     _numbers([p.value for p in points], units, spread=True)))
+    if search.kind == "target":
+        # the miss, the objective less the target, in its units
+        # a miss that's rounding (Brent's method's last digits) shows as 0
+        noise = 1e-9 * max(abs(search.target), search._largest, 1e-300)
+        misses = [None if p.miss is None else search.miss_quantity(p) * (1.0 if abs(p.miss) > noise else 0.0) for p in points]
+        sample = next((m for m in misses if m is not None), None)
+        units = getattr(sample, "units", None)
+        columns.append(("miss" + (f" [{_units_text(units)}]" if _units_text(units) else ""),
+                        _numbers(misses, units, spread=True)))
     statuses = [_status(p, search, best, cell) for p in points]
     if any(statuses):
         columns.append(("", statuses))
@@ -347,8 +366,13 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
     if not single and any(p.score is not None and not p.feasible(search.tolerance) for p in points):
         ax.plot([], [], "o", markerfacecolor="white", markeredgecolor="0.3", markersize=6,
                 label="outside the limits")
+    if search.kind == "target":
+        target = _magnitude(search.value, y_units)
+        if target is not None:
+            ax.axhline(target, color="black", linestyle="--", linewidth=1,
+                       label=f"target, {_value_text(search.value)}")
     if best is not None and best.value is not None:
-        name = "optimum, " + ", ".join(
+        name = _best_word(search, best) + ", " + ", ".join(
             (f"${_solver.name_latex(d.name)}$" if math else _plain(d.name)) + f" = {_value_text(best.designs[d.name])}"
             for d in [axis] + others)
         ax.plot([x_of(best)], [y_of(best)], "*", color="black", markersize=16, zorder=5, label=name)

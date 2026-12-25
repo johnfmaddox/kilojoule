@@ -884,6 +884,14 @@ def adjust_italics(code, in_subscript=False):
 _LIMIT_OPS = {ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
 
 
+def _difference_units_same(units) -> bool:
+    """Whether a difference of values in `units` is in `units` too: not
+    for °C or °F"""
+    from ._showcalc.optimizer import _difference_units
+
+    return units is None or _difference_units(units) == units
+
+
 def _optimizer_latex(node, value) -> str:
     """The objective of ``maximize(...)``, as LaTeX: a name's, or the
     expression's with its unknowns' names"""
@@ -2865,22 +2873,27 @@ class Calculations:
         from . import styles
         from ._showcalc import optimizer as _optimizer
 
-        verb = {"maximize": "Maximized", "minimize": "Minimized"}[request.kind]
+        verb = {"maximize": "Maximized", "minimize": "Minimized", "target": None}[request.kind]
         if self._no_search:
             return f"**Not optimized:** `%%showcalc --no-solve` skips the search of `{ast.unparse(node)}`."
         search = _optimizer.Search(request.kind, call.args[0], request.objective, request.over, self.namespace,
-                                   lenient.registry, lenient.missing, node.lineno + 1, ast.unparse(node))
+                                   lenient.registry, lenient.missing, node.lineno + 1, ast.unparse(node),
+                                   request.value, request.tol)
         result = search.run()
         domains = [_optimizer.domain_latex(d, numeric_to_string, lambda t: styles.apply("design", t))
                    for d in search.designs]
         objective = _optimizer_latex(call.args[0], request.objective)
-        head = f"${objective}$ over " + _solver._join([f"${d}$" for d in domains])
+        if request.kind == "target":
+            goal = f"{objective} = {numeric_to_string(request.value).strip()}"
+            head = f"${goal}$ over " + _solver._join([f"${d}$" for d in domains])
+        else:
+            head = f"${objective}$ over " + _solver._join([f"${d}$" for d in domains])
         if search.limits:
             head += (", within the limit" + ("s" if len(search.limits) > 1 else "") + " on "
                      + _solver.references(search.limits, self._cell))
         view_notes, views = self._optimizer_views(search, result, objective, options)
         if result.best is None:
-            text = f"**Not optimized:** {head}: {result.note}."
+            text = f"**{'No design found for the target' if verb is None else 'Not optimized'}:** {head}: {result.note}."
             if view_notes:
                 text += "\n\n" + "\n".join(f"- {n}" for n in view_notes)
             return text + views
@@ -2891,7 +2904,8 @@ class Calculations:
                 return lenient.add_column(base, value, f"{base}[{index!r}] (solved)", index)
         written = search.write(best, self._cell, add_column)
         designs = [d.name for d in search.designs]
-        rows = [f"  {objective} &= {numeric_to_string(best.value)}"]
+        met = request.kind == "target" and search.met(best)
+        rows = [f"  {objective} &= {numeric_to_string(best.value)}" + (" \\quad \\checkmark" if met else "")]
         for name in designs + [n for n in written if n not in designs]:
             if isinstance(call.args[0], ast.Name) and str(name) == call.args[0].id:
                 continue  # the objective, shown first
@@ -2899,9 +2913,13 @@ class Calculations:
             value = best.known[name]
             shown = _optimizer._value_latex(value, numeric_to_string)
             rows.append(f"  {styles.apply(role, _solver.name_latex(name))} &= {shown}")
+        if verb is None:
+            verb = "Met the target" if met else "Closest to the target"
         text = (f"**{verb}** {head}: {result.method}; {result.evaluations} "
                 f"point{'' if result.evaluations == 1 else 's'} evaluated.\n\n"
                 "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
+        if request.kind == "target" and not met:
+            text += "\n\n" + self._target_miss(search, best, objective)
         notes = search.notes(result) + view_notes
         if notes:
             text += "\n\n" + "\n".join(f"- {n}" for n in notes)
@@ -2913,6 +2931,33 @@ class Calculations:
                 self._touch(other)
         return text
 
+    @staticmethod
+    def _target_miss(search, best, objective) -> str:
+        """How far a target is missed, and the nearest result on its other
+        side, if the search found one: "$\\Delta p$ is $2.9\\ kPa$ (5.8 %)
+        below the target; the nearest result above it is $61.2\\ kPa$, at
+        $D = 0.75\\ in$." """
+        from ._showcalc import optimizer as _optimizer
+
+        miss = search.miss_quantity(best)
+        side = "below" if best.miss < 0 else "above"
+        size = numeric_to_string(abs(miss)).strip()
+        text = f"${objective}$ is ${size}$"
+        if search.target != 0 and _difference_units_same(search._units):
+            # not of a temperature in °C or °F, whose zero is arbitrary
+            text += f" ({abs(best.miss / search.target) * 100:.2g} %)"
+        text += f" {side} the target"
+        other = [p for p in search._cache.values() if p.miss is not None and p.feasible(search.tolerance)
+                 and (p.miss > 0) != (best.miss > 0)]
+        if other:
+            near = min(other, key=lambda p: p.score)
+            design = ", ".join(f"${_solver.name_latex(d.name)} = "
+                               f"{_optimizer._value_latex(near.designs[d.name], numeric_to_string)}$"
+                               for d in search.designs)
+            text += (f"; the nearest result {'above' if side == 'below' else 'below'} it is "
+                     f"${numeric_to_string(near.value).strip()}$, at {design}")
+        return text + "."
+
     def _optimizer_views(self, search, result, objective, options) -> tuple:
         """The plot and the table that a call's ``#[plot]`` and
         ``#[table]`` ask for: ``(notes, markdown)``, the notes for the
@@ -2923,19 +2968,24 @@ class Calculations:
         if options is None or not (options.plot or options.table) or not search.evaluations:
             return [], ""
         notes = []
-        verb = {"maximize": "Maximizing", "minimize": "Minimizing"}[search.kind]
         over = _solver._join([str(d.name) for d in search.designs])
+        if search.kind == "target":
+            goal = f"aiming it at {_views._value_text(search.value)}"
+            doing = f"Aiming {search.text} at {_views._value_text(search.value)} over {over}"
+        else:
+            verb = {"maximize": "Maximizing", "minimize": "Minimizing"}[search.kind]
+            goal, doing = f"{verb.lower()} it", f"{verb} {search.text} over {over}"
         parts = []
         if options.plot:
             axis, note = _views.plot_axis(search)
             if axis is None:
                 notes.append(note)
             else:
-                caption = f"{search.text} against {axis.name}: {verb.lower()} it over {over}"
+                caption = f"{search.text} against {axis.name}: {goal} over {over}"
                 parts.append(_views.figure_html(search, result, axis, objective, caption))
         if options.table:
             count = search.evaluations
-            caption = f"{verb} {search.text} over {over}: " + (
+            caption = f"{doing}: " + (
                 "the point evaluated" if count == 1 else f"the {count} points evaluated")
             parts.append(_views.table_markdown(search, result, objective, caption, self._cell))
         return notes, "".join(f"\n\n{part}" for part in parts)

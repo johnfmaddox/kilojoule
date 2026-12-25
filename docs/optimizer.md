@@ -6,7 +6,7 @@ updated: 2026-12-25
 
 # Optimizing a design
 
-A `%%showcalc` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest.
+A `%%showcalc` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest. It can also bring a quantity as close as possible to a value, such as the pipe size for a 50 kPa pressure drop ([Aiming at a target](#aiming-at-a-target)).
 
 ```python
 %%showcalc
@@ -54,6 +54,33 @@ The search covers every design variable the objective depends on that isn't opti
 - a design variable that `over=` names but the objective doesn't depend on,
 - a design variable the objective depends on that `over=` leaves out,
 - an objective with a value already, such as one optimized on an earlier line.
+
+## Aiming at a target
+
+`kj.target(expr, value)` looks for the design that brings `expr` to `value`, or as close to it as the ranges and lists allow:
+
+```python
+%%showcalc
+D = Design('in', values=[0.5, 0.75, 1, 1.25, 1.5])
+dp = Quantity(1.5, 'kPa*in**5')/D**5
+kj.target(dp, Quantity(10, 'kPa'))
+```
+
+> [!example] Output
+> **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over $\boxed{D} \in \{0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\}$: each of the 5 values tried; 5 points evaluated.
+>
+> $\mathrm{dp} = 6.321\ \mathrm{kPa}$, $\boxed{D} = 0.75\ \mathrm{in}$
+>
+> $\mathrm{dp}$ is $3.679\ \mathrm{kPa}$ (37 %) below the target; the nearest result above it is $48.0\ \mathrm{kPa}$, at $D = 0.5\ \mathrm{in}$.
+
+- **Met.** Over a range, the target is usually met exactly: the report says "**Met the target**", with a ✓ by the value. The search scans the grid for the places where `expr` crosses the target and refines each with Brent's method.
+- **Missed.** Otherwise the closest design is chosen. The report says how far it misses and on which side, and gives the nearest result on the other side, if the search found one. A closest design at the end of a range is warned about: the target may be met outside it.
+- **Only one design.** If the target is met at more than one design ("met at r = 1 and r = 2"), or two designs come equally close from either side, it's an error, never a quiet choice: narrow the range or the list. Over two ranges or more, a target is usually met along a curve, which is an error too: fix all but one design variable, or add a second goal with `kj.tradeoff` once it's here.
+- **Units.** The miss is in the target's units: aim at `Quantity(150, 'degC')` and the miss is a temperature difference, with no percentage (°C has no true zero). The target must convert to the objective's units, which may be known only once the search works out a value, as for a property call.
+- **How near is met.** Within `display.check_tolerance` of the target (a millionth), as `==` checks are. `tol=` changes it for one call: a number is a fraction of the target (`tol=0.01`), a quantity an amount in the objective's units (`tol=Quantity(0.5, 'kPa')`, or `Quantity(1, 'degC')` for one degree).
+- **Not over the target.** The closest pressure drop that's still under 50 kPa is a limit and `kj.maximize`: `dp <= Quantity(50, 'kPa')`, then `kj.maximize(dp)`.
+
+Design variables, limits, `over=`, `#[plot]` and `#[table]` work as for `kj.maximize`. The plot has the target as a dashed line, and the table a column for the miss.
 
 ## Limits
 
@@ -142,7 +169,7 @@ The design variables and every value solved on the way are written to the namesp
 
 ## When it runs
 
-The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize` or `kj.minimize` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
+The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize` or `kj.target` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
 
 Outside `%%showcalc` there are no equations to solve: the call checks its arguments, warns, and changes nothing.
 
@@ -162,7 +189,7 @@ grid_points = 41
 
 ## Not here yet
 
-- `kj.target(expr, value)`, for the design that brings a quantity closest to a value, and `kj.tradeoff(...)`, for the Pareto front between objectives. Their syntax is reserved, and each call checks its arguments, warns, and changes nothing.
+- `kj.tradeoff(...)`, for the Pareto front between objectives. Its syntax is reserved, and each call checks its arguments, warns, and changes nothing.
 - A symbolic optimum, from the derivative, when the objective works out to a formula in the design variables.
 - Past `optimize.max_combinations`, a search that treats each list as an integer variable.
-- `method=` and `tol=` for one call.
+- `method=` for one call, and `tol=` for `kj.maximize` and `kj.minimize`.

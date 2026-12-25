@@ -3,14 +3,16 @@
 cell's equations and earlier cells', within its limits; the result
 written back as the solver's values are (D94), tagged with the call, and
 cleared when its cell or the equations' cell runs again (step 1); the
-``#[plot]`` and ``#[table]`` the call's line asks for (step 2)."""
+``#[plot]`` and ``#[table]`` the call's line asks for (step 2);
+``target``, met by one design or come as close to as possible (step 3,
+D30)."""
 
 import math
 
 import pytest
 
 import kilojoule
-from kilojoule import Design, Unknown, maximize, minimize, params
+from kilojoule import Design, Unknown, maximize, minimize, params, target
 from kilojoule._showcalc import optimizer, solver, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
@@ -39,7 +41,7 @@ def _fresh():
 
 def _namespace(**values):
     namespace = {"Quantity": Quantity, "Unknown": Unknown, "Design": Design, "maximize": maximize,
-                 "minimize": minimize, "kj": kilojoule}
+                 "minimize": minimize, "target": target, "kj": kilojoule}
     namespace.update(values)
     return namespace
 
@@ -490,3 +492,153 @@ def test_a_label_mathtext_cant_draw_is_plain_text(monkeypatch):
 def test_no_solve_shows_no_plot():
     output = _calc(PARABOLA + "maximize(y)  #[plot table]\n", _namespace(), solve=False).cell_output
     assert "**Not optimized:**" in output and "<figure" not in output and "| " not in output
+
+
+# ------------------------------------------------------------------ step 3: target (D30)
+
+
+def test_a_target_met_over_a_range():
+    namespace = _namespace()
+    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)\n", namespace).cell_output
+    assert namespace["r"] == pytest.approx(2, rel=1e-9)
+    assert namespace["y"] == pytest.approx(2, rel=1e-9)
+    assert ("**Met the target** $y = 2$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 1.6,\\ 4.0 \\right]$: "
+            "a grid of 21 points, then Brent's method on the crossing;") in output
+    assert "y &=  2.0  \\quad \\checkmark" in output
+    assert unknowns.registry(namespace).solved["r"].method == "optimized"
+
+
+def test_a_target_met_twice_is_an_error():
+    with pytest.raises(ValueError, match=r"target\(y, 2\): the target is met at r = 1 and r = 2: more than one "
+                                         r"design meets it, so none is chosen. Narrow the range"):
+        _calc(PARABOLA + "target(y, 2)\n", _namespace())
+
+
+def test_a_target_out_of_reach_comes_closest():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "target(y, 5)\n", namespace).cell_output
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-6)
+    assert "**Closest to the target** $y = 5$" in output
+    assert "$y$ is $2.75$ (55 %) below the target." in output
+    assert "\\checkmark" not in output.split("**Closest")[1]
+
+
+def test_a_target_at_the_end_of_its_range_says_so():
+    output = _calc("r = Design(bounds=(0, 1))\ny = 2*r\ntarget(y, 5)\n", _namespace()).cell_output
+    assert "is the upper end of its range: the target may be met outside it" in output
+
+
+def test_a_target_from_a_list_and_the_nearest_on_the_other_side():
+    namespace = _namespace()
+    source = ("D = Design('in', values=[0.5, 0.75, 1, 1.25, 1.5])\ndp = Quantity(1.5, 'kPa*in**5')/D**5\n"
+              "target(dp, Quantity(10, 'kPa'))\n")
+    output = _calc(source, namespace).cell_output
+    assert _magnitude(namespace["D"], "in") == 0.75
+    assert "**Closest to the target** $\\mathrm{dp} = 10\\ \\mathrm{kPa}$" in output
+    assert ("$\\mathrm{dp}$ is $3.679\\ \\mathrm{kPa}$ (37 %) below the target; the nearest result above it is "
+            "$48.0\\ \\mathrm{kPa}$, at $D = 0.5\\ \\mathrm{in}$.") in output
+
+
+def test_a_target_met_by_two_listed_values_is_an_error():
+    source = "N = Design(values=[1, 2, 3, 4])\ny = N*(5 - N)\ntarget(y, 6)\n"
+    with pytest.raises(ValueError, match="met at N = 2 and N = 3: .* Narrow the list"):
+        _calc(source, _namespace())
+
+
+def test_listed_values_equally_close_are_an_error():
+    source = "N = Design(values=[1, 3])\ny = 2*N\ntarget(y, 4)\n"
+    with pytest.raises(ValueError, match="N = 1 and N = 3 come equally close to the target"):
+        _calc(source, _namespace())
+
+
+def test_a_target_met_along_a_curve_is_an_error():
+    source = "a = Design(bounds=(-1, 1))\nb = Design(bounds=(-1, 1))\ny = a**2 + b**2\ntarget(y, 0.5)\n"
+    with pytest.raises(ValueError, match="met along a curve over a and b, not at one design: fix all but one"):
+        _calc(source, _namespace())
+
+
+def test_a_target_met_at_one_point_of_two_ranges():
+    namespace = _namespace()
+    source = "a = Design(bounds=(-1, 1))\nb = Design(bounds=(-1, 1))\ny = a**2 + b**2\ntarget(y, 0)\n"
+    output = _calc(source, namespace).cell_output
+    assert "**Met the target**" in output
+    assert namespace["a"] == pytest.approx(0, abs=1e-5) and namespace["b"] == pytest.approx(0, abs=1e-5)
+
+
+def test_a_target_with_lists_and_a_range():
+    namespace = _namespace()
+    source = ("N = Design(values=[1, 2])\nr = Design(bounds=(0, 2))\ny = N*r\ntarget(y, 3)\n")
+    _calc(source, namespace)
+    assert namespace["N"] == 2 and namespace["r"] == pytest.approx(1.5, rel=1e-9)
+    with pytest.raises(ValueError, match="met at N = 2, r = 1.5 and N = 3, r = 1"):
+        unknowns.reset()
+        _calc("N = Design(values=[2, 3])\nr = Design(bounds=(0, 2))\ny = N*r\ntarget(y, 3)\n", _namespace())
+
+
+def test_a_temperature_target_in_its_units():
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("p = Design('kPa', bounds=(100, 1000))\nT = water.T(p=p, x=0)\n"
+              "target(T, Quantity(250, 'degC'))  #[table]\n")
+    output = _calc(source, namespace).cell_output
+    assert "T &= 179.88\\ \\mathrm{{}^{\\circ}C}" in output
+    # the miss is a difference, 70 Δ°C, not 343 °C; no percentage of a
+    # temperature in °C
+    assert "$T$ is $70.122\\ \\mathrm{\\Delta {}^{\\circ}C}$ below the target." in output
+    _, header, rows = _table(output)
+    assert header[2] == "miss [Δ°C]"
+
+
+def test_a_density_target_across_substance_units():
+    # water's kg_w/m³ and a target in plain kg/m³
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("T = Design('degC', bounds=(4, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"
+              "target(rho, Quantity(999.9, 'kg/m^3'))\n")
+    output = _calc(source, namespace).cell_output
+    assert "**Met the target**" in output
+    assert _magnitude(namespace["T"], "degC") == pytest.approx(7.09, abs=0.01)
+
+
+@pytest.mark.parametrize("tol, met", [(None, False), (0.01, True), (Quantity(0.5, "kPa"), True),
+                                      (Quantity(0.1, "kPa"), False)])
+def test_a_targets_tolerance(tol, met):
+    source = ("D = Design('in', values=[0.5, 0.75, 1])\ndp = Quantity(1.5, 'kPa*in**5')/D**5\n"
+              f"target(dp, Quantity(48.3, 'kPa'), tol={tol!r})\n")
+    namespace = _namespace()
+    output = _calc(source, namespace).cell_output
+    assert ("**Met the target**" in output) is met
+
+
+def test_a_temperature_tolerance_is_a_difference():
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("p = Design('kPa', values=[400, 450, 500])\nT = water.T(p=p, x=0)\n"
+              "target(T, Quantity(148, 'degC'), tol=Quantity(1, 'degC'))\n")
+    output = _calc(source, namespace).cell_output
+    assert "**Met the target**" in output and _magnitude(namespace["p"], "kPa") == 450
+
+
+def test_a_targets_units_are_checked_once_the_objective_has_them():
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("T = Design('degC', bounds=(4, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"
+              "target(rho, Quantity(1, 'kPa'))\n")
+    with pytest.raises(TypeError, match="the target doesn't convert to the objective's units"):
+        _calc(source, namespace)
+
+
+def test_a_target_plot_and_table():
+    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)  #[plot table]\n",
+                   _namespace()).cell_output
+    (png, alt, caption), = _figures(output)
+    assert caption == "y against r: aiming it at 2 over r"
+    table_caption, header, rows = _table(output)
+    assert table_caption.startswith("*Aiming y at 2 over r: the ")
+    assert "(the grid's points and the design that meets the target;" in table_caption
+    assert header == ["$r$", "$y$", "miss", ""]
+    assert ["**2.000**", "**2.0000**", "**0.00000**", "**met**"] in rows
+
+
+def test_a_target_within_limits():
+    namespace = _namespace()
+    source = PARABOLA + "r >= 1.5\ntarget(y, 2)\n"
+    output = _calc(source, namespace).cell_output
+    assert namespace["r"] == pytest.approx(2, rel=1e-9)
+    assert "within the limit on line 4" in output
