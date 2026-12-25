@@ -47,6 +47,7 @@ def standalone():
 # future maintainer would reasonably expect on both sides.)
 _SHARED_NAMES = [
     "escape_latex",
+    "shorten_long_matrices",
     "escape_latex_outside_math",
     "captioned_block",
     "html_table_to_latex",

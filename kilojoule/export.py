@@ -685,7 +685,13 @@ def export_pdf(
     # Build under a name of its own and move the PDF into place at the end,
     # so an existing `<stem>.pdf` beside the notebook is never overwritten,
     # and a failed export leaves the previous output alone.
-    build_name = f"{stem}-pdf-export"
+    # Short, with no spaces: nbconvert's \adjustimage can't include a plot
+    # from a path with spaces in it, and its images go in `<build_name>_files/
+    # <build_name>_N_M.png`, which in a deep folder can pass Windows' 260
+    # characters.
+    import hashlib
+
+    build_name = "kj-pdf-" + hashlib.sha1(stem.encode("utf-8")).hexdigest()[:8]
     fixed_ipynb = f"{stem}.pdf-export-fixed.ipynb"
 
     engine = _pdf.pick_latex_engine(engine)
@@ -777,6 +783,7 @@ def export_pdf(
         )
         _pdf.patch_cancel_package(tex_path)
         _pdf.patch_table_captions(tex_path)
+        _pdf.shorten_long_matrices(tex_path)
         _pdf.patch_margins(tex_path, margin=margin)
         _pdf.remove_title_block(tex_path)
         _pdf.convert_lettered_lists(tex_path)

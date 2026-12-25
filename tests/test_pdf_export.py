@@ -678,6 +678,25 @@ def test_patch_cancel_package_adds_both_packages(tmp_path):
     assert r"\usepackage{capt-of}" in content
     assert r"\usepackage[version=4]{mhchem}" in content
     assert r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{}" in content
+    assert r"\setcounter{MaxMatrixCols}{20}" in content
+    assert r"\@ifundefined{c@none}{\newcounter{none}}{}" in content
+
+
+def test_shorten_long_matrices_keeps_the_ends_of_a_long_row_or_column(tmp_path):
+    row = " & ".join(str(n) for n in range(201))
+    column = r" \\ ".join(str(n) for n in range(12))
+    tex = _write_tex(tmp_path, "\n".join([
+        r"x &= \begin{pmatrix}" + row + r"\end{pmatrix}",
+        r"y &= \begin{pmatrix}" + column + r"\end{pmatrix}",
+        r"z &= \begin{pmatrix}1 & 2 & 3\end{pmatrix}",
+        r"M &= \begin{pmatrix}1 & 2 \\ 3 & 4\end{pmatrix}",
+    ]))
+    assert pdfx.shorten_long_matrices(tex) == 2
+    content = tex.read_text(encoding="utf-8")
+    assert r"\begin{pmatrix}0 & 1 & 2 & 3 & \cdots & 197 & 198 & 199 & 200\end{pmatrix}" in content
+    assert r"\begin{pmatrix}0 \\ 1 \\ 2 \\ 3 \\ \vdots \\ 8 \\ 9 \\ 10 \\ 11\end{pmatrix}" in content
+    assert r"\begin{pmatrix}1 & 2 & 3\end{pmatrix}" in content
+    assert r"\begin{pmatrix}1 & 2 \\ 3 & 4\end{pmatrix}" in content
 
 
 def test_patch_cancel_package_warns_when_anchor_missing(tmp_path):

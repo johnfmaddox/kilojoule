@@ -252,6 +252,30 @@ def test_export_pdf_leaves_out_the_worksheets_statement_layout(tmp_path, monkeyp
     assert not (tmp_path / "nb.pdf-export-source.ipynb").exists()
 
 
+def test_export_pdf_builds_under_a_short_name_without_spaces(tmp_path, monkeypatch):
+    # nbconvert's \adjustimage can't include a plot from a path with spaces, and a
+    # long name used twice in each image's path can pass Windows' 260 characters
+    monkeypatch.chdir(tmp_path)
+    nb_path = tmp_path / "Ex1 Coffee in a Mug.ipynb"
+    nb_path.write_text("{}", encoding="utf-8")
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    names = []
+
+    def fake_convert(cmd, ipynb_name, out_basename, **k):
+        names.append(out_basename)
+        tex_path = Path(ipynb_name).parent / f"{out_basename}.tex"
+        tex_path.write_text("dummy", encoding="utf-8")
+        return tex_path
+
+    monkeypatch.setattr(pdfx, "convert_to_latex", fake_convert)
+    export_mod.export_pdf(filename=str(nb_path))
+    (name,) = names
+    assert name.startswith("kj-pdf-") and len(name) == 15
+    export_mod.export_pdf(filename=str(nb_path))
+    assert names == [name, name]  # the same each time
+    assert (tmp_path / "Ex1 Coffee in a Mug.pdf").exists()
+
+
 def _patch_export_pdf_internals(monkeypatch, tmp_path, n_sanitized, n_attachments, n_lists_fixed):
     def fake_fix_notebook_tables(in_path, out_path, **kwargs):
         Path(out_path).write_text("{}", encoding="utf-8")

@@ -1530,7 +1530,11 @@ def patch_cancel_package(tex_path):
     floating ``table`` environment), and ``\\usepackage[version=4]{mhchem}``
     (so ``\\ce{...}`` chemical-formula/reaction macros -- common in
     combustion problems -- compile), and ``wrapfig`` when it's installed (so a
-    raw LaTeX cell's ``wrapfigure`` compiles) to a generated `.tex` file."""
+    raw LaTeX cell's ``wrapfigure`` compiles) to a generated `.tex` file. It
+    also lets a ``pmatrix`` row hold an array's values past amsmath's 10,
+    and defines the ``none`` counter that pandoc 3's uncaptioned tables
+    name (``\\def\\LTcaptype{none}``), which pandoc's own template defines
+    but nbconvert's doesn't."""
     content = tex_path.read_text(encoding="utf-8")
     anchor = r"\usepackage{amsmath} % Equations"
     if anchor not in content:
@@ -1548,8 +1552,46 @@ def patch_cancel_package(tex_path):
         + "\n    " + r"\usepackage{capt-of} % \captionof{table/figure}{...} outside a float"
         + "\n    " + r"\usepackage[version=4]{mhchem} % \ce{...} chemical formulas/reactions"
         + "\n    " + r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{} % wrapfigure in raw LaTeX cells"
+        + "\n    " + r"\setcounter{MaxMatrixCols}{20} % an array's values in one pmatrix row (amsmath's limit is 10)"
+        + "\n    " + r"\makeatletter\@ifundefined{c@none}{\newcounter{none}}{}\makeatother % pandoc 3's uncaptioned tables"
     )
     tex_path.write_text(content.replace(anchor, replacement, 1), encoding="utf-8")
+
+
+def shorten_long_matrices(tex_path, keep=4):
+    """Shorten each ``pmatrix`` with more than ``2*keep + 1`` values in a row (or
+    rows in a column) to its first and last `keep`, around ``\\cdots`` (or
+    ``\\vdots``), in a generated `.tex` file: an array of a few hundred values
+    (``np.linspace``) can't be read on a page, runs past amsmath's column limit
+    and can exhaust TeX's memory. The notebook and its HTML keep every value.
+    Returns the number shortened."""
+    content = tex_path.read_text(encoding="utf-8")
+    count = 0
+
+    def shorten(m):
+        nonlocal count
+        body = m.group(2)
+        rows = [r for r in re.split(r"\\\\", body)]
+        if len(rows) == 1 or (len(rows) == 2 and not rows[1].strip()):
+            cells = rows[0].split("&")
+            if len(cells) <= 2 * keep + 1:
+                return m.group(0)
+            count += 1
+            new = " & ".join(c.strip() for c in cells[:keep]) + r" & \cdots & " + " & ".join(
+                c.strip() for c in cells[-keep:])
+            return m.group(1) + new + m.group(3)
+        rows = [r for r in rows if r.strip()]
+        if len(rows) <= 2 * keep + 1 or any("&" in r for r in rows):
+            return m.group(0)
+        count += 1
+        new = r" \\ ".join(r.strip() for r in rows[:keep]) + r" \\ \vdots \\ " + r" \\ ".join(
+            r.strip() for r in rows[-keep:])
+        return m.group(1) + new + m.group(3)
+
+    content = re.sub(r"(\\begin\{pmatrix\})(.*?)(\\end\{pmatrix\})", shorten, content, flags=re.S)
+    if count:
+        tex_path.write_text(content, encoding="utf-8")
+    return count
 
 
 def patch_table_captions(tex_path):

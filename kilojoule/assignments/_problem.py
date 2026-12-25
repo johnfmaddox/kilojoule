@@ -244,7 +244,9 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
 
     result.worksheet = export_worksheet(found.solution, pdf=pdf, profile=profile, style=style,
                                         preamble=preamble, engine=engine, codes=codes, extra=extra)
-    result.warnings += [f"worksheet: {w}" for w in result.worksheet.warnings]
+    # the student version made next carries the new page map, so a warning that the old one doesn't is moot
+    result.warnings += [f"worksheet: {w}" for w in result.worksheet.warnings
+                        if "doesn't carry this page map" not in w]
     result.student = export_student(found.solution, output=found.student, overwrite=overwrite)
     result.warnings += [f"student version: {w}" for w in result.student.warnings]
 

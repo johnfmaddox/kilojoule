@@ -298,3 +298,14 @@ def test_execute_in_place_tells_the_kernel_its_notebook(tmp_path, monkeypatch):
     import os
 
     assert seen == [str(nb_path.resolve())] and "KILOJOULE_NOTEBOOK" not in os.environ
+
+
+def test_building_again_after_a_change_has_no_stale_page_map_warning(tmp_path):
+    # the worksheet sees the last build's student version, but the build exports a new one next
+    folder = make_problem(tmp_path)
+    build_problem(folder, pdf=False, exports=False)
+    nb = wire()
+    nb["cells"] += [md("### (b) Wire temperature"), code("%%showcalc\nT_w = T_s  #[find]", find=[("T_w", "K")])]
+    (folder / "Solution" / "Wire-Solution.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
+    again = build_problem(folder, pdf=False, exports=False, overwrite=True)
+    assert not any("page map" in w for w in again.warnings), again.warnings
