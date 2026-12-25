@@ -584,6 +584,12 @@ def _grade(student, rows, entered, codes, codes_name, warnings, errors):
                     change += from_codes[r.id] - before
                     no_credit = no_credit or points is None
             applied[n].append((code, change, no_credit))
+            hit = [r for _, targets, _ in code.effects for r in targets]
+            if hit and all(isinstance(value[r.id], float) for r in hit):
+                warnings.append(
+                    f"{student}, P{n}: code {code.code} takes nothing off: every item it applies to "
+                    f"({_listed([r.id for r in hit])}) has a score entered, which is the score (an "
+                    "automatic score too). Clear an item's cell for the code to apply to it.")
 
         # add up, checking every item is accounted for
         gaps = {}  # nearest row above with a score (or None) -> [(id, what's entered)]

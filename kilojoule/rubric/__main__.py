@@ -4,7 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import check_submissions, combine_rubrics, fill_rubrics, link_scores, read_covers, render_rubric, write_rubric, write_score_sheet
+from . import (check_submissions, combine_rubrics, fill_rubrics, link_scores, read_covers, render_rubric,
+               score_checks, write_rubric, write_score_sheet)
 
 
 def main(argv=None):
@@ -82,6 +83,15 @@ def main(argv=None):
     check.add_argument("--timeout", type=int, default=60, help="seconds a cell may take (default: 60)")
     check.add_argument("--again", action="store_true", help="run notebooks checked before, too")
 
+    score = sub.add_parser("score", help="score the items answered correctly, from the checks, in the score sheet")
+    score.add_argument("rubric", help="the rubric the score sheet was made from")
+    score.add_argument("scores", help="the score sheet .xlsx (closed in Excel)")
+    score.add_argument("--checks", default="Checks", help="folder of the checks (default: Checks)")
+    score.add_argument("--problem", action="append", metavar="PROBLEM",
+                       help="each problem's folder, in the rubric's order, if the rubric doesn't say; repeatable")
+    score.add_argument("--close", help='how far off a value may be and be listed as close, e.g. "2%%" '
+                                       "(default: [grading] close in kilojoule.toml, else 2%%)")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "export":
@@ -97,6 +107,10 @@ def main(argv=None):
             result = check_submissions(_students(args.students), args.problem, notebook=args.notebook,
                                        output=args.output, kernel_name=args.kernel, timeout=args.timeout,
                                        again=args.again)
+            print(result.report())
+        elif args.command == "score":
+            result = score_checks(args.rubric, args.scores, checks=args.checks, problems=args.problem,
+                                  close=args.close)
             print(result.report())
         elif args.command == "sheet":
             students = _students(args.students)

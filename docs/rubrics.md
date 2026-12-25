@@ -455,7 +455,7 @@ link_scores(copies, totals="Totals.csv", output="Totals-Names.csv",
 
 ### Checking the notebooks
 
-`check_submissions()` runs each student's notebook for each problem and collects the values it ends with, so the answers it got right can be scored without a person (roadmap feature 23). This is its first step: it collects; matching against the solution's answers (`Instructor/<name>-Answers.toml`) and filling the score sheet come next.
+`check_submissions()` runs each student's notebook for each problem and collects the values it ends with, so the answers it got right can be scored without a person (roadmap feature 23): `score_checks()` then puts their points in the score sheet ([Scoring correct answers](#scoring-correct-answers)).
 
 ```python
 from kilojoule.rubric import check_submissions
@@ -472,6 +472,41 @@ print(result.report())
 - **Numbered copies:** give the copy numbers as `students`.
 - This runs students' code on your computer, as nbgrader does, in its own process. The kernel needs this kiloJoule (the last cell imports `kilojoule.rubric._collect`).
 - From a terminal: `python -m kilojoule.rubric check --students names.txt --problem Fin/ --notebook "Submissions/{student}/{problem}.ipynb" -o Checks` (`--timeout`, `--kernel`, `--again`).
+
+### Scoring correct answers
+
+`score_checks()` compares each student's check with the problem's answers (`Instructor/<name>-Answers.toml`, written by the build from the rubric items' values) and puts the points of every item answered correctly into the [score sheet](#score-sheet). Make the sheet first, from the same rubric.
+
+```python
+from kilojoule.rubric import score_checks
+
+result = score_checks("Fin/Instructor/Rubric/Fin-Rubric.md", "Scores.xlsx", checks="Checks")
+print(result.report())
+```
+
+Each value an item records is compared with the student's:
+
+| Result | When |
+| --- | --- |
+| correct | The student's value of the same name (`hbar_i`, `T[2]`, however the index is written) agrees at the answers' 3 significant figures, rounded in base units as `check_solution()` rounds, with the same dimensions. Any units do: 0.00729 kW/(m²·K) is 7.29 W/(m²·K). `tol=5%` on the item's marker widens this. |
+| renamed | Not correct under its name, but a value of the same dimensions under another name agrees. |
+| close | The value of the same name is within 2%, or agrees apart from a slip: its sign, a factor of 1000, 273.15 (°C for K), or its units dropped (a plain number equal to the value in the solution's units or in base units). |
+| wrong, missing | Something else, or no such name. |
+
+- **An item is correct when all its values are**, and only an item correct under its own names is scored: its full points, green, with a comment saying what matched. Renamed and close values are never scored: the report counts them, for the grader to look at. An item marked `manual` is never scored, and items with no values (`#=` lines, text, Markdown items) are graded by hand as before.
+- **Nothing loses points automatically.** An item that isn't correct stays blank, and [a blank is not full credit](#entering-scores): once a problem has scores, `fill_rubrics()` lists every item still to score.
+- **Only blank item cells are filled,** and none under a part or problem you've scored. Parts and problems aren't filled; they add up from their items.
+- **Your number wins.** Type over an automatic score to change it. For a mistake code to take points off an item scored automatically, clear its cell: `fill_rubrics()` lists a code whose items all have numbers.
+- **Checking again** refreshes the cells it filled: one no longer correct is cleared, and so is one under a part or problem you've scored since. A cell you typed a number in is left alone.
+- **The rubric's problems:** a problem's rubric in its folder (`Instructor/Rubric/`) or an assignment file listing the problems' notebooks names them. Otherwise give `problems=[folder, ...]` in the rubric's order.
+- **Close** is 2% unless `close="5%"` or a `kilojoule.toml` says otherwise:
+
+  ```toml
+  [grading]
+  close = "5%"
+  ```
+
+- Close the sheet in Excel first. From a terminal: `python -m kilojoule.rubric score Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx --checks Checks` (`--problem`, repeatable; `--close`).
 
 ### Grading packets
 

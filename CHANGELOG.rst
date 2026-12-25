@@ -285,6 +285,18 @@ kiloJoule now needs Python 3.14.
     worksheet's in ``Instructor/Rubric/Worksheet-files/`` and each
     Markdown file's images in ``Markdown_files/``, not in folders named
     for the title, which a long title took past Windows' path limit.
+  - ``score_checks()`` (``python -m kilojoule.rubric score``) scores the
+    items each student answered correctly, from their checks and the
+    problem's answers, in the score sheet's blank cells: full points,
+    green, with a comment saying what matched (roadmap feature 23, step
+    3). A value is correct under its own name at 3 significant figures
+    (or the item's ``tol=``) in any units of the same dimensions. One
+    found under another name, or close (within 2%, ``[grading] close``
+    in ``kilojoule.toml``, or off by its sign, a factor of 1000, 273.15
+    or its units), is never scored, nor a ``manual`` item; nothing takes
+    points off. Checking again refreshes its own cells and never touches
+    a grader's. ``fill_rubrics()`` now lists a mistake code whose items
+    all have numbers entered, since it then takes nothing off.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

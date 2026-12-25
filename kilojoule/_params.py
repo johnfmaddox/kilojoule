@@ -56,8 +56,9 @@ PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize")
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
 # sections read by kiloJoule's tools, not by notebooks: [problems] lists
-# problem banks (kilojoule.problems, D133)
-TOOL_SECTIONS = ("problems",)
+# problem banks (kilojoule.problems, D133); [grading] has close, how far off
+# a value may be and be listed as close when scoring (kilojoule.rubric, D139)
+TOOL_SECTIONS = ("problems", "grading")
 
 
 class ParameterError(ValueError):

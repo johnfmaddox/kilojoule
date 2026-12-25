@@ -21,7 +21,8 @@
     Numbered exam copies are graded by number, and :func:`link_scores`
     joins the numbers to the names afterwards (:func:`read_covers`).
     :func:`check_submissions` runs each student's notebook and collects
-    its values, for scoring correct answers automatically.
+    its values, and :func:`score_checks` scores the items answered
+    correctly in the score sheet.
 
     From a terminal::
 
@@ -32,6 +33,7 @@
         python -m kilojoule.rubric fill    Assignment-Rubric.md Scores.xlsx -o "Graded/{student}.md"
         python -m kilojoule.rubric link    covers.csv --totals Totals.csv -o Totals-Names.csv
         python -m kilojoule.rubric check   --students names.txt --problem Fin -o Checks
+        python -m kilojoule.rubric score   Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx
 """
 
 from __future__ import annotations
@@ -50,6 +52,7 @@ from ._scores import FillResult, fill_rubrics, score_rows, write_score_sheet
 from ._packets import PacketResult, build_grading_packets, combine_handwork, split_grading_packets
 from ._anonymous import LinkResult, anonymized_notebook, link_scores, notebook_copy, read_covers
 from ._check import CheckResult, check_submissions, read_check
+from ._autoscore import ItemMatch, ScoreResult, TargetMatch, match_items, score_checks
 
 __all__ = [
     "export_rubric",
@@ -73,6 +76,11 @@ __all__ = [
     "check_submissions",
     "read_check",
     "CheckResult",
+    "score_checks",
+    "match_items",
+    "ScoreResult",
+    "ItemMatch",
+    "TargetMatch",
     "parse_marker",
     "Marker",
     "RubricExport",
