@@ -51,6 +51,11 @@ kiloJoule now needs Python 3.14.
   9 values shows its first and last 4 around ``\cdots`` in the PDF (the
   notebook and its HTML keep every value), where a long one stopped
   LaTeX. A table with no caption compiles under pandoc 3.
+- ``kj.Summary()`` never shows an empty table: the states table appears
+  once there's a state, as the processes table does once there's a
+  process, and a notebook's own empty ``QuantityTable`` is left out too.
+  A notebook with no states (most heat transfer examples) no longer
+  shows an empty "State Properties" table after ``kj.setup()``.
 - Building a problem again after changing it no longer warns that the
   old student version doesn't carry the new page map: the build makes a
   new one.

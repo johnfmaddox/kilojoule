@@ -665,8 +665,6 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         params._restore(saved)
         raise
     configure_states(kilojoule.states, name, system, temperature)
-    # kj.Summary() shows the table, empty or not, once setup() has run
-    kilojoule.states._set_up = True
     configure_processes(kilojoule.processes, name, system, temperature)
     from kilojoule import _sources
 

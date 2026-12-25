@@ -23,13 +23,11 @@ def _fresh():
     unknowns.reset()
     tables = [kilojoule.states, kilojoule.processes]
     before = [(dict(t.dict), list(t._shown), set(t._removed)) for t in tables]
-    set_up = getattr(kilojoule.states, "_set_up", False)
     yield
     unknowns.reset()
     params.reset(user_file=False)
     configure_states(kilojoule.states, "thermo", "kSI", "K")
     configure_processes(kilojoule.processes, "thermo", "kSI", "K")
-    kilojoule.states._set_up = set_up
     for table, (columns, shown, removed) in zip(tables, before):
         for name in set(table.dict) - set(columns):
             del table.dict[name]

@@ -142,9 +142,26 @@ def test_summary_shows_kj_states_and_sorts_tables_by_name():
     devices = QuantityTable(properties={"eta_II": ""})
     devices["boiler", "eta_II"] = 0.5
     zones = QuantityTable(properties={"eta_II": ""})
+    zones["roof", "eta_II"] = 0.25
     shown = QuantityTables({"kj": kilojoule, "devices": devices, "zones": zones}).output_string
-    assert shown.index("boiler") < shown.index("300")  # devices, states, zones
+    assert shown.index("boiler") < shown.index("300") < shown.index("roof")  # devices, states, zones
     assert shown.count("<table") == 3  # no processes table without a process
+
+
+@pytest.mark.parametrize("preset", ["thermo", "humid air", "fluids", "heat transfer"])
+def test_summary_never_shows_an_empty_table(preset):
+    # a notebook with no states (a heat transfer example) shows no empty
+    # "State Properties" table, nor an empty table of its own
+    from kilojoule.display import QuantityTables
+    from kilojoule.organization import QuantityTable
+
+    setup(preset, quiet=True)
+    empty = QuantityTable(properties={"eta_II": ""})
+    namespace = {"kj": kilojoule, "c": Quantity(1, "m"), "zones": empty}
+    assert QuantityTables(namespace).output_string == ""
+    assert "<table" not in str(kilojoule.Summary(namespace=namespace, show=False))
+    kilojoule.T[1] = Quantity(300, "K")
+    assert QuantityTables(namespace).output_string.count("<table") == 1
 
 
 def test_before_setup_the_table_is_the_default_template():
@@ -319,7 +336,7 @@ def test_a_missing_profile_warns_and_goes_on_with_the_presets_defaults(tmp_path,
         setup("heat transfer", profile="me235")
     line = capsys.readouterr().out
     assert ": SI units, T in K" in line and "profile 'me235' not found" in line
-    assert kilojoule.T.shown_units == "K" and kilojoule.states._set_up
+    assert kilojoule.T.shown_units == "K"
 
 
 def test_a_missing_profile_with_no_settings_file_anywhere():
