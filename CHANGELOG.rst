@@ -364,6 +364,13 @@ kiloJoule now needs Python 3.14.
   reciprocity and summation, solves the radiation network, and gives
   each surface's net rate, radiosity and temperature. See
   docs/radiation.md.
+- ``kj.formulas.browse()``: widgets to search the formula library with:
+  a search box, a drop-down for each ``applies_to`` key with the number
+  of formulas each value leaves, and values for symbols with ranges.
+  Pick a formula to see it and a call to paste; the search is written
+  out as a ``kj.formulas.search(...)`` line to keep. Needs ipywidgets,
+  in the new ``kilojoule[widgets]`` extra; without it, ``browse()``
+  warns and shows the search's table.
 - An option the values given decide needn't be named: giving ``T_s``
   to ``plane_wall_generation_temperature`` means both surfaces are at
   it, giving ``T_s1`` and ``T_s2`` that they differ.

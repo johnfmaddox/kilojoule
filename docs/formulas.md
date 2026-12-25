@@ -48,6 +48,26 @@ kj.formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 - **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `kj.formulas.heat_transfer.where(geometry="circular tube")`.
 - **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%showcalc` cell it shows as the table.
 
+### Browsing with widgets
+
+```python
+kj.formulas.browse()
+kj.formulas.browse("Nusselt", flow="external")
+```
+
+**`kj.formulas.browse()`** searches the same way with widgets:
+
+- **A search box** that narrows the list as you type.
+- **A drop-down for each `applies_to` key** that would narrow the list. Each value shows how many formulas it leaves; "any" takes the choice away. A key shows up once it would narrow what's found.
+- **Values for the symbols with ranges:** pick a symbol, type its value and units (the formula's own units are filled in), and **Add value**. Click a value's button to take it away.
+- **The list of formulas found.** Pick one to see everything about it under **Formula**, and a call to paste under **Use it**, as `.template()` gives. **Table** shows the search's table.
+- **Find them** is the search as a line of code, such as `kj.formulas.search("nusselt", flow="external", Re_D=20000)`.
+
+> [!tip] Keep the search as code
+> Widgets don't print in a PDF, and they don't re-run with the notebook. Once you've found the formula, paste the **Find them** line or the **Use it** call into a cell in place of `browse()`.
+
+The browser needs ipywidgets: `pip install "kilojoule[widgets]"`, or `uv add ipywidgets` in a course folder. Without it, `browse()` warns and shows the search's table instead. A notebook exported to HTML keeps the widgets as they were, but not the formula under **Formula**.
+
 ## Using a formula
 
 `kj.formulas.dittus_boelter.template()` gives a call to paste into a cell, with a placeholder for every argument, and each formula's docs section has it:

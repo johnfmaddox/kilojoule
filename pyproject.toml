@@ -50,7 +50,8 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
-test = ["pytest", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml"]
+test = ["pytest", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml", "ipywidgets>=8"]
+widgets = ["ipywidgets>=8"]  # kj.formulas.browse()
 grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
 course = ["pyyaml"]  # publishing a course file (kilojoule.course publish); students don't need it
 scan = ["pypdf", "zxing-cpp", "pypdfium2"]  # sort_scans: reading worksheets' QR codes (zxing-cpp) from rendered pages (pypdfium2)

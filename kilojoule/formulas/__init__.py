@@ -16,6 +16,7 @@
         print(kj.formulas.hilpert.code())       # plain Python to paste
         kj.formulas.heat_transfer               # a set, with its formulas listed
         kj.formulas.search("Nusselt").where(flow="external", Re_D=2e4)
+        kj.formulas.browse()                    # widgets to search with (ipywidgets)
 
     A formula is reached by its ID (``formulas.hilpert``) when only one set
     has it, else through its set (``formulas.heat_transfer.hilpert``), or
@@ -66,7 +67,7 @@ from ._sets import FormulaFileWarning, FormulaSet, library as _library, read_roo
 __all__ = [
     "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
     "FormulaFileWarning", "Balance", "RangeCheck", "Case", "Symbol", "Condition", "Citation",
-    "get", "add", "reload", "sets", "ids", "problems", "validate", "search",
+    "get", "add", "reload", "sets", "ids", "problems", "validate", "search", "browse",
 ]
 
 
@@ -94,6 +95,21 @@ def search(text="", **conditions):
 
     every = [f for s in _library.sets().values() for f in s]
     return _search(every, text, **conditions)
+
+
+def browse(text="", **conditions):
+    """Widgets to search the formulas with: words, a drop-down for each
+    ``applies_to`` key with the number of formulas each value leaves,
+    and values of symbols with ranges. Pick a formula to see it and a
+    call to paste; the search is written as a line of code to keep.
+    ``browse("Nusselt", flow="external")`` starts from a search.
+
+    Needs ipywidgets (``pip install "kilojoule[widgets]"``); without it,
+    it warns and gives :func:`search`'s table.
+    """
+    from ._browse import browse as _browse
+
+    return _browse(text, **conditions)
 
 
 def add(formula):
