@@ -294,3 +294,55 @@ def test_printed_copies_carry_both_codes_and_sort_back(tmp_path):
     labels = [p["label"] for p in result.pages if p["kind"] != "cover"]
     assert {s.copy: _labels(s.path) for s in sorted_scans.sorted} == {n: labels for n in result.copies}
     assert _labels(sorted_scans.covers) == sorted(result.copies)
+
+
+# ------------------------------------------------------------ the copy number in the notebook
+
+
+def test_check_copy():
+    from kilojoule.assignments import check_copy
+
+    for left in (0, "0", ...):
+        with pytest.raises(ValueError, match="Type your exam's copy number"):
+            check_copy(left)
+    wrong = A[:4] + str((int(A[4]) + 1) % 10)
+    with pytest.raises(ValueError, match=f"{wrong} isn't a copy number"):
+        check_copy(int(wrong))
+    assert check_copy(int(A)) is None
+
+
+def test_a_numbered_exams_student_version_asks_for_the_copy_number(tmp_path, qrcode):
+    manifest = _assignment(tmp_path, appendix=(), extra="copies: 2\n")
+    build_assignment(manifest, pdf=False)
+    nb = json.loads((tmp_path / "P1" / "student" / "P1.ipynb").read_text(encoding="utf-8"))
+    sources = ["".join(c["source"]) for c in nb["cells"]]
+    first_code = next(i for i, c in enumerate(nb["cells"]) if c["cell_type"] == "code")
+    assert sources[first_code].startswith("Copy = 0  # your exam's copy number")
+    assert "check_copy(Copy)" in sources[first_code]
+    assert nb["metadata"]["kilojoule"]["worksheet"]["numbered"] is True
+    # without copies, no copy number
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    build_assignment(_assignment(plain, appendix=()), pdf=False)
+    nb = json.loads((plain / "P1" / "student" / "P1.ipynb").read_text(encoding="utf-8"))
+    assert not any("Copy = " in "".join(c["source"]) for c in nb["cells"])
+
+
+def test_the_copy_cell_goes_after_the_name_cell():
+    from kilojoule.assignments._student import _add_copy_cell
+
+    cells = [{"cell_type": "markdown", "source": ["# T"], "id": "a"},
+             {"cell_type": "code", "source": ["import kilojoule as kj"], "id": "b"},
+             {"cell_type": "code", "source": ["Name = 'Jane Doe'"], "id": "copy-number"}]
+    _add_copy_cell(cells, ids=True)
+    assert "".join(cells[3]["source"]).startswith("Copy = 0") and cells[3]["id"] == "copy-number-2"
+    _add_copy_cell(cells, ids=True)  # asked for already
+    assert len(cells) == 4
+
+
+def test_running_a_student_version_expects_the_copy_placeholder():
+    from kilojoule.assignments._copies import TYPE_COPY
+    from kilojoule.assignments._run import RunError
+
+    error = RunError(3, "ValueError", f"{TYPE_COPY}: the five digits", "Copy = 0")
+    assert error.expected and error.why_expected == "the Copy placeholder"

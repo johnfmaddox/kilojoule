@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import combine_rubrics, fill_rubrics, render_rubric, write_rubric, write_score_sheet
+from . import combine_rubrics, fill_rubrics, link_scores, read_covers, render_rubric, write_rubric, write_score_sheet
 
 
 def main(argv=None):
@@ -43,7 +43,9 @@ def main(argv=None):
 
     sheet = sub.add_parser("sheet", help="write a blank score sheet (.xlsx): rubric items by students")
     sheet.add_argument("rubric", help="problem or assignment rubric .md")
-    sheet.add_argument("--students", required=True, help="text file with one student name per line")
+    sheet.add_argument("--students", required=True,
+                       help="text file with one student name per line, or a numbered exam's covers.csv "
+                            "(its copy numbers, for grading without names)")
     sheet.add_argument("-o", "--output", required=True, help="score sheet .xlsx to write")
     sheet.add_argument("--codes", help="also start a mistake-codes .csv here")
     sheet.add_argument("--key", help="also render the rubric with each row's id to this PDF")
@@ -58,6 +60,15 @@ def main(argv=None):
     fill.add_argument("--totals", help="also write each student's problem scores and total to this .csv")
     fill.add_argument("--overwrite", action="store_true", help="replace rubrics fill didn't write")
 
+    link = sub.add_parser("link", help="after grading numbered copies, join their numbers to the names")
+    link.add_argument("covers", help="covers.csv (from sorting the scans) with the names typed in")
+    link.add_argument("--totals", help="the totals .csv fill wrote, by copy number")
+    link.add_argument("-o", "--output", help="the totals .csv to write, by name")
+    link.add_argument("--file", action="append", default=[], metavar="FROM=TO",
+                      help='copy each copy\'s file to one named for the student, e.g. '
+                           '"Return/{student}.pdf=Return_Named/{name}.pdf" (repeatable)')
+    link.add_argument("--covers-pdf", help="covers.pdf: put each student's cover first in their linked PDFs")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "export":
@@ -70,14 +81,27 @@ def main(argv=None):
             for warning in warnings:
                 print(f"  - {warning}")
         elif args.command == "sheet":
-            students = [line.strip() for line in
-                        Path(args.students).read_text(encoding="utf-8-sig").splitlines() if line.strip()]
+            if Path(args.students).suffix.lower() == ".csv":
+                students = list(read_covers(args.students, require_names=False))
+            else:
+                students = [line.strip() for line in
+                            Path(args.students).read_text(encoding="utf-8-sig").splitlines() if line.strip()]
             rows = write_score_sheet(args.rubric, students, args.output, codes=args.codes,
                                      key=args.key, overwrite=args.overwrite)
             print(f"Wrote {args.output}: {len(rows)} rows for {len(students)} students")
         elif args.command == "fill":
             result = fill_rubrics(args.rubric, args.scores, args.output, codes=args.codes, pdf=args.pdf,
                                   totals=args.totals, overwrite=args.overwrite)
+            print(result.report())
+        elif args.command == "link":
+            files = {}
+            for item in args.file:
+                source, sep, target = item.partition("=")
+                if not sep:
+                    raise ValueError(f"--file {item}: give FROM=TO")
+                files[source] = target
+            result = link_scores(args.covers, totals=args.totals, output=args.output, files=files,
+                                 covers_pdf=args.covers_pdf)
             print(result.report())
         else:
             manifest = Path(args.manifest)

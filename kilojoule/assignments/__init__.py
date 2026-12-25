@@ -34,7 +34,7 @@ from ._student import (
     student_notebook,
 )
 from ._assignment import AssignmentBuild, Problem, build_assignment, read_roster
-from ._copies import copy_numbers, valid_copy_number
+from ._copies import check_copy, copy_numbers, valid_copy_number
 from ._run import RunError, run_notebook
 from ._scan import PageMap, ScanPage, ScanSort, SortedScan, load_maps, read_scan, sort_scans
 from ._worksheet import WorkPart, WorksheetExport, export_worksheet
@@ -57,6 +57,7 @@ __all__ = [
     "WorkPart",
     "WorksheetExport",
     "build_assignment",
+    "check_copy",
     "copy_numbers",
     "export_student",
     "export_worksheet",

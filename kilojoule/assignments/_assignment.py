@@ -454,6 +454,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     for problem in notebooks:
         n = problem.number
         carried = {"file": f"{stem}.pdf", "problem": n, "key": key, "pages": pages}
+        if numbers:
+            carried["numbered"] = True  # a numbered exam: the student version asks for the copy number
         try:
             problem.student = export_student(problem.notebook, overwrite=overwrite, worksheet=carried)
             warnings += [f"P{n}: {w}" for w in problem.student.warnings]

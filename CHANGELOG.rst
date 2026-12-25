@@ -100,6 +100,14 @@ kiloJoule now needs Python 3.14.
     sorts a stack of them in any order by copy, and puts the covers,
     where the names are, in ``covers.pdf`` with a list of the numbers.
     ``roster=`` prints names on the covers instead.
+  - Grading numbered copies by number: ``read_covers()`` reads the covers
+    list with the names typed in, ``combine_handwork(copies=...)``
+    exports each notebook with the student's name replaced by the copy
+    number, and ``link_scores()`` (``python -m kilojoule.rubric link``)
+    joins the numbers to the names after grading, for the totals and the
+    PDFs to return, each with its cover first. A numbered exam's student
+    version asks for the copy number (``Copy = 0``, checked by
+    ``check_copy()``), which grading checks against the cover's.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

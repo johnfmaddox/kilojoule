@@ -28,10 +28,13 @@ class RunError:
     @property
     def why_expected(self) -> str:
         """Why the error is expected (``""`` if it isn't): ``name_and_date()``
-        refusing the ``Name = 'Jane Doe'`` placeholder, or an export cell
+        refusing the ``Name = 'Jane Doe'`` placeholder, ``check_copy()``
+        refusing ``Copy = 0``, or an export cell
         that can't find its notebook in a run without an editor"""
         if self.name == "ValueError" and "Update the Name variable" in self.value:
             return "the Name placeholder"
+        if self.name == "ValueError" and "Type your exam's copy number" in self.value:
+            return "the Copy placeholder"
         if self.name == "RuntimeError" and "Could not determine the current notebook's filename" in self.value:
             return "an export cell, run without an editor"
         return ""

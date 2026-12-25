@@ -64,6 +64,35 @@ def copy_numbers(count: int, keep: Iterable[str] = (), rng: Optional[random.Rand
     return numbers
 
 
+#: the cell a numbered exam's student version gets, for the student's copy number
+COPY_CELL = """Copy = 0  # your exam's copy number: the five digits at the top right of its pages
+from kilojoule.assignments import check_copy
+check_copy(Copy)"""
+#: what check_copy says when the number isn't typed in (kilojoule.assignments._run expects it)
+TYPE_COPY = "Type your exam's copy number in Copy above"
+
+
+def check_copy(number) -> None:
+    """Check the copy number a student typed into their exam's notebook
+    (``Copy = 48217``), and show it
+
+    :raises ValueError: when it's left at 0, or fails its check digit (a
+        digit mistyped, or two swapped)
+    """
+    text = str(number).strip()
+    if number is None or number is ... or text in ("", "0", "..."):
+        raise ValueError(f"{TYPE_COPY}: the five digits at the top right of your exam's pages")
+    if not valid_copy_number(text):
+        raise ValueError(f"{text} isn't a copy number: check it against the five digits at the top right of "
+                         "your exam's pages")
+    try:
+        from IPython.display import Markdown, display
+
+        display(Markdown(f"Copy {text}"))
+    except ImportError:  # pragma: no cover - IPython comes with Jupyter
+        print(f"Copy {text}")
+
+
 def copy_code(key: str, number: str) -> str:
     """A copy's QR code, as ``kjworksheet.sty`` prints it:
     ``KJ1C/<key>/<number>``"""

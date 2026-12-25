@@ -2027,14 +2027,14 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 
 **Decided (the user, 2026-12-24):** D115–D122 as proposed. A numbered copy is the same exam with a number of its own. Copies with different values, different questions drawn from a bank, or both are feature 22, which builds on these codes.
 
-**Still open:** whether each student's notebook submission carries the copy number too (typed into a cell, or asked for by the notebook), so the notebook PDF joins the scan without the name. It matters at step 10.
+**Decided at step 10 (the user, 2026-12-24):** each numbered exam's notebook asks the student for their copy number.
 
 **Steps.**
 
 7. ~~**Page codes and the worksheet key**, in both layouts, for homework and exams; extra-work sheets.~~ (done 2026-12-24)
 8. ~~**Reading scans** (`sort_scans`, the report), for worksheets without copies.~~ (done 2026-12-24)
 9. ~~**Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.~~ (done 2026-12-24)
-10. **Grading without names:** packets and score sheets by number, `link_scores`.
+10. ~~**Grading without names:** packets and score sheets by number, `link_scores`.~~ (done 2026-12-24)
 11. **Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.
 
 #### Step 7, done 2026-12-24: page codes and extra-work sheets
@@ -2074,6 +2074,18 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 - **Sorting:** a scan with any copy code puts every scan into copies mode: all pages together, grouped by (key, copy), each group arranged as in step 8 (duplicates kept as added pages). A page without a valid copy code takes the copy of the nearest page with one scanned before it, or after it when the one before has that page number already and the one after doesn't (a copy's unread cover right after the last copy). Covers go to `covers.pdf` (labeled with the number) and `covers.csv` (`copy,name`, names empty), not into `<number>.pdf`; pages with no copy near them to `no-copy.pdf`. The report lists pages placed by neighbors (and copy numbers that failed their check), copies without a cover, copies not printed for that worksheet, and copies printed but not scanned.
 - **Checked:** 3 copies built in both layouts (the cover, a work page, and real ME325 Ex7.2 as a copy with its "ME/AER 325" header looked at); the copies' codes read back; a shuffled stack of the 3 copies, split over two scans, some pages upside down and two copy codes painted out, sorted back with both pages placed right.
 - Tests: `tests/test_copies.py` (20; one prints copies with LaTeX and sorts them back).
+
+#### Step 10, done 2026-12-24: grading without names
+
+`kilojoule/rubric/_anonymous.py` (`read_covers`, `anonymized_notebook`, `notebook_names`, `link_scores`, `LinkResult`); `copies=` on `combine_handwork`; `python -m kilojoule.rubric link`, and `sheet --students covers.csv`. D122 built. Documented in [rubrics.md](rubrics.md#grading-numbered-copies).
+
+- **By number throughout:** packets, score sheet, `fill_rubrics` and `split_grading_packets` needed no change: they take any ids, and the copy numbers are passed as `students`. The covers are already out of the sorted copies (step 9).
+- **The covers list:** `covers.csv` with the names typed in. `read_covers` checks numbers (Damm), copies listed twice, a name on two copies (case ignored), and missing names; `require_names=False` keeps unnamed copies (`""`), for a score sheet made before the names are typed in.
+- **Notebooks:** `combine_handwork(copies=...)` takes `{student}` as the copy and `{name}` as the name for the patterns; each notebook is copied to `.kj-copy-<number>-<problem>.ipynb` beside it (relative figures still work; the PDF's metadata title comes from that name), with every case-insensitive occurrence of the names its `Name = '...'` cells give (not the `Jane Doe` placeholder) and the cover's name, each also as `First Last` for `Last, First`, replaced by `Copy <number>` in sources and text outputs (images untouched); exported; and deleted. Words of three letters or more of those names still found are listed by cell (`by J. Doe`).
+- **Linking:** `link_scores` writes the totals by name (`name, copy, P1 …, total`, the `possible` row kept, sorted by name), and copies files `{student}` → `{name}`, prepending each copy's page from `covers.pdf` (found by its page label, the copy number) to PDFs when `covers_pdf=` is given. It warns about copies with scores and no name, and names with no scores or no file.
+- **Checked:** 2 copies of a test assignment built, scanned, sorted; a submission whose notebook says "Janet Doe" in its Name cell and in a Markdown cell combined with its copy's scan by the real `export_pdf`: the PDF's text and metadata have no "Janet" or "Doe", and have "Copy <number>"; the hand work went before each part.
+- **The copy number in the notebook** (decided by the user, 2026-12-24: students type it). `build_assignment` carries `numbered: true` to each student version with the map when the assignment has copies, and `export_student` then adds a cell, `Copy = 0  # your exam's copy number: …`, `from kilojoule.assignments import check_copy`, `check_copy(Copy)`, after the cell that sets `Name`, else before the first code cell (not when a cell sets `Copy` already). `check_copy` refuses 0 (`run_notebook` expects that error, as it does the Name placeholder's) and a number failing its check digit, and shows `Copy 48217`. `combine_handwork(copies=...)` reads the number typed (`notebook_copy`), lists a notebook without one or with another copy's, and finds a notebook by its typed number when the name finds none.
+- Tests: `tests/test_grading_by_number.py` (12) and the copy-number tests in `tests/test_copies.py` (4).
 
 #### Order
 

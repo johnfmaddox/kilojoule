@@ -746,6 +746,29 @@ def _group_answers(cells, statement, answers, warnings):
     return groups, headings
 
 
+def _add_copy_cell(cells, ids: bool) -> None:
+    """Add the cell for a numbered exam's copy number (``Copy = 0``,
+    checked by ``check_copy``) after the cell that sets ``Name``, else
+    before the first code cell (step 10)"""
+    from ._copies import COPY_CELL
+
+    if any(c.get("cell_type") == "code" and re.search(r"^\s*Copy\s*=", _source(c), re.M) for c in cells):
+        return  # the notebook asks for it already
+    names = [i for i, c in enumerate(cells)
+             if c.get("cell_type") == "code" and re.search(r"^\s*Name\s*=", _source(c), re.M)]
+    codes = [i for i, c in enumerate(cells) if c.get("cell_type") == "code"]
+    at = names[0] + 1 if names else (codes[0] if codes else len(cells))
+    cell = {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
+            "source": COPY_CELL.splitlines(keepends=True)}
+    if ids:
+        used = {c.get("id") for c in cells}
+        new, n = "copy-number", 2
+        while new in used:
+            new, n = f"copy-number-{n}", n + 1
+        cell["id"] = new
+    cells.insert(at, dict(sorted(cell.items())))
+
+
 def _scaffold_cell(scaffold, like, ids) -> dict:
     """A scaffold as a notebook cell, its source written as `like` (a
     solution cell's source) is, with an id if the notebook's cells have
@@ -1047,6 +1070,8 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
             continue
         copies.append((src, dest))
 
+    if worksheet and worksheet.get("numbered"):
+        _add_copy_cell(student["cells"], "id" in (student["cells"][0] if student["cells"] else {}))
     student["metadata"]["kilojoule"] = {
         "generated_by": GENERATED_BY,
         "generated_from": {

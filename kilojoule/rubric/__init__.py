@@ -18,6 +18,8 @@
     spreadsheet of rubric items by students to enter scores and mistake
     codes in, :func:`fill_rubrics` writes each student's scored rubric from
     it, and :func:`split_grading_packets` makes each student's PDF to return.
+    Numbered exam copies are graded by number, and :func:`link_scores`
+    joins the numbers to the names afterwards (:func:`read_covers`).
 
     From a terminal::
 
@@ -26,6 +28,7 @@
         python -m kilojoule.rubric combine Assignment-Rubric.md [-o Combined.md]
         python -m kilojoule.rubric sheet   Assignment-Rubric.md --students names.txt -o Scores.xlsx
         python -m kilojoule.rubric fill    Assignment-Rubric.md Scores.xlsx -o "Graded/{student}.md"
+        python -m kilojoule.rubric link    covers.csv --totals Totals.csv -o Totals-Names.csv
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ from ._notebook import GENERATED_BY, RubricBuild, build_rubric, fmt_points
 from ._render import DEFAULTS_FILE, check_overwrite, combine_rubrics, has_scores, render_rubric
 from ._scores import FillResult, fill_rubrics, score_rows, write_score_sheet
 from ._packets import PacketResult, build_grading_packets, combine_handwork, split_grading_packets
+from ._anonymous import LinkResult, anonymized_notebook, link_scores, notebook_copy, read_covers
 
 __all__ = [
     "export_rubric",
@@ -57,6 +61,11 @@ __all__ = [
     "combine_handwork",
     "split_grading_packets",
     "PacketResult",
+    "read_covers",
+    "link_scores",
+    "anonymized_notebook",
+    "notebook_copy",
+    "LinkResult",
     "parse_marker",
     "Marker",
     "RubricExport",

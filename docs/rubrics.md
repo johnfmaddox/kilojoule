@@ -417,6 +417,40 @@ build_grading_packets(students, ["P1", "P2"], "Packets", combined="Combined/{stu
 
 See [hand work](assignments.md#hand-work) for how the scan's pages are matched to parts.
 
+### Grading numbered copies
+
+An exam printed as [numbered copies](assignments.md#numbered-copies) is graded by number, so whoever grades doesn't see names. Everything above works with the copy numbers in place of the names:
+
+```python
+from kilojoule.assignments import sort_scans
+from kilojoule.rubric import (read_covers, combine_handwork, build_grading_packets, write_score_sheet,
+                              fill_rubrics, split_grading_packets, link_scores)
+
+# 1. sort the class's stack by copy: Sorted/<number>.pdf, Sorted/covers.pdf and covers.csv
+sort_scans("Scans/", maps="Exam-Worksheet.json", output="Sorted")
+# 2. type each student's name into covers.csv from covers.pdf
+copies = read_covers("Sorted/covers.csv")            # {"11254": "Doe, Jane", ...}
+
+# 3. grade by number: {student} is the copy number from here on
+combine_handwork(None, ["P1", "P2"], notebook="Submissions/{name}*{problem}*.ipynb",
+                 handwork="Sorted/{student}.pdf", output="Combined/{student}-{problem}.pdf", copies=copies)
+build_grading_packets(list(copies), ["P1", "P2"], "Packets", combined="Combined/{student}-{problem}.pdf")
+write_score_sheet("Exam-Rubric.md", list(copies), "Scores.xlsx", codes="Codes.csv")
+fill_rubrics("Exam-Rubric.md", "Scores.xlsx", "Rubrics_Graded/{student}-Rubric.md", pdf=True, totals="Totals.csv")
+split_grading_packets("Packets", "Return/{student}.pdf", marked_dir="Packets_Marked",
+                      prepend="Rubrics_Graded/{student}-Rubric.pdf")
+
+# 4. join the numbers to the names
+link_scores(copies, totals="Totals.csv", output="Totals-Names.csv",
+            files={"Return/{student}.pdf": "Return_Named/{name}.pdf"}, covers_pdf="Sorted/covers.pdf")
+```
+
+- **The covers stay out.** `sort_scans()` leaves each copy's cover, where the student wrote their name, out of `<number>.pdf` and puts it in `covers.pdf`. Type the names into `covers.csv` (a `copy` and a `name` column) from it. `read_covers()` checks the list: each number's check digit, no copy listed twice, no name given to two copies, and (unless `require_names=False`) a name for every copy. Keep both files with the course's FERPA files.
+- **The notebook loses the name.** A student's notebook names them, in its `Name = '...'` cell and what that cell shows. With `copies=`, `combine_handwork()` finds each notebook by `{name}` and exports a copy of it with the name replaced by `Copy 11254`, in every cell's text and output (as typed in the notebook, and as on the cover, also as `First Last` for `Last, First`). The copy is written beside the notebook under a name without theirs and deleted after. A cell where a part of the name is still found (`by J. Doe`) is listed, to check before the packets go to a grader.
+- **The number the student typed** (`Copy = 48217`, which a numbered exam's notebook asks for) is checked against the cover's: a notebook with no number typed in, or another copy's number, is listed. A notebook the pattern doesn't find by name (a student filed under another name) is found by the number typed in it, and listed. The combined PDF, the packets, the score sheet and the rubrics are all by number.
+- **Linking** comes after grading: `link_scores()` writes the totals by name (a `name` column, then `copy`, the problems and the total, sorted by name, for the gradebook), and copies each file to return to one named for the student, with their cover first when `covers_pdf=` is given. It lists copies with scores and no name, and students with no scores.
+- From a terminal: `python -m kilojoule.rubric sheet Exam-Rubric.md --students Sorted/covers.csv -o Scores.xlsx` (the copy numbers, names typed in or not), and `python -m kilojoule.rubric link Sorted/covers.csv --totals Totals.csv -o Totals-Names.csv --file "Return/{student}.pdf=Return_Named/{name}.pdf" --covers-pdf Sorted/covers.pdf`.
+
 ### Grading packets
 
 `build_grading_packets()` writes `<problem>-Grading.pdf` for each problem. Each one holds every student's paper pages for that problem, then their notebook PDF for it.

@@ -439,7 +439,7 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
     return PacketResult(written, warnings)
 
 
-def combine_handwork(students, problems, notebook, handwork, output, engine=None):
+def combine_handwork(students, problems, notebook, handwork, output, engine=None, copies=None):
     """Export each student's notebook for each problem with their hand
     work (``export_pdf(handwork=...)``), ready for
     :func:`build_grading_packets` ``(combined=...)``
@@ -448,7 +448,18 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
     problem's notebook takes its own pages, by the page map its student
     version carries.
 
-    :param students: student names
+    For numbered copies graded without names (D122), give `copies`: then
+    ``{student}`` is the copy number and ``{name}`` the student's name,
+    for finding their notebook, and the notebook is exported with the
+    name replaced by ``Copy <number>``. The copy number the student typed
+    into it (``Copy = 48217``) is checked against the cover's, and a
+    notebook not found by name is found by it
+    (:func:`kilojoule.rubric.anonymized_notebook`), so the combined PDF
+    doesn't name them. Its hand work is the copy's sorted scan
+    (``"Sorted/{student}.pdf"``), which has no cover.
+
+    :param students: student names (with `copies`: the copy numbers to
+        combine, default all of them)
     :param problems: problem names, for ``{problem}``
     :param notebook: pattern for a student's notebook for a problem, e.g.
         ``"Submissions/{student}/{problem}.ipynb"``
@@ -458,20 +469,32 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
     :param output: pattern for the combined PDF, e.g.
         ``"Combined/{student}-{problem}.pdf"``
     :param engine: the LaTeX engine (default: as ``export_pdf``)
+    :param copies: the covers list (``covers.csv`` with the names typed
+        in) or ``{copy: name}``, for numbered copies
     :returns: a :class:`PacketResult`
     """
     import warnings as _warnings
 
     from ..export import export_pdf
+    from ._anonymous import _copies
 
+    names = _copies(copies) if copies is not None else {}
+    if copies is not None and students is None:
+        students = list(names)
     written, problems_found = [], []
     for student in [str(s) for s in students]:
+        fields = {"student": student, "name": names.get(student, student)}
+        if copies is not None and student not in names:
+            problems_found.append(f"{student}: not in the covers list")
+            continue
         for problem in [str(p) for p in problems]:
-            notebooks = _matches(notebook, student=student, problem=problem)
-            scans = _matches(handwork, student=student, problem=problem)
+            notebooks = _matches(notebook, problem=problem, **fields)
+            scans = _matches(handwork, problem=problem, **fields)
+            if copies is not None:
+                notebooks = _check_copy_typed(notebooks, notebook, problem, student, problems_found)
             if not notebooks:
                 problems_found.append(f"{student}, {problem}: no notebook matches "
-                                      f"{_fill(notebook, student=student, problem=problem)}")
+                                      f"{_fill(notebook, problem=problem, **fields)}")
                 continue
             if len(scans) != 1:
                 problems_found.append(
@@ -479,17 +502,75 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
                     f"{_fill(handwork, student=student, problem=problem)}, so the notebook is exported without "
                     "hand work")
             out = Path(_fill(output, student=student, problem=problem))
+            source, temporary = notebooks[0], None
+            if copies is not None:
+                temporary, left = _anonymous_copy(notebooks[0], student, names[student], problem)
+                source = temporary
+                problems_found += [f"{student}, {problem}: the notebook {w}" for w in left]
             with _warnings.catch_warnings(record=True) as caught:
                 _warnings.simplefilter("always")
                 try:
-                    export_pdf(filename=str(notebooks[0]), output=str(out), engine=engine,
+                    export_pdf(filename=str(source), output=str(out), engine=engine,
                                handwork=str(scans[0]) if len(scans) == 1 else None)
                 except (RuntimeError, OSError, ValueError) as e:
                     problems_found.append(f"{student}, {problem}: not exported: {e}")
                     continue
+                finally:
+                    if temporary is not None:
+                        temporary.unlink(missing_ok=True)
             problems_found += [f"{student}, {problem}: {w.message}" for w in caught if "handwork" in str(w.message)]
             written.append(out)
     return PacketResult(written, problems_found)
+
+
+def _check_copy_typed(notebooks, pattern, problem, number, problems_found) -> list:
+    """The notebook of copy `number`: the one found by name, checked
+    against the copy number typed into it, else the one the pattern finds
+    with any name whose typed number is `number`"""
+    from ._anonymous import notebook_copy
+
+    def typed(path):
+        try:
+            return notebook_copy(json.loads(Path(path).read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            return None
+
+    if notebooks:
+        found = typed(notebooks[0])
+        if found is None:
+            problems_found.append(f"{number}, {problem}: {notebooks[0].name} has no copy number typed in "
+                                  "(Copy = ...)")
+        elif found != number:
+            problems_found.append(f"{number}, {problem}: {notebooks[0].name} says it's copy {found}, but the "
+                                  f"cover with that name is copy {number}: check them")
+        return notebooks
+    others = sorted(Path(p) for p in glob.glob(_fill(pattern, problem=glob.escape(problem), name="*",
+                                                      student=glob.escape(number))))
+    by_number = [p for p in others if not p.name.startswith(".kj-copy-") and typed(p) == number]
+    if len(by_number) == 1:
+        problems_found.append(f"{number}, {problem}: found {by_number[0].name} by the copy number typed in it, "
+                              "not by the name on the cover")
+        return by_number
+    if len(by_number) > 1:
+        problems_found.append(f"{number}, {problem}: {len(by_number)} notebooks say they're copy {number}: "
+                              + ", ".join(p.name for p in by_number))
+    return []
+
+
+def _anonymous_copy(path: Path, number: str, name: str, problem: str) -> tuple:
+    """A copy of a student's notebook with their name replaced by the
+    copy number, written beside it (so its figures' relative paths still
+    work) under a name without theirs, for export
+
+    :returns: ``(path, warnings)``
+    """
+    from ._anonymous import anonymized_notebook
+
+    nb = json.loads(Path(path).read_text(encoding="utf-8"))
+    clean, left = anonymized_notebook(nb, number, name)
+    out = Path(path).with_name(f".kj-copy-{number}-{problem}.ipynb")
+    out.write_text(json.dumps(clean), encoding="utf-8")
+    return out, left
 
 
 def _marked_copy(packet, marked_dir):
