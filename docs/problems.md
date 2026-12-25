@@ -176,6 +176,24 @@ python -m kilojoule.problems show HT-0142
 
 `--unused-since ever` lists problems never used.
 
+### Browsing with widgets
+
+```python
+kj.problems.browse()
+kj.problems.browse("cylinder", kind="exam", unused="fa25")
+```
+
+**`kj.problems.browse()`** searches the same way with widgets, for choosing an assignment's problems:
+
+- **A search box** that narrows the list as you type.
+- **A drop-down for each thing that would narrow the list:** bank, kind, topic, each facet the banks list, and the courses the problems were used in. Each value shows how many problems it leaves; "any" takes the choice away.
+- **Not used since:** a term (`fa25`) keeps the problems not used in it or after; `never` (or `ever`, as on the command line) those never used.
+- **The list of problems found,** variants after the problem they're derived from. Pick one to see what its `problem.toml` says and its statement under **Problem** (its figures named, not shown). **Table** shows the search's table.
+- **Add to assignment** gathers problems for an assignment file: **Assignment** gives its `problems:` lines, each problem's source notebook (`Fin/Fin.ipynb`) relative to the working folder, with their minutes added up. **Take it out** and **Empty the assignment** undo it. Clear keeps the assignment.
+- **Find them** is the search as a line of code, and **Use it** the line that gets the problem picked, `kj.problems.get("HT-0142")`. Each box has a **Copy** button.
+
+It needs ipywidgets: `pip install "kilojoule[widgets]"`. Without it, `browse()` warns and shows the search's table instead. Open the notebook in the folder the assignment file will be in, or pass `relative_to=` its folder, so the paths are right.
+
 ## Checking the banks
 
 ```

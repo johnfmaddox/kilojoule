@@ -412,10 +412,19 @@ kiloJoule now needs Python 3.14.
 - ``kj.formulas.browse()``: widgets to search the formula library with:
   a search box, a drop-down for each ``applies_to`` key with the number
   of formulas each value leaves, and values for symbols with ranges.
-  Pick a formula to see it and a call to paste; the search is written
-  out as a ``kj.formulas.search(...)`` line to keep. Needs ipywidgets,
-  in the new ``kilojoule[widgets]`` extra; without it, ``browse()``
-  warns and shows the search's table.
+  Pick a formula to see it, a call to paste, and a button for each
+  symbol it states a range for, to give its value; the search is
+  written out as a ``kj.formulas.search(...)`` line to keep, and each
+  code box has a Copy button. Needs ipywidgets, in the new
+  ``kilojoule[widgets]`` extra; without it, ``browse()`` warns and
+  shows the search's table. Where widgets can't show (a PDF), the
+  output is the search line.
+- ``kj.problems.browse()``: the same for the problem banks, for
+  choosing an assignment's problems: a drop-down for bank, kind, topic,
+  each facet and the courses a problem was used in, a "not used since"
+  term, each problem's statement and details, and an assignment's
+  ``problems:`` lines for the problems added to it, with their minutes
+  added up.
 - An option the values given decide needn't be named: giving ``T_s``
   to ``plane_wall_generation_temperature`` means both surfaces are at
   it, giving ``T_s1`` and ``T_s2`` that they differ.

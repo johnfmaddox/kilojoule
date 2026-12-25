@@ -15,19 +15,12 @@ does the searching and writes the code, with no widgets, so it's tested
 on its own; :class:`FormulaBrowser` puts widgets on it.
 """
 
-import json
 import logging
 from collections import Counter
 
+from .._widgets import INSTALL, _escape, _string, copy_button  # noqa: F401 (copy_button: tests)
+
 logger = logging.getLogger(__name__)
-
-#: what to install for the widgets
-INSTALL = 'pip install "kilojoule[widgets]"  (or: uv add ipywidgets)'
-
-
-def _string(text):
-    """`text` as a Python string literal in double quotes"""
-    return json.dumps(str(text), ensure_ascii=False)
 
 
 def _value_code(value):
@@ -152,6 +145,13 @@ class Browse:
         first, not counting those given: what a value can narrow by"""
         return [n for n in self.found.ranges() if n not in self.given]
 
+    def ranges_of(self, formula):
+        """The symbols `formula` states a range for, not counting those
+        given: the values that would say whether it applies"""
+        from ._search import FormulaList
+
+        return [n for n in FormulaList([formula]).ranges() if n not in self.given]
+
     def units_of(self, name):
         """The units the formulas found give symbol `name` (the first that
         has it), as text: what a value of it is in, if none is given"""
@@ -164,7 +164,7 @@ class Browse:
     def code(self):
         """The line that finds them again:
         ``kj.formulas.search("Nusselt", flow="external", Re_D=2e4)``"""
-        args = [_string(self.text)] if self.text.strip() or self._conditions() else []
+        args = [_string(self.text)] if self.text.strip() else []
         args += [f"{k}={_value_code(v)}" for k, v in self._conditions().items()]
         return f"{self.prefix}.search({', '.join(args)})"
 
@@ -204,10 +204,14 @@ class FormulaBrowser:
         self.tabs = w.Tab(children=[self.detail, self.table])
         self.tabs.set_title(0, "Formula")
         self.tabs.set_title(1, "Table")
-        self.search_code = w.Textarea(description="Find them", rows=1, layout=full,
+        grow = w.Layout(flex="1 1 auto", width="auto")
+        self.search_code = w.Textarea(description="Find them", rows=1, layout=grow,
                                       style={"description_width": "6em"})
-        self.call_code = w.Textarea(description="Use it", rows=6, layout=full,
+        self.call_code = w.Textarea(description="Use it", rows=6, layout=grow,
                                     style={"description_width": "6em"})
+        self.copy_search = w.HTML()
+        self.copy_call = w.HTML()
+        self.its_values = w.HBox(layout=w.Layout(flex_flow="row wrap", align_items="center"))
         self.widget = w.VBox([
             w.HBox([self.words, self.clear], layout=full),
             self.facets,
@@ -216,8 +220,9 @@ class FormulaBrowser:
             self.message,
             self.count,
             self.results,
-            self.search_code,
-            self.call_code,
+            self.its_values,
+            w.HBox([self.search_code, self.copy_search], layout=full),
+            w.HBox([self.call_code, self.copy_call], layout=full),
             self.tabs,
         ])
 
@@ -287,6 +292,7 @@ class FormulaBrowser:
             ids = found.ids
             self.results.value = picked if picked in ids else (ids[0] if ids else None)
             self.search_code.value = self.state.code()
+            self.copy_search.value = copy_button(self.search_code.value)
         finally:
             self._busy = False
         self._show_selected()
@@ -306,12 +312,45 @@ class FormulaBrowser:
 
         formula = self.selected
         self.detail.clear_output()
+        self._show_its_values(formula)
         if formula is None:
             self.call_code.value = ""
+            self.copy_call.value = ""
             return
         self.call_code.value = formula.template(prefix=self.prefix)
+        self.copy_call.value = copy_button(self.call_code.value)
         with self.detail:
             display(Markdown(formula.markdown()))
+
+    def _show_its_values(self, formula):
+        """A button for each symbol the formula picked states a range for:
+        a click puts it in the value box, ready for a number"""
+        import ipywidgets as w
+
+        names = self.state.ranges_of(formula) if formula is not None else []
+        if not names:
+            self.its_values.children = []
+            return
+        buttons = []
+        for name in names:
+            units = self.state.units_of(name)
+            button = w.Button(description=name, layout=w.Layout(width="auto"),
+                              tooltip=f"give a value of {name}" + (f" ({units})" if units else ""))
+            button.on_click(lambda _, name=name: self.pick_symbol(name))
+            buttons.append(button)
+        self.its_values.children = [w.HTML("Narrow by its value of&nbsp;"), *buttons]
+
+    def pick_symbol(self, name):
+        """Put symbol `name` in the value box, with its units"""
+        if name not in self.symbol.options:
+            self._busy = True
+            try:
+                self.symbol.options = [*self.symbol.options, name]
+            finally:
+                self._busy = False
+        self.symbol.value = name
+        self.units.value = self.state.units_of(name)
+        self.message.value = f"Type a value of {_escape(name)}, then Add value."
 
     def _show_table(self):
         from IPython.display import Markdown, display
@@ -380,19 +419,22 @@ class FormulaBrowser:
 
     # ------------------------------------------------------------ showing
 
-    def _ipython_display_(self):
-        from IPython.display import display
+    def _repr_mimebundle_(self, include=None, exclude=None):
+        # the widgets, and for what can't show them (a PDF, a plain
+        # terminal) the search as a line of code
+        bundle = dict(self.widget._repr_mimebundle_(include=include, exclude=exclude) or {})
+        bundle["text/plain"] = repr(self)
+        bundle["text/markdown"] = self._markdown()
+        return bundle
 
-        display(self.widget)
+    def _markdown(self):
+        found = len(self.found)
+        return (f"Formula browser (its widgets show in a live notebook): {found} "
+                f"formula{'s' if found != 1 else ''}, found by `{self.code}`")
 
     def __repr__(self):
-        return f"<FormulaBrowser: {len(self.found)} formulas; {self.code}>"
-
-
-def _escape(error):
-    import html
-
-    return html.escape(str(error))
+        found = len(self.found)
+        return f"<FormulaBrowser: {found} formula{'s' if found != 1 else ''}; {self.code}>"
 
 
 def browse(text="", prefix="kj.formulas", **conditions):

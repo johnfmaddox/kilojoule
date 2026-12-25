@@ -61,12 +61,15 @@ kj.formulas.browse("Nusselt", flow="external")
 - **A drop-down for each `applies_to` key** that would narrow the list. Each value shows how many formulas it leaves; "any" takes the choice away. A key shows up once it would narrow what's found.
 - **Values for the symbols with ranges:** pick a symbol, type its value and units (the formula's own units are filled in), and **Add value**. Click a value's button to take it away.
 - **The list of formulas found.** Pick one to see everything about it under **Formula**, and a call to paste under **Use it**, as `.template()` gives. **Table** shows the search's table.
-- **Find them** is the search as a line of code, such as `kj.formulas.search("nusselt", flow="external", Re_D=20000)`.
+- **Narrow by its value of:** a button for each symbol the formula picked states a range for. Click one to put it in the value box, then type its value.
+- **Find them** is the search as a line of code, such as `kj.formulas.search("nusselt", flow="external", Re_D=20000)`. **Find them** and **Use it** each have a **Copy** button.
 
 > [!tip] Keep the search as code
 > Widgets don't print in a PDF, and they don't re-run with the notebook. Once you've found the formula, paste the **Find them** line or the **Use it** call into a cell in place of `browse()`.
 
-The browser needs ipywidgets: `pip install "kilojoule[widgets]"`, or `uv add ipywidgets` in a course folder. Without it, `browse()` warns and shows the search's table instead. A notebook exported to HTML keeps the widgets as they were, but not the formula under **Formula**.
+The browser needs ipywidgets: `pip install "kilojoule[widgets]"`, or `uv add ipywidgets` in a course folder. Without it, `browse()` warns and shows the search's table instead. A notebook exported to HTML keeps the widgets as they were, but not the formula under **Formula**; where widgets can't show at all, as in a PDF, the browser's output is its **Find them** line.
+
+`kj.problems.browse()` does the same for the problem banks: see [Problem banks](problems.md#browsing-with-widgets).
 
 ## Using a formula
 

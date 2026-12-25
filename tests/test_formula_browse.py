@@ -9,7 +9,7 @@ import warnings
 import pytest
 
 from kilojoule import Quantity, formulas, params
-from kilojoule.formulas._browse import Browse, FormulaBrowser, _value_code
+from kilojoule.formulas._browse import Browse, FormulaBrowser, _value_code, copy_button
 from kilojoule.formulas._search import FormulaList
 from kilojoule.formulas._sets import library
 
@@ -99,6 +99,21 @@ def test_clear_goes_back_to_everything():
     assert state.code() == "kj.formulas.search()"
 
 
+def test_a_formulas_own_ranges_leave_out_what_is_given():
+    state = Browse("hilpert")
+    names = state.ranges_of(formulas.hilpert)
+    assert "Re_D" in names
+    state.give("Re_D", 2e4)
+    assert "Re_D" not in state.ranges_of(formulas.hilpert)
+
+
+def test_a_copy_button_carries_the_code_escaped():
+    button = copy_button('kj.formulas.search("fin", L=Quantity(2, "cm"))\nx = 1')
+    assert button.startswith("<button") and ">Copy</button>" in button
+    assert 'data-code="kj.formulas.search(&quot;fin&quot;' in button and "&#10;x = 1" in button
+    assert copy_button("") == ""
+
+
 def test_values_are_written_as_code():
     assert _value_code(2e4) == "20000"
     assert _value_code(Quantity(0.7, "")) == "0.7"
@@ -173,6 +188,26 @@ def test_picking_a_formula_gives_a_call_to_paste():
     assert browser.selected is None and browser.call_code.value == ""
 
 
+def test_a_formulas_symbols_go_in_the_value_box():
+    browser = _browser("hilpert")
+    labels = [b.description for b in browser.its_values.children[1:]]
+    assert "Re_D" in labels
+    button = next(b for b in browser.its_values.children[1:] if b.description == "Re_D")
+    button.click()
+    assert browser.symbol.value == "Re_D" and "Re_D" in browser.message.value
+    browser.amount.value = "2e4"
+    browser._on_add()
+    assert browser.state.given == {"Re_D": 2e4}
+    assert "Re_D" not in [b.description for b in browser.its_values.children[1:]]
+
+
+def test_the_code_boxes_have_copy_buttons():
+    browser = _browser("hilpert")
+    assert "Copy" in browser.copy_search.value and "Copy" in browser.copy_call.value
+    browser.words.value = "zzz nothing matches"
+    assert browser.copy_call.value == "" and browser.its_values.children == ()
+
+
 def test_clear_empties_the_words_and_choices():
     browser = _browser("nusselt", flow="external")
     browser.clear.click()
@@ -184,6 +219,13 @@ def test_browse_gives_a_browser_and_says_what_it_finds():
     browser = formulas.browse("hilpert")
     assert isinstance(browser, FormulaBrowser)
     assert "kj.formulas.search(\"hilpert\")" in repr(browser)
+
+
+def test_where_widgets_cant_show_it_shows_the_search():
+    bundle = _browser("hilpert")._repr_mimebundle_()
+    assert "application/vnd.jupyter.widget-view+json" in bundle
+    assert bundle["text/markdown"].endswith('1 formula, found by `kj.formulas.search("hilpert")`')
+    assert bundle["text/plain"].startswith("<FormulaBrowser: 1 formula;")
 
 
 def test_without_ipywidgets_browse_warns_and_gives_the_search(monkeypatch):

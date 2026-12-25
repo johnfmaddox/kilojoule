@@ -10,6 +10,7 @@ folder changes::
     import kilojoule as kj
     kj.problems.search("cylinder", geometry="circular cylinder", kind="exam")
     kj.problems.get("HT-0142").folder
+    kj.problems.browse()          # the same with widgets, in a notebook
 
     python -m kilojoule.problems search cylinder --where geometry="circular cylinder"
     python -m kilojoule.problems new "Banks/heat-transfer/External/Cylinder in Crossflow"
@@ -87,8 +88,9 @@ from ._bank import (
 )
 from ._bank import record_use as _record_use
 
-__all__ = ["get", "search", "all", "banks", "variants", "reload", "validate", "new_problem", "refresh_formulas",
-           "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList", "ProblemFileWarning",
+__all__ = ["get", "search", "browse", "all", "banks", "variants", "reload", "validate", "new_problem",
+           "refresh_formulas", "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList",
+           "ProblemFileWarning",
            "NewProblem", "Provenance", "Use", "Term", "BANK_FILE", "PROBLEM_FILE", "KINDS", "USE_KINDS", "ORIGINS"]
 
 _library = Library()
@@ -114,6 +116,22 @@ def search(text: str = "", **conditions) -> ProblemList:
     ``search("cylinder", kind="exam", geometry="circular cylinder")``"""
     found = all().search(text)
     return found.where(**conditions) if conditions else found
+
+
+def browse(text: str = "", unused: str = "", **conditions):
+    """A problem browser to show in a notebook: a search box, a drop-down
+    for each thing that narrows the list, a "not used since" term, each
+    problem's statement, and the ``problems:`` lines of an assignment
+    file for the problems added to it. Needs ipywidgets
+    (``pip install "kilojoule[widgets]"``); without it, the search's
+    table::
+
+        kj.problems.browse("cylinder", kind="exam", unused="fa25")
+
+    See :mod:`kilojoule.problems._browse`."""
+    from ._browse import browse as _browse
+
+    return _browse(text, unused=unused, **conditions)
 
 
 def banks() -> dict:
