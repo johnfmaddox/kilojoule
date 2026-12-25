@@ -75,7 +75,25 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _plain_output():
+    """Print what the terminal can't show as ``?`` rather than fail, and
+    mark variants with ``->`` where it can't show ``↳`` (Windows code
+    pages, output piped to a file)"""
+    from . import _bank
+
+    for stream in (sys.stdout, sys.stderr):
+        encoding = getattr(stream, "encoding", None) or "utf-8"
+        try:
+            _bank.VARIANT_MARK.encode(encoding)
+        except (UnicodeEncodeError, LookupError):
+            if stream is sys.stdout:
+                _bank.VARIANT_MARK = "->"
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(errors="replace")
+
+
 def main(argv=None) -> int:
+    _plain_output()
     args = _parser().parse_args(argv)
     if args.command == "validate":
         issues = validate(args.start, strict=args.strict)

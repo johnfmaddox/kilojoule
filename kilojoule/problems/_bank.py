@@ -63,6 +63,9 @@ PROVENANCE_FIELDS = ("origin", "source", "reference", "url", "note")
 USE_FIELDS = ("course", "term", "assignment", "kind", "version", "date", "solutions", "public", "instructor",
               "note")
 _SKIP_FOLDERS = {"Solution", "__pycache__", "node_modules", "student"}
+#: marks a variant in a list of problems, after the problem it's derived from
+#: (the command line uses "->" where the terminal can't show it)
+VARIANT_MARK = "↳"
 
 
 class ProblemFileWarning(UserWarning):
@@ -1160,7 +1163,7 @@ class ProblemList(list):
         if not self:
             return "(no problems)"
         heads = ("ID", "Title", "Kind", "Min") + (("Last used",) if self._any_used() else ())
-        rows = [((("  ↳ " if p.derived_from in self.ids() else "") + p.id, p.title, ", ".join(p.kind),
+        rows = [(((f"  {VARIANT_MARK} " if p.derived_from in self.ids() else "") + p.id, p.title, ", ".join(p.kind),
                   "" if p.minutes is None else f"{p.minutes:g}") + ((_last_used(p),) if len(heads) > 4 else ()))
                 for p in self._rows()]
         widths = [max(len(r[i]) for r in rows + [heads]) for i in range(len(heads))]

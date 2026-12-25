@@ -495,3 +495,17 @@ def test_the_command_line_records_uses(bank, capsys):
     assert "ME321 Spring 2023: Exam 1" in capsys.readouterr().out
     assert main(["validate", "--strict"]) == 1
     assert "gives no provenance" in capsys.readouterr().out
+
+
+def test_a_terminal_that_cant_show_the_variant_mark(bank, monkeypatch):
+    """Windows code pages and piped output: ``->`` for the mark, ``?`` for
+    other characters, rather than a UnicodeEncodeError"""
+    import io
+    import sys
+
+    buffer = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(buffer, encoding="cp1252"))
+    monkeypatch.setattr(_bank, "VARIANT_MARK", "↳")
+    assert main(["list"]) == 0
+    sys.stdout.flush()
+    assert "  -> HT-0003" in buffer.getvalue().decode("cp1252")
