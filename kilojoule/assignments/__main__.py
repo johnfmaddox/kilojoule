@@ -49,6 +49,9 @@ def main(argv=None) -> int:
                          help="replace a student version this didn't write, or one edited since")
     student.add_argument("--include", action="append", default=[], metavar="FILE",
                          help="another file to copy beside it, relative to the notebook (repeatable)")
+    student.add_argument("--checks", choices=["find", "none"], default="none",
+                         help="find: add a locked cell checking each part's answers against .solution_hashes "
+                              "(default: none; a build adds them unless its checks are none)")
     student.add_argument("--dry-run", action="store_true", help="report what would be kept, write nothing")
     student.add_argument("--run", action="store_true",
                          help="run each student version from the top and report the errors")
@@ -171,7 +174,7 @@ def main(argv=None) -> int:
     for nb in notebooks:
         try:
             result = export_student(nb, output=args.output, overwrite=args.overwrite,
-                                    include=args.include, write=not args.dry_run)
+                                    include=args.include, write=not args.dry_run, checks=args.checks)
         except (NbgraderMetadataError, EditedByHandError, ValueError, OSError) as e:
             print(f"{nb}: not written: {e}")
             failed += 1

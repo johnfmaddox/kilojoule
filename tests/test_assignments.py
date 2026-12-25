@@ -78,7 +78,7 @@ def test_a_student_marker_is_no_display_option_and_no_rubric_item():
 
 
 def test_the_statement_is_kept_without_a_mark_and_locked():
-    out, reports, warnings, _, _ = student(
+    out, reports, warnings, _, _, _ = student(
         md("# Turbine\nIntro"),
         md("## Given\nSteam enters"),
         md("A table of the streams"),
@@ -107,13 +107,13 @@ def test_statement_cells_end_at_the_next_heading_of_their_level():
 
 
 def test_everything_else_is_removed_by_default():
-    out, reports, _, _, _ = student(md("# T"), code("x = 1"), code("%%showcalc\ny = 2"), md("Notes"))
+    out, reports, _, _, _, _ = student(md("# T"), code("x = 1"), code("%%showcalc\ny = 2"), md("Notes"))
     assert sources(out) == ["# T"]
     assert [r.kept for r in reports] == ["title", "", "", ""]
 
 
 def test_a_marker_on_the_first_line_keeps_the_cell():
-    out, reports, _, _, _ = student(
+    out, reports, _, _, _, _ = student(
         md("# T"),
         code("%%showcalc\n#[student]\n# Pan wall thickness\nt = Quantity(5,'mm')"),
         code("#[student locked]\nkj.check_solutions(['T_s'])"),
@@ -139,7 +139,7 @@ def test_a_marker_ending_a_statement_keeps_that_statement_and_the_comments_above
         "p[1] = Quantity(\n"
         "    3, 'MPa')\n"
     )
-    out, reports, warnings, _, _ = student(md("# T"), code(source))
+    out, reports, warnings, _, _, _ = student(md("# T"), code(source))
     assert sources(out)[1] == (
         "import kilojoule as kj\n\n# Inlet temperature\nT[1] = Quantity(600, 'degC')\np[1] = Quantity(\n    3, 'MPa')"
     )
@@ -156,7 +156,7 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
         "q_r = sigma*(T_s**4 - T_sur**4)\n"
         "#= q = h*A*(T_s - T_inf)   #[2 show=sn]\n"
     )
-    out, _, warnings, _, _ = student(md("# T"), code(source))
+    out, _, warnings, _, _, _ = student(md("# T"), code(source))
     assert sources(out)[1] == (
         "%%showcalc\n"
         "sigma = kj.constants.stefan_boltzmann  #[hide]\n"
@@ -168,26 +168,26 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
 
 
 def test_markdown_comments_are_removed_from_kept_cells():
-    out, _, _, _, _ = student(md("# T <!--[90]-->"), md("## (a) Power [10 points] <!--[10] Turbine-->\n"
+    out, _, _, _, _, _ = student(md("# T <!--[90]-->"), md("## (a) Power [10 points] <!--[10] Turbine-->\n"
                                                      "<!--\n[3] uses the first law\n-->\nFind it."),
                            md("```\n<!-- in code -->\n```", ), md("<!--[student]-->\n```\n<!-- in code -->\n```"))
     assert sources(out) == ["# T", "## (a) Power [10 points]\nFind it.", "```\n<!-- in code -->\n```"]
 
 
 def test_a_marker_that_keeps_nothing_warns():
-    _, _, warnings, _, _ = student(md("# T"), code("x = 1\n\n#[student]\n"))
+    _, _, warnings, _, _, _ = student(md("# T"), code("x = 1\n\n#[student]\n"))
     assert warnings == ["cell 1, line 3: `#[student]` keeps no statement"]
 
 
 def test_store_solutions_in_a_kept_cell_warns():
-    _, _, warnings, _, _ = student(md("# T"), code("#[student]\nstore_solutions(['x'])"))
+    _, _, warnings, _, _, _ = student(md("# T"), code("#[student]\nstore_solutions(['x'])"))
     assert "store_solutions()" in warnings[0]
 
 
 def test_only_the_attachments_a_kept_cell_shows_are_kept():
     cell = md("<!--[student]-->\n![s](attachment:a.png)")
     cell["attachments"] = {"a.png": {"image/png": "AAAA"}, "b.png": {"image/png": "BBBB"}}
-    out, _, _, _, _ = student(md("# T"), cell)
+    out, _, _, _, _, _ = student(md("# T"), cell)
     assert out["cells"][1]["attachments"] == {"a.png": {"image/png": "AAAA"}}
 
 
@@ -197,7 +197,7 @@ def test_nbgrader_metadata_is_refused():
 
 
 def test_notebook_metadata_keeps_the_kernel_and_drops_the_rest():
-    out, _, _, _, _ = student(md("# T"))
+    out, _, _, _, _, _ = student(md("# T"))
     assert out["metadata"] == {"kernelspec": {"name": "python3"}}
 
 
@@ -303,7 +303,7 @@ def test_find_in_a_plain_code_cell_is_no_rubric_warning():
 
 
 def test_each_part_gets_a_scaffold_in_place_of_its_first_removed_code_cell():
-    out, reports, warnings, _, scaffolds = student(
+    out, reports, warnings, _, scaffolds, _ = student(
         md("# Turbine") | {"id": "title"},
         md("## Given\nSteam"),
         code("#[student]\nimport kilojoule as kj"),
@@ -329,14 +329,14 @@ def test_each_part_gets_a_scaffold_in_place_of_its_first_removed_code_cell():
 
 
 def test_a_part_with_no_removed_code_cell_gets_its_scaffold_after_its_last_kept_cell():
-    out, _, _, _, scaffolds = student(
+    out, _, _, _, scaffolds, _ = student(
         md("# T"), md("### (a) Power"), md("<!--[student]-->\nHint"), md("Discussion"),
         ran("#[student]\nx = 1\ny = 2  #[find]", ("y", "kW")),
         md("### (b) Next"),
     )
     # y's line is kept, so it gets no scaffold: the kept code assigns it
     assert scaffolds == [] and sources(out)[3] == "x = 1\ny = 2"
-    out, _, _, _, scaffolds = student(
+    out, _, _, _, scaffolds, _ = student(
         md("# T"), md("### (a) Power"), md("<!--[student]-->\nHint"),
         md("### (b) Next"),
     )
@@ -344,13 +344,13 @@ def test_a_part_with_no_removed_code_cell_gets_its_scaffold_after_its_last_kept_
 
 
 def test_find_on_a_kept_line_warns_and_is_removed():
-    out, _, warnings, _, _ = student(md("# T"), code("#[student]\nx = 1  #[find]\n#[find]\ny = 2"))
+    out, _, warnings, _, _, _ = student(md("# T"), code("#[student]\nx = 1  #[find]\n#[find]\ny = 2"))
     assert sources(out)[1] == "x = 1\ny = 2"
     assert sum("`find` on a kept line" in w for w in warnings) == 2
 
 
 def test_answers_before_any_part_and_a_moved_answer():
-    out, _, warnings, _, scaffolds = student(
+    out, _, warnings, _, scaffolds, _ = student(
         md("# T"), md("## Find\nthe power and the heat"),
         md("## Solution"),
         ran("%%showcalc\nW = 5  #[find]", ("W", "kJ")),
@@ -364,13 +364,13 @@ def test_answers_before_any_part_and_a_moved_answer():
 
 
 def test_an_answer_without_saved_units_gets_no_unit_comment_and_a_warning():
-    out, _, warnings, _, _ = student(md("# T"), md("### (a) A"), code("%%showcalc\nx = 1  #[find]"))
+    out, _, warnings, _, _, _ = student(md("# T"), md("### (a) A"), code("%%showcalc\nx = 1  #[find]"))
     assert sources(out)[2] == "%%showcalc\nx = ..."
     assert any("no units saved for `x`" in w for w in warnings)
 
 
 def test_questions_keep_their_answers_apart():
-    out, _, _, _, scaffolds = student(
+    out, _, _, _, scaffolds, _ = student(
         md("# HW"), md("## Question 1\nFirst"), ran("a = 1  #[find]", ("a", "m")),
         md("## Question 2\nSecond"), md("### (a) Part"), ran("b = 1  #[find]", ("b", "s")),
     )
@@ -551,3 +551,63 @@ def test_run_errors_students_see_or_only_this_run_sees_are_expected():
     other = RunError(4, "NameError", "name 'x' is not defined", "y = x")
     assert name.expected and export.expected and not other.expected
     assert "(expected: an export cell, run without an editor)" in str(export)
+
+
+# ------------------------------------------------------------------ check cells (D86)
+
+
+def checked(*cells):
+    return student_notebook(notebook(*cells), checks="find")
+
+
+SETUP = code("#[student]\nimport kilojoule as kj\nfrom kilojoule.symbols import *")
+
+
+def test_a_locked_check_cell_follows_each_parts_scaffold():
+    version = checked(
+        md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")),
+        md("## (b) States"), ran("%%showcalc\nT[2] = 300  #[find]\nT['3'] = 400  #[find]", ("T[2]", "K"), ("T['3']", "K")))
+    cells = version.notebook["cells"]
+    texts = sources(version.notebook)
+    at = [i for i, s in enumerate(texts) if "check_solutions" in s]
+    assert [texts[i - 1].split("\n")[1] for i in at] == ["q = ...   # [W]", "T[2] = ...     # [K]"]
+    assert texts[at[0]].endswith('kj.check_solutions(["q"])')
+    assert texts[at[1]].endswith('kj.check_solutions(["T[2]", "T[\'3\']"])')
+    assert cells[at[0]]["metadata"] == {"editable": False, "deletable": False}
+    assert [(c.part, c.targets, c.after_scaffold) for c in version.checks] == [
+        ("a", ["q"], True), ("b", ["T[2]", "T['3']"], True)]
+    # no checks unless asked for
+    plain = student(md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    assert plain.checks == [] and not any("check_solutions" in s for s in sources(plain.notebook))
+
+
+def test_a_check_cell_uses_the_notebooks_name_for_kilojoule():
+    version = checked(md("# T"), code("#[student]\nimport kilojoule as thermo"), md("## (a) Heat"),
+                      ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    assert sources(version.notebook)[-1].endswith('thermo.check_solutions(["q"])')
+    version = checked(md("# T"), md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    assert sources(version.notebook)[-1].endswith('from kilojoule import check_solutions\ncheck_solutions(["q"])')
+
+
+def test_answers_kept_code_assigns_are_checked_after_it():
+    version = checked(md("# T"), SETUP, md("## (a) Heat"),
+                      code("%%showcalc\n#[student]\nq = ...  # [W]"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    texts = sources(version.notebook)
+    assert version.scaffolds == []
+    assert texts[-2] == "%%showcalc\nq = ...  # [W]" and texts[-1].endswith('kj.check_solutions(["q"])')
+    assert [(c.targets, c.after_scaffold) for c in version.checks] == [(["q"], False)]
+
+
+def test_hand_written_checks_mean_none_are_added():
+    version = checked(md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")),
+                      code("#[student locked]\nkj.check_solutions(['q'])"))
+    assert version.checks == []
+    assert sum("check_solutions" in s for s in sources(version.notebook)) == 1
+    assert any("no check cells were added" in w for w in version.warnings)
+
+
+def test_check_cells_get_ids_like_scaffolds():
+    cells = [dict(c, id=f"c{i}") for i, c in enumerate(
+        [md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W"))])]
+    version = checked(*cells)
+    assert [c.get("id") for c in version.notebook["cells"]][-2:] == ["find-a", "check-a"]

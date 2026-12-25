@@ -58,7 +58,7 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 
 - A cell that mixes student and instructor lines needs no split. Mark its student statements, and the student version holds only those, in order.
 - A statement-level marker can end a `#=` line too.
-- Check cells (`kj.check_solutions(…)`) are usually `#[student locked]`, so students run them but can't change them.
+- A build writes the check cells itself ([check cells](#check-cells)). One written by hand (`kj.check_solutions(…)`) is usually `#[student locked]`, so students run it but can't change it.
 - `student` and `locked` aren't display options, so `%%showcalc` and the rubric ignore them.
 
 ### What's cleaned from kept cells
@@ -95,11 +95,26 @@ eta_T = ...    # []
 - **An answer that kept code already assigns gets none**, though declaring it `Unknown(...)` in a kept Find section doesn't count: that names the answer, and the student still calculates it. A kept `%%showcalc` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
 - The export's report lists each scaffold: `add  scaffold for part (a) in place of cell 7: Wdot_T`.
 
+### Check cells
+
+A build whose checks are `find` (the default, except for numbered copies, whose default is `none`) puts a locked cell after each part's scaffold that checks the part's answers against the hash file (roadmap D86):
+
+```python
+# Check your answers: each is compared with the solution's, to 3 significant figures
+kj.check_solutions(["Wdot_T", "T[2]"])
+```
+
+- Students run it but can't change or delete it. It shows each answer with ✓ (correct), a mark for its first figure right, or ✗; an answer not calculated yet shows as `??` with ✗.
+- It names kiloJoule as the notebook's kept code imports it (`import kilojoule as kj`), or imports `check_solutions` itself.
+- A part whose answers kept code assigns (a hand-written scaffold) gets its check after its last kept code cell.
+- If kept code already calls `check_solutions()`, none are added, and the export says so: the hand-written cells can go.
+- `export_student(checks="find")` (`student --checks find`) adds them outside a build; by default it adds none. The export's report lists them: `add  check for part (a) after its scaffold: Wdot_T`.
+
 ### The answers and their hashes
 
 Building a problem or an assignment writes two kinds of file from the solution as saved (roadmap feature 23, D137, D146), so run and save it first:
 
-- **The hash file**, `.solution_hashes`, holds the `find` answers' hashes only. It goes beside the student version, where `kj.check_solutions(...)` in a kept cell checks a student's answers against it, and beside the solution handed out (`Solution/`). Entries a solution's own `store_solutions()` cell wrote are kept in it too.
+- **The hash file**, `.solution_hashes`, holds the `find` answers' hashes only. It goes beside the student version, where the [check cells](#check-cells) check a student's answers against it, and beside the solution handed out (`Solution/`). Entries a solution's own `store_solutions()` cell wrote are kept in it too.
 - **The answers**, `Instructor/<name>-Answers.toml` (beside the rubric, outside a problem folder), hold every scored rubric item in plain text: its number in the rubric (`a.3`, the score sheet's `P1.a.3`), its points and label, `manual` and `tol=`, which values are `find` answers, and each value its line assigned, in the units the solution shows. It's never handed out. Grading reads it to score answers automatically ([roadmap feature 23](roadmap.md#23-scoring-answers-automatically)).
 
 ```toml

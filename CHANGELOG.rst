@@ -318,6 +318,13 @@ kiloJoule now needs Python 3.14.
     checked in the score sheet. ``build_grading_packets(checks=...)``
     puts the Checks page first in each student's section;
     ``split_grading_packets()`` leaves it out of what goes back to them.
+  - Generated check cells (roadmap D86, feature 23 step 5): a build
+    whose checks are ``find`` puts a locked ``kj.check_solutions([...])``
+    cell after each part's scaffold in the student version, naming the
+    part's ``find`` answers, in place of hand-written check cells.
+    ``export_student(checks="find")`` (``student --checks find``) adds
+    them outside a build. ``StudentVersion`` has a sixth field,
+    ``checks``.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

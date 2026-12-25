@@ -220,8 +220,14 @@ def test_a_problem_build_writes_the_answers_and_the_hashes(monkeypatch, tmp_path
     report = result.report()
     assert "Instructor/Turbine-Answers.toml (5 items)" in report
     assert "find answers' hashes (1): Solution/.solution_hashes, Student/.solution_hashes" in report
+    student = json.loads((folder / "Student" / "Turbine.ipynb").read_text(encoding="utf-8"))
+    checks = ["".join(c["source"]) for c in student["cells"] if "check_solutions" in "".join(c["source"])]
+    assert len(checks) == 1 and 'check_solutions(["Wdot"])' in checks[0]  # D86
+    assert "add  check for" in result.student.report()
     result = build_problem(folder, pdf=False, exports=False, checks="none")
     assert not (folder / "Student" / ".solution_hashes").exists()
+    student = json.loads((folder / "Student" / "Turbine.ipynb").read_text(encoding="utf-8"))
+    assert not any("check_solutions" in "".join(c["source"]) for c in student["cells"])
     assert (folder / "Solution" / ".solution_hashes").is_file()  # the solution handed out after the exam
     with pytest.raises(ValueError, match="checks='all'"):
         build_problem(folder, pdf=False, exports=False, checks="all")

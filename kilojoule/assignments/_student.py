@@ -133,6 +133,32 @@ class Scaffold:
         return f"scaffold for {part} {where}: {', '.join(self.targets)}"
 
 
+@dataclass
+class CheckCell:
+    """A generated cell that checks a part's answers against the hash file
+    (``kj.check_solutions([...])``, roadmap D86), locked
+
+    :ivar part: the part's label, or ``None`` for answers before any part
+    :ivar targets: every answer of the part, as the solution writes it
+    :ivar index: the solution cell it follows (its scaffold's place, or
+        the part's last kept code cell)
+    :ivar after_scaffold: whether it follows the part's scaffold
+    :ivar source: the cell's code
+    """
+
+    part: Optional[str]
+    targets: List[str]
+    index: int
+    after_scaffold: bool
+    source: str
+    question: int = 1
+
+    def describe(self) -> str:
+        part = f"part ({self.part})" if self.part else "the answers before any part"
+        where = "after its scaffold" if self.after_scaffold else f"after cell {self.index}"
+        return f"check for {part} {where}: {', '.join(self.targets)}"
+
+
 class StudentVersion(NamedTuple):
     """What :func:`student_notebook` makes of a solution"""
 
@@ -144,6 +170,8 @@ class StudentVersion(NamedTuple):
     shown: List[str]
     """relative paths of the files kept cells show"""
     scaffolds: List[Scaffold]
+    checks: List[CheckCell] = []
+    """the check cells added (``checks="find"``)"""
 
 
 @dataclass
@@ -159,6 +187,7 @@ class StudentExport:
     :ivar notebook: the student version's JSON, as a dict
     :ivar written: whether the file was written (``False`` for a dry run)
     :ivar scaffolds: the cells added for the parts' answers
+    :ivar checks: the cells added to check them (``checks="find"``)
     """
 
     path: Path
@@ -169,6 +198,7 @@ class StudentExport:
     notebook: dict = field(repr=False, default_factory=dict)
     written: bool = False
     scaffolds: List[Scaffold] = field(default_factory=list)
+    checks: List[CheckCell] = field(default_factory=list)
 
     @property
     def kept(self) -> List[CellReport]:
@@ -186,6 +216,8 @@ class StudentExport:
             out.append(f"  {mark} {c.index:3d} {c.cell_type:<8} {c.first_line}{why}")
         for scaffold in self.scaffolds:
             out.append(f"  add  {scaffold.describe()}")
+        for check in self.checks:
+            out.append(f"  add  {check.describe()}")
         for f in self.files:
             out.append(f"  copied {f}")
         for w in self.warnings:
@@ -669,15 +701,7 @@ def _scaffolds(cells, statement, produced, warnings) -> List[Scaffold]:
         group = [a for a in group if a.target not in kept_targets]
         if not group:
             continue
-        if label is not None:
-            start = headings[(q, label)]
-        else:
-            first = min(a.cell for a in group)
-            start = max([i for i in statement if i < first], default=-1)
-        # to the next part or question heading
-        end = next((i for i in range(start + 1, len(cells))
-                    if statement.get(i, "").startswith("part ") or statement.get(i) in ("question heading", "title")),
-                   len(cells))
+        start, end = _part_range(cells, statement, headings, label, group, q)
         removed = [i for i in range(start + 1, end) if cells[i].get("cell_type") == "code" and i not in produced]
         if removed:
             index, replaces = removed[0], True
@@ -686,6 +710,86 @@ def _scaffolds(cells, statement, produced, warnings) -> List[Scaffold]:
         found.append(Scaffold(label, [a.target for a in group], index, replaces, _scaffold_source(group),
                               [a.units for a in group], q))
     return sorted(found, key=lambda scaffold: scaffold.index)
+
+
+def _part_range(cells, statement, headings, label, group, question):
+    """``(start, end)``: the cells of a group's part, from its heading (or
+    the last statement cell before its first answer) to the next part or
+    question heading"""
+    if label is not None:
+        start = headings[(question, label)]
+    else:
+        first = min(a.cell for a in group)
+        start = max([i for i in statement if i < first], default=-1)
+    end = next((i for i in range(start + 1, len(cells))
+                if statement.get(i, "").startswith("part ") or statement.get(i) in ("question heading", "title")),
+               len(cells))
+    return start, end
+
+
+#: what a generated check cell says above its call
+CHECK_COMMENT = "# Check your answers: each is compared with the solution's, to 3 significant figures"
+_ALIAS_RE = re.compile(r"^\s*import\s+kilojoule(?:\s+as\s+(\w+))?\s*$", re.M)
+
+
+def _check_source(targets, alias) -> str:
+    """A check cell's code: ``kj.check_solutions([...])`` with the
+    notebook's own name for kiloJoule, or an import of its own"""
+    names = "[" + ", ".join(json.dumps(t) for t in targets) + "]"
+    if alias:
+        return f"{CHECK_COMMENT}\n{alias}.check_solutions({names})"
+    return f"{CHECK_COMMENT}\nfrom kilojoule import check_solutions\ncheck_solutions({names})"
+
+
+def _check_cells(cells, statement, produced, scaffolds, warnings) -> List[CheckCell]:
+    """A check cell for each part with answers (D86): after the part's
+    scaffold, or else after its last kept code cell; none if kept code
+    checks answers itself"""
+    kept_code = [_source(new) for new in produced.values() if new["cell_type"] == "code"]
+    if any(_CHECK_RE.search(text) for text in kept_code):
+        warnings.append("kept code calls check_solutions(), so no check cells were added: "
+                        "the build can write them (checks: find), and the hand-written ones can go")
+        return []
+    answers = _answers(cells, [])
+    if not answers:
+        return []
+    alias = None
+    for text in kept_code:
+        m = _ALIAS_RE.search(text)
+        if m:
+            alias = m.group(1) or "kilojoule"
+            break
+    groups, headings = _group_answers(cells, statement, answers, [])
+    by_part = {(s.question, s.part): s for s in scaffolds}
+    found = []
+    for (q, label), group in groups.items():
+        targets = [a.target for a in group]
+        scaffold = by_part.get((q, label))
+        if scaffold is not None:
+            found.append(CheckCell(label, targets, scaffold.index, True, _check_source(targets, alias), q))
+            continue
+        start, end = _part_range(cells, statement, headings, label, group, q)
+        kept = [i for i in range(start, end) if i in produced and produced[i]["cell_type"] == "code"]
+        if not kept:
+            where = f"part ({label})" if label else "the answers before any part"
+            warnings.append(f"{where}: no scaffold or kept code cell to put its check after, so it has none")
+            continue
+        found.append(CheckCell(label, targets, kept[-1], False, _check_source(targets, alias), q))
+    return found
+
+
+def _check_cell(check, like, ids) -> dict:
+    """A check as a locked notebook cell"""
+    cell = {"cell_type": "code", "execution_count": None, "metadata": dict(_LOCK), "outputs": []}
+    if ids is not None:
+        base = "check-" + (check.part or "answers")
+        new, n = base, 2
+        while new in ids:
+            new, n = f"{base}-{n}", n + 1
+        ids.add(new)
+        cell["id"] = new
+    _set_source(cell, check.source, like)
+    return dict(sorted(cell.items()))
 
 
 def answer_groups(cells, warnings=None) -> list:
@@ -891,11 +995,14 @@ def statement_cells(cells) -> dict:
     return found
 
 
-def student_notebook(nb: dict, name="notebook"):
+def student_notebook(nb: dict, name="notebook", checks=None):
     """The student version of a solution notebook's JSON
 
     :param nb: the solution, as a dict (not changed)
     :param name: what messages call it
+    :param checks: ``"find"`` adds a locked cell checking each part's
+        answers against the hash file after its scaffold (D86); ``None``
+        or ``"none"``, none
     :returns: a :class:`StudentVersion`: the student version's JSON, a
         :class:`CellReport` per cell, warnings, the relative paths of
         files kept cells show, and the :class:`Scaffold` cells added
@@ -964,6 +1071,18 @@ def student_notebook(nb: dict, name="notebook"):
     scaffolds = _scaffolds(solution_cells, statement, produced, warnings)
     ids = {c["id"] for c in solution_cells if "id" in c} if any("id" in c for c in solution_cells) else None
     like = next((c.get("source", "") for c in solution_cells if c.get("cell_type") == "code"), "")
+    check_cells = _check_cells(solution_cells, statement, produced, scaffolds, warnings) if checks == "find" else []
+    with_scaffold = {(c.question, c.part): c for c in check_cells if c.after_scaffold}
+    alone = {}
+    for c in check_cells:
+        if not c.after_scaffold:
+            alone.setdefault(c.index, []).append(c)
+
+    def scaffold_cells(s):
+        out = [_scaffold_cell(s, like, ids)]
+        check = with_scaffold.get((s.question, s.part))
+        return out + ([_check_cell(check, like, ids)] if check is not None else [])
+
     before = {s.index: s for s in scaffolds if s.replaces}
     after = {}
     for s in scaffolds:
@@ -972,20 +1091,22 @@ def student_notebook(nb: dict, name="notebook"):
     cells = []
     for index in range(len(solution_cells)):
         if index in before:
-            cells.append(_scaffold_cell(before[index], like, ids))
+            cells += scaffold_cells(before[index])
         if index in produced:
             cells.append(produced[index])
-        cells += [_scaffold_cell(s, like, ids) for s in after.get(index, [])]
+        cells += [_check_cell(c, like, ids) for c in alone.get(index, [])]
+        for s in after.get(index, []):
+            cells += scaffold_cells(s)
     if "title" not in statement.values():
         warnings.append("the notebook has no heading, so it has no title cell")
     metadata = {k: v for k, v in nb.get("metadata", {}).items() if k in ("kernelspec", "language_info")}
     student = {"cells": cells, "metadata": metadata,
                "nbformat": nb.get("nbformat", 4), "nbformat_minor": nb.get("nbformat_minor", 5)}
-    return StudentVersion(student, reports, warnings, list(dict.fromkeys(shown)), scaffolds)
+    return StudentVersion(student, reports, warnings, list(dict.fromkeys(shown)), scaffolds, check_cells)
 
 
 def export_student(notebook=None, output=None, overwrite=False, include=(), write=True,
-                   worksheet=None) -> StudentExport:
+                   worksheet=None, checks=None) -> StudentExport:
     """Write the student version of a solution notebook
 
     Reads the notebook as saved on disk, so save it first.
@@ -1004,6 +1125,10 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
         placing hand work (``{"file", "problem", "key", "pages"}``; default: the
         one in ``<name>-Worksheet.json`` beside the solution, if there is
         one)
+    :param checks: ``"find"`` adds a locked cell after each part's
+        scaffold that checks its answers against ``.solution_hashes``
+        (``kj.check_solutions``, D86), as a build does unless its checks
+        are ``none``; ``None`` (the default) or ``"none"``, none
     :returns: a :class:`StudentExport`
     """
     if notebook is None:
@@ -1014,7 +1139,7 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     raw = source.read_bytes().decode("utf-8")
     text = raw.replace("\r\n", "\n")
     nb = json.loads(text)
-    student, reports, warnings, shown, scaffolds = student_notebook(nb, source.name)
+    student, reports, warnings, shown, scaffolds, check_cells = student_notebook(nb, source.name, checks=checks)
 
     if output is None:
         # a problem folder's layout: <name>.ipynb -> Student/<name>.ipynb
@@ -1090,7 +1215,8 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     }
     if worksheet:
         student["metadata"]["kilojoule"]["worksheet"] = worksheet
-    result = StudentExport(path, source, reports, [d for _, d in copies], warnings, student, scaffolds=scaffolds)
+    result = StudentExport(path, source, reports, [d for _, d in copies], warnings, student, scaffolds=scaffolds,
+                           checks=check_cells)
     if not write:
         return result
     if path.exists() and not overwrite:

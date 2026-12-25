@@ -1864,7 +1864,7 @@ Wdot_T = ...   # [MW]
 
 - **The target is written as in the solution (D84):** `Wdot_T`, `T[2]`, `states[3, 'h']`. Its units are those of the value when the solution ran, saved in the cell's output metadata as the rubric data is, and written as a unit comment. A part with several answers gets one line for each, in order. A part that already has a kept cell assigning the answer gets no generated scaffold. Answers are filed under parts by the rubric's rules (the latest part heading, or `@c`).
 - **A placeholder in showcalc (D85, decided by the user 2026-12-23).** `x = ...` assigns `Ellipsis` in plain Python, which is valid (guideline 1). In `%%showcalc` it would be a placeholder: shown as the target with a highlighted "?" in its units, listed in the cell's summary as still to do, and bound to nothing, as unknowns aren't (guideline 3). A later cell or a `kj.Summary()` that uses it sees an unknown. With this, scaffolds no longer need to be commented out.
-- **Check cells (D86, later).** Homework hashes answers with `store_solutions` in removed cells and checks them with `kj.check_solutions` in kept ones, both written by hand. With `find` markers, both could be generated: the answers hashed when the solution runs with an assignment prefix in `setup()`, and a check cell placed after each scaffold. Left until steps 1–3 are in use.
+- **Check cells (D86, built 2026-12-25 as feature 23's step 5).** Homework hashed answers with `store_solutions` in removed cells and checked them with `kj.check_solutions` in kept ones, both written by hand. The build now writes both: the hash file from the `find` answers (D137), and a locked check cell after each part's scaffold (feature 23, step 5).
 
 #### The student notebook
 
@@ -2436,7 +2436,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 2. ~~**Collecting** (D138): `check_submissions()` and `python -m kilojoule.rubric check`.~~ (done 2026-12-25)
 3. ~~**Matching and scoring** (D139, D140): auto scores in the score sheet's blank cells, with comments.~~ (done 2026-12-25)
 4. ~~**The grader's note** (D141): the packets' Checks pages and the class summary.~~ (done 2026-12-25)
-5. **Generated check cells** (D86) in student versions, for the items `checks:` hands out.
+5. ~~**Generated check cells** (D86) in student versions, for the items `checks:` hands out.~~ (done 2026-12-25)
 6. **Versions**, with feature 22's assignments (step 4 there).
 
 Pilot: ME325 Exam 2 P1 (converted 2026-12-24), with made-up student notebooks (right, renamed, close and wrong answers), before a real class.
@@ -2497,6 +2497,13 @@ The user asked, starting step 2: "The instructor solution provides a plain text 
 - **Packets** (`build_grading_packets(checks=PATTERN)`): the Checks page first in each student's section, stamped "Checks, for the grader", a "Checks" line in the contents and bookmarks (before a combined PDF's parts); the page index records `checks_pages` per student, and `split_grading_packets()` starts each student's pages after them (an older index has none).
 - **Pilot:** the step-3 pilot's seven students: a Checks page each (two pages: 15 items in 5 parts), comments on all 105 valued cells (90 scores, 15 notes) and the error on Max's problem row, and a packet of three students with their Checks pages first.
 - Tests: `tests/test_rubric_score.py` (35 with step 3's), `tests/test_grading_packets.py` (2 more).
+
+#### Step 5, done 2026-12-25: generated check cells (D86)
+
+- **`student_notebook(nb, checks="find")`** (`assignments/_student.py`, `_check_cells`, `CheckCell`): each part's `find` answers (grouped as the scaffolds are, kept code's included) get a cell `kj.check_solutions(["Wdot_T", "T[2]"])` under a one-line comment, locked (`editable`/`deletable` false), id `check-<part>`. It follows the part's scaffold, or else the part's last kept code cell (a hand-written scaffold); a part with neither gets none, with a warning. The call uses the alias kept code imports kiloJoule as (`import kilojoule as X`), else imports `check_solutions` itself. Kept code calling `check_solutions()` already means none are added, with a warning. `_part_range` is shared with the scaffolds.
+- **Where it applies:** `build_problem(checks=)` and `build_assignment(checks=)` pass their checks to `export_student`, so numbered copies (`none` by default) get none; `export_student(checks=None)` and `student --checks none` stay as before by default. `StudentVersion` gained a sixth field, `checks` (the tests that unpacked five now unpack six), and `StudentExport.checks` and its report list them.
+- **Pilot:** the scratch Exam 2 P1 built again: five check cells, one after each part's scaffold, `kj.check_solutions(["hbar_i"])` and so on; the solution's values check as correct against `Student/.solution_hashes`, 20% off as incorrect (L's as partial, its first figure matching), and a missing name as incorrect.
+- Tests: `tests/test_assignments.py` (5), `tests/test_rubric_values.py` (the build's checks).
 
 ## Refactoring
 
@@ -2798,7 +2805,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D83 | nbgrader metadata (feature 20) | **Built** (2026-12-23, as proposed, open to change): converted by a migrate rule in each course's notebook pass (cells without `remove` get `#[student]`, `locked`/`grade` add `locked`), not read by the export, which refuses a notebook that still has it |
 | D84 | A part's answers (feature 20) | **Decided** (2026-12-23, user: `find`, matching the Find list; considered `answer`): a `find` option on the line that calculates it (`#[5 find]`, `#[find]`); the student copy gets `target = ...   # [units]` in place of the part's first removed code cell, units from the value the solution saved. **Built** 2026-12-23 |
 | D85 | `x = ...` in `%%showcalc` (feature 20) | **Decided** (2026-12-23, user): a placeholder, shown with a highlighted ? in its units, listed as to do, bound to nothing (an unknown); plain Python binds `Ellipsis`. Units from a unit comment (`# [MW]`), else its column or name. **Built** 2026-12-23 |
-| D86 | Generated check cells (feature 20) | **Open, later** (2026-12-23): hash `find` values when the solution runs with an assignment prefix and generate the `check_solutions` cells, in place of hand-written `store_solutions`/`check_solutions` cells |
+| D86 | Generated check cells (feature 20) | **Built** (2026-12-25, feature 23 step 5; open since 2026-12-23): with checks `find`, a locked `kj.check_solutions([...])` cell after each part's scaffold (or its last kept code cell), the part's `find` answers as the solution writes them; none if kept code checks answers itself. The hashes come from the build (D137), not an assignment prefix in `setup()`. Considered: one check cell at the end |
 | D87 | Locks in the student copy (feature 20) | **Built** (2026-12-23, as proposed, open to change): the statement's cells and cells marked `locked` written `editable: false`, `deletable: false`; no nbgrader metadata written. Considered: writing it on locked cells, as CoCalc does |
 | D88 | How the worksheet is made (feature 20) | **Built** (2026-12-23, as proposed, open to change): pandoc with a template shipped with kiloJoule, the course's style and fields from its profile; Given Markdown, the Given code cells' outputs, the Find list; a raw `text/latex` cell overrides the Given for hand layout. Built with `kjworksheet.sty`; the profile's `worksheet` table gives `style` and `preamble` |
 | D89 | Work space for each part (feature 20) | **Built** (2026-12-23, as proposed, open to change): a page per part by default, `pages=` or `space=` in the part heading's marker; the part's question at the top and an answer line for each answer, with units, at the bottom. `pages=` built; `space=` built 2026-12-24 (step 11) |

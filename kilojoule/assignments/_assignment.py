@@ -326,7 +326,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         list of numbers and names (``<name>-Copies.csv``) are written
         beside the roster, not with the course's files.
     :param checks: ``find`` gives students the hashes of the answers
-        they're asked for, ``none`` none (default: the file's
+        they're asked for and a locked cell checking each part's answers
+        (D86), ``none`` neither (default: the file's
         ``checks:``, else ``none`` for numbered copies and ``find``
         otherwise)
     :returns: an :class:`AssignmentBuild`
@@ -476,7 +477,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         if numbers:
             carried["numbered"] = True  # a numbered exam: the student version asks for the copy number
         try:
-            problem.student = export_student(problem.notebook, overwrite=overwrite, worksheet=carried)
+            problem.student = export_student(problem.notebook, overwrite=overwrite, worksheet=carried,
+                                             checks=checks)
             warnings += [f"P{n}: {w}" for w in problem.student.warnings]
         except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
             warnings.append(f"P{n}: student version not written: {e}")

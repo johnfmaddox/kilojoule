@@ -269,8 +269,9 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     :param codes: print each worksheet page's QR code
     :param extra: how many extra-work sheets the worksheet ends with
     :param checks: ``find`` gives students the hashes of the answers they're
-        asked for (``Student/.solution_hashes``); ``none`` gives them none,
-        for an exam (roadmap feature 23, D137). The answers of every rubric
+        asked for (``Student/.solution_hashes``) and a locked cell after
+        each part's scaffold that checks them (D86); ``none`` gives them
+        neither, for an exam (roadmap feature 23, D137). The answers of every rubric
         item go into ``Instructor/<name>-Answers.toml`` either way (D146).
     :returns: a :class:`ProblemBuild`
     """
@@ -293,7 +294,7 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     # the student version made next carries the new page map, so a warning that the old one doesn't is moot
     result.warnings += [f"worksheet: {w}" for w in result.worksheet.warnings
                         if "doesn't carry this page map" not in w]
-    result.student = export_student(found.notebook, output=found.student, overwrite=overwrite)
+    result.student = export_student(found.notebook, output=found.student, overwrite=overwrite, checks=checks)
     result.warnings += [f"student version: {w}" for w in result.student.warnings]
 
     result.solution = export_solution(found.notebook, found.solution)
