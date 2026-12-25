@@ -2424,7 +2424,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
    - ~~**The layout's three folders and the answers in plain text** (D145-D147, the user's, 2026-12-25).~~ (built 2026-12-25)
 2. ~~**Collecting** (D138): `check_submissions()` and `python -m kilojoule.rubric check`.~~ (done 2026-12-25)
 3. ~~**Matching and scoring** (D139, D140): auto scores in the score sheet's blank cells, with comments.~~ (done 2026-12-25)
-4. **The grader's note** (D141): the packets' Checks pages and the class summary.
+4. ~~**The grader's note** (D141): the packets' Checks pages and the class summary.~~ (done 2026-12-25)
 5. **Generated check cells** (D86) in student versions, for the items `checks:` hands out.
 6. **Versions**, with feature 22's assignments (step 4 there).
 
@@ -2476,8 +2476,16 @@ The user asked, starting step 2: "The instructor solution provides a plain text 
 - **`fill_rubrics()`** warns about a mistake code entered for a student whose items all have numbers entered (it takes nothing off), the case D140 names.
 - **CLI:** `python -m kilojoule.rubric score RUBRIC SCORES --checks Checks --problem P --close 2%`.
 - **Pilot:** the scratch ME325 Exam 2 P1 given point markers (16 items, 5 `find`, one `manual`, one `#=` with no values) and built; the step-2 students plus a sign slip, units dropped and an answer in other units. All 90 expected cells were scored; the renamed resistance, the 1.5% `hbar_o`, the negative `q` and the unitless `L` were listed as renamed and close; the student with an error had a wrong `hbar_i` and three values missing after it; the answer in kW/(m²·K) was correct.
-- Not yet: the grader's note for renamed and close values (step 4).
 - Tests: `tests/test_rubric_score.py` (30).
+
+#### Step 4, done 2026-12-25: the grader's note (D141)
+
+- **Checks pages** (`rubric/_notes.py`, `write_note`, `note_path`): `<student>-<problem>-Checks.pdf` beside the checks, drawn with matplotlib (DejaVu Sans, TrueType so the text can be searched; the packets' contents pages use the PDF base fonts, which have no Δ or ·). The title, the problem and notebook, the points scored automatically of those checked, cells not run, then the errors (cell, first line, exception), then each part (the score sheet's plain-text label) with its items grouped as scored, correct but `manual`, renamed, close, not matched and not found, each item's label cut to one line and each value's line from `TargetMatch.text()`. Lines wrap by each style's font size; long lists run onto more pages.
+- **Summary** (`write_summary`): `summary.csv`, a row per valued item in rubric order with its points, label and `correct` count (`n/checked`, `manual` counted as correct), a column per student (blank for no check).
+- **Score sheet comments** (`score_checks`): every valued item's cell gets a comment by `AUTHOR` when blank or already the checker's: "Scored automatically", "Correct, but marked manual: score it by hand" or "Checked automatically, not scored", then the values. A cell cleared keeps a "not scored" comment; a blank cell with someone else's comment is the grader's and left alone. The problem's row gets the errors. `notes=True` (CLI `--no-notes`) writes the pages and summary; `ScoreResult.notes`, `.summary`.
+- **Packets** (`build_grading_packets(checks=PATTERN)`): the Checks page first in each student's section, stamped "Checks, for the grader", a "Checks" line in the contents and bookmarks (before a combined PDF's parts); the page index records `checks_pages` per student, and `split_grading_packets()` starts each student's pages after them (an older index has none).
+- **Pilot:** the step-3 pilot's seven students: a Checks page each (two pages: 15 items in 5 parts), comments on all 105 valued cells (90 scores, 15 notes) and the error on Max's problem row, and a packet of three students with their Checks pages first.
+- Tests: `tests/test_rubric_score.py` (35 with step 3's), `tests/test_grading_packets.py` (2 more).
 
 ## Refactoring
 
@@ -2834,7 +2842,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D138 | Collecting a student's values (feature 23) | **Decided** (2026-12-25, user): run each submission headless (time limit, past errors), collect names, arrays and table entries into `Checks/<student>-<problem>.json`. Considered: saved outputs, checking at submission |
 | D139 | Matching (feature 23) | **Built** (2026-12-25, step 3; decided 2026-12-25, user): by name at the stored significant figures (or `tol=`), by value under another name (same dimensions), close (2%, sign, ×1000, 273.15, units dropped) |
 | D140 | Automatic scores (feature 23) | **Built** (2026-12-25, step 3; decided 2026-12-25, user): full points for items correct by their own name; other-name and close matches only noted; never takes points off; blank cells only, green with a comment |
-| D141 | The grader's note (feature 23) | **Decided** (2026-12-25, user): a Checks page per student in the packets, cell comments in the score sheet, a class summary |
+| D141 | The grader's note (feature 23) | **Built** (2026-12-25, step 4; decided 2026-12-25, user): a Checks page per student in the packets, cell comments in the score sheet, a class summary |
 | D142 | `maximize`/`minimize` outside `%%showcalc` (feature 14) | **Built** (2026-12-25, step 1; for review): the call checks its arguments, warns that the optimizer searches only in a `%%showcalc` cell, and changes nothing, as an equation does nothing outside one. Considered: searching over the objective's sympy expression alone, which can't follow property calls |
 | D143 | How an optimized design variable is shown (feature 14) | **Built** (2026-12-25, step 1; for review): in the `design` style wherever its value is shown, in redrawn lines and the report; values solved on the way in the `solved` style |
 | D144 | Running the optimizer's cell again (feature 14) | **Built** (2026-12-25, step 1; for review): clears the values it wrote and makes the design variables design variables again; other cells' equations stay, unlike the solver's stale rule (D95), since running the call's cell doesn't change them |

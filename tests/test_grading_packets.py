@@ -178,3 +178,37 @@ def test_split_grading_packets_finds_one_marked_copy(submissions, tmp_path):
     # unmarked packets in their own folder are used as they are
     result = split_grading_packets("Packets", "Return/{student}.pdf")
     assert len(result.files) == 3
+
+
+def test_checks_pages_go_first_for_the_grader_and_not_back_to_the_student(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _pdf(tmp_path / "Code" / "Doe, Jane-P1.pdf", ["J nb1", "J nb2"])
+    _pdf(tmp_path / "Checks" / "Doe, Jane-P1-Checks.pdf", ["J checks"])
+    _pdf(tmp_path / "Checks" / "Roe, Rick-P1-Checks.pdf", ["R checks"])  # a check, no notebook PDF
+    build_grading_packets(["Doe, Jane", "Roe, Rick", "Poe, Ann"], ["P1"], "Packets",
+                          code="Code/{student}-{problem}.pdf", checks="Checks/{student}-{problem}-Checks.pdf")
+    reader = pypdf.PdfReader(tmp_path / "Packets" / "P1-Grading.pdf")
+    texts = [p.extract_text() for p in reader.pages]
+    assert [t.split("Doe")[0].split("Roe")[0].split("Poe")[0].strip() for t in texts[1:]] == [
+        "J checks", "J nb1", "J nb2", "R checks", "", ""]
+    assert "Doe, Jane — P1 — Checks, for the grader" in texts[1]
+    assert "Roe, Rick — P1: nothing submitted" in texts[5]
+    contents = " | ".join(" ".join(line.split()) for line in texts[0].splitlines()[2:])
+    assert contents == ("Doe, Jane 2 | Checks 2 | Code 3–4 | Roe, Rick 5 | Checks 5 | Code none | "
+                        "Poe, Ann 7 | Checks none | Code none")
+    index = json.loads((tmp_path / "Packets" / "grading-packets.json").read_text(encoding="utf-8"))
+    assert [(e["first_page"], e["pages"], e["checks_pages"]) for e in index["packets"][0]["students"]] == [
+        (1, 3, 1), (4, 2, 1), (6, 1, 0)]
+    split_grading_packets("Packets", "Return/{student}.pdf")
+    assert [t.split("Doe")[0].strip() for t in _texts(tmp_path / "Return" / "Doe, Jane.pdf")] == ["J nb1", "J nb2"]
+    assert len(_texts(tmp_path / "Return" / "Roe, Rick.pdf")) == 1  # the page saying nothing was submitted
+
+
+def test_checks_pages_come_before_a_combined_pdfs_parts(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _pdf(tmp_path / "Combined" / "Doe, Jane-P1.pdf", ["J hand", "J code"])
+    _pdf(tmp_path / "Checks" / "Doe, Jane-P1-Checks.pdf", ["J checks"])
+    build_grading_packets(["Doe, Jane"], ["P1"], "Packets", combined="Combined/{student}-{problem}.pdf",
+                          checks="Checks/{student}-{problem}-Checks.pdf")
+    reader = pypdf.PdfReader(tmp_path / "Packets" / "P1-Grading.pdf")
+    assert _outline(reader) == [("Contents", 0), ("Doe, Jane", 1), [("Checks", 1), ("Work", 2)]]

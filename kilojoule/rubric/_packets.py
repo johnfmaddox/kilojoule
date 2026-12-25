@@ -268,7 +268,7 @@ def _parts(reader, offset):
 
 
 def build_grading_packets(students, problems, output_dir, paper=None, code=None,
-                          paper_pages=None, title_pages=0, combined=None):
+                          paper_pages=None, title_pages=0, combined=None, checks=None):
     """Build one PDF per problem with every student's work on it, so a
     problem can be graded for the whole class before moving to the next
 
@@ -308,6 +308,11 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         ``"Combined/{student}-{problem}.pdf"``. It replaces `paper` and
         `code`: each student's section lists the PDF's parts, from its
         bookmarks ("Hand work (a)", "(a) …") (Default value = None)
+    :param checks: pattern for each student's Checks page for a problem,
+        which :func:`score_checks` writes, e.g.
+        ``"Checks/{student}-{problem}-Checks.pdf"``: it goes first in their
+        section, for the grader, and :func:`split_grading_packets` leaves
+        it out of what goes back to them (Default value = None)
     :returns: a :class:`PacketResult`; its warnings list students with no
         paper or notebook PDF, and paper scans with an unexpected page count
         (their pages all go in every problem's packet, to be safe)
@@ -341,7 +346,7 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
 
     parts = {}  # (student, problem) -> the combined PDF's parts
     for student in students:
-        pages[student] = {p: {"paper": [], "code": [], "work": []} for p in problems}
+        pages[student] = {p: {"checks": [], "paper": [], "code": [], "work": []} for p in problems}
         files = _matches(paper, student=student) if paper else []
         paper_files[student] = [str(f.resolve()) for f in files]
         if paper and not files:
@@ -366,6 +371,8 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         elif files:
             pages[student][problems[0]]["paper"] += body
         for p in problems:
+            for f in _matches(checks, student=student, problem=p) if checks else []:
+                pages[student][p]["checks"] += [(reader(f), i) for i in range(len(reader(f).pages))]
             matches = _matches(code, student=student, problem=p) if code else []
             if code and not matches:
                 warnings.append(f"{student}: no notebook PDF matches {_fill(code, student=student, problem=p)}")
@@ -384,10 +391,10 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
 
     sources = [s for s, pattern in (("paper", paper), ("code", code), ("work", combined)) if pattern]
     if combined:
-        layout = _contents_layout(len(students), [max((len(parts[s, p]) for p in problems), default=1) or 1
-                                                  for s in students])
+        layout = _contents_layout(len(students), [(max((len(parts[s, p]) for p in problems), default=1) or 1)
+                                                  + bool(checks) for s in students])
     else:
-        layout = _contents_layout(len(students), len(sources))
+        layout = _contents_layout(len(students), len(sources) + bool(checks))
     contents_pages = layout[1]
     index = {"generated-by": BUILT_BY, "title_pages": title_pages, "paper": paper_files, "packets": []}
     written = []
@@ -396,17 +403,21 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         sections, entries, start = [], [], contents_pages
         for student in students:
             subsections, cursor = [], start
+            notes = len(pages[student][p]["checks"])
+            if checks:
+                subsections.append(("Checks", cursor, notes))
+                cursor += notes
             if combined:
-                subsections = [(t, start + first, n) for t, first, n in parts[student, p]] or [("Work", start, 0)]
+                subsections += [(t, cursor + first, n) for t, first, n in parts[student, p]] or [("Work", cursor, 0)]
                 cursor += len(pages[student][p]["work"])
             for source in ([] if combined else sources):
                 count = len(pages[student][p][source])
                 title = "Paper (whole scan)" if source == "paper" and student in whole_scan else source.title()
                 subsections.append((title, cursor, count))
                 cursor += count
-            count = max(cursor - start, 1)  # 1: a page saying nothing was submitted
+            count = notes + max(cursor - start - notes, 1)  # 1: a page saying nothing was submitted
             sections.append(_Section(student, start, subsections))
-            entries.append({"student": student, "first_page": start, "pages": count})
+            entries.append({"student": student, "first_page": start, "pages": count, "checks_pages": notes})
             start += count
 
         writer = pypdf.PdfWriter()
@@ -415,6 +426,8 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
                               f"{n} student{'s' if n != 1 else ''} · {start} pages", sections)
         for student in students:
             label = f"{student} — {p}"
+            for src, i in pages[student][p]["checks"]:
+                stamp_page(writer.add_page(src.pages[i]), f"{label} — Checks, for the grader")
             student_pages = [page for source in sources for page in pages[student][p][source]]
             for src, i in student_pages:
                 stamp_page(writer.add_page(src.pages[i]), label)
@@ -657,8 +670,8 @@ def split_grading_packets(packets_dir, output, marked_dir=None, prepend=None, ap
                 remaining -= count
         for packet, reader in marked:
             entry = next(e for e in packet["students"] if e["student"] == student)
-            first = entry["first_page"]
-            writer.append(reader, pages=(first, first + entry["pages"]), import_outline=False)
+            first, notes = entry["first_page"], entry.get("checks_pages", 0)  # the grader's, not theirs
+            writer.append(reader, pages=(first + notes, first + entry["pages"]), import_outline=False)
         if append:
             for f in _matches(append, student=student):
                 writer.append(str(f), import_outline=False)

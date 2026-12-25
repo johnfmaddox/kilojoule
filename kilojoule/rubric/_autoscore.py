@@ -29,6 +29,11 @@ blank. Scores go into blank item cells only, with a green fill and a
 comment saying what matched, and never under a part or problem a grader
 scored. Checking again refreshes the cells it filled (a grader's own
 number in one is left alone) and clears those no longer correct.
+
+**The grader's note** (D141): every other item checked gets a comment on
+its blank cell saying what was found, a problem whose notebook raised
+errors gets one on its row, and each student's Checks page and the
+class's ``summary.csv`` are written beside the checks (``_notes.py``).
 """
 
 from __future__ import annotations
@@ -121,7 +126,12 @@ class ItemMatch:
 
     def comment(self) -> str:
         """The score cell's comment"""
-        head = "Scored automatically" if self.scored else "Checked automatically"
+        if self.scored:
+            head = "Scored automatically"
+        elif self.correct:
+            head = "Correct, but marked manual: score it by hand"
+        else:
+            head = "Checked automatically, not scored"
         return "\n".join([f"{AUTHOR}: {head}", *(t.text() for t in self.targets)])
 
 
@@ -375,6 +385,8 @@ class ScoreResult:
     :ivar filled: cells scored that were blank
     :ivar kept: cells scored before that still are
     :ivar cleared: cells scored before that no longer are, now blank
+    :ivar notes: the Checks pages written
+    :ivar summary: ``summary.csv``, if written
     """
 
     scores: Path
@@ -383,6 +395,8 @@ class ScoreResult:
     kept: int = 0
     cleared: int = 0
     warnings: List[str] = field(default_factory=list)
+    notes: List[Path] = field(default_factory=list)
+    summary: Optional[Path] = None
 
     def report(self) -> str:
         """A short summary, as printed by the command line"""
@@ -402,6 +416,9 @@ class ScoreResult:
                 said += [f"{counts[k]} {k}" for k in ("manual", "renamed", "close", "wrong", "missing") if k in counts]
                 parts.append(f"P{n}: " + ", ".join(said))
             lines.append(f"  {student:<{width}}  " + ("; ".join(parts) or "no check"))
+        if self.summary is not None:
+            pages = f"{len(self.notes)} Checks page{'s' if len(self.notes) != 1 else ''} and " if self.notes else ""
+            lines.append(f"Wrote {pages}{self.summary.name} in {self.summary.parent.name}")
         if self.warnings:
             lines.append("Check:")
             lines += [f"  - {w}" for w in self.warnings]
@@ -416,6 +433,14 @@ def _ours(cell) -> bool:
     return cell.comment is not None and cell.comment.author == AUTHOR
 
 
+def _comment(text: str):
+    """An Excel comment by :data:`AUTHOR`, sized to its text"""
+    from openpyxl.comments import Comment
+
+    lines = sum(1 + len(line) // 60 for line in text.splitlines())
+    return Comment(text, AUTHOR, width=360, height=min(400, 24 + 15 * lines))
+
+
 def _same_number(value, points) -> bool:
     try:
         return abs(float(value) - points) < 1e-9
@@ -423,7 +448,7 @@ def _same_number(value, points) -> bool:
         return False
 
 
-def score_checks(rubric, scores, checks="Checks", problems=None, close=None) -> ScoreResult:
+def score_checks(rubric, scores, checks="Checks", problems=None, close=None, notes=True) -> ScoreResult:
     """Score the items each student answered correctly, in the score sheet
 
     For each student column of `scores` and each problem of `rubric`,
@@ -431,8 +456,10 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None) -> 
     problem's answers, matches them (see the module's description), and
     puts the full points of each item correct under its own names into
     its cell, if it's blank and no part or problem above it has a score:
-    green, with a comment saying what matched. Run it again after
-    checking again: it refreshes its own cells.
+    green, with a comment saying what matched. Every other item checked
+    gets a comment saying what was found, and a problem whose notebook
+    raised errors gets one listing them. Run it again after checking
+    again: it refreshes its own cells and comments.
 
     :param rubric: the rubric the score sheet was made from: a problem's
         (``Instructor/Rubric/<name>-Rubric.md``) or an assignment file
@@ -444,11 +471,16 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None) -> 
     :param close: how far off a value may be and still be listed as
         close: a share or a percentage (Default value = None,
         ``[grading] close`` in ``kilojoule.toml``, else 2%)
+    :param notes: also write the grader's note in `checks`: a Checks page
+        for each student and problem (``<student>-<problem>-Checks.pdf``,
+        for :func:`build_grading_packets`'s ``checks=``) and
+        ``summary.csv``, items by students (Default value = True)
     """
     from ..assignments._layout import answers_path
     from . import _xlsx
     from ._answers import SIGFIGS, read_answers
     from ._check import _problem_name, check_path, read_check
+    from ._notes import SUMMARY, note_path, write_note, write_summary
     from ._scores import read_score_sheet, rubric_text, score_rows
 
     scores = _xlsx.check_suffix(scores)
@@ -496,7 +528,7 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None) -> 
         answers[n] = (names[n - 1], items)
 
     # match
-    matches = {}
+    matches, read = {}, {}
     for student in sheet.students:
         matches[student] = {}
         for n, (name, items) in answers.items():
@@ -509,11 +541,19 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None) -> 
                 warnings.append(f"{student}, P{n}: the check failed: {check.failed}")
                 continue
             matches[student][n] = match_items(items, check.values, n, SIGFIGS, close)
-
-    # write
+            read[student, n] = (name, check)
     result = ScoreResult(scores, matches, warnings=warnings)
+
+    # the grader's note (D141): a Checks page per student and problem, and the class's summary
+    if notes:
+        labels = {r.id: r.label for r in rows}
+        for (student, n), (name, check) in read.items():
+            result.notes.append(write_note(note_path(checks, student, name), student, name,
+                                           matches[student][n], check, labels))
+        result.summary = write_summary(Path(checks) / SUMMARY, matches, rows)
+
+    # the sheet
     openpyxl = _xlsx._openpyxl()
-    from openpyxl.comments import Comment
     from openpyxl.styles import PatternFill
 
     wb = openpyxl.load_workbook(scores)
@@ -541,35 +581,34 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None) -> 
         if column is None:
             continue
         for n, items in problems_matched.items():
-            scored = {m.row: m for m in items if m.scored}
-            # this problem's cells filled before
+            by_row = {m.row: m for m in items}
             for row_id, r in row_of.items():
                 if not row_id.startswith(f"P{n}.") or row_id.count(".") != 2:
                     continue
-                cell = ws.cell(row=r, column=column)
-                if not _ours(cell):
+                cell, match = ws.cell(row=r, column=column), by_row.get(row_id)
+                points = by_id[row_id].points if row_id in by_id else None
+                scored_here = _ours(cell) and points is not None and _same_number(cell.value, points)
+                if not scored_here and not (_blank(cell.value) and (cell.comment is None or _ours(cell))):
+                    continue  # a grader's entry or comment: theirs
+                if match is not None and match.scored and not above_scored(row_id, column):
+                    if scored_here:
+                        result.kept += 1
+                    else:
+                        cell.value, cell.fill = _xlsx._number(match.points), green
+                        result.filled += 1
+                    cell.comment = _comment(match.comment())
                     continue
-                match = scored.get(row_id)
-                if not _same_number(cell.value, by_id[row_id].points if row_id in by_id else -1):
-                    continue  # a grader's number: theirs
-                if match is not None and not above_scored(row_id, column):
-                    cell.comment = Comment(match.comment(), AUTHOR, width=320, height=110)
-                    result.kept += 1
-                else:
-                    cell.value, cell.fill, cell.comment = None, PatternFill(), None
+                if scored_here:  # no longer correct, or a grader has scored above it
+                    cell.value, cell.fill = None, PatternFill()
                     result.cleared += 1
-                scored.pop(row_id, None)
-            for row_id, match in scored.items():
-                r = row_of.get(row_id)
-                if r is None:
-                    continue
-                cell = ws.cell(row=r, column=column)
-                if not _blank(cell.value) or above_scored(row_id, column):
-                    continue
-                cell.value = _xlsx._number(match.points)
-                cell.fill = green
-                cell.comment = Comment(match.comment(), AUTHOR, width=320, height=110)
-                result.filled += 1
+                cell.comment = _comment(match.comment()) if match is not None else None
+            # errors, on the problem's row
+            cell = ws.cell(row=row_of[f"P{n}"], column=column) if f"P{n}" in row_of else None
+            if cell is not None and (cell.comment is None or _ours(cell)):
+                errors = read[student, n][1].errors
+                cell.comment = _comment("\n".join(
+                    [f"{AUTHOR}: values set after these cells are missing; look at that work",
+                     *(f"Cell {e.cell} ({e.first_line}): {e.name}: {e.value}" for e in errors)])) if errors else None
     try:
         wb.save(scores)
     except PermissionError as err:

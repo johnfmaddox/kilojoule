@@ -493,7 +493,7 @@ Each value an item records is compared with the student's:
 | close | The value of the same name is within 2%, or agrees apart from a slip: its sign, a factor of 1000, 273.15 (°C for K), or its units dropped (a plain number equal to the value in the solution's units or in base units). |
 | wrong, missing | Something else, or no such name. |
 
-- **An item is correct when all its values are**, and only an item correct under its own names is scored: its full points, green, with a comment saying what matched. Renamed and close values are never scored: the report counts them, for the grader to look at. An item marked `manual` is never scored, and items with no values (`#=` lines, text, Markdown items) are graded by hand as before.
+- **An item is correct when all its values are**, and only an item correct under its own names is scored: its full points, green, with a comment saying what matched. Renamed and close values are never scored; [the grader's note](#the-graders-note) lists them. An item marked `manual` is never scored, and items with no values (`#=` lines, text, Markdown items) are graded by hand as before.
 - **Nothing loses points automatically.** An item that isn't correct stays blank, and [a blank is not full credit](#entering-scores): once a problem has scores, `fill_rubrics()` lists every item still to score.
 - **Only blank item cells are filled,** and none under a part or problem you've scored. Parts and problems aren't filled; they add up from their items.
 - **Your number wins.** Type over an automatic score to change it. For a mistake code to take points off an item scored automatically, clear its cell: `fill_rubrics()` lists a code whose items all have numbers.
@@ -506,7 +506,17 @@ Each value an item records is compared with the student's:
   close = "5%"
   ```
 
-- Close the sheet in Excel first. From a terminal: `python -m kilojoule.rubric score Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx --checks Checks` (`--problem`, repeatable; `--close`).
+- Close the sheet in Excel first. From a terminal: `python -m kilojoule.rubric score Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx --checks Checks` (`--problem`, repeatable; `--close`; `--no-notes`).
+
+#### The grader's note
+
+What checking found, for the grader to read before marking, in three places:
+
+- **A Checks page** per student and problem, `Checks/<student>-<problem>-Checks.pdf`. By part, it lists the items scored with the student's values, items correct but marked `manual`, values found under another name, close values with what's off, values not matched or not found, each beside the solution's; and at the top, the cells that raised errors, since what they would have set is missing. `build_grading_packets(..., checks="Checks/{student}-{problem}-Checks.pdf")` puts it first in each student's section, and `split_grading_packets()` leaves it out of what goes back to them.
+- **The score sheet's comments.** Every item checked gets one on its cell: what matched for a score, what was found for a blank. A problem whose notebook raised errors gets one on its row listing them. A comment you wrote on a blank cell is kept, and that cell is left for you.
+- **`Checks/summary.csv`**: an item per row, a student per column (`correct`, `manual`, `renamed`, `close`, `wrong` or `missing`), and how many students got each item. An item nearly everyone misses usually means an error in the rubric or the problem, not the class.
+
+`notes=False` (`--no-notes`) writes the comments only.
 
 ### Grading packets
 
@@ -517,6 +527,7 @@ Each value an item records is compared with the student's:
 - Every page is stamped at the top with the student's name and the problem.
 - `paper_pages` gives the pages each problem takes in the printed exam. A scan with a different page count is flagged, and all its pages go in every problem's packet.
 - A student with nothing for a problem gets a page saying so.
+- `checks="Checks/{student}-{problem}-Checks.pdf"` puts each student's Checks page first in their section ([the grader's note](#the-graders-note)), stamped "for the grader"; it isn't returned to them.
 
 Mark the packets, then export them with the marks into a folder. `split_grading_packets()` finds each marked copy by name (`P1-Grading.pdf`, or a name starting with it, such as `P1-Grading_annotated.pdf`). It refuses a copy with pages added or removed, since those pages can't be matched to students.
 

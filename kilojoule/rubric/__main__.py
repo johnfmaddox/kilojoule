@@ -91,6 +91,8 @@ def main(argv=None):
                        help="each problem's folder, in the rubric's order, if the rubric doesn't say; repeatable")
     score.add_argument("--close", help='how far off a value may be and be listed as close, e.g. "2%%" '
                                        "(default: [grading] close in kilojoule.toml, else 2%%)")
+    score.add_argument("--no-notes", action="store_true",
+                       help="don't write the Checks pages and summary.csv in the checks folder")
 
     args = parser.parse_args(argv)
     try:
@@ -110,7 +112,7 @@ def main(argv=None):
             print(result.report())
         elif args.command == "score":
             result = score_checks(args.rubric, args.scores, checks=args.checks, problems=args.problem,
-                                  close=args.close)
+                                  close=args.close, notes=not args.no_notes)
             print(result.report())
         elif args.command == "sheet":
             students = _students(args.students)

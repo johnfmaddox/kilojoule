@@ -297,6 +297,15 @@ kiloJoule now needs Python 3.14.
     points off. Checking again refreshes its own cells and never touches
     a grader's. ``fill_rubrics()`` now lists a mistake code whose items
     all have numbers entered, since it then takes nothing off.
+  - The grader's note (roadmap feature 23, step 4): ``score_checks()``
+    also writes a Checks page per student and problem
+    (``Checks/<student>-<problem>-Checks.pdf``: by part, the items
+    scored, values found under another name, close values and what's
+    off, values not matched, and the cells that raised errors) and
+    ``Checks/summary.csv`` (items by students), and comments every item
+    checked in the score sheet. ``build_grading_packets(checks=...)``
+    puts the Checks page first in each student's section;
+    ``split_grading_packets()`` leaves it out of what goes back to them.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

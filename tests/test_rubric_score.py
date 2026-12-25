@@ -3,6 +3,7 @@
 step 3, D139, D140): matching a check's values with a problem's answers,
 and score_checks filling the score sheet."""
 
+import csv
 import json
 
 import numpy as np
@@ -241,7 +242,7 @@ def test_checking_again_refreshes_its_own_cells(problem, tmp_path):
     _set(sheet, {("P1.a.2", JANE): 1, ("P1.b", RICK): 5})
     third = score_checks(rubric, sheet, checks=tmp_path / "Checks")
     cells = _cells(sheet)
-    assert cells[("P1.b.1", JANE)].value is None and cells[("P1.b.1", JANE)].comment is None
+    assert cells[("P1.b.1", JANE)].value is None and "not scored" in cells[("P1.b.1", JANE)].comment.text
     assert not cells[("P1.b.1", JANE)].fill.fgColor.rgb.endswith(FILL)
     assert cells[("P1.a.2", JANE)].value == 1  # the grader's
     assert cells[("P1.b.1", RICK)].value is None  # under the grader's part score
@@ -329,3 +330,79 @@ def test_cli_score(problem, tmp_path, capsys):
     rubric, sheet = problem
     assert main(["score", str(rubric), str(sheet), "--checks", str(tmp_path / "Checks")]) == 0
     assert "Scored 5 items automatically in Scores.xlsx" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- the grader's note (step 4)
+
+
+def test_every_item_checked_gets_a_comment_and_errors_go_on_the_problem_row(problem, tmp_path):
+    rubric, sheet = problem
+    path = check_path(tmp_path / "Checks", RICK, "Pipe")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["errors"] = [{"cell": 7, "name": "NameError", "value": "name 'k' is not defined", "first_line": "%%showcalc"}]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    score_checks(rubric, sheet, checks=tmp_path / "Checks")
+    cells = _cells(sheet)
+    wrong = cells[("P1.a.1", RICK)]
+    assert wrong.value is None and wrong.comment.author == AUTHOR
+    assert "not scored" in wrong.comment.text and "hbar_i = 7 W/K/m²; solution 7.29 W/K/m²" in wrong.comment.text
+    assert "score it by hand" in cells[("P1.b.2", JANE)].comment.text  # correct, but manual
+    assert cells[("P1.a.3", JANE)].comment is None  # no values: graded by hand
+    assert "Cell 7 (%%showcalc): NameError: name 'k' is not defined" in cells[("P1", RICK)].comment.text
+    assert cells[("P1", JANE)].comment is None
+
+
+def test_a_graders_comment_on_a_blank_cell_is_kept(problem, tmp_path):
+    from openpyxl.comments import Comment
+
+    rubric, sheet = problem
+    wb = openpyxl.load_workbook(sheet)
+    ws = wb["Scores"]
+    (r,) = [c.row for c in ws["A"] if c.value == "P1.a.1"]
+    ws.cell(row=r, column=4).comment = Comment("look at the units", "Grader")
+    wb.save(sheet)
+    score_checks(rubric, sheet, checks=tmp_path / "Checks")
+    cell = _cells(sheet)[("P1.a.1", JANE)]
+    assert cell.value is None and cell.comment.text == "look at the units"
+
+
+def test_a_comment_follows_the_item_when_it_becomes_correct(problem, tmp_path):
+    rubric, sheet = problem
+    score_checks(rubric, sheet, checks=tmp_path / "Checks")
+    assert _cells(sheet)[("P1.a.1", RICK)].value is None
+    _check(tmp_path, RICK, **RIGHT)
+    result = score_checks(rubric, sheet, checks=tmp_path / "Checks")
+    cell = _cells(sheet)[("P1.a.1", RICK)]
+    assert cell.value == 3 and "Scored automatically" in cell.comment.text
+    assert result.filled == 1
+
+
+def test_checks_pages_and_the_summary(problem, tmp_path):
+    from kilojoule.rubric._notes import note_path
+
+    pypdf = pytest.importorskip("pypdf")
+    rubric, sheet = problem
+    result = score_checks(rubric, sheet, checks=tmp_path / "Checks")
+    assert result.notes == [note_path(tmp_path / "Checks", JANE, "Pipe"), note_path(tmp_path / "Checks", RICK, "Pipe")]
+    text = " ".join(" ".join(p.extract_text().split()) for p in pypdf.PdfReader(result.notes[1]).pages)
+    assert "Checks: Roe, Rick" in text
+    assert "Scored automatically: 5 of the 10 points checked (2 of 4 items)" in text
+    assert "Not matched" in text and "hbar_i = 7 W/K/m²; solution 7.29 W/K/m²" in text
+    assert "Correct, scored by hand (manual)" in text
+    with open(result.summary, newline="", encoding="utf-8-sig") as f:
+        table = list(csv.reader(f))
+    assert table[0] == ["id", "points", "item", "correct", JANE, RICK]
+    assert [row[:2] + row[3:] for row in table[1:]] == [
+        ["P1.a.1", "3", "1/2", "correct", "wrong"],
+        ["P1.a.2", "2", "2/2", "correct", "correct"],
+        ["P1.b.1", "3", "2/2", "correct", "correct"],
+        ["P1.b.2", "2", "2/2", "manual", "manual"],
+    ]
+    assert "Wrote 2 Checks pages and summary.csv in Checks" in result.report()
+
+
+def test_notes_false_writes_no_pages(problem, tmp_path):
+    rubric, sheet = problem
+    result = score_checks(rubric, sheet, checks=tmp_path / "Checks", notes=False)
+    assert result.notes == [] and result.summary is None
+    assert not list((tmp_path / "Checks").glob("*.pdf"))
