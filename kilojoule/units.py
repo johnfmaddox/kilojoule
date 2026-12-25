@@ -104,6 +104,14 @@ def is_temperature_difference(quantity) -> bool:
     return _units_of(quantity) in _DIFFERENCE
 
 
+def _converted_temperature(quantity) -> bool:
+    """Whether `quantity` (in K or °R) was converted from a temperature
+    kiloJoule knew was absolute: ``Quantity(20, 'degC').to('K')``, or a
+    marked one's ``.to('K')``. It's shown in its own units, but it's no
+    more a difference than the temperature it came from"""
+    return _units_of(quantity) in _ABSOLUTE and quantity.__dict__.get("converted_temperature", False)
+
+
 def known_temperature(quantity) -> bool:
     """Whether `quantity` is an absolute temperature kiloJoule knows is
     one: marked with its display unit, or written in °C or °F"""
@@ -121,6 +129,8 @@ def _difference_display(a, b):
 
 
 _OFFSET_DIFFERENCE = {units: DIFFERENCE_UNITS[shown] for units, shown in _OFFSET.items()}
+_DIFFERENCE_OF = _OFFSET_DIFFERENCE
+_ABSOLUTE_OF = {units: ABSOLUTE_UNITS[shown] for units, shown in _OFFSET.items()}
 
 _ADD_NOTE = (
     "Adding two temperatures has no meaning. If one of them is a temperature difference, "
@@ -129,14 +139,50 @@ _ADD_NOTE = (
 )
 
 
+class AmbiguousTemperatureError(pint.OffsetUnitCalculusError):
+    """A value in K (°R), or in units that reduce to K, subtracted from a
+    temperature in °C (°F), when kiloJoule can't tell whether it is a
+    temperature or a temperature difference"""
+
+
+def _ambiguous_subtraction(offset, other):
+    """The error for ``offset - other``, with a note giving both readings
+    and how to write each"""
+    difference = _DIFFERENCE_OF[offset._units]
+    error = AmbiguousTemperatureError(offset._units, other._units)
+    try:
+        as_difference = offset - other.to(difference)
+        as_temperature = offset - mark_temperature(other.to(_ABSOLUTE_OF[offset._units]), _OFFSET[offset._units])
+        readings = (
+            f" Read as a temperature difference, the result is {as_difference:.5g~P}; read as an absolute "
+            f"temperature, {as_temperature:.5g~P}."
+        )
+    except Exception:
+        readings = ""
+    error.add_note(
+        f"{offset:.5g~P} − {other:.5g~P}: kiloJoule can't tell whether {other:.5g~P} is a temperature or a "
+        f"temperature difference.{readings} A rate equation gives a difference (q*R, q/(h*A), "
+        f"Q/(mdot*c_p)): convert it with .to('{difference}'). An equation of state or a temperature "
+        f"ratio gives an absolute temperature (p*v/R, T.to('K')*(p_2/p_1)**n): convert it with "
+        f".to('{_OFFSET[offset._units]}') before subtracting."
+    )
+    return error
+
+
 def _as_difference(a, b, op):
     """The operand of ``a + b`` (``a - b``) that must be a temperature
     difference, if pint would call the operation ambiguous: a value in K
-    (°R) added to a temperature in °C (°F) (``q*R`` in W·K/W is just K),
-    unless kiloJoule knows it is a temperature (marked), or a calculated
-    difference (``q/(mdot*c_p)``, in W·s·K/kJ) subtracted from one. A plain
-    K subtracted from °C is left to pint, which reads it as an absolute
-    temperature (80 °C − 303.15 K = 50 Δ°C)."""
+    (°R), or in units that reduce to it, added to a temperature in °C
+    (°F) (``T_inf + q*R``), unless kiloJoule knows it is a temperature
+    (marked).
+
+    Subtracted from °C (°F), the same value could be either: a
+    difference (``T_inf - q*R``) or an absolute temperature (``T_1 -
+    p*v/R``), and its units don't say which (``q/(mdot*c_p)`` reduces to
+    K or not depending on the units of q). Unless kiloJoule knows it is a
+    temperature (marked), when pint reads it as one, that raises
+    :class:`AmbiguousTemperatureError`, with a note giving both readings.
+    A value written in Δ°C (Δ°F) is a difference and works."""
     if not isinstance(b, pint.Quantity):
         return None
     adding = op in (_operator.add, _operator.iadd)
@@ -147,8 +193,11 @@ def _as_difference(a, b, op):
             continue
         if other.dimensionality != {"[temperature]": 1}:
             continue
-        if adding and display_units(other) is None or other._units not in _ABSOLUTE:
-            return other
+        if display_units(other) is not None or _converted_temperature(other):
+            return None  # a known temperature: pint reads it as one
+        if not adding:
+            raise _ambiguous_subtraction(offset, other)
+        return other
     return None
 
 
@@ -165,6 +214,13 @@ class TemperatureQuantity(UnitRegistry.Quantity):
       it ambiguous. A temperature kiloJoule knows is one (from a table or
       property object) can't be added to one in °C: that raises, with a
       note.
+    - Something in K (°R) subtracted from a temperature in °C (°F) could
+      be a difference or a temperature. A known temperature is read as
+      one; anything else raises :class:`AmbiguousTemperatureError`, with a
+      note saying how to write each.
+    - ``.to('K')`` (``.to('degR')``) of a temperature in °C (°F), or of a
+      marked one, is still known to be a temperature for the two rules
+      above, though it's shown in K.
     - A difference unit cancels against the absolute unit of the same size
       in a product or quotient: kJ/(kg·K) × Δ°C is kJ/kg.
     - Multiplying an offset temperature (°C) raises pint's
@@ -195,6 +251,25 @@ class TemperatureQuantity(UnitRegistry.Quantity):
                 return result
             result.display_units = shown
         return result
+
+    def _note_conversion(self, result):
+        """Mark `result`, converted from `self`, as a temperature if `self`
+        was known to be one"""
+        if result._units in _ABSOLUTE and (
+            self._units in _OFFSET or display_units(self) is not None or _converted_temperature(self)
+        ):
+            result.__dict__["converted_temperature"] = True
+        return result
+
+    def to(self, other=None, *contexts, **ctx_kwargs):
+        return self._note_conversion(super().to(other, *contexts, **ctx_kwargs))
+
+    def ito(self, other=None, *contexts, **ctx_kwargs):
+        known = self._units in _OFFSET or display_units(self) is not None or _converted_temperature(self)
+        super().ito(other, *contexts, **ctx_kwargs)
+        self.__dict__.pop("converted_temperature", None)
+        if known and self._units in _ABSOLUTE:
+            self.__dict__["converted_temperature"] = True
 
     def _add_sub(self, other, op):
         if (difference := _as_difference(self, other, op)) is not None:
@@ -249,6 +324,7 @@ class TemperatureQuantity(UnitRegistry.Quantity):
         except pint.OffsetUnitCalculusError as error:
             error.add_note(_OFFSET_NOTE)
             raise
+        result.__dict__.pop("converted_temperature", None)  # T *= 2 isn't a temperature known as one
         return self._cancel_differences(result)
 
     def __rtruediv__(self, other):

@@ -127,7 +127,10 @@ def test_relative_humidity_in_a_calculation_displays_as_phi():
         ("Delta_T", r"\Delta{}T"),
         ("Delta_A", r"\Delta{}A"),
         ("Delta_S", r"\Delta{}S"),
-        ("delta_T", r"\delta{}T"),
+        ("delta_T", r"\delta_{T}"),  # the letter, not a difference
+        ("delta_t_lam", r"\delta_{t,\mathrm{lam}}"),
+        ("delta__L", r"\delta_{L}"),  # the old escape, still a subscript
+        ("delta__t_L", r"\delta_{t,L}"),
         ("Delta__x", r"\Delta_{x}"),
         # what sympy's printer did, unchanged
         ("c_p_air", r"c_{p,\mathrm{air}}"),

@@ -13,6 +13,7 @@ from kilojoule import idealgas, params, realfluid, setup
 from kilojoule.common import DISPLAY_TEMPERATURES, predefined_unit_systems
 from kilojoule.display import Calculations, numeric_to_string
 from kilojoule.units import (
+    AmbiguousTemperatureError,
     Quantity,
     display_units,
     is_temperature_difference,
@@ -92,15 +93,68 @@ def test_calculated_difference_added_to_celsius():
     q, R = Quantity(5, "W"), Quantity(2, "K/W")
     assert Quantity(20, "degC") + q * R == Quantity(30, "degC")
     assert q * R + Quantity(20, "degC") == Quantity(30, "degC")
-    T = Quantity(80, "degC") - Quantity(5, "kW") / (Quantity(1, "kg/s") * Quantity(1, "kJ/kg/K"))
+    dT = Quantity(5, "kW") / (Quantity(1, "kg/s") * Quantity(1, "kJ/kg/K"))
+    T = Quantity(80, "degC") - dT.to("delta_degC")
     assert T.to("degC").magnitude == pytest.approx(75)
     T = Quantity(np.array([20.0, 30.0]), "degC")
     T += q * R
     assert np.allclose(T.magnitude, [30, 40])
 
 
-def test_kelvin_subtracted_from_celsius_is_a_temperature():
-    assert Quantity(80, "degC") - Quantity(303.15, "K") == Quantity(50, "delta_degC")
+def test_kelvin_subtracted_from_celsius_raises_with_both_readings():
+    """T_inf - q*R'' / A (a difference) and T_1 - p*v/R (a temperature)
+    both subtract a value in K: kiloJoule doesn't guess"""
+    q, R, A = Quantity(1.0, "W"), Quantity(0.4652, "m**2*K/W"), Quantity(2.0, "m**2")
+    with pytest.raises(AmbiguousTemperatureError) as raised:
+        Quantity(30, "degC") - q * R / A
+    note = raised.value.__notes__[0]
+    assert "29.767 °C" in note and "302.92 Δ°C" in note
+    assert ".to('delta_degC')" in note and ".to('degC')" in note
+    with pytest.raises(pint.OffsetUnitCalculusError):  # caught as before
+        Quantity(80, "degC") - Quantity(303.15, "K")
+    with pytest.raises(AmbiguousTemperatureError):  # Fahrenheit too
+        Quantity(80, "degF") - Quantity(500, "degR")
+
+
+def test_any_unmarked_temperature_subtracted_from_celsius_raises():
+    """The units don't say which it is: p*v/R in kPa*m^3/kJ*K is a
+    temperature, Q/(mdot*c_p) in kW*s*K/kJ a difference"""
+    T_1 = Quantity(30, "degC")
+    with pytest.raises(AmbiguousTemperatureError):
+        T_1 - Quantity(100, "kPa") * Quantity(0.86, "m**3/kg") / Quantity(0.287, "kJ/kg/K")
+    with pytest.raises(AmbiguousTemperatureError):
+        T_1 - Quantity(5, "kW") / (Quantity(1, "kg/s") * Quantity(1, "kJ/kg/K"))
+    with pytest.raises(AmbiguousTemperatureError):  # a product loses the mark
+        T_1 - marked(303.15) * 1.2
+
+
+def test_subtracting_a_stated_difference_or_temperature_works():
+    q, R, A = Quantity(1.0, "W"), Quantity(0.4652, "m**2*K/W"), Quantity(2.0, "m**2")
+    T = Quantity(30, "degC") - (q * R / A).to("delta_degC")
+    assert T.to("degC").magnitude == pytest.approx(29.767, abs=1e-3)
+    R = Quantity(0.4652, "m**2*delta_degC/W")  # R in Δ°C is a difference
+    assert (Quantity(30, "degC") - q * R / A).to("degC").magnitude == pytest.approx(29.767, abs=1e-3)
+    assert Quantity(80, "degC") - Quantity(303.15, "K").to("degC") == Quantity(50, "delta_degC")
+    assert Quantity(80, "degC") - marked(303.15) == Quantity(50, "delta_degC")  # known temperature
+    assert Quantity(400, "K") - Quantity(0.23, "K") == Quantity(399.77, "K")  # K - K: no offset
+
+
+def test_temperature_converted_to_kelvin_is_still_a_temperature():
+    """Quantity(20, 'degC').to('K') is shown in K but is no difference"""
+    T_inf = Quantity(20, "degC").to("K")
+    assert display_units(T_inf) is None  # shown as converted
+    assert Quantity(70, "degC") - T_inf == Quantity(50, "delta_degC")
+    assert Quantity(70, "degC") - marked(293.15).to("K") == Quantity(50, "delta_degC")
+    T = Quantity(np.array([20.0, 30.0]), "degC")
+    T.ito("K")
+    assert np.allclose((Quantity(70, "degC") - T).magnitude, [50, 40])
+    with pytest.raises(pint.OffsetUnitCalculusError):  # a known temperature can't be added to one
+        Quantity(70, "degC") + T_inf
+    with pytest.raises(AmbiguousTemperatureError):  # 1.2 T_inf isn't a temperature known as one
+        Quantity(70, "degC") - T_inf * 1.2
+    T_inf *= 1.2
+    with pytest.raises(AmbiguousTemperatureError):
+        Quantity(70, "degC") - T_inf
 
 
 def test_adding_a_known_temperature_to_celsius_raises_with_a_note():
@@ -260,3 +314,29 @@ def test_array_result_is_not_repeated_in_kelvin(ns):
 def test_array_quantity_shows_its_numbers():
     text = numeric_to_string(Quantity(np.array([300.0, 310.0]), "K"))
     assert text.startswith(r"\begin{pmatrix}300.0 & 310.0\end{pmatrix}")
+
+
+def test_numbers_are_written_alike_alone_and_in_arrays():
+    """2.2802e+05 is 2.2802\\times 10^{5}, as pint writes a quantity"""
+    assert numeric_to_string(Quantity(2.2802e5, "W")) == r"2.2802\times 10^{5}\ \mathrm{W}"
+    assert numeric_to_string(Quantity(np.array([2.2802e5, 3.1, 1e-7]), "W")) == (
+        r"\begin{pmatrix}2.2802\times 10^{5} & 3.1 & 1\times 10^{-7}\end{pmatrix}\ \mathrm{W}"
+    )
+    assert numeric_to_string(2.2802e5).strip() == r"2.2802\times 10^{5}"
+    assert numeric_to_string(np.float64(-2.2802e-5)).strip() == r"-2.2802\times 10^{-5}"
+    assert numeric_to_string(np.array([2.2802e5, 3.1])) == r"\begin{pmatrix}2.2802\times 10^{5} & 3.1\end{pmatrix}"
+    assert numeric_to_string(Quantity(np.array([2.2802e5, 3.1]), "")) == (
+        r"\begin{pmatrix}2.2802\times 10^{5} & 3.1\end{pmatrix}"
+    )
+
+
+def test_lists_show_their_numbers_as_tuples_do():
+    assert numeric_to_string([2.2802e5, 3.1]) == r"\left[ 2.2802\times 10^{5}, 3.1 \right]"
+    assert numeric_to_string((2.2802e5, 3.1)) == r"\left( 2.2802\times 10^{5}, 3.1 \right)"
+    assert numeric_to_string(["methane", "N2"]) == r"\left[ \mathrm{methane}, N2 \right]"  # as indices
+    assert numeric_to_string({"N2": 1}) == r"\left\{ \mathtt{'N2'}: 1 \right\}"  # a key as written
+
+
+def test_integer_arrays_show_whole_numbers():
+    assert numeric_to_string(Quantity(np.array([1, 2]), "m")) == r"\begin{pmatrix}1 & 2\end{pmatrix}\ \mathrm{m}"
+    assert numeric_to_string(np.array([[1, 2], [3, 4]])).startswith(r"\begin{pmatrix}1 & 2\\")

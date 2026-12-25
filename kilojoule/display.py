@@ -186,10 +186,13 @@ _JOINING_PARTS = {"to": "\\to{}", "equals": "=", "equal": "="}
 _DROPPED_PARTS = {"dimensionless"}
 
 # A first part that makes the name a difference, when a part that starts
-# with a letter follows: `Delta_T` -> `\Delta{}T`, `delta_x` -> `\delta{}x`.
-# The `{}` ends the command name without adding a space. `Delta__x` is the
-# escape, Δ with a subscript: `\Delta_{x}`.
-_DIFFERENCES = {"Delta": "\\Delta{}", "delta": "\\delta{}"}
+# with a letter follows: `Delta_T` -> `\Delta{}T`. The `{}` ends the
+# command name without adding a space. `Delta__x` is the escape, Δ with a
+# subscript: `\Delta_{x}`. Lowercase `delta` is the letter, like any other
+# Greek name: `delta_t` -> `\delta_{t}` (a boundary layer's thickness),
+# and so is `delta__t`, its escape when it was a prefix too. The
+# increment δx is written `delta(x)`.
+_DIFFERENCES = {"Delta": "\\Delta{}"}
 
 # Leading parts that stand for another name: `rel_hum_in` -> `\phi_{in}`
 _ALIASES = {"rel_hum": "phi"}
@@ -246,10 +249,12 @@ def _symbol(name):
         if name == alias or name.startswith(alias + "_"):
             name = replacement + name[len(alias):]
     first, _, rest = name.partition("_")
-    if first in _DIFFERENCES:
+    if first in _DIFFERENCES or first == "delta":
         if rest.startswith("_"):
-            name = first + rest  # the escape: Delta__x -> Delta_x
-        elif rest[:1].isalpha():
+            # the escape: Delta__x -> Delta_x. delta__L, written when
+            # delta_ was a prefix too, still means delta_L
+            name = first + rest
+        elif first in _DIFFERENCES and rest[:1].isalpha():
             return _DIFFERENCES[first] + _symbol(rest)
 
     # Split at underscores. The group in the pattern keeps each separator in
@@ -387,6 +392,26 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
     return numeric
 
 
+_EXPONENT = re.compile(r"(-?[0-9]\.?[0-9]*)e(-?)\+?0*([0-9]+)")
+
+
+def times_ten(text):
+    """``2.2802e+05`` written as pint writes a quantity's number in
+    LaTeX: ``2.2802\\times 10^{5}``"""
+    return _EXPONENT.sub(r"\1\\times 10^{\2\3}", text)
+
+
+def _number_latex(number):
+    """One number of an array, as a quantity's number is shown:
+    `significant_figures` significant figures, ``\\times 10^{n}`` for a
+    power of ten, an integer whole"""
+    try:
+        text = f"{number:.{significant_figures}}"
+    except (ValueError, TypeError):
+        text = f"{number}"
+    return times_ten(text)
+
+
 def numeric_to_string(numeric, absolute=False):
     """Format a value for display: `significant_figures` significant
     figures (5 unless changed), with LaTeX units if it's a Quantity (or
@@ -404,6 +429,10 @@ def numeric_to_string(numeric, absolute=False):
     :mod:`kilojoule._showcalc.unknowns`) is its symbol, highlighted, or an
     expression of unknowns with its units.
 
+    Numbers are written the same way alone and in an array, with or
+    without units: ``2.2802\\times 10^{5}``, never ``2.2802e+05``, and an
+    array (numpy's, or a quantity's) as a row or matrix.
+
     :param numeric: value to format (a Quantity, or anything supporting the `.5` format spec)
     :returns: the formatted string
     """
@@ -417,7 +446,7 @@ def numeric_to_string(numeric, absolute=False):
     if isinstance(numeric, str):
         # `.5` would cut a string to its first 5 characters
         return f" {numeric} "
-    if type(numeric) in (tuple, dict, set, frozenset):
+    if type(numeric) in (tuple, list, dict, set, frozenset):
         # only these exact types: a named tuple or a dict subclass (scipy's
         # results, ...) shows its own text, with its field names
         return _collection_to_string(numeric, absolute)
@@ -437,13 +466,14 @@ def numeric_to_string(numeric, absolute=False):
         if not text.startswith("\\left("):
             text = f"\\left({text}\\right)"
         return f"{text}\\ {units}"
-    if isinstance(numeric, Quantity) and np.ndim(magnitude) and isinstance(magnitude, np.ndarray):
+    if isinstance(magnitude, np.ndarray) and np.ndim(magnitude) and magnitude.dtype.kind in "iuf":
         # pint 0.26 formats each element of an array as the format spec
-        # itself ((.5 & .5)), so the elements are formatted here
+        # itself ((.5 & .5)), so the elements are formatted here, as a
+        # scalar's number is
         from pint.delegates.formatter.latex import ndarray_to_latex
 
-        text = ndarray_to_latex(magnitude, f"{{:.{significant_figures}}}".format)
-        units = f"{numeric.units:~L}"
+        text = ndarray_to_latex(magnitude, _number_latex)
+        units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
         return f"{text}\\ {units}" if units else text
     if isinstance(numeric, Quantity):
         try:
@@ -462,25 +492,38 @@ def numeric_to_string(numeric, absolute=False):
         numeric = re.sub(r"\\\s*$", "", numeric)
     else:
         try:
-            numeric = f" {numeric:.{significant_figures}} "
+            numeric = f" {times_ten(f'{numeric:.{significant_figures}}')} "
         except (ValueError, TypeError):
             numeric = f" {numeric} "
     return numeric
 
 
+def string_item_latex(text):
+    """A string in a list, tuple or set, as it is shown as an index: its
+    text, a word upright (``['N2', 'methane']`` reads N2, methane, as
+    ``M['N2']`` reads M with subscript N2)"""
+    return adjust_italics(to_latex(repr(text), check_italics=False))
+
+
 def _collection_to_string(collection, absolute=False):
-    """A tuple, dict or set as LaTeX, each item formatted by
-    :func:`numeric_to_string` (a string key in quotes, as written)"""
+    """A tuple, list, dict or set as LaTeX, each item formatted by
+    :func:`numeric_to_string`: a string item as an index's text, a string
+    key in quotes, as written"""
     if isinstance(collection, dict):
         items = []
         for key, value in collection.items():
             key = _code_latex(repr(key)) if isinstance(key, str) else numeric_to_string(key).strip()
             items.append(f"{key}: {numeric_to_string(value, absolute).strip()}")
         return "\\left\\{ " + ", ".join(items) + " \\right\\}"
-    items = [numeric_to_string(item, absolute).strip() for item in collection]
+    items = [
+        string_item_latex(item) if isinstance(item, str) else numeric_to_string(item, absolute).strip()
+        for item in collection
+    ]
     if isinstance(collection, tuple):
         # a tuple of one is (a,)
         return "\\left( " + ", ".join(items) + (", " if len(items) == 1 else " ") + "\\right)"
+    if isinstance(collection, list):
+        return "\\left[ " + ", ".join(items) + " \\right]"
     return "\\left\\{ " + ", ".join(items) + " \\right\\}"
 
 

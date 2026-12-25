@@ -1198,7 +1198,7 @@ def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
         Re_air = 5e4
         #= formulas.dittus_boelter(Nu_D=Nu_air, Re_D=Re_air, Pr=Pr_air, process="cooling")  #[show=sn]
         """, notebook)
-    assert "Re_{\\mathrm{air}}" in output and "5e+04" in output and "{ 0.3 }" not in output.split("&=")[1]
+    assert "Re_{\\mathrm{air}}" in output and r"5\times 10^{4}" in output and "{ 0.3 }" not in output.split("&=")[1]
     assert "Nu_air" not in notebook  # nothing ran
     assert "process = cooling: $n = 0.3$" in output
 

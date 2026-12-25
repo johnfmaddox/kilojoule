@@ -567,7 +567,7 @@ def test_an_augmented_assignment_runs_as_written():
     namespace["M"] = namespace["L"]
     output = _calc("L += [2]", namespace).cell_output.replace(" ", "")
     assert namespace["M"] == [1, 2]
-    assert "L&=L+[2]" in output and "[1]+[2]" in output
+    assert r"L&=L+\left[2\right]" in output and r"\left[1\right]+\left[2\right]" in output
 
 
 def test_an_augmented_subscript_shows_the_old_and_new_values():
@@ -624,7 +624,8 @@ def test_an_augmented_assignment_in_a_body_runs_as_written():
     namespace["M"] = namespace["L"]
     output = _calc("for k in range(3):\n    L += [k]\n", namespace).cell_output.replace(" ", "")
     assert namespace["M"] == [0, 1, 2]
-    assert "L&=L+[k]" in output and "L&=[0,1]+[2]=[0,1,2]" in output
+    assert r"L&=L+\left[k\right]" in output
+    assert r"L&=\left[0,1\right]+\left[2\right]=\left[0,1,2\right]" in output
 
 
 def test_an_augmented_assignment_that_fails_names_its_line():

@@ -54,6 +54,35 @@ kiloJoule now needs Python 3.14.
 - Building a problem again after changing it no longer warns that the
   old student version doesn't carry the new page map: the build makes a
   new one.
+- A value in K subtracted from a temperature in °C (°F) is an error,
+  ``AmbiguousTemperatureError``, unless kiloJoule knows it is a
+  temperature (from a table or a property object, written in °C, or
+  converted from one with ``.to('K')``). It could be a
+  temperature difference (``T_inf - q*R/A``, ``T_inf - q/(h*A)``) or an
+  absolute temperature (``T_1 - p*v/R``), and its units can't say which:
+  until now plain K was read as a temperature and units that reduce to K
+  as a difference, which gave a wrong answer without a word whenever the
+  guess was wrong. The error's note gives both results and the fix:
+  ``.to('delta_degC')`` for a difference (or a resistance written in
+  ``delta_degC``), ``.to('degC')`` for a temperature. It's a kind of
+  pint's ``OffsetUnitCalculusError``. Adding is unchanged: a value in K
+  added to °C is a difference.
+- In ``%%showcalc``, a name starting ``delta_`` is the Greek letter
+  with a subscript, like any other: ``delta_t`` is $\delta_t$ (a thermal
+  boundary layer's thickness), ``delta_lam`` $\delta_\mathrm{lam}$, as
+  the formula library writes them. It was a prefix, $\delta t$. The
+  increment is ``delta(x)``; ``Delta_T`` is still the difference
+  $\Delta T$.
+- Numbers look the same alone and in arrays: an array's elements are
+  written ``2.2802\times 10^{5}``, as a single quantity's number is, not
+  ``2.2802e+05``, and so are plain floats. A numpy array without units
+  is a row or matrix, as one with units is, and a list shows its numbers
+  as a tuple does, in square brackets; a string in a tuple, list or set
+  is its text, as an index is (``['N2', 'O2']`` reads N2, O2, as
+  ``M['N2']`` reads $M_{N2}$). A list written in a line (``[a, b]``) is
+  drawn the same way as its value, so ``L + [2]`` reads
+  $\left[1\right] + \left[2\right]$. An array of integers no longer
+  stops ``%%showcalc`` with a ``ValueError``.
 - Formulas take arrays. When any value given is an array, each element
   is worked out in its own case, and solved on its own where the formula
   must be solved numerically (Colebrook), so

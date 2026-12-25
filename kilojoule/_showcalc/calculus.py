@@ -877,7 +877,9 @@ class SolvedFunction:
         variable = name_to_latex(str(self.symbol))
         variable_units = getattr(self.variable, "units", None)
         if self.start is not None and not self.symbolic:
-            point = f"{self.start:.{significant_figures}g}"
+            from ..display import times_ten
+
+            point = times_ten(f"{self.start:.{significant_figures}g}")
             if variable_units is not None:
                 point += f"\\ {Quantity(1, variable_units).units:~L}"
             return f"\\text{{{self.how} numerically, from }} {variable} = {point}"

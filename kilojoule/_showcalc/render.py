@@ -921,7 +921,7 @@ class Renderer:
     def _render_items(self, node):
         """A tuple, ``(a, b)``, or a set, ``{a, b}``: every element (a
         list, which can hold many values, is shortened)"""
-        items = [self.render(e) for e in node.elts]
+        items = [self._render_item(e) for e in node.elts]
         if isinstance(node, ast.Set):
             opening, closing = "\\left\\{ ", " \\right\\}"
         else:
@@ -1283,16 +1283,25 @@ class Renderer:
 
         return self.evaluator.namespace.get(name) is kilojoule
 
+    def _render_item(self, node):
+        """An element of a list, tuple or set literal: a string as its
+        text, as an index and the list's value show it"""
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            from ..display import string_item_latex
+
+            text = string_item_latex(node.value)
+            return Rendered(text, text)
+        return self.render(node)
+
     def _render_list(self, node):
-        items = [self.render(e) for e in node.elts]
-        if len(items) <= 3:
-            return Rendered(
-                "[" + ",".join(i.symbolic for i in items) + "]",
-                "[" + ",".join(i.numeric for i in items) + "]",
-            )
+        """``[a, b]``, written as its value is, with the elements between
+        the first and the last left out of a list of more than 3"""
+        items = [self._render_item(e) for e in node.elts]
+        if len(items) > 3:
+            items = [items[0], Rendered("\\ldots", "\\ldots"), items[-1]]
         return Rendered(
-            f"[{items[0].symbolic}, \\ldots, {items[-1].symbolic}]",
-            f"[{items[0].numeric}, \\ldots, {items[-1].numeric}]",
+            "\\left[ " + ", ".join(i.symbolic for i in items) + " \\right]",
+            "\\left[ " + ", ".join(i.numeric.strip() for i in items) + " \\right]",
         )
 
     # -------------------------------------------------------------- sequences
