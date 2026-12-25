@@ -45,17 +45,25 @@ def _map(folder, key=KEY, name="T"):
     return path
 
 
-def _sheet(code=None, ink=True, turn=0):
-    """A letter page at 150 dpi: some writing, and `code` in the bottom
-    right corner as kjworksheet.sty prints it"""
+def _qr(code):
+    return Image.fromarray(np.asarray(zxingcpp.create_barcode(code, zxingcpp.BarcodeFormat.QRCode).to_image(scale=4)))
+
+
+def _sheet(code=None, ink=True, turn=0, copy=None):
+    """A letter page at 150 dpi: some writing, `code` in the bottom right
+    corner as kjworksheet.sty prints it, and a numbered copy's code
+    (`copy`, its whole text) at the top right"""
     page = Image.new("L", (1275, 1650), 255)
     if ink:
         draw = ImageDraw.Draw(page)
         for y in range(200, 1000, 50):
             draw.line((150, y, 1000, y + 8), fill=0, width=3)
     if code:
-        qr = Image.fromarray(np.asarray(zxingcpp.create_barcode(code, zxingcpp.BarcodeFormat.QRCode).to_image(scale=4)))
+        qr = _qr(code)
         page.paste(qr, (1275 - 30 - qr.width, 1650 - 30 - qr.height))
+    if copy:
+        qr = _qr(copy)
+        page.paste(qr, (1275 - 30 - qr.width, 30))
     return page.rotate(turn) if turn else page
 
 

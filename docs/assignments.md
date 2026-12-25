@@ -168,6 +168,7 @@ problems:
 appendix:
   - ../ME321-Exam1-Resources.pdf
 extra: 2
+copies: 45
 ---
 
 Closed book. Show your work on the pages provided.
@@ -194,7 +195,8 @@ Beside the assignment file, named after it less any `-Rubric` (`ME321-26Fa-Exam1
   - Page labels start with the problem: `Cover`, `P1 Statement`, `P1 (a)`, `P2 (b) 1/2`, `Appendix` (`Appendix 2` with several).
   - With `engrpaper`, each problem's number goes in `\probleminfo[number=…]`, so it's in the header. The cover and the appendix pages are off the grid.
   - Every page has its QR code; `extra: 2` adds two extra-work sheets after the last problem, before the appendix (`--extra` overrides it), and `codes: false` leaves the codes out.
-- **`<name>-Worksheet.json`**: the page map, with each page's problem (`kind` is `cover`, `statement`, `work`, `extra` or `appendix`), its QR code and the worksheet's key, and the list of problems with their points.
+- **`<name>-Worksheet.json`**: the page map, with each page's problem (`kind` is `cover`, `statement`, `work`, `extra` or `appendix`), its QR code and the worksheet's key, the list of problems with their points, and the numbered copies' numbers.
+- **`<name>-Copies.pdf`** (and `.tex`), with `copies: 45` (`--copies 45`): the [numbered copies](#numbered-copies) to print.
 - **`<name>-Rubric.pdf`**: the assignment's rubric, as `render_rubric()` renders the same file.
 
 A problem without a notebook is listed by its hand-written rubric (`P3` above). It's numbered and in the rubric, but it has no student version or pages in the worksheet.
@@ -203,6 +205,18 @@ The style and preamble come from the file's `profile:` if it has one, else from 
 
 > [!note]
 > The text below the front matter is on the cover page and at the top of the rubric, so keep grading notes out of it.
+
+### Numbered copies
+
+For an exam, `copies: 45` (or `--copies 45`) writes `<name>-Copies.pdf`: 45 copies of the worksheet, one after the other, to print as one job. Each is the same exam with a number of its own, so pages can be graded without names and linked back to the student afterwards.
+
+- **The number** is five digits: four random and a check digit (Damm's), so a misread or miswritten number fails its check instead of naming another copy. The numbers aren't in printing order and aren't tied to the roster, so a grader learns nothing from one.
+- **Every page** has the copy code (`KJ1C/<key>/<number>`) at its top right, with the number printed below it, besides its page code. On engrpaper, the course in the header moves left to make room.
+- **The cover** has the number in large print, the name line, and a note to write the name on that page only.
+- **The numbers are kept.** They're in the page map, and a build with the worksheet unchanged (the same key) gives the same numbers, adding new ones when more copies are asked for, so copies already printed stay valid. A build without `copies:` keeps them in the map. A worksheet that's changed gets a new key and new numbers.
+- **Names** aren't printed: students write theirs on the cover, and [sorting the scans](#sorting-scans) puts the covers in a PDF of their own, with a list of the numbers for the names to be typed in.
+- **With a roster**, `build_assignment(roster="…/roster.csv")` (`--roster FILE`) makes a copy for each name, with the name printed on its cover, for an exam handed out by name. The roster is a text file with a name a line, or a CSV file (its `name` or `student` column, as Canvas exports it). The copies' PDF and the list of numbers and names (`<name>-Copies.csv`) go beside the roster, not with the course's files, and the copies' `.tex` is deleted.
+- Copies need the QR codes, so `codes: false` and `copies:` together are an error. Compiling takes about 4 seconds a copy with engrpaper (3 minutes for 45), and under a second without. The copies' PDF is compiled once, so its pages are numbered 1, 2, 3 … in a PDF viewer rather than labeled as the worksheet's are.
 
 ## Hand work
 
@@ -243,9 +257,8 @@ python -m kilojoule.assignments scan stack.pdf --map "HW3-Worksheet.json" --stac
 - **Turned pages** are turned upright, from the direction of their code; a page with no code read is turned like the coded pages on both sides of it.
 - **Blank pages** with no code (the backs of a two-sided scan) are left out, when less than 0.02% of the page inside a 4% border is dark (`blank=`). The report lists them.
 - **The report** (`result.report()`, and `scan-report.txt` beside the sorted PDFs) lists for each student the pages missing (statement, work and cover pages; the appendix isn't expected back), the guesses, the added pages and the extra-work sheets, whose part the grader should check.
+- **Numbered copies**: when the pages have copy codes, all the scans together are one stack, in any order. Each copy's pages are written to `<number>.pdf`, without the cover, and the covers to `covers.pdf` (each labeled with its number), with `covers.csv` listing the numbers and an empty `name` column to type the names into from the covers. Keep both with the course's FERPA files, out of grading packets. A page whose copy code didn't read (or failed its check) goes with the pages scanned next to it, with the one before unless that copy has the page already and the one after doesn't, and the report lists it to check against the number printed on it. Pages with no copy anywhere near go to `no-copy.pdf`. The report also lists copies printed but not scanned.
 - **Reading**: each page is rendered at 200 dpi (`dpi=`, `--dpi`), and a page with no code read is tried again at 300 dpi. Needs `zxing-cpp` and `pypdf`, and `pypdfium2` or `pdftoppm` to render: `pip install kilojoule[scan]`. `--dry-run` (`write=False`) reports without writing.
-
-A whole class's stack in any order, with students' pages mixed, needs the numbered copies still to come.
 
 To grade, `combine_handwork()` does this for every student and problem, and `build_grading_packets(combined=...)` builds the packets from the results: see [grading a class](rubrics.md#grading-a-class).
 
@@ -292,5 +305,5 @@ Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 so
 The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
 
 - Each course's notebook pass: the migrate rule, `#[student]` marks and `find` markers in place of hand-written scaffolds.
-- Numbered exam copies, with a copy code and number on every page, sorted by copy from a stack in any order, graded without names and linked back after.
+- Grading numbered copies without names, and linking the scores back to the names after.
 - Parts sharing a page (`space=1/2`).

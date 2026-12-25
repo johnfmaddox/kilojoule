@@ -13,6 +13,7 @@ notebooks, and appendix PDFs; the text below it is the cover page's::
     appendix:
       - ../ME321-Exam1-Resources.pdf
     extra: 2
+    copies: 40
     ---
 
     Instructions for the cover page.
@@ -26,7 +27,9 @@ what :func:`kilojoule.rubric.render_rubric` reads.
 
 Every page has its QR code (D115-D117), and ``extra: N`` adds N
 extra-work sheets after the last problem, before the appendix (D119);
-``codes: false`` leaves the codes out.
+``codes: false`` leaves the codes out. ``copies: N`` also writes
+``<name>-Copies.pdf``, N numbered copies of the worksheet to print
+(D115-D118, :mod:`kilojoule.assignments._copies`).
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from typing import List, Optional
 
 from ..rubric._frontmatter import front_matter_value, split_front_matter
 from ..rubric._render import problem_entries, rubric_for
+from ._copies import copies_latex, copy_numbers
 from ._student import EditedByHandError, NbgraderMetadataError, StudentExport, export_student
 from ._worksheet import (
     _inline_latex,
@@ -99,6 +103,10 @@ class AssignmentBuild:
     :ivar files: figures written beside the worksheet
     :ivar key: the worksheet's key, in its pages' QR codes (``None``
         without codes)
+    :ivar copies: the numbered copies' numbers, in printing order
+    :ivar copies_pdf: the numbered copies, ``<name>-Copies.pdf`` (beside
+        the roster, with one), or ``None``
+    :ivar copies_list: with a roster, the list of copy numbers and names
     """
 
     manifest: Path
@@ -111,6 +119,9 @@ class AssignmentBuild:
     warnings: List[str] = field(default_factory=list)
     files: List[Path] = field(default_factory=list)
     key: Optional[str] = None
+    copies: List[str] = field(default_factory=list)
+    copies_pdf: Optional[Path] = None
+    copies_list: Optional[Path] = None
 
     def report(self) -> str:
         out = [f"{self.manifest.name}: {len(self.problems)} problem" + ("" if len(self.problems) == 1 else "s")]
@@ -121,6 +132,10 @@ class AssignmentBuild:
         out.append(f"wrote {self.tex.name}" + (f" and {self.pdf.name}" if self.pdf else "")
                    + f", {self.map.name}" + (f", {self.rubric.name}" if self.rubric else "")
                    + (f"; QR codes with key {self.key}" if self.key else ""))
+        if self.copies:
+            where = f": {self.copies_pdf}" if self.copies_pdf else " (not compiled)"
+            out.append(f"{len(self.copies)} numbered copies{where}"
+                       + (f"; numbers and names in {self.copies_list}" if self.copies_list else ""))
         for page in self.pages:
             out.append(f"  page {page['page']:2d}  {page['label']}")
         for w in self.warnings:
@@ -162,18 +177,82 @@ def _cover_table(problems: List[Problem]) -> str:
     return "\n".join(lines)
 
 
-def _extra(front) -> int:
-    """The file's ``extra:``, the number of extra-work sheets"""
-    value = front_matter_value(front, "extra")
+def _count(front, name: str, what: str) -> int:
+    """The file's `name` (``extra:``, ``copies:``), a count of `what`"""
+    value = front_matter_value(front, name)
     if value in (None, ""):
         return 0
     try:
         count = int(str(value).strip())
     except ValueError:
-        raise ValueError(f"extra: {value!r} isn't a number of extra-work sheets") from None
+        raise ValueError(f"{name}: {value!r} isn't a number of {what}") from None
     if count < 0:
-        raise ValueError(f"extra: {count} can't be negative")
+        raise ValueError(f"{name}: {count} can't be negative")
     return count
+
+
+def _extra(front) -> int:
+    """The file's ``extra:``, the number of extra-work sheets"""
+    return _count(front, "extra", "extra-work sheets")
+
+
+def read_roster(path) -> List[str]:
+    """The names in a roster: a text file, one name a line, or a CSV
+    file, its ``name`` or ``student`` column (any case), else its first
+
+    Blank lines, and Canvas's "Points Possible" row, are skipped.
+    """
+    import csv
+
+    path = Path(path)
+    text = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() != ".csv":
+        return [line.strip() for line in text.splitlines() if line.strip()]
+    rows = list(csv.reader(text.splitlines()))
+    if not rows:
+        return []
+    header = [h.strip().lower() for h in rows[0]]
+    column = next((header.index(h) for h in ("name", "student") if h in header), None)
+    if column is None:
+        column = 0  # no header: every row is a name
+    else:
+        rows = rows[1:]
+    names = [r[column].strip() for r in rows if len(r) > column and r[column].strip()]
+    return [n for n in names if n.lower() != "points possible"]
+
+
+def _write_copies(latex, numbers, names, folder, base, roster, pdf, engine, pages, warnings) -> tuple:
+    """Write the numbered copies' LaTeX beside the worksheet's, compile
+    it there (its figures' and appendix's paths are relative to it), and
+    with a roster move the PDF beside the roster and write the list of
+    numbers and names there (the names stay out of the course's files)
+
+    :returns: ``(pdf, list)``
+    """
+    import csv
+    import shutil
+
+    tex = folder / f"{base}-Copies.tex"
+    tex.write_text(copies_latex(latex, numbers, names), encoding="utf-8", newline="\n")
+    out_pdf = listing = None
+    if pdf:
+        # one pass: each page's label is set on the page, so only the PDF's own page labels need a second,
+        # and a copy to print doesn't (engrpaper's grid makes a pass take about 4 s a copy)
+        out_pdf, labels = compile_worksheet(tex, engine, passes=1)
+        if labels and len(labels) != len(numbers) * len(pages):
+            warnings.append(f"the copies have {len(labels)} pages, not {len(numbers)} x {len(pages)}: "
+                            "a copy's pages may differ from the worksheet's")
+    if roster is not None:
+        where = Path(roster).resolve().parent
+        listing = where / f"{base}-Copies.csv"
+        with open(listing, "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["copy", "name"])
+            writer.writerows(zip(numbers, names))
+        if out_pdf is not None:
+            out_pdf = Path(shutil.move(str(out_pdf), str(where / out_pdf.name)))
+        tex.unlink()  # it has the names
+    return out_pdf, listing
 
 
 def _codes(front) -> bool:
@@ -202,7 +281,7 @@ def _appendix_pages(path: Path) -> Optional[int]:
 
 
 def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=None, style=None, preamble=None,
-                     engine=None, codes=None, extra=None) -> AssignmentBuild:
+                     engine=None, codes=None, extra=None, copies=None, roster=None) -> AssignmentBuild:
     """Build an assignment from its file: the student versions, the
     rubrics, the worksheet with its page map, and the assignment's rubric
 
@@ -230,6 +309,13 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         ``codes:``, else yes)
     :param extra: how many extra-work sheets to add (default: the file's
         ``extra:``, else none)
+    :param copies: how many numbered copies to write, ``<name>-Copies.pdf``
+        (default: the file's ``copies:``, else none). A rebuild with
+        the same worksheet keeps the numbers already given out.
+    :param roster: a list of names (one a line, or a CSV file): a copy
+        for each, with the name on its cover. The copies' PDF and the
+        list of numbers and names (``<name>-Copies.csv``) are written
+        beside the roster, not with the course's files.
     :returns: an :class:`AssignmentBuild`
     """
     from ..rubric import write_rubric
@@ -308,6 +394,12 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
 
     extra = _extra(front) if extra is None else int(extra)
     codes = _codes(front) if codes is None else bool(codes)
+    names = read_roster(roster) if roster is not None else None
+    if names is not None and not names:
+        raise ValueError(f"the roster {roster} has no names")
+    copies = len(names) if names else (_count(front, "copies", "copies") if copies is None else int(copies))
+    if copies and not codes:
+        raise ValueError("numbered copies need the pages' QR codes: leave codes on")
     lines += [""] + extra_latex(extra)
     info.update(extra_info(extra))
     predicted += extra_labels(extra)
@@ -334,6 +426,18 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     pages, page_warnings = page_map(labels or predicted, info, key)
     warnings += page_warnings
     map_path = folder / f"{stem}.json"
+    numbers: List[str] = []
+    copies_pdf = copies_list = None
+    if copies and key is None:
+        warnings.append("no numbered copies: they need the pages' QR codes")
+    elif key is not None:
+        previous = _previous_copies(map_path, key)
+        if copies:
+            numbers = copy_numbers(copies, keep=previous)
+            copies_pdf, copies_list = _write_copies(latex, numbers, names, folder, base, roster, pdf, engine,
+                                                    pages, warnings)
+        else:
+            numbers = previous  # keep the numbers of copies printed before
     map_path.write_text(json.dumps({
         "generated_by": GENERATED_BY,
         "assignment": manifest.name,
@@ -343,6 +447,7 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
                       "notebook": None if p.notebook is None else Path(p.entry).as_posix(),
                       "points": p.points} for p in problems],
         "pages": pages,
+        **({"copies": numbers} if numbers else {}),
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     # each problem's student version, carrying the page map for its hand work
@@ -369,4 +474,14 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         except RuntimeError as e:
             warnings.append(f"the rubric wasn't rendered: {e}")
     return AssignmentBuild(manifest, problems, tex, worksheet_pdf, map_path, pages, rubric_pdf, warnings, files,
-                           key)
+                           key, numbers if copies else [], copies_pdf, copies_list)
+
+
+def _previous_copies(map_path: Path, key: str) -> List[str]:
+    """The copy numbers in the page map an earlier build wrote, if its
+    key is `key` (the same worksheet)"""
+    try:
+        data = json.loads(map_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return list(data.get("copies") or []) if data.get("key") == key else []

@@ -93,6 +93,13 @@ kiloJoule now needs Python 3.14.
     the result as it is. Pages a student adds follow the page before
     them (``(b) +1``). A new extra, ``kilojoule[scan]``, installs
     zxing-cpp and pypdfium2 for it.
+  - Numbered exam copies: ``copies: N`` in an assignment file
+    (``--copies N``) writes ``<name>-Copies.pdf``, the same exam N
+    times, each with a five-digit number (with a check digit) and its
+    QR code on every page and the number on the cover. ``sort_scans()``
+    sorts a stack of them in any order by copy, and puts the covers,
+    where the names are, in ``covers.pdf`` with a list of the numbers.
+    ``roster=`` prints names on the covers instead.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

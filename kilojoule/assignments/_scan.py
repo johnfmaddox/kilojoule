@@ -29,6 +29,12 @@ How the pages are sorted:
 - **Turned pages** are turned upright, from the code's direction.
 - **Blank pages** (the backs of a two-sided scan) are left out and
   listed.
+- **Numbered copies** (step 9): when the pages have copy codes,
+  ``KJ1C/<key>/<number>``, every scan is one stack in any order, sorted
+  by copy into ``<number>.pdf``. A page whose copy code didn't read goes
+  with the pages scanned next to it. The covers, where students wrote
+  their names, go into ``covers.pdf`` instead, with ``covers.csv`` for
+  the names to be typed in: keep both with the course's FERPA files.
 
 Needs ``zxing-cpp`` and ``pypdf`` (``pip install kilojoule[scan]``), and
 ``pypdfium2`` or poppler's ``pdftoppm`` to render the pages.
@@ -43,12 +49,17 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Union
+from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Union
 
+from ._copies import valid_copy_number
 from ._worksheet import CODE_VERSION
 
-#: a page code, ``KJ1/<key>/<page>``, or an extra-work sheet's, ``KJ1X/<key>``
-_CODE_RE = re.compile(rf"^{CODE_VERSION}(?P<extra>X)?/(?P<key>[A-Z2-7]{{6}})(?:/(?P<page>\d+))?$")
+#: a page code, ``KJ1/<key>/<page>``, an extra-work sheet's, ``KJ1X/<key>``,
+#: or a numbered copy's, ``KJ1C/<key>/<number>``
+_CODE_RE = re.compile(rf"^{CODE_VERSION}(?P<kind>[XC])?/(?P<key>[A-Z2-7]{{6}})(?:/(?P<page>\d+))?$")
+#: the files sort_scans writes for numbered copies' covers
+COVERS = "covers.pdf"
+COVERS_LIST = "covers.csv"
 #: kinds of map page a student is expected to hand in
 _EXPECTED = ("cover", "statement", "work")
 
@@ -67,7 +78,9 @@ class ScanPage:
     ``kind`` is ``page`` (its page code read), ``extra`` (an extra-work
     sheet's code), ``none`` (no code read) or ``blank``. ``number`` is
     the page's number in the map: read from its code, or guessed when
-    ``guessed``.
+    ``guessed``. ``copy`` is a numbered copy's number, and ``copy_from``
+    how it was found: ``code``, or ``neighbors`` when its copy code
+    didn't read (``bad`` holds a copy code that failed its check).
     """
 
     file: Path
@@ -79,6 +92,9 @@ class ScanPage:
     guessed: bool = False
     label: Optional[str] = None
     added: bool = False  # follows the coded page before it
+    copy: Optional[str] = None
+    copy_from: Optional[str] = None
+    bad: Optional[str] = None
 
     def where(self) -> str:
         return f"{self.file.name} p. {self.index + 1}"
@@ -94,16 +110,26 @@ class SortedScan:
     pages: List[ScanPage]
     missing: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    copy: Optional[str] = None
+    cover: Optional[ScanPage] = None
 
 
 @dataclass
 class ScanSort:
-    """What :func:`sort_scans` did"""
+    """What :func:`sort_scans` did
+
+    With numbered copies, ``covers`` and ``covers_list`` are the covers'
+    PDF and the list of copy numbers for their names, and ``unscanned``
+    the copies printed (in the map) but not in the scans.
+    """
 
     sorted: List[SortedScan]
     blank: List[ScanPage] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
     written: bool = True
+    covers: Optional[Path] = None
+    covers_list: Optional[Path] = None
+    unscanned: List[str] = field(default_factory=list)
 
     def report(self) -> str:
         lines = []
@@ -115,9 +141,10 @@ class ScanSort:
             lines.append(f"{name}: {what}, from {', '.join(sources)}" + (f" (key {s.key})" if s.key else ""))
             if s.missing:
                 lines.append(f"  missing: {', '.join(s.missing)}")
-            for p in s.pages:
+            for p in ([s.cover] if s.cover else []) + s.pages:
+                what = "the cover" if p is s.cover else p.label
                 if p.guessed:
-                    lines.append(f"  guessed: {p.where()} is {p.label} (its code didn't read; check it)")
+                    lines.append(f"  guessed: {p.where()} is {what} (its code didn't read; check it)")
                 elif p.added and p.kind == "none":
                     lines.append(f"  added: {p.where()} as {p.label} (no code; a page of the student's, "
                                  "or a code that didn't read)")
@@ -125,8 +152,21 @@ class ScanSort:
                     lines.append(f"  extra sheet: {p.where()} as {p.label} (check the part written on it)")
                 elif p.added and p.kind == "page":
                     lines.append(f"  again: {p.where()} as {p.label} (that page was scanned twice)")
+                if p.copy_from == "neighbors":
+                    bad = f" (it read {p.bad}, which fails its check)" if p.bad else ""
+                    lines.append(f"  copy: {what} ({p.where()}) is taken for copy {p.copy} from the pages "
+                                 f"scanned next to it{bad}; check the number at its top right")
+            if s.copy and s.cover is None:
+                lines.append("  no cover")
             for w in s.warnings:
                 lines.append(f"  warning: {w}")
+        if self.covers or self.covers_list:
+            names = [f.name for f in (self.covers, self.covers_list) if f]
+            lines.append(f"covers: {' and '.join(names)}, {sum(s.cover is not None for s in self.sorted)} covers: "
+                         "type the names into the list, and keep both with the course's FERPA files, out of "
+                         "grading packets")
+        if self.unscanned:
+            lines.append(f"copies printed but not scanned: {len(self.unscanned)} ({', '.join(self.unscanned)})")
         if self.blank:
             lines.append(f"left out as blank: {', '.join(p.where() for p in self.blank)}")
         lines.extend(f"warning: {w}" for w in self.warnings)
@@ -147,8 +187,16 @@ def _map_data(path: Path) -> Optional[dict]:
     return data if isinstance(data, dict) and data.get("key") and data.get("pages") else None
 
 
-def load_maps(maps) -> Dict[str, tuple]:
-    """The page maps in `maps`, by key: ``{key: (pages, where)}``
+class PageMap(NamedTuple):
+    """A worksheet's page map, as :func:`load_maps` finds it"""
+
+    pages: List[dict]
+    where: str
+    copies: List[str]
+
+
+def load_maps(maps) -> Dict[str, PageMap]:
+    """The page maps in `maps`, by key: ``{key: PageMap(pages, where, copies)}``
 
     :param maps: a page map's path (``<name>-Worksheet.json``), a student
         version (``.ipynb``, which carries its map), a folder (searched
@@ -156,14 +204,14 @@ def load_maps(maps) -> Dict[str, tuple]:
     """
     if isinstance(maps, (str, Path)):
         maps = [maps]
-    found: Dict[str, tuple] = {}
+    found: Dict[str, PageMap] = {}
     for item in maps:
         item = Path(item)
         paths = sorted(item.rglob("*-Worksheet.json")) if item.is_dir() else [item]
         for path in paths:
             data = _map_data(path)
             if data is not None:
-                found.setdefault(data["key"], (data["pages"], str(path)))
+                found.setdefault(data["key"], PageMap(data["pages"], str(path), list(data.get("copies") or [])))
     return found
 
 
@@ -262,17 +310,24 @@ def read_scan(pdf: PathLike, dpi: int = 200, blank: float = 0.0002) -> List[Scan
 
 
 def _page(pdf: Path, index: int, codes: list) -> ScanPage:
-    """A page from the codes read on it (a page code before an
-    extra-work sheet's)"""
-    codes = sorted(codes, key=lambda c: c[0].group("extra") is not None)
-    if not codes:
-        return ScanPage(pdf, index, "none")
-    match, rotation = codes[0]
-    if match.group("extra"):
-        return ScanPage(pdf, index, "extra", match.group("key"), rotation=rotation)
-    if match.group("page") is None:
-        return ScanPage(pdf, index, "none", rotation=rotation)
-    return ScanPage(pdf, index, "page", match.group("key"), int(match.group("page")), rotation)
+    """A page from the codes read on it: its page code (or extra-work
+    sheet's) and its copy code"""
+    page = ScanPage(pdf, index, "none")
+    for match, rotation in codes:
+        kind, key, number = match.group("kind"), match.group("key"), match.group("page")
+        if kind == "C":
+            if number is not None and valid_copy_number(number):
+                page.copy, page.copy_from = number, "code"
+            else:
+                page.bad = number
+            page.key = page.key or key
+            page.rotation = rotation
+        elif page.kind == "none" and (kind == "X" or number is not None):
+            page.kind, page.key, page.rotation = ("extra" if kind == "X" else "page"), key, rotation
+            page.number = None if kind == "X" else int(number)
+    if page.kind == "none" and page.copy is None:
+        page.key = None
+    return page
 
 
 # ---------------------------------------------------------------- sorting
@@ -341,11 +396,11 @@ def _turn(group: List[ScanPage]) -> None:
     of them when those agree, else like most of the group's"""
     from collections import Counter
 
-    read = [i for i, p in enumerate(group) if p.kind in ("page", "extra")]
+    read = [i for i, p in enumerate(group) if p.kind in ("page", "extra") or p.copy_from == "code"]
     common = Counter(group[i].rotation for i in read).most_common(1)
     common = common[0][0] if common else 0
     for i, page in enumerate(group):
-        if page.kind in ("page", "extra"):
+        if i in read:
             continue
         before = next((group[k].rotation for k in reversed(read) if k < i), None)
         after = next((group[k].rotation for k in read if k > i), None)
@@ -431,9 +486,15 @@ def sort_scans(scans, maps, output: Optional[PathLike] = None, stack: bool = Fal
     inputs = {s.resolve() for s in scans}
     names: set = set()
     readers: dict = {}
-    for scan in scans:
-        pages = read_scan(scan, dpi=dpi, blank=blank)
+    scanned = [(scan, read_scan(scan, dpi=dpi, blank=blank)) for scan in scans]
+    for _, pages in scanned:
         result.blank.extend(p for p in pages if p.kind == "blank")
+    if any(p.copy for _, pages in scanned for p in pages):
+        _sort_copies(scanned, known, output, write, inputs, result, pypdf, readers)
+        if write and result.sorted:
+            (output / REPORT).write_text(result.report() + "\n", encoding="utf-8")
+        return result
+    for scan, pages in scanned:
         groups = _groups(pages, stack)
         if not groups:
             result.warnings.append(f"{scan.name}: every page is blank")
@@ -449,8 +510,8 @@ def sort_scans(scans, maps, output: Optional[PathLike] = None, stack: bool = Fal
                 warnings.append("no code read on any page, so its pages are as scanned" if key is None else
                                 f"worksheet {key} isn't among the maps given, so its pages are as scanned")
             else:
-                pages_map, where = entry
-                order, missing = _arrange(group, {e["page"]: e for e in pages_map}, stack)
+                order, missing = _arrange(group, {e["page"]: e for e in entry.pages}, stack)
+                where = entry.where
             stem = scan.stem if not stack and len(groups) == 1 else f"{scan.stem}-{g:02d}"
             name = stem
             n = 2
@@ -466,6 +527,98 @@ def sort_scans(scans, maps, output: Optional[PathLike] = None, stack: bool = Fal
     if write and result.sorted:
         (output / REPORT).write_text(result.report() + "\n", encoding="utf-8")
     return result
+
+
+def _neighbor_copies(pages: List[ScanPage], has: set) -> None:
+    """Give the pages of a scan whose copy code didn't read the copy of
+    a page scanned next to them: the one before (an added page follows
+    the page before it), unless that copy has this page already and the
+    one after doesn't (a copy's first page after the last copy's)"""
+    for i, page in enumerate(pages):
+        if page.copy is not None:
+            continue
+        before = next((q for q in reversed(pages[:i]) if q.copy_from == "code"), None)
+        after = next((q for q in pages[i + 1:] if q.copy_from == "code"), None)
+        near = before or after
+        if before and after and before.copy != after.copy and page.number is not None:
+            if (before.copy, page.number) in has and (after.copy, page.number) not in has:
+                near = after
+        if near is not None:
+            page.copy, page.copy_from = near.copy, "neighbors"
+            page.key = page.key or near.key
+
+
+def _sort_copies(scanned, known, output: Path, write: bool, inputs: set, result: ScanSort, pypdf,
+                 readers: dict) -> None:
+    """Sort numbered copies (step 9): every scan's pages together, by
+    copy, each copy's in its map's order, the covers apart"""
+    import csv
+
+    has = {(p.copy, p.number) for _, pages in scanned for p in pages if p.copy_from == "code" and p.number}
+    groups: Dict[tuple, List[ScanPage]] = {}
+    lost: List[ScanPage] = []
+    for _, pages in scanned:
+        pages = [p for p in pages if p.kind != "blank"]
+        _neighbor_copies(pages, has)
+        for page in pages:
+            if page.copy is None:
+                lost.append(page)
+            else:
+                groups.setdefault((page.key, page.copy), []).append(page)
+    covers: List[ScanPage] = []
+    printed: Dict[str, List[str]] = {}
+    for (key, copy), group in sorted(groups.items(), key=lambda item: (item[0][0] or "", item[0][1])):
+        entry = known.get(key)
+        warnings: List[str] = []
+        if entry is None:
+            for k, page in enumerate(group, start=1):
+                page.added, page.label = True, f"+{k}"
+            order, missing, where, cover = group, [], None, None
+            warnings.append(f"worksheet {key} isn't among the maps given, so its pages are as scanned")
+        else:
+            entries = {e["page"]: e for e in entry.pages}
+            order, missing = _arrange(group, entries, False)
+            where = entry.where
+            printed[key] = entry.copies
+            if entry.copies and copy not in entry.copies:
+                warnings.append(f"copy {copy} isn't one of those printed for this worksheet")
+            is_cover = [not p.added and entries.get(p.number, {}).get("kind") == "cover" for p in order]
+            cover_pages = [p for p, c in zip(order, is_cover) if c]
+            order = [p for p, c in zip(order, is_cover) if not c]
+            cover_labels = {e["label"] for e in entries.values() if e.get("kind") == "cover"}
+            missing = [m for m in missing if m not in cover_labels]
+            cover = cover_pages[0] if cover_pages else None
+            for extra_cover in cover_pages:
+                extra_cover.label = copy
+                covers.append(extra_cover)
+            if len(cover_pages) > 1:
+                warnings.append(f"{len(cover_pages)} covers")
+        path = output / f"{copy}.pdf"
+        if path.resolve() in inputs:
+            raise ValueError(f"{path} is one of the scans; write somewhere else (output=)")
+        if write:
+            _write(order, path, pypdf, readers)
+        result.sorted.append(SortedScan(path if write else None, key, where, order, missing, warnings, copy,
+                                        cover))
+    if lost:
+        for k, page in enumerate(lost, start=1):
+            page.added, page.label = True, f"+{k}"
+        path = output / "no-copy.pdf"
+        if write:
+            _write(lost, path, pypdf, readers)
+        result.sorted.append(SortedScan(path if write else None, None, None, lost, [], [
+            "no copy code read on these pages or the pages scanned next to them"]))
+    if covers and write:
+        _write(covers, output / COVERS, pypdf, readers)
+        result.covers = output / COVERS
+    if write and any(s.copy for s in result.sorted):
+        result.covers_list = output / COVERS_LIST
+        with open(result.covers_list, "w", newline="", encoding="utf-8") as f:
+            listing = csv.writer(f)
+            listing.writerow(["copy", "name"])
+            listing.writerows([s.copy, ""] for s in result.sorted if s.copy)
+    seen = {s.copy for s in result.sorted}
+    result.unscanned = sorted({c for copies in printed.values() for c in copies} - seen)
 
 
 def _scan_files(paths: Iterable[Path]) -> List[Path]:

@@ -734,9 +734,9 @@ def _texinputs():
             os.environ["TEXINPUTS"] = old
 
 
-def compile_worksheet(tex: Path, engine=None) -> tuple:
-    """Compile a worksheet's `tex` (twice, with kiloJoule's LaTeX folder
-    on the search path) and clean up after it
+def compile_worksheet(tex: Path, engine=None, passes: int = 2) -> tuple:
+    """Compile a worksheet's `tex` (twice, or `passes` times, with
+    kiloJoule's LaTeX folder on the search path) and clean up after it
 
     :returns: ``(pdf, labels)``: the PDF and its pages' labels, in order
     """
@@ -746,7 +746,7 @@ def compile_worksheet(tex: Path, engine=None) -> tuple:
     pages = tex.with_suffix(".pages")
     tex.with_suffix(".pdf").unlink(missing_ok=True)
     with _texinputs():
-        pdf = compile_latex(tex, engine, passes=2)
+        pdf = compile_latex(tex, engine, passes=passes)
     if not pdf.exists():
         raise RuntimeError(f"{engine} wrote no PDF for {tex.name}: a PDF it includes (an appendix) may be one "
                            f"it can't read. The log is {tex.with_suffix('.log')}")

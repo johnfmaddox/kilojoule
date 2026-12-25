@@ -77,6 +77,11 @@ def main(argv=None) -> int:
     build.add_argument("--no-codes", action="store_true", help="leave out the pages' QR codes")
     build.add_argument("--extra", type=int, metavar="N",
                        help="add N extra-work sheets before the appendix (default: the file's extra:)")
+    build.add_argument("--copies", type=int, metavar="N",
+                       help="write N numbered copies to print, <name>-Copies.pdf (default: the file's copies:)")
+    build.add_argument("--roster", type=Path, metavar="FILE",
+                       help="a copy for each name in FILE (one a line, or a CSV), with the name on its cover; "
+                            "the copies and the list of numbers and names are written beside FILE")
     scan = commands.add_parser(
         "scan", help="sort scanned worksheets by their QR codes: one PDF per student, its pages in the "
                      "worksheet's order and labeled as its pages are")
@@ -105,7 +110,8 @@ def main(argv=None) -> int:
         try:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
                                       profile=args.profile, style=args.style, engine=args.engine,
-                                      codes=False if args.no_codes else None, extra=args.extra)
+                                      codes=False if args.no_codes else None, extra=args.extra,
+                                      copies=args.copies, roster=args.roster)
         except (RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1

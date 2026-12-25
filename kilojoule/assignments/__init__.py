@@ -33,9 +33,10 @@ from ._student import (
     export_student,
     student_notebook,
 )
-from ._assignment import AssignmentBuild, Problem, build_assignment
+from ._assignment import AssignmentBuild, Problem, build_assignment, read_roster
+from ._copies import copy_numbers, valid_copy_number
 from ._run import RunError, run_notebook
-from ._scan import ScanPage, ScanSort, SortedScan, load_maps, read_scan, sort_scans
+from ._scan import PageMap, ScanPage, ScanSort, SortedScan, load_maps, read_scan, sort_scans
 from ._worksheet import WorkPart, WorksheetExport, export_worksheet
 
 __all__ = [
@@ -44,6 +45,7 @@ __all__ = [
     "CellReport",
     "EditedByHandError",
     "NbgraderMetadataError",
+    "PageMap",
     "Problem",
     "RunError",
     "Scaffold",
@@ -55,11 +57,14 @@ __all__ = [
     "WorkPart",
     "WorksheetExport",
     "build_assignment",
+    "copy_numbers",
     "export_student",
     "export_worksheet",
     "load_maps",
+    "read_roster",
     "read_scan",
     "run_notebook",
     "sort_scans",
     "student_notebook",
+    "valid_copy_number",
 ]

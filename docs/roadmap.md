@@ -2033,7 +2033,7 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 
 7. ~~**Page codes and the worksheet key**, in both layouts, for homework and exams; extra-work sheets.~~ (done 2026-12-24)
 8. ~~**Reading scans** (`sort_scans`, the report), for worksheets without copies.~~ (done 2026-12-24)
-9. **Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.
+9. ~~**Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.~~ (done 2026-12-24)
 10. **Grading without names:** packets and score sheets by number, `link_scores`.
 11. **Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.
 
@@ -2061,6 +2061,19 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 - **Reading:** rendered by pypdfium2, else `pdftoppm` (TeX Live's xpdf one names its files differently; both handled); 200 dpi, and 300 dpi with denoising for a page with no code read.
 - **Checked:** fake scans of ME325 Ex7.2's real worksheet (page images, blurred, JPEG at quality 40–60, at 100–200 dpi, skewed up to 10°, one page upside down) all read. A sheet skewed more than about 3° in a scan cut to the page size loses the code's corner, which is 5 mm from the edges (`\kjcodemargin`): a wider margin would allow more skew, to be decided with real scans.
 - Tests: `tests/test_scan.py` (23; fake scans drawn with Pillow and zxing-cpp's QR writer, and one real worksheet printed with LaTeX).
+
+#### Step 9, done 2026-12-24: numbered copies
+
+`kilojoule/assignments/_copies.py` (`copy_numbers`, `valid_copy_number`, `damm_digit`, `copy_code`, `copies_latex`); `copies=` and `roster=` on `build_assignment` (`copies:` in the assignment file; `--copies N`, `--roster FILE`), `read_roster`; `\kjstartcopy[name]{number}` in `kjworksheet.sty`; copies mode in `sort_scans`. D115, D117, D118 and the sorting half of D119/D121 built. Documented in [assignments.md](assignments.md#numbered-copies).
+
+- **One PDF of all copies**, `<name>-Copies.pdf`: the worksheet's LaTeX with its body repeated once per copy after `\kjstartcopy`, which sets the number (and name), restarts the page count for the page codes, and clears the extra-sheet flag and problem number. The copies share the worksheet's key, so one map sorts the worksheet's scans and the copies'. Compiled in one pass (labels come from `.pages`, which is right in one; only the PDF's page labels need a second): about 4 s a copy with engrpaper, whose TikZ grid is drawn on every page, and under 1 s plain. A faster grid (drawn once and reused) would be engrpaper's change.
+- **The copy code** `KJ1C/<key>/<number>` at the top right, `\kjcodemargin` from the paper's edges, the number in bold below it, on a white box. On engrpaper the box hid the course id in the right header, so on a numbered copy `\therightheader` gets the code's width of space after it.
+- **Numbers:** 4 random digits (1000–9999) and Damm's check digit, from the system's random source, all different. Written into the page map as `copies`; a rebuild with the same key keeps them (adding more when asked), a build without copies keeps them in the map, and a new key gets new ones.
+- **Cover:** "Copy number: 48217" in large print under the name line, and "Write your name on this page only. The number at the top of every page is your copy's."
+- **Roster:** a name per line, or a CSV's `name`/`student` column (Canvas's "Points Possible" row skipped), else its first. One copy per name, the name on the cover in place of the line. The copies' PDF and `<name>-Copies.csv` (copy, name) go beside the roster and the copies' `.tex` is deleted, so names stay out of the course's folders.
+- **Sorting:** a scan with any copy code puts every scan into copies mode: all pages together, grouped by (key, copy), each group arranged as in step 8 (duplicates kept as added pages). A page without a valid copy code takes the copy of the nearest page with one scanned before it, or after it when the one before has that page number already and the one after doesn't (a copy's unread cover right after the last copy). Covers go to `covers.pdf` (labeled with the number) and `covers.csv` (`copy,name`, names empty), not into `<number>.pdf`; pages with no copy near them to `no-copy.pdf`. The report lists pages placed by neighbors (and copy numbers that failed their check), copies without a cover, copies not printed for that worksheet, and copies printed but not scanned.
+- **Checked:** 3 copies built in both layouts (the cover, a work page, and real ME325 Ex7.2 as a copy with its "ME/AER 325" header looked at); the copies' codes read back; a shuffled stack of the 3 copies, split over two scans, some pages upside down and two copy codes painted out, sorted back with both pages placed right.
+- Tests: `tests/test_copies.py` (20; one prints copies with LaTeX and sorts them back).
 
 #### Order
 
