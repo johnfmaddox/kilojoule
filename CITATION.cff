@@ -15,7 +15,7 @@ authors:
   - family-names: "Maddox"
     given-names: "John F."
 version: "0.7.0"
-date-released: "2026-12-24"
+date-released: "2026-12-25"
 license: MIT
 repository-code: "https://github.com/johnfmaddox/kilojoule"
 keywords:

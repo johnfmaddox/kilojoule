@@ -9,10 +9,13 @@ kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
 course profile from a ``kilojoule.toml``. ``python -m kilojoule.migrate
 --write`` rewrites older notebooks (see docs/migrating.md). New in this
 release: the solver (equations with unknowns, differential equations
-and integrals), the formula library, the processes table, mixtures,
-reactions and chemical equilibrium, ``kj.Sources()``, student versions,
-worksheets and hand work (``kilojoule.assignments``), and course files
-handed out with git (``kilojoule.course``). Textbook data no longer
+and integrals), the optimizer, the formula library (with widgets to
+search it), conduction and radiation tools (``kj.conduction.Grid``,
+``kj.radiation.Enclosure``), the processes table, mixtures, reactions
+and chemical equilibrium, surface tension in ``realfluid``,
+``kj.Sources()``, student versions, worksheets and hand work
+(``kilojoule.assignments``), problem banks (``kj.problems``), and
+course files handed out with git (``kilojoule.course``). Textbook data no longer
 ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
@@ -30,8 +33,8 @@ kiloJoule now needs Python 3.14.
   holds with equality, skipped points and ties. Runs whatever
   ``solver.enabled`` says; ``--no-solve`` skips it. New settings
   ``optimize.grid_points`` and ``optimize.max_combinations``. Outside
-  ``%%showcalc`` a call warns and changes nothing. ``target`` and
-  ``tradeoff`` are still reserved. See docs/optimizer.md.
+  ``%%showcalc`` a call warns and changes nothing. See
+  docs/optimizer.md.
 - The optimizer's ``#[plot]`` and ``#[table]`` (roadmap feature 14, step
   2). On a ``kj.maximize``/``kj.minimize`` line, after the report: the
   objective against a design variable, a curve per listed value, the
@@ -62,22 +65,32 @@ kiloJoule now needs Python 3.14.
 - Fixed: a worksheet whose answer is in percent (``Unknown('%')``)
   failed to compile: the answer line's units now escape the ``%``.
 - Problem folders: one layout for a problem in a problem bank, a course
-  folder and a student's copy. ``Solution/<name>-Solution.ipynb`` is the
-  source, beside the instructor's files (the rubric, the worksheet's
-  source); the top level is what students get, made from it.
-  ``python -m kilojoule.assignments build FOLDER`` (``build_problem``)
-  makes the worksheet, the student version, the rubric and the
-  solution's PDF and HTML, whatever the problem is for: an example,
-  homework, or an old exam problem used again. ``python -m
-  kilojoule.assignments layout NOTEBOOK`` moves an existing notebook into
-  the layout. ``export_student`` and ``export_worksheet`` follow the
-  layout for a notebook in it. See docs/assignments.md.
+  folder and a student's copy (roadmap D145-D147). The source,
+  ``<name>.ipynb``, is at the folder's top with its files and
+  ``problem.toml``. ``python -m kilojoule.assignments build FOLDER``
+  (``build_problem``) writes three folders from it, whatever the problem
+  is for: an example, homework, or an old exam problem used again.
+  ``Student/`` has the student version, the worksheet's PDF, the
+  ``find`` answers' hashes and the files it shows or reads.
+  ``Solution/`` has the solution handed out: the source without rubric
+  markers, grader notes or the cells that build, with its PDF and HTML,
+  the worksheet's PDF and the files it needs. ``Instructor/`` has the
+  rubric and the worksheet's source (in ``Rubric/``) and
+  ``<name>-Answers.toml``, every rubric item's answers in plain text.
+  Each folder also gets its notebook as Markdown (``export_markdown``).
+  ``python -m kilojoule.assignments layout NOTEBOOK`` moves an existing
+  notebook into the layout, as it does a folder in the layout of
+  development builds (``Solution/<name>-Solution.ipynb``).
+  ``export_student`` and ``export_worksheet`` follow the layout for a
+  notebook in it. See docs/assignments.md.
 - ``python -m kilojoule.course publish COURSE.md`` publishes a course to
   its students' repository. The course file, in an assignment file's
   format, lists what goes in each folder; entries can have a
   ``release:`` date and a ``solutions:`` date. Publishing writes into a
   local clone and commits, and never pushes. It removes what's no
-  longer listed and leaves files changed in the clone alone. It warns
+  longer listed and leaves files changed in the clone alone. A
+  problem folder gives its ``Student/``, and its ``Solution/`` once
+  its ``solutions:`` date has come. It warns
   about a file that names your home folder (a saved output) and about
   paths too long for a student's clone on Windows. Needs PyYAML
   (``kilojoule[course]``). See docs/course-files.md.
@@ -230,7 +243,7 @@ kiloJoule now needs Python 3.14.
     parts, so each part's piece goes before its heading; scans are cut
     where the page's QR code says, even when crooked or scaled.
   - Problem banks (``kj.problems``, ``python -m kilojoule.problems``):
-    folders of problems, each registered by a ``Solution/problem.toml``
+    folders of problems, each registered by its ``problem.toml``
     with an ID that outlasts courses and terms (``HT-0142``), a title,
     what it suits, facets, and the library formulas its solution calls.
     ``new`` gives a problem folder the bank's next number; ``search``
@@ -252,27 +265,12 @@ kiloJoule now needs Python 3.14.
     rubric item, and building a problem or an assignment writes two hash
     files from them. The students' ``.solution_hashes`` holds the
     ``find`` answers only, for ``check_solutions()``; the instructor's
-    ``<name>-Hashes.json``, beside the rubric, holds every valued item,
-    numbered as the score sheet numbers it, with its values, for
-    grading. ``checks: none`` in an assignment file (the default with
+    ``<name>-Answers.toml``, beside the rubric, holds every valued item,
+    numbered as the score sheet numbers it, with its values in plain
+    text, for grading. ``checks: none`` in an assignment file (the default with
     numbered copies) or ``build --checks none`` leaves the students'
     file out, for an exam. New marker words for rubric items:
     ``[3 manual]`` (never scored automatically) and ``[3 tol=5%]``.
-  - A problem folder's layout changed (roadmap D145-D147): the source,
-    ``<name>.ipynb``, is at the folder's top with its files and
-    ``problem.toml``, and ``build`` writes three folders from it.
-    ``Student/`` has the student version, the worksheet's PDF, the
-    ``find`` answers' hashes and the files it shows or reads.
-    ``Solution/`` has the solution handed out: the source without rubric
-    markers, grader notes or the cells that build, with its PDF and HTML,
-    the worksheet's PDF and the files it needs. ``Instructor/`` has the
-    rubric and the worksheet's source (in ``Rubric/``) and
-    ``<name>-Answers.toml``, every rubric item's answers in plain text,
-    which replaces ``<name>-Hashes.json``. Each folder also gets its
-    notebook as Markdown (``export_markdown``). Publishing a course copies
-    ``Student/``, and ``Solution/`` once released. ``python -m
-    kilojoule.assignments layout FOLDER`` moves a folder in the older
-    layout (``Solution/<name>-Solution.ipynb``) into this one.
   - ``check_submissions()`` (``python -m kilojoule.rubric check``) runs
     each student's notebook for a problem headless, in a kernel of its
     own and a temporary copy of its folder, going on past errors and
