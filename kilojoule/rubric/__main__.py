@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import combine_rubrics, fill_rubrics, link_scores, read_covers, render_rubric, write_rubric, write_score_sheet
+from . import check_submissions, combine_rubrics, fill_rubrics, link_scores, read_covers, render_rubric, write_rubric, write_score_sheet
 
 
 def main(argv=None):
@@ -69,6 +69,19 @@ def main(argv=None):
                            '"Return/{student}.pdf=Return_Named/{name}.pdf" (repeatable)')
     link.add_argument("--covers-pdf", help="covers.pdf: put each student's cover first in their linked PDFs")
 
+    check = sub.add_parser("check", help="run each student's notebook and collect its values (for automatic scoring)")
+    check.add_argument("--students", required=True,
+                       help="text file with one student name per line, or a numbered exam's covers.csv")
+    check.add_argument("--problem", action="append", required=True, metavar="PROBLEM",
+                       help="a problem's name, or its folder (its Student/ files are copied in); repeatable")
+    check.add_argument("--notebook", default="Submissions/{student}/{problem}.ipynb",
+                       help="each student's notebook, with {student} and {problem} "
+                            "(default: Submissions/{student}/{problem}.ipynb)")
+    check.add_argument("-o", "--output", default="Checks", help="folder for the checks (default: Checks)")
+    check.add_argument("--kernel", help="the kernel to run them in (default: each notebook's)")
+    check.add_argument("--timeout", type=int, default=60, help="seconds a cell may take (default: 60)")
+    check.add_argument("--again", action="store_true", help="run notebooks checked before, too")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "export":
@@ -80,12 +93,13 @@ def main(argv=None):
             print(f"Wrote {pdf}")
             for warning in warnings:
                 print(f"  - {warning}")
+        elif args.command == "check":
+            result = check_submissions(_students(args.students), args.problem, notebook=args.notebook,
+                                       output=args.output, kernel_name=args.kernel, timeout=args.timeout,
+                                       again=args.again)
+            print(result.report())
         elif args.command == "sheet":
-            if Path(args.students).suffix.lower() == ".csv":
-                students = list(read_covers(args.students, require_names=False))
-            else:
-                students = [line.strip() for line in
-                            Path(args.students).read_text(encoding="utf-8-sig").splitlines() if line.strip()]
+            students = _students(args.students)
             rows = write_score_sheet(args.rubric, students, args.output, codes=args.codes,
                                      key=args.key, overwrite=args.overwrite)
             print(f"Wrote {args.output}: {len(rows)} rows for {len(students)} students")
@@ -112,6 +126,13 @@ def main(argv=None):
         print(f"error: {err}", file=sys.stderr)
         return 1
     return 0
+
+
+def _students(path):
+    """Students from a text file (one name a line) or a numbered exam's covers.csv (its copy numbers)"""
+    if Path(path).suffix.lower() == ".csv":
+        return list(read_covers(path, require_names=False))
+    return [line.strip() for line in Path(path).read_text(encoding="utf-8-sig").splitlines() if line.strip()]
 
 
 if __name__ == "__main__":

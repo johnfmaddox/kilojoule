@@ -277,7 +277,7 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     from ..rubric import write_rubric
     from ..rubric._answers import CHECKS, write_answers
     from ..rubric._notebook import build_rubric
-    from ._markdown import export_markdown
+    from ._markdown import MARKDOWN_FILES, export_markdown
     from ._solution import export_solution
 
     if checks not in CHECKS:
@@ -335,7 +335,7 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
                                     (found.solution, found.solution.with_suffix(".md"), solution_folder),
                                     (found.notebook, found.instructor / f"{found.name}.md", found.folder)):
         if notebook.is_file():
-            result.markdown.append(export_markdown(notebook, output, source_dir=links).path)
+            result.markdown.append(export_markdown(notebook, output, source_dir=links, files=MARKDOWN_FILES).path)
     if run:
         result.run_errors = [e for e in run_notebook(found.student)]
     # a problem in a bank: the library formulas its source calls, for search (feature 22, D128)

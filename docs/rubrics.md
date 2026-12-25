@@ -453,6 +453,26 @@ link_scores(copies, totals="Totals.csv", output="Totals-Names.csv",
 - **Linking** comes after grading: `link_scores()` writes the totals by name (a `name` column, then `copy`, the problems and the total, sorted by name, for the gradebook), and copies each file to return to one named for the student, with their cover first when `covers_pdf=` is given. It lists copies with scores and no name, and students with no scores.
 - From a terminal: `python -m kilojoule.rubric sheet Exam-Rubric.md --students Sorted/covers.csv -o Scores.xlsx` (the copy numbers, names typed in or not), and `python -m kilojoule.rubric link Sorted/covers.csv --totals Totals.csv -o Totals-Names.csv --file "Return/{student}.pdf=Return_Named/{name}.pdf" --covers-pdf Sorted/covers.pdf`.
 
+### Checking the notebooks
+
+`check_submissions()` runs each student's notebook for each problem and collects the values it ends with, so the answers it got right can be scored without a person (roadmap feature 23). This is its first step: it collects; matching against the solution's answers (`Instructor/<name>-Answers.toml`) and filling the score sheet come next.
+
+```python
+from kilojoule.rubric import check_submissions
+
+result = check_submissions(students, ["Fin/"], notebook="Submissions/{student}/{problem}.ipynb", output="Checks")
+print(result.report())
+```
+
+- **Each notebook runs from the top** in a kernel of its own (the notebook's, or `kernel_name=`), in a temporary copy of its folder, and goes on past errors. A cell that takes longer than `timeout=` seconds (60) is stopped, and the run goes on. Cells that export the notebook (`export_html`, `export_pdf`) aren't run.
+- **A problem given by its folder** gives its name for `{problem}`, and its `Student/` files (data files, `.solution_hashes`) are copied in beside each notebook first. A problem given by name is used as it is.
+- **What's collected:** each name bound to a quantity, a number or an array of numbers, and each entry of the states, processes and other quantity tables, named as code writes it (`T[2]`, `T['2s']`, `q[2, 3]`), with its value in base units and the units it was shown in. Names starting with `_`, modules, functions and what `from kilojoule.symbols import *` gave unchanged are left out.
+- **`Checks/<student>-<problem>.json`** holds them, with the errors each cell raised (a cell stopped at the time limit as `Timeout`) and the cells not run. Values a cell after an error would have set are missing, so look at that work.
+- **Checking again** runs only notebooks that are new or changed since their check was written; `again=True` runs them all.
+- **Numbered copies:** give the copy numbers as `students`.
+- This runs students' code on your computer, as nbgrader does, in its own process. The kernel needs this kiloJoule (the last cell imports `kilojoule.rubric._collect`).
+- From a terminal: `python -m kilojoule.rubric check --students names.txt --problem Fin/ --notebook "Submissions/{student}/{problem}.ipynb" -o Checks` (`--timeout`, `--kernel`, `--again`).
+
 ### Grading packets
 
 `build_grading_packets()` writes `<problem>-Grading.pdf` for each problem. Each one holds every student's paper pages for that problem, then their notebook PDF for it.

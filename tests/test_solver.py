@@ -660,3 +660,19 @@ def test_the_time_limit_setting_limits_the_symbolic_attempt(monkeypatch):
     # auto goes on to solve it numerically
     output = _calc(REASSIGNED, _heating(), solve="auto").cell_output
     assert "for $T_{2}$, numerically" in output
+
+
+def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
+    # feature 23 (D137): x is unknown when its line runs; the solve that
+    # follows gives it, and the find entry records the solved value
+    from kilojoule import display
+
+    shown = []
+    monkeypatch.setattr(display, "display", lambda *args, **kwargs: shown.append(kwargs))
+    monkeypatch.setattr(display, "update_display", lambda *args, **kwargs: shown.append(kwargs))
+    namespace = _namespace()
+    _calc("x = Unknown('m')  #[find]\n"
+          "2*x == Quantity(3, 'm')\n", namespace)
+    saved = [s["metadata"]["kilojoule"] for s in shown if s.get("metadata")][-1]
+    [found] = saved["find"]
+    assert found["value"] == {"base": 1.5, "base_units": "m", "units": "m"}

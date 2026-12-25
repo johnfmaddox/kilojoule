@@ -1743,6 +1743,7 @@ class Calculations:
         self._captured = captured
         self._redraws = {}
         self._finds = []
+        self._find_targets = []  # (entry, target node): an answer the solver finds is read again
         self._marked_values = {}  # statement index -> what it assigned, for its rubric item (D136)
         try:
             for part in cell.parts:
@@ -1821,6 +1822,7 @@ class Calculations:
         if rubric:
             saved["rubric"] = rubric
         if self._finds:
+            self._refresh_finds()
             saved["find"] = self._finds
         return {"metadata": {"kilojoule": saved}} if saved else {}
 
@@ -1872,6 +1874,22 @@ class Calculations:
             if record is not None:
                 found["value"] = record  # for the students' hash file (D137)
             self._finds.append(found)
+            self._find_targets.append((found, target))
+
+    def _refresh_finds(self):
+        """Read again a ``find`` answer that was still unknown when its
+        line ran: the solver's value, once solved (as :meth:`_item_values`
+        does for rubric items)"""
+        for found, target in getattr(self, "_find_targets", ()):
+            if "value" in found:
+                continue
+            value = self._target_value(target)
+            if value is _solver._MISSING or _unknowns.contains_unknown(value):
+                continue
+            record = _rubric_answers.value_record(value)
+            if record is not None:
+                found["value"] = record
+                found["units"] = _units_text(value) or found.get("units", "")
 
     def _target_value(self, target):
         """An assignment target's value now (an unknown's, once solved),

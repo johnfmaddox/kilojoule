@@ -150,6 +150,24 @@ def test_a_notebook_outside_the_layout_is_exported_as_before(tmp_path):
     assert "graphicspath" not in worksheet.tex.read_text(encoding="utf-8")
 
 
+def test_each_folders_markdown_images_go_in_a_short_folder(tmp_path):
+    # Markdown_files/, not <title>-Solution_files/: a long title would make the paths twice as long
+    folder = make_problem(tmp_path)
+    nb = wire()
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    plot = code("plot()")
+    plot["outputs"] = [{"output_type": "display_data", "data": {"image/png": png}, "metadata": {}}]
+    nb["cells"].append(plot)
+    (folder / "Wire.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
+    (folder / "Solution" / "Wire-Solution_files").mkdir(parents=True)  # an older build's
+    build_problem(folder, pdf=False, exports=False)
+    for md in ("Solution/Wire-Solution.md", "Instructor/Wire.md"):
+        text = (folder / md).read_text(encoding="utf-8")
+        assert "](Markdown_files/" in text, md
+        assert any((folder / md).parent.joinpath("Markdown_files").iterdir())
+    assert not (folder / "Solution" / "Wire-Solution_files").exists()
+
+
 def test_a_folders_notebooks_leave_out_the_generated_ones(tmp_path):
     folder = make_problem(tmp_path)
     build_problem(folder, pdf=False, exports=False)

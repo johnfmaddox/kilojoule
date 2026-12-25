@@ -65,6 +65,8 @@ from ._student import (
 LATEX_DIR = Path(__file__).with_name("latex")
 #: ``metadata.kilojoule.generated_by`` of the page map
 GENERATED_BY = "kilojoule.export_worksheet"
+#: the figures' folder of a worksheet in the layout's Instructor/Rubric/
+WORKSHEET_FILES = "Worksheet-files"
 
 _IMG_RE = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", re.I)
 _FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.I | re.S)
@@ -180,9 +182,12 @@ class _Figures:
     """Figures the statement shows, written beside the worksheet where
     they aren't files already"""
 
-    def __init__(self, folder: Path, stem: str, source: Optional[Path] = None):
+    def __init__(self, folder: Path, stem: str, source: Optional[Path] = None, files: Optional[str] = None):
         self.folder = folder
         self.stem = stem
+        #: the folder the figures go in: ``<stem>-files``, or a shorter
+        #: name where the worksheet has a folder of its own
+        self.files = files or f"{stem}-files"
         #: the notebook's folder, which its figures' paths are relative to
         self.source = source
         self.written: List[Path] = []
@@ -196,7 +201,7 @@ class _Figures:
         return Path(os.path.relpath(self.source / src, self.folder)).as_posix()
 
     def _write(self, data: bytes, suffix: str) -> str:
-        directory = self.folder / f"{self.stem}-files"
+        directory = self.folder / self.files
         directory.mkdir(exist_ok=True)
         path = directory / (hashlib.sha1(data).hexdigest()[:12] + suffix)
         if not path.exists():
@@ -391,13 +396,16 @@ def statement_layout_cells(cells) -> list:
     return [i for i in given_range if _is_latex(cells[i])]
 
 
-def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source: Optional[Path] = None):
+def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source: Optional[Path] = None,
+                      files: Optional[str] = None):
     """What a worksheet holds
 
     :param folder: the worksheet's folder, where figures are written
     :param stem: the worksheet's name, without a suffix
     :param source: the notebook's folder, if not `folder` (its figures'
         paths are made relative to `folder`)
+    :param files: the folder in `folder` figures are written to (default:
+        ``<stem>-files``)
     :returns: ``(title, given, find, parts, warnings, figures)``: the
         title as text, the Given and Find as LaTeX, a :class:`WorkPart`
         for each part, warnings and the figures written
@@ -408,7 +416,7 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
     from ._student import statement_cells
 
     statement = statement_cells(cells)
-    figures = _Figures(folder, stem, source)
+    figures = _Figures(folder, stem, source, files)
 
     # the title
     title_index = next((i for i, r in statement.items() if r == "title"), None)
@@ -968,7 +976,13 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
         back = Path(os.path.relpath(source.parent, folder)).as_posix()
         preamble = f"\\graphicspath{{{{{back}/}}}}\n" + (preamble or "")
 
-    title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name, source.parent)
+    # in the layout, Instructor/Rubric/ holds one worksheet: a short name for its figures keeps
+    # their paths short (a long title twice could pass Windows' 260 characters)
+    short = in_layout(source) and folder == worksheet_folder(source).resolve()
+    if short:
+        shutil.rmtree(folder / f"{stem}-files", ignore_errors=True)  # an older build's
+    title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name, source.parent,
+                                                                   files=WORKSHEET_FILES if short else None)
     tex = folder / f"{stem}.tex"
     latex, key, code_warnings = with_codes(worksheet_latex(title, given, find, parts, style, preamble, extra), codes)
     warnings += code_warnings

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import json
+import shutil
 import os
 import re
 from dataclasses import dataclass, field
@@ -35,6 +36,9 @@ _LINK_RE = re.compile(r"(!?\[[^\]]*\]\(\s*<?)([^)\s>]+)(>?(?:\s+\"[^\"]*\")?\s*\
 _SRC_RE = re.compile(r"""(\b(?:src|href)\s*=\s*["'])([^"']+)(["'])""", re.I)
 _IMAGE_SUFFIX = {"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/svg+xml": ".svg"}
 
+
+#: the images' folder beside each Markdown file a problem folder's build writes
+MARKDOWN_FILES = "Markdown_files"
 
 @dataclass
 class MarkdownExport:
@@ -204,7 +208,7 @@ def _output(output: dict, image) -> Optional[str]:
     return None
 
 
-def export_markdown(notebook, output=None, source_dir=None) -> MarkdownExport:
+def export_markdown(notebook, output=None, source_dir=None, files=None) -> MarkdownExport:
     """Write a notebook as Markdown
 
     :param notebook: the notebook
@@ -212,17 +216,24 @@ def export_markdown(notebook, output=None, source_dir=None) -> MarkdownExport:
         ``<name>.md``)
     :param source_dir: the folder the notebook's links are relative to
         (default: the notebook's)
+    :param files: the folder beside it for its images (default:
+        ``<name>_files``); a problem folder's build gives each of its
+        folders' Markdown :data:`MARKDOWN_FILES`, so a long title doesn't
+        make the images' paths twice as long
     :returns: a :class:`MarkdownExport`
     """
     notebook = Path(notebook).resolve()
     path = Path(output).resolve() if output else notebook.with_suffix(".md")
     nb = json.loads(notebook.read_bytes().decode("utf-8"))
-    text, images = notebook_markdown(nb, notebook.name, files_dir=f"{path.stem}_files",
+    files = files or f"{path.stem}_files"
+    if files != f"{path.stem}_files":
+        shutil.rmtree(path.parent / f"{path.stem}_files", ignore_errors=True)  # an older export's
+    text, images = notebook_markdown(nb, notebook.name, files_dir=files,
                                      source_dir=Path(source_dir or notebook.parent), out_dir=path.parent)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
     written = []
-    old = path.parent / f"{path.stem}_files"
+    old = path.parent / files
     if old.is_dir():  # images of an earlier export
         for stale in old.iterdir():
             if stale.is_file() and f"{old.name}/{stale.name}" not in images:

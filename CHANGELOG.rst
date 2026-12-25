@@ -273,6 +273,20 @@ kiloJoule now needs Python 3.14.
     ``Student/``, and ``Solution/`` once released. ``python -m
     kilojoule.assignments layout FOLDER`` moves a folder in the older
     layout (``Solution/<name>-Solution.ipynb``) into this one.
+  - ``check_submissions()`` (``python -m kilojoule.rubric check``) runs
+    each student's notebook for a problem headless, in a kernel of its
+    own and a temporary copy of its folder, going on past errors and
+    stopping a cell at a time limit, and collects what it ends with: the
+    names bound to quantities, numbers and arrays, and every entry of the
+    quantity tables (``T[2]``, ``q[2, 3]``). They go to
+    ``Checks/<student>-<problem>.json`` with the errors each cell raised,
+    for scoring correct answers automatically (roadmap feature 23, step
+    2). A ``find`` answer the solver finds later in its cell now records
+    its value, so it gets a hash.
+  - A problem folder's generated figures have shorter paths: the
+    worksheet's in ``Instructor/Rubric/Worksheet-files/`` and each
+    Markdown file's images in ``Markdown_files/``, not in folders named
+    for the title, which a long title took past Windows' path limit.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

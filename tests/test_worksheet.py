@@ -214,6 +214,24 @@ def test_embedded_and_attached_images_are_written_beside_it(tmp_path):
     assert "T-Worksheet-files/" in given and "figures/a.png" in given
 
 
+@needs_pandoc
+def test_in_the_layout_the_figures_folder_has_a_short_name(tmp_path):
+    # Instructor/Rubric/ holds one worksheet: Worksheet-files/, not <title>-Worksheet-files/,
+    # so a long title doesn't push the figures' paths past Windows' 260 characters
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    folder = tmp_path / "Pump"
+    (folder / "Instructor" / "Rubric" / "A Long Pump Title-Worksheet-files").mkdir(parents=True)  # an older build's
+    path = folder / "A Long Pump Title.ipynb"
+    path.write_text(json.dumps(notebook(md("# T"), md("## Given\n![pump](attachment:pump.png)",
+                                                       attachments={"pump.png": {"image/png": png}}))),
+                    encoding="utf-8")
+    export_worksheet(path, pdf=False)
+    rubric = folder / "Instructor" / "Rubric"
+    assert [p.name for p in (rubric / "Worksheet-files").iterdir()][0].endswith(".png")
+    assert not (rubric / "A Long Pump Title-Worksheet-files").exists()
+    assert "Worksheet-files/" in (rubric / "A Long Pump Title-Worksheet.tex").read_text(encoding="utf-8")
+
+
 # ------------------------------------------------------------------ LaTeX
 
 
