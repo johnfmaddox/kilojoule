@@ -20,6 +20,12 @@ How the pages are matched to the map, in order:
    the appendix at its end (a scan handed in without it);
 3. otherwise the whole PDF goes at the start, with a warning.
 
+A page parts share (``space=1/2``, D120) is cut between them, each piece
+reaching 4 mm past the cut, and each part's piece goes before its
+heading. The map says where the parts are on the page. A scan sorted by
+:func:`kilojoule.assignments.sort_scans` has the pieces already, cut
+where its page code says, and labeled with the parts' labels.
+
 The page map is found in the notebook's metadata (a student version
 carries its worksheet's map), else in ``<name>-Worksheet.json`` beside the
 notebook, else in an assignment's ``*-Worksheet.json`` in its folder or
@@ -37,9 +43,11 @@ import re
 import shutil
 import subprocess
 import tempfile
+import weakref
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 from ._student import _PART_RE, _headings, _source, statement_cells
 
@@ -49,6 +57,8 @@ _TOKEN = "KJHANDWORKBLOCK"
 _TOKEN_RE = re.compile(rf"^[ \t]*{_TOKEN}(\d+)[ \t]*$", re.M)
 #: a page the student added after the page labeled ``base`` (``(b) +1``), or at the start (``+1``)
 _ADDED_RE = re.compile(r"^(?:(?P<base>.*) )?\+(?P<n>\d+)$")
+#: how far a part's piece of a shared page reaches past the cut, each side: 4 mm, in points
+OVERLAP = 4 * 72 / 25.4
 
 
 @dataclass
@@ -71,7 +81,8 @@ class Block:
 class Placement:
     """Where a hand-work PDF's pages go in a notebook
 
-    :ivar pdf: the hand-work PDF
+    :ivar pdf: the hand-work PDF (a temporary copy with its shared pages
+        cut into their parts' pieces, if it has any, kept while this is)
     :ivar blocks: its pages, grouped by the cell they go before, in order
     :ivar matched: how pages were matched: ``"labels"``, ``"position"``
         or ``"whole"``
@@ -201,12 +212,16 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
         return Placement(handwork, whole, "whole", warnings)
 
     map_labels = [e.get("label") for e in entries]
+    pieces = shared_parts(entries)  # a shared page's parts, cut by sort_scans, by their labels
     matched = None
     if labels == map_labels:
         page_entries, matched = list(entries), "position"
-    elif labels and all(label in map_labels or _ADDED_RE.match(label) for label in labels):
+    elif labels and all(label in map_labels or label in pieces or _ADDED_RE.match(label) for label in labels):
         page_entries, seen = [], {}
         for label in labels:  # the k-th page labeled (b) 1/2 is the map's k-th
+            if label not in map_labels and label in pieces:
+                page_entries.append(pieces[label])
+                continue
             if label not in map_labels:  # added by the student: with the page before it, as an extra sheet is
                 page_entries.append({"label": label, "kind": "extra"})
                 continue
@@ -216,7 +231,8 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
             page_entries.append(same[min(k, len(same) - 1)])
         matched = "labels"
         missing = [e["label"] for e in entries if e.get("label") not in labels and _ours(e, problem)
-                   and e.get("kind") in ("statement", "work")]
+                   and e.get("kind") in ("statement", "work")
+                   and not (e.get("parts") and all(p["label"] in labels for p in e["parts"]))]
         if missing:
             warnings.append(f"{handwork.name} has no page " + ", ".join(missing))
     elif count == len(entries):
@@ -227,6 +243,20 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
         warnings.append(f"{handwork.name} has {count} pages and its labels aren't the worksheet's, which has "
                         f"{len(entries)}, so all its pages go at the start")
         return Placement(handwork, whole, "whole", warnings)
+
+    folder = None
+    if any(e.get("parts") for e in page_entries):  # cut shared pages between their parts
+        listed, cut, page_entries = page_entries, [], []
+        for page, entry in enumerate(listed):
+            if entry.get("parts"):
+                for part, top, bottom in part_regions(entry):
+                    cut.append((page, (top, bottom)))
+                    page_entries.append(_part_entry(entry, part))
+            else:
+                cut.append((page, None))
+                page_entries.append(entry)
+        folder = Path(tempfile.mkdtemp(prefix="kj-handwork-"))
+        handwork = split_pages(reader, cut, folder / handwork.name, pypdf)
 
     cells = nb.get("cells", [])
     parts, questions = _targets(cells)
@@ -262,7 +292,103 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
         groups[before].pages.append(page)
         last = before
     blocks = [groups[b] for b in sorted(order)]
-    return Placement(handwork, blocks, matched, warnings)
+    placement = Placement(handwork, blocks, matched, warnings)
+    if folder is not None:  # the cut copy lasts as long as the placement
+        weakref.finalize(placement, shutil.rmtree, folder, True)
+    return placement
+
+
+# ------------------------------------------------------- shared pages
+
+
+def shared_parts(entries) -> dict:
+    """The parts of the map's shared pages (``space=``) as map entries of
+    their own, by their labels"""
+    found = {}
+    for entry in entries:
+        for part in entry.get("parts") or []:
+            found[part["label"]] = _part_entry(entry, part)
+    return found
+
+
+def _part_entry(entry: dict, part: dict) -> dict:
+    """A shared page's part as a map entry of its own"""
+    return {"page": entry.get("page"), "label": part["label"], "kind": "work", "problem": entry.get("problem"),
+            "question": part.get("question"), "part": part.get("part"), "of": [1, 1]}
+
+
+def part_regions(entry: dict, overlap: float = OVERLAP) -> List[Tuple[dict, float, float]]:
+    """Where a shared page's parts are: ``[(part, top, bottom)]``, as
+    shares of the paper's height from its top, cut halfway between one
+    part and the next and reaching `overlap` points past the cut (by
+    the parts' shares of the page, if the map hasn't their positions)"""
+    parts = entry.get("parts") or []
+    paper = entry.get("paper")
+    if paper and all("top" in p and "bottom" in p for p in parts):
+        height = float(paper[1])
+        cuts = [0.0] + [(a["bottom"] + b["top"]) / 2 / height for a, b in zip(parts, parts[1:])] + [1.0]
+    else:
+        height = 792.0
+        shares = [Fraction(p.get("space") or Fraction(1, len(parts))) for p in parts]
+        cuts = [float(sum(shares[:k])) for k in range(len(parts))] + [1.0]
+    extra = overlap / height
+    return [(part, max(0.0, cuts[k] - extra), min(1.0, cuts[k + 1] + extra)) for k, part in enumerate(parts)]
+
+
+def shown_size(page) -> Tuple[float, float]:
+    """A PDF page's width and height as shown (its crop box, turned by
+    its ``/Rotate``), in points"""
+    box = page.cropbox
+    width, height = float(box.right) - float(box.left), float(box.top) - float(box.bottom)
+    return (height, width) if (page.rotation or 0) % 180 else (width, height)
+
+
+def page_box(page, left: float, top: float, right: float, bottom: float):
+    """A rectangle on a page as shown (points from its shown top left
+    corner, after its ``/Rotate``) as a box in the page's own space,
+    within its crop box"""
+    from pypdf.generic import RectangleObject
+
+    box = page.cropbox
+    x0, y0, x1, y1 = float(box.left), float(box.bottom), float(box.right), float(box.top)
+    rotate = (page.rotation or 0) % 360
+
+    def own(dx, dy):
+        if rotate == 90:
+            return x0 + dy, y0 + dx
+        if rotate == 180:
+            return x1 - dx, y0 + dy
+        if rotate == 270:
+            return x1 - dy, y1 - dx
+        return x0 + dx, y1 - dy
+
+    corners = [own(dx, dy) for dx in (left, right) for dy in (top, bottom)]
+    xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+    return RectangleObject([max(x0, min(xs)), max(y0, min(ys)), min(x1, max(xs)), min(y1, max(ys))])
+
+
+def crop(page, box) -> None:
+    """Show only `box` of a PDF page (its media and crop boxes)"""
+    page.mediabox = box
+    page.cropbox = box
+    for name in ("/TrimBox", "/BleedBox", "/ArtBox"):
+        if name in page:
+            del page[name]
+
+
+def split_pages(reader, pieces, path: Path, pypdf) -> Path:
+    """Write `path`: for each ``(page, region)`` of `pieces`, the reader's
+    page (from 0), cut to ``region``, ``(top, bottom)`` as shares of its
+    shown height, or whole for ``None``"""
+    writer = pypdf.PdfWriter()
+    for index, region in pieces:
+        page = writer.add_page(reader.pages[index])
+        if region is not None:
+            width, height = shown_size(page)
+            crop(page, page_box(page, 0.0, region[0] * height, width, region[1] * height))
+    with open(path, "wb") as f:
+        writer.write(f)
+    return path
 
 
 def _without_appendix(entries) -> list:

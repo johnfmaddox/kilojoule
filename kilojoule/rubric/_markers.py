@@ -25,6 +25,7 @@ import io
 import re
 import tokenize
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from typing import List, Optional, Tuple
 
 #: Letters accepted in a marker's (or ``%%showcalc --rubric``'s) display
@@ -73,6 +74,8 @@ _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 _PASSES_RE = re.compile(r"^passes=(?P<count>.*)$", re.I)
 # pages=2: the work pages a part gets on its worksheet (feature 20, D89)
 _PAGES_RE = re.compile(r"^pages=(?P<count>.*)$", re.I)
+# space=1/2: the share of a page a part gets, beside others (D89, D120)
+_SPACE_RE = re.compile(r"^space=(?P<share>.*)$", re.I)
 # factors=off, factors=on: show unit conversions as factors (feature 16)
 _FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
 _FACTOR_CHOICES = {"on": True, "off": False}
@@ -247,6 +250,9 @@ class Marker:
         answers, which the student version asks for
     :ivar pages: ``pages=2``, on a part heading: the work pages the part
         gets on the worksheet, or ``None`` for one
+    :ivar space: ``space=1/2``, on a part heading: the share of a page
+        the part gets, beside the parts after it, as a
+        :class:`fractions.Fraction`, or ``None``
     """
 
     kind: Optional[str]
@@ -269,6 +275,7 @@ class Marker:
     locked: bool = False
     find: bool = False
     pages: Optional[int] = None
+    space: Optional[Fraction] = None
 
     @property
     def has_options(self) -> bool:
@@ -351,7 +358,7 @@ def _parse(text):
     elif _NUMBER_RE.match(first):
         marker = Marker("points", points=float(first))
     elif (_is_option(first) or first.lower() in _KEEP_WORDS or first.lower() == _FIND
-          or _PAGES_RE.match(first) is not None):
+          or _PAGES_RE.match(first) is not None or _SPACE_RE.match(first) is not None):
         marker, rest = Marker(None), tokens
     else:
         return None, None
@@ -410,6 +417,15 @@ def _parse(text):
                 return None, f"`{tok}` needs a whole number of pages, as in `pages=2`"
             marker.pages = int(count)
             continue
+        space = _SPACE_RE.match(tok)
+        if space:
+            if marker.space is not None:
+                return None, f"`{tok}` repeats `space=`, which can appear once"
+            share = parse_space(space.group("share"))
+            if share is None:
+                return None, f"`{tok}` needs a share of a page less than 1, as in `space=1/2` or `space=1/3`"
+            marker.space = share
+            continue
         factors = _FACTORS_RE.match(tok)
         if factors:
             if marker.factors is not None:
@@ -442,6 +458,8 @@ def _parse(text):
                 "item's points, `-` or `+`, as in `[3 box]`"
             )
         return None, f"`{tok}` isn't a marker option"
+    if marker.pages is not None and marker.space is not None:
+        return None, "`pages=` and `space=` can't go together: a part gets pages, or a share of one"
     if marker.locked and not marker.student:
         return None, "`locked` goes with `student`, as in `[student locked]`"
     marker.text = after.strip()
@@ -454,8 +472,21 @@ def _starts_marker(token):
     return (
         token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
         or token.lower() in _KEEP_WORDS or token.lower() == _FIND
-        or _PAGES_RE.match(token) is not None
+        or _PAGES_RE.match(token) is not None or _SPACE_RE.match(token) is not None
     )
+
+
+def parse_space(text: str) -> Optional[Fraction]:
+    """``space=``'s share of a page (``1/2``, ``0.5``) as a fraction more
+    than 0 and less than 1 (to twelfths at most), or ``None`` if it
+    isn't one"""
+    try:
+        share = Fraction(text.strip())
+    except (ValueError, ZeroDivisionError):
+        return None
+    if not 0 < share < 1:
+        return None
+    return share.limit_denominator(12)
 
 
 def _tex_option(marker, name, value):

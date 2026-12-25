@@ -27,6 +27,13 @@ How the pages are sorted:
   it fills a gap exactly (pages 3 and 5 read, one page between, page 4
   missing), and listed as guessed.
 - **Turned pages** are turned upright, from the code's direction.
+- **Pages parts share** (``space=1/2``, step 11, D120) are cut between
+  the parts, each piece reaching 4 mm past the cut and labeled with its
+  part's label (``(a)``), so hand work placement puts each before its
+  part. The cut is placed by the page code's corners, which say how the
+  page was scaled, shifted and turned in the scan. A shared page whose
+  code didn't read is kept whole, for hand work placement to cut by the
+  map alone.
 - **Blank pages** (the backs of a two-sided scan) are left out and
   listed.
 - **Numbered copies** (step 9): when the pages have copy codes,
@@ -47,11 +54,12 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Union
 
 from ._copies import valid_copy_number
+from ._handwork import OVERLAP, crop, page_box, part_regions
 from ._worksheet import CODE_VERSION
 
 #: a page code, ``KJ1/<key>/<page>``, an extra-work sheet's, ``KJ1X/<key>``,
@@ -95,6 +103,14 @@ class ScanPage:
     copy: Optional[str] = None
     copy_from: Optional[str] = None
     bad: Optional[str] = None
+    #: its page code's corners (top left, top right, bottom right, bottom
+    #: left of the code), in points from the page's top left as shown
+    corners: Optional[list] = None
+    #: a part's piece of a shared page: ``(left, top, right, bottom)``, in
+    #: points as shown
+    piece: Optional[tuple] = None
+    #: a shared page kept whole: its code's corners didn't say where to cut
+    uncut: bool = False
 
     def where(self) -> str:
         return f"{self.file.name} p. {self.index + 1}"
@@ -136,7 +152,10 @@ class ScanSort:
         for s in self.sorted:
             name = s.path.name if s.path else "(not written)"
             added = sum(p.added for p in s.pages)
-            what = f"{len(s.pages)} pages" + (f", {added} added" if added else "")
+            pieces = sum(p.piece is not None for p in s.pages)
+            scanned = len({(p.file, p.index) for p in s.pages})
+            what = f"{scanned} pages" + (f", {added} added" if added else "") + (
+                f", shared pages cut into {pieces} pieces" if pieces else "")
             sources = sorted({p.file.name for p in s.pages})
             lines.append(f"{name}: {what}, from {', '.join(sources)}" + (f" (key {s.key})" if s.key else ""))
             if s.missing:
@@ -152,6 +171,9 @@ class ScanSort:
                     lines.append(f"  extra sheet: {p.where()} as {p.label} (check the part written on it)")
                 elif p.added and p.kind == "page":
                     lines.append(f"  again: {p.where()} as {p.label} (that page was scanned twice)")
+                if p.uncut:
+                    lines.append(f"  not cut: {p.where()} ({p.label}) is kept whole, as its code didn't read; "
+                                 "hand work placement cuts it where the map says")
                 if p.copy_from == "neighbors":
                     bad = f" (it read {p.bad}, which fails its check)" if p.bad else ""
                     lines.append(f"  copy: {what} ({p.where()}) is taken for copy {p.copy} from the pages "
@@ -264,12 +286,16 @@ def _render(pdf: Path, dpi: int, pages: Optional[Sequence[int]] = None) -> Itera
 
 
 def _codes(image, zxingcpp, denoise: bool = False) -> list:
-    """The kiloJoule codes on a page image: ``[(match, rotation)]``"""
+    """The kiloJoule codes on a page image: ``[(match, rotation,
+    corners)]``, the corners in pixels (the code's top left, top right,
+    bottom right and bottom left, however it's turned)"""
     found = []
     for barcode in zxingcpp.read_barcodes(image, formats=zxingcpp.BarcodeFormat.QRCode, try_denoise=denoise):
         match = _CODE_RE.match(barcode.text.strip())
         if match:
-            found.append((match, int(round(barcode.rotation / 90.0)) * 90 % 360))
+            at = barcode.position
+            corners = [(float(c.x), float(c.y)) for c in (at.top_left, at.top_right, at.bottom_right, at.bottom_left)]
+            found.append((match, int(round(barcode.rotation / 90.0)) * 90 % 360, corners))
     return found
 
 
@@ -294,7 +320,7 @@ def read_scan(pdf: PathLike, dpi: int = 200, blank: float = 0.0002) -> List[Scan
     pages, again = [], []
     for index, image in enumerate(_render(pdf, dpi)):
         codes = _codes(image, zxingcpp)
-        pages.append(_page(pdf, index, codes))
+        pages.append(_page(pdf, index, codes, dpi))
         if not codes:
             again.append((index, _ink(image)))
     retry = [i for i, ink in again if ink >= blank]
@@ -302,18 +328,18 @@ def read_scan(pdf: PathLike, dpi: int = 200, blank: float = 0.0002) -> List[Scan
         for index, image in zip(retry, _render(pdf, 300, retry)):
             codes = _codes(image, zxingcpp, denoise=True)
             if codes:
-                pages[index] = _page(pdf, index, codes)
+                pages[index] = _page(pdf, index, codes, 300)
     for index, ink in again:
         if pages[index].kind == "none" and ink < blank:
             pages[index].kind = "blank"
     return pages
 
 
-def _page(pdf: Path, index: int, codes: list) -> ScanPage:
-    """A page from the codes read on it: its page code (or extra-work
-    sheet's) and its copy code"""
+def _page(pdf: Path, index: int, codes: list, dpi: float = 200) -> ScanPage:
+    """A page from the codes read on it (at `dpi`): its page code (or
+    extra-work sheet's) and its copy code"""
     page = ScanPage(pdf, index, "none")
-    for match, rotation in codes:
+    for match, rotation, corners in codes:
         kind, key, number = match.group("kind"), match.group("key"), match.group("page")
         if kind == "C":
             if number is not None and valid_copy_number(number):
@@ -325,6 +351,7 @@ def _page(pdf: Path, index: int, codes: list) -> ScanPage:
         elif page.kind == "none" and (kind == "X" or number is not None):
             page.kind, page.key, page.rotation = ("extra" if kind == "X" else "page"), key, rotation
             page.number = None if kind == "X" else int(number)
+            page.corners = [(x * 72 / dpi, y * 72 / dpi) for x, y in corners]
     if page.kind == "none" and page.copy is None:
         page.key = None
     return page
@@ -435,7 +462,67 @@ def _arrange(group: List[ScanPage], entries: dict, stack: bool) -> tuple:
             order.append(page)
     missing = [e["label"] for n, e in sorted(entries.items())
                if e.get("kind") in _EXPECTED and n not in numbered]
-    return order, missing
+    return _cut_shared(order, entries), missing
+
+
+def _cut_shared(order: List[ScanPage], entries: dict) -> List[ScanPage]:
+    """`order` with each shared page (``space=``) cut into its parts'
+    pieces, where its code's corners say"""
+    cut = []
+    for page in order:
+        entry = None if page.added else entries.get(page.number)
+        if not entry or not entry.get("parts"):
+            cut.append(page)
+            continue
+        pieces = scan_pieces(page.corners, entry)
+        if pieces is None:
+            page.uncut = True
+            cut.append(page)
+            continue
+        cut.extend(replace(page, label=part["label"], piece=piece) for part, piece in pieces)
+    return cut
+
+
+def _similarity(ours, theirs):
+    """The turn, scale and shift taking points `ours` to `theirs`, by
+    least squares, as a function of ``(x, y)``; ``None`` if the points
+    don't fit one (a scale far from 1, or corners out of place)"""
+    import numpy as np
+
+    rows, values = [], []
+    for (u, v), (x, y) in zip(ours, theirs):
+        rows += [[u, -v, 1, 0], [v, u, 0, 1]]
+        values += [x, y]
+    a, b, tx, ty = np.linalg.lstsq(np.array(rows, float), np.array(values, float), rcond=None)[0]
+    scale = float(np.hypot(a, b))
+    if not 0.25 < scale < 4:
+        return None
+    error = max(float(np.hypot(a * u - b * v + tx - x, b * u + a * v + ty - y)) for (u, v), (x, y) in zip(ours, theirs))
+    size = max(float(np.hypot(ours[0][0] - ours[2][0], ours[0][1] - ours[2][1])), 1.0)
+    if error > 0.1 * size * scale:
+        return None
+    return lambda u, v: (float(a * u - b * v + tx), float(b * u + a * v + ty))
+
+
+def scan_pieces(corners, entry: dict, overlap: float = OVERLAP):
+    """Where a scanned shared page's parts are: ``[(part, (left, top,
+    right, bottom))]``, in points on the page as shown, from its page
+    code's `corners` (points as shown) and where the map puts the code
+    and the parts; ``None`` if they don't say"""
+    qr, paper = entry.get("qr"), entry.get("paper")
+    if not corners or not qr or not paper or len(corners) != 4:
+        return None
+    x, y, size = qr
+    fit = _similarity([(x, y), (x + size, y), (x + size, y + size), (x, y + size)], corners)
+    if fit is None:
+        return None
+    width, height = paper
+    pieces = []
+    for part, top, bottom in part_regions(entry, overlap):
+        points = [fit(u, v) for u in (0.0, width) for v in (top * height, bottom * height)]
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        pieces.append((part, (min(xs), min(ys), max(xs), max(ys))))
+    return pieces
 
 
 def _write(pages: List[ScanPage], path: Path, pypdf, readers: dict) -> None:
@@ -445,6 +532,8 @@ def _write(pages: List[ScanPage], path: Path, pypdf, readers: dict) -> None:
             readers[page.file] = pypdf.PdfReader(str(page.file))
         reader = readers[page.file]
         out = writer.add_page(reader.pages[page.index])
+        if page.piece is not None:  # before it's turned: the piece is where the page shows it
+            crop(out, page_box(out, *page.piece))
         if page.rotation:
             out.rotate(-page.rotation % 360)
         writer.set_page_label(i, i, prefix=page.label)

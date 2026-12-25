@@ -2008,7 +2008,7 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 - A sheet that's out of place, or a plain sheet of paper, still lands beside a page of the right copy, since a copy's pages are scanned together.
 - Considered: extra sheets printed for each part (too many to print).
 
-**Parts sharing a page (D120).** For `space=1/2` (designed in D89, not built), the page has one page code, and LaTeX records where each part starts on it (`zref-savepos`) in the map. The sorter and the hand-work placement cut the scan at that line, using the page code's corners to correct for the scan's scale and skew.
+**Parts sharing a page (D120).** For `space=1/2` (designed in D89, built in step 11), the page has one page code, and LaTeX records where each part starts on it (built with the engine's own `\pdfsavepos`, `\savepos` in LuaTeX, rather than `zref-savepos`) in the map. The sorter and the hand-work placement cut the scan at that line, using the page code's corners to correct for the scan's scale and skew.
 
 - *Alternative (the user's suggestion):* a code in the margin beside each half. It adds codes and print area, and it's only needed if cutting by position turns out unreliable on real scans.
 
@@ -2035,7 +2035,7 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 8. ~~**Reading scans** (`sort_scans`, the report), for worksheets without copies.~~ (done 2026-12-24)
 9. ~~**Numbered copies:** copy codes and numbers, the cover, the covers PDF and its CSV, sorting by copy.~~ (done 2026-12-24)
 10. ~~**Grading without names:** packets and score sheets by number, `link_scores`.~~ (done 2026-12-24)
-11. **Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.
+11. ~~**Parts sharing a page** (`space=1/2`), with positions in the map, and cutting scans at them.~~ (done 2026-12-24)
 
 #### Step 7, done 2026-12-24: page codes and extra-work sheets
 
@@ -2087,6 +2087,19 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 - **The copy number in the notebook** (decided by the user, 2026-12-24: students type it). `build_assignment` carries `numbered: true` to each student version with the map when the assignment has copies, and `export_student` then adds a cell, `Copy = 0  # your exam's copy number: …`, `from kilojoule.assignments import check_copy`, `check_copy(Copy)`, after the cell that sets `Name`, else before the first code cell (not when a cell sets `Copy` already). `check_copy` refuses 0 (`run_notebook` expects that error, as it does the Name placeholder's) and a number failing its check digit, and shows `Copy 48217`. `combine_handwork(copies=...)` reads the number typed (`notebook_copy`), lists a notebook without one or with another copy's, and finds a notebook by its typed number when the name finds none.
 - Tests: `tests/test_grading_by_number.py` (12) and the copy-number tests in `tests/test_copies.py` (4).
 
+#### Step 11, done 2026-12-24: parts sharing a page
+
+`space=` in `kilojoule/rubric/_markers.py` (`parse_space`); `page_groups`, `read_positions` and the shared pages' map entries in `kilojoule/assignments/_worksheet.py`; `part_regions`, `page_box`, `split_pages` and the cutting in `place_handwork` (`_handwork.py`); `scan_pieces` and the cutting in `sort_scans` (`_scan.py`); `\kjsharedpage` and `\kjworkpart` in `kjworksheet.sty`. D89's `space=` and D120 built. Documented in [assignments.md](assignments.md#the-worksheet).
+
+- **The marker:** `space=1/2` on a part heading, any fraction less than 1 (`1/3`, `0.25`; kept to twelfths), not with `pages=`. Parts in a row with `space=` share a page while their shares add up to 1 or less; a part with a share and none beside it gets a page of its own.
+- **The page:** `\kjsharedpage{(a), (b)}`, then a `\kjworkpart` for each part: a box of its share of `\textheight` less `\kjpartgap` (8 mm), the part's heading at its top and its answer lines at its bottom, with a gray dashed line in the gap between parts. The page's label lists its parts (`P1 (a), (b)` in an assignment).
+- **Positions:** `kjworksheet.sty` writes `\jobname.positions` as pages go out: the paper's size and the code's size, then each part's top and bottom, and the page code's bottom left corner, by `\pdfsavepos` (`\savepos` in LuaTeX) in a delayed `\write`. The `qrcode` box has depth, so the code's corner is recorded at the bottom of its box. `compile_worksheet(positions=True)` reads the file; the map's shared entry gets `parts` (each with `label`, `question`, `part`, `space`, and `top` and `bottom` in PDF points from the paper's top), `paper` and `qr` (the code's top left corner and size). The recorded code matched zxing's corners on the rendered page within 0.3 pt in xelatex, lualatex and pdflatex.
+- **Cutting:** halfway between one part's bottom and the next part's top, each piece reaching 4 mm (`OVERLAP`) past the cut; by the parts' shares when the map has no positions (a worksheet not compiled).
+- **Hand work:** `place_handwork` cuts each shared page it matches (by label, by position) into pieces, in a temporary copy of the PDF that lasts as long as the `Placement`, and places each piece before its part; `export_pdf` now copies `placement.pdf` rather than the hand-work file. Pieces already cut by the sorter are matched by their parts' labels, and a shared page is not missing when all its parts' pieces are there.
+- **Scans:** `read_scan` keeps the page code's corners. `sort_scans` fits a turn, scale and shift (least squares) from the map's code corners to the scan's, maps each piece's rectangle through it, and crops the page to the rectangle's bounding box, in the page's own space whatever its `/Rotate`, before turning it upright. Each piece is labeled with its part's label. A shared page with no code read (guessed), or corners that don't fit a square, is kept whole and listed in the report.
+- **Checked:** the shared page in both layouts looked at; the worksheet's own PDF as hand work cut at the dashed line; fake scans of the real worksheet (shrunk to 92–97%, turned 1.5–2.5°, shifted, one upside down) sorted into pieces that each hold their part's heading, answers and the dashed line.
+- Tests: `tests/test_shared_pages.py` (16; fake scans drawn with Pillow, and a real worksheet printed with LaTeX in both layouts, sorted as a scan and placed).
+
 #### Order
 
 1. ~~**The student export:** the statement rule, `#[student]` markers, cleaning, locks, `--run`, the migrate rule for nbgrader metadata and the CoCalc comparison. This is enough to stop CoCalc making the copies, so it should be done before the spring term, for ME325's homework.~~ (done 2026-12-23)
@@ -2095,7 +2108,7 @@ The key is six base-32 characters hashed from the page map (problem, labels, kin
 4. ~~**The assignment file and `build`.**~~ (done 2026-12-23)
 5. ~~**Hand work in exports:** `export_pdf(handwork=…)`, `export_html(handwork=…)`, and grading packets built from the combined PDFs.~~ (done 2026-12-23)
 6. **Each course's notebook pass** (started 2026-12-23: ME325 homework student versions and worksheets done) applies the migrate rule and turns hand-written scaffolds into `find` markers: ME325 and ME590 for spring, ME321 before the summer, ME330 before the fall.
-7. **QR codes and numbered copies** (D115–D122, decided 2026-12-24): page codes, reading scans, numbered copies, grading without names, parts sharing a page, as steps 7–11 above.
+7. ~~**QR codes and numbered copies** (D115–D122, decided 2026-12-24): page codes, reading scans, numbered copies, grading without names, parts sharing a page, as steps 7–11 above.~~ (done 2026-12-24)
 
 ### 21. Course files handed out with git
 
@@ -2459,7 +2472,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D86 | Generated check cells (feature 20) | **Open, later** (2026-12-23): hash `find` values when the solution runs with an assignment prefix and generate the `check_solutions` cells, in place of hand-written `store_solutions`/`check_solutions` cells |
 | D87 | Locks in the student copy (feature 20) | **Built** (2026-12-23, as proposed, open to change): the statement's cells and cells marked `locked` written `editable: false`, `deletable: false`; no nbgrader metadata written. Considered: writing it on locked cells, as CoCalc does |
 | D88 | How the worksheet is made (feature 20) | **Built** (2026-12-23, as proposed, open to change): pandoc with a template shipped with kiloJoule, the course's style and fields from its profile; Given Markdown, the Given code cells' outputs, the Find list; a raw `text/latex` cell overrides the Given for hand layout. Built with `kjworksheet.sty`; the profile's `worksheet` table gives `style` and `preamble` |
-| D89 | Work space for each part (feature 20) | **Built** (2026-12-23, as proposed, open to change): a page per part by default, `pages=` or `space=` in the part heading's marker; the part's question at the top and an answer line for each answer, with units, at the bottom. `pages=` built; `space=` not yet |
+| D89 | Work space for each part (feature 20) | **Built** (2026-12-23, as proposed, open to change): a page per part by default, `pages=` or `space=` in the part heading's marker; the part's question at the top and an answer line for each answer, with units, at the bottom. `pages=` built; `space=` built 2026-12-24 (step 11) |
 | D90 | Page map (feature 20) | **Built** (2026-12-23, as proposed, open to change): `<name>-Worksheet.json` with each page's problem, part and page; a footer and PDF page label on every page; replaces `number_of_paper_pages`. QR codes later, if scans come back out of order. Page labels are the footers; no problem number until the assignment adds it |
 | D91 | Assignment file (feature 20) | **Decided** (2026-12-23, user): lists problem notebooks (`problems:`, replacing the rubric's `rubrics:`, breaking; existing files converted) and appendix PDFs; `build` makes the student notebooks, the worksheet with a cover page, the page map and the rubric. **Built** 2026-12-23 (step 4) |
 | D92 | Hand work beside the code (feature 20) | **Decided** (2026-12-23, user): combined when the notebook is exported, `export_pdf(handwork=…)` and `export_html(handwork=…)`, each part's pages before its heading, found by the page map; grading packets built from the combined PDFs. Considered: image cells in the notebook, combining only in the packets. **Built** 2026-12-23 (step 5) |
@@ -2490,7 +2503,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D117 | Where the codes go (feature 20) | **Decided** (2026-12-24, user): page code bottom right beside the label (engrpaper's corner slot), copy code and number top right, both about 12 mm; the cover has the number large |
 | D118 | Copy numbers (feature 20) | **Decided** (2026-12-24, user): four random digits and a Damm check digit, unique within an exam; names written by students, the list made from the scanned covers. Option: `roster=` prints names |
 | D119 | Pages students add (feature 20) | **Decided** (2026-12-24, user): an uncoded page follows the coded page before it; `extra=N` extra-work sheets with an extra-page code and a "Part" box. Considered: sheets for each part |
-| D120 | Half pages (feature 20) | **Decided** (2026-12-24, user): one page code, part positions in the map, scans cut at them. Considered (user's suggestion): a margin code beside each half |
+| D120 | Half pages (feature 20) | **Built** (2026-12-24, step 11; decided 2026-12-24, user): one page code, part positions in the map, scans cut at them, corrected by the page code's corners. Considered (user's suggestion): a margin code beside each half |
 | D121 | Reading scans (feature 20) | **Decided** (2026-12-24, user): `sort_scans` with zxing-cpp in `kilojoule[scan]`, one PDF per copy with the map's page labels, and a report. Considered: pyzbar, OpenCV |
 | D122 | Grading without names (feature 20) | **Decided** (2026-12-24, user): packets and score sheets by copy number, covers kept out, names replaced in the notebook PDFs, `link_scores` after grading |
 | D123 | The problem folder (feature 21) | **Built** (2026-12-24, user): one layout in bank, course and clone; generated student files at the top, `Solution/<name>-Solution.ipynb` the source with the instructor's files; `-Solution` like `-Worksheet`. Considered: the bank keeping the solution at the top |

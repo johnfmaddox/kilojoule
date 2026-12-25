@@ -11,7 +11,11 @@ the same solution notebook as the student version (D88-D90):
 * **Work pages** (D89): each part starts a page with its label, question
   and points; ``pages=2`` in the part heading's marker gives it more. At
   the bottom of its last page is an answer line for each of its ``find``
-  answers, in the units the solution saved.
+  answers, in the units the solution saved. ``space=1/2`` gives a part
+  half a page instead, shared with the parts after it that fit (D89,
+  D120): the map says where on the page each one is, from the positions
+  LaTeX writes (``<name>-Worksheet.positions``), so scans of the page and
+  hand work on it can be cut between them.
 * **A page map** (D90): ``<name>-Worksheet.json`` lists each page's part
   and its page within the part; every page's footer and PDF page label
   say the same (``(a) 1/2``). The labels are the ones LaTeX writes as
@@ -42,6 +46,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 from typing import List, Optional
 
@@ -86,6 +91,8 @@ class WorkPart:
         counts as one)
     :ivar shown: the question's number as its heading writes it
         (``Question 3``), for the page label (``None``: `number`)
+    :ivar space: its share of a page (``space=1/2``), beside the parts
+        after it, or ``None`` for pages of its own
     """
 
     label: Optional[str]
@@ -95,6 +102,7 @@ class WorkPart:
     answers: List[tuple] = field(default_factory=list)
     number: int = 1
     shown: Optional[int] = None
+    space: Optional[Fraction] = None
 
 
 @dataclass
@@ -475,9 +483,10 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
                                                         cells[i].get("attachments", {})))
         markers = _part_markers(_source(cells[i]))
         pages = next((mk.pages for mk in markers if mk.pages), 1)
+        space = next((mk.space for mk in markers if mk.space), None)
         points = rubric_points[n] if n < len(rubric_points) else None
         parts.append(WorkPart(label, question_latex, _points_text(points), pages,
-                              answers.pop((question, label), []), question, shown.get(question)))
+                              answers.pop((question, label), []), question, shown.get(question), space))
     # answers before any part, and questions without parts
     for (question, label), found in sorted(answers.items(), key=lambda item: (item[0][0], item[0][1] or "")):
         if label is None:
@@ -553,6 +562,38 @@ def _page_label(part: WorkPart, page: int, questions: int, prefix: str = "") -> 
     question = f"Q{part.shown or part.number} " if questions > 1 else ""
     label = f"({part.label})" if part.label is not None else "Work"
     return prefix + question + label + (f" {page}/{part.pages}" if part.pages > 1 else "")
+
+
+def page_groups(parts) -> List[list]:
+    """The parts as their pages hold them: a part alone, or parts sharing
+    a page (``space=``), in order, as many as fit one. A part with a share
+    of a page and none beside it gets the page."""
+    groups, share = [], None
+    for part in parts:
+        if part.space is None:
+            groups.append([part])
+            share = None
+        elif share is not None and share + part.space <= 1:
+            groups[-1].append(part)
+            share += part.space
+        else:
+            groups.append([part])
+            share = part.space
+    return groups
+
+
+def _shared_label(group, questions: int, prefix: str = "") -> str:
+    """A shared page's label: its parts' labels (``(a), (b)``), with the
+    problem's `prefix` once (``P1 (a), (b)``)"""
+    return prefix + ", ".join(_page_label(part, 1, questions) for part in group)
+
+
+def _group_labels(group, questions: int, prefix: str = "") -> List[str]:
+    """The labels of a group's pages (:func:`page_groups`)"""
+    if len(group) > 1:
+        return [_shared_label(group, questions, prefix)]
+    part = group[0]
+    return [_page_label(part, page, questions, prefix) for page in range(1, part.pages + 1)]
 
 
 def _inline_latex(text: str) -> str:
@@ -662,7 +703,16 @@ def problem_latex(title, given, find, parts, prefix="") -> List[str]:
     name = "Problem" if given.startswith(PROBLEM_TEXT) else "Given"
     lines = [f"\\kjpagelabel{{{prefix}Statement}}", f"\\kjgivenname{{{name}}}",
              f"\\kjstatement{{{_inline_latex(title)}}}{{%\n{given}\n}}{{{_braced(find)}}}", ""]
-    for part in parts:
+    for group in page_groups(parts):
+        if len(group) > 1:
+            lines.append(f"\\kjsharedpage{{{_shared_label(group, questions, prefix)}}}")
+            for part in group:
+                answers = "\n".join(f"\\kjanswer{{{target}}}{{{units}}}" for target, units in part.answers)
+                lines.append(
+                    f"\\kjworkpart{{{part.label or ''}}}{{{part.question}}}{{{part.points}}}{{{answers}}}"
+                    f"{{{float(part.space):.4f}}}{{{_page_label(part, 1, questions, prefix)}}}")
+            continue
+        part = group[0]
         answers = "\n".join(f"\\kjanswer{{{target}}}{{{units}}}" for target, units in part.answers)
         for page in range(1, part.pages + 1):
             lines.append(
@@ -683,7 +733,16 @@ def page_info(parts, prefix="", problem=None) -> dict:
     "problem", "question", "part", "of"}}``"""
     questions = max((p.number for p in parts), default=1)
     info = {f"{prefix}Statement": {"kind": "statement", "problem": problem, "question": None, "part": None}}
-    for part in parts:
+    for group in page_groups(parts):
+        if len(group) > 1:
+            numbers = {part.number for part in group}
+            info[_shared_label(group, questions, prefix)] = {
+                "kind": "work", "problem": problem, "question": numbers.pop() if len(numbers) == 1 else None,
+                "part": None, "of": [1, 1],
+                "parts": [{"label": _page_label(part, 1, questions, prefix), "question": part.number,
+                           "part": part.label, "space": str(part.space)} for part in group]}
+            continue
+        part = group[0]
         for page in range(1, part.pages + 1):
             info[_page_label(part, page, questions, prefix)] = {
                 "kind": "work", "problem": problem, "question": part.number, "part": part.label,
@@ -695,11 +754,11 @@ def predicted_labels(parts, prefix="") -> List[str]:
     """A problem's page labels, one a page, if its statement takes a page
     and each part the pages it asks for (for a worksheet not compiled)"""
     questions = max((p.number for p in parts), default=1)
-    return [f"{prefix}Statement"] + [_page_label(part, page, questions, prefix)
-                                     for part in parts for page in range(1, part.pages + 1)]
+    return [f"{prefix}Statement"] + [label for group in page_groups(parts)
+                                     for label in _group_labels(group, questions, prefix)]
 
 
-def page_map(labels, info, key=None) -> tuple:
+def page_map(labels, info, key=None, positions=None) -> tuple:
     """The page map's entries, from the pages' labels in order and what
     each label stands for (:func:`page_info`)
 
@@ -708,6 +767,14 @@ def page_map(labels, info, key=None) -> tuple:
     ``extra`` or ``appendix``, and ``of`` is ``[page, pages]`` within the
     part (or the statement, or the appendix PDF). With the worksheet's
     `key`, each entry also has its page's QR ``code`` (:func:`page_code`).
+
+    A page parts share (``space=``) has ``parts``: ``{"label",
+    "question", "part", "space"}`` for each, and, with the `positions`
+    LaTeX wrote (:func:`read_positions`), ``top`` and ``bottom``: where
+    the part is, in PDF points from the paper's top. The entry then has
+    the ``paper``'s ``[width, height]`` and the page code's ``[x, y,
+    size]`` (``qr``: its top left corner, from the paper's top left), in
+    points, to cut scans of the page between its parts.
 
     :returns: ``(entries, warnings)``; a warning for each part whose work
         took more pages than it was given
@@ -727,6 +794,8 @@ def page_map(labels, info, key=None) -> tuple:
                  "question": data.get("question"), "part": data.get("part"), "of": of}
         if key:
             entry["code"] = page_code(key, n, entry["kind"])
+        if data.get("parts"):
+            entry["parts"] = _placed_parts(data["parts"], (positions or {}), n, entry)
         pages.append(entry)
     for label, count in counts.items():
         kind = info.get(label, {}).get("kind")
@@ -736,6 +805,59 @@ def page_map(labels, info, key=None) -> tuple:
         elif kind == "statement" and count > 1:
             warnings.append(f"the statement takes {count} pages" + (f" ({label})" if label != "Statement" else ""))
     return pages, warnings
+
+
+#: TeX's scaled points in a PDF point (a big point)
+_SP_PER_BP = 65536 * 72.27 / 72
+
+
+def read_positions(path: Path) -> dict:
+    """What LaTeX wrote of the positions on its pages
+    (``<name>.positions``): ``{"paper": (width, height), "size": the
+    page code's size, "pages": {page: {"code": (x, y), "top": {label: y},
+    "bottom": {label: y}}}}``, in PDF points from the paper's top left
+    corner (``{}`` if there's no file)"""
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    found: dict = {"pages": {}}
+    for line in text.splitlines():
+        words = line.split(" ", 4)
+        if words[0] == "paper" and len(words) >= 5:
+            found["paper"] = (int(words[1]) / _SP_PER_BP, int(words[2]) / _SP_PER_BP)
+            found["size"] = int(words[4].split()[0]) / _SP_PER_BP
+            continue
+        if len(words) < 4 or not words[0].isdigit() or "paper" not in found:
+            continue
+        sheet, what = int(words[0]), words[1]
+        x = int(words[2].rstrip("sp")) / _SP_PER_BP
+        y = found["paper"][1] - int(words[3].rstrip("sp")) / _SP_PER_BP
+        page = found["pages"].setdefault(sheet, {"top": {}, "bottom": {}})
+        if what == "code":
+            page.setdefault("code", (x, y))  # numbered copies repeat the pages: the first
+        elif what in ("top", "bottom") and len(words) == 5:
+            page[what].setdefault(words[4], y)
+    return found if "paper" in found else {}
+
+
+def _placed_parts(parts, positions: dict, n: int, entry: dict) -> list:
+    """A shared page's ``parts``, with where each one is, and its entry
+    with the paper's size and the page code's place"""
+    placed = [dict(part) for part in parts]
+    page = positions.get("pages", {}).get(n, {})
+    if not all(part["label"] in page.get("top", {}) and part["label"] in page.get("bottom", {})
+               for part in placed):
+        return placed
+    for part in placed:
+        part["top"] = round(page["top"][part["label"]], 2)
+        part["bottom"] = round(page["bottom"][part["label"]], 2)
+    entry["paper"] = [round(v, 2) for v in positions["paper"]]
+    if "code" in page:
+        x, y = page["code"]  # the code's bottom left corner
+        size = positions["size"]
+        entry["qr"] = [round(x, 2), round(y - size, 2), round(size, 2)]
+    return placed
 
 
 @contextlib.contextmanager
@@ -753,11 +875,13 @@ def _texinputs():
             os.environ["TEXINPUTS"] = old
 
 
-def compile_worksheet(tex: Path, engine=None, passes: int = 2) -> tuple:
+def compile_worksheet(tex: Path, engine=None, passes: int = 2, positions: bool = False) -> tuple:
     """Compile a worksheet's `tex` (twice, or `passes` times, with
     kiloJoule's LaTeX folder on the search path) and clean up after it
 
-    :returns: ``(pdf, labels)``: the PDF and its pages' labels, in order
+    :returns: ``(pdf, labels)``: the PDF and its pages' labels, in order;
+        with `positions`, ``(pdf, labels, positions)``, the last from
+        :func:`read_positions`
     """
     from .._pdf_export import compile_latex, pick_latex_engine
 
@@ -770,9 +894,10 @@ def compile_worksheet(tex: Path, engine=None, passes: int = 2) -> tuple:
         raise RuntimeError(f"{engine} wrote no PDF for {tex.name}: a PDF it includes (an appendix) may be one "
                            f"it can't read. The log is {tex.with_suffix('.log')}")
     labels = pages.read_text(encoding="utf-8", errors="replace").splitlines() if pages.exists() else []
-    for suffix in (".aux", ".log", ".out", ".pages"):
+    found = read_positions(tex.with_suffix(".positions"))
+    for suffix in (".aux", ".log", ".out", ".pages", ".positions"):
         tex.with_suffix(suffix).unlink(missing_ok=True)
-    return pdf, labels
+    return (pdf, labels, found) if positions else (pdf, labels)
 
 
 def _profile(nb, folder, profile=None) -> dict:
@@ -842,9 +967,9 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
     warnings += code_warnings
     tex.write_text(latex, encoding="utf-8", newline="\n")
 
-    pdf_path, labels = compile_worksheet(tex, engine) if pdf else (None, [])
+    pdf_path, labels, positions = compile_worksheet(tex, engine, positions=True) if pdf else (None, [], {})
     info = {**page_info(parts), **extra_info(extra)}
-    pages, page_warnings = page_map(labels or predicted_labels(parts) + extra_labels(extra), info, key)
+    pages, page_warnings = page_map(labels or predicted_labels(parts) + extra_labels(extra), info, key, positions)
     warnings += page_warnings
     map_path = folder / f"{stem}.json"
     map_path.write_text(json.dumps({

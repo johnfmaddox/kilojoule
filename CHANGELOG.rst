@@ -136,6 +136,12 @@ kiloJoule now needs Python 3.14.
     PDFs to return, each with its cover first. A numbered exam's student
     version asks for the copy number (``Copy = 0``, checked by
     ``check_copy()``), which grading checks against the cover's.
+  - Parts can share a worksheet page: ``space=1/2`` in a part heading's
+    marker gives the part half a page (or a third, a quarter...),
+    beside the parts after it, with a dashed line between them. Hand
+    work placement and ``sort_scans()`` cut such a page between its
+    parts, so each part's piece goes before its heading; scans are cut
+    where the page's QR code says, even when crooked or scaled.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

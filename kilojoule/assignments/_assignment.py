@@ -422,8 +422,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     warnings += code_warnings
     tex.write_text(latex, encoding="utf-8", newline="\n")
 
-    worksheet_pdf, labels = compile_worksheet(tex, engine) if pdf else (None, [])
-    pages, page_warnings = page_map(labels or predicted, info, key)
+    worksheet_pdf, labels, positions = compile_worksheet(tex, engine, positions=True) if pdf else (None, [], {})
+    pages, page_warnings = page_map(labels or predicted, info, key, positions)
     warnings += page_warnings
     map_path = folder / f"{stem}.json"
     numbers: List[str] = []

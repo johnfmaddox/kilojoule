@@ -11,6 +11,13 @@
 %%   \kjanswer{target}{units}            an answer line, in \kjworkpage's answers
 %%   \kjpagelabel{text}                  the page's footer and PDF page label
 %%
+%% Parts sharing a page (space=1/2 in a part heading's marker, D89, D120):
+%%
+%%   \kjsharedpage{page label}           starts the page, then for each part
+%%   \kjworkpart{label}{question}{points}{answers}{share}{part's label}
+%%
+%% with a dashed line between the parts, where scans of the page are cut.
+%%
 %% An assignment (kilojoule.assignments.build_assignment) adds:
 %%
 %%   \kjcover{title}{date}{text}{problems}  the cover page
@@ -36,6 +43,13 @@
 %% Its pages count from 1 again, every page has the copy code,
 %% KJ1C/<key>/<number>, with the number below it, at its top right, and
 %% the cover has the number (and the name, from a roster).
+%%
+%% Where the parts on a shared page and the page code are, as each page
+%% goes out, is written to \jobname.positions (in sp, from the paper's
+%% bottom left corner), for the page map:
+%%
+%%   paper <width> <height> code <size>
+%%   <page> top|bottom|code <x> <y> <part's label>
 %%
 %% With engrpaper.sty loaded first (a course profile's worksheet style),
 %% the statement is engrpaper's \problemstatementgivenfind, every page is on
@@ -87,6 +101,16 @@
 \newwrite\kj@pages
 \AtBeginDocument{\immediate\openout\kj@pages=\jobname.pages\relax}
 \AddToHook{shipout/before}{\immediate\write\kj@pages{\unexpanded\expandafter{\kj@label}}}
+% where things are on the page (D120), by the engine's positions
+\newwrite\kj@positions
+\ifdefined\pdfsavepos
+  \let\kj@savepos\pdfsavepos\let\kj@lastxpos\pdflastxpos\let\kj@lastypos\pdflastypos
+\else\ifdefined\savepos
+  \let\kj@savepos\savepos\let\kj@lastxpos\lastxpos\let\kj@lastypos\lastypos
+\fi\fi
+% #1 what's there (top, bottom, code), #2 the part's label; written as the page goes out
+\newcommand{\kj@position}[2]{\ifdefined\kj@savepos\kj@savepos
+  \write\kj@positions{\the\kj@sheet\space#1\space\the\kj@lastxpos\space\the\kj@lastypos\space\unexpanded{#2}}\fi}
 
 % the page code (D115-D117): on a white box, so the grid doesn't touch it
 \IfFileExists{qrcode.sty}{\RequirePackage{qrcode}}{}
@@ -99,9 +123,12 @@
 \newlength{\kjcodesize}\setlength{\kjcodesize}{12mm}
 \newlength{\kjcodemargin}\setlength{\kjcodemargin}{5mm}
 \newlength{\kjcodequiet}\setlength{\kjcodequiet}{2.5mm}
+\AtBeginDocument{\immediate\openout\kj@positions=\jobname.positions\relax
+  \immediate\write\kj@positions{paper \number\paperwidth\space\number\paperheight\space code \number\kjcodesize}}
 \newcommand{\kjcodes}[1]{\gdef\kj@key{#1}\@ifpackageloaded{qrcode}{\kj@codestrue}{%
   \PackageWarningNoLine{kjworksheet}{qrcode.sty isn't installed, so the pages have no QR codes}}}
 \AddToHook{shipout/before}{\global\advance\kj@sheet\@ne}
+\newsavebox\kj@codebox
 \newcommand{\kj@pagecode}{%
   \edef\kj@payload{\ifkj@extra KJ1X/\kj@key\else KJ1/\kj@key/\the\kj@sheet\fi}%
   % its box's bottom right corner \kjcodemargin from the paper's
@@ -110,7 +137,9 @@
       \setlength{\fboxsep}{\kjcodequiet}%
       % the payload as characters, not a macro, for qrcode
       \edef\kj@qr{\noexpand\qrcode[height=\the\kjcodesize,level=M]{\kj@payload}}%
-      \raisebox{\depth}{\colorbox{white}{\kj@qr}}}}}
+      \sbox\kj@codebox{\kj@qr}%
+      % the code's bottom left corner (qrcode's box has depth)
+      \raisebox{\depth}{\colorbox{white}{\lower\dp\kj@codebox\hbox{\kj@position{code}{}}\usebox\kj@codebox}}}}}
 \AddToHook{shipout/foreground}{\ifkj@codes\kj@pagecode\fi}
 % a numbered copy's code and number: the box's top right corner
 % \kjcodemargin from the paper's
@@ -243,6 +272,36 @@
     \noindent\kj@box{#4}\par
   \fi
   \null}
+
+% parts sharing a page (D89, D120): #1 the page's label; a \kjworkpart
+% for each part follows. A dashed line between them, in the middle of
+% \kjpartgap, is where scans of the page are cut
+\newlength{\kjpartgap}
+\setlength{\kjpartgap}{8mm}
+\newif\ifkj@firstpart
+\newcommand{\kjsharedpage}[1]{%
+  \clearpage
+  \global\kj@extrafalse
+  \kjpagelabel{#1}%
+  \global\kj@firstparttrue}
+\newcommand{\kj@cutline}{%
+  \hbox to \linewidth{\color{gray}\xleaders\hbox to 3mm{\hss\vrule width 1.5mm height 0.3pt depth 0.3pt\hss}\hfill}}
+% #1 label, #2 question, #3 points ("" for none), #4 answer lines,
+% #5 its share of the page (0.5), #6 its label in the page map
+\newcommand{\kjworkpart}[6]{%
+  \par
+  \ifkj@firstpart
+    \global\kj@firstpartfalse
+  \else
+    \nointerlineskip\vbox to \kjpartgap{\vss\kj@cutline\vss}%
+  \fi
+  \nointerlineskip
+  \vbox to \dimexpr#5\textheight-\kjpartgap\relax{%
+    \kj@position{top}{#6}%
+    \noindent\kj@box{\ifx\relax#1\relax\else\textbf{(#1)}\ \fi #2\ifx\relax#3\relax\else\hfill\textbf{[#3]}\fi}\par
+    \vfill
+    \noindent\kj@box{#4}\par
+    \kj@position{bottom}{#6}}}
 
 % an extra-work sheet (D119): #1 its label. The student writes the part it
 % continues (and the problem, in an assignment); scans put it after the
