@@ -108,6 +108,34 @@ The report says what was searched, the best value and the design that gives it, 
 - when points were skipped,
 - when another combination of listed values gives the same value, within the tolerance of a `==` check.
 
+## Plot and table
+
+`#[plot]` and `#[table]` on the call's line show how the objective varies, after the report. Either can be used alone, or both together: `#[plot table]`.
+
+```python
+%%showcalc
+T = Design('degC', bounds=(0.01, 10))
+rho = water.density(T=T, p=Quantity(1, 'atm'))
+kj.maximize(rho)    #[plot table]
+```
+
+`#[plot]` draws the objective against one design variable, in the units it was declared in:
+
+- **The curve** goes through every point the search evaluated. The grid's points are dots, and the optimum is a star, with its design in the legend.
+- **Listed values.** Over a range and a list, such as `r_p` and `N_reheat = Design(values=[0, 1, 2])`, each listed value gets a curve of its own, against the range. With lists alone, the first design variable listed is the axis, and its values are points. Values that aren't numbers, such as `['steel', 'copper']`, are categories along the axis.
+- **Infeasible points.** Points outside a limit are open circles. With one curve, stretches where points miss a limit (red) or couldn't be evaluated (gray) are shaded.
+- **What has no plot.** A search over two ranges or more, or one with more than 10 curves, has no plot: the report says so, and `#[table]` lists the points instead.
+
+`#[table]` lists the points evaluated, in order of the design variables' values, with a column for each design variable and one for the objective:
+
+- Every listed value, or combination of values, has a row. Over a range, the grid's points have rows, and so does the optimum, in bold. The local search's other points, which crowd round the optimum, are counted in the caption, not listed.
+- The last column says which row is the optimum, which limit a point misses ("misses the limit on line 4"), or why a point couldn't be evaluated.
+- The objective's column has enough decimals to tell its values apart near the optimum (999.844 to 999.975 kg/m³, rather than 999.8 to 1000.0).
+
+Both go into the PDF export: the plot as a numbered figure with its caption, and the table as a numbered table.
+
+`#[plot]` and `#[table]` on any other line do nothing, with a warning.
+
 ## Values written
 
 The design variables and every value solved on the way are written to the namespace or their table, as the solver writes its values. Later lines and cells use them as ordinary values. They're tagged with the call. Running its cell again, or the cell with the equations, clears them, and the design variables are design variables again before the search runs again.
@@ -135,7 +163,6 @@ grid_points = 41
 ## Not here yet
 
 - `kj.target(expr, value)`, for the design that brings a quantity closest to a value, and `kj.tradeoff(...)`, for the Pareto front between objectives. Their syntax is reserved, and each call checks its arguments, warns, and changes nothing.
-- `#[plot]` (the objective against a design variable) and `#[table]` (every point evaluated) on the call's line.
 - A symbolic optimum, from the derivative, when the objective works out to a formula in the design variables.
 - Past `optimize.max_combinations`, a search that treats each list as an integer variable.
 - `method=` and `tol=` for one call.

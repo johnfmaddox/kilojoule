@@ -2568,7 +2568,7 @@ class Calculations:
         call = self._optimization_call(node)
         if call is not None:
             # maximize(eta_th): runs with the cell's unknowns as symbols
-            return self._optimization(node, call, source_code, lenient)
+            return self._optimization(node, call, source_code, lenient, options)
         if expansion is not None and expansion.bare is not None:
             # formulas.NAME(...) giving every symbol: an equation
             return self._formula_equation(node, source_code, lenient, options, expansion)
@@ -2819,7 +2819,7 @@ class Calculations:
         outcome = Evaluator(self.namespace).outcome(call.func)
         return call if outcome.ok and _optimize.is_optimization(outcome.value) else None
 
-    def _optimization(self, node, call, source_code, lenient):
+    def _optimization(self, node, call, source_code, lenient, options=None):
         """Run one of the optimizer's calls with the cell's unknowns as
         symbols, as they are its objectives and design variables, and
         assign what it gives (``front = tradeoff(...)``)
@@ -2828,8 +2828,10 @@ class Calculations:
         14, :mod:`~kilojoule._showcalc.optimizer`): the result is written
         back as the solver's values are, and the cell's lines and earlier
         cells' are drawn again with it. The report is the statement's
-        output. ``target`` and ``tradeoff`` aren't in this version yet:
-        the call checks its arguments and warns, and shows nothing.
+        output, followed by the plot and the table its ``#[plot]`` and
+        ``#[table]`` markers ask for (`options`). ``target`` and
+        ``tradeoff`` aren't in this version yet: the call checks its
+        arguments and warns, and shows nothing.
         """
         if lenient is not None:
             lenient.begin(node.lineno + 1, node)
@@ -2849,16 +2851,17 @@ class Calculations:
         shown = []
         for request in requests:
             try:
-                shown.append(self._search(node, call, request, lenient))
+                shown.append(self._search(node, call, request, lenient, options))
             except Exception as error:
                 error.add_note(_source_note(node, source_code))
                 raise
         return "\n\n".join(m for m in shown if m), outcome.value
 
-    def _search(self, node, call, request, lenient) -> str:
+    def _search(self, node, call, request, lenient, options=None) -> str:
         """Search for `request`'s optimum (roadmap feature 14), write it
         back, draw the lines that used its values again, and give the
-        report, as Markdown"""
+        report, as Markdown, with the plot and the table if `options`
+        asks for them (``#[plot]``, ``#[table]``)"""
         from . import styles
         from ._showcalc import optimizer as _optimizer
 
@@ -2875,8 +2878,12 @@ class Calculations:
         if search.limits:
             head += (", within the limit" + ("s" if len(search.limits) > 1 else "") + " on "
                      + _solver.references(search.limits, self._cell))
+        view_notes, views = self._optimizer_views(search, result, objective, options)
         if result.best is None:
-            return f"**Not optimized:** {head}: {result.note}."
+            text = f"**Not optimized:** {head}: {result.note}."
+            if view_notes:
+                text += "\n\n" + "\n".join(f"- {n}" for n in view_notes)
+            return text + views
         best = result.best
         add_column = None
         if lenient is not None:
@@ -2895,15 +2902,43 @@ class Calculations:
         text = (f"**{verb}** {head}: {result.method}; {result.evaluations} "
                 f"point{'' if result.evaluations == 1 else 's'} evaluated.\n\n"
                 "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
-        notes = search.notes(result)
+        notes = search.notes(result) + view_notes
         if notes:
             text += "\n\n" + "\n".join(f"- {n}" for n in notes)
+        text += views
         self._redraw_ready()
         # earlier cells' lines too, in their outputs (D98)
         for other in _unknowns.registry(self.namespace).outputs:
             if other is not self and other._redraw_ready(by=self._cell):
                 self._touch(other)
         return text
+
+    def _optimizer_views(self, search, result, objective, options) -> tuple:
+        """The plot and the table that a call's ``#[plot]`` and
+        ``#[table]`` ask for: ``(notes, markdown)``, the notes for the
+        report's list (why there's no plot) and the figure and table to
+        follow it"""
+        from ._showcalc import optimizer_views as _views
+
+        if options is None or not (options.plot or options.table) or not search.evaluations:
+            return [], ""
+        notes = []
+        verb = {"maximize": "Maximizing", "minimize": "Minimizing"}[search.kind]
+        over = _solver._join([str(d.name) for d in search.designs])
+        parts = []
+        if options.plot:
+            axis, note = _views.plot_axis(search)
+            if axis is None:
+                notes.append(note)
+            else:
+                caption = f"{search.text} against {axis.name}: {verb.lower()} it over {over}"
+                parts.append(_views.figure_html(search, result, axis, objective, caption))
+        if options.table:
+            count = search.evaluations
+            caption = f"{verb} {search.text} over {over}: " + (
+                "the point evaluated" if count == 1 else f"the {count} points evaluated")
+            parts.append(_views.table_markdown(search, result, objective, caption, self._cell))
+        return notes, "".join(f"\n\n{part}" for part in parts)
 
     def _process_compound(self, node, source_code, options=None):
         """Run an ``if`` statement or a ``for`` loop once, as Python runs

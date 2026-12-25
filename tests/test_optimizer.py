@@ -1,8 +1,9 @@
-"""Tests for the optimizer (roadmap feature 14, step 1): ``maximize`` and
+"""Tests for the optimizer (roadmap feature 14): ``maximize`` and
 ``minimize`` over design variables in a ``%%showcalc`` cell, through the
 cell's equations and earlier cells', within its limits; the result
 written back as the solver's values are (D94), tagged with the call, and
-cleared when its cell or the equations' cell runs again."""
+cleared when its cell or the equations' cell runs again (step 1); the
+``#[plot]`` and ``#[table]`` the call's line asks for (step 2)."""
 
 import math
 
@@ -327,3 +328,165 @@ def test_a_name_used_again_has_no_old_declaration():
     namespace = _namespace()
     _calc("z = a*b\na + b == 10\na - b == 2\n", namespace, solve=True)
     assert namespace["a"] == pytest.approx(6)
+
+
+# ------------------------------------------------------------------ step 2: #[plot] and #[table]
+
+
+def _figures(output):
+    """The PNGs in `output`'s <figure> blocks, with their captions"""
+    import base64
+    import re
+
+    found = re.findall(r'<figure[^>]*><img src="data:image/png;base64,([^"]+)" alt="([^"]*)"[^>]*>'
+                       r"<figcaption>([^<]*)</figcaption></figure>", output)
+    return [(base64.b64decode(data), alt, caption) for data, alt, caption in found]
+
+
+def _table(output):
+    """The Markdown table's caption line and rows (cells, as written)"""
+    lines = output.split("\n")
+    start = next(i for i, line in enumerate(lines) if line.startswith("| "))
+    rows = []
+    for line in lines[start:]:
+        if not line.startswith("|"):
+            break
+        rows.append([cell.strip() for cell in line.strip().strip("|").split("|")])
+    return lines[start - 2], rows[0], rows[2:]
+
+
+def test_plot_draws_the_objective_against_the_design_variable():
+    output = _calc(PARABOLA + "maximize(y)  #[plot]\n", _namespace()).cell_output
+    (png, alt, caption), = _figures(output)
+    assert png.startswith(b"\x89PNG")
+    assert caption == alt == "y against r: maximizing it over r"
+    # after the report, and nothing else asked for
+    assert output.index("<figure") > output.index("**Maximized**")
+    assert "| " not in output
+
+
+def test_no_marker_no_plot_or_table():
+    output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
+    assert "<figure" not in output and "| " not in output
+
+
+def test_table_lists_the_grid_and_the_optimum():
+    output = _calc(PARABOLA + "maximize(y)  #[table]\n", _namespace()).cell_output
+    caption, header, rows = _table(output)
+    assert caption.startswith("*Maximizing y over r: the ") and "the grid's points and the optimum;" in caption
+    assert caption.endswith(" of the local search aren't listed)*")
+    assert header == ["$r$", "$y$", ""]
+    assert len(rows) == 22  # 21 grid points and the optimum, in order
+    assert rows[0] == ["0.500", "1.2500", ""]
+    assert ["**1.500**", "**2.2500**", "**optimum**"] in rows
+    assert [float(r[0].strip("*")) for r in rows] == sorted(float(r[0].strip("*")) for r in rows)
+    assert "<figure" not in output
+
+
+def test_table_and_plot_in_the_declared_units():
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("T = Design('degC', bounds=(0.01, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"
+              "maximize(rho)  #[plot table]\n")
+    output = _calc(source, namespace).cell_output
+    assert len(_figures(output)) == 1
+    caption, header, rows = _table(output)
+    assert header[0] == "$T$ [°C]" and header[1].startswith(r"$\rho$ [kg")
+    assert rows[0][0] == "0.010"
+    best = next(r for r in rows if r[2] == "**optimum**")
+    assert best[0] == "**3.978**"
+    # the objective with enough decimals to tell the points apart
+    assert rows[0][1] == "999.844"
+    # the plot comes before the table
+    assert output.index("<figure") < output.index("*Maximizing rho")
+
+
+def test_table_of_lists_says_which_limit_a_point_misses():
+    source = ("N = Design(values=[1, 2, 3, 4])\ny = N*(5 - N)\ny <= 5\nmaximize(y)  #[table]\n")
+    output = _calc(source, _namespace()).cell_output
+    caption, header, rows = _table(output)
+    assert caption == "*Maximizing y over N: the 4 points evaluated*"
+    assert rows == [["**1**", "**4**", "**optimum**"], ["2", "6", "misses the limit on line 4"],
+                    ["3", "6", "misses the limit on line 4"], ["4", "4", ""]]
+
+
+def test_points_not_evaluated_are_in_the_table_and_shaded(recwarn):
+    namespace = _namespace(sqrt=__import__("numpy").sqrt)
+    source = "r = Design(bounds=(0, 4))\nz = sqrt(r - 1)*(4 - r)\nr <= 3.2\nminimize(z)  #[plot table]\n"
+    output = _calc(source, namespace).cell_output
+    assert len(_figures(output)) == 1
+    _, _, rows = _table(output)
+    assert rows[0] == ["0.00", "-", "not evaluated: the objective is nan, not a finite real number"]
+    assert ["3.40", rows[17][1], "misses the limit on line 4"] == rows[17]
+    # numpy's "invalid value" warnings aren't shown: the report counts the points
+    assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
+
+
+def test_a_curve_for_each_listed_value():
+    source = ("N = Design(values=[1, 2, 3])\nr = Design(bounds=(0.5, 4))\ny = r*(3 - r)/N + N\n"
+              "maximize(y)  #[plot]\n")
+    namespace = _namespace()
+    output = _calc(source, namespace).cell_output
+    (png, alt, caption), = _figures(output)
+    assert caption == "y against r: maximizing it over N and r"
+
+
+def test_listed_names_are_categories():
+    namespace = _namespace(costs={"steel": 3.0, "copper": 9.0, "aluminum": 4.5})
+    source = "metal = Design(values=['steel', 'copper', 'aluminum'])\nC = costs[metal]\nmaximize(C)  #[plot table]\n"
+    output = _calc(source, namespace).cell_output
+    assert len(_figures(output)) == 1
+    _, header, rows = _table(output)
+    assert header[0] == r"$\mathrm{metal}$"
+    assert [r[0] for r in rows] == ["steel", "**copper**", "aluminum"]
+
+
+def test_two_ranges_have_no_plot():
+    source = ("a = Design(bounds=(-1, 1))\nb = Design(bounds=(-1, 1))\ny = a**2 + b**2\n"
+              "minimize(y)  #[plot]\n")
+    output = _calc(source, _namespace()).cell_output
+    assert "<figure" not in output
+    assert ("- `plot` draws the objective against one design variable, and this search is over 2 ranges "
+            "($a$ and $b$): `#[table]` lists the points evaluated") in output
+
+
+def test_too_many_curves_have_no_plot(monkeypatch):
+    from kilojoule._showcalc import optimizer_views
+
+    monkeypatch.setattr(optimizer_views, "max_curves", 2)
+    source = ("N = Design(values=[1, 2, 3])\nr = Design(bounds=(0.5, 4))\ny = r*(3 - r)/N + N\n"
+              "maximize(y)  #[plot]\n")
+    output = _calc(source, _namespace()).cell_output
+    assert "<figure" not in output
+    assert "there are 3, more than 2: `#[table]` lists the points evaluated" in output
+
+
+def test_a_search_with_no_feasible_point_still_shows_its_table():
+    source = PARABOLA + "y >= 3\nmaximize(y)  #[plot table]\n"
+    output = _calc(source, _namespace()).cell_output
+    assert "**Not optimized:**" in output
+    assert len(_figures(output)) == 1
+    _, _, rows = _table(output)
+    assert rows and all(r[2] == "misses the limit on line 4" for r in rows)
+
+
+def test_a_label_mathtext_cant_draw_is_plain_text(monkeypatch):
+    from kilojoule._showcalc import optimizer_views
+
+    drawn = []
+    draw = optimizer_views._draw
+
+    def fussy(search, result, axis, objective_latex, math):
+        drawn.append(math)
+        if math:
+            raise ValueError("Unknown symbol: \\foo")
+        return draw(search, result, axis, objective_latex, math)
+
+    monkeypatch.setattr(optimizer_views, "_draw", fussy)
+    output = _calc(PARABOLA + "maximize(y)  #[plot]\n", _namespace()).cell_output
+    assert drawn == [True, False]
+    assert _figures(output)[0][0].startswith(b"\x89PNG")
+
+
+def test_no_solve_shows_no_plot():
+    output = _calc(PARABOLA + "maximize(y)  #[plot table]\n", _namespace(), solve=False).cell_output
+    assert "**Not optimized:**" in output and "<figure" not in output and "| " not in output

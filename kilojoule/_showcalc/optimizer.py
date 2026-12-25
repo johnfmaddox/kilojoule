@@ -98,6 +98,9 @@ class Point:
     error: str | None = None
     u: tuple = ()
     """the range variables' fractions along their ranges"""
+    grid: bool = False
+    """whether it's one of the grid's points, rather than the local
+    search's"""
 
     def feasible(self, tolerance) -> bool:
         return self.score is not None and all(m >= -tolerance * max(s, 1e-300) or m >= -1e-12
@@ -312,6 +315,13 @@ class Search:
         self.evaluations += 1
         point = Point(dict(designs), u=tuple(u))
         known = dict(designs)
+        with _quiet():
+            self._trial(point, known)
+        self._cache[key] = point
+        return point
+
+    def _trial(self, point, known):
+        """Work out `point`: its blocks, the objective and the limits"""
         try:
             for block in self.blocks:
                 self._solve(block, known)
@@ -325,8 +335,6 @@ class Search:
         else:
             point.known, point.value, point.margins = known, self._in_units(value), margins
             point.score = -score if self.kind == "maximize" else score
-        self._cache[key] = point
-        return point
 
     def _solve(self, block, known):
         """Solve `block` with the values `known`, adding its values"""
@@ -433,6 +441,8 @@ class Search:
         per = max(3, round(1 + (grid_points - 1) / 2 ** (n - 1)))
         axis = np.linspace(0.0, 1.0, per)
         grid = [self._at(fixed, u) for u in itertools.product(axis, repeat=n)]
+        for point in grid:
+            point.grid = True
         method = f"a grid of {len(grid)} points, then "
         scored = [p for p in grid if p.score is not None]
         if not scored:
@@ -533,6 +543,30 @@ class Search:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+class _quiet:
+    """numpy's and Python's warnings off while a trial point is worked
+    out: a point where a square root goes negative is infeasible, and
+    the report counts it, so ``RuntimeWarning: invalid value`` at each
+    such point says nothing more"""
+
+    def __enter__(self):
+        import warnings
+
+        import numpy as np
+
+        self._errors = np.errstate(all="ignore")
+        self._warnings = warnings.catch_warnings()
+        self._errors.__enter__()
+        self._warnings.__enter__()
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return self
+
+    def __exit__(self, *exc):
+        self._warnings.__exit__(*exc)
+        self._errors.__exit__(*exc)
+        return False
 
 
 def _names(names) -> str:

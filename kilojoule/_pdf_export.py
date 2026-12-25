@@ -318,12 +318,14 @@ def html_figure_to_latex(html, out_path):
 
 
 def extract_cell_figures(nb, stem):
-    """Apply :func:`html_figure_to_latex` to every code cell output
-    containing a ``<figure>`` block (under ``text/html`` -- see
+    """Apply :func:`html_figure_to_latex` to every ``<figure>`` block in a
+    code cell's output, under ``text/html`` (see
     :func:`fix_notebook_tables` for why that mimetype needs special
-    handling for nbconvert's LaTeX exporter), landing the fixed LaTeX in
-    ``text/markdown`` (creating it if absent) and writing the extracted
-    image to a file next to the notebook (mutates `nb` in place).
+    handling for nbconvert's LaTeX exporter) or ``text/markdown`` (a
+    ``%%showcalc`` cell's output, which holds the optimizer's
+    ``#[plot]``), landing the fixed LaTeX in ``text/markdown`` (creating
+    it if absent) and writing each extracted image to a file next to the
+    notebook (mutates `nb` in place).
 
     :param nb: parsed notebook dict (mutated in place)
     :param stem: base filename (no extension) extracted image files are
@@ -341,17 +343,26 @@ def extract_cell_figures(nb, stem):
             data = output.get("data")
             if not data:
                 continue
-            src = data.get("text/html")
-            if src is None or "<figure" not in ("".join(src) if isinstance(src, list) else src):
+            for key in ("text/markdown", "text/html"):
+                src = data.get(key)
+                if src is not None and "<figure" in ("".join(src) if isinstance(src, list) else src):
+                    break
+            else:
                 continue
             was_list = isinstance(src, list)
-            joined = "".join(src) if was_list else src
-            out_path = Path(f"{stem}.pdf-export-figure-cell{ci}-output{oi}")
-            fixed, written_path = html_figure_to_latex(joined, out_path)
-            if written_path is None:
+            fixed = "".join(src) if was_list else src
+            found = 0
+            while True:
+                suffix = "" if found == 0 else f"-{found + 1}"
+                out_path = Path(f"{stem}.pdf-export-figure-cell{ci}-output{oi}{suffix}")
+                fixed, written_path = html_figure_to_latex(fixed, out_path)
+                if written_path is None:
+                    break
+                written.append(written_path)
+                found += 1
+            if not found:
                 continue
-            written.append(written_path)
-            n_fixed += 1
+            n_fixed += found
             data["text/markdown"] = fixed.splitlines(keepends=True) if was_list else fixed
     return n_fixed, written
 

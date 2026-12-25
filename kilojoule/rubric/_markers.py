@@ -230,10 +230,10 @@ class Marker:
     :ivar emph: ``emph``: put what ``box`` would box in the ``emphasis``
         style (:mod:`kilojoule.styles`)
     :ivar plot: ``plot``: on an optimizer's call (``maximize(...)``,
-        roadmap feature 14), plot the objective; reserved, as the
-        optimizer isn't in this version yet
-    :ivar table: ``table``: on an optimizer's call, show every point it
-        evaluated; reserved likewise
+        roadmap feature 14), plot the objective against a design variable
+        (:mod:`kilojoule._showcalc.optimizer_views`)
+    :ivar table: ``table``: on an optimizer's call, list the points it
+        evaluated
     :ivar show: ``show=sr``: the stages the calculation shows, as display
         letters, or ``None`` for the cell's
     :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a

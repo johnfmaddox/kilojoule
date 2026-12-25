@@ -32,6 +32,13 @@ kiloJoule now needs Python 3.14.
   ``optimize.grid_points`` and ``optimize.max_combinations``. Outside
   ``%%showcalc`` a call warns and changes nothing. ``target`` and
   ``tradeoff`` are still reserved. See docs/optimizer.md.
+- The optimizer's ``#[plot]`` and ``#[table]`` (roadmap feature 14, step
+  2). On a ``kj.maximize``/``kj.minimize`` line, after the report: the
+  objective against a design variable, a curve per listed value, the
+  grid's points and the optimum marked and infeasible stretches shaded;
+  and a table of the points evaluated, with the limit each one misses.
+  Both go into the PDF export, which now takes figures from a
+  ``%%showcalc`` cell's Markdown output.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds

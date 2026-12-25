@@ -211,6 +211,22 @@ def test_extract_cell_figures_moves_result_into_text_markdown(tmp_path, monkeypa
     assert r"\captionof{figure}{Plot One}" in (md if isinstance(md, str) else "".join(md))
 
 
+def test_extract_cell_figures_reads_every_figure_in_text_markdown(tmp_path, monkeypatch):
+    # a %%showcalc cell's output: the optimizer's #[plot] (feature 14)
+    monkeypatch.chdir(tmp_path)
+    markdown = "**Maximized** $y$\n\n" + _figure_html("Plot One") + "\n\ntext\n\n" + _figure_html("Plot Two")
+    nb = {"cells": [{"cell_type": "code", "outputs": [{"data": {"text/markdown": markdown}}]}]}
+    n_fixed, written = pdfx.extract_cell_figures(nb, "mynb")
+    assert n_fixed == 2
+    assert [p.name for p in written] == ["mynb.pdf-export-figure-cell0-output0.png",
+                                         "mynb.pdf-export-figure-cell0-output0-2.png"]
+    assert all(p.exists() for p in written)
+    md = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
+    assert md.startswith("**Maximized** $y$")
+    assert r"\captionof{figure}{Plot One}" in md and r"\captionof{figure}{Plot Two}" in md
+    assert "<figure" not in md
+
+
 def test_extract_cell_attachments_bare_img_becomes_markdown_image(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     nb = {
