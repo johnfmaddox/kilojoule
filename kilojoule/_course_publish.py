@@ -39,6 +39,13 @@ commits. Pushing is left to you.
   problem folders inside a folder publish as problems, in their places.
 - ``solutions:`` and ``release:`` at the top are the defaults for every
   entry; ``solutions:`` is ``true``, ``false`` or a date.
+- ``version: C`` publishes version C of a problem (its ``Versions/C``
+  folder, roadmap feature 22, D131) under the problem's own name, and
+  ``vary: offering`` the version whose letter comes from the repository's
+  name, so each offering's repository has its own numbers. At the top,
+  either is the default for every problem; ``vary: offering`` passes over
+  problems with no varied givens. ``python -m kilojoule.course versions
+  COURSE_FILE --build`` builds the versions a course file names.
 
 Publishing keeps a list of what it wrote, ``.kilojoule-published.json``,
 so it removes a file that no longer belongs and never overwrites a file
@@ -67,7 +74,9 @@ GENERATED_BY = "kilojoule.course.publish"
 IGNORED = (".ipynb_checkpoints", "__pycache__", ".git", ".DS_Store", "Thumbs.db", "*.pyc", "*.synctex.gz",
            "*.aux", "*.log", "*.fls", "*.fdb_latexmk", "*.out")
 #: entry options
-OPTIONS = {"path", "title", "release", "solutions", "exclude"}
+OPTIONS = {"path", "title", "release", "solutions", "exclude", "version", "vary"}
+#: ``vary:`` values
+VARY = ("offering", "none")
 
 
 class CourseFileError(ValueError):
@@ -86,6 +95,13 @@ class Entry:
     :ivar release: the date it's handed out (``None``: now)
     :ivar solutions: whether, or from what date, its solutions are
     :ivar exclude: names and patterns left out
+    :ivar version: the version of its problems to publish (``"C"``), or
+        ``None``
+    :ivar vary: ``True`` for ``vary: offering``: the offering's version
+        of each problem with varied givens
+    :ivar offering: the offering's letter, from the repository's name
+    :ivar explicit: whether ``version:`` or ``vary:`` is the entry's own,
+        not the course file's default
     """
 
     folder: str
@@ -95,6 +111,17 @@ class Entry:
     release: Optional[_dt.date] = None
     solutions: Union[bool, _dt.date] = False
     exclude: List[str] = field(default_factory=list)
+    version: Optional[str] = None
+    vary: bool = False
+    offering: str = "B"
+    explicit: bool = False
+
+    def as_written(self) -> "Entry":
+        """It without versions: for an assignment file's problems, whose
+        versions come with the assignment (roadmap feature 22, step 4)"""
+        import dataclasses
+
+        return dataclasses.replace(self, version=None, vary=False, explicit=False)
 
     def released(self, on: _dt.date) -> bool:
         return self.release is None or self.release <= on
@@ -115,6 +142,8 @@ class CourseFile:
     :ivar clone: the local clone publishing writes in
     :ivar body: the text below the front matter (the README)
     :ivar entries: what ``contents:`` lists, in order
+    :ivar offering: the letter of this offering's versions
+        (``vary: offering``), from the repository's name
     """
 
     file: Path
@@ -123,6 +152,7 @@ class CourseFile:
     clone: Path
     body: str
     entries: List[Entry]
+    offering: str = "B"
 
 
 def _yaml(front: str, where: str) -> dict:
@@ -171,6 +201,38 @@ def _folder(key, where: str) -> str:
     return "." if text in (".", "") else PurePosixPath(text).as_posix()
 
 
+def offering_letter(name: str) -> str:
+    """The letter of an offering's versions (``vary: offering``, D131):
+    ``B`` to ``Z``, from its repository's name (``ME325-2027sp``)"""
+    from .problems._vary import letters
+
+    digest = hashlib.sha256(name.strip().lower().encode("utf-8")).digest()
+    return letters(1, start=1 + int.from_bytes(digest[:8], "big") % 25)[0]
+
+
+def _version_options(options: dict, where: str):
+    """``(version, vary)`` from ``version:`` and ``vary:``"""
+    from .problems._vary import VaryError, check_letter
+
+    version, vary = options.get("version"), options.get("vary")
+    if version is not None and vary is not None:
+        raise CourseFileError(f"{where}: give `version:` or `vary:`, not both")
+    if version is not None:
+        text = str(version).strip().upper()
+        if text != "A":
+            try:
+                text = check_letter(text)
+            except VaryError as e:
+                raise CourseFileError(f"{where}: version: {e}") from None
+        return text, False
+    if vary is not None:
+        if vary is False or str(vary).strip().lower() not in VARY:
+            raise CourseFileError(f"{where}: vary: is `offering` (this offering's version of each problem) or "
+                                  "`none`")
+        return None, str(vary).strip().lower() == "offering"
+    return None, False
+
+
 def read_course_file(path) -> CourseFile:
     """Read a course file (see the module's description)
 
@@ -193,6 +255,9 @@ def read_course_file(path) -> CourseFile:
     default_release = _date(data.get("release"), f"{path.name}: release")
     default_solutions = _solutions(data.get("solutions", False), f"{path.name}: solutions")
     default_exclude = list(data.get("exclude") or [])
+    default_version, default_vary = _version_options(data, path.name)
+    name = repo.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git") if repo else clone.name
+    offering = offering_letter(name)
     contents = data.get("contents")
     if not isinstance(contents, dict) or not contents:
         raise CourseFileError(f"{path.name}: `contents:` should map each folder of the repository to a list of "
@@ -220,18 +285,25 @@ def read_course_file(path) -> CourseFile:
             resolved = (path.parent / written).resolve()
             if not resolved.exists():
                 raise CourseFileError(f"{where}: {written} doesn't exist ({resolved})")
-            name = str(options.get("title") or resolved.name)
-            if "/" in name or "\\" in name:
-                raise CourseFileError(f"{where}: the title {name!r} should be a name, not a path")
+            shown = str(options.get("title") or resolved.name)
+            if "/" in shown or "\\" in shown:
+                raise CourseFileError(f"{where}: the title {shown!r} should be a name, not a path")
+            explicit = "version" in options or "vary" in options
+            version, vary = (_version_options(options, f"{where}: {written}") if explicit
+                             else (default_version, default_vary))
+            if explicit and (version or vary) and _is_assignment(resolved):
+                raise CourseFileError(f"{where}: {written}: an assignment file's versions come with its own "
+                                      "`versions:` (roadmap feature 22, step 4), not the course file")
             entries.append(Entry(
-                folder=folder, path=resolved, written=written, title=name,
+                folder=folder, path=resolved, written=written, title=shown,
                 release=_date(options["release"], f"{where}: {written}: release") if "release" in options
                 else default_release,
                 solutions=_solutions(options["solutions"], f"{where}: {written}: solutions")
                 if "solutions" in options else default_solutions,
                 exclude=default_exclude + list(options.get("exclude") or []),
+                version=version, vary=vary, offering=offering, explicit=explicit,
             ))
-    return CourseFile(path, title, repo, clone, body.strip(), entries)
+    return CourseFile(path, title, repo, clone, body.strip(), entries, offering)
 
 
 # ---------------------------------------------------------------- what goes where
@@ -262,11 +334,79 @@ def _is_assignment(path: Path) -> bool:
     return front_matter_value(front, "problems") is not None
 
 
-def _problem_files(problem, dest: PurePosixPath, entry: Entry, on, warnings) -> Dict[str, Path]:
+def wanted_version(problem, entry: Entry) -> Optional[str]:
+    """The letter of the version of `problem` an entry publishes, or
+    ``None`` for the problem as written
+
+    :raises CourseFileError: if its varied givens can't be read
+    """
+    from .problems._vary import VaryError, has_varied_givens
+
+    if entry.version is not None:
+        return None if entry.version == "A" else entry.version
+    if not entry.vary:
+        return None
+    try:
+        varied = has_varied_givens(problem.folder)
+    except VaryError as e:
+        raise CourseFileError(f"{entry.written}: {problem.folder.name}'s varied givens: {e}") from None
+    return entry.offering if varied else None
+
+
+def version_state(problem, letter: str) -> str:
+    """``"built"``, ``"missing"`` (not built) or ``"stale"`` (its source
+    changed since it was drawn) for version `letter` of a problem"""
+    from .problems._vary import VERSION_FILE, VERSIONS_FOLDER
+
+    folder = problem.folder / VERSIONS_FOLDER / letter
+    record = folder / VERSION_FILE
+    if not (folder / problem.notebook.name).is_file() or not record.is_file():
+        return "missing"
+    try:
+        import tomllib
+
+        drawn = tomllib.loads(record.read_text(encoding="utf-8")).get("source_sha256")
+    except (OSError, ValueError):
+        return "missing"
+    return "built" if drawn == _sha(problem.notebook.read_bytes()) else "stale"
+
+
+def _published_problem(problem, entry: Entry, warnings, versions=None):
+    """The problem folder to publish for `problem`: its version's
+    (``Versions/C``), the problem itself, or ``None`` when the version
+    isn't built"""
+    from .assignments._problem import find_problem
+    from .problems._vary import VERSIONS_FOLDER
+
+    letter = wanted_version(problem, entry)
+    if letter is None:
+        if entry.explicit and entry.vary:
+            warnings.append(f"{entry.written}: {problem.folder.name} has no varied givens, so it's published as "
+                            "written")
+        return problem
+    state = version_state(problem, letter)
+    build = f"python -m kilojoule.assignments build \"{problem.folder.name}\" --version {letter}"
+    if state == "missing":
+        warnings.append(f"{entry.written}: version {letter} of {problem.folder.name} isn't built, so it isn't "
+                        f"published: {build} (or python -m kilojoule.course versions COURSE_FILE --build)")
+        return None
+    if state == "stale":
+        warnings.append(f"{entry.written}: {problem.folder.name} changed since its version {letter} was drawn: "
+                        f"build it again ({build})")
+    if versions is not None:
+        versions[problem.folder.name] = letter
+    return find_problem(problem.folder / VERSIONS_FOLDER / letter)
+
+
+def _problem_files(problem, dest: PurePosixPath, entry: Entry, on, warnings, versions=None) -> Dict[str, Path]:
     """What a problem folder publishes: its ``Student`` folder, and its
-    ``Solution`` folder once the solution is released"""
+    ``Solution`` folder once the solution is released; for a version
+    (``version:``, ``vary: offering``), those of ``Versions/<letter>``"""
     from .assignments._layout import SOLUTION_FOLDER, STUDENT_FOLDER
 
+    problem = _published_problem(problem, entry, warnings, versions)
+    if problem is None:
+        return {}
     files = {}
     if not problem.student.is_file():
         warnings.append(f"{entry.written}: no student version, {STUDENT_FOLDER}/{problem.student.name}: build the "
@@ -305,14 +445,15 @@ def _check_built(problem, entry: Entry, warnings):
                         f"it again (python -m kilojoule.assignments build \"{problem.folder.name}\")")
 
 
-def _entry_files(entry: Entry, on: _dt.date, warnings: List[str]) -> Dict[str, Path]:
-    """Repository path -> source file, for one released entry"""
+def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None) -> Dict[str, Path]:
+    """Repository path -> source file, for one released entry; `versions`
+    gets each problem published as a version, and its letter"""
     from .assignments._layout import INSTRUCTOR_FOLDER, in_layout
     from .assignments._problem import find_problem, is_problem
 
     base = PurePosixPath(entry.folder) if entry.folder != "." else PurePosixPath()
     if is_problem(entry.path):
-        return _problem_files(find_problem(entry.path), base / entry.title, entry, on, warnings)
+        return _problem_files(find_problem(entry.path), base / entry.title, entry, on, warnings, versions)
     if _is_assignment(entry.path):
         from .rubric._render import problem_entries
 
@@ -332,23 +473,82 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str]) -> Dict[str, P
                 warnings.append(f"{entry.written}: {written} isn't in a problem folder's layout, so it isn't "
                                 "published")
                 continue
-            files.update(_problem_files(problem, dest / problem.folder.name, entry, on, warnings))
+            files.update(_problem_files(problem, dest / problem.folder.name, entry.as_written(), on, warnings))
         return files
     if entry.path.is_dir():
         # problem folders inside it publish as problems, in their places; the rest as it is
-        problems = sorted({path.parent for path in entry.path.rglob(INSTRUCTOR_FOLDER)
-                           if path.is_dir() and is_problem(path.parent)
-                           and not any(_ignored(part, entry.exclude)
-                                       for part in path.parent.relative_to(entry.path).parts)})
+        problems = _inner_problems(entry)
         files = {}
         for src in _walk(entry.path, entry.exclude):
             if not any(src.is_relative_to(folder) for folder in problems):
                 files[(base / entry.title / src.relative_to(entry.path).as_posix()).as_posix()] = src
         for folder in problems:
             dest = base / entry.title / folder.relative_to(entry.path).as_posix()
-            files.update(_problem_files(find_problem(folder), dest, entry, on, warnings))
+            files.update(_problem_files(find_problem(folder), dest, entry, on, warnings, versions))
         return files
     return {(base / entry.title).as_posix(): entry.path}
+
+
+def _inner_problems(entry: Entry) -> List[Path]:
+    """The problem folders inside a folder entry, less versions' folders
+    and what it excludes"""
+    from .assignments._layout import INSTRUCTOR_FOLDER
+    from .assignments._problem import is_problem
+    from .problems._vary import VERSIONS_FOLDER
+
+    return sorted({path.parent for path in entry.path.rglob(INSTRUCTOR_FOLDER)
+                   if path.is_dir() and is_problem(path.parent)
+                   and VERSIONS_FOLDER not in path.parent.relative_to(entry.path).parts
+                   and not any(_ignored(part, entry.exclude)
+                               for part in path.parent.relative_to(entry.path).parts)})
+
+
+def _entry_problems(entry: Entry) -> List:
+    """The problem folders an entry publishes that can be versions: the
+    entry itself, or those inside a folder (an assignment file's wait for
+    its own versions)"""
+    from .assignments._problem import find_problem, is_problem
+
+    if is_problem(entry.path):
+        return [find_problem(entry.path)]
+    if _is_assignment(entry.path) or not entry.path.is_dir():
+        return []
+    return [find_problem(folder) for folder in _inner_problems(entry)]
+
+
+@dataclass
+class NeededVersion:
+    """A version a course file publishes (:func:`course_versions`)
+
+    :ivar entry: the entry that names it
+    :ivar problem: the problem folder
+    :ivar letter: the version
+    :ivar state: ``"built"``, ``"missing"`` or ``"stale"``
+    """
+
+    entry: Entry
+    problem: object
+    letter: str
+    state: str
+
+    def __str__(self):
+        what = {"built": "built", "missing": "not built", "stale": "built, but its source changed since"}
+        return f"{self.problem.folder.name}: version {self.letter}, {what[self.state]} ({self.entry.written})"
+
+
+def course_versions(course_file) -> List[NeededVersion]:
+    """The versions of problems a course file publishes (``version:``,
+    ``vary: offering``), released or not, and whether each is built"""
+    course = read_course_file(course_file)
+    found, seen = [], set()
+    for entry in course.entries:
+        for problem in _entry_problems(entry):
+            letter = wanted_version(problem, entry)
+            if letter is None or (problem.folder, letter) in seen:
+                continue
+            seen.add((problem.folder, letter))
+            found.append(NeededVersion(entry, problem, letter, version_state(problem, letter)))
+    return found
 
 
 # ---------------------------------------------------------------- publishing
@@ -366,6 +566,7 @@ class PublishResult:
     :ivar kept: files left as they are, with why (changed in the clone)
     :ivar waiting: entries not yet released, with their dates
     :ivar solutions_waiting: entries whose solutions aren't yet
+    :ivar versions: problems published as a version: name -> letter
     :ivar warnings: anything to check
     :ivar commit: the commit made, if one was
     :ivar written: whether anything was written (``False`` for a dry run)
@@ -378,6 +579,7 @@ class PublishResult:
     kept: Dict[str, str] = field(default_factory=dict)
     waiting: List[str] = field(default_factory=list)
     solutions_waiting: List[str] = field(default_factory=list)
+    versions: Dict[str, str] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
     commit: Optional[str] = None
     written: bool = False
@@ -401,6 +603,9 @@ class PublishResult:
         if self.solutions_waiting:
             lines.append("Solutions not released yet:")
             lines += [f"  {w}" for w in self.solutions_waiting]
+        if self.versions:
+            lines.append("Versions:")
+            lines += [f"  {name}: {letter}" for name, letter in self.versions.items()]
         if self.commit:
             lines.append(f"Committed {self.commit}. Push it when you're ready: git -C \"{self.clone}\" push")
         elif self.written and self.changed:
@@ -490,7 +695,7 @@ def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock
             continue
         if not entry.solutions_released(on) and isinstance(entry.solutions, _dt.date):
             result.solutions_waiting.append(f"{label} ({entry.solutions.isoformat()})")
-        for rel, src in _entry_files(entry, on, result.warnings).items():
+        for rel, src in _entry_files(entry, on, result.warnings, result.versions).items():
             if rel in wanted and rel in origin and wanted[rel] != src:
                 result.warnings.append(f"{rel} comes from both {origin[rel]} and {entry.written}: the last is used")
             wanted[rel] = src

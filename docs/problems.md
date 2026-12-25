@@ -306,7 +306,7 @@ Two letters can draw the same values when the ranges are narrow; the check lists
 
 From Python: `kj.problems.make_version(folder, "B")`, `kj.problems.check_versions("HT-0003", 10)` and `kj.problems.read_plan(folder)` (the varied givens).
 
-Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): a version per offering in the course file, and assignments with several versions dealt to numbered copies.
+A course file publishes a version per offering with `vary: offering` (see [publishing a course](course-files.md#publishing-a-course)). Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): assignments with several versions dealt to numbered copies.
 
 ## Checking the banks
 

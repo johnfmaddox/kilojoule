@@ -301,6 +301,13 @@ kiloJoule now needs Python 3.14.
     sign, or fails a ``require`` line. ``python -m kilojoule.problems
     check ID --versions N`` reports the rejected draws by cause and
     given, and the givens that change no answer.
+  - A course file publishes versions (roadmap feature 22, step 3):
+    ``version: C`` on an entry hands out version C of its problems, and
+    ``vary: offering`` the version whose letter comes from the
+    repository's name, so each term's repository has its own numbers.
+    A version that isn't built is skipped, never replaced by version A;
+    ``python -m kilojoule.course versions COURSE_FILE --build`` builds
+    those a course file names.
   - Scoring answers automatically, a start (roadmap feature 23): a
     marked line in ``%%showcalc`` records the values it assigns in its
     rubric item, and building a problem or an assignment writes two hash

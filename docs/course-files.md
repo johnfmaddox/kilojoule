@@ -65,8 +65,18 @@ python -m kilojoule.course publish ME325-2027sp.md --to ../try-it               
 - **An assignment file** (one listing `problems:`) publishes as a folder with the assignment's worksheet and a folder for each problem.
 - **Anything else**, a file or a folder, is copied as it is (less `.ipynb_checkpoints`, LaTeX's build files and the like). Problem folders inside a folder publish as problems, in their places, so one entry can hand out a whole module of examples with the entry's `solutions:`.
 - **Dates:** an entry waits until its `release:` date. `solutions:` is `true`, `false` or a date. Leave the dates out to hand everything out at once.
+- **Versions** ([of a problem with varied givens](problems.md#versions-of-a-problem)): `version: C` publishes version C, from the problem's `Versions/C/`, under the problem's own name. `vary: offering` publishes the offering's version, whose letter (B to Z) comes from the repository's name, so each term's repository has its own numbers and last term's posted solutions don't answer this term's homework. At the top of the front matter, either is the default for every problem; `vary: offering` passes over problems with no varied givens, and `vary: none` on an entry turns it off. An assignment file's problems are published as written: their versions come with the assignment.
 
 Publishing writes into a local clone of the repository: `clone:` in the front matter, or else a folder beside the course file named after `repo:`. It runs `uv lock` when `pyproject.toml` changed (if uv is installed), commits what changed and stops: push it yourself, after a look. A list of what it wrote, `.kilojoule-published.json`, lets it remove files that are no longer listed, and keeps it from replacing a file someone changed in the clone (`--overwrite` does). It commits only the files it manages. Before you push, read its **Check** list: it names files that mention your home folder (a saved output, such as a warning, from a run on your computer: run the notebook again with `build --execute`, or remove it) and paths over 160 characters, which Windows may refuse in a student's clone, as its limit is 260 with the folder they clone into. Publishing needs PyYAML (`pip install kilojoule[course]`); students don't.
 
+A version has to be built before it's published, and publishing never puts version A in its place: it skips a version that isn't built and says so, and warns about one whose source changed since it was drawn. To list the versions a course file names, and build those that aren't built or are out of date:
+
+```
+python -m kilojoule.course versions ME325-2027sp.md
+python -m kilojoule.course versions ME325-2027sp.md --build
+```
+
+The report of `publish` lists the versions it handed out.
+
 > [!note]
-> A public repository keeps every solution it ever had in its history. With one repository per offering (`ME325-2027sp`), each term starts clean, but a homework problem used again stays answered in last term's repository. Hold its solutions back (`solutions: false`) when you mean to reuse it.
+> A public repository keeps every solution it ever had in its history. With one repository per offering (`ME325-2027sp`), each term starts clean, but a homework problem used again stays answered in last term's repository. Hold its solutions back (`solutions: false`) when you mean to reuse it, or give it varied givens and publish each term's version (`vary: offering`).

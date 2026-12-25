@@ -709,6 +709,29 @@ def read_plan(problem) -> Plan:
     return plan
 
 
+def has_varied_givens(problem) -> bool:
+    """Whether a problem has varied givens: a ``vary=`` marker or a
+    ``[vary]`` table
+
+    :raises VaryError: if it has some, but they can't be read
+    """
+    from ..assignments._problem import find_problem
+    from ._bank import PROBLEM_FILE
+
+    found = find_problem(problem)
+    toml_file = found.folder / PROBLEM_FILE
+    if "vary=" not in found.notebook.read_text(encoding="utf-8") and not (
+            toml_file.is_file() and re.search(r"^\s*\[\[?vary", toml_file.read_text(encoding="utf-8"), re.M)):
+        return False
+    try:
+        read_plan(found.folder)
+    except VaryError as e:
+        if "has no varied givens" in str(e):
+            return False
+        raise
+    return True
+
+
 # ----------------------------------------------------------- rewrite
 
 _GIVEN_MD_RE = re.compile(r"<!--\s*\[given\s+(?P<name>.+?)\]\s*-->")

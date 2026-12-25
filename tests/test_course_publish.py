@@ -321,3 +321,167 @@ def test_problem_folders_inside_a_folder_publish_as_problems(tmp_path):
     got = files(tmp_path / "out")
     assert "Examples/Module 1/02-Balance/Roof/Solution/Roof-Solution.ipynb" in got
     assert not any("Rubric" in f for f in got)
+
+
+# ---------------------------------------------------------------- versions (feature 22, step 3)
+
+
+def varied_problem(root, name, letters=()):
+    """A built problem folder whose given varies (x = 5, vary=5,6,7), with
+    `letters` versions drawn (not run) and built"""
+    from kilojoule.problems import make_version
+
+    folder = root / name
+    folder.mkdir(parents=True)
+    nb = {"cells": [md(f"# {name}\nThe rod is $5\\ \\mathrm{{m}}$<!--[given x]--> long."), md("## Find\n(a) q"),
+                    code("x = 5  #[vary=5,6,7]"), md("## Solution"), md("### (a) Heat rate"),
+                    code("%%showcalc\nq = x  #[4 find]", find=[("q", "W")])],
+          "metadata": {"kernelspec": {"name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
+    (folder / f"{name}.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
+    (folder / "problem.toml").write_text(f'schema = 1\nid = "HT-09{len(name):02d}"\ntitle = "{name}"\n',
+                                         encoding="utf-8")
+    build_problem(folder, pdf=False, exports=False)
+    for letter in letters:
+        version = make_version(folder, letter, check=False)
+        build_problem(version.folder, pdf=False, exports=False)
+    return folder
+
+
+def test_offering_letters_come_from_the_repository_name():
+    from kilojoule._course_publish import offering_letter
+
+    seen = {offering_letter(f"ME325-20{year}sp") for year in range(20, 40)}
+    assert seen <= set("BCDEFGHIJKLMNOPQRSTUVWXYZ") and len(seen) > 5
+    assert offering_letter("ME325-2027sp") == offering_letter("me325-2027SP")
+
+
+def test_a_course_file_names_versions(tmp_path):
+    from kilojoule._course_publish import offering_letter
+
+    root = tmp_path / "course"
+    varied_problem(root, "Rod")
+    problem(root, "Wire")
+    path = course_file(tmp_path, """
+        repo: https://github.com/someone/ME999-2027sp.git
+        vary: offering
+        contents:
+          Homework:
+            - Rod
+            - path: Rod
+              title: Rod C
+              version: c
+            - path: Wire
+              vary: none
+        """)
+    course = read_course_file(path)
+    assert course.offering == offering_letter("ME999-2027sp")
+    first, second, third = course.entries
+    assert (first.vary, first.version, first.explicit) == (True, None, False)
+    assert (second.vary, second.version, second.explicit) == (False, "C", True)
+    assert (third.vary, third.version) == (False, None)
+
+
+@pytest.mark.parametrize("options, message", [
+    ("version: B\n      vary: offering", "not both"),
+    ("vary: sometimes", "offering"),
+    ("version: b2", "named by letters"),
+])
+def test_what_versions_a_course_file_cant_say(tmp_path, options, message):
+    varied_problem(tmp_path / "course", "Rod")
+    path = course_file(tmp_path, f"clone: out\ncontents:\n  Homework:\n    - path: Rod\n      {options}")
+    with pytest.raises(CourseFileError, match=message):
+        read_course_file(path)
+
+
+def test_an_assignment_file_takes_no_version_from_the_course_file(tmp_path):
+    root = tmp_path / "course"
+    varied_problem(root / "Homework", "Rod")
+    (root / "Homework" / "HW2.md").write_text("---\ntitle: HW2\nproblems:\n  - Rod/Rod.ipynb\n---\n",
+                                              encoding="utf-8")
+    path = course_file(tmp_path, "clone: out\ncontents:\n  Homework:\n    - path: Homework/HW2.md\n"
+                                 "      version: B")
+    with pytest.raises(CourseFileError, match="step 4"):
+        read_course_file(path)
+
+
+def test_publishing_hands_out_the_offerings_version(tmp_path):
+    from kilojoule._course_publish import offering_letter
+
+    letter = offering_letter("ME999-2027sp")
+    root = tmp_path / "course"
+    varied_problem(root / "Homework", "Rod", letters=[letter])
+    problem(root / "Examples", "Wire")
+    path = course_file(tmp_path, """
+        clone: ../ME999-2027sp
+        solutions: true
+        vary: offering
+        contents:
+          Homework:
+            - path: Homework/Rod
+              title: HW1 Rod
+          Examples:
+            - Examples/Wire
+        """)
+    result = publish(path, commit=False, lock=False)
+    clone = tmp_path / "ME999-2027sp"
+    got = files(clone)
+    assert "Homework/HW1 Rod/Student/Rod.ipynb" in got and "Homework/HW1 Rod/Solution/Rod-Solution.ipynb" in got
+    assert not any("Versions" in f or "version.toml" in f for f in got)
+    drawn = json.loads((root / "Homework" / "Rod" / "Versions" / letter / "Rod.ipynb").read_text(
+        encoding="utf-8"))["cells"][2]["source"]
+    value = drawn.split("=")[1].split()[0]
+    student = json.loads((clone / "Homework" / "HW1 Rod" / "Student" / "Rod.ipynb").read_text(encoding="utf-8"))
+    statement = "".join(c["source"] if isinstance(c["source"], str) else "".join(c["source"])
+                        for c in student["cells"] if c["cell_type"] == "markdown")
+    assert value != "5" and f"${value}\\ \\mathrm{{m}}$" in statement  # the version's value, not A's
+    assert "Examples/Wire/Student/Wire.ipynb" in got  # no varied givens: as written, no warning
+    assert result.versions == {"Rod": letter} and f"Rod: {letter}" in result.report()
+    assert not any("version" in w or "varied" in w for w in result.warnings)
+
+
+def test_a_version_not_built_isnt_published(tmp_path):
+    root = tmp_path / "course"
+    rod = varied_problem(root, "Rod", letters=["D"])
+    path = course_file(tmp_path, """
+        clone: ../out
+        contents:
+          Homework:
+            - path: Rod
+              version: C
+            - path: Rod
+              title: Rod D
+              version: D
+        """)
+    result = publish(path, commit=False, lock=False)
+    got = files(tmp_path / "out")
+    assert not any(f.startswith("Homework/Rod/") for f in got)  # never version A in its place
+    assert "Homework/Rod D/Student/Rod.ipynb" in got
+    assert any("version C of Rod isn't built" in w for w in result.warnings)
+    notebook = rod / "Rod.ipynb"
+    notebook.write_text(notebook.read_text(encoding="utf-8").replace("long.", "long and thin."), encoding="utf-8")
+    result = publish(path, commit=False, lock=False)
+    assert any("Rod changed since its version D was drawn" in w for w in result.warnings)
+
+
+def test_course_versions_lists_and_builds_them(tmp_path, monkeypatch, capsys):
+    from kilojoule.problems import _vary
+
+    root = tmp_path / "course"
+    varied_problem(root, "Rod", letters=["C"])
+    path = course_file(tmp_path, """
+        clone: ../out
+        contents:
+          Homework:
+            - path: Rod
+              version: C
+            - path: Rod
+              title: Rod D
+              version: D
+        """)
+    assert main(["versions", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "Rod: version C, built" in out and "Rod: version D, not built" in out and "--build" in out
+    monkeypatch.setattr(_vary, "run_version", lambda notebook, plan, **kw: _vary.RunResult())
+    assert main(["versions", str(path), "--build", "--no-pdf", "--no-exports"]) == 0
+    assert "Built version D of Rod" in capsys.readouterr().out
+    assert main(["versions", str(path)]) == 0

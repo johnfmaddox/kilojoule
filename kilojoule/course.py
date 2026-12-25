@@ -34,6 +34,7 @@ students get and when (see :func:`publish` and docs/course-files.md)::
 
     python -m kilojoule.course publish ME325-2027sp.md
     python -m kilojoule.course publish ME325-2027sp.md --dry-run --on 2027-03-01
+    python -m kilojoule.course versions ME325-2027sp.md --build
 """
 
 import logging
@@ -204,6 +205,73 @@ def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock
     return _publish(course_file, on=on, write=write, commit=commit, overwrite=overwrite, lock=lock, clone=clone)
 
 
+def versions(course_file, build=False, **build_options):
+    """The versions of problems a course file publishes (``version:``,
+    ``vary: offering``; roadmap feature 22, D131), and whether each is
+    built; with `build`, build those that aren't or whose source changed
+    (:func:`~kilojoule.assignments.build_problem` with `build_options`)
+
+    :returns: ``(needed, built)``: each
+        :class:`~kilojoule._course_publish.NeededVersion`, and for each
+        one built, ``(needed, ProblemBuild or the error)``
+    """
+    from ._course_publish import course_versions
+
+    needed = course_versions(course_file)
+    built = []
+    if build:
+        from .assignments import build_problem
+
+        for item in needed:
+            if item.state == "built":
+                continue
+            try:
+                built.append((item, build_problem(item.problem.folder, version=item.letter, **build_options)))
+            except (ValueError, RuntimeError, OSError) as e:
+                built.append((item, e))
+    return needed, built
+
+
+def _versions_main(argv):
+    import argparse
+
+    from ._course_publish import CourseFileError
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.course versions",
+                                     description="List the versions of problems a course file publishes "
+                                                 "(version:, vary: offering), and build them.")
+    parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
+    parser.add_argument("--build", action="store_true", help="build those not built, or whose source changed")
+    parser.add_argument("--no-pdf", action="store_true", help="with --build: skip the worksheets' PDFs")
+    parser.add_argument("--no-exports", action="store_true",
+                        help="with --build: skip the solutions' PDF and HTML")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    try:
+        needed, built = versions(args.course_file, build=args.build, pdf=not args.no_pdf,
+                                 exports=not args.no_exports)
+    except (CourseFileError, ImportError, OSError, ValueError) as e:
+        print(f"{args.course_file}: {e}", file=sys.stderr)
+        return 1
+    if not needed:
+        print("The course file publishes no versions (version:, vary: offering).")
+        return 0
+    for item in needed:
+        print(item)
+    failed = 0
+    for item, outcome in built:
+        if isinstance(outcome, Exception):
+            failed += 1
+            print(f"{item.problem.folder.name}: version {item.letter} not built: {outcome}")
+        else:
+            print(outcome.report())
+    waiting = [i for i in needed if i.state != "built"] if not args.build else []
+    if waiting:
+        print("Build them with --build.")
+    return 1 if failed or waiting else 0
+
+
 def read_course_file(path):
     """Read a course file: what it lists, and where it publishes to"""
     from ._course_publish import read_course_file as _read
@@ -245,6 +313,8 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["publish"]:
         return _publish_main(argv[1:])
+    if argv[:1] == ["versions"]:
+        return _versions_main(argv[1:])
     if not argv or argv[0] in ("-h", "--help") or argv[0] != "update":
         print(__doc__)
         return 0 if argv[:1] in (["-h"], ["--help"]) else 2
