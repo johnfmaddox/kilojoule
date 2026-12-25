@@ -163,7 +163,7 @@ Each place is a bank itself, or a folder of banks, one in each folder with a `ba
 
 `.unused(since="fa25", course="ME321")` keeps the problems not used in that course in Fall 2025 or after, and `.unused()` those never used: for an exam, problems students haven't seen lately. When any problem in a list has been used, the table shows when it was last used.
 
-The result is a table in Jupyter and in a terminal, narrowed further with `.search(...)` and `.where(...)`; `.ids()` gives the IDs. `kj.problems.all()` lists every problem, `kj.problems.variants("HT-0140")` those derived from one, and `kj.problems.get("HT-0142")` one problem: its `folder`, `solution`, `bank` and the fields of its `problem.toml`. `get` forgives case and missing zeros (`ht-142`).
+The result is a table in Jupyter and in a terminal, narrowed further with `.search(...)` and `.where(...)`; `.ids()` gives the IDs. `kj.problems.all()` lists every problem, `kj.problems.variants("HT-0140")` those derived from one, and `kj.problems.get("HT-0142")` one problem: its `folder`, `notebook` (the source), `bank` and the fields of its `problem.toml`. `get` forgives case and missing zeros (`ht-142`).
 
 From a terminal:
 
