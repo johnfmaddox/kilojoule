@@ -6,8 +6,10 @@
     python -m kilojoule.problems list [--bank HT]
     python -m kilojoule.problems search cylinder crossflow [--where geometry="circular cylinder"] [--kind exam]
     python -m kilojoule.problems show HT-0142
+    python -m kilojoule.problems search --unused-since fa25 --course ME321 --kind exam
     python -m kilojoule.problems new FOLDER [--bank BANK] [--title TITLE] [--kind exam] [--renumber]
-    python -m kilojoule.problems validate
+    python -m kilojoule.problems used HT-0142 --course ME321 --term sp23 --assignment "Exam 1" --kind exam
+    python -m kilojoule.problems validate [--strict]
     python -m kilojoule.problems banks
 """
 
@@ -17,8 +19,8 @@ import argparse
 import sys
 import warnings
 
-from . import _library, all, banks, new_problem, search, validate
-from ._bank import KINDS, ProblemFileWarning, roots
+from . import _library, all, banks, new_problem, record_use, search, validate
+from ._bank import KINDS, USE_KINDS, ProblemFileWarning, Term, roots
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -35,8 +37,13 @@ def _parser() -> argparse.ArgumentParser:
     find.add_argument("words", nargs="*", help="words to find in the ID, title, description, topics, facets "
                                                "or formulas")
     find.add_argument("--where", action="append", default=[], metavar="FACET=VALUE",
-                      help="a facet's value (repeat for more); also topic=, formula=, bank=")
+                      help="a facet's value (repeat for more); also topic=, formula=, bank=, author=, "
+                           "license=, origin=, course=, term=, public=")
     find.add_argument("--kind", choices=KINDS)
+    find.add_argument("--unused-since", metavar="TERM",
+                      help="only problems not used in this term or after (sp23, Fall 2025); 'ever' for never used")
+    find.add_argument("--course", action="append", default=[],
+                      help="with --unused-since: not used in this course (repeat for more; default: any course)")
 
     show = commands.add_parser("show", help="show a problem")
     show.add_argument("id")
@@ -48,7 +55,22 @@ def _parser() -> argparse.ArgumentParser:
     new.add_argument("--kind", action="append", default=[], choices=KINDS, help="what it suits (repeat for more)")
     new.add_argument("--renumber", action="store_true", help="give a problem with an ID a new one")
 
-    commands.add_parser("validate", help="check every bank's files")
+    used = commands.add_parser("used", help="record that a problem was used (adds [[used]] to its problem.toml)")
+    used.add_argument("id", nargs="+", help="problem IDs (or problem folders)")
+    used.add_argument("--course", required=True, help="ME321")
+    used.add_argument("--term", required=True, help="sp23, su26, Fall 2026 ...")
+    used.add_argument("--assignment", "--as", default="", help='what in: "Exam 1", "Exam 1, P2", "HW 3"')
+    used.add_argument("--kind", default="", choices=USE_KINDS)
+    used.add_argument("--version", default="", help="the version given (A, B, ...)")
+    used.add_argument("--date", help="the day it was given, 2023-02-15")
+    used.add_argument("--solutions", action="store_true", help="its solution was handed out too")
+    used.add_argument("--public", action="store_true", help="posted publicly, not only to the class")
+    used.add_argument("--instructor", default="", help="who used it, if not its author")
+    used.add_argument("--note", default="")
+
+    check = commands.add_parser("validate", help="check every bank's files")
+    check.add_argument("--strict", action="store_true",
+                       help="also list problems that don't give their authors, license or provenance")
     commands.add_parser("banks", help="list the banks found, and where they're looked for")
     return parser
 
@@ -56,7 +78,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "validate":
-        issues = validate(args.start)
+        issues = validate(args.start, strict=args.strict)
         for path, message in issues:
             print(f"{path}: {message}" if path else message)
         count = len(all())
@@ -109,6 +131,19 @@ def main(argv=None) -> int:
             found = found.where(bank=args.bank)
         print(found)
         return 0
+    if args.command == "used":
+        status = 0
+        for pid in args.id:
+            try:
+                use = record_use(pid, args.course, args.term, args.assignment, args.kind, args.version, args.date,
+                                 args.solutions, args.public, args.instructor, args.note)
+            except (KeyError, ValueError) as error:
+                print(f"{pid}: {error.args[0] if error.args else error}", file=sys.stderr)
+                status = 1
+                continue
+            print(f"{pid}: {'recorded' if use else 'recorded already'}: "
+                  f"{use or (args.course + ' ' + str(Term.parse(args.term)))}")
+        return status
     conditions = {}
     for item in args.where:
         name, sep, value = item.partition("=")
@@ -119,7 +154,15 @@ def main(argv=None) -> int:
     if args.kind:
         conditions["kind"] = args.kind
     try:
-        print(search(" ".join(args.words), **conditions))
+        found = search(" ".join(args.words), **conditions)
+        if args.unused_since:
+            since = None if args.unused_since.strip().lower() == "ever" else args.unused_since
+            found = found.unused(since, args.course or None)
+        elif args.course:
+            print("--course goes with --unused-since; to find problems used in a course: --where course=ME321",
+                  file=sys.stderr)
+            return 2
+        print(found)
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2

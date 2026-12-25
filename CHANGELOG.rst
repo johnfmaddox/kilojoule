@@ -188,6 +188,16 @@ kiloJoule now needs Python 3.14.
     finds problems by words, facets, kind or formula; ``validate``
     checks the banks. Banks are found where formula sets are, and
     wherever a ``kilojoule.toml`` lists them (``[problems] banks``).
+    A problem also records who wrote it, its copyright and license
+    (``authors``, ``copyright``, ``license``, its bank's by default),
+    where it came from (``[provenance]``: original, adapted or copied,
+    and from what) and each time it was used (``[[used]]``: course,
+    term, assignment, whether its solution or the problem went public).
+    ``python -m kilojoule.problems used HT-0142 --course ME321 --term
+    sp23 --as "Exam 1"`` records a use; search finds problems by course,
+    term, author, license or origin, or not used since a term
+    (``--unused-since fa25``); ``validate --strict`` lists problems
+    missing their authors, license or provenance.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

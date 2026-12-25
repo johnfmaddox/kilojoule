@@ -38,8 +38,22 @@ facets and more::
     derived_from = "HT-0140"      # a variant of another problem
     formulas = ["heat_transfer.churchill_bernstein"]   # written by the build
 
+    authors = ["Jane Doe"]        # who wrote it, its copyright and license:
+    copyright = "2026 Jane Doe"   # the bank's when it gives none
+    license = "CC-BY-4.0"
+
+    [provenance]                  # where it came from (D135)
+    origin = "adapted"
+    source = "Bergman et al. (2011), Example 7.4"
+
     [applies_to]
     geometry = "circular cylinder"
+
+    [[used]]                      # each time it was used or handed out
+    course = "ME321"
+    term = "Spring 2023"
+    assignment = "Exam 1"
+    kind = "exam"
 
 Banks are found where formula sets are (D133): built in, in installed
 packages, in the user's config folder, in ``problems/`` beside a course's
@@ -54,22 +68,28 @@ See :mod:`kilojoule.problems._bank` for the details.
 from ._bank import (
     BANK_FILE,
     KINDS,
+    ORIGINS,
     PROBLEM_FILE,
+    USE_KINDS,
     Bank,
     Library,
     NewProblem,
     Problem,
     ProblemFileWarning,
     ProblemList,
+    Provenance,
+    Term,
+    Use,
     formulas_used,
     new_problem,
     refresh_formulas,
     roots,
 )
+from ._bank import record_use as _record_use
 
 __all__ = ["get", "search", "all", "banks", "variants", "reload", "validate", "new_problem", "refresh_formulas",
-           "formulas_used", "roots", "Problem", "Bank", "ProblemList", "ProblemFileWarning", "NewProblem",
-           "BANK_FILE", "PROBLEM_FILE", "KINDS"]
+           "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList", "ProblemFileWarning",
+           "NewProblem", "Provenance", "Use", "Term", "BANK_FILE", "PROBLEM_FILE", "KINDS", "USE_KINDS", "ORIGINS"]
 
 _library = Library()
 
@@ -113,9 +133,41 @@ def reload(start=None) -> None:
     _library.reload(start)
 
 
-def validate(start=None) -> list:
+def record_use(problem, course: str, term, assignment: str = "", kind: str = "", version: str = "",
+               date=None, solutions: bool = False, public: bool = False, instructor: str = "",
+               note: str = "") -> Use:
+    """Record in a problem's ``problem.toml`` that it was used: a
+    ``[[used]]`` table (D135)::
+
+        kj.problems.record_use("HT-0142", "ME321", "sp23", "Exam 1", kind="exam")
+
+    :param problem: its ID, a :class:`Problem` or its folder
+    :param term: ``sp23``, ``Su26``, ``Spring 2023`` ...
+    :param solutions: its solution was handed out too
+    :param public: it was posted publicly, not only to the class
+    :returns: the use, or ``None`` if the file has it already
+    """
+    from pathlib import Path
+
+    if isinstance(problem, Problem):
+        file = problem.file
+    elif Path(str(problem)).is_dir():
+        from ..assignments._problem import find_problem
+
+        file = find_problem(problem).source / PROBLEM_FILE
+    else:
+        file = _library.get(str(problem)).file
+    use = _record_use(file, course, term, assignment, kind, version, date, solutions, public, instructor, note)
+    _library.forget()
+    return use
+
+
+def validate(start=None, strict=False) -> list:
     """Every problem in the banks' files, as ``(path, message)``: files
     that can't be read, IDs missing or given twice, facets the bank
-    doesn't list, problem folders with no ``problem.toml``"""
+    doesn't list, uses whose term can't be read, problem folders with
+    no ``problem.toml``; with `strict`, problems that don't give their
+    authors, license or provenance, and adapted or copied problems that
+    were posted publicly"""
     _library.reload(start, warn=False)
-    return _library.issues()
+    return _library.issues(strict)

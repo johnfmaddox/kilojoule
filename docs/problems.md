@@ -43,6 +43,9 @@ title = "Heat transfer"
 description = "Problems for ME 325 and ME 590"
 last = 142   # the highest number given so far, kept by `new`
 exclude = ["Old Examples"]   # folders in it that aren't part of it (optional)
+authors = ["Jane Doe"]       # its problems' authors, copyright and license,
+copyright = "2026 Jane Doe"  # unless a problem gives its own (optional)
+license = "CC-BY-4.0"
 
 [applies_to]
 geometry = ["circular cylinder", "flat plate", "tube bank", "circular tube"]
@@ -92,6 +95,47 @@ python -m kilojoule.problems new heat-transfer/Internal*/*      # several, in or
 
 From Python: `kj.problems.new_problem(folder, kind=["example"])`.
 
+### Authors, license, provenance and uses
+
+A problem's file also says who wrote it, on what terms it may be shared, where it came from, and each time it was used or handed out:
+
+```toml
+authors = ["Jane Doe"]
+copyright = "2026 Jane Doe"
+license = "CC-BY-4.0"
+
+[provenance]
+origin = "adapted"
+source = "Bergman et al. (2011), Example 7.4"
+
+[[used]]
+course = "ME321"
+term = "Spring 2023"
+assignment = "Exam 1"
+kind = "exam"
+
+[[used]]
+course = "ME321"
+term = "Summer 2026"
+assignment = "Exam 1"
+kind = "exam"
+date = 2026-06-12
+solutions = true
+```
+
+- **`authors`**, **`copyright`**, **`license`**: who wrote it, and the terms it may be shared on: an [SPDX identifier](https://spdx.org/licenses/) such as `CC-BY-4.0`, or `All rights reserved`. A bank's `bank.toml` can give all three for its problems; a problem's own override the bank's, and `show` marks the ones it inherits.
+- **`[provenance]`**: where it came from. `origin` is `original` (its authors wrote it), `adapted` (from a source, changed), `copied` (from a source as it is) or `unknown`. `source` cites what it's from, and `reference` (a [kiloJoule reference](sources.md) key), `url` and `note` say more. An adapted or copied problem needs a source, unless `derived_from` names it.
+- **`[[used]]`**: one table each time the problem was used. `course` and `term` are needed; `term` can be written `sp23`, `Su26`, `2023sp` or `Spring 2023`. `assignment` says what it was in (`Exam 1`, `Exam 1, P2`, `HW 3`), and `kind` what that was (`example`, `homework`, `exam`, `quiz`, `project`, `practice`). `version` is the version handed out, `date` the day, `instructor` who used it if not its author. `solutions = true` says its solution was handed out too, and `public = true` that it was posted publicly (a public repository or web page), not only to the class.
+
+Record a use from a terminal, for one problem or several:
+
+```
+python -m kilojoule.problems used HT-0142 HT-0150 --course ME321 --term sp23 --as "Exam 1" --kind exam
+python -m kilojoule.problems used HT-0142 --course ME321 --term su26 --as "Exam 1" --kind exam --date 2026-06-12 --solutions
+```
+
+`used` adds a `[[used]]` table to the problem's file, written the long way (`term = "Spring 2023"`), and skips a use the file has already (the same course, term, assignment and version). Options `--version`, `--public`, `--instructor` and `--note` fill in the rest. From Python: `kj.problems.record_use("HT-0142", "ME321", "sp23", "Exam 1", kind="exam")`.
+
 ## Where banks are found
 
 Where formula sets are, in this order:
@@ -114,7 +158,11 @@ Each place is a bank itself, or a folder of banks, one in each folder with a `ba
 `kj.problems.search(text, **conditions)` finds the problems with every word of `text` in their ID, title, description, topics, kind, facets, or the names of the formulas they use, then keeps those meeting every condition:
 
 - a facet: `geometry="tube bank"`, or a list, any of whose values will do: `flow=["internal", "external"]`;
-- `kind="exam"`, `topic="drag"`, `formula="zukauskas"` (the set's name optional), `bank="HT"`, `derived_from="HT-0140"`.
+- `kind="exam"`, `topic="drag"`, `formula="zukauskas"` (the set's name optional), `bank="HT"`, `derived_from="HT-0140"`;
+- `author="Jane Doe"`, `license="CC-BY-4.0"`, `origin="original"`;
+- `course="ME321"` or `term="sp23"`: used in that course or term; `public=False`: never posted publicly.
+
+`.unused(since="fa25", course="ME321")` keeps the problems not used in that course in Fall 2025 or after, and `.unused()` those never used: for an exam, problems students haven't seen lately. When any problem in a list has been used, the table shows when it was last used.
 
 The result is a table in Jupyter and in a terminal, narrowed further with `.search(...)` and `.where(...)`; `.ids()` gives the IDs. `kj.problems.all()` lists every problem, `kj.problems.variants("HT-0140")` those derived from one, and `kj.problems.get("HT-0142")` one problem: its `folder`, `solution`, `bank` and the fields of its `problem.toml`. `get` forgives case and missing zeros (`ht-142`).
 
@@ -123,8 +171,11 @@ From a terminal:
 ```
 python -m kilojoule.problems list [--bank HT]
 python -m kilojoule.problems search WORDS... [--where FACET=VALUE]... [--kind KIND]
+python -m kilojoule.problems search --kind exam --unused-since fa25 --course ME321
 python -m kilojoule.problems show HT-0142
 ```
+
+`--unused-since ever` lists problems never used.
 
 ## Checking the banks
 
@@ -132,4 +183,6 @@ python -m kilojoule.problems show HT-0142
 python -m kilojoule.problems validate
 ```
 
-lists every problem in the banks' files: a file that isn't valid TOML, a missing or malformed ID, an ID another problem has (the second is skipped until it's renumbered), an ID with another bank's prefix, a kind or facet the bank doesn't list, a `derived_from` no bank has, fields kiloJoule doesn't know, two banks with one prefix, and problem folders with no `problem.toml`. Loading the banks in a notebook warns about the same things (`ProblemFileWarning`), skipping only what can't be used.
+lists every problem in the banks' files: a file that isn't valid TOML, a missing or malformed ID, an ID another problem has (the second is skipped until it's renumbered), an ID with another bank's prefix, a kind or facet the bank doesn't list, a `derived_from` no bank has, fields kiloJoule doesn't know, two banks with one prefix, and problem folders with no `problem.toml`. It checks the authors, license, provenance and uses too: an origin it doesn't know, an adapted or copied problem with no source, a use with no course or a term it can't read, a kind, date or `true`/`false` it can't read, and a use given twice. Loading the banks in a notebook warns about the same things (`ProblemFileWarning`), skipping only what can't be used.
+
+`validate --strict` also lists the problems that give no authors, license or provenance (nor does their bank), and the adapted or copied problems that were posted publicly, whose sources' terms you'll want to check.

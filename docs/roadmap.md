@@ -2225,7 +2225,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
   Private banks (D126) are clones kept anywhere, listed in `kilojoule.toml` as `[problems] banks = ["~/Banks/heat-transfer"]`. A bank is a folder with `bank.toml` and problem folders, nested by topic as the author likes.
   - **From Python:** `kj.problems.search("cylinder", geometry="circular cylinder", kind="exam")` and `kj.problems.get("HT-0142")`.
   - **From a terminal:** `python -m kilojoule.problems search|list|new|check|validate`.
-  - Search covers the title, description, topics, facets and the formulas used. A list of the offerings that used each problem and version, gathered from course and assignment files, is a later addition (`problems used`).
+  - Search covers the title, description, topics, facets and the formulas used. A list of the offerings that used each problem and version, gathered from course and assignment files, is a later addition. Uses are recorded by hand meanwhile (D135).
 
 - **D134, assignments drawn from the bank.** An assignment file lists a problem by ID or by path, and can draw some:
 
@@ -2245,6 +2245,34 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
   - **One build:** the build keeps one key. `<name>-Copies.pdf` gets a different body for each copy.
   - **Keys and rubrics:** a rubric for each problem and version (`-Rubric-B.md`), and `<name>-Key.pdf`, with each version's given values and answers on a page of its own.
   - **For graders:** each copy's packet header names its versions, and packets can be ordered by version within a problem.
+
+- **D135, who wrote a problem, its terms, where it came from and where it was used.** Decided at the user's request (2026-12-24: "metadata for provenance of the problem, author of the problem, license/copyright, where and when it has been used/distributed", in the `.toml` file); the field names are open to change.
+
+  ```toml
+  authors = ["Jane Doe"]            # these three: the bank's when not given
+  copyright = "2026 Jane Doe"
+  license = "CC-BY-4.0"             # an SPDX identifier, or "All rights reserved"
+
+  [provenance]
+  origin = "adapted"                # original, adapted, copied or unknown
+  source = "Bergman et al. (2011), Example 7.4"   # what it's from; also reference = (a kilojoule.references key), url =, note =
+
+  [[used]]                          # one each time it's used or handed out
+  course = "ME321"
+  term = "Spring 2023"              # sp23, Su26, 2023sp, Spring 2023 ... all read
+  assignment = "Exam 1"
+  kind = "exam"                     # example, homework, exam, quiz, project, practice
+  version = "B"                     # optional: D131's version
+  date = 2023-02-15                 # optional
+  solutions = true                  # its solution was handed out too
+  public = true                     # posted publicly (a public repository), not only to the class
+  ```
+
+  - **`bank.toml`** gives `authors`, `copyright` and `license` for all its problems; a problem's own override them.
+  - **Uses** are recorded with `python -m kilojoule.problems used ID --course --term --as` (`kj.problems.record_use`), which appends a `[[used]]` table and skips one the file has. Recording them from `build`, `publish` and assignment files comes with D131/D134.
+  - **Search:** `course=`, `term=`, `author=`, `license=`, `origin=`, `public=`, and `.unused(since="fa25", course="ME321")` (`--unused-since`), for picking exam problems that haven't been seen lately or posted.
+  - **Checks:** origins, terms, kinds, dates and booleans, a source for an adapted or copied problem, a use given twice. `validate --strict` also lists problems without authors, a license or a provenance, and adapted or copied problems that were posted publicly (check the source's terms).
+  - *Considered:* uses kept in a separate log beside the bank (one file to edit, but it parts a problem from its history when the folder moves); SPDX checking of `license` (left free, since "All rights reserved" and course-specific terms aren't SPDX).
 
 **Steps.**
 
@@ -2268,6 +2296,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 - **`bank.toml`'s `exclude`** (added with the pilot): folders in the bank that aren't part of it. `new` writes `last` above any comment lines leading into the first table, and keeps a trailing comment on a line it updates.
 - **Pilot (the user, 2026-12-24: register ME325's bank in place).** `Courses/ME325/Examples/bank.toml` (prefix `HT`, the `heat_transfer` formula set's facet vocabulary, `exclude = ["0-kiloJoule"]`, since Module 0's tutorials are shared by every course and built from kiloJoule's Module 0 source), listed by `Courses/kilojoule.toml` (`[problems] banks = ["ME325/Examples"]`). That file isn't published, unlike `Courses/ME325/kilojoule.toml`, and isn't the user's own settings file, which an older kiloJoule reads at import and would refuse with a `[problems]` section. `new` numbered the 48 examples HT-0001–HT-0048 in module order (modules 1–3, then the chapter 7, 8 and 11 examples), `kind = ["example"]`, titles from their first headings; facets filled only where the folder settles them (mode, flow and forced convection, the conduction topics, heat exchangers), geometry and the rest left to the user. `validate` finds nothing.
 - Tests: `tests/test_problem_bank.py` (13).
+- **D135, done 2026-12-24:** `Term` (parsed from many spellings, ordered in time, written `Spring 2023`), `Provenance`, `Use`, `Problem.authors/copyright/license/inherited/provenance/used`, `uses()`, `last_used()`; `Bank` defaults; `record_use` and `kj.problems.record_use` (by ID, problem or folder); `ProblemList.where` conditions and `unused()`; a "Last used" column when any problem has a use; `validate(strict=True)` and `rights_notes`; `used` command, `search --unused-since/--course`, `validate --strict`; the `new` template shows the fields commented out, with an empty `[provenance] origin`. Tests: 6 more (19).
 
 ## Refactoring
 
@@ -2618,6 +2647,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D132 | Checking a draw (feature 22) | **Decided** (2026-12-24, user): run each version headless, redraw on errors, formula range warnings, solver failure, non-finite answers or failed `require` lines; `problems check ID --versions N` reports causes and givens that change no answer |
 | D133 | Where problems are found (feature 22) | **Decided** (2026-12-24, user): the formula library's four places, plus banks listed in `kilojoule.toml`; `kj.problems.search`/`get` and `python -m kilojoule.problems` |
 | D134 | Assignments from the bank (feature 22) | **Decided** (2026-12-24, user): problems by ID or path, `draw: N` `from:` IDs or `where:` facets, `versions: N`; per-copy problems, versions, values and page lists in the map; rubrics by version and a key PDF |
+| D135 | Authors, license, provenance and uses (feature 22) | **Built** (2026-12-24, at the user's request; names open): `authors`, `copyright`, `license` (bank defaults), `[provenance]` origin and source, `[[used]]` course, term, assignment, kind, version, date, solutions, public; `problems used`, search by use, `validate --strict`. Considered: a separate usage log |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

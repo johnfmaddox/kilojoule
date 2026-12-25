@@ -1,6 +1,8 @@
 """Problem banks (roadmap feature 22, step 1, D127, D128, D133): banks and
-their places, problem IDs, problem.toml, search and the command line"""
+their places, problem IDs, problem.toml, search and the command line;
+authors, license, provenance and uses (D135)"""
 
+import datetime
 import json
 import warnings
 
@@ -64,7 +66,7 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(config))
     monkeypatch.chdir(work)
     yield tmp_path
-    problems._library._banks = None  # read again where the next test works
+    problems._library._banks = problems._library._start = None  # read again where the next test works
 
 
 @pytest.fixture
@@ -324,3 +326,172 @@ def test_the_command_line(bank, capsys):
     assert "HT-0004" in capsys.readouterr().out
     assert main(["validate"]) == 0
     assert "0 problem(s) found; 4 problem(s) in 1 bank(s)" in capsys.readouterr().out
+
+
+# ------------------------------------------- authors, license, provenance, uses (D135)
+
+
+def test_terms_are_read_however_theyre_written():
+    spring = _bank.Term(2023, 1)
+    for text in ("sp23", "Sp23", "SP 23", "2023sp", "Spring 2023", "2023 Spring", "spring-2023", "Spr '23"):
+        assert _bank.Term.parse(text) == spring, text
+    assert str(spring) == "Spring 2023" and spring.short == "Sp23"
+    assert _bank.Term.parse("su26") == _bank.Term(2026, 2) and _bank.Term.parse("Fall 2026").season == 3
+    assert _bank.Term.parse("wi24") < _bank.Term.parse("sp24") < _bank.Term.parse("su24") < _bank.Term.parse("fa24")
+    assert _bank.Term.parse("fa23") < _bank.Term.parse("wi24")
+    with pytest.raises(ValueError, match="could be Spring or Summer"):
+        _bank.Term.parse("s23")
+    with pytest.raises(ValueError, match="isn't a term"):
+        _bank.Term.parse("midterm")
+
+
+USED = """
+[provenance]
+origin = "adapted"
+source = "Bergman et al. (2011), Example 7.4"
+
+[[used]]
+course = "ME321"
+term = "sp23"
+assignment = "Exam 1"
+kind = "exam"
+
+[[used]]
+course = "ME321"
+term = "Summer 2026"
+assignment = "Exam 1"
+kind = "exam"
+date = 2026-06-12
+solutions = true
+"""
+
+
+def test_authors_license_provenance_and_uses(bank):
+    (bank / "bank.toml").write_text(BANK.replace('description = "Test bank"', 'description = "Test bank"\n'
+                                                 'authors = ["Jane Doe"]\ncopyright = "2026 Jane Doe"\n'
+                                                 'license = "CC-BY-4.0"'))
+    file = bank / "External" / "Cylinder in Crossflow" / "Solution" / "problem.toml"
+    file.write_text(file.read_text().replace('kind = ["example", "exam"]',
+                                             'kind = ["example", "exam"]\nlicense = "All rights reserved"') + USED)
+    problems.reload()
+    cylinder = problems.get("HT-0001")
+    # the bank's authors and copyright, its own license
+    assert cylinder.authors == ("Jane Doe",) and cylinder.copyright == "2026 Jane Doe"
+    assert cylinder.license == "All rights reserved" and cylinder.inherited == ("authors", "copyright")
+    assert problems.get("HT-0002").license == "CC-BY-4.0"
+    assert cylinder.provenance.origin == "adapted" and "Bergman" in cylinder.provenance.source
+    first, second = cylinder.used
+    assert (first.course, first.term, first.assignment, first.kind) == ("ME321", _bank.Term(2023, 1), "Exam 1", "exam")
+    assert second.date == datetime.date(2026, 6, 12) and second.solutions and not second.public
+    assert cylinder.last_used() is second and cylinder.uses(since="fa23") == [second]
+    assert cylinder.last_used("ME325") is None
+    text = str(cylinder)
+    assert "authors: Jane Doe (the bank's)" in text and "license: All rights reserved" in text
+    assert "provenance: adapted (from Bergman et al. (2011), Example 7.4)" in text
+    assert "ME321 Spring 2023: Exam 1" in text
+    assert "ME321 Summer 2026: Exam 1, 2026-06-12 (solutions handed out)" in text
+    # search
+    assert problems.search(course="me321").ids() == ["HT-0001"]
+    assert problems.search(term="Spring 2023").ids() == ["HT-0001"]
+    assert problems.search(origin="adapted").ids() == ["HT-0001"]
+    assert problems.search(license="cc-by-4.0").ids() == ["HT-0002", "HT-0003"]
+    assert problems.search(author="Jane Doe").ids() == ["HT-0001", "HT-0002", "HT-0003"]
+    assert problems.search(public=False).ids() == ["HT-0001", "HT-0002", "HT-0003"]
+    assert problems.search("bergman").ids() == ["HT-0001"]  # the source
+    assert problems.all().unused().ids() == ["HT-0002", "HT-0003"]
+    assert problems.all().unused(since="fa26").ids() == ["HT-0001", "HT-0002", "HT-0003"]
+    assert problems.all().unused(since="sp26", course="ME321").ids() == ["HT-0002", "HT-0003"]
+    assert problems.all().unused(since="sp26", course="ME325").ids() == ["HT-0001", "HT-0002", "HT-0003"]
+    table = str(problems.all()).splitlines()
+    assert table[0].split()[-2:] == ["Last", "used"] and table[1].endswith("ME321 Su26 Exam 1")
+    assert "<th>Last used</th>" in problems.all()._repr_html_()
+    assert [path for path, _ in problems.validate()] == [bank / "Internal" / "Duct"]  # only its missing ID
+
+
+def test_recording_a_use(bank):
+    cylinder = problems.get("HT-0001")
+    use = problems.record_use("HT-0001", "ME321", "sp23", "Exam 1", kind="exam")
+    assert str(use.term) == "Spring 2023"
+    assert problems.record_use("ht-1", "me321", "Spring 2023", "exam 1", kind="exam") is None  # has it already
+    problems.record_use(cylinder.folder, "ME321", "su26", "Exam 1", kind="exam", date="2026-06-12", public=True,
+                        version="B")
+    text = cylinder.file.read_text()
+    assert text.count("[[used]]") == 2 and 'term = "Summer 2026"' in text and "date = 2026-06-12" in text
+    assert "public = true" in text and 'version = "B"' in text
+    assert [str(u.term) for u in problems.get("HT-0001").used] == ["Spring 2023", "Summer 2026"]  # read again
+    with pytest.raises(ValueError, match="isn't a term"):
+        problems.record_use("HT-0001", "ME321", "next spring")
+    with pytest.raises(ValueError, match="kind 'lecture'"):
+        problems.record_use("HT-0001", "ME321", "sp24", kind="lecture")
+    with pytest.raises(KeyError):
+        problems.record_use("HT-0099", "ME321", "sp24")
+
+
+def test_validating_authors_license_provenance_and_uses(bank):
+    _problem(bank / "External", "Odd Uses", toml=_toml("HT-0010", "Odd uses", authors=3,
+                                                       provenance={"origin": "borrowed", "page": 4}) + """
+[[used]]
+term = "next year"
+kind = "lecture"
+solutions = "yes"
+date = "June"
+color = "red"
+
+[[used]]
+course = "ME321"
+term = "sp23"
+
+[[used]]
+course = "ME321"
+term = "Spring 2023"
+""")
+    _problem(bank / "External", "Copied", toml=_toml("HT-0011", "Copied", provenance={"origin": "copied"}))
+    text = "\n".join(m for _, m in problems.validate())
+    assert "authors = 3 must be a name or a list of names" in text
+    assert "origin = 'borrowed' isn't one of original, adapted, copied, unknown" in text
+    assert "[provenance] has fields kiloJoule doesn't know: page" in text
+    assert "[[used]] number 1 has no course" in text and "'next year' isn't a term" in text
+    assert "kind 'lecture' isn't one of" in text and "solutions = 'yes' must be true or false" in text
+    assert "date = 'June' isn't a date" in text and "[[used]] number 1 has fields kiloJoule doesn't know: color" in text
+    assert "[[used]] number 3 repeats an earlier one" in text
+    assert "says it's copied but not from what" in text
+    assert "gives no provenance" not in text  # only with strict
+    strict = "\n".join(m for _, m in problems.validate(strict=True))
+    assert "HT-0002 gives no authors or license" in strict and "HT-0002 gives no provenance" in strict
+    # an adapted problem posted publicly
+    problems.record_use("HT-0011", "ME325", "fa26", "Example 2.1", kind="example", public=True)
+    strict = "\n".join(m for _, m in problems.validate(strict=True))
+    assert "HT-0011 is copied (source not given) and was posted publicly" in strict
+
+
+def test_a_new_problem_offers_the_fields(bank):
+    made = problems.new_problem(bank / "Internal" / "Duct")
+    text = made.file.read_text()
+    assert "# license = " in text and "[provenance]" in text and "# [[used]]" in text
+    problems.reload()
+    assert problems.get(made.id).provenance.origin == ""
+    problems.record_use(made.id, "ME325", "sp27", "HW 3", kind="homework")
+    assert problems.get(made.id).used[0].assignment == "HW 3"
+
+
+def test_the_command_line_records_uses(bank, capsys):
+    assert main(["used", "HT-0001", "HT-0002", "--course", "ME321", "--term", "sp23", "--as", "Exam 1",
+                 "--kind", "exam"]) == 0
+    out = capsys.readouterr().out
+    assert "HT-0001: recorded: ME321 Spring 2023: Exam 1" in out and "HT-0002: recorded" in out
+    assert main(["used", "HT-0001", "--course", "ME321", "--term", "Spring 2023", "--as", "Exam 1"]) == 0
+    assert "recorded already" in capsys.readouterr().out
+    assert main(["used", "HT-0001", "--course", "ME321", "--term", "soon"]) == 1
+    assert main(["search", "--unused-since", "fa22", "--course", "ME321"]) == 0
+    out = capsys.readouterr().out
+    assert "HT-0003" in out and "HT-0001" not in out
+    assert main(["search", "--unused-since", "ever"]) == 0
+    assert "HT-0001" not in capsys.readouterr().out
+    assert main(["search", "--where", "term=sp23", "--where", "public=no"]) == 0
+    out = capsys.readouterr().out
+    assert "HT-0001" in out and "HT-0003" not in out
+    assert main(["search", "--course", "ME321"]) == 2
+    assert main(["show", "HT-0001"]) == 0
+    assert "ME321 Spring 2023: Exam 1" in capsys.readouterr().out
+    assert main(["validate", "--strict"]) == 1
+    assert "gives no provenance" in capsys.readouterr().out

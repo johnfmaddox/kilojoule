@@ -1,5 +1,6 @@
 """Problem banks: where they're found, and the problems in them
-(roadmap feature 22, step 1, D127, D128, D133)
+(roadmap feature 22, step 1, D127, D128, D133; who wrote a problem, its
+license, its provenance and where it was used, D135)
 
 A **bank** is a folder with a ``bank.toml``, holding problem folders in
 the D123 layout, nested in folders of its own as its author likes. A
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import importlib.metadata
 import importlib.resources
+import datetime
 import logging
 import os
 import re
@@ -48,15 +50,147 @@ PREFIX_RE = re.compile(r"^[A-Z]{2,4}$")
 ID_RE = re.compile(r"^(?P<prefix>[A-Z]{2,4})-(?P<number>\d{4,})$")
 #: what a problem suits, for search (the build doesn't depend on it, D124)
 KINDS = ("example", "homework", "exam")
-BANK_FIELDS = ("schema", "prefix", "title", "description", "last", "exclude", "applies_to")
+#: what a use of a problem was (``[[used]] kind``)
+USE_KINDS = ("example", "homework", "exam", "quiz", "project", "practice")
+#: where a problem came from (``[provenance] origin``, D135)
+ORIGINS = ("original", "adapted", "copied", "unknown")
+#: who wrote it and on what terms it may be shared: a bank's default for its problems
+RIGHTS_FIELDS = ("authors", "copyright", "license")
+BANK_FIELDS = ("schema", "prefix", "title", "description", "last", "exclude", *RIGHTS_FIELDS, "applies_to")
 PROBLEM_FIELDS = ("schema", "id", "title", "description", "kind", "topics", "minutes", "derived_from",
-                  "formulas", "require", "applies_to", "vary")
+                  "formulas", "require", *RIGHTS_FIELDS, "provenance", "used", "applies_to", "vary")
+PROVENANCE_FIELDS = ("origin", "source", "reference", "url", "note")
+USE_FIELDS = ("course", "term", "assignment", "kind", "version", "date", "solutions", "public", "instructor",
+              "note")
 _SKIP_FOLDERS = {"Solution", "__pycache__", "node_modules", "student"}
 
 
 class ProblemFileWarning(UserWarning):
     """A bank or problem file that couldn't be read, or a problem with
     its ID, which was skipped"""
+
+
+# ------------------------------------------------------------------ terms
+
+SEASONS = ("Winter", "Spring", "Summer", "Fall")
+_SEASON_NAMES = {"w": 0, "wi": 0, "win": 0, "wint": 0, "winter": 0,
+                 "sp": 1, "spr": 1, "spring": 1,
+                 "su": 2, "sum": 2, "summ": 2, "summer": 2,
+                 "f": 3, "fa": 3, "fal": 3, "fall": 3, "au": 3, "aut": 3, "autumn": 3}
+_TERM_RE = re.compile(r"^(?:(?P<s1>[a-z]+)'?(?P<y1>\d{4}|\d{2})|(?P<y2>\d{4}|\d{2})(?P<s2>[a-z]+))$")
+
+
+@dataclass(frozen=True, order=True)
+class Term:
+    """An academic term, ordered in time: ``Term.parse("sp23")`` is
+    Spring 2023, before ``Term.parse("Summer 2023")``
+
+    :ivar year: ``2023``
+    :ivar season: 0 to 3, Winter, Spring, Summer, Fall (in a calendar year)
+    """
+
+    year: int
+    season: int
+
+    @classmethod
+    def parse(cls, text) -> "Term":
+        """A term written as ``sp23``, ``Sp 23``, ``2023sp``, ``Spring
+        2023``, ``2023 Spring``, ``fa26``, ``Su26``, ``wi24`` ...
+
+        :raises ValueError: if `text` isn't a term
+        """
+        if isinstance(text, Term):
+            return text
+        loose = re.sub(r"[\s_\-./]+", "", str(text).strip().lower())
+        match = _TERM_RE.match(loose)
+        if match:
+            name = match.group("s1") or match.group("s2")
+            year = int(match.group("y1") or match.group("y2"))
+            if name in _SEASON_NAMES:
+                return cls(year + 2000 if year < 100 else year, _SEASON_NAMES[name])
+            if name == "s":
+                raise ValueError(f"{text!r} could be Spring or Summer: write sp{year % 100:02d} or "
+                                 f"su{year % 100:02d}")
+        raise ValueError(f"{text!r} isn't a term: write it as sp23, su26, fa26, wi24 or Spring 2023")
+
+    @property
+    def short(self) -> str:
+        """``Sp23``"""
+        return f"{SEASONS[self.season][:2]}{self.year % 100:02d}"
+
+    def __str__(self):
+        return f"{SEASONS[self.season]} {self.year}"
+
+
+# ------------------------------------------------- provenance and uses (D135)
+
+
+@dataclass
+class Provenance:
+    """Where a problem came from (``[provenance]``)
+
+    :ivar origin: ``original`` (its authors wrote it), ``adapted`` (from
+        a source, changed), ``copied`` (from a source as it is) or
+        ``unknown``
+    :ivar source: what it was adapted or copied from, as a citation
+        (``Bergman et al. (2011), Example 7.4``)
+    :ivar reference: the source's key in :mod:`kilojoule.references`
+    :ivar url: where the source is
+    """
+
+    origin: str = ""
+    source: str = ""
+    reference: str = ""
+    url: str = ""
+    note: str = ""
+
+    def __bool__(self):
+        return any((self.origin, self.source, self.reference, self.url, self.note))
+
+    def __str__(self):
+        text = self.origin or "origin not given"
+        where = "; ".join(s for s in (self.source, self.reference and f"reference {self.reference}", self.url) if s)
+        if where:
+            text += f" ({'from ' if self.origin in ('adapted', 'copied') else ''}{where})"
+        return text + (f". {self.note}" if self.note else "")
+
+
+@dataclass
+class Use:
+    """One time a problem was used or handed out (a ``[[used]]`` table)
+
+    :ivar course: ``ME321``
+    :ivar term: when, a :class:`Term` (``None`` if it couldn't be read)
+    :ivar assignment: what in: ``Exam 1``, ``Exam 1, P2``, ``HW 3``
+    :ivar kind: ``example``, ``homework``, ``exam``, ``quiz``,
+        ``project`` or ``practice``
+    :ivar version: the version given (feature 22, step 2), ``A``
+    :ivar date: the day it was given (a :class:`datetime.date`)
+    :ivar solutions: its solution was handed out too
+    :ivar public: it was posted publicly (a public repository, a web
+        page), not only to the class
+    :ivar instructor: who used it, if not its author
+    """
+
+    course: str
+    term: Optional[Term]
+    assignment: str = ""
+    kind: str = ""
+    version: str = ""
+    date: Optional[datetime.date] = None
+    solutions: bool = False
+    public: bool = False
+    instructor: str = ""
+    note: str = ""
+
+    def __str__(self):
+        text = " ".join(s for s in (self.course, str(self.term) if self.term else "?") if s)
+        what = ", ".join(s for s in (self.assignment, self.kind if self.kind and self.kind.lower() not in
+                                     self.assignment.lower() else "", self.version and f"version {self.version}",
+                                     self.date and self.date.isoformat()) if s)
+        flags = ", ".join(s for s, on in (("solutions handed out", self.solutions), ("public", self.public)) if on)
+        return (text + (f": {what}" if what else "") + (f" ({flags})" if flags else "")
+                + (f", by {self.instructor}" if self.instructor else "") + (f". {self.note}" if self.note else ""))
 
 
 @dataclass
@@ -72,6 +206,8 @@ class Bank:
         ``last``), so a number is never given twice
     :ivar exclude: folders in it, relative to it, that aren't part of it
         (``exclude = ["0-kiloJoule"]``)
+    :ivar authors, copyright, license: its problems' unless they give
+        their own (D135)
     """
 
     prefix: str
@@ -82,6 +218,9 @@ class Bank:
     applies_to: Dict[str, list] = field(default_factory=dict)
     last: int = 0
     exclude: Tuple[str, ...] = ()
+    authors: Tuple[str, ...] = ()
+    copyright: str = ""
+    license: str = ""
 
     def __repr__(self):
         return f"Bank({self.prefix!r}, {self.title!r}, {str(self.path)!r})"
@@ -100,6 +239,16 @@ class Problem:
     :ivar formulas: the library formulas its solution calls, qualified
         (``heat_transfer.churchill_bernstein``), as the build found them
     :ivar applies_to: its facets
+    :ivar authors: who wrote it (its bank's when it gives none)
+    :ivar copyright: ``2026 John Doe`` (its bank's when it gives none)
+    :ivar license: on what terms it may be shared, an SPDX identifier
+        (``CC-BY-4.0``) or ``All rights reserved`` (its bank's when it
+        gives none)
+    :ivar inherited: which of ``authors``, ``copyright`` and ``license``
+        are its bank's
+    :ivar provenance: where it came from, a :class:`Provenance`
+    :ivar used: each time it was used or handed out, :class:`Use`, in
+        the file's order
     """
 
     id: str
@@ -115,6 +264,26 @@ class Problem:
     applies_to: Dict[str, object] = field(default_factory=dict)
     require: Tuple[str, ...] = ()
     vary: Dict[str, object] = field(default_factory=dict)
+    authors: Tuple[str, ...] = ()
+    copyright: str = ""
+    license: str = ""
+    inherited: Tuple[str, ...] = ()
+    provenance: Provenance = field(default_factory=Provenance)
+    used: Tuple[Use, ...] = ()
+
+    def uses(self, course=None, since=None) -> List[Use]:
+        """Its uses, oldest first: in `course` (a name, or a list of
+        them) and in term `since` or after, when given"""
+        courses = {_loose(c) for c in _strings(course)}
+        since = Term.parse(since) if since is not None else None
+        found = [u for u in self.used if (not courses or _loose(u.course) in courses)
+                 and (since is None or (u.term is not None and u.term >= since))]
+        return sorted(found, key=lambda u: (u.term or Term(0, 0), u.date or datetime.date.min))
+
+    def last_used(self, course=None) -> Optional[Use]:
+        """Its latest use (in `course`, when given), or ``None``"""
+        found = self.uses(course)
+        return found[-1] if found else None
 
     @property
     def file(self) -> Path:
@@ -151,13 +320,24 @@ class Problem:
         lines = [f"{self.id}  {self.title}"]
         if self.description:
             lines.append(f"  {self.description}")
+
+        def rights(name, value):
+            return value + (" (the bank's)" if value and name in self.inherited else "")
+
         for label, value in (("kind", ", ".join(self.kind)), ("topics", ", ".join(self.topics)),
                              ("minutes", "" if self.minutes is None else f"{self.minutes:g}"),
                              ("derived from", self.derived_from or ""),
                              ("facets", "; ".join(self.facets())), ("formulas", ", ".join(self.formulas)),
+                             ("authors", rights("authors", ", ".join(self.authors))),
+                             ("copyright", rights("copyright", self.copyright)),
+                             ("license", rights("license", self.license)),
+                             ("provenance", str(self.provenance) if self.provenance else ""),
                              ("folder", str(self.folder))):
             if value:
                 lines.append(f"  {label}: {value}")
+        if self.used:
+            lines.append("  used:")
+            lines += [f"    {u}" for u in self.uses()]
         return "\n".join(lines)
 
 
@@ -212,8 +392,107 @@ def read_bank(folder: Path, place: str) -> Tuple[Optional[Bank], List[Tuple[Path
     for name in exclude:
         if not (folder / name).is_dir():
             problems.append((path, f"exclude names {name!r}, which isn't a folder in the bank"))
+    authors, copyright_, license_ = _read_rights(data, path, problems)
     return Bank(prefix, folder, place, str(data.get("title", "")), str(data.get("description", "")),
-                applies_to, last, exclude), problems
+                applies_to, last, exclude, authors, copyright_, license_), problems
+
+
+def _read_rights(data: dict, path: Path, problems: list) -> Tuple[Tuple[str, ...], str, str]:
+    """``authors``, ``copyright`` and ``license`` from a bank's or a
+    problem's file"""
+    authors = data.get("authors")
+    if authors is not None and not (isinstance(authors, str) or (
+            isinstance(authors, list) and all(isinstance(a, str) for a in authors))):
+        problems.append((path, f"authors = {authors!r} must be a name or a list of names"))
+        authors = None
+    found = [_strings(authors)]
+    for name in ("copyright", "license"):
+        value = data.get(name, "")
+        if not isinstance(value, str):
+            problems.append((path, f"{name} = {value!r} must be a string"))
+            value = ""
+        found.append(value.strip())
+    return tuple(found)
+
+
+def _read_provenance(data, path: Path, problems: list, derived_from=None) -> Provenance:
+    if data is None:
+        return Provenance()
+    if not isinstance(data, dict):
+        problems.append((path, "provenance must be a table, [provenance]"))
+        return Provenance()
+    unknown = sorted(set(data) - set(PROVENANCE_FIELDS))
+    if unknown:
+        problems.append((path, f"[provenance] has fields kiloJoule doesn't know: {', '.join(unknown)} "
+                               f"(its fields: {', '.join(PROVENANCE_FIELDS)})"))
+    values = {name: str(data.get(name, "")).strip() for name in PROVENANCE_FIELDS}
+    origin = values["origin"]
+    if origin and origin not in ORIGINS:
+        problems.append((path, f"[provenance] origin = {origin!r} isn't one of {', '.join(ORIGINS)}"))
+    if origin in ("adapted", "copied") and not (values["source"] or values["reference"] or values["url"]
+                                                 or derived_from):
+        problems.append((path, f"[provenance] says it's {origin} but not from what: give source = "
+                               "\"...\" (a citation), reference or url"))
+    return Provenance(**values)
+
+
+def _read_uses(data, path: Path, problems: list) -> Tuple[Use, ...]:
+    if data is None:
+        return ()
+    if isinstance(data, dict):
+        data = [data]
+    if not isinstance(data, list) or not all(isinstance(entry, dict) for entry in data):
+        problems.append((path, "used must be tables, one [[used]] for each time the problem was used"))
+        return ()
+    uses, seen = [], set()
+    for n, entry in enumerate(data, 1):
+        where = f"[[used]] number {n}"
+        unknown = sorted(set(entry) - set(USE_FIELDS))
+        if unknown:
+            problems.append((path, f"{where} has fields kiloJoule doesn't know: {', '.join(unknown)} "
+                                   f"(its fields: {', '.join(USE_FIELDS)})"))
+        course = str(entry.get("course", "")).strip()
+        if not course:
+            problems.append((path, f"{where} has no course"))
+        term = None
+        if "term" not in entry:
+            problems.append((path, f"{where} has no term (as in term = \"Spring 2023\")"))
+        else:
+            try:
+                term = Term.parse(entry["term"])
+            except ValueError as error:
+                problems.append((path, f"{where}: {error}"))
+        kind = str(entry.get("kind", "")).strip()
+        if kind and kind not in USE_KINDS:
+            problems.append((path, f"{where}: kind {kind!r} isn't one of {', '.join(USE_KINDS)}"))
+        date = entry.get("date")
+        if isinstance(date, datetime.datetime):
+            date = date.date()
+        elif isinstance(date, str):
+            try:
+                date = datetime.date.fromisoformat(date.strip())
+            except ValueError:
+                problems.append((path, f"{where}: date = {date!r} isn't a date (write 2023-02-15)"))
+                date = None
+        elif date is not None and not isinstance(date, datetime.date):
+            problems.append((path, f"{where}: date = {date!r} isn't a date (write 2023-02-15)"))
+            date = None
+        flags = {}
+        for name in ("solutions", "public"):
+            value = entry.get(name, False)
+            if not isinstance(value, bool):
+                problems.append((path, f"{where}: {name} = {value!r} must be true or false"))
+                value = False
+            flags[name] = value
+        use = Use(course, term, str(entry.get("assignment", "")).strip(), kind, str(entry.get("version", "")).strip(),
+                  date, flags["solutions"], flags["public"], str(entry.get("instructor", "")).strip(),
+                  str(entry.get("note", "")).strip())
+        key = (_loose(use.course), use.term, _loose(use.assignment), _loose(use.version))
+        if course and term and key in seen:
+            problems.append((path, f"{where} repeats an earlier one ({use})"))
+        seen.add(key)
+        uses.append(use)
+    return tuple(uses)
 
 
 def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Problem], List[Tuple[Path, str]]]:
@@ -270,9 +549,42 @@ def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Prob
                 if v not in bank.applies_to[name]:
                     problems.append((path, f"applies_to {name} = {v!r} isn't one of the bank's: "
                                            f"{', '.join(bank.applies_to[name])}"))
+    authors, copyright_, license_ = _read_rights(data, path, problems)
+    inherited = []
+    if bank is not None:  # the bank's, where the problem gives none
+        for name, own, default in (("authors", authors, bank.authors), ("copyright", copyright_, bank.copyright),
+                                   ("license", license_, bank.license)):
+            if not own and default:
+                inherited.append(name)
+        authors = authors or bank.authors
+        copyright_ = copyright_ or bank.copyright
+        license_ = license_ or bank.license
+    provenance = _read_provenance(data.get("provenance"), path, problems, derived)
+    used = _read_uses(data.get("used"), path, problems)
     return Problem(pid, str(title), folder, bank, str(data.get("description", "")), kind,
                    _strings(data.get("topics")), minutes, derived, _strings(data.get("formulas")),
-                   dict(applies_to), _strings(data.get("require")), dict(data.get("vary") or {})), problems
+                   dict(applies_to), _strings(data.get("require")), dict(data.get("vary") or {}),
+                   authors, copyright_, license_, tuple(inherited), provenance, used), problems
+
+
+def rights_notes(problem: Problem) -> List[str]:
+    """What a problem's file doesn't say about who wrote it, on what
+    terms it may be shared and where it came from (``validate
+    --strict``), and its sharing that its provenance asks to check"""
+    notes = []
+    missing = [name for name, value in (("authors", problem.authors), ("license", problem.license)) if not value]
+    if missing:
+        notes.append(f"gives no {' or '.join(missing)}, nor does its bank (its {BANK_FILE} can, for all "
+                     "its problems)")
+    if not problem.provenance.origin:
+        notes.append("gives no provenance: [provenance] origin = \"original\", \"adapted\", \"copied\" "
+                     "or \"unknown\"")
+    if problem.provenance.origin in ("adapted", "copied", "unknown"):
+        shared = [u for u in problem.used if u.public]
+        if shared:
+            notes.append(f"is {problem.provenance.origin} ({problem.provenance.source or 'source not given'}) "
+                         f"and was posted publicly ({shared[-1]}): check the source's terms allow it")
+    return notes
 
 
 def problem_files(bank_folder: Path, exclude=()) -> Tuple[List[Path], List[Path]]:
@@ -366,8 +678,10 @@ class Library:
         self._problems: Dict[str, Problem] = {}
         self._issues: List[Tuple[Optional[Path], str]] = []
         self._unregistered: List[Path] = []
+        self._start = None
 
     def _load(self, start=None, warn=True):
+        self._start = start
         banks, problems, issues, unregistered, seen = {}, {}, [], [], set()
         for place, root, what in roots(start):
             if root is None:
@@ -417,8 +731,13 @@ class Library:
     def banks(self) -> Dict[str, Bank]:
         """prefix -> :class:`Bank`"""
         if self._banks is None:
-            self._load()
+            self._load(self._start)
         return self._banks
+
+    def forget(self):
+        """Read the banks again when next asked (from the folder they
+        were last read from)"""
+        self._banks = None
 
     def problems(self) -> Dict[str, Problem]:
         """ID -> :class:`Problem`"""
@@ -430,14 +749,20 @@ class Library:
         changing the working folder"""
         self._load(start, warn)
 
-    def issues(self) -> List[Tuple[Optional[Path], str]]:
+    def issues(self, strict=False) -> List[Tuple[Optional[Path], str]]:
         """Every problem found in the banks' files, and each problem
-        folder with no ``problem.toml``"""
+        folder with no ``problem.toml``; with `strict`, each problem's
+        :func:`rights_notes` too"""
         self.banks()
-        return list(self._issues) + [
+        found = list(self._issues) + [
             (folder, "is a problem folder with no Solution/problem.toml: "
                      "python -m kilojoule.problems new FOLDER gives it an ID")
             for folder in self._unregistered]
+        if strict:
+            for pid in sorted(self._problems):
+                problem = self._problems[pid]
+                found += [(problem.file, f"{pid} {note}") for note in rights_notes(problem)]
+        return found
 
     def get(self, pid: str) -> Problem:
         """The problem with ID `pid` (``HT-0142``; case and a missing
@@ -575,8 +900,22 @@ def problem_text(pid: str, title: str, kind=(), formulas=(), description="") -> 
         "# minutes = 20",
         "# derived_from = \"HT-0100\"",
         f"formulas = {toml_list(formulas)}  # the library formulas the solution calls, written by the build",
+        "# authors = [\"...\"]          # who wrote it, its copyright and license: the bank's when not given",
+        "# copyright = \"2026 ...\"",
+        "# license = \"CC-BY-4.0\"       # an SPDX identifier, or \"All rights reserved\"",
+        "",
+        "[provenance]",
+        "origin = \"\"   # original, adapted, copied or unknown",
+        "# source = \"...\"   # what it's adapted or copied from, as a citation",
         "",
         "[applies_to]",
+        "",
+        "# Each time it's used, a [[used]] table: python -m kilojoule.problems used ID --course ... adds one",
+        "# [[used]]",
+        "# course = \"ME321\"",
+        "# term = \"Spring 2023\"",
+        "# assignment = \"Exam 1\"",
+        "# kind = \"exam\"",
         "",
     ])
 
@@ -661,6 +1000,64 @@ def refresh_formulas(folder) -> Optional[List[str]]:
     return used
 
 
+def use_text(use: Use) -> str:
+    """A ``[[used]]`` table for `use`"""
+    lines = ["[[used]]", f"course = {toml_string(use.course)}", f"term = {toml_string(str(use.term))}"]
+    for name in ("assignment", "kind", "version"):
+        if getattr(use, name):
+            lines.append(f"{name} = {toml_string(getattr(use, name))}")
+    if use.date:
+        lines.append(f"date = {use.date.isoformat()}")
+    for name in ("solutions", "public"):
+        if getattr(use, name):
+            lines.append(f"{name} = true")
+    for name in ("instructor", "note"):
+        if getattr(use, name):
+            lines.append(f"{name} = {toml_string(getattr(use, name))}")
+    return "\n".join(lines) + "\n"
+
+
+def record_use(file, course: str, term, assignment: str = "", kind: str = "", version: str = "", date=None,
+               solutions: bool = False, public: bool = False, instructor: str = "", note: str = "") -> Optional[Use]:
+    """Add a ``[[used]]`` table to a problem's ``problem.toml``: it was
+    used in `course` in `term` (``sp23``, ``Spring 2023``), in
+    `assignment` (``Exam 1``)
+
+    :param file: the ``problem.toml``
+    :param date: the day it was given, a :class:`datetime.date` or
+        ``2023-02-15``
+    :param solutions: its solution was handed out too
+    :param public: it was posted publicly, not only to the class
+    :returns: the use added, or ``None`` if the file has it already
+        (the same course, term, assignment and version)
+    :raises ValueError: for a term, kind or date that can't be read, or
+        no course
+    """
+    if not str(course).strip():
+        raise ValueError("give the course it was used in")
+    term = Term.parse(term)
+    if kind and kind not in USE_KINDS:
+        raise ValueError(f"kind {kind!r} isn't one of {', '.join(USE_KINDS)}")
+    if isinstance(date, str):
+        try:
+            date = datetime.date.fromisoformat(date.strip())
+        except ValueError:
+            raise ValueError(f"date {date!r} isn't a date (write 2023-02-15)") from None
+    use = Use(str(course).strip(), term, assignment.strip(), kind, version.strip(), date, bool(solutions),
+              bool(public), instructor.strip(), note.strip())
+    file = Path(file)
+    data, error = _read_toml(file)
+    if data is None:
+        raise ValueError(f"{file} {error}")
+    key = (_loose(use.course), use.term, _loose(use.assignment), _loose(use.version))
+    for old in _read_uses(data.get("used"), file, []):
+        if (_loose(old.course), old.term, _loose(old.assignment), _loose(old.version)) == key:
+            return None
+    text = file.read_text(encoding="utf-8").replace("\r\n", "\n")
+    file.write_text(text.rstrip("\n") + "\n\n" + use_text(use), encoding="utf-8", newline="\n")
+    return use
+
+
 # ----------------------------------------------------------------- search
 
 
@@ -673,7 +1070,7 @@ def _loose(text: str) -> str:
 
 def _haystack(problem: Problem) -> str:
     parts = [problem.id, problem.title, problem.description, problem.folder.name, *problem.topics,
-             *problem.kind, *problem.formulas, *problem.facets()]
+             *problem.kind, *problem.formulas, *problem.facets(), *problem.authors, problem.provenance.source]
     parts += [f.split(".")[-1] for f in problem.formulas]
     return " " + _loose(" ".join(parts)) + " "
 
@@ -697,14 +1094,32 @@ class ProblemList(list):
         """The problems whose facets have the values given (a value or a
         list of them, any matching): ``where(geometry="tube bank")``;
         also ``kind=``, ``topic=``, ``formula=`` (a formula's name, its
-        set's optional), ``bank=`` (a prefix) and ``derived_from=``
+        set's optional), ``bank=`` (a prefix), ``derived_from=``,
+        ``author=``, ``license=``, ``origin=`` (its provenance), ``course=``
+        and ``term=`` (used in), and ``public=`` (``True``: posted publicly
+        at some time; ``False``: never)
 
-        :raises ValueError: for a facet no bank lists
+        :raises ValueError: for a facet no bank lists, or a term that
+            isn't one
         """
         known = {name for p in self if p.bank for name in p.bank.applies_to}
         found = list(self)
         for name, wanted in conditions.items():
-            if name == "kind":
+            if name in ("author", "authors"):
+                found = [p for p in found if _matches(p.authors, wanted)]
+            elif name == "license":
+                found = [p for p in found if _matches(p.license, wanted)]
+            elif name == "origin":
+                found = [p for p in found if _matches(p.provenance.origin, wanted)]
+            elif name == "course":
+                found = [p for p in found if p.uses(course=wanted)]
+            elif name == "term":
+                terms = {Term.parse(t) for t in _strings(wanted)}
+                found = [p for p in found if any(u.term in terms for u in p.used)]
+            elif name == "public":
+                public = _truth(wanted)
+                found = [p for p in found if any(u.public for u in p.used) == public]
+            elif name == "kind":
                 found = [p for p in found if _matches(p.kind, wanted)]
             elif name in ("topic", "topics"):
                 found = [p for p in found if _matches(p.topics, wanted)]
@@ -723,6 +1138,12 @@ class ProblemList(list):
                                  + (f"; the banks' facets: {', '.join(sorted(known))}" if known else ""))
         return ProblemList(found)
 
+    def unused(self, since=None, course=None) -> "ProblemList":
+        """The problems not used in term `since` or after (never used,
+        without it), in `course` (a name or a list of them) or in any
+        course: ``unused(since="fa25", course="ME321")``"""
+        return ProblemList(p for p in self if not p.uses(course, since))
+
     def ids(self) -> List[str]:
         return [p.id for p in self]
 
@@ -738,12 +1159,17 @@ class ProblemList(list):
     def __str__(self):
         if not self:
             return "(no problems)"
-        rows = [(("  ↳ " if p.derived_from in self.ids() else "") + p.id, p.title, ", ".join(p.kind),
-                 "" if p.minutes is None else f"{p.minutes:g}") for p in self._rows()]
-        widths = [max(len(r[i]) for r in rows + [("ID", "Title", "Kind", "Min")]) for i in range(4)]
-        lines = ["  ".join(h.ljust(w) for h, w in zip(("ID", "Title", "Kind", "Min"), widths)).rstrip()]
+        heads = ("ID", "Title", "Kind", "Min") + (("Last used",) if self._any_used() else ())
+        rows = [((("  ↳ " if p.derived_from in self.ids() else "") + p.id, p.title, ", ".join(p.kind),
+                  "" if p.minutes is None else f"{p.minutes:g}") + ((_last_used(p),) if len(heads) > 4 else ()))
+                for p in self._rows()]
+        widths = [max(len(r[i]) for r in rows + [heads]) for i in range(len(heads))]
+        lines = ["  ".join(h.ljust(w) for h, w in zip(heads, widths)).rstrip()]
         lines += ["  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows]
         return "\n".join(lines)
+
+    def _any_used(self) -> bool:
+        return any(p.used for p in self)
 
     def __repr__(self):
         return str(self)
@@ -751,11 +1177,33 @@ class ProblemList(list):
     def _repr_html_(self):
         import html
 
+        used = self._any_used()
         rows = "".join(
             f"<tr><td>{'↳ ' if p.derived_from in self.ids() else ''}<code>{html.escape(p.id)}</code></td>"
             f"<td>{html.escape(p.title)}</td><td>{html.escape(', '.join(p.kind))}</td>"
             f"<td>{'' if p.minutes is None else f'{p.minutes:g}'}</td>"
-            f"<td>{html.escape('; '.join(p.facets()))}</td></tr>"
+            f"<td>{html.escape('; '.join(p.facets()))}</td>"
+            + (f"<td>{html.escape(_last_used(p))}</td>" if used else "") + "</tr>"
             for p in self._rows())
         return ("<table><thead><tr><th>ID</th><th>Title</th><th>Kind</th><th>Minutes</th><th>Facets</th>"
-                f"</tr></thead><tbody>{rows}</tbody></table>")
+                + ("<th>Last used</th>" if used else "") + f"</tr></thead><tbody>{rows}</tbody></table>")
+
+
+def _last_used(problem: Problem) -> str:
+    """``ME321 Su26 Exam 1``"""
+    use = problem.last_used()
+    if use is None:
+        return ""
+    return " ".join(s for s in (use.course, use.term.short if use.term else "?", use.assignment) if s)
+
+
+def _truth(value) -> bool:
+    if isinstance(value, (list, tuple)) and len(value) == 1:  # --where public=no
+        value = value[0]
+    if isinstance(value, str):
+        if _loose(value) in ("true", "yes", "1", "y"):
+            return True
+        if _loose(value) in ("false", "no", "0", "n"):
+            return False
+        raise ValueError(f"{value!r} isn't true or false")
+    return bool(value)
