@@ -995,3 +995,40 @@ def test_symbolic_only_past_max_combinations_is_an_error():
               "y = a*b*r\nmaximize(y, method='symbolic')\n")
     with pytest.raises(ValueError, match="and a symbolic search tries each one"):
         _calc(source, _namespace())
+
+
+def test_tol_stops_the_search_within_an_amount_of_the_objective():
+    source = ("T = Design('degC', bounds=(0.01, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"
+              "maximize(rho{})\n")
+    default = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    output = _calc(source.format(""), default).cell_output
+    evaluations = int(output.split(" points evaluated")[0].split("; ")[-1])
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    output = _calc(source.format(", tol=Quantity(0.001, 'kg/m^3')"), namespace).cell_output
+    assert "then Brent's method, to within 0.001 kg/m³;" in output
+    assert int(output.split(" points evaluated")[0].split("; ")[-1]) < evaluations
+    assert abs(_magnitude(namespace["rho"], "kg/m^3") - _magnitude(default["rho"], "kg/m^3")) <= 0.001
+
+
+def test_tol_as_a_fraction_of_the_optimum():
+    namespace = _namespace()
+    source = ("a = Design(bounds=(0, 2))\nb = Design(bounds=(0, 2))\nf = -(a - 1)**2 - (b - 0.5)**2 + a*b/4\n"
+              "maximize(f, method='numeric', tol=1e-3)\n")
+    output = _calc(source, namespace).cell_output
+    assert "then L-BFGS-B, to within 0.1 % of the optimum;" in output
+    assert namespace["f"] == pytest.approx(0.146825, rel=1e-3)
+
+
+def test_tol_sets_what_counts_as_a_tie():
+    source = "N = Design(values=[0, 1])\ny = 1 + N*0.0005\nmaximize(y{})\n"
+    assert "gives the same value" not in _calc(source.format(""), _namespace()).cell_output
+    output = _calc(source.format(", tol=1e-3"), _namespace()).cell_output
+    assert "- $N = 0$ gives the same value, within the tolerance" in output
+
+
+def test_tol_with_differential_evolution():
+    params["optimize.max_combinations"] = 100
+    source = ("a = Design(values=list(range(20)))\nb = Design(values=list(range(20)))\n"
+              "y = -(a - 7)**2 - (b - 13)**2 + a*b/10\nmaximize(y, tol=0.5)\n")
+    output = _calc(source, _namespace()).cell_output
+    assert "differential evolution" in output and ", to within 50 % of the optimum;" in output

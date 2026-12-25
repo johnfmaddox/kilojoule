@@ -448,3 +448,16 @@ def test_method_is_checked():
         minimize(2 * r_p, method=1)
     with pytest.warns(UserWarning, match=OUTSIDE):
         target(2 * r_p, 10, method="numeric")
+
+
+def test_maximizes_tol_is_checked():
+    r_p = Design(bounds=(2, 30))
+    work = Quantity(1, "kJ") * r_p
+    with pytest.raises(ValueError, match="maximize: tol= must be positive"):
+        maximize(work, tol=-1)
+    with pytest.raises(TypeError, match="minimize: tol= takes a fraction of the optimum"):
+        minimize(work, tol="1%")
+    with pytest.raises(TypeError, match="maximize: tol=1 kPa doesn't convert to the objective's units"):
+        maximize(work, tol=Quantity(1, "kPa"))
+    with pytest.warns(UserWarning, match=OUTSIDE):
+        maximize(work, tol=Quantity(0.1, "kJ"))

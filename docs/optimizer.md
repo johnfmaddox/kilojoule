@@ -189,6 +189,8 @@ The grid keeps a second local peak from being taken for the best one. Every meth
 
 **Past `optimize.max_combinations`.** `kj.maximize` and `kj.minimize` treat each list's position as a whole number and search the lists and the ranges together with differential evolution (`scipy.optimize.differential_evolution`), seeded so a re-run gives the same design, then search the ranges again for the best combination it found. It's a heuristic: the report says how many combinations it tried, and that a better one may be among the rest. `kj.target` and `kj.tradeoff` stop with an error instead, since a target must be shown to be met by one design only and a front needs every combination.
 
+**`tol=`.** How near the best value counts as the optimum, as for `kj.target`: a number is a fraction of the optimum (`tol=1e-4`), a quantity an amount in the objective's units (`tol=Quantity(0.01, 'kg/m^3')`, a temperature as a difference). The local search stops once the objective changes by less than it, which saves evaluations when each is a slow property call, and designs within it of the best are reported as ties. The report says so: "then Brent's method, to within 0.001 kg/m³". Without it, the search goes as close as it gets, and ties are within `display.check_tolerance`.
+
 **`method=`.** `"auto"` (the default, the `optimize.method` setting) works as above. `"symbolic"` never falls back: with no symbolic optimum, the report says why and nothing is written. `"numeric"` skips the symbolic attempt. `kj.tradeoff` is always numeric.
 
 A point where a property call or an equation fails, such as a state outside a property's range, is skipped. The report counts the skipped points and gives the first one's error.
@@ -257,5 +259,4 @@ grid_points = 41
 
 ## Not here yet
 
-- `tol=` for `kj.maximize` and `kj.minimize`.
 - The derivative step shown in the report of a symbolic optimum.

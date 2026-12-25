@@ -66,7 +66,10 @@ kiloJoule now needs Python 3.14.
   ``"symbolic"`` changes that for one call, ``optimize.method`` for a
   notebook. Past ``optimize.max_combinations``, ``kj.maximize`` and
   ``kj.minimize`` search with seeded differential evolution, with a note
-  that it's a heuristic.
+  that it's a heuristic. ``tol=`` for ``kj.maximize`` and ``kj.minimize``:
+  how near the best value counts as the optimum, a fraction of it or an
+  amount in the objective's units; the search stops within it, and ties
+  are within it.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds

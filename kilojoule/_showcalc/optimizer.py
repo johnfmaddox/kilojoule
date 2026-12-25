@@ -270,6 +270,22 @@ class Search:
             self._relative = (float(getattr(tol, "magnitude", tol)) if self._absolute is None and tol is not None
                               else self.tolerance)
             self._largest = 0.0
+        # maximize's and minimize's tol=: how near the best counts as the
+        # optimum, in the score's base SI units, or as a fraction of it
+        self._optimum_absolute = self._optimum_relative = None
+        self._tol_text = None
+        if kind in ("maximize", "minimize") and tol is not None:
+            from .optimizer_views import _value_text
+
+            if hasattr(tol, "units") and not tol.dimensionless:
+                from ..units import Quantity
+
+                amount = Quantity(tol.magnitude, _difference_units(tol.units))
+                self._optimum_absolute = float(amount.to_base_units().magnitude)
+                self._tol_text = _value_text(tol)
+            else:
+                self._optimum_relative = float(getattr(tol, "magnitude", tol))
+                self._tol_text = f"{self._optimum_relative * 100:g} % of the optimum"
         if kind == "tradeoff":
             self.called = "tradeoff(" + ", ".join(f"{g.kind}={g.text}" for g in self.goals) + ")"
         self.code = self.goals[0].code
@@ -596,8 +612,9 @@ class Search:
                 note = "no design found"
             return Result(None, self.evaluations, method, infeasible, note=note)
         best = min(feasible, key=lambda p: p.score)
-        ties = [p for p in feasible + symbolic_ties if p is not best
-                and abs(p.score - best.score) <= self.tolerance * max(abs(best.score), 1e-300)]
+        ties = [p for p in feasible + symbolic_ties if p is not best and abs(p.score - best.score) <= self._tie(best.score)]
+        if self._tol_text is not None:
+            method += f", to within {self._tol_text}"
         return Result(best, self.evaluations, method, infeasible, ties)
 
     def _run_evolution(self, combinations) -> Result:
@@ -635,7 +652,9 @@ class Search:
         with _quiet():
             outcome = differential_evolution(fun, bounds, integrality=[True] * lists + [False] * n,
                                              constraints=constraints, seed=0, polish=False, maxiter=60,
-                                             popsize=15, tol=1e-8)
+                                             popsize=15, tol=self._optimum_relative or (
+                                                 0.0 if self._optimum_absolute is not None else 1e-8),
+                                             atol=self._optimum_absolute or 0.0)
         tried = {tuple(_key(p.designs[d.name]) for d in self.lists) for p in self._cache.values()}
         best = point(outcome.x)
         method = (f"differential evolution over the {combinations} combinations of values"
@@ -657,7 +676,23 @@ class Search:
                     else f"no design could be evaluated: {_where(infeasible[0], self)}{infeasible[0].error}"
                     if infeasible else "no design found")
             return Result(None, self.evaluations, method, infeasible, note=note)
+        if self._tol_text is not None:
+            method += f", to within {self._tol_text}"
         return Result(best, self.evaluations, method, infeasible, evolution=(len(tried), combinations))
+
+    def _optimum_tolerance(self, reference):
+        """`tol=` as an amount of the score, near the score `reference`, or
+        ``None`` without one"""
+        if self._optimum_absolute is not None:
+            return self._optimum_absolute
+        if self._optimum_relative is not None:
+            return self._optimum_relative * max(abs(reference), 1e-300)
+        return None
+
+    def _tie(self, best) -> float:
+        """How near the best score `best` another counts as a tie"""
+        found = self._optimum_tolerance(best)
+        return found if found is not None else self.tolerance * max(abs(best), 1e-300)
 
     def _ranges(self, fixed):
         """The best over the ranges with the listed values `fixed`:
@@ -998,13 +1033,29 @@ class Search:
                 return penalty
             return (key(p) - key(start)) / scale
 
+        # tol=: the local search stops once the objective changes by less
+        # than it (in fun's units)
+        wanted = self._optimum_tolerance(key(start)) if self.kind in ("maximize", "minimize") and not levels \
+            else None
+        f_tol = None if wanted is None else wanted / scale
+
         if n == 1 and not self.limits and not levels:
             from scipy.optimize import minimize_scalar
 
             i = int(round(start.u[0] * (per - 1)))
             low, high = axis[max(i - 1, 0)], axis[min(i + 1, per - 1)]
+            xatol = 1e-10
+            if f_tol is not None and 0 < i < per - 1:
+                # near the optimum f - f* ~ f''(u - u*)^2 / 2: the step that
+                # changes f by f_tol, from the grid's curvature there
+                h = axis[1] - axis[0]
+                around = [grid[j] for j in (i - 1, i, i + 1)]
+                if all(p.score is not None for p in around):
+                    curvature = (key(around[0]) - 2 * key(around[1]) + key(around[2])) / scale / h ** 2
+                    if curvature > 0:
+                        xatol = min(max(math.sqrt(2 * f_tol / curvature), 1e-10), h / 2)
             outcome = minimize_scalar(lambda x: fun([x]), bounds=(low, high), method="bounded",
-                                      options={"xatol": 1e-10})
+                                      options={"xatol": xatol})
             candidate = self._at(fixed, [outcome.x])
             method += "Brent's method"
         else:
@@ -1025,11 +1076,13 @@ class Search:
                 constraints = [{"type": "ineq", "fun": margin, "args": (i,)} for i in range(len(self.limits))]
                 constraints += [{"type": "ineq", "fun": within, "args": (k,)} for k in range(len(levels))]
                 outcome = minimize(fun, np.array(start.u), method="SLSQP", bounds=[(0.0, 1.0)] * n,
-                                   constraints=constraints, options={"ftol": 1e-12, "maxiter": 200})
+                                   constraints=constraints,
+                                   options={"ftol": f_tol if f_tol is not None else 1e-12, "maxiter": 200})
                 method += "SLSQP"
             else:
                 outcome = minimize(fun, np.array(start.u), method="L-BFGS-B", bounds=[(0.0, 1.0)] * n,
-                                   options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 500})
+                                   options={"ftol": f_tol if f_tol is not None else 1e-15, "gtol": 1e-10,
+                                            "maxiter": 500})
                 method += "L-BFGS-B"
             candidate = self._at(fixed, np.clip(outcome.x, 0.0, 1.0))
         better = [p for p in (candidate, start) if ok(p)]
@@ -1228,8 +1281,8 @@ class Search:
             broken = [rel for rel, (m, size) in zip(self.limits, best.margins) if m < -self.tolerance * max(size, 1e-300)]
             raise _NoSymbolic("the optimum over the range misses " + (_solver.references(broken) if broken else
                                                                        "a limit"))
-        ties = [p for p in points if p is not best and abs(p.score - best.score) <= self.tolerance * max(
-            abs(best.score), 1e-300) and p.feasible(self.tolerance)]
+        ties = [p for p in points if p is not best and abs(p.score - best.score) <= self._tie(best.score)
+                and p.feasible(self.tolerance)]
         return best, _symbolic_method(len(self.ranges)), ties
 
     def fill_grid(self):

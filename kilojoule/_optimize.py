@@ -42,9 +42,9 @@ class Request:
     value: object = None
     """for a target, the value to aim for"""
     tol: object = None
-    """for a target, how near counts as met: a fraction of the target, or
-    a quantity in the objective's units; ``None`` for
-    ``display.check_tolerance``"""
+    """how near counts: for a target, as met; for ``maximize`` and
+    ``minimize``, as the optimum. A fraction of the target or optimum, or
+    a quantity in the objective's units; ``None`` for the default"""
     goals: dict | None = None
     """for a trade-off, ``{"maximize": [...], "minimize": [...],
     "target": [(objective, value), ...]}``"""
@@ -154,7 +154,7 @@ def is_optimization(function) -> bool:
 
 
 @_optimization
-def maximize(objective, /, *, over=None, method=None):
+def maximize(objective, /, *, over=None, method=None, tol=None):
     """Pick the design variables that make `objective` largest (roadmap
     feature 14)
 
@@ -172,6 +172,12 @@ def maximize(objective, /, *, over=None, method=None):
         out to a formula in the design variables, else numerically),
         ``"symbolic"`` or ``"numeric"``; ``None`` for the
         ``optimize.method`` setting
+    :param tol: how near the best value counts as the optimum: a
+        positive number, a fraction of the optimum (``1e-4``), or a
+        quantity in the objective's units (``Quantity(0.1, 'kJ/kg')``); the
+        local search stops within it, and designs within it of the best
+        are reported as ties. ``None`` for as close as the search gets,
+        with ties within ``display.check_tolerance``
     :raises TypeError: for an objective that isn't one number or
         quantity (a function, a name in quotes, a comparison), or an
         `over` that isn't a list of design variables
@@ -182,12 +188,13 @@ def maximize(objective, /, *, over=None, method=None):
     _objective("maximize", objective)
     _over(over)
     _method("maximize", method)
-    if not _request("maximize", objective, over, method=method):
+    _tolerance(objective, tol, "maximize")
+    if not _request("maximize", objective, over, tol=tol, method=method):
         solver_warning(f"maximize: {OUTSIDE_NOTE}")
 
 
 @_optimization
-def minimize(objective, /, *, over=None, method=None):
+def minimize(objective, /, *, over=None, method=None, tol=None):
     """Pick the design variables that make `objective` smallest (roadmap
     feature 14); otherwise as :func:`maximize`
 
@@ -197,7 +204,8 @@ def minimize(objective, /, *, over=None, method=None):
     _objective("minimize", objective)
     _over(over)
     _method("minimize", method)
-    if not _request("minimize", objective, over, method=method):
+    _tolerance(objective, tol, "minimize")
+    if not _request("minimize", objective, over, tol=tol, method=method):
         solver_warning(f"minimize: {OUTSIDE_NOTE}")
 
 
@@ -375,25 +383,27 @@ def _target_value(objective, value):
             f"give them, as in Quantity({value}, '{objective.units:~C}')")
 
 
-def _tolerance(objective, tol):
-    """Check `target`'s `tol=`: ``None``, a positive number (a fraction
-    of the target), or a positive quantity in the objective's units"""
+def _tolerance(objective, tol, call="target"):
+    """Check `tol=`: ``None``, a positive number (a fraction of the
+    target, or of the optimum), or a positive quantity in the objective's
+    units"""
     import math
 
     from .units import Quantity
 
     if tol is None:
         return
+    of = "the target" if call == "target" else "the optimum"
     if isinstance(tol, bool) or not isinstance(tol, numbers.Real | Quantity):
-        raise TypeError(f"target: tol= takes a fraction of the target, or a quantity in the objective's units; "
+        raise TypeError(f"{call}: tol= takes a fraction of {of}, or a quantity in the objective's units; "
                         f"not {tol!r}")
     magnitude = getattr(tol, "magnitude", tol)
     if not isinstance(magnitude, numbers.Real) or not math.isfinite(magnitude) or magnitude <= 0:
-        raise ValueError(f"target: tol= must be positive, not {tol}")
+        raise ValueError(f"{call}: tol= must be positive, not {tol}")
     if isinstance(tol, Quantity) and not tol.dimensionless:
         if isinstance(objective, Quantity) and objective.dimensionality != tol.dimensionality:
-            raise TypeError(f"target: tol={tol} doesn't convert to the objective's units: give a fraction of the "
-                            "target, or a quantity in its units")
+            raise TypeError(f"{call}: tol={tol} doesn't convert to the objective's units: give a fraction of "
+                            f"{of}, or a quantity in its units")
 
 
 def _over(over):
