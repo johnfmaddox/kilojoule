@@ -341,7 +341,7 @@ def _units_latex(units: Optional[str]) -> str:
         Quantity(1, units)  # pint would reorder them: kJ/K/kg
         text = units
     except Exception:
-        return f"\\text{{{units}}}"
+        return f"\\text{{{units}}}".replace("%", "\\%")
     # inline, as written: kJ/s, m^3/kg, °C, μm
     text = re.sub(r"[A-Za-zµμ]+", _micro, text)
     # a temperature difference's degree is a degree
@@ -349,6 +349,8 @@ def _units_latex(units: Optional[str]) -> str:
     text = text.replace("degC", "°C").replace("degF", "°F").replace("degR", "°R")
     text = text.replace("°C", "{}^{\\circ}C").replace("°F", "{}^{\\circ}F").replace("°R", "{}^{\\circ}R")
     text = re.sub(r"\*\*(-?\d+(?:\.\d+)?)", r"^{\1}", text).replace("*", "\\cdot ")
+    # a bare % would start a LaTeX comment and swallow the rest of the line
+    text = text.replace("%", "\\%")
     return f"\\mathrm{{{text}}}"
 
 

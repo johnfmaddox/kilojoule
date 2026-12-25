@@ -79,6 +79,8 @@ def test_targets_and_units_as_latex():
     assert _units_latex("W/m^2/K") == r"\mathrm{W/m^2/K}"
     assert _units_latex("W/delta_degC/m**2") == r"\mathrm{W/{}^{\circ}C/m^{2}}"
     assert _units_latex("") == "" and _units_latex(None) == ""
+    # a percent sign is escaped, or it would comment out the rest of the line
+    assert _units_latex("%") == r"\mathrm{\%}"
 
 
 def test_longtables_become_tabulars_that_work_in_a_box():

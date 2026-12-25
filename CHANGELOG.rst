@@ -36,6 +36,8 @@ kiloJoule now needs Python 3.14.
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds
   (sympy keeps one symbol per name).
+- Fixed: a worksheet whose answer is in percent (``Unknown('%')``)
+  failed to compile: the answer line's units now escape the ``%``.
 - Problem folders: one layout for a problem in a problem bank, a course
   folder and a student's copy. ``Solution/<name>-Solution.ipynb`` is the
   source, beside the instructor's files (the rubric, the worksheet's
