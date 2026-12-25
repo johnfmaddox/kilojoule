@@ -1,0 +1,141 @@
+---
+title: Optimizing a design
+status: draft
+updated: 2026-12-25
+---
+
+# Optimizing a design
+
+A `%%showcalc` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest.
+
+```python
+%%showcalc
+T = Design('degC', bounds=(0.01, 10))
+rho = water.density(T=T, p=Quantity(1, 'atm'))
+kj.maximize(rho)
+```
+
+> [!example] Output
+> $\boxed{T} = \text{design variable}\ [\mathrm{^\circ C}]$
+>
+> $\rho = \mathrm{density}(T = \boxed{T},\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
+>
+> **Maximized** $\rho$ over $\boxed{T} \in [0.01\ \mathrm{^\circ C},\ 10.0\ \mathrm{^\circ C}]$: a grid of 21 points, then Brent's method; 39 points evaluated.
+>
+> $\rho = 999.97\ \mathrm{kg/m^3}$, $\boxed{T} = 3.9782\ \mathrm{^\circ C}$
+
+The line for $\rho$ was shown first with $T$ as a design variable. Once the search gives $T$ a value, the line is drawn again as a full calculation, as the solver's lines are ([Solving equations](solver.md#earlier-lines)).
+
+## Design variables
+
+`Design(units, bounds=(low, high))` declares a design variable that can take any value in a range. `Design(units, values=[...])` declares one that takes one of a list of values:
+
+```python
+r_p = Design(bounds=(2, 30))                  # a range, no units
+D = Design('in', values=[0.5, 0.75, 1, 1.5])  # standard sizes
+refrigerant = Design(values=['R134a', 'R1234yf', 'R290'])
+```
+
+- A range needs both ends. `guess=` gives a starting point within it.
+- A list takes numbers in the declared units, quantities, a `range` or a numpy array. With no units, the values can be names, such as refrigerants, or `False` and `True`.
+- A table entry is declared the same way: `p[1] = Design('kPa', bounds=(2000, 15000))`.
+
+Until the search runs, a design variable is an unknown, shown boxed in purple (the `design` style). After it, it keeps that style wherever its value is shown, so "the optimizer picked this" reads differently from "the solver found this".
+
+A design variable is one the equations leave free. An equation that also determines it is an error, since there would be nothing left to choose: make it an `Unknown(...)` for the solver instead.
+
+## The objective
+
+`kj.maximize(expr)` and `kj.minimize(expr)` take any quantity the cell works out from the design variables: a name, a table entry, or an expression such as `kj.minimize(w_1 + w_2)`.
+
+The search covers every design variable the objective depends on that isn't optimized yet, through the equations of this cell and earlier cells. `over=[r_p]` names the variables to search instead. Each is an error, with the line it came from:
+
+- an unknown that the objective depends on but that nothing determines ("the objective depends on z, which nothing determines"),
+- a design variable that `over=` names but the objective doesn't depend on,
+- a design variable the objective depends on that `over=` leaves out,
+- an objective with a value already, such as one optimized on an earlier line.
+
+## Limits
+
+A `<`, `<=`, `>` or `>=` statement is a limit, as a `==` statement is an equation. With every value known, it's checked and shown with ✓, or with the margin it fails by. With unknowns, it's shown with them highlighted, and it limits every search over the design variables it depends on:
+
+```python
+%%showcalc
+T[1] = Quantity(500, 'degC')
+p[1] = Design('kPa', bounds=(2000, 15000))
+h[1] = water.h(T=T[1], p=p[1])
+s[1] = water.s(T=T[1], p=p[1])
+p[2] = Quantity(10, 'kPa')
+s[2] = s[1]
+h[2] = water.h(p=p[2], s=s[2])
+x[2] = water.x(p=p[2], s=s[2])
+w_t = h[1] - h[2]
+x[2] >= 0.88
+kj.maximize(w_t)
+```
+
+> [!example] Output (the report)
+> **Maximized** $w_t$ over $\boxed{p_1} \in [2000\ \mathrm{kPa},\ 1.5 \times 10^4\ \mathrm{kPa}]$, within the limit on line 11: a grid of 21 points, then SLSQP; 30 points evaluated.
+>
+> $w_t = 1161.3\ \mathrm{kJ/kg}$, $\boxed{p_1} = 2922.0\ \mathrm{kPa}$, then the values solved on the way: $h_1$, $s_1$, $s_2$, $h_2$, $x_2 = 0.88$
+>
+> - the limit `x[2] >= 0.88` (line 11) holds with equality: it sets the optimum
+
+The best design that meets every limit is chosen. If no point tried meets them, nothing is written, and the report says which limit the closest point misses.
+
+## How it searches
+
+At each point tried, the design variables are given trial values, the equations that the objective and the limits need are worked out in order, and the objective is evaluated. An assignment's right side is just evaluated. A group of equations that must be solved together is solved numerically, starting from the last point's solution, as the solver would ([How it solves](solver.md#how-it-solves)).
+
+| Design variables | Search |
+| --- | --- |
+| Lists only | Every combination of values, up to `optimize.max_combinations` (1000). |
+| One range | A grid of `optimize.grid_points` (21) across it, then Brent's method between the best grid point's neighbors. |
+| More ranges | A grid with fewer points each (11 for two, 6 for three), then L-BFGS-B from the best grid point. |
+| Any ranges, with limits | The grid, then SLSQP with the limits as constraints. |
+| Lists and ranges | The search over the ranges for each combination of listed values. |
+
+The grid keeps a second local peak from being taken for the best one. Every method is deterministic, so running the cell again gives the same result.
+
+A point where a property call or an equation fails, such as a state outside a property's range, is skipped. The report counts the skipped points and gives the first one's error.
+
+## The report
+
+The report says what was searched, the best value and the design that gives it, how it was found, and how many points were evaluated. Then it lists the values solved on the way. It warns:
+
+- when a design variable is at the end of its range ("the optimum may be outside it"),
+- when a limit holds with equality ("it sets the optimum"),
+- when points were skipped,
+- when another combination of listed values gives the same value, within the tolerance of a `==` check.
+
+## Values written
+
+The design variables and every value solved on the way are written to the namespace or their table, as the solver writes its values. Later lines and cells use them as ordinary values. They're tagged with the call. Running its cell again, or the cell with the equations, clears them, and the design variables are design variables again before the search runs again.
+
+## When it runs
+
+The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize` or `kj.minimize` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
+
+Outside `%%showcalc` there are no equations to solve: the call checks its arguments, warns, and changes nothing.
+
+## Settings
+
+For a notebook, `kj.setup(..., optimize={"grid_points": 41})`. In `kilojoule.toml` they go in a profile, since they can change results:
+
+```toml
+[profiles.me325.optimize]
+grid_points = 41
+```
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `optimize.grid_points` | 21 | Grid points across one range before refining; fewer each for more ranges. |
+| `optimize.max_combinations` | 1000 | The most combinations of listed values tried. More is an error. |
+
+## Not here yet
+
+- `kj.target(expr, value)`, for the design that brings a quantity closest to a value, and `kj.tradeoff(...)`, for the Pareto front between objectives. Their syntax is reserved, and each call checks its arguments, warns, and changes nothing.
+- `#[plot]` (the objective against a design variable) and `#[table]` (every point evaluated) on the call's line.
+- A symbolic optimum, from the derivative, when the objective works out to a formula in the design variables.
+- Past `optimize.max_combinations`, a search that treats each list as an integer variable.
+- `method=` and `tol=` for one call.

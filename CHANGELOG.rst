@@ -17,6 +17,25 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- The optimizer (roadmap feature 14, step 1). In a ``%%showcalc`` cell,
+  ``kj.maximize(expr)`` and ``kj.minimize(expr)`` choose the design
+  variables (``Design(units, bounds=...)`` or ``values=[...]``) that make
+  ``expr`` largest or smallest, through the equations of the cell and of
+  earlier cells, within the limits (``x[2] >= 0.88`` statements) on
+  them. Lists are tried in every combination; ranges get a grid, then
+  Brent's method, L-BFGS-B, or SLSQP with limits. The design and every
+  value solved on the way are written back, tagged with the call, as
+  the solver's values are, and the lines that used them are drawn again.
+  The report warns of an optimum at the end of a range, a limit that
+  holds with equality, skipped points and ties. Runs whatever
+  ``solver.enabled`` says; ``--no-solve`` skips it. New settings
+  ``optimize.grid_points`` and ``optimize.max_combinations``. Outside
+  ``%%showcalc`` a call warns and changes nothing. ``target`` and
+  ``tradeoff`` are still reserved. See docs/optimizer.md.
+- Fixed: a name used as an unknown after an ``Unknown(...)`` or
+  ``Design(...)`` of the same name, in another cell or after
+  ``setup()``, no longer takes that declaration's guess and bounds
+  (sympy keeps one symbol per name).
 - Problem folders: one layout for a problem in a problem bank, a course
   folder and a student's copy. ``Solution/<name>-Solution.ipynb`` is the
   source, beside the instructor's files (the rubric, the worksheet's

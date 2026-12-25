@@ -12,12 +12,13 @@ import pytest
 
 import kilojoule
 from kilojoule import Design, Unknown, maximize, minimize, target, tradeoff
-from kilojoule._optimize import OPTIMIZER_NOTE
+from kilojoule._optimize import OUTSIDE_NOTE
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
 NOT_YET = "optimizer isn't in this version"
+OUTSIDE = "searches only in a %%showcalc cell"
 
 
 @pytest.fixture(autouse=True)
@@ -119,12 +120,14 @@ def test_values_with_units_are_checked_against_them():
 
 
 def test_each_call_warns_and_changes_nothing():
+    # maximize and minimize search only in %%showcalc; target and
+    # tradeoff not yet
     r_p = Design(bounds=(2, 30))
     work = Quantity(1, "kJ") * r_p
-    for call in (lambda: maximize(work), lambda: minimize(work, over=[r_p]),
-                 lambda: target(work, Quantity(5, "kJ")),
-                 lambda: tradeoff(maximize=work, minimize=r_p, points=5)):
-        with pytest.warns(UserWarning, match=NOT_YET):
+    for call, note in ((lambda: maximize(work), OUTSIDE), (lambda: minimize(work, over=[r_p]), OUTSIDE),
+                       (lambda: target(work, Quantity(5, "kJ")), NOT_YET),
+                       (lambda: tradeoff(maximize=work, minimize=r_p, points=5), NOT_YET)):
+        with pytest.warns(UserWarning, match=note):
             assert call() is None
 
 
@@ -134,7 +137,7 @@ def test_the_warning_is_at_the_notebooks_line():
         warnings.simplefilter("always")
         maximize(2 * r_p)
     assert caught[0].filename == __file__
-    assert str(caught[0].message) == f"maximize: {OPTIMIZER_NOTE}"
+    assert str(caught[0].message) == f"maximize: {OUTSIDE_NOTE}"
 
 
 def test_kilojoules_minimize_says_it_isnt_scipys():
@@ -165,9 +168,9 @@ def test_a_comparison_with_an_unknown_is_not_an_objective():
 
 def test_over_takes_design_variables():
     r_p, n = Design(bounds=(2, 30)), Design(values=[1, 2])
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         maximize(r_p * n, over=[r_p, n])
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         maximize(r_p * n, over=r_p)
     with pytest.raises(TypeError, match=r"over= takes design variables, declared with Design"):
         maximize(r_p * n, over=[2 * r_p])
@@ -305,12 +308,14 @@ def test_many_values_are_shortened_in_the_list():
 
 
 def test_showcalc_runs_the_calls_with_the_cells_unknowns():
-    source = CYCLE + "maximize(W, over=[r_p, n])\nfront = tradeoff(maximize=W, minimize=p_2)\n"
+    # tradeoff first: maximize gives W a value
+    source = CYCLE + "front = tradeoff(maximize=W, minimize=p_2)\nmaximize(W, over=[r_p, n])\n"
     namespace = _namespace(p_1=Quantity(100, "kPa"))
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         output = Calculations(namespace=namespace, input_string=source).cell_output
-    assert [str(w.message).split(":")[0] for w in caught if NOT_YET in str(w.message)] == ["maximize", "tradeoff"]
+    assert [str(w.message).split(":")[0] for w in caught if NOT_YET in str(w.message)] == ["tradeoff"]
+    assert "**Maximized** $W$" in output  # the search ran (tests/test_optimizer.py)
     assert "wasn't run" not in output
     assert namespace["front"] is None
     assert "front" not in unknowns.registry(namespace).entries

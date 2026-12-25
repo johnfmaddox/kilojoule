@@ -478,7 +478,7 @@ def _temperature(value, system):
 
 
 _PROFILE_KEYS = ("preset", "units", "convention", "textbook", "display", "styles", "names",
-                 "matplotlib", "aliases", "properties", "solver",
+                 "matplotlib", "aliases", "properties", "solver", "optimize",
                  # read by kilojoule.assignments.export_worksheet, not setup()
                  "worksheet")
 
@@ -501,7 +501,7 @@ def _profile_settings(name, config):
         raise ParameterError(f"units in the profile {name!r} ({path}) takes system and T, "
                              f"e.g. units = {{ system = \"kSI\", T = \"degC\" }}")
     settings = {}
-    for section in ("display", "styles", "properties", "solver"):
+    for section in ("display", "styles", "properties", "solver", "optimize"):
         for key, value in definition.get(section, {}).items():
             settings[f"{section}.{key}"] = value
     for section in ("names", "matplotlib"):
@@ -539,7 +539,7 @@ def _convention(name, config):
 
 def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
           textbook=None, aliases=None, display=None, styles=None, names=None, matplotlib=None,
-          solver=None, quiet=False):
+          solver=None, optimize=None, quiet=False):
     """Set up a notebook: kiloJoule's settings, the ``states`` and
     ``processes`` tables, and the units property objects answer in
 
@@ -595,6 +595,8 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     :param solver: solver settings, ``{"enabled": True}`` to solve
         ``%%showcalc`` cells' equations for their unknowns, or
         ``{"method": "numeric"}`` to solve them only numerically
+    :param optimize: the optimizer's settings, e.g. ``{"grid_points":
+        41}`` (``kj.maximize``, ``kj.minimize``)
     :param quiet: don't print the line saying what was set up
         (Default value = False)
     :raises ParameterError: for a preset, unit, profile or setting
@@ -638,12 +640,12 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
             raise ParameterError(f"aliases= takes a dict of shortcut: full name, not {aliases!r}")
         arguments["properties.aliases"] = aliases
     for section, values in (("display", display), ("styles", styles), ("names", names),
-                            ("matplotlib", matplotlib), ("solver", solver)):
+                            ("matplotlib", matplotlib), ("solver", solver), ("optimize", optimize)):
         if values is None:
             continue
         if not isinstance(values, dict):
             raise ParameterError(f"{section}= takes a dict, not {values!r}")
-        if section in ("display", "styles", "solver"):
+        if section in ("display", "styles", "solver", "optimize"):
             arguments.update({f"{section}.{k}": v for k, v in values.items()})
         else:
             arguments[section] = values

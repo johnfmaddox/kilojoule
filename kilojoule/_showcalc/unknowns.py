@@ -112,7 +112,12 @@ def _classes():
 
 
 def _symbol(name):
-    return _classes()[0](name)
+    """The unknown symbol named `name`, with no declaration: sympy keeps
+    one symbol per name, so it may still hold the guess and bounds an
+    earlier ``Unknown(...)`` or ``Design(...)`` of that name gave it"""
+    symbol = _classes()[0](name)
+    symbol.kilojoule_declaration = None
+    return symbol
 
 
 def _unknown_symbols(magnitude) -> set:
@@ -758,6 +763,9 @@ class Registry:
         self.relations = []
         """the equations the solver can use, in the order they were
         entered (:class:`~kilojoule._showcalc.solver.Relation`)"""
+        self.limits = []
+        """the limits with unknowns (``x[6] >= 0.88``), for the optimizer
+        (roadmap feature 14): relations with an ``op``"""
         self.given = {}
         """name -> the relation that gave an unknown a value (D31)"""
         self.solved = {}
@@ -1318,7 +1326,7 @@ class Session:
             value = solver.current(name, self.namespace)
         self.pending.append(solver.given(name, value, self.line, statement))
 
-    def relate(self, lhs, rhs, name=None, value=None, depends=()):
+    def relate(self, lhs, rhs, name=None, value=None, depends=(), op=None):
         """Keep equation ``lhs == rhs`` for the solver, made by the
         current statement
 
@@ -1331,6 +1339,8 @@ class Session:
             symbols, if it could be; with `name`, the target's unknown is
             the left side's. For ``==``, the sides' values, a pair.
         :param depends: the unknowns the right side uses
+        :param op: for a limit, ``lhs op rhs``, its operator (``"<="``):
+            kept for the optimizer (roadmap feature 14), not the solver
         """
         from . import solver
 
@@ -1347,7 +1357,7 @@ class Session:
             values = value
         statement = ast.unparse(self.node) if self.node is not None else ""
         found = solver.relation(lhs, rhs, variables, self.namespace, self.registry, self.line, statement,
-                                values=values, target=keys.get(name, name))
+                                values=values, target=keys.get(name, name), op=op)
         self.pending.append(found)
         return found
 
@@ -1368,6 +1378,7 @@ class Session:
             # T_s = Unknown("K"): a declaration
             from . import calculus
 
+            declared = declaration(value)  # before naming: Unknown(name=...) is the same symbol
             if calculus.is_function(value):
                 # T = Unknown("degC", of=t): its function keeps the declaration
                 named = calculus.named_function(name, value)
@@ -1375,9 +1386,9 @@ class Session:
                 named = _named(name, value)
                 # later lines see the named symbol: it keeps the declaration
                 # (a design variable's, for over= in maximize(...))
-                _magnitude(named).kilojoule_declaration = declaration(value)
+                _magnitude(named).kilojoule_declaration = declared
             entry = Entry(name, "declared", named, "declaration" if hasattr(value, "units") else None,
-                          line=self.line, declaration=declaration(value), **cell)
+                          line=self.line, declaration=declared, **cell)
         else:
             # x += 1 with no x: x isn't defined, rather than depending on itself
             depends = tuple(sorted((set(depends) | unknown_names(value)) - {name}))
@@ -2131,12 +2142,17 @@ def _unit_text(units) -> str:
 # ------------------------------------------------------------------ display
 
 def known_role(namespace, value) -> str:
-    """The style role of a name or table entry with `value`: ``solved``
-    if the solver gave it (roadmap feature 4), else ``known``"""
+    """The style role of a name or table entry with `value`: ``design``
+    for a design variable the optimizer gave it (roadmap feature 14),
+    ``solved`` if the solver gave it or the optimizer solved it on the
+    way (feature 4), else ``known``"""
     found = _REGISTRIES.get(id(namespace))
-    if found is not None and found.namespace is namespace and any(
-            solved.value is value for solved in found.solved.values()):
-        return "solved"
+    if found is None or found.namespace is not namespace:
+        return "known"
+    for solved in found.solved.values():
+        if solved.value is value:
+            declared = getattr(solved.entry, "declaration", None)
+            return "design" if declared is not None and declared.design else "solved"
     return "known"
 
 

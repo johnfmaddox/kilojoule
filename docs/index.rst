@@ -48,6 +48,7 @@ notebooks.
    Radiation in an enclosure <radiation>
    Sources <sources>
    Solving equations <solver>
+   Optimizing a design <optimizer>
    Styles by role <styles>
    Grading rubrics <rubrics>
    Student versions <assignments>

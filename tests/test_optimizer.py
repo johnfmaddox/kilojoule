@@ -1,0 +1,329 @@
+"""Tests for the optimizer (roadmap feature 14, step 1): ``maximize`` and
+``minimize`` over design variables in a ``%%showcalc`` cell, through the
+cell's equations and earlier cells', within its limits; the result
+written back as the solver's values are (D94), tagged with the call, and
+cleared when its cell or the equations' cell runs again."""
+
+import math
+
+import pytest
+
+import kilojoule
+from kilojoule import Design, Unknown, maximize, minimize, params
+from kilojoule._showcalc import optimizer, solver, unknowns
+from kilojoule.display import Calculations
+from kilojoule.units import Quantity
+
+
+@pytest.fixture(autouse=True)
+def _fresh():
+    """No unknowns, the default settings, and kj.states as it was"""
+    params.reset(user_file=False)
+    unknowns.reset()
+    states = kilojoule.states
+    before = (dict(states.dict), list(states._shown), set(states._removed))
+    yield
+    unknowns.reset()
+    params.reset(user_file=False)
+    columns, shown, removed = before
+    for name in set(states.dict) - set(columns):
+        del states.dict[name]
+    states._shown[:] = shown
+    states._removed.clear()
+    states._removed.update(removed)
+    for column in states.dict.values():
+        column.dict.clear()
+    kilojoule._setup.configure_states(states, "thermo", "kSI", "K")
+
+
+def _namespace(**values):
+    namespace = {"Quantity": Quantity, "Unknown": Unknown, "Design": Design, "maximize": maximize,
+                 "minimize": minimize, "kj": kilojoule}
+    namespace.update(values)
+    return namespace
+
+
+def _calc(source, namespace, **kwargs):
+    return Calculations(namespace=namespace, input_string=source, **kwargs)
+
+
+def _magnitude(value, units=None):
+    if units is not None:
+        value = value.to(units)
+    return float(getattr(value, "magnitude", value))
+
+
+PARABOLA = "r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\n"
+
+
+# ------------------------------------------------------------------ ranges
+
+
+def test_a_range_is_searched_and_the_optimum_written_back():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "maximize(y)\n", namespace).cell_output
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-7)
+    assert namespace["y"] == pytest.approx(2.25, rel=1e-12)
+    assert r"**Maximized** $y$ over ${\color{purple}{\boxed{r}}} \in \left[ 0.5,\ 4.0 \right]$" in output
+    assert "a grid of 21 points, then Brent's method" in output
+    registry = unknowns.registry(namespace)
+    assert not registry.entries
+    assert {registry.solved[name].method for name in ("r", "y")} == {"optimized"}
+
+
+def test_minimize_finds_the_intercooler_pressure():
+    # the least two-stage compressor work: p_x = sqrt(p_1*p_2)
+    namespace = _namespace(p_1=Quantity(100, "kPa"), p_2=Quantity(1600, "kPa"), T_1=Quantity(300, "K"),
+                           c_p=Quantity(1.005, "kJ/kg/K"), k=0.2857)
+    source = ("p_x = Design('kPa', bounds=(100, 1600))\n"
+              "w_1 = c_p*T_1*((p_x/p_1)**k - 1)\n"
+              "w_2 = c_p*T_1*((p_2/p_x)**k - 1)\n"
+              "minimize(w_1 + w_2)\n")
+    output = _calc(source, namespace).cell_output
+    assert _magnitude(namespace["p_x"], "kPa") == pytest.approx(400, rel=1e-6)
+    assert "**Minimized** $w_{1} + w_{2}$" in output
+    # w_1 and w_2 are written; the objective, an expression, is shown
+    assert _magnitude(namespace["w_1"]) == pytest.approx(_magnitude(namespace["w_2"]), rel=1e-6)
+
+
+def test_the_water_density_example():
+    # the roadmap's example: the temperature of water's greatest density
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("T = Design('degC', bounds=(0.01, 10))\n"
+              "rho = water.density(T=T, p=Quantity(1, 'atm'))\n"
+              "maximize(rho)\n")
+    _calc(source, namespace)
+    assert _magnitude(namespace["T"], "degC") == pytest.approx(3.98, abs=0.02)
+
+
+def test_two_ranges():
+    namespace = _namespace()
+    source = ("a = Design(bounds=(-2, 2))\nb = Design(bounds=(-2, 2))\n"
+              "f = (a - 0.5)**2 + (b + 0.25)**2 + 1\nminimize(f)\n")
+    output = _calc(source, namespace).cell_output
+    assert namespace["a"] == pytest.approx(0.5, abs=1e-5)
+    assert namespace["b"] == pytest.approx(-0.25, abs=1e-5)
+    assert "a grid of 121 points, then L-BFGS-B" in output
+
+
+def test_an_optimum_at_the_end_of_a_range_is_warned_about():
+    output = _calc("r = Design(bounds=(0.5, 1))\ny = r*(3 - r)\nmaximize(y)\n", _namespace()).cell_output
+    assert "is the upper end of its range: the optimum may be outside it" in output
+
+
+def test_an_equation_with_an_unknown_is_solved_at_each_point():
+    # x**3 + x == a isn't an assignment: solved numerically at each point
+    namespace = _namespace()
+    source = ("a = Design(bounds=(0.1, 3))\nz = Unknown(bounds=(-5, 5))\nz**3 + z == a\n"
+              "f = (z - 0.6)**2\nminimize(f)\n")
+    _calc(source, namespace)
+    assert namespace["z"] == pytest.approx(0.6, abs=1e-5)
+    assert namespace["a"] == pytest.approx(0.6 ** 3 + 0.6, abs=1e-4)
+
+
+def test_points_that_cant_be_evaluated_are_skipped_and_counted():
+    namespace = _namespace(math=math)
+    source = "r = Design(bounds=(-1, 4))\ny = math.sqrt(r)*(3 - r)\nmaximize(y)\n"
+    output = _calc(source, namespace).cell_output
+    assert namespace["r"] == pytest.approx(1.0, rel=1e-6)
+    assert "couldn't be evaluated, and were skipped: at $r = -1.0$, ValueError: " in output
+
+
+# ------------------------------------------------------------------ lists
+
+
+def test_every_listed_value_is_tried():
+    namespace = _namespace()
+    source = "N = Design(values=[1, 2, 3, 4])\ny = N*(5 - N)\nmaximize(y)\n"
+    output = _calc(source, namespace).cell_output
+    assert namespace["N"] == 2  # 6, tied with N = 3
+    assert r"{\color{purple}{\boxed{N}}} \in \{ 1, 2, 3, 4 \}" in output
+    assert "each of the 4 values tried; 4 points evaluated" in output
+    assert "$N = 3$ gives the same value, within the tolerance" in output
+
+
+def test_listed_names_are_tried():
+    namespace = _namespace(costs={"steel": 3.0, "copper": 9.0, "aluminum": 4.5})
+    source = "metal = Design(values=['steel', 'copper', 'aluminum'])\nC = costs[metal]\nmaximize(C)\n"
+    output = _calc(source, namespace).cell_output
+    assert namespace["metal"] == "copper"
+    assert r"\text{copper}" in output
+
+
+def test_lists_and_ranges_together():
+    namespace = _namespace(p_1=Quantity(100, "kPa"))
+    source = ("r_p = Design(bounds=(2, 30))\nN = Design(values=[1, 2, 3])\np_2 = r_p*p_1\n"
+              "W = N*(p_2 - p_1)*Quantity(1, 'm^3')/r_p**1.5\nmaximize(W)\n")
+    output = _calc(source, namespace).cell_output
+    assert namespace["N"] == 3
+    assert namespace["r_p"] == pytest.approx(3, rel=1e-5)
+    assert "each of the 3 values, with a grid of 21 points, then Brent's method over the range" in output
+
+
+def test_too_many_combinations_is_an_error():
+    params["optimize.max_combinations"] = 5
+    source = "a = Design(values=[1, 2, 3])\nb = Design(values=[1, 2])\ny = a*b\nmaximize(y)\n"
+    with pytest.raises(ValueError, match=r"make 6 combinations, more than optimize.max_combinations \(5\)"):
+        _calc(source, _namespace())
+
+
+# ------------------------------------------------------------------ limits
+
+
+def test_a_limit_is_kept_and_bounds_the_search():
+    namespace = _namespace()
+    source = PARABOLA + "y >= 2\nmaximize(r)\n"
+    output = _calc(source, namespace).cell_output
+    # r*(3 - r) >= 2 for r from 1 to 2
+    assert namespace["r"] == pytest.approx(2.0, rel=1e-6)
+    registry = unknowns.registry(namespace)
+    assert [rel.op for rel in registry.limits] == [">="]
+    assert "within the limit on line 4" in output
+
+
+def test_an_active_limit_is_reported():
+    namespace = _namespace()
+    source = PARABOLA + "y >= 2\nminimize(r)\n"
+    output = _calc(source, namespace).cell_output
+    assert namespace["r"] == pytest.approx(1.0, rel=1e-6)
+    assert "the limit `y >= 2` (line 4) holds with equality: it sets the optimum" in output
+    assert "then SLSQP" in output
+
+
+def test_limits_on_table_entries():
+    # the turbine's inlet pressure for the most work with x_2 >= 0.88
+    states = kilojoule.states
+    water = kilojoule.realfluid.Properties("Water")
+    namespace = _namespace(states=states, water=water, **{n: states.dict[n] for n in ("T", "p", "h", "s", "x")})
+    source = ("T[1] = Quantity(500, 'degC')\np[1] = Design('kPa', bounds=(2000, 15000))\n"
+              "h[1] = water.h(T=T[1], p=p[1])\ns[1] = water.s(T=T[1], p=p[1])\n"
+              "p[2] = Quantity(10, 'kPa')\ns[2] = s[1]\nh[2] = water.h(p=p[2], s=s[2])\n"
+              "x[2] = water.x(p=p[2], s=s[2])\nw_t = h[1] - h[2]\nx[2] >= 0.88\nmaximize(w_t)\n")
+    output = _calc(source, namespace).cell_output
+    assert _magnitude(states.dict["x"].dict["2"]) == pytest.approx(0.88, rel=1e-6)
+    assert _magnitude(states.dict["p"].dict["1"], "kPa") == pytest.approx(2922, rel=1e-3)
+    assert "the limit `x[2] >= 0.88` (line 11) holds with equality" in output
+
+
+def test_no_point_meeting_the_limits_writes_nothing():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "y >= 3\nmaximize(y)\n", namespace).cell_output
+    assert "**Not optimized:**" in output and "no design found meets the limits" in output
+    assert "r" in unknowns.registry(namespace).entries
+
+
+# ------------------------------------------------------------------ what's searched
+
+
+def test_over_limits_the_search():
+    namespace = _namespace(s=2)
+    source = "r = Design(bounds=(0.5, 4))\ny = r*(3 - r)*s\nmaximize(y, over=[r])\n"
+    _calc(source, namespace)
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-6)
+
+
+@pytest.mark.parametrize("source, message", [
+    ("r = Design(bounds=(0.5, 4))\ny = r*z\nmaximize(y)\n", "depends on z, which nothing determines"),
+    (PARABOLA + "r == 2\nmaximize(y)\n", "an equation determines a design variable"),
+    ("r = Design(bounds=(0.5, 4))\ns = Design(bounds=(0.5, 4))\ny = r*s\nmaximize(y, over=[r])\n",
+     "depends on s too, which over= leaves out"),
+    ("r = Design(bounds=(0.5, 4))\ns = Design(bounds=(0.5, 4))\ny = r*2\nmaximize(y, over=[s])\n",
+     "over= names s, but the objective doesn't depend on it"),
+])
+def test_a_search_that_cant_be_set_up_is_an_error(source, message):
+    with pytest.raises(ValueError, match=message) as raised:
+        _calc(source, _namespace())
+    assert any("in this %%showcalc statement" in note for note in raised.value.__notes__)
+
+
+def test_an_optimized_objective_has_a_value():
+    namespace = _namespace()
+    with pytest.raises(ValueError, match="the objective has a value"):
+        _calc(PARABOLA + "maximize(y)\nmaximize(y)\n", namespace)
+
+
+# ------------------------------------------------------------------ cells
+
+
+def test_the_lines_are_drawn_again_with_the_optimum():
+    output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
+    # y's line with r's value put in, and r in the design style
+    assert r"&=   1.5   \cdot  \left(  3 -  1.5   \right)" in output
+    assert r"y &=   {\color{purple}{\boxed{r}}}  \cdot" in output
+
+
+def test_running_the_cell_again_searches_again():
+    namespace = _namespace()
+    for _ in range(2):
+        _calc(PARABOLA + "maximize(y)\n", namespace)
+        assert namespace["r"] == pytest.approx(1.5, rel=1e-6)
+
+
+def test_a_search_in_a_later_cell():
+    namespace = _namespace()
+    _calc(PARABOLA, namespace)
+    _calc("maximize(y)\n", namespace)
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-6)
+    # again: the design variable is one again first
+    _calc("maximize(y)\n", namespace)
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-6)
+    # the equations' cell again: they're unknowns until the search runs
+    _calc(PARABOLA, namespace)
+    assert "r" not in namespace and set(unknowns.registry(namespace).entries) == {"r", "y"}
+    _calc("maximize(y)\n", namespace)
+    assert namespace["y"] == pytest.approx(2.25)
+
+
+@pytest.mark.parametrize("solve", [None, True])
+def test_the_search_runs_whatever_the_solver_setting(solve):
+    namespace = _namespace()
+    _calc(PARABOLA + "maximize(y)\n", namespace, solve=solve)
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-6)
+
+
+def test_no_solve_skips_the_search():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "maximize(y)\n", namespace, solve=False).cell_output
+    assert "**Not optimized:** `%%showcalc --no-solve` skips the search of `maximize(y)`." in output
+    assert "r" not in namespace
+
+
+# ------------------------------------------------------------------ settings
+
+
+def test_grid_points_is_a_setting():
+    params["optimize.grid_points"] = 11
+    assert optimizer.grid_points == 11
+    output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
+    assert "a grid of 11 points" in output
+    with pytest.raises(ValueError, match="whole number, at least 3"):
+        params["optimize.grid_points"] = 2
+
+
+def test_the_settings_are_for_profiles_only():
+    from kilojoule._params import PROFILE_ONLY_SECTIONS
+
+    assert "optimize" in PROFILE_ONLY_SECTIONS
+
+
+def test_a_limits_relation_isnt_the_solvers():
+    namespace = _namespace()
+    _calc(PARABOLA + "y <= 2\n", namespace, solve=True)
+    registry = unknowns.registry(namespace)
+    assert len(registry.limits) == 1 and all(rel.op is None for rel in registry.relations)
+    assert solver.active(registry, namespace) == [r for r in registry.relations]
+
+
+def test_setup_takes_the_settings():
+    kilojoule.setup("thermo", optimize={"grid_points": 41}, quiet=True)
+    assert params["optimize.grid_points"] == 41
+
+
+def test_a_name_used_again_has_no_old_declaration():
+    # sympy keeps one symbol per name: a later undefined `a` isn't the
+    # design variable an earlier cell declared
+    _calc("a = Design(bounds=(-2, 2))\ny = a**2\nminimize(y)\n", _namespace())
+    unknowns.reset()
+    namespace = _namespace()
+    _calc("z = a*b\na + b == 10\na - b == 2\n", namespace, solve=True)
+    assert namespace["a"] == pytest.approx(6)

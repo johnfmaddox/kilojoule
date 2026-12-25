@@ -878,6 +878,25 @@ def adjust_italics(code, in_subscript=False):
     return _MULTICHAR_TOKEN_RE.sub(_wrap, code)
 
 
+#: a limit's operator, as the solver keeps it
+_LIMIT_OPS = {ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
+
+
+def _optimizer_latex(node, value) -> str:
+    """The objective of ``maximize(...)``, as LaTeX: a name's, or the
+    expression's with its unknowns' names"""
+    if isinstance(node, (ast.Name, ast.Subscript, ast.Attribute)):
+        return _solver.name_latex(ast.unparse(node))
+    try:
+        import sympy
+
+        magnitude = _unknowns._magnitude(value)
+        names = {s: _solver.name_latex(str(s)) for s in sympy.sympify(magnitude).free_symbols}
+        return sympy.latex(magnitude, symbol_names=names)
+    except Exception:
+        return f"\\text{{{ast.unparse(node)}}}"
+
+
 def _source_note(node, source):
     """Exception note pointing at a failing statement, numbered as cell
     lines (the ``%%showcalc`` line is line 1)"""
@@ -1604,6 +1623,9 @@ class Calculations:
         # whether the solver (roadmap feature 4) runs on this cell, and how
         self.solve = params["solver.enabled"] if solve is None else bool(solve)
         self.solve_method = solve if isinstance(solve, str) else params["solver.method"]
+        # --no-solve: the optimizer doesn't search either (roadmap feature 14)
+        self._no_search = solve is False
+        self._optimizing = False  # whether the cell calls maximize(...) or minimize(...)
         self.lenient = None  # the cell's unknowns, while it runs
         self._in_compound = False
         self._body_equations = {}  # row -> EquationPart, #= lines in bodies
@@ -1653,7 +1675,7 @@ class Calculations:
         registry.outputs = [c for c in registry.outputs if not self._cell.reruns(c._cell)]
         self._cleared = []
         self._touched = []  # other cells' outputs to update
-        if registry.relations or registry.solved or registry.given:
+        if registry.relations or registry.solved or registry.given or registry.limits:
             self._cleared = _solver.forget_cell(registry, self.namespace, self._cell, given=self.solve)
             # other cells' lines drawn with values just cleared show
             # their unknowns again (D98)
@@ -1669,6 +1691,10 @@ class Calculations:
         self._display_options = options
         self._number_labels(cell, options)
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
+        # lines with design variables are drawn again once the optimizer
+        # gives them values, as the solver's unknowns are
+        self._optimizing = not self.strict and not self._no_search and any(
+            isinstance(part, Statement) and self._optimization_call(part.node) is not None for part in cell.parts)
         captured = {}
         self._captured = captured
         self._redraws = {}
@@ -1825,7 +1851,9 @@ class Calculations:
             number = self._labels.get(label) if label else None
             for rel in lenient.pending:
                 rel.cell, rel.label, rel.method = self._cell, number, method
-                if rel.given is not None:
+                if rel.op is not None:
+                    registry.limits.append(rel)  # a limit, for the optimizer
+                elif rel.given is not None:
                     registry.given[rel.target] = rel
                 else:
                     registry.relations.append(rel)
@@ -1862,7 +1890,7 @@ class Calculations:
         put a placeholder where its output went, so that once the solver
         gives its unknowns values it can be drawn again as a full
         calculation (roadmap feature 4, D96)"""
-        if not self.solve or self.lenient is None or self._in_compound:
+        if not (self.solve or self._optimizing) or self.lenient is None or self._in_compound:
             return
         if isinstance(result, FormatCalculation):
             if not result.unknown or result.declaration or result.error:
@@ -2642,6 +2670,13 @@ class Calculations:
                 depends = lenient.missing(a) | lenient.missing(b)
                 pair = (values[i], values[i + 1]) if values is not None else None
                 lenient.relate(a, b, value=pair, depends=depends)
+        elif unknown and lenient is not None and limit and not bare:
+            # x[6] >= 0.88 with unknowns: a limit for the optimizer
+            written = [node.value.left, *node.value.comparators]
+            for i, (a, b) in enumerate(zip(written, written[1:])):
+                depends = lenient.missing(a) | lenient.missing(b)
+                if depends:
+                    lenient.relate(a, b, depends=depends, op=_LIMIT_OPS[type(node.value.ops[i])])
         check = None
         if values is not None and not unknown:
             size = _equations.scale(evaluator, sides, values)
@@ -2714,20 +2749,88 @@ class Calculations:
     def _optimization(self, node, call, source_code, lenient):
         """Run one of the optimizer's calls with the cell's unknowns as
         symbols, as they are its objectives and design variables, and
-        assign what it gives (``front = tradeoff(...)``). The optimizer
-        isn't in this version yet: the call checks its arguments and warns,
-        and shows nothing."""
+        assign what it gives (``front = tradeoff(...)``)
+
+        ``maximize(...)`` and ``minimize(...)`` search (roadmap feature
+        14, :mod:`~kilojoule._showcalc.optimizer`): the result is written
+        back as the solver's values are, and the cell's lines and earlier
+        cells' are drawn again with it. The report is the statement's
+        output. ``target`` and ``tradeoff`` aren't in this version yet:
+        the call checks its arguments and warns, and shows nothing.
+        """
         if lenient is not None:
             lenient.begin(node.lineno + 1, node)
             for name in sorted(lenient.missing(call)):
                 lenient.supply(name)
-        outcome = Evaluator(self.namespace, lenient).outcome(call)
+        requests = []
+        token = _optimize._REQUESTS.set(requests if lenient is not None else None)
+        try:
+            outcome = Evaluator(self.namespace, lenient).outcome(call)
+        finally:
+            _optimize._REQUESTS.reset(token)
         if not outcome.ok:
             outcome.error.add_note(_source_note(node, source_code))
             raise outcome.error
         if isinstance(node, ast.Assign):
             self.namespace[node.targets[0].id] = outcome.value
-        return "", outcome.value
+        shown = []
+        for request in requests:
+            try:
+                shown.append(self._search(node, call, request, lenient))
+            except Exception as error:
+                error.add_note(_source_note(node, source_code))
+                raise
+        return "\n\n".join(m for m in shown if m), outcome.value
+
+    def _search(self, node, call, request, lenient) -> str:
+        """Search for `request`'s optimum (roadmap feature 14), write it
+        back, draw the lines that used its values again, and give the
+        report, as Markdown"""
+        from . import styles
+        from ._showcalc import optimizer as _optimizer
+
+        verb = {"maximize": "Maximized", "minimize": "Minimized"}[request.kind]
+        if self._no_search:
+            return f"**Not optimized:** `%%showcalc --no-solve` skips the search of `{ast.unparse(node)}`."
+        search = _optimizer.Search(request.kind, call.args[0], request.objective, request.over, self.namespace,
+                                   lenient.registry, lenient.missing, node.lineno + 1, ast.unparse(node))
+        result = search.run()
+        domains = [_optimizer.domain_latex(d, numeric_to_string, lambda t: styles.apply("design", t))
+                   for d in search.designs]
+        objective = _optimizer_latex(call.args[0], request.objective)
+        head = f"${objective}$ over " + _solver._join([f"${d}$" for d in domains])
+        if search.limits:
+            head += (", within the limit" + ("s" if len(search.limits) > 1 else "") + " on "
+                     + _solver.references(search.limits, self._cell))
+        if result.best is None:
+            return f"**Not optimized:** {head}: {result.note}."
+        best = result.best
+        add_column = None
+        if lenient is not None:
+            def add_column(base, value, index):
+                return lenient.add_column(base, value, f"{base}[{index!r}] (solved)", index)
+        written = search.write(best, self._cell, add_column)
+        designs = [d.name for d in search.designs]
+        rows = [f"  {objective} &= {numeric_to_string(best.value)}"]
+        for name in designs + [n for n in written if n not in designs]:
+            if isinstance(call.args[0], ast.Name) and str(name) == call.args[0].id:
+                continue  # the objective, shown first
+            role = "design" if name in designs else "solved"
+            value = best.known[name]
+            shown = _optimizer._value_latex(value, numeric_to_string)
+            rows.append(f"  {styles.apply(role, _solver.name_latex(name))} &= {shown}")
+        text = (f"**{verb}** {head}: {result.method}; {result.evaluations} "
+                f"point{'' if result.evaluations == 1 else 's'} evaluated.\n\n"
+                "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
+        notes = search.notes(result)
+        if notes:
+            text += "\n\n" + "\n".join(f"- {n}" for n in notes)
+        self._redraw_ready()
+        # earlier cells' lines too, in their outputs (D98)
+        for other in _unknowns.registry(self.namespace).outputs:
+            if other is not self and other._redraw_ready(by=self._cell):
+                self._touch(other)
+        return text
 
     def _process_compound(self, node, source_code, options=None):
         """Run an ``if`` statement or a ``for`` loop once, as Python runs

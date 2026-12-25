@@ -52,7 +52,7 @@ CONFIG_FILE = "kilojoule.toml"
 # sections of the user's file that apply to every notebook by themselves
 AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib", "formulas")
 # sections that change values or their units: only in a profile
-PROFILE_ONLY_SECTIONS = ("properties", "units", "solver")
+PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize")
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
 # sections read by kiloJoule's tools, not by notebooks: [problems] lists
@@ -100,6 +100,16 @@ def _seconds(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < float("inf"):
         raise ParameterError(f"must be a number of seconds greater than 0, not {value!r}")
     return float(value)
+
+
+def _whole(least):
+    """A check for a whole number, at least `least`"""
+    def check(value):
+        if isinstance(value, bool) or not isinstance(value, int) or value < least:
+            raise ParameterError(f"must be a whole number, at least {least}, not {value!r}")
+        return value
+
+    return check
 
 
 def _boolean(value):
@@ -491,6 +501,17 @@ def _parameters():
             "how long, in seconds, the solver tries for a symbolic solution of a group of "
             "equations before it solves them numerically ('auto') or gives up ('symbolic')",
             _attribute("kilojoule._showcalc.solver", "time_limit")),
+        # -- the optimizer (roadmap feature 14)
+        "optimize.grid_points": _Parameter(
+            21, _whole(3),
+            "how many points across a design variable's range the optimizer evaluates before it "
+            "refines the best: this many for one variable, fewer each for more",
+            _attribute("kilojoule._showcalc.optimizer", "grid_points")),
+        "optimize.max_combinations": _Parameter(
+            1000, _whole(1),
+            "the most combinations of listed design values (Design(..., values=[...])) the "
+            "optimizer tries, each with a search over the ranges",
+            _attribute("kilojoule._showcalc.optimizer", "max_combinations")),
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "

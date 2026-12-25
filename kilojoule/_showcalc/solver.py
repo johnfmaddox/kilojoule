@@ -162,6 +162,9 @@ class Relation:
     method: str | None = None
     """its line's ``#[solve=…]`` marker: how the equations solved with it
     are solved, rather than the cell's method"""
+    op: str | None = None
+    """for a limit (roadmap feature 14), ``lhs op rhs``: ``"<"``,
+    ``"<="``, ``">"`` or ``">="``; ``None`` for an equation"""
     _code: tuple = None
 
     def reference(self, cell: CellRef | None = None) -> str:
@@ -188,13 +191,14 @@ def _load(node):
     return node
 
 
-def relation(lhs, rhs, variables, namespace, registry, line, statement, values=None, target=None):
+def relation(lhs, rhs, variables, namespace, registry, line, statement, values=None, target=None, op=None):
     """A :class:`Relation` ``lhs == rhs``, with the unknowns `variables`
 
     :param lhs: the left side, an expression (an assignment's target)
     :param rhs: the right side, an expression, or its code as text
     :param values: the sides worked out with the unknowns as symbols, if
         they could be: ``(lhs, rhs)``
+    :param op: for a limit, ``lhs op rhs``, its operator (``"<="``)
     """
     if isinstance(rhs, str):
         rhs = ast.parse(rhs, mode="eval").body
@@ -212,8 +216,8 @@ def relation(lhs, rhs, variables, namespace, registry, line, statement, values=N
     }
     bindings = {name: namespace[name] for name in read if name in namespace}
     found = Relation(lhs, rhs, tuple(variables), symbols, bindings=bindings, line=line, statement=statement,
-                     source=f"{ast.unparse(lhs)} == {ast.unparse(rhs)}" if lhs is not None else ast.unparse(rhs),
-                     target=target)
+                     source=f"{ast.unparse(lhs)} {op or '=='} {ast.unparse(rhs)}" if lhs is not None
+                     else ast.unparse(rhs), target=target, op=op)
     if values is not None:
         try:
             found.residual = _difference(*values)
@@ -486,6 +490,10 @@ class Solved:
     method: str
     cell: CellRef | None = None
     """the cell whose run solved it"""
+    entry: object = None
+    """for a value the optimizer gave (roadmap feature 14), the unknown's
+    registry entry, put back when the value is cleared: a design variable
+    is one again"""
 
 
 @dataclass
@@ -1519,11 +1527,18 @@ def _magnitude_in(value, units):
 def _evaluate(rel, namespace, registry, known, trials):
     """The relation's sides, with `trials` (variable -> value) for its
     unknowns and `known` for values solved so far"""
+    return evaluate_codes(rel.codes(), rel.bindings, namespace, known, trials)
+
+
+def evaluate_codes(codes, bindings, namespace, known, trials=None) -> list:
+    """The values of compiled expressions `codes` (``None`` for none),
+    with `bindings` (the names they read that had values when written),
+    and the values of unknowns `known` and `trials` (variable -> value)"""
     globals_ = dict(namespace)
-    globals_.update(rel.bindings)
+    globals_.update(bindings)
     cells = {}
     families = {}
-    for name, value in (*known.items(), *trials.items()):
+    for name, value in (*known.items(), *(trials or {}).items()):
         if isinstance(name, _unknowns.Cell):
             cells[name] = value
         elif isinstance(name, _unknowns.Indexed):
@@ -1535,8 +1550,7 @@ def _evaluate(rel, namespace, registry, known, trials):
             globals_[base] = _Family(base, values)
     token = _TRIAL.set((globals_, cells))
     try:
-        lhs_code, rhs_code = rel.codes()
-        return eval(lhs_code, globals_), eval(rhs_code, globals_)
+        return [None if code is None else eval(code, globals_) for code in codes]
     finally:
         _TRIAL.reset(token)
 
@@ -1792,6 +1806,11 @@ def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
         if holds(name, solved, namespace):
             clear(name, namespace)
         del registry.solved[name]
+        if solved.entry is not None:
+            # the optimizer's value: an unknown (a design variable) again,
+            # and the other cells' equations still hold
+            registry.entries[name] = solved.entry
+            continue
         auto = registry.columns.get(getattr(name, "base", None))
         if auto is not None and auto.statement.endswith("(solved)") and not auto.column.dict:
             # the column the solver added for cp[3]: added again if solved again
@@ -1810,6 +1829,7 @@ def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
                 clear(name, namespace)
             del registry.given[name]
     registry.relations = [rel for rel in registry.relations if not mine(rel) and id(rel) not in stale]
+    registry.limits = [rel for rel in registry.limits if not mine(rel)]
     kept = set(registry.relations)
     for key in [k for k in registry.failed if not k[0] <= kept]:
         del registry.failed[key]

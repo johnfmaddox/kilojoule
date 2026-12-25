@@ -1,22 +1,57 @@
 """The optimizer's calls (roadmap feature 14): ``maximize``, ``minimize``,
 ``target`` and ``tradeoff``.
 
-The optimizer isn't in this version of kiloJoule yet. Its syntax is
-reserved, as the solver's is (feature 4): what a notebook writes is
-checked now, so a notebook written during the term runs unchanged when
-the optimizer lands. Until then each call checks its arguments, warns at
-the notebook's line, and changes nothing.
-
 Design variables are declared with :func:`~kilojoule._showcalc.unknowns.Design`;
 limits are ``<``, ``<=``, ``>`` and ``>=`` statements in a ``%%showcalc``
 cell, as equations are ``==`` statements.
+
+``maximize`` and ``minimize`` search in a ``%%showcalc`` cell, which
+keeps the equations the search solves
+(:mod:`kilojoule._showcalc.optimizer`): there each call checks its
+arguments and hands the cell a :class:`Request`. Outside one there are
+no equations to solve, so a call checks its arguments, warns at the
+notebook's line, and changes nothing, as an equation does nothing
+outside one. ``target`` and ``tradeoff`` aren't in this version yet:
+their syntax is reserved, so each call checks its arguments, warns, and
+changes nothing.
 """
 
+import contextvars
 import numbers
+from dataclasses import dataclass
 
 from ._params import solver_warning
 
 OPTIMIZER_NOTE = "kiloJoule's optimizer isn't in this version yet: the call is checked, and changes nothing."
+OUTSIDE_NOTE = ("the optimizer searches only in a %%showcalc cell, which keeps the equations it solves: "
+                "here the call is checked, and changes nothing")
+
+#: the requests of the ``%%showcalc`` statement running now, a list, or
+#: ``None`` outside one
+_REQUESTS = contextvars.ContextVar("kilojoule_optimizer_requests", default=None)
+
+
+@dataclass
+class Request:
+    """A call of ``maximize`` or ``minimize`` in a ``%%showcalc`` cell,
+    checked: the cell searches"""
+
+    kind: str
+    """``"maximize"`` or ``"minimize"``"""
+    objective: object
+    """the objective's value, holding the unknowns"""
+    over: list | None = None
+    """the design variables to search, if not all"""
+
+
+def _request(kind, objective, over) -> bool:
+    """Hand the ``%%showcalc`` cell running the call a :class:`Request`:
+    whether there is one"""
+    requests = _REQUESTS.get()
+    if requests is None:
+        return False
+    requests.append(Request(kind, objective, None if over is None else _listed(over)))
+    return True
 
 
 def _optimization(function):
@@ -38,8 +73,10 @@ def maximize(objective, /, *, over=None):
 
     ``maximize(eta_th)`` searches every design variable (:func:`Design`)
     that `objective` depends on, within the limits (``x[6] >= 0.88``
-    statements) that apply. The optimizer isn't in this version yet: the
-    call is checked, warns, and changes nothing.
+    statements) that apply, and writes the best design and the values
+    solved with it back, as the solver does. It searches in a
+    ``%%showcalc`` cell: outside one the call is checked, warns, and
+    changes nothing.
 
     :param objective: the quantity to make largest: a name, a table
         entry or a formula, holding a design variable
@@ -52,7 +89,8 @@ def maximize(objective, /, *, over=None):
     """
     _objective("maximize", objective)
     _over(over)
-    solver_warning(f"maximize: {OPTIMIZER_NOTE}")
+    if not _request("maximize", objective, over):
+        solver_warning(f"maximize: {OUTSIDE_NOTE}")
 
 
 @_optimization
@@ -65,7 +103,8 @@ def minimize(objective, /, *, over=None):
     """
     _objective("minimize", objective)
     _over(over)
-    solver_warning(f"minimize: {OPTIMIZER_NOTE}")
+    if not _request("minimize", objective, over):
+        solver_warning(f"minimize: {OUTSIDE_NOTE}")
 
 
 @_optimization
