@@ -17,7 +17,6 @@ from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-NOT_YET = "optimizer isn't in this version"
 OUTSIDE = "searches only in a %%showcalc cell"
 
 
@@ -120,13 +119,12 @@ def test_values_with_units_are_checked_against_them():
 
 
 def test_each_call_warns_and_changes_nothing():
-    # maximize, minimize and target search only in %%showcalc; tradeoff
-    # not yet
+    # maximize, minimize, target and tradeoff search only in %%showcalc
     r_p = Design(bounds=(2, 30))
     work = Quantity(1, "kJ") * r_p
     for call, note in ((lambda: maximize(work), OUTSIDE), (lambda: minimize(work, over=[r_p]), OUTSIDE),
                        (lambda: target(work, Quantity(5, "kJ")), OUTSIDE),
-                       (lambda: tradeoff(maximize=work, minimize=r_p, points=5), NOT_YET)):
+                       (lambda: tradeoff(maximize=work, minimize=r_p, points=5), OUTSIDE)):
         with pytest.warns(UserWarning, match=note):
             assert call() is None
 
@@ -230,15 +228,15 @@ def test_a_tradeoff_needs_two_objectives():
         tradeoff(maximize=r_p)
     with pytest.raises(ValueError, match="has 0 objectives"):
         tradeoff()
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         tradeoff(maximize=[r_p, 2 * r_p])
 
 
 def test_a_tradeoff_takes_targets_as_pairs():
     r_p = Design(bounds=(2, 30))
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         tradeoff(minimize=r_p, target=(3 * r_p, 10))
-    with pytest.warns(UserWarning, match=NOT_YET):
+    with pytest.warns(UserWarning, match=OUTSIDE):
         tradeoff(target=[(3 * r_p, 10), (r_p, 5)])
     with pytest.raises(TypeError, match=r"takes a pair, \(objective, value\), or a list of pairs"):
         tradeoff(minimize=r_p, target=3 * r_p)
@@ -328,15 +326,17 @@ def test_many_values_are_shortened_in_the_list():
 
 def test_showcalc_runs_the_calls_with_the_cells_unknowns():
     # tradeoff first: maximize gives W a value
-    source = CYCLE + "front = tradeoff(maximize=W, minimize=p_2)\nmaximize(W, over=[r_p, n])\n"
+    source = CYCLE + "front = tradeoff(maximize=W, minimize=r_p, points=3)\nmaximize(W, over=[r_p, n])\n"
     namespace = _namespace(p_1=Quantity(100, "kPa"))
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         output = Calculations(namespace=namespace, input_string=source).cell_output
-    assert [str(w.message).split(":")[0] for w in caught if NOT_YET in str(w.message)] == ["tradeoff"]
-    assert "**Maximized** $W$" in output  # the search ran (tests/test_optimizer.py)
+    assert not [w for w in caught if OUTSIDE in str(w.message)]
+    # the searches ran (tests/test_optimizer.py)
+    assert "**Trade-off** between $W$ (maximized)" in output
+    assert "**Maximized** $W$" in output
     assert "wasn't run" not in output
-    assert namespace["front"] is None
+    assert isinstance(namespace["front"], kilojoule.Front)
     assert "front" not in unknowns.registry(namespace).entries
 
 

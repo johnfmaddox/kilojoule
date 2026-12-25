@@ -109,7 +109,10 @@ def _best_word(search, best) -> str:
 
 
 def _status(point, search, best, cell=None) -> str:
-    if point is best:
+    if search.kind == "tradeoff":
+        if any(point is b for b in best):
+            return "on the front"
+    elif point is best:
         return _best_word(search, best)
     if point.score is None:
         return "not evaluated: " + (point.error or "it failed")
@@ -119,70 +122,123 @@ def _status(point, search, best, cell=None) -> str:
         if not missed:
             return "outside the limits"
         return ("misses the limit" + ("s" if len(missed) > 1 else "") + " on " + _solver.references(missed, cell))
-    return ""
+    return "dominated" if search.kind == "tradeoff" else ""
 
 
 # ---------------------------------------------------------------- the table
 
 
-def table_markdown(search, result, objective_latex, caption, cell=None) -> str:
+def _columns(search, points, latexes) -> list:
+    """The table's columns for `points`, ``(header, cells, raw values,
+    name)``: each design variable, then each goal's value, and a
+    target's miss"""
+    columns = []
+    for d in search.designs:
+        values = [p.designs.get(d.name) for p in points]
+        sample = d.at(0.0) if d.variable is not None else next((v for v in values if v is not None), None)
+        units = _shown_units(sample)
+        columns.append((_header(_solver.name_latex(d.name), _units_text(units)), _numbers(values, units, gaps=True),
+                        values, str(d.name)))
+    for i, (goal, latex) in enumerate(zip(search.goals, latexes)):
+        values = [p.values[i] if p.values else None for p in points]
+        sample = next((v for v in values if v is not None), None)
+        units = _shown_units(sample)
+        columns.append((_header(latex, _units_text(units)), _numbers(values, units, spread=True), values, goal.text))
+        if goal.kind != "target":
+            continue
+        # the miss, the objective less the target, in its units; a miss
+        # that's rounding (Brent's method's last digits, or a trade-off's
+        # constrained searches') shows as 0
+        if search.kind == "target":
+            noise = 1e-9 * max(abs(goal.target), search._largest, 1e-300)
+        else:
+            seen = [abs(p.misses[i]) for p in points if p.misses and p.misses[i] is not None]
+            noise = 1e-6 * max([abs(goal.target), *seen, 1e-300])
+        misses = [None if not p.misses or p.misses[i] is None else _miss(goal, p.misses[i], noise) for p in points]
+        sample = next((m for m in misses if m is not None), None)
+        units = getattr(sample, "units", None)
+        header = "miss" if len(search.goals) == 1 else f"${latex}$ miss"
+        columns.append((header + (f" [{_units_text(units)}]" if _units_text(units) else ""),
+                        _numbers(misses, units, spread=True), misses, f"{goal.text} miss"))
+    return columns
+
+
+def _miss(goal, miss, noise):
+    """A target goal's miss as a quantity in the target's units (a
+    temperature as a difference), 0 if it's rounding"""
+    from ..units import Quantity
+    from .optimizer import _difference_units
+
+    miss = miss if abs(miss) > noise else 0.0
+    return miss if goal.units is None else Quantity(miss, _difference_units(goal.units))
+
+
+def _render(caption, columns, points, bold=()) -> str:
+    """A Markdown table under an italic caption; the rows of `bold` in
+    bold"""
+    lines = [f"*{_markdown_text(caption)}*", "",
+             "| " + " | ".join(c[0] for c in columns) + " |",
+             "|" + "".join("---|" if i else ":---|" for i in range(len(columns)))]
+    for i, point in enumerate(points):
+        cells = [_markdown_text(str(c[1][i])) for c in columns]
+        if any(point is b for b in bold):
+            cells = [f"**{c}**" if c else c for c in cells]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def table_markdown(search, result, latexes, caption, cell=None) -> str:
     """The points `search` evaluated, as a Markdown table under an
     italic caption: every listed value or combination, the grid's points
-    over ranges, and the optimum, in bold. The local search's other
-    points, which crowd round the optimum, are counted in the caption.
+    over ranges, and the optimum, in bold (a trade-off's front points).
+    The local search's other points, which crowd round the optimum, are
+    counted in the caption.
 
     A pipe table, as the formula library's tables are, so that the
     headers' math is typeset in every notebook front end (an HTML table's
     isn't in VS Code's), and pandoc makes it a LaTeX table in the PDF
     export.
 
-    :param objective_latex: the objective as LaTeX, for its header
+    :param latexes: the objectives as LaTeX, for their headers (one, or
+        a list for a trade-off)
     :param caption: the table's caption, plain text
     :param cell: the call's cell, which a limit in another cell is
         named with
     """
-    best = result.best
+    latexes = [latexes] if isinstance(latexes, str) else list(latexes)
+    if search.kind == "tradeoff":
+        best = list(result.front)
+        bests = best
+    else:
+        best = result.best
+        bests = [best] if best is not None else []
     evaluated = _points(search)
-    points = [p for p in evaluated if p.grid or not search.ranges or p is best]
+    points = [p for p in evaluated if p.grid or not search.ranges or any(p is b for b in bests)]
     left = len(evaluated) - len(points)
     if left:
-        best_text = {"optimum": "the optimum", "met": "the design that meets the target",
-                     "closest": "the closest design"}[_best_word(search, best)] if best is not None else "the best"
-        caption += (f" (the grid's points and {best_text}; {left} more "
-                    + ("point of the local search isn't" if left == 1 else "points of the local search aren't")
-                    + " listed)")
-    columns = []  # (header, [cell text])
-    for d in search.designs:
-        values = [p.designs.get(d.name) for p in points]
-        sample = d.at(0.0) if d.variable is not None else next((v for v in values if v is not None), None)
-        units = _shown_units(sample)
-        columns.append((_header(_solver.name_latex(d.name), _units_text(units)), _numbers(values, units, gaps=True)))
-    sample = next((p.value for p in points if p.value is not None), None)
-    units = _shown_units(sample)
-    columns.append((_header(objective_latex, _units_text(units)),
-                    _numbers([p.value for p in points], units, spread=True)))
-    if search.kind == "target":
-        # the miss, the objective less the target, in its units
-        # a miss that's rounding (Brent's method's last digits) shows as 0
-        noise = 1e-9 * max(abs(search.target), search._largest, 1e-300)
-        misses = [None if p.miss is None else search.miss_quantity(p) * (1.0 if abs(p.miss) > noise else 0.0) for p in points]
-        sample = next((m for m in misses if m is not None), None)
-        units = getattr(sample, "units", None)
-        columns.append(("miss" + (f" [{_units_text(units)}]" if _units_text(units) else ""),
-                        _numbers(misses, units, spread=True)))
+        if search.kind == "tradeoff":
+            best_text = "the front's"
+        else:
+            best_text = {"optimum": "the optimum", "met": "the design that meets the target",
+                         "closest": "the closest design"}[_best_word(search, best)] if best is not None else "the best"
+        caption += (f" (the grid's points and {best_text}" + (" points" if search.kind == "tradeoff" else "")
+                    + f"; {left} more " + ("point of the local search isn't" if left == 1
+                                           else "points of the local search aren't") + " listed)")
+    columns = _columns(search, points, latexes)
     statuses = [_status(p, search, best, cell) for p in points]
     if any(statuses):
-        columns.append(("", statuses))
+        columns.append(("", statuses, statuses, ""))
+    return _render(caption, columns, points, bests)
 
-    lines = [f"*{_markdown_text(caption)}*", "",
-             "| " + " | ".join(h for h, _ in columns) + " |",
-             "|" + "".join("---|" if i else ":---|" for i in range(len(columns)))]
-    for i, point in enumerate(points):
-        cells = [_markdown_text(str(cells[i])) for _, cells in columns]
-        if point is best:
-            cells = [f"**{c}**" if c else c for c in cells]
-        lines.append("| " + " | ".join(cells) + " |")
-    return "\n".join(lines)
+
+def front_table(search, result, latexes, caption):
+    """A trade-off's front: ``(markdown, names, rows)``, the table the
+    cell shows, and the :class:`~kilojoule._optimize.Front`'s column
+    names and rows"""
+    columns = _columns(search, result.front, latexes)
+    names = [c[3] for c in columns]
+    rows = [tuple(c[2][i] for c in columns) for i in range(len(result.front))]
+    return _render(caption, columns, result.front), names, rows
 
 
 def _markdown_text(text) -> str:
@@ -386,6 +442,108 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
     handles, labels = ax.get_legend_handles_labels()
     if handles:
         ax.legend(fontsize="small")
+    figure.tight_layout()
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="png", dpi=100)
+    return buffer.getvalue()
+
+
+# ---------------------------------------------------------------- a trade-off's plot
+
+
+#: the most pairs of objectives a trade-off's plot draws
+max_pairs = 6
+
+
+def front_plot_note(search):
+    """Why a trade-off has no plot, or ``None``"""
+    k = len(search.goals)
+    pairs = k * (k - 1) // 2
+    if pairs > max_pairs:
+        return (f"`plot` draws each pair of objectives, and {k} objectives make {pairs} pairs, more than "
+                f"{max_pairs}: the table lists the front")
+    return None
+
+
+def front_figure_html(search, result, latexes, caption) -> str:
+    """A trade-off's front, objective against objective (each pair, for
+    more than two), as an HTML ``<figure>`` holding a PNG"""
+    try:
+        png = _draw_front(search, result, latexes, math=True)
+    except Exception as error:  # mathtext's parser
+        logger.debug("trade-off plot: drawing the labels as plain text (%s)", error)
+        png = _draw_front(search, result, latexes, math=False)
+    b64 = base64.b64encode(png).decode("ascii")
+    alt = _html.escape(caption)
+    return ('<figure style="text-align:center">'
+            f'<img src="data:image/png;base64,{b64}" alt="{alt}" style="max-width:100%">'
+            f"<figcaption>{alt}</figcaption></figure>")
+
+
+def _draw_front(search, result, latexes, math) -> bytes:
+    import matplotlib  # kilojoule's defaults, through its import hook
+    from matplotlib.figure import Figure
+
+    del matplotlib
+    goals = search.goals
+    k = len(goals)
+    pairs = [(i, j) for i in range(k) for j in range(i + 1, k)]
+    columns = min(3, len(pairs))
+    rows = -(-len(pairs) // columns)
+    figure = Figure(figsize=(8 if len(pairs) == 1 else 4.2 * columns, 5 if len(pairs) == 1 else 3.8 * rows))
+    front = list(result.front)
+    others = [p for p in search._cache.values()
+              if p.values and p.feasible(search.tolerance) and not any(p is f for f in front)]
+    units = []
+    for i in range(k):
+        sample = next((p.values[i] for p in front + others if p.values), None)
+        units.append(_shown_units(sample))
+
+    def numbers(points, i):
+        return [_magnitude(p.values[i], units[i]) for p in points]
+
+    def label(i):
+        text = f"${latexes[i]}$" if math else goals[i].text
+        unit = _units_text(units[i])
+        direction = {"maximize": "maximized", "minimize": "minimized", "target": "closest to"}[goals[i].kind]
+        if goals[i].kind == "target":
+            direction += f" {_value_text(goals[i].value)}"
+        return text + (f" [{unit}]" if unit else "") + f" ({direction})"
+
+    markers = ["*", "D", "^", "s", "v", "P"]
+    for n, (i, j) in enumerate(pairs):
+        ax = figure.add_subplot(rows, columns, n + 1)
+        if others:
+            ax.plot(numbers(others, i), numbers(others, j), ".", color="0.6", alpha=0.5, markersize=4,
+                    label="other designs evaluated")
+        if front:
+            order = sorted(range(len(front)), key=lambda m: (numbers(front, i)[m] or 0.0))
+            xs = [numbers(front, i)[m] for m in order]
+            ys = [numbers(front, j)[m] for m in order]
+            # a line only where the front is one curve: two objectives
+            # over ranges alone; listed values or a third objective make
+            # pieces a line would zigzag between
+            curve = search.ranges and not search.lists and len(goals) == 2
+            ax.plot(xs, ys, "o-" if curve else "o", color="C0", markersize=6, label="front")
+        for g, anchor in enumerate(result.anchors[:len(markers)]):
+            name = f"${latexes[g]}$" if math else goals[g].text
+            ax.plot(numbers([anchor], i), numbers([anchor], j), markers[g], color="black",
+                    markersize=12 if g == 0 else 8, zorder=5, label=f"best {name} alone")
+        target_lines = []
+        for g, axis_line in ((i, ax.axvline), (j, ax.axhline)):
+            if goals[g].kind == "target":
+                target = _magnitude(goals[g].value, units[g])
+                if target is not None:
+                    name = f"${latexes[g]}$" if math else goals[g].text
+                    target_lines.append(axis_line(target, color="black", linestyle="--", linewidth=1,
+                                                  label=f"target for {name}, {_value_text(goals[g].value)}"))
+        ax.set_xlabel(label(i))
+        ax.set_ylabel(label(j))
+        ax.grid(True, alpha=0.3)
+        if n == 0:
+            ax.legend(fontsize="small")
+        elif target_lines:
+            ax.legend(handles=target_lines, fontsize="small")
     figure.tight_layout()
     buffer = io.BytesIO()
     figure.savefig(buffer, format="png", dpi=100)

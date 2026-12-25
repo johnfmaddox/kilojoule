@@ -5,14 +5,15 @@ written back as the solver's values are (D94), tagged with the call, and
 cleared when its cell or the equations' cell runs again (step 1); the
 ``#[plot]`` and ``#[table]`` the call's line asks for (step 2);
 ``target``, met by one design or come as close to as possible (step 3,
-D30)."""
+D30); ``tradeoff``'s Pareto front, by the ε-constraint method over
+ranges (step 4, D29)."""
 
 import math
 
 import pytest
 
 import kilojoule
-from kilojoule import Design, Unknown, maximize, minimize, params, target
+from kilojoule import Design, Front, Unknown, maximize, minimize, params, target, tradeoff
 from kilojoule._showcalc import optimizer, solver, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
@@ -41,7 +42,7 @@ def _fresh():
 
 def _namespace(**values):
     namespace = {"Quantity": Quantity, "Unknown": Unknown, "Design": Design, "maximize": maximize,
-                 "minimize": minimize, "target": target, "kj": kilojoule}
+                 "minimize": minimize, "target": target, "tradeoff": tradeoff, "kj": kilojoule}
     namespace.update(values)
     return namespace
 
@@ -642,3 +643,181 @@ def test_a_target_within_limits():
     output = _calc(source, namespace).cell_output
     assert namespace["r"] == pytest.approx(2, rel=1e-9)
     assert "within the limit on line 4" in output
+
+
+# ------------------------------------------------------------------ step 4: tradeoff
+
+
+LISTED = "r = Design(values=[1, 2, 3, 4])\na = r*(5 - r)\nb = r**2\n"
+CURVE = "r = Design(bounds=(0.5, 4))\na = r*(3 - r)\nb = r**2\n"
+
+
+def test_a_tradeoff_over_a_list_keeps_the_designs_none_beats():
+    # a: 4, 6, 6, 4; b: 1, 4, 9, 16 -- r = 3 and 4 are beaten by r = 2 and 1
+    namespace = _namespace()
+    output = _calc(LISTED + "front = tradeoff(maximize=a, minimize=b)\n", namespace).cell_output
+    assert ("**Trade-off** between $a$ (maximized) and $b$ (minimized) over "
+            r"${\color{purple}{\boxed{r}}} \in \{ 1, 2, 3, 4 \}$: each of the 4 values tried, and those "
+            "another beats on every objective dropped; 4 points evaluated, 2 on the front.") in output
+    front = namespace["front"]
+    assert isinstance(front, Front) and len(front) == 2
+    assert front.columns == ["r", "a", "b"]
+    assert list(front) == [{"r": 1, "a": 4, "b": 1}, {"r": 2, "a": 6, "b": 4}]
+    caption, header, rows = _table(output)
+    assert caption == "*The trade-off between a and b over r: the 2 designs on its front*"
+    assert header == ["$r$", "$a$", "$b$"]
+    assert rows == [["1", "4", "1"], ["2", "6", "4"]]
+
+
+def test_a_tradeoff_writes_nothing_back():
+    namespace = _namespace()
+    output = _calc(LISTED + "front = tradeoff(maximize=a, minimize=b)\n", namespace).cell_output
+    registry = unknowns.registry(namespace)
+    assert not registry.solved
+    assert "r" in registry.entries and "a" in registry.entries
+    assert "one of $1$, $2$, $3$, $4$; explored in the trade-off on line 5, not fixed" in output
+
+
+def test_a_tradeoff_over_a_range_by_the_epsilon_constraint_method():
+    # a = r(3 - r) rises to 2.25 at r = 1.5; b = r^2 rises from r = 0.5:
+    # the front is r in [0.5, 1.5], b held to 0.75, 1.25, 1.75 between
+    namespace = _namespace()
+    output = _calc(CURVE + "front = tradeoff(maximize=a, minimize=b, points=5)\n", namespace).cell_output
+    assert ("each objective optimized alone, then `a` with `b` held to each of 3 levels between those "
+            "optima (the ε-constraint method), each by a grid of 21 points, then Brent's method") in output
+    assert ", 5 on the front." in output
+    front = namespace["front"]
+    assert [row["b"] for row in front] == pytest.approx([0.25, 0.75, 1.25, 1.75, 2.25], rel=1e-6)
+    assert list(front["r"]) == pytest.approx([0.5, 0.75**0.5, 1.25**0.5, 1.75**0.5, 1.5], rel=1e-6)
+    assert "- The front reaches the lower end of the range of $r$: it may go on outside it" in output
+
+
+def test_points_sets_the_number_on_the_front():
+    namespace = _namespace()
+    _calc(CURVE + "front = tradeoff(maximize=a, minimize=b)\n", namespace)
+    assert len(namespace["front"]) == optimizer.front_points == 11
+    _calc(CURVE + "front = tradeoff(maximize=a, minimize=b, points=2)\n", namespace)
+    assert len(namespace["front"]) == 2
+
+
+def test_two_ranges_and_two_minimized():
+    # f1 + f2 is least on the diagonal x = y: the front runs from (0, 0)
+    # to (1, 1)
+    namespace = _namespace()
+    source = ("x = Design(bounds=(0, 1))\ny = Design(bounds=(0, 1))\nf1 = x**2 + y**2\n"
+              "f2 = (x - 1)**2 + (y - 1)**2\nfront = tradeoff(minimize=[f1, f2], points=5)\n")
+    output = _calc(source, namespace).cell_output
+    front = namespace["front"]
+    assert front.columns == ["x", "y", "f1", "f2"]
+    assert list(front["f2"]) == pytest.approx([2, 1.5, 1, 0.5, 0], abs=1e-6)
+    assert list(front["x"]) == pytest.approx(list(front["y"]), abs=1e-4)
+    assert "The front reaches both ends of the range of $x$ and both ends of the range of $y$" in output
+
+
+def test_a_target_in_a_tradeoff_has_its_miss():
+    namespace = _namespace()
+    output = _calc(CURVE + "front = tradeoff(target=(b, 4), maximize=a, points=5)\n", namespace).cell_output
+    assert "between $b$ (closest to $4$) and $a$ (maximized)" in output
+    front = namespace["front"]
+    assert front.columns == ["r", "b", "b miss", "a"]
+    assert front[-1]["r"] == pytest.approx(2, rel=1e-6)
+    assert front[0]["r"] == pytest.approx(1.5, rel=1e-6)
+    caption, header, rows = _table(output)
+    assert header == ["$r$", "$b$", "$b$ miss", "$a$"]
+    assert rows[-1][2] in ("0", "0.000", "0.0000")
+
+
+def test_a_tradeoff_with_units_and_a_list():
+    namespace = _namespace(k={"a": 0.01, "b": 0.02}, price={"a": 2.0, "b": 1.0})
+    source = ("t = Design('m', bounds=(Quantity(0.01, 'm'), Quantity(0.2, 'm')))\n"
+              "metal = Design(values=['a', 'b'])\n"
+              "Q = Quantity(10, 'W*m')/(t + k[metal]*Quantity(1, 'm'))\n"
+              "C = Quantity(50, '1/m')*t*price[metal]\n"
+              "T_s = Quantity(20, 'degC') + Q*Quantity(0.5, 'K/W')\n"
+              "Q <= Quantity(300, 'W')\n"
+              "front = tradeoff(minimize=Q, target=(T_s, Quantity(60, 'degC')), points=4)\n")
+    output = _calc(source, namespace).cell_output
+    assert "for each of the 2 values, each objective optimized alone" in output
+    assert "within the limit on line 7" in output
+    front = namespace["front"]
+    assert front.columns == ["t", "metal", "Q", "T_s", "T_s miss"]
+    assert all(row["Q"].to("W").magnitude <= 300 * (1 + 1e-6) for row in front)
+    miss = front["T_s miss"]
+    assert miss.units == kilojoule.units.ureg.delta_degC
+    table = front.to_pandas()
+    assert list(table.columns) == ["t [m]", "metal", "Q [W]", "T_s [°C]", "T_s miss [Δ°C]"]
+    assert len(table) == len(front)
+
+
+def test_the_front_api():
+    front = Front(["r", "a", "name"], [(1.0, Quantity(2, "kJ"), "x"), (2.0, Quantity(3000, "J"), "y")])
+    assert len(front) == 2
+    assert front[1] == {"r": 2.0, "a": Quantity(3000, "J"), "name": "y"}
+    assert list(front["r"]) == [1.0, 2.0]
+    assert front["a"].to("kJ").magnitude.tolist() == pytest.approx([2, 3])
+    assert front["name"] == ["x", "y"]
+    with pytest.raises(KeyError, match="the front's columns are 'r', 'a', 'name'"):
+        front["b"]
+    assert repr(front) == "<Front: 2 designs; columns r, a, name>"
+
+
+def test_three_objectives_over_ranges_are_limited():
+    source = (CURVE + "c = (r - 2)**2\nfront = tradeoff(maximize=a, minimize=[b, c], points=40)\n")
+    with pytest.raises(ValueError, match=r"the levels make 40\^2 = 1600 searches"):
+        _calc(source, _namespace())
+
+
+def test_three_objectives():
+    namespace = _namespace()
+    source = CURVE + "c = (r - 2)**2\nfront = tradeoff(maximize=a, minimize=[b, c], points=3)\n"
+    output = _calc(source, namespace).cell_output
+    assert "held to each of the 3^2 = 9 combinations of 3 levels each between those optima" in output
+    front = namespace["front"]
+    assert front.columns == ["r", "a", "b", "c"]
+    # r from 0.5 (b least) to 2 (c least): every r between is on the front
+    assert min(front["r"]) == pytest.approx(0.5) and max(front["r"]) == pytest.approx(2, rel=1e-6)
+
+
+def test_a_tradeoff_plot_and_table():
+    output = _calc(CURVE + "front = tradeoff(maximize=a, minimize=b, points=5)  #[plot table]\n",
+                   _namespace()).cell_output
+    (png, alt, caption), = _figures(output)
+    assert png.startswith(b"\x89PNG")
+    assert caption == "The trade-off between a and b over r: its front"
+    tables = [line for line in output.split("\n") if line.startswith("*The trade-off")]
+    assert tables[1].startswith("*The trade-off between a and b over r: the ")
+    assert "points evaluated" in tables[1]
+    assert "| **0.500** | **1.2500** | **0.2500** | **on the front** |" in output
+    assert "| 4.000 | -4.0000 | 16.0000 | dominated |" in output
+
+
+def test_a_three_objective_plot_has_a_panel_per_pair():
+    import io
+
+    from matplotlib import image
+
+    source = CURVE + "c = (r - 2)**2\nfront = tradeoff(maximize=a, minimize=[b, c], points=3)  #[plot]\n"
+    (png, alt, caption), = _figures(_calc(source, _namespace()).cell_output)
+    height, width = image.imread(io.BytesIO(png)).shape[:2]
+    assert width > 2 * height  # three panels side by side
+
+
+def test_no_front_when_nothing_meets_the_limits():
+    namespace = _namespace()
+    output = _calc(CURVE + "a >= 5\nfront = tradeoff(maximize=a, minimize=b)\n", namespace).cell_output
+    assert "**No trade-off found:** between $a$ (maximized) and $b$ (minimized)" in output
+    assert "no design found meets the limits" in output
+    assert len(namespace["front"]) == 0
+
+
+def test_a_tradeoff_takes_its_objectives_written_in_the_call():
+    namespace = _namespace()
+    with pytest.raises(TypeError, match=r"write maximize='s objectives in the call"):
+        _calc(CURVE + "front = tradeoff(maximize=[a] + [b])\n", namespace)
+
+
+def test_no_solve_skips_a_tradeoff():
+    namespace = _namespace()
+    output = _calc(LISTED + "front = tradeoff(maximize=a, minimize=b)\n", namespace, solve=False).cell_output
+    assert "**Not optimized:** `%%showcalc --no-solve` skips the search" in output
+    assert namespace.get("front") is None

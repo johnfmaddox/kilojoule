@@ -884,6 +884,40 @@ def adjust_italics(code, in_subscript=False):
 _LIMIT_OPS = {ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
 
 
+def _tradeoff_goals(call, request) -> list:
+    """A trade-off's goals in the order the call writes them, each with
+    its expression from the call (``maximize=[eta_th, W_net]``,
+    ``target=(dp, Quantity(50, 'kPa'))``) and its value from the
+    request: the first is the one the ε-constraint method optimizes"""
+    from ._showcalc.optimizer import Goal
+
+    queues = {kind: list(values) for kind, values in request.goals.items()}
+    goals = []
+    for keyword in call.keywords:
+        kind = keyword.arg
+        if kind not in queues:
+            continue
+        given = keyword.value
+        if kind == "target":
+            single = isinstance(given, ast.Tuple) and len(given.elts) == 2 and not isinstance(
+                given.elts[0], (ast.Tuple, ast.List))
+            nodes = [given] if single else (given.elts if isinstance(given, (ast.List, ast.Tuple)) else None)
+        else:
+            nodes = given.elts if isinstance(given, (ast.List, ast.Tuple)) else [given]
+        if nodes is None or len(nodes) != len(queues[kind]) or (
+                kind == "target" and not all(isinstance(n, ast.Tuple) and len(n.elts) == 2 for n in nodes)):
+            raise TypeError(f"tradeoff: write {kind}='s objectives in the call, as in "
+                            + ("target=(dp, Quantity(50, 'kPa'))" if kind == "target" else f"{kind}=[a, b]")
+                            + ", so that each can be worked out at each design")
+        for item, value in zip(nodes, queues[kind]):
+            if kind == "target":
+                objective, aimed = value
+                goals.append(Goal("target", item.elts[0], objective, aimed))
+            else:
+                goals.append(Goal(kind, item, value))
+    return goals
+
+
 def _difference_units_same(units) -> bool:
     """Whether a difference of values in `units` is in `units` too: not
     for °C or °F"""
@@ -2857,13 +2891,19 @@ class Calculations:
         if isinstance(node, ast.Assign):
             self.namespace[node.targets[0].id] = outcome.value
         shown = []
+        value = outcome.value
         for request in requests:
             try:
                 shown.append(self._search(node, call, request, lenient, options))
             except Exception as error:
                 error.add_note(_source_note(node, source_code))
                 raise
-        return "\n\n".join(m for m in shown if m), outcome.value
+            if request.kind == "tradeoff":
+                # front = tradeoff(...): the table of the front
+                value = request.result
+                if isinstance(node, ast.Assign):
+                    self.namespace[node.targets[0].id] = value
+        return "\n\n".join(m for m in shown if m), value
 
     def _search(self, node, call, request, lenient, options=None) -> str:
         """Search for `request`'s optimum (roadmap feature 14), write it
@@ -2873,9 +2913,11 @@ class Calculations:
         from . import styles
         from ._showcalc import optimizer as _optimizer
 
-        verb = {"maximize": "Maximized", "minimize": "Minimized", "target": None}[request.kind]
         if self._no_search:
             return f"**Not optimized:** `%%showcalc --no-solve` skips the search of `{ast.unparse(node)}`."
+        if request.kind == "tradeoff":
+            return self._tradeoff(node, call, request, lenient, options)
+        verb = {"maximize": "Maximized", "minimize": "Minimized", "target": None}[request.kind]
         search = _optimizer.Search(request.kind, call.args[0], request.objective, request.over, self.namespace,
                                    lenient.registry, lenient.missing, node.lineno + 1, ast.unparse(node),
                                    request.value, request.tol)
@@ -2930,6 +2972,68 @@ class Calculations:
             if other is not self and other._redraw_ready(by=self._cell):
                 self._touch(other)
         return text
+
+    def _tradeoff(self, node, call, request, lenient, options) -> str:
+        """A trade-off's search (roadmap feature 14, D29): the report and
+        the front's table, as Markdown, with the plot and the table of
+        every point if `options` asks for them. The
+        :class:`~kilojoule._optimize.Front` goes to `request.result`.
+        Nothing is written back: the design variables stay design
+        variables, and the closing list says they were explored."""
+        from . import _optimize
+        from . import styles
+        from ._showcalc import optimizer as _optimizer
+        from ._showcalc import optimizer_views as _views
+
+        goals = _tradeoff_goals(call, request)
+        search = _optimizer.Search("tradeoff", None, None, request.over, self.namespace, lenient.registry,
+                                   lenient.missing, node.lineno + 1, ast.unparse(node), goals=goals,
+                                   points=request.points)
+        result = search.run()
+        latexes = [_optimizer_latex(g.node, g.objective) for g in goals]
+        domains = [_optimizer.domain_latex(d, numeric_to_string, lambda t: styles.apply("design", t))
+                   for d in search.designs]
+        named = []
+        for goal, latex in zip(goals, latexes):
+            how = {"maximize": "maximized", "minimize": "minimized"}.get(goal.kind)
+            if how is None:
+                how = f"closest to ${numeric_to_string(goal.value).strip()}$"
+            named.append(f"${latex}$ ({how})")
+        head = "between " + _solver._join(named) + " over " + _solver._join([f"${d}$" for d in domains])
+        if search.limits:
+            head += (", within the limit" + ("s" if len(search.limits) > 1 else "") + " on "
+                     + _solver.references(search.limits, self._cell))
+        for d in search.designs:
+            lenient.explored[d.name] = node.lineno + 1
+        over = _solver._join([str(d.name) for d in search.designs])
+        texts = _solver._join([g.text for g in goals])
+        if not result.front:
+            request.result = _optimize.Front([], [])
+            return f"**No trade-off found:** {head}: {result.note}."
+        count = len(result.front)
+        caption = f"The trade-off between {texts} over {over}: the {count} design" + (
+            "" if count == 1 else "s") + " on its front"
+        table, names, rows = _views.front_table(search, result, latexes, caption)
+        request.result = _optimize.Front(names, rows, table)
+        text = (f"**Trade-off** {head}: {result.method}; {result.evaluations} "
+                f"point{'' if result.evaluations == 1 else 's'} evaluated, {count} on the front.\n\n{table}")
+        notes = search.front_notes(result)
+        parts = []
+        if options is not None and options.plot:
+            note = _views.front_plot_note(search)
+            if note:
+                notes.append(note)
+            else:
+                caption = f"The trade-off between {texts} over {over}: its front"
+                parts.append(_views.front_figure_html(search, result, latexes, caption))
+        if options is not None and options.table:
+            count = search.evaluations
+            caption = f"The trade-off between {texts} over {over}: " + (
+                "the point evaluated" if count == 1 else f"the {count} points evaluated")
+            parts.append(_views.table_markdown(search, result, latexes, caption, self._cell))
+        if notes:
+            text += "\n\n" + "\n".join(f"- {n}" for n in notes)
+        return text + "".join(f"\n\n{part}" for part in parts)
 
     @staticmethod
     def _target_miss(search, best, objective) -> str:

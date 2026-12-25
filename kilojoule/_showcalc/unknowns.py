@@ -256,11 +256,11 @@ def Design(units=None, *, name=None, bounds=None, values=None, guess=None):
 
     ``r_p = Design(bounds=(2, 30))`` or ``D = Design("in", values=[0.5,
     0.75, 1])`` declares one; ``maximize(...)``, ``minimize(...)``,
-    ``target(...)`` and ``tradeoff(...)`` search over it. Until then it
-    is an unknown, as ``Unknown(...)`` gives: later lines use it as a
-    symbol, and the cell lists it at the end. The optimizer isn't in this
-    version of kiloJoule yet; until it is, the arguments are checked here
-    and listed with the cell's unknowns.
+    ``target(...)`` and ``tradeoff(...)`` search over it, in a
+    ``%%showcalc`` cell (docs/optimizer.md). Until then it is an unknown,
+    as ``Unknown(...)`` gives: later lines use it as a symbol, and the
+    cell lists it at the end. The arguments are checked here and listed
+    with the cell's unknowns.
 
     :param units: as for :func:`Unknown`
     :param name: as for :func:`Unknown`
@@ -953,6 +953,9 @@ class Session:
     functions_used: dict = field(default_factory=dict)
     """name -> the lines that used it, for each function a call form made
     in place of a table column (D114)"""
+    explored: dict = field(default_factory=dict)
+    """name -> the line of the trade-off that explored the design
+    variable without fixing it (roadmap feature 14, D29)"""
 
     def __post_init__(self):
         if self.registry is None:
@@ -1685,6 +1688,8 @@ class Session:
                 text += "; " + _units_note(entry)
                 if entry.declaration is not None:
                     text += "; " + _declaration_note(entry.declaration)
+                if name in self.explored:
+                    text += f"; explored in the trade-off on line {self.explored[name]}, not fixed"
             else:
                 text = f"{symbol(name)}"
                 if entry.line is not None:

@@ -5,15 +5,13 @@ Design variables are declared with :func:`~kilojoule._showcalc.unknowns.Design`;
 limits are ``<``, ``<=``, ``>`` and ``>=`` statements in a ``%%showcalc``
 cell, as equations are ``==`` statements.
 
-``maximize``, ``minimize`` and ``target`` search in a ``%%showcalc``
-cell, which keeps the equations the search solves
-(:mod:`kilojoule._showcalc.optimizer`): there each call checks its
-arguments and hands the cell a :class:`Request`. Outside one there are
-no equations to solve, so a call checks its arguments, warns at the
-notebook's line, and changes nothing, as an equation does nothing
-outside one. ``tradeoff`` isn't in this version yet: its syntax is
-reserved, so each call checks its arguments, warns, and changes
-nothing.
+Each searches in a ``%%showcalc`` cell, which keeps the equations the
+search solves (:mod:`kilojoule._showcalc.optimizer`): there each call
+checks its arguments and hands the cell a :class:`Request`. Outside one
+there are no equations to solve, so a call checks its arguments, warns
+at the notebook's line, and changes nothing, as an equation does
+nothing outside one. ``tradeoff`` gives a :class:`Front`, a table of
+the designs on the trade-off's front.
 """
 
 import contextvars
@@ -22,7 +20,6 @@ from dataclasses import dataclass
 
 from ._params import solver_warning
 
-OPTIMIZER_NOTE = "kiloJoule's optimizer isn't in this version yet: the call is checked, and changes nothing."
 OUTSIDE_NOTE = ("the optimizer searches only in a %%showcalc cell, which keeps the equations it solves: "
                 "here the call is checked, and changes nothing")
 
@@ -48,16 +45,96 @@ class Request:
     """for a target, how near counts as met: a fraction of the target, or
     a quantity in the objective's units; ``None`` for
     ``display.check_tolerance``"""
+    goals: dict | None = None
+    """for a trade-off, ``{"maximize": [...], "minimize": [...],
+    "target": [(objective, value), ...]}``"""
+    points: int | None = None
+    """for a trade-off, its ``points=``"""
+    result: object = None
+    """for a trade-off, the :class:`Front` the cell found: what the call
+    gives"""
 
 
-def _request(kind, objective, over, value=None, tol=None) -> bool:
+def _request(kind, objective, over, value=None, tol=None, goals=None, points=None) -> bool:
     """Hand the ``%%showcalc`` cell running the call a :class:`Request`:
     whether there is one"""
     requests = _REQUESTS.get()
     if requests is None:
         return False
-    requests.append(Request(kind, objective, None if over is None else _listed(over), value, tol))
+    requests.append(Request(kind, objective, None if over is None else _listed(over), value, tol, goals, points))
     return True
+
+
+class Front:
+    """A trade-off's Pareto front (roadmap feature 14, D29): a row for
+    each design on it, where no objective can get better without another
+    getting worse
+
+    ``front = kj.tradeoff(maximize=eta_th, minimize=C_total)``, in a
+    ``%%showcalc`` cell. A column for each design variable and each
+    objective (a target has its value's column and its miss's,
+    ``"dp miss"``), named as written. ``front["eta_th"]`` is a column (a
+    quantity array, or a list for values that aren't numbers),
+    ``front[0]`` a row (a dict), ``len(front)`` the number of designs,
+    and ``front.to_pandas()`` a DataFrame with the units in the column
+    names. Shown, it's the table the cell shows.
+    """
+
+    def __init__(self, columns, rows, markdown=""):
+        self.columns = list(columns)
+        """the column names: design variables, then objectives"""
+        self._rows = [tuple(row) for row in rows]
+        self._markdown = markdown
+
+    def __len__(self):
+        return len(self._rows)
+
+    def __iter__(self):
+        return (dict(zip(self.columns, row)) for row in self._rows)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return dict(zip(self.columns, self._rows[key]))
+        if key not in self.columns:
+            raise KeyError(f"{key!r}: the front's columns are {', '.join(map(repr, self.columns))}")
+        column = [row[self.columns.index(key)] for row in self._rows]
+        return _column(column)
+
+    def to_pandas(self):
+        """The front as a pandas DataFrame: magnitudes, with each
+        column's units in its name (``"p_2 [kPa]"``)"""
+        import pandas as pd
+
+        data = {}
+        for name in self.columns:
+            values = self[name]
+            units = getattr(values, "units", None)
+            label = name + (f" [{units:~P}]" if units is not None and not values.dimensionless else "")
+            data[label] = list(getattr(values, "magnitude", values))
+        return pd.DataFrame(data)
+
+    def _repr_markdown_(self):
+        return self._markdown
+
+    def __repr__(self):
+        return f"<Front: {len(self)} design{'' if len(self) == 1 else 's'}; columns {', '.join(self.columns)}>"
+
+
+def _column(values):
+    """A column's values as one quantity array, a numpy array, or a list"""
+    import numpy as np
+
+    from .units import Quantity
+
+    if values and all(isinstance(v, Quantity) for v in values):
+        units = values[0].units
+        try:
+            return Quantity(np.array([v.to(units).magnitude for v in values], dtype=float), units)
+        except Exception:
+            return values
+    if values and all(isinstance(v, numbers.Real) and not isinstance(v, bool) for v in values):
+        return np.array(values, dtype=float)
+    return values
 
 
 def _optimization(function):
@@ -143,18 +220,19 @@ def target(objective, value, /, *, over=None, tol=None):
 @_optimization
 def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=None):
     """The Pareto front between two or more objectives (roadmap
-    feature 14): the designs where none can get better without another
-    getting worse
+    feature 14, D29): the designs where none can get better without
+    another getting worse
 
-    ``front = tradeoff(maximize=eta_th, minimize=C_total)``. Each of
-    `maximize` and `minimize` takes one objective or a list; `target`
-    takes a pair, ``(objective, value)``, or a list of pairs. When the
-    optimizer lands this returns a table with a row per point on the
-    front. It isn't in this version yet: the call is checked, warns, and
-    gives ``None``.
+    ``front = tradeoff(maximize=eta_th, minimize=C_total)``, in a
+    ``%%showcalc`` cell, gives a :class:`Front`, a row for each design on
+    the front, and shows it. Each of `maximize` and `minimize` takes one
+    objective or a list; `target` takes a pair, ``(objective, value)``,
+    or a list of pairs, whose miss is minimized. No design is chosen, so
+    nothing is written back. Outside ``%%showcalc`` the call is checked,
+    warns, and gives ``None``.
 
     :param points: how many points to find on the front over ranges (at
-        least 2), or ``None`` for the default
+        least 2), or ``None`` for 11
     :raises TypeError: as for :func:`maximize` and :func:`target`, and
         for a `target` that isn't a pair or a list of pairs
     :raises ValueError: for fewer than two objectives in all
@@ -176,7 +254,9 @@ def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=Non
                                or points < 2):
         raise ValueError(f"points= takes a whole number, at least 2, not {points!r}")
     _over(over)
-    solver_warning(f"tradeoff: {OPTIMIZER_NOTE}")
+    goals = {"maximize": _listed(maximize), "minimize": _listed(minimize), "target": _pairs(target)}
+    if not _request("tradeoff", None, over, goals=goals, points=points):
+        solver_warning(f"tradeoff: {OUTSIDE_NOTE}")
     return None
 
 

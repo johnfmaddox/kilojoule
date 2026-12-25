@@ -6,7 +6,7 @@ updated: 2026-12-25
 
 # Optimizing a design
 
-A `%%showcalc` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest. It can also bring a quantity as close as possible to a value, such as the pipe size for a 50 kPa pressure drop ([Aiming at a target](#aiming-at-a-target)).
+A `%%showcalc` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest. It can also bring a quantity as close as possible to a value, such as the pipe size for a 50 kPa pressure drop ([Aiming at a target](#aiming-at-a-target)), or lay out the trade-off between two goals that pull against each other, such as a cycle's efficiency and its net work ([Trading off objectives](#trading-off-objectives)).
 
 ```python
 %%showcalc
@@ -75,12 +75,49 @@ kj.target(dp, Quantity(10, 'kPa'))
 
 - **Met.** Over a range, the target is usually met exactly: the report says "**Met the target**", with a ✓ by the value. The search scans the grid for the places where `expr` crosses the target and refines each with Brent's method.
 - **Missed.** Otherwise the closest design is chosen. The report says how far it misses and on which side, and gives the nearest result on the other side, if the search found one. A closest design at the end of a range is warned about: the target may be met outside it.
-- **Only one design.** If the target is met at more than one design ("met at r = 1 and r = 2"), or two designs come equally close from either side, it's an error, never a quiet choice: narrow the range or the list. Over two ranges or more, a target is usually met along a curve, which is an error too: fix all but one design variable, or add a second goal with `kj.tradeoff` once it's here.
+- **Only one design.** If the target is met at more than one design ("met at r = 1 and r = 2"), or two designs come equally close from either side, it's an error, never a quiet choice: narrow the range or the list. Over two ranges or more, a target is usually met along a curve, which is an error too: fix all but one design variable, or add a second goal with `kj.tradeoff` ([Trading off objectives](#trading-off-objectives)).
 - **Units.** The miss is in the target's units: aim at `Quantity(150, 'degC')` and the miss is a temperature difference, with no percentage (°C has no true zero). The target must convert to the objective's units, which may be known only once the search works out a value, as for a property call.
 - **How near is met.** Within `display.check_tolerance` of the target (a millionth), as `==` checks are. `tol=` changes it for one call: a number is a fraction of the target (`tol=0.01`), a quantity an amount in the objective's units (`tol=Quantity(0.5, 'kPa')`, or `Quantity(1, 'degC')` for one degree).
 - **Not over the target.** The closest pressure drop that's still under 50 kPa is a limit and `kj.maximize`: `dp <= Quantity(50, 'kPa')`, then `kj.maximize(dp)`.
 
 Design variables, limits, `over=`, `#[plot]` and `#[table]` work as for `kj.maximize`. The plot has the target as a dashed line, and the table a column for the miss.
+
+## Trading off objectives
+
+When two goals pull against each other, no single design is best: a gas turbine's efficiency keeps rising with the pressure ratio, while its net work per kilogram peaks and falls. `kj.tradeoff` finds the designs where neither can get better without the other getting worse, the Pareto front, and leaves the choice to you:
+
+```python
+%%showcalc
+r_p = Design(bounds=(2, 30))
+eta_th = 1 - r_p**(-0.2857)
+w_net = c_p*T_3*eta_th - c_p*T_1*(r_p**0.2857 - 1)
+front = kj.tradeoff(maximize=[eta_th, w_net], points=5)  #[plot]
+```
+
+> [!example] Output
+> **Trade-off** between $\eta_{\mathrm{th}}$ (maximized) and $w_{\mathrm{net}}$ (maximized) over $\boxed{r_p} \in [2.0,\ 30.0]$: each objective optimized alone, then `eta_th` with `w_net` held to each of 3 levels between those optima (the ε-constraint method), each by a grid of 21 points, then Brent's method; 92 points evaluated, 5 on the front.
+>
+> *The trade-off between eta_th and w_net over r_p: the 5 designs on its front*
+>
+> | $r_p$ | $\eta_{\mathrm{th}}$ | $w_{\mathrm{net}}$ [kJ/kg] |
+> | :--- | --- | --- |
+> | 11.3 | 0.5000 | 301.5 |
+> | 18.4 | 0.5652 | 289.7 |
+> | 22.6 | 0.5895 | 278.0 |
+> | 26.3 | 0.6073 | 266.2 |
+> | 30.0 | 0.6216 | 254.4 |
+>
+> - The front reaches the upper end of the range of $r_p$: it may go on outside it
+>
+> *(the plot: $w_{\mathrm{net}}$ against $\eta_{\mathrm{th}}$, the front as a line from the best net work at $r_p = 11.3$ to the best efficiency at $r_p = 30$)*
+
+- **Goals.** `maximize=` and `minimize=` each take one quantity or a list; `target=` takes a pair, `(dp, Quantity(50, 'kPa'))`, or a list of pairs, and counts a design's miss. Two goals at least. Write them in the call, not as a list made earlier: the cell works each one out at every design.
+- **How it searches.** Over lists alone, every combination is tried and those another beats on every goal are dropped. Over ranges, the ε-constraint method: each goal is optimized alone, then the first goal is optimized with the others held no worse than each of a series of levels between those optima. `points=` sets how many points the front gets (11 by default), counting both ends. With listed values too, this runs for each combination, and the front is drawn from all of them.
+- **Three goals or more.** Each goal after the first gets its levels, so `points=5` with three goals is 5² = 25 searches. More than `optimize.max_combinations` is an error. The plot has a panel for each pair of goals.
+- **Nothing written back.** No design is chosen, so the design variables stay design variables, and the closing list says they were explored. To use a design from the front, pick it and declare it, or add a limit and run `kj.maximize` on one goal.
+- **The `Front`.** `front = kj.tradeoff(...)` gives a table of the front: `front["w_net"]` is a column (a quantity array, or a list for values that aren't numbers), `front[0]` a row as a dict, `len(front)` the number of designs, `front.columns` the names, and `front.to_pandas()` a DataFrame with the units in the column names. A target adds a miss column, `"dp miss"`.
+
+`#[plot]` draws the goals against each other: the front, the other designs evaluated in gray, each goal's best alone, and a dashed line at a target. The front is joined by a line only when it's one curve, two goals over ranges alone. `#[table]` lists every point evaluated, the front's in bold.
 
 ## Limits
 
@@ -169,9 +206,9 @@ The design variables and every value solved on the way are written to the namesp
 
 ## When it runs
 
-The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize` or `kj.target` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
+The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize`, `kj.target` or `kj.tradeoff` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
 
-Outside `%%showcalc` there are no equations to solve: the call checks its arguments, warns, and changes nothing.
+Outside `%%showcalc` there are no equations to solve: the call checks its arguments, warns, and changes nothing (`kj.tradeoff` gives `None`).
 
 ## Settings
 
@@ -185,11 +222,10 @@ grid_points = 41
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `optimize.grid_points` | 21 | Grid points across one range before refining; fewer each for more ranges. |
-| `optimize.max_combinations` | 1000 | The most combinations of listed values tried. More is an error. |
+| `optimize.max_combinations` | 1000 | The most combinations of listed values tried, and the most searches a trade-off's levels make for three goals or more. More is an error. |
 
 ## Not here yet
 
-- `kj.tradeoff(...)`, for the Pareto front between objectives. Its syntax is reserved, and each call checks its arguments, warns, and changes nothing.
 - A symbolic optimum, from the derivative, when the objective works out to a formula in the design variables.
 - Past `optimize.max_combinations`, a search that treats each list as an integer variable.
 - `method=` for one call, and `tol=` for `kj.maximize` and `kj.minimize`.

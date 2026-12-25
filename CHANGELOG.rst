@@ -46,6 +46,15 @@ kiloJoule now needs Python 3.14.
   curve over two ranges, is an error naming them. The report gives the
   miss in the target's units and the nearest result on the other side.
   ``tol=`` takes a fraction of the target or an amount in its units.
+- ``front = kj.tradeoff(maximize=..., minimize=..., target=...)``
+  (roadmap feature 14, step 4): the Pareto front between two goals or
+  more, over lists by dropping the designs another beats on every goal,
+  over ranges by the ε-constraint method (``points=``, default 11). Gives
+  a ``kj.Front``: a column per design variable and goal, ``front["x"]``,
+  ``front[0]``, ``to_pandas()``. Nothing is written back; the closing
+  list says the design variables were explored. ``#[plot]`` draws the
+  goals against each other, a panel per pair; ``#[table]`` marks each
+  point on the front or dominated.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds

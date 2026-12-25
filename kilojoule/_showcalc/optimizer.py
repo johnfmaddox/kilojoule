@@ -57,6 +57,10 @@ grid_points = 21
 #: ``optimize.max_combinations`` setting)
 max_combinations = 1000
 
+#: how many points a trade-off finds on its front over ranges (its
+#: ``points=``)
+front_points = 11
+
 #: how close to the end of a range, as a fraction of it, is at its end
 _AT_END = 1e-6
 
@@ -109,6 +113,12 @@ class Point:
     miss: float | None = None
     """for a target, the objective less the target, in the target's
     units"""
+    values: tuple = ()
+    """for a trade-off, each goal's value"""
+    scores: tuple = ()
+    """each goal's score, what's minimized: the first is `score`"""
+    misses: tuple = ()
+    """each goal's miss, for a target goal, else ``None``"""
     u: tuple = ()
     """the range variables' fractions along their ranges"""
     grid: bool = False
@@ -139,6 +149,52 @@ class Result:
     """why nothing was found, if nothing was"""
 
 
+@dataclass
+class FrontResult:
+    """What a trade-off found (D29)"""
+
+    front: list
+    """the points on the front, by the first goal's value"""
+    anchors: list
+    """each goal's best point alone, in the goals' order (from the
+    front)"""
+    evaluations: int
+    method: str
+    infeasible: list
+    """the points that couldn't be evaluated"""
+    note: str | None = None
+    """why there's no front, if there isn't one"""
+
+
+@dataclass
+class Goal:
+    """One objective of a search: ``maximize(eta_th)``, or one of a
+    trade-off's"""
+
+    kind: str
+    """``"maximize"``, ``"minimize"`` or ``"target"``"""
+    node: object
+    """the objective as written, an expression"""
+    objective: object
+    """its value with the unknowns as symbols"""
+    value: object = None
+    """for a target, the value to aim for"""
+
+    def __post_init__(self):
+        self.text = ast.unparse(self.node)
+        self.code = compile(ast.Expression(self.node), "<optimizer>", "eval")
+        # a target in its own units: water's kg_w/m³ and plain kg/m³
+        # differ in base units; a temperature's miss is a difference
+        self.units = getattr(self.value, "units", None) if self.kind == "target" else None
+        self.target = _scalar(self.value, "the target", self.units) if self.kind == "target" else None
+
+    def score(self, number) -> float:
+        """What's minimized for the objective's value `number`"""
+        if self.kind == "target":
+            return abs(number - self.target)
+        return -number if self.kind == "maximize" else number
+
+
 class Search:
     """One call of ``maximize`` or ``minimize`` in a ``%%showcalc`` cell
 
@@ -155,10 +211,13 @@ class Search:
     """
 
     def __init__(self, kind, node, objective, over, namespace, registry, missing, line, statement, value=None,
-                 tol=None):
+                 tol=None, goals=None, points=None):
         from .. import display
 
         self.kind = kind
+        self.goals = goals if goals is not None else [Goal(kind, node, objective, value)]
+        node, objective = self.goals[0].node, self.goals[0].objective
+        self.points = points
         self.node = node
         self.objective = objective
         self.namespace = namespace
@@ -173,16 +232,17 @@ class Search:
             from .optimizer_views import _value_text
 
             self.called = f"target({self.text}, {_value_text(value)})"
-            # in the target's own units: water's kg_w/m³ and plain kg/m³
-            # differ in base units; a temperature's miss is a difference
-            self._units = getattr(value, "units", None)
-            self.target = _scalar(value, "the target", self._units)
+            self._units = self.goals[0].units
+            self.target = self.goals[0].target
             self._absolute = _absolute_tolerance(tol, self._units)
             self._relative = (float(getattr(tol, "magnitude", tol)) if self._absolute is None and tol is not None
                               else self.tolerance)
             self._largest = 0.0
-        self.code = compile(ast.Expression(node), "<optimizer>", "eval")
-        read = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+        if kind == "tradeoff":
+            self.called = "tradeoff(" + ", ".join(f"{g.kind}={g.text}" for g in self.goals) + ")"
+        self.code = self.goals[0].code
+        read = {n.id for g in self.goals for n in ast.walk(g.node)
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
         self.bindings = {name: namespace[name] for name in read if name in namespace}
         self._cache = {}
         self._guesses = {}
@@ -210,7 +270,10 @@ class Search:
             for v in adjacency[rel]:
                 self._relations_of.setdefault(v, []).append(rel)
 
-        blocks, designs, undetermined, overdetermined = self._closure(missing(self.node))
+        reads = []
+        for goal in self.goals:
+            reads.extend(n for n in missing(goal.node) if n not in reads)
+        blocks, designs, undetermined, overdetermined = self._closure(reads)
         if undetermined:
             raise ValueError(
                 f"{self.called}: the objective depends on {_names(undetermined)}, which nothing "
@@ -348,32 +411,38 @@ class Search:
         self._cache[key] = point
         return point
 
-    def _check_units(self, value):
+    def _check_units(self, value, goal=None):
         """A target's value must be in units the objective's values
         convert to (water's kg_w/m³ to kg/m³): checked here, as the
         objective may have had no units until the search gave it
         values"""
+        goal = goal or self.goals[0]
         has = hasattr(value, "units") and not value.dimensionless
-        if self._units is None and not has:
+        if goal.units is None and not has:
             return
-        if self._units is not None and has:
+        if goal.units is not None and has:
             try:
-                value.to(self._units)
+                value.to(goal.units)
                 return
             except Exception:
                 pass
         shown = f"{value.units:~P}" if has else "no units"
-        raise _UnitsMismatch(f"{self.called}: the target doesn't convert to the objective's units ({shown})")
+        what = "the objective's" if len(self.goals) == 1 else f"`{goal.text}`'s"
+        raise _UnitsMismatch(f"{self.called}: the target doesn't convert to {what} units ({shown})")
 
     def _trial(self, point, known):
         """Work out `point`: its blocks, the objective and the limits"""
         try:
             for block in self.blocks:
                 self._solve(block, known)
-            value = _solver.evaluate_codes((self.code,), self.bindings, self.namespace, known)[0]
-            if self.kind == "target" and not _unknowns.contains_unknown(value):
-                self._check_units(value)
-            score = _scalar(value, "the objective", self._units if self.kind == "target" else None)
+            values = _solver.evaluate_codes(tuple(g.code for g in self.goals), self.bindings, self.namespace, known)
+            numbers = []
+            for goal, value in zip(self.goals, values):
+                if goal.kind == "target" and not _unknowns.contains_unknown(value):
+                    self._check_units(value, goal)
+                what = "the objective" if len(self.goals) == 1 else f"`{goal.text}`"
+                numbers.append(_scalar(value, what, goal.units))
+            value, score = values[0], numbers[0]
             margins = [self._margin(rel, known) for rel in self.limits]
         except _UnitsMismatch:
             raise
@@ -383,7 +452,12 @@ class Search:
             point.error = f"{type(error).__name__}: {error}"
         else:
             point.known, point.value, point.margins = known, self._in_units(value), margins
-            if self.kind == "target":
+            point.values = tuple(self._in_units(v, g) for v, g in zip(values, self.goals))
+            point.scores = tuple(g.score(x) for g, x in zip(self.goals, numbers))
+            point.misses = tuple(x - g.target if g.kind == "target" else None for g, x in zip(self.goals, numbers))
+            if self.kind == "tradeoff":
+                point.score = point.scores[0]
+            elif self.kind == "target":
                 point.miss = score - self.target
                 point.score = abs(point.miss)
                 self._largest = max(self._largest, abs(score))
@@ -426,10 +500,11 @@ class Search:
         difference, size = _solver._sized(lhs, rhs)
         return (-difference if rel.op in ("<", "<=") else difference), size
 
-    def _in_units(self, value):
+    def _in_units(self, value, goal=None):
         """The objective's value in the units of its unknown, if it has
         them (an assignment's name); a target's in the target's units"""
-        units = getattr(self.value if self.kind == "target" else self.objective, "units", None)
+        goal = goal or self.goals[0]
+        units = getattr(goal.value if goal.kind == "target" else goal.objective, "units", None)
         if units is None or not hasattr(value, "to"):
             return value
         try:
@@ -450,6 +525,8 @@ class Search:
                 f"optimize.max_combinations ({max_combinations}): list fewer values, or raise the setting")
         if self.kind == "target":
             return self._run_target(combinations)
+        if self.kind == "tradeoff":
+            return self._run_tradeoff(combinations)
         results = []
         method = None
         for combination in itertools.product(*(d.values for d in self.lists)):
@@ -480,6 +557,102 @@ class Search:
         ties = [p for p in feasible if p is not best
                 and abs(p.score - best.score) <= self.tolerance * max(abs(best.score), 1e-300)]
         return Result(best, self.evaluations, method, infeasible, ties)
+
+    # ------------------------------------------------------------ a trade-off
+
+    def _run_tradeoff(self, combinations) -> FrontResult:
+        """A trade-off's front (D29): over lists alone, every combination,
+        less the dominated ones; over ranges, the ε-constraint method:
+        each goal optimized alone, then the first optimized with the
+        others held no worse than each of a series of levels between
+        those optima"""
+        import numpy as np
+
+        k = len(self.goals)
+        points = self.points or front_points
+        if self.ranges and k > 2 and combinations * points ** (k - 1) > max_combinations:
+            raise ValueError(
+                f"{self.called}: with {k} objectives over ranges, the levels make {points}^{k - 1} = "
+                f"{points ** (k - 1)} searches" + (f" for each of {combinations} combinations of listed values"
+                                                  if combinations > 1 else "")
+                + f", more than optimize.max_combinations ({max_combinations}): give points= fewer, trade off "
+                "fewer objectives, or raise the setting")
+        candidates = []
+        inner = None
+        for combination in itertools.product(*(d.values for d in self.lists)):
+            fixed = {d.name: v for d, v in zip(self.lists, combination)}
+            if not self.ranges:
+                candidates.append(self.evaluate(fixed))
+                continue
+            own = []
+            for j in range(k):
+                best, inner = self._over_ranges(fixed, goal=j)
+                own.append(best)
+            good = [p for p in own if p is not None and p.feasible(self.tolerance)]
+            candidates.extend(good)
+            if len(good) < k:
+                continue
+            spans = []
+            for j in range(1, k):
+                best_j, worst_j = own[j].scores[j], max(p.scores[j] for p in own)
+                levels = np.linspace(best_j, worst_j, points)
+                spans.append(levels[1:-1] if k == 2 else levels)
+            for chosen in itertools.product(*spans):
+                best, _ = self._over_ranges(fixed, goal=0, levels=list(zip(range(1, k), chosen)))
+                if best is not None:
+                    candidates.append(best)
+        if self.ranges:
+            held = _solver._join([f"`{g.text}`" for g in self.goals[1:]])
+            if k == 2:
+                levels = f"each of {points - 2} level" + ("" if points == 3 else "s")
+            else:
+                levels = (f"each of the {points}^{k - 1} = {points ** (k - 1)} combinations of {points} levels "
+                          "each")
+            method = (f"each objective optimized alone, then `{self.goals[0].text}` with {held} held to "
+                      f"{levels} between those optima (the ε-constraint method), each by {inner}")
+            if self.lists:
+                method = f"for each of the {combinations} " + (
+                    "values" if len(self.lists) == 1 else "combinations of values") + ", " + method
+        else:
+            method = (f"each of the {combinations} " + ("values" if len(self.lists) == 1 else "combinations of values")
+                      + " tried, and those another beats on every objective dropped")
+        everything = list(self._cache.values())
+        infeasible = [p for p in everything if p.score is None]
+        front = _nondominated([p for p in candidates if p.feasible(self.tolerance)], self.tolerance)
+        front.sort(key=lambda p: (_number(p.values[0]), p.scores))
+        note = None
+        if not front:
+            if any(p.score is not None for p in everything):
+                worst = min((p for p in everything if p.score is not None), key=Point.violation)
+                note = "no design found meets the limits" + self._closest(worst)
+            elif infeasible:
+                note = f"no design could be evaluated: {_where(infeasible[0], self)}{infeasible[0].error}"
+            else:
+                note = "no design found"
+        # each goal's best alone: the front's best for it
+        best_alone = [min(front, key=lambda p: p.scores[j]) for j in range(k)] if front else []
+        return FrontResult(front, best_alone, self.evaluations, method, infeasible, note)
+
+    def front_notes(self, result) -> list:
+        """A trade-off's warnings: front points at the end of a range,
+        and points that couldn't be evaluated"""
+        found = []
+        ends = []
+        for i, d in enumerate(self.ranges):
+            at = [end for end, test in (("lower", lambda u: u <= _AT_END), ("upper", lambda u: u >= 1 - _AT_END))
+                  if any(p.u and test(p.u[i]) for p in result.front)]
+            if at:
+                which = "both ends" if len(at) == 2 else f"the {at[0]} end"
+                ends.append(f"{which} of the range of ${_solver.name_latex(d.name)}$")
+        if ends:
+            found.append(f"The front reaches {_solver._join(ends)}: it may go on outside "
+                         + ("it" if len(ends) == 1 and not ends[0].startswith("both") else "them"))
+        if result.infeasible:
+            first = result.infeasible[0]
+            count = len(result.infeasible)
+            found.append(f"{count} of the {result.evaluations} points tried couldn't be evaluated, and "
+                         f"{'was' if count == 1 else 'were'} skipped: {_where(first, self)}{first.error}")
+        return found
 
     # ------------------------------------------------------------ a target
 
@@ -641,9 +814,15 @@ class Search:
         rel, margin, _ = failed[0]
         return f": the closest, at {_design_text(point, self)}, misses `{rel.source}` ({rel.reference()})"
 
-    def _over_ranges(self, fixed):
+    def _over_ranges(self, fixed, goal=0, levels=()):
         """The best point over the ranges, with the listed values
-        `fixed`, and how it was found"""
+        `fixed`, and how it was found
+
+        :param goal: the goal whose score is minimized: a trade-off's
+            others are held within `levels`
+        :param levels: ``(j, level)`` pairs: goal ``j``'s score must be
+            at most `level`, the ε-constraint of a trade-off (D29)
+        """
         import numpy as np
 
         n = len(self.ranges)
@@ -656,19 +835,32 @@ class Search:
         scored = [p for p in grid if p.score is not None]
         if not scored:
             return None, method + "nothing to refine"
-        feasible = [p for p in scored if p.feasible(self.tolerance)]
-        start = min(feasible, key=lambda p: p.score) if feasible else min(scored, key=Point.violation)
-        scores = [p.score for p in scored]
-        scale = max(abs(start.score), max(scores) - min(scores), 1e-300)
-        penalty = (max(scores) - start.score) / scale + 1.0
+        # each level's scale, so its constraint is about 1 across the grid
+        level_scales = [max(max(p.scores[j] for p in scored) - min(p.scores[j] for p in scored), abs(level), 1e-300)
+                        for j, level in levels]
+
+        def level_violation(p):
+            return sum(max(0.0, p.scores[j] - level) / size for (j, level), size in zip(levels, level_scales))
+
+        def ok(p):
+            return p.feasible(self.tolerance) and level_violation(p) <= self.tolerance
+
+        def key(p):
+            return p.scores[goal]
+
+        feasible = [p for p in scored if ok(p)]
+        start = min(feasible, key=key) if feasible else min(scored, key=lambda p: p.violation() + level_violation(p))
+        scores = [key(p) for p in scored]
+        scale = max(abs(key(start)), max(scores) - min(scores), 1e-300)
+        penalty = (max(scores) - key(start)) / scale + 1.0
 
         def fun(u):
             p = self._at(fixed, np.clip(u, 0.0, 1.0))
             if p.score is None:
                 return penalty
-            return (p.score - start.score) / scale
+            return (key(p) - key(start)) / scale
 
-        if n == 1 and not self.limits:
+        if n == 1 and not self.limits and not levels:
             from scipy.optimize import minimize_scalar
 
             i = int(round(start.u[0] * (per - 1)))
@@ -680,14 +872,20 @@ class Search:
         else:
             from scipy.optimize import minimize
 
-            if self.limits:
+            if self.limits or levels:
                 sizes = [max(s, 1e-300) for _, s in start.margins]
 
                 def margin(u, i):
                     p = self._at(fixed, np.clip(u, 0.0, 1.0))
                     return p.margins[i][0] / sizes[i] if p.score is not None else -1.0
 
+                def within(u, k):
+                    p = self._at(fixed, np.clip(u, 0.0, 1.0))
+                    j, level = levels[k]
+                    return (level - p.scores[j]) / level_scales[k] if p.score is not None else -1.0
+
                 constraints = [{"type": "ineq", "fun": margin, "args": (i,)} for i in range(len(self.limits))]
+                constraints += [{"type": "ineq", "fun": within, "args": (k,)} for k in range(len(levels))]
                 outcome = minimize(fun, np.array(start.u), method="SLSQP", bounds=[(0.0, 1.0)] * n,
                                    constraints=constraints, options={"ftol": 1e-12, "maxiter": 200})
                 method += "SLSQP"
@@ -696,10 +894,10 @@ class Search:
                                    options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 500})
                 method += "L-BFGS-B"
             candidate = self._at(fixed, np.clip(outcome.x, 0.0, 1.0))
-        better = [p for p in (candidate, start) if p.feasible(self.tolerance)]
+        better = [p for p in (candidate, start) if ok(p)]
         if not better:
             return start, method
-        return min(better, key=lambda p: p.score), method
+        return min(better, key=key), method
 
     def _at(self, fixed, u):
         values = dict(fixed)
@@ -755,6 +953,42 @@ class Search:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def _dominates(a, b, tolerance) -> bool:
+    """Whether point `a` is at least as good as `b` on every goal and
+    better on one (each score within `tolerance` of its size counts as
+    equal)"""
+    better = False
+    for x, y in zip(a.scores, b.scores):
+        slack = tolerance * max(abs(x), abs(y), 1e-300)
+        if x > y + slack:
+            return False
+        if x < y - slack:
+            better = True
+    return better
+
+
+def _nondominated(points, tolerance) -> list:
+    """`points` less those another dominates, and less repeats (the same
+    scores within the tolerance)"""
+    kept = []
+    for p in points:
+        if any(_dominates(q, p, tolerance) for q in points if q is not p):
+            continue
+        if any(all(abs(x - y) <= tolerance * max(abs(x), abs(y), 1e-300) for x, y in zip(p.scores, q.scores))
+               for q in kept):
+            continue
+        kept.append(p)
+    return kept
+
+
+def _number(value) -> float:
+    """`value`'s magnitude, for ordering; 0 for anything else"""
+    try:
+        return float(getattr(value, "magnitude", value))
+    except Exception:
+        return 0.0
 
 
 def _plain_value(value) -> str:

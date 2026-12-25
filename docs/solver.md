@@ -237,4 +237,3 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 ## What isn't solved yet
 
 - Integral equations, partial differential equations, and equations with no derivative that SymPy can't rearrange.
-- Optimization (`kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`): the syntax is in place, the search isn't.
