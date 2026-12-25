@@ -1,0 +1,28 @@
+schema = 1
+name = "Radiosity of an opaque gray surface"
+aliases = ["radiosity", "emitted plus reflected radiation"]
+kind = "definition"
+description = "Radiation leaving an opaque, diffuse, gray surface per unit area: what it emits and what it reflects of its irradiation G"
+equation = "J = epsilon*sigma*T**4 + (1 - epsilon)*G"
+output = "J"
+note = "An opaque surface reflects rho = 1 - alpha of G, and a gray one has alpha = epsilon."
+assumptions = ["opaque", "diffuse", "gray: alpha = epsilon"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["net_radiative_flux", "surface_radiation_rate", "surface_emissive_power"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["surface properties", "enclosures"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+J = { quantity = "radiosity", units = "W/m^2" }
+epsilon = { quantity = "emissivity", positive = true, latex = "\\varepsilon" }
+T = { quantity = "absolute temperature of the surface", units = "K", positive = true }
+G = { quantity = "irradiation", units = "W/m^2" }
+
+[[examples]]
+given = { epsilon = 0.8, T = 500, G = 1000 }
+expect = { J = 3035.187 }

@@ -1,0 +1,22 @@
+schema = 1
+name = "Biot number"
+kind = "definition"
+description = "Ratio of the resistance to conduction inside a solid to the resistance to convection at its surface"
+equation = "Bi = h*L_c/k"
+output = "Bi"
+note = "For the lumped capacitance method L_c = V/A_s, and the method holds when Bi < 0.1. For the one-term solutions L_c is the half-thickness L of a plane wall or the radius r_o of a cylinder or sphere."
+see_also = ["fourier_number", "lumped_capacitance_temperature", "one_term_eigenvalue", "nusselt_number"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "lumped"]
+
+[symbols]
+Bi = { quantity = "Biot number", latex = "\\mathrm{Bi}", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+L_c = { quantity = "characteristic length", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the solid", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { h = 100, L_c = 0.01, k = 50 }
+expect = { Bi = 0.02 }

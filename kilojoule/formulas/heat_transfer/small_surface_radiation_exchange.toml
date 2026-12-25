@@ -1,0 +1,29 @@
+schema = 1
+name = "Radiation exchange with large surroundings"
+aliases = ["small surface in large surroundings", "net radiation to surroundings", "radiation exchange of a small object"]
+kind = "model"
+description = "Net radiation from a gray surface to surroundings much larger than it, at T_sur"
+equation = "q_rad = epsilon*A_s*sigma*(T_s**4 - T_sur**4)"
+output = "q_rad"
+note = "With convection too, q = h A_s (T_s - T_inf) + q_rad. radiation_coefficient writes q_rad as h_r A_s (T_s - T_sur)."
+assumptions = ["gray, diffuse surface", "surroundings large and isothermal"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["radiation_coefficient", "two_surface_enclosure", "newton_cooling"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_rad = { quantity = "net radiation from the surface", units = "W", latex = "q_{\\mathrm{rad}}" }
+epsilon = { quantity = "emissivity of the surface", positive = true, latex = "\\varepsilon" }
+A_s = { quantity = "surface area", units = "m^2", positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_sur = { quantity = "temperature of the surroundings", units = "K", positive = true, latex = "T_{\\mathrm{sur}}" }
+
+[[examples]]
+given = { epsilon = 0.8, A_s = 2, T_s = 500, T_sur = 300 }
+expect = { q_rad = 4935.494 }

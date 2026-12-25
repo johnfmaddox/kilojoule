@@ -146,6 +146,35 @@ def exp1(x):
     return scipy.special.exp1(_dimensionless(x))
 
 
+#: hc/k, the second radiation constant, in μm·K (CODATA 2018)
+_C_2 = 14387.768775
+
+
+def blackbody_fraction(lambda_T):
+    """The fraction of a blackbody's emission at wavelengths shorter than
+    λ, F(0→λ), which depends on λT alone (Planck's law integrated, as
+    Bergman's Table 12.2 lists it). Give λT as a quantity (any length
+    times a temperature) or a number in μm·K. The band from λ₁ to λ₂ is
+    ``blackbody_fraction(λ₂ T) - blackbody_fraction(λ₁ T)``."""
+    if hasattr(lambda_T, "magnitude") and hasattr(lambda_T, "to"):
+        lambda_T = lambda_T.to("micrometer*K").magnitude
+    lambda_T = np.asarray(lambda_T, dtype=float)
+    with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+        x = _C_2 / np.where(lambda_T > 0, lambda_T, np.nan)
+        # x = hc/(kλT): the series in exp(-n x) where it converges fast,
+        # the Bernoulli series of the rest of the integral where it's small
+        n = np.arange(1, 41).reshape((-1,) + (1,) * x.ndim)
+        long = 15 / np.pi**4 * np.sum(np.exp(-n * x) / n * (x**3 + 3 * x**2 / n + 6 * x / n**2 + 6 / n**3),
+                                      axis=0)
+        k = np.arange(0, 21).reshape((-1,) + (1,) * x.ndim)
+        B = scipy.special.bernoulli(20).reshape(k.shape)
+        rest = np.sum(B * x ** (k + 3) / (scipy.special.factorial(k) * (k + 3)), axis=0)
+        short = 1 - 15 / np.pi**4 * rest
+        F = np.where(x >= 1, long, short)
+    F = np.where(lambda_T > 0, F, 0.0)
+    return F.item() if F.ndim == 0 else F
+
+
 __all__ = [
     "pi", "e",
     "sqrt", "exp", "log", "ln", "log10",
@@ -153,5 +182,5 @@ __all__ = [
     "arcsin", "arccos", "arctan",
     "sinh", "cosh", "tanh", "arcsinh", "arccosh", "arctanh",
     "I_0", "I_1", "I_2", "K_0", "K_1", "J_0", "J_1", "Y_0", "Y_1",
-    "erf", "erfc", "erfinv", "ierfc", "Gamma", "exp1",
+    "erf", "erfc", "erfinv", "ierfc", "Gamma", "exp1", "blackbody_fraction",
 ]

@@ -1,0 +1,24 @@
+schema = 1
+name = "Surface radiative resistance"
+aliases = ["surface resistance (radiation network)"]
+kind = "definition"
+description = "Resistance between a gray surface's blackbody emissive power and its radiosity in a radiation network"
+equation = "R_s = (1 - epsilon)/(epsilon*A)"
+output = "R_s"
+note = "A blackbody (epsilon = 1) has none: its radiosity is sigma T^4. The heat rate through it is (E_b - J)/R_s (surface_radiation_rate)."
+assumptions = ["opaque, diffuse, gray surface"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["space_radiative_resistance", "surface_radiation_rate", "two_surface_enclosure"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[symbols]
+R_s = { quantity = "surface radiative resistance", units = "1/m^2", latex = "R_s" }
+epsilon = { quantity = "emissivity", positive = true, latex = "\\varepsilon" }
+A = { quantity = "area of the surface", units = "m^2", positive = true }
+
+[[examples]]
+given = { epsilon = 0.8, A = 2 }
+expect = { R_s = 0.125 }

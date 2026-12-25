@@ -1,0 +1,25 @@
+schema = 1
+name = "View factor reciprocity"
+aliases = ["reciprocity relation"]
+kind = "law"
+description = "The view factors between two surfaces, each weighted by its area, are equal"
+equation = "A_i*F_ij = A_j*F_ji"
+output = "F_ji"
+note = "With the summation rule (the view factors from a surface of an enclosure add to 1), reciprocity gives the view factors a table doesn't. kj.radiation.Enclosure fills them in."
+assumptions = ["diffuse surfaces, uniform radiosity"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["view_factor_2d", "view_factor_3d"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[symbols]
+A_i = { quantity = "area of surface i", units = "m^2", positive = true }
+A_j = { quantity = "area of surface j", units = "m^2", positive = true }
+F_ij = { quantity = "view factor from i to j", latex = "F_{ij}" }
+F_ji = { quantity = "view factor from j to i", latex = "F_{ji}" }
+
+[[examples]]
+given = { A_i = 1, A_j = 4, F_ij = 0.8 }
+expect = { F_ji = 0.2 }

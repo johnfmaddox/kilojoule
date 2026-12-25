@@ -1,0 +1,22 @@
+schema = 1
+name = "Thermal contact resistance"
+aliases = ["contact resistance", "interface resistance"]
+kind = "definition"
+description = "Thermal resistance of the interface between two solids in contact, from its resistance per unit area"
+equation = "R_t = R_tc/A"
+output = "R_t"
+note = "R''_t,c depends on the materials, their roughness, the contact pressure and what fills the gaps; it's measured, typically 1e-6 to 1e-3 m^2 K/W."
+see_also = ["wall_conduction_resistance", "overall_surface_efficiency_contact"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady"]
+
+[symbols]
+R_t = { quantity = "contact resistance", units = "K/W", positive = true, latex = "R_{t,c}" }
+R_tc = { quantity = "contact resistance per unit area", units = "m^2*K/W", positive = true, latex = "R''_{t,c}" }
+A = { quantity = "area of the interface", units = "m^2", positive = true }
+
+[[examples]]
+given = { R_tc = 1e-4, A = 0.01 }
+expect = { R_t = 0.01 }

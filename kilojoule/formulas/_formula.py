@@ -79,6 +79,7 @@ FUNCTIONS = {
     "ierfc": (_math.ierfc, None, None),
     "Gamma": (_math.Gamma, None, None),
     "exp1": (_math.exp1, None, None),
+    "blackbody_fraction": (_math.blackbody_fraction, None, None),
 }
 
 #: the functions sympy and copied code don't spell as Python's math does:
@@ -101,7 +102,27 @@ SPECIAL_FUNCTIONS = {
     "ierfc": (lambda sympy: lambda x: sympy.exp(-x**2)/sympy.sqrt(sympy.pi) - x*sympy.erfc(x),
               "from scipy.special import erfc as _erfc\nimport numpy as _np\n\n\n"
               "def ierfc(x):\n    return _np.exp(-x**2)/_np.sqrt(_np.pi) - x*_erfc(x)\n\n"),
+    # no sympy function: one of its own that evaluates numerically, of λT
+    # in μm·K, and copied code sums Planck's series
+    "blackbody_fraction": (
+        lambda sympy: _implemented("blackbody_fraction", _math.blackbody_fraction),
+        "import numpy as _np\n\n\n"
+        "def blackbody_fraction(lambda_T):\n"
+        "    \"\"\"F(0 to lambda) of a blackbody, lambda_T in micrometer K\"\"\"\n"
+        "    if lambda_T <= 0:\n"
+        "        return 0.0\n"
+        "    x = 14387.768775/lambda_T\n"
+        "    n = _np.arange(1, 2001)\n"
+        "    return 15/_np.pi**4*_np.sum(_np.exp(-n*x)/n*(x**3 + 3*x**2/n + 6*x/n**2 + 6/n**3))\n\n"),
 }
+
+def _implemented(name, function):
+    """A sympy function `name` that sympy can't simplify but evaluates
+    numerically as `function` does"""
+    from sympy.utilities.lambdify import implemented_function
+
+    return implemented_function(name, function)
+
 
 #: names an equation may use without declaring them
 BUILTIN_CONSTANTS = {"pi": math.pi}
@@ -1223,6 +1244,7 @@ class Formula:
         """
         if not self.cases:
             return [None]
+        options = self._implied_options(values, options)
         magnitudes = self._magnitudes(values)
         found = []
         for case in self.cases:
@@ -1245,6 +1267,27 @@ class Formula:
                 f"{shown or 'these values'}: no case of {self.name} applies. Its cases: "
                 + "; ".join(c.when for c in self.cases))
         return found
+
+    def _implied_options(self, values, options):
+        """`options` with each one left out filled in when the values given
+        decide it: exactly one of its choices has cases whose own symbols
+        (those its other choices' cases don't use) are all given"""
+        options = dict(options)
+        for key, choices in self.options.items():
+            if key in options:
+                continue
+            uses = {}
+            for case in self.cases:
+                if key in case.options:
+                    uses.setdefault(case.options[key], set()).update(self._symbols_of(case))
+            if len(uses) < 2:
+                continue
+            given = [choice for choice, names in uses.items()
+                     if (own := names - set().union(*(n for c, n in uses.items() if c != choice)))
+                     and own <= values.keys()]
+            if len(given) == 1:
+                options[key] = given[0]
+        return options
 
     def case(self, **given):
         """The :class:`Case` that applies to `given` (values and options)
@@ -1732,7 +1775,9 @@ class Formula:
                 elif ra * rb < 0:
                     root = scipy.optimize.brentq(lambda x: residual(x)[0], xa, xb, xtol=1e-14, rtol=1e-12)
                     r, size = residual(root)
-                    if abs(r) <= 1e-6 * max(size, 1e-300):  # not a pole
+                    # not a pole: tiny next to the sides, or next to the samples
+                    # around it (both sides can vanish at a root)
+                    if abs(r) <= 1e-6 * max(size, 1e-300) or abs(r) <= 1e-6 * max(abs(ra), abs(rb)):
                         roots.append(root)
             if samples and samples[-1][1] == 0:
                 roots.append(samples[-1][0])

@@ -1,0 +1,35 @@
+schema = 1
+name = "Lumped capacitance, heat transferred"
+aliases = ["energy transferred by a lumped capacitance"]
+kind = "model"
+description = "Heat transferred from a lumped-capacitance solid to the fluid between t = 0 and t: the fall in its internal energy"
+equation = "Q = rho*V*c_p*(T_i - T_inf)*(1 - exp(-t/tau_t))"
+output = "Q"
+function_of = "t"
+note = "Q is positive when the solid cools (T_i > T_inf) and negative when it's heated. Leave out t to get Q as a function of time."
+assumptions = ["uniform temperature in the solid (Bi = h (V/A_s)/k < 0.1)", "constant properties and h", "fluid temperature constant from t = 0", "no heat generation or radiation"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["lumped_capacitance_temperature", "lumped_time_constant"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "lumped"]
+
+[intermediates]
+tau_t = "rho*V*c_p/(h*A_s)"
+
+[symbols]
+Q = { quantity = "heat transferred to the fluid from t = 0", units = "J" }
+t = { quantity = "time since the exposure", units = "s" }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+tau_t = { quantity = "thermal time constant, rho V c_p/(h A_s)", units = "s", positive = true, latex = "\\tau_t" }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_s = { quantity = "surface area exposed to the fluid", units = "m^2", positive = true }
+
+[[examples]]
+given = { rho = 8000, V = 1e-6, c_p = 500, h = 100, A_s = 6e-4, T_i = 500, T_inf = 300, t = 60 }
+expect = { Q = 474.744 }

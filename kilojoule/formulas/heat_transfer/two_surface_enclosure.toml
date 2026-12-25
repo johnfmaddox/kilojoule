@@ -1,0 +1,73 @@
+schema = 1
+name = "Two-surface enclosure"
+aliases = ["radiation exchange between two gray surfaces", "parallel planes radiation", "concentric cylinders radiation", "concentric spheres radiation"]
+kind = "model"
+description = "Net radiation from surface 1 to surface 2 of an enclosure the two of them form: in general, between large parallel planes, long concentric cylinders, concentric spheres, or a small convex object in a large cavity"
+output = "q_12"
+note = "Its three resistances are in series: (1 - epsilon_1)/(epsilon_1 A_1), 1/(A_1 F_12) and (1 - epsilon_2)/(epsilon_2 A_2). Surface 1 is the inner one of the cylinders and spheres; for parallel planes A_1 is either's area."
+assumptions = ["opaque, diffuse, gray surfaces", "each isothermal, with uniform radiosity", "no participating medium"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["radiation_shield", "small_surface_radiation_exchange", "reradiating_surface_enclosure"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+geometry = ["parallel plates", "concentric cylinders", "concentric spheres"]
+
+[options]
+geometry = ["general", "parallel planes", "concentric cylinders", "concentric spheres", "small object in a large cavity"]
+
+[[cases]]
+when = { geometry = "general" }
+equation = "q_12 = sigma*(T_1**4 - T_2**4)/((1 - epsilon_1)/(epsilon_1*A_1) + 1/(A_1*F_12) + (1 - epsilon_2)/(epsilon_2*A_2))"
+
+[[cases]]
+when = { geometry = "parallel planes" }
+equation = "q_12 = A_1*sigma*(T_1**4 - T_2**4)/(1/epsilon_1 + 1/epsilon_2 - 1)"
+
+[[cases]]
+when = { geometry = "concentric cylinders" }
+equation = "q_12 = A_1*sigma*(T_1**4 - T_2**4)/(1/epsilon_1 + (1 - epsilon_2)/epsilon_2*r_1/r_2)"
+
+[[cases]]
+when = { geometry = "concentric spheres" }
+equation = "q_12 = A_1*sigma*(T_1**4 - T_2**4)/(1/epsilon_1 + (1 - epsilon_2)/epsilon_2*(r_1/r_2)**2)"
+
+[[cases]]
+when = { geometry = "small object in a large cavity" }
+equation = "q_12 = A_1*epsilon_1*sigma*(T_1**4 - T_2**4)"
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_12 = { quantity = "net radiation from surface 1 to surface 2", units = "W", latex = "q_{12}" }
+T_1 = { quantity = "temperature of surface 1", units = "K", positive = true }
+T_2 = { quantity = "temperature of surface 2", units = "K", positive = true }
+epsilon_1 = { quantity = "emissivity of surface 1", positive = true, latex = "\\varepsilon_1" }
+epsilon_2 = { quantity = "emissivity of surface 2", positive = true, latex = "\\varepsilon_2" }
+A_1 = { quantity = "area of surface 1", units = "m^2", positive = true }
+A_2 = { quantity = "area of surface 2", units = "m^2", positive = true }
+F_12 = { quantity = "view factor from 1 to 2", positive = true, latex = "F_{12}" }
+r_1 = { quantity = "radius of the inner cylinder or sphere", units = "m", positive = true }
+r_2 = { quantity = "radius of the outer cylinder or sphere", units = "m", positive = true }
+
+[[examples]]
+given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.5, A_1 = 1, A_2 = 2, F_12 = 1, geometry = "general" }
+expect = { q_12 = 1762.6764 }
+
+[[examples]]
+given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.5, A_1 = 1, geometry = "parallel planes" }
+expect = { q_12 = 1370.9705 }
+
+[[examples]]
+given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.5, A_1 = 1, r_1 = 0.05, r_2 = 0.1, geometry = "concentric cylinders" }
+expect = { q_12 = 1762.6764 }
+
+[[examples]]
+given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.5, A_1 = 1, r_1 = 0.05, r_2 = 0.1, geometry = "concentric spheres" }
+expect = { q_12 = 2056.4558 }
+
+[[examples]]
+given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, A_1 = 1, geometry = "small object in a large cavity" }
+expect = { q_12 = 2467.7469 }

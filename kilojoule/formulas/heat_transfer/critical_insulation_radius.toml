@@ -1,0 +1,39 @@
+schema = 1
+name = "Critical insulation radius"
+aliases = ["critical radius of insulation", "critical radius"]
+kind = "model"
+description = "Outer radius of insulation on a tube or sphere at which the heat rate is largest: adding insulation below it increases the heat loss"
+output = "r_cr"
+note = "Insulation on a tube smaller than r_cr increases the heat rate until its outer radius passes r_cr; for typical insulation in air r_cr is a few millimeters."
+assumptions = ["steady conduction through the insulation", "constant thermal conductivity", "uniform convection coefficient on its outer surface", "radiation neglected or included in h"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["wall_conduction_resistance", "convection_resistance"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["one-dimensional", "steady"]
+geometry = ["cylindrical wall", "spherical wall"]
+
+[options]
+geometry = ["cylindrical wall", "spherical wall"]
+
+[[cases]]
+when = { geometry = "cylindrical wall" }
+equation = "r_cr = k/h"
+
+[[cases]]
+when = { geometry = "spherical wall" }
+equation = "r_cr = 2*k/h"
+
+[symbols]
+r_cr = { quantity = "critical outer radius of the insulation", units = "m", positive = true, latex = "r_\\mathrm{cr}" }
+k = { quantity = "thermal conductivity of the insulation", units = "W/m/K", positive = true }
+h = { quantity = "convection coefficient on the outer surface", units = "W/m^2/K", positive = true }
+
+[[examples]]
+given = { k = 0.055, h = 5, geometry = "cylindrical wall" }
+expect = { r_cr = 0.011 }
+
+[[examples]]
+given = { k = 0.055, h = 5, geometry = "spherical wall" }
+expect = { r_cr = 0.022 }

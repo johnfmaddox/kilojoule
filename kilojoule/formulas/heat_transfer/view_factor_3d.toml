@@ -1,0 +1,66 @@
+schema = 1
+name = "View factor, three-dimensional geometries"
+aliases = ["configuration factor", "shape factor (radiation)", "angle factor", "view factor between rectangles", "view factor between disks"]
+kind = "model"
+description = "Fraction of the radiation leaving surface i that reaches surface j: aligned parallel rectangles, coaxial parallel disks, perpendicular rectangles with a common edge"
+output = "F_ij"
+note = "Lengths need only be in the same units; the view factor is a ratio. F_ji follows by reciprocity, and the summation rule gives others: the end of a cylinder to its side is 1 minus the disk-to-disk factor."
+assumptions = ["diffuse surfaces, uniform radiosity"]
+references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
+see_also = ["view_factor_2d", "view_factor_reciprocity", "blackbody_exchange"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+geometry = ["aligned parallel rectangles", "coaxial parallel disks", "perpendicular rectangles"]
+
+[[cases]]
+when = { geometry = "aligned parallel rectangles" }
+intermediates = { X_bar = "X/L", Y_bar = "Y/L" }
+equation = "F_ij = 2/(pi*X_bar*Y_bar)*(log(sqrt((1 + X_bar**2)*(1 + Y_bar**2)/(1 + X_bar**2 + Y_bar**2))) + X_bar*sqrt(1 + Y_bar**2)*arctan(X_bar/sqrt(1 + Y_bar**2)) + Y_bar*sqrt(1 + X_bar**2)*arctan(Y_bar/sqrt(1 + X_bar**2)) - X_bar*arctan(X_bar) - Y_bar*arctan(Y_bar))"
+
+[[cases]]
+when = { geometry = "coaxial parallel disks" }
+intermediates = { R_i = "r_i/L", R_j = "r_j/L", S = "1 + (1 + R_j**2)/R_i**2" }
+equation = "F_ij = (S - sqrt(S**2 - 4*(r_j/r_i)**2))/2"
+
+[[cases]]
+when = { geometry = "perpendicular rectangles" }
+intermediates = { H = "Z/X", W = "Y/X" }
+equation = "F_ij = (W*arctan(1/W) + H*arctan(1/H) - sqrt(H**2 + W**2)*arctan(1/sqrt(H**2 + W**2)) + log((1 + W**2)*(1 + H**2)/(1 + W**2 + H**2)*(W**2*(1 + W**2 + H**2)/((1 + W**2)*(W**2 + H**2)))**(W**2)*(H**2*(1 + H**2 + W**2)/((1 + H**2)*(H**2 + W**2)))**(H**2))/4)/(pi*W)"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+X = { quantity = "one side of the rectangles (aligned); the common edge (perpendicular)", units = "m", positive = true }
+Y = { quantity = "the other side of the rectangles (aligned); the width of i, normal to the common edge (perpendicular)", units = "m", positive = true }
+Z = { quantity = "the height of j, normal to the common edge", units = "m", positive = true }
+L = { quantity = "distance between the rectangles or the disks", units = "m", positive = true }
+X_bar = { quantity = "X/L", positive = true, latex = "\\bar{X}" }
+Y_bar = { quantity = "Y/L", positive = true, latex = "\\bar{Y}" }
+r_i = { quantity = "radius of disk i", units = "m", positive = true }
+r_j = { quantity = "radius of disk j", units = "m", positive = true }
+R_i = { quantity = "r_i/L", positive = true }
+R_j = { quantity = "r_j/L", positive = true }
+S = { quantity = "1 + (1 + R_j^2)/R_i^2", positive = true }
+H = { quantity = "Z/X", positive = true }
+W = { quantity = "Y/X", positive = true }
+
+[[figures]]
+file = "figures/view_factors_3d.svg"
+symbols = ["X", "Y", "Z", "L", "r_i", "r_j", "geometry"]
+caption = "Aligned parallel rectangles, coaxial parallel disks, and perpendicular rectangles with a common edge, surface i to surface j"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { X = 1, Y = 1, L = 1, geometry = "aligned parallel rectangles" }
+expect = { F_ij = 0.199825 }
+
+[[examples]]
+given = { r_i = 1, r_j = 1, L = 1, geometry = "coaxial parallel disks" }
+expect = { F_ij = 0.381966 }
+
+[[examples]]
+given = { X = 1, Y = 1, Z = 1, geometry = "perpendicular rectangles" }
+expect = { F_ij = 0.200044 }

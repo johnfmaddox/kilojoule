@@ -1,0 +1,58 @@
+schema = 1
+name = "Wall conduction heat rate"
+aliases = ["plane wall heat rate", "cylindrical wall heat rate", "spherical wall heat rate", "one-dimensional conduction heat rate"]
+kind = "model"
+description = "Steady heat rate by conduction through a plane, cylindrical or spherical wall with its surfaces at T_1 and T_2"
+output = "q"
+note = "q is positive from surface 1 to surface 2 (from r_1 to r_2 for a cylinder or sphere)."
+assumptions = ["one-dimensional steady conduction", "constant thermal conductivity", "no heat generation"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["wall_conduction_resistance", "plane_wall_temperature", "radial_wall_temperature", "resistance_heat_rate"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady"]
+geometry = ["plane wall", "cylindrical wall", "spherical wall"]
+
+[options]
+geometry = ["plane wall", "cylindrical wall", "spherical wall"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+equation = "q = k*A*(T_1 - T_2)/L"
+
+[[cases]]
+when = { geometry = "cylindrical wall" }
+equation = "q = 2*pi*L*k*(T_1 - T_2)/log(r_2/r_1)"
+
+[[cases]]
+when = { geometry = "spherical wall" }
+equation = "q = 4*pi*k*(T_1 - T_2)/(1/r_1 - 1/r_2)"
+
+[symbols]
+q = { quantity = "heat rate through the wall", units = "W" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+L = { quantity = "thickness of a plane wall; length of a cylindrical wall", units = "m", positive = true }
+A = { quantity = "area of a plane wall, normal to the heat flow", units = "m^2", positive = true }
+r_1 = { quantity = "inner radius", units = "m", positive = true }
+r_2 = { quantity = "outer radius", units = "m", positive = true }
+T_1 = { quantity = "temperature of surface 1 (the inner surface)", units = "K" }
+T_2 = { quantity = "temperature of surface 2 (the outer surface)", units = "K" }
+
+[[figures]]
+file = "figures/conduction_walls.svg"
+symbols = ["L", "A", "r_1", "r_2", "T_1", "T_2", "geometry"]
+caption = "A plane wall of thickness L and area A, and cylindrical (length L) and spherical walls between radii r_1 and r_2, their surfaces at T_1 and T_2"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { k = 1, A = 2, L = 0.1, T_1 = 400, T_2 = 300, geometry = "plane wall" }
+expect = { q = 2000 }
+
+[[examples]]
+given = { k = 1, L = 1, r_1 = 0.1, r_2 = 0.2, T_1 = 400, T_2 = 300, geometry = "cylindrical wall" }
+expect = { q = 906.472 }
+
+[[examples]]
+given = { k = 1, r_1 = 0.1, r_2 = 0.2, T_1 = 400, T_2 = 300, geometry = "spherical wall" }
+expect = { q = 251.327 }

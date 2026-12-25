@@ -1,0 +1,56 @@
+schema = 1
+name = "Wall conduction resistance"
+aliases = ["conduction resistance", "thermal resistance of a wall", "plane wall resistance", "cylindrical wall resistance", "spherical wall resistance"]
+kind = "model"
+description = "Thermal resistance to steady conduction through a plane, cylindrical or spherical wall"
+output = "R_t"
+note = "Resistances in series add; in parallel their reciprocals add. resistance_heat_rate gives the heat rate across them."
+assumptions = ["one-dimensional steady conduction", "constant thermal conductivity", "no heat generation"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["wall_conduction_heat_rate", "convection_resistance", "contact_resistance", "resistance_heat_rate", "shape_factor_resistance"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady"]
+geometry = ["plane wall", "cylindrical wall", "spherical wall"]
+
+[options]
+geometry = ["plane wall", "cylindrical wall", "spherical wall"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+equation = "R_t = L/(k*A)"
+
+[[cases]]
+when = { geometry = "cylindrical wall" }
+equation = "R_t = log(r_2/r_1)/(2*pi*L*k)"
+
+[[cases]]
+when = { geometry = "spherical wall" }
+equation = "R_t = (1/r_1 - 1/r_2)/(4*pi*k)"
+
+[symbols]
+R_t = { quantity = "conduction resistance of the wall", units = "K/W", positive = true, latex = "R_{t,\\mathrm{cond}}" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+L = { quantity = "thickness of a plane wall; length of a cylindrical wall", units = "m", positive = true }
+A = { quantity = "area of a plane wall, normal to the heat flow", units = "m^2", positive = true }
+r_1 = { quantity = "inner radius", units = "m", positive = true }
+r_2 = { quantity = "outer radius", units = "m", positive = true }
+
+[[figures]]
+file = "figures/conduction_walls.svg"
+symbols = ["L", "A", "r_1", "r_2", "geometry"]
+caption = "A plane wall of thickness L and area A, and cylindrical (length L) and spherical walls between radii r_1 and r_2, their surfaces at T_1 and T_2"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { k = 1, A = 2, L = 0.1, geometry = "plane wall" }
+expect = { R_t = 0.05 }
+
+[[examples]]
+given = { k = 1, L = 1, r_1 = 0.1, r_2 = 0.2, geometry = "cylindrical wall" }
+expect = { R_t = 0.110318 }
+
+[[examples]]
+given = { k = 1, r_1 = 0.1, r_2 = 0.2, geometry = "spherical wall" }
+expect = { R_t = 0.397887 }

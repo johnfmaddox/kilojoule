@@ -1,0 +1,24 @@
+schema = 1
+name = "Beer's law"
+aliases = ["Beer-Lambert law", "spectral transmissivity of a gas layer", "absorption in a gas"]
+kind = "law"
+description = "Spectral transmissivity of a layer of an absorbing, nonscattering medium of thickness L"
+equation = "tau = exp(-kappa*L)"
+output = "tau"
+note = "The layer absorbs alpha = 1 - tau; a nonreflecting gas has epsilon = alpha at that wavelength."
+assumptions = ["absorbing, nonscattering medium", "uniform absorption coefficient"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["gas_radiation_exchange", "mean_beam_length"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["gas"]
+
+[symbols]
+tau = { quantity = "spectral transmissivity of the layer", latex = "\\tau_\\lambda" }
+kappa = { quantity = "spectral absorption coefficient", units = "1/m", positive = true, latex = "\\kappa_\\lambda" }
+L = { quantity = "thickness of the layer", units = "m", positive = true }
+
+[[examples]]
+given = { kappa = 0.5, L = 2 }
+expect = { tau = 0.367879 }

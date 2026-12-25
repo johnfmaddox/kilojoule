@@ -196,7 +196,7 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `schema` | yes | `1`, the format the file is written in |
 | `name` | yes | its name as people write it |
 | `kind` | yes | `"law"`, `"definition"`, `"correlation"` or `"model"` |
-| `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi`, the modified Bessel functions `I_0`, `I_1`, `I_2`, `K_0`, `K_1`, the Bessel functions `J_0`, `J_1`, `Y_0`, `Y_1`, the error functions `erf`, `erfc`, `erfinv`, `ierfc`, the gamma function `Gamma` and the exponential integral `exp1` |
+| `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi`, the modified Bessel functions `I_0`, `I_1`, `I_2`, `K_0`, `K_1`, the Bessel functions `J_0`, `J_1`, `Y_0`, `Y_1`, the error functions `erf`, `erfc`, `erfinv`, `ierfc`, the gamma function `Gamma`, the exponential integral `exp1`, and `blackbody_fraction(lambda*T)`, the fraction of a blackbody's emission below a wavelength |
 | `intermediates` | no | name = expression: groups worked out from other symbols before the equation, unless a call gives them (`m = "sqrt(h*P/(k*A_c))"`). Each is declared under `[symbols]` too, for its units. A case can have its own, `intermediates = { … }` in its table |
 | `function_of` | no | the symbol, a position such as `x`, that leaving out of a call makes the output a function of |
 | `charts` | no | charts worked out from the equation, each a `[[charts]]` table: see "Intermediates, positions and charts" below |

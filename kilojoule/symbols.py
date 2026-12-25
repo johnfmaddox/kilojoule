@@ -15,8 +15,10 @@
       functions with ``sec``, ``csc`` and ``cot``, and the special
       functions: Bessel ``I_0``, ``I_1``, ``I_2``, ``K_0``, ``K_1``,
       ``J_0``, ``J_1``, ``Y_0``, ``Y_1``; ``erf``, ``erfc``, ``erfinv``,
-      ``ierfc``; ``Gamma`` (``gamma`` is the heat capacity ratio); and
-      ``exp1``, the exponential integral $E_1$
+      ``ierfc``; ``Gamma`` (``gamma`` is the heat capacity ratio);
+      ``exp1``, the exponential integral $E_1$; and
+      ``blackbody_fraction``, the fraction of a blackbody's emission
+      below a wavelength, a function of λT
     - ``Quantity``, its short name ``qty`` (D61), and ``Unknown``
     - every table column, whatever the preset: the ``states`` columns
       (``T``, ``p``, ``h``, ...), the ``processes`` columns (``q``, ``w``,

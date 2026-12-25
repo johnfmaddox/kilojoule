@@ -1,0 +1,24 @@
+schema = 1
+name = "Space radiative resistance"
+aliases = ["geometric resistance (radiation network)", "space resistance"]
+kind = "definition"
+description = "Resistance between two surfaces' radiosities in a radiation network"
+equation = "R_ij = 1/(A_i*F_ij)"
+output = "R_ij"
+note = "The net exchange between them is (J_i - J_j)/R_ij."
+assumptions = ["diffuse surfaces, uniform radiosity"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["surface_radiative_resistance", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[symbols]
+R_ij = { quantity = "space radiative resistance", units = "1/m^2", latex = "R_{ij}" }
+A_i = { quantity = "area of surface i", units = "m^2", positive = true }
+F_ij = { quantity = "view factor from i to j", positive = true, latex = "F_{ij}" }
+
+[[examples]]
+given = { A_i = 2, F_ij = 0.25 }
+expect = { R_ij = 2 }

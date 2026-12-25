@@ -1,0 +1,23 @@
+schema = 1
+name = "Fourier's law"
+aliases = ["conduction rate equation", "Fourier's law of conduction"]
+kind = "law"
+description = "Heat flux by conduction in one direction, from the temperature gradient"
+equation = "q_x = -k*dT_dx"
+output = "q_x"
+note = "The flux is down the gradient: positive in +x when T falls with x."
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["wall_conduction_heat_rate"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional"]
+
+[symbols]
+q_x = { quantity = "heat flux in the x direction", units = "W/m^2", latex = "q''_x" }
+dT_dx = { quantity = "temperature gradient", units = "K/m", latex = "\\frac{dT}{dx}" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { k = 2, dT_dx = -100 }
+expect = { q_x = 200 }

@@ -135,7 +135,9 @@ def _taking_unknowns(original, symbolic, name):
             return original(*args, **kwargs)
         if name == "sqrt" and hasattr(args[0], "units"):
             return args[0] ** 0.5  # keeps the units: sqrt(A) in m
-        plain = [a.to("").magnitude if hasattr(a, "units") and hasattr(a, "to") else a for a in args]
+        # λT in μm·K, as the function takes a number; the rest dimensionless
+        units = "micrometer*K" if name == "blackbody_fraction" else ""
+        plain = [a.to(units).magnitude if hasattr(a, "units") and hasattr(a, "to") else a for a in args]
         return symbolic(*plain)
 
     call.__name__ = getattr(original, "__name__", name)

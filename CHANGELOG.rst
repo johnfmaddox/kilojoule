@@ -313,6 +313,63 @@ kiloJoule now needs Python 3.14.
     and nodes on a surface with convection or a heat flux.
 
   ``textbooks.bergman7`` and ``bergman8`` number them.
+- One-dimensional conduction in ``heat_transfer``: 21 formulas from
+  Bergman's chapters 1, 3 and 5 and the sources they cite (Carslaw and
+  Jaeger 1959, Schneider 1955). They cover:
+
+  - Fourier's law; the conduction resistance and temperature of plane,
+    cylindrical and spherical walls; convection and contact resistances
+    and the heat rate through resistances in series; the critical
+    radius of insulation;
+  - uniform heat generation in a plane wall, a cylinder and a sphere,
+    their temperatures and surface temperature;
+  - the Biot and Fourier numbers, and lumped capacitance: the time
+    constant, the temperature and the heat transferred;
+  - the one-term solutions for a plane wall, a long cylinder and a
+    sphere: the first eigenvalue from Bi, the center temperature, the
+    temperature anywhere and the heat transferred.
+
+  Leave out x, r or t and the temperatures are functions of it.
+  ``textbooks.bergman7`` and ``bergman8`` number them.
+- Radiation in ``heat_transfer``: 25 formulas from Bergman's chapters
+  1, 12 and 13 and the sources they cite (Siegel and Howell's NASA
+  SP-164, Hamilton and Morgan's NACA TN 2836, Howell's catalog, Hottel).
+  They cover:
+
+  - the blackbody: Stefan-Boltzmann, Planck's distribution (a function
+    of wavelength when it's left out), Wien's displacement law, and the
+    fraction of the emission in a band;
+  - surfaces: emissive power, radiosity, net radiative flux, the
+    reflectivity, absorptivity and transmissivity balance, the total
+    emissivity (or absorptivity) of a two-band surface, solar
+    irradiation, exchange with large surroundings and the radiation
+    coefficient h_r;
+  - view factors: reciprocity, the seven two-dimensional geometries of
+    Table 13.1 and the three three-dimensional ones of Table 13.2;
+  - enclosures: blackbody exchange, the surface and space resistances, a
+    surface's net rate from its radiosity, the two-surface enclosures of
+    Table 13.3, radiation shields (one, or N of equal emissivity) and an
+    enclosure with a reradiating surface;
+  - gases: Beer's law, the mean beam lengths of Table 13.4 and exchange
+    between a gas and its enclosure.
+
+  ``textbooks.bergman7`` and ``bergman8`` number them.
+- ``blackbody_fraction(lambda*T)`` (``from kilojoule.symbols import *``):
+  the fraction of a blackbody's emission below a wavelength, as Table
+  12.2 lists it, for a quantity or a number in μm·K. Formula equations
+  and the solver use it, and it's shown as $F_{0\rightarrow\lambda}$.
+- ``kj.radiation.Enclosure``: radiation exchange among any number of
+  diffuse, gray surfaces, each given its temperature or its net rate
+  (``q=0``: reradiating). It finds the view factors not given from
+  reciprocity and summation, solves the radiation network, and gives
+  each surface's net rate, radiosity and temperature. See
+  docs/radiation.md.
+- An option the values given decide needn't be named: giving ``T_s``
+  to ``plane_wall_generation_temperature`` means both surfaces are at
+  it, giving ``T_s1`` and ``T_s2`` that they differ.
+- A formula's equation can be solved for a value where both its sides
+  are zero (``cos(zeta_1) = 0`` at Bi = 1 for a sphere); such a root was
+  taken for a pole and missed.
 - ``kj.conduction.Grid``: two-dimensional conduction by finite
   differences, steady or transient (explicit or implicit), with units.
   Remove material by region, give a second material, generation, and

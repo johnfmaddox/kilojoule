@@ -1,0 +1,27 @@
+schema = 1
+name = "Radiation exchange between two blackbodies"
+aliases = ["net radiation between black surfaces"]
+kind = "model"
+description = "Net radiation from black surface i to black surface j"
+equation = "q_ij = A_i*F_ij*sigma*(T_i**4 - T_j**4)"
+output = "q_ij"
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["two_surface_enclosure", "view_factor_2d", "view_factor_3d"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_ij = { quantity = "net radiation from i to j", units = "W", latex = "q_{ij}" }
+A_i = { quantity = "area of surface i", units = "m^2", positive = true }
+F_ij = { quantity = "view factor from i to j", positive = true, latex = "F_{ij}" }
+T_i = { quantity = "temperature of surface i", units = "K", positive = true }
+T_j = { quantity = "temperature of surface j", units = "K", positive = true }
+
+[[examples]]
+given = { A_i = 1, F_ij = 0.2, T_i = 500, T_j = 300 }
+expect = { q_ij = 616.9367 }

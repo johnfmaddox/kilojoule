@@ -1,0 +1,25 @@
+schema = 1
+name = "Total emissivity of a two-band surface"
+aliases = ["total emissivity from spectral emissivity", "total absorptivity from spectral absorptivity", "spectrally selective surface"]
+kind = "model"
+description = "Total hemispherical emissivity of a surface whose spectral emissivity is epsilon_1 below a cutoff wavelength and epsilon_2 above it"
+equation = "epsilon = epsilon_1*blackbody_fraction(lambda_c*T) + epsilon_2*(1 - blackbody_fraction(lambda_c*T))"
+output = "epsilon"
+note = "The same weighting gives the total absorptivity of irradiation from a blackbody source at T (the sun: about 5800 K), with alpha_1 and alpha_2 for epsilon_1 and epsilon_2: a diffuse surface's alpha_lambda equals its epsilon_lambda."
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["blackbody_band_fraction", "surface_emissive_power"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["surface properties"]
+
+[symbols]
+epsilon = { quantity = "total hemispherical emissivity (or absorptivity)", positive = true, latex = "\\varepsilon" }
+epsilon_1 = { quantity = "spectral emissivity below the cutoff", positive = true, latex = "\\varepsilon_1" }
+epsilon_2 = { quantity = "spectral emissivity above the cutoff", positive = true, latex = "\\varepsilon_2" }
+lambda_c = { quantity = "cutoff wavelength", units = "um", positive = true, latex = "\\lambda_c" }
+T = { quantity = "temperature of the surface (of the source, for absorptivity)", units = "K", positive = true }
+
+[[examples]]
+given = { epsilon_1 = 0.1, epsilon_2 = 0.8, lambda_c = 2, T = 1000 }
+expect = { epsilon = 0.753289 }

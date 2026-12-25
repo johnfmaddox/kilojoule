@@ -893,6 +893,49 @@ REFERENCES = (
         access="print book (libraries)",
         note="dimensionless conduction heat rates of objects in an infinite medium",
     ),
+    # ---- radiation (kilojoule.formulas, heat_transfer)
+    Reference(
+        key="SiegelHowell1968", authors=("R. Siegel", "J. R. Howell"), year=1968,
+        title="Thermal Radiation Heat Transfer, Volume I: The Blackbody, Electromagnetic Theory, "
+              "and Material Properties; Volume II: Radiation Exchange Between Surfaces and in Enclosures",
+        publication="NASA, Washington, DC", volume="NASA SP-164",
+        url="https://ntrs.nasa.gov/search?q=%22SP-164%22%20thermal%20radiation%20heat%20transfer",
+        access="public (NASA NTRS: government public use permitted)",
+        note="blackbody emission (Planck, Wien, Stefan-Boltzmann, band fractions), surface "
+             "properties, view factor relations, and exchange in gray enclosures; Volume II is 1969",
+    ),
+    Reference(
+        key="HamiltonMorgan1952", authors=("D. C. Hamilton", "W. R. Morgan"), year=1952,
+        title="Radiant-Interchange Configuration Factors",
+        publication="National Advisory Committee for Aeronautics, Washington, DC", volume="NACA TN 2836",
+        url="https://ntrs.nasa.gov/search?q=%22Radiant-interchange%20configuration%20factors%22",
+        access="public (NASA NTRS: government public use permitted)",
+        note="view factors between rectangles, disks and other surfaces",
+    ),
+    Reference(
+        key="HowellCatalog", authors=("J. R. Howell",), year=2010,
+        title="A Catalog of Radiation Heat Transfer Configuration Factors",
+        publication="3rd ed., online, University of Texas at Austin",
+        url="https://search.worldcat.org/search?q=Catalog+of+Radiation+Heat+Transfer+Configuration+Factors",
+        access="free online (thermalradiation.net); the 1982 print edition in libraries",
+        note="view factors of two- and three-dimensional geometries, with the sources of each; "
+             "the 1982 McGraw-Hill catalog is the one Bergman cites",
+    ),
+    Reference(
+        key="Hottel1954", authors=("H. C. Hottel",), year=1954,
+        title="Radiant-Heat Transmission",
+        publication="chapter 4 of W. H. McAdams, Heat Transmission, 3rd ed., McGraw-Hill, New York",
+        url="https://search.worldcat.org/search?q=Heat+Transmission+McAdams+1954",
+        access="print book (libraries)",
+        note="mean beam lengths and the emissivities of water vapor and carbon dioxide",
+    ),
+    Reference(
+        key="KoppLean2011", authors=("G. Kopp", "J. L. Lean"), year=2011,
+        title="A new, lower value of total solar irradiance: Evidence and climate significance",
+        publication="Geophysical Research Letters", volume="38, L01706",
+        doi="10.1029/2010GL045777", access="free to read (AGU)",
+        note="the solar constant, 1360.8 W/m^2",
+    ),
     # ---- friction factors (kilojoule.formulas, fluids)
     Reference(
         key="Swamee1976", authors=("P. K. Swamee", "A. K. Jain"), year=1976,

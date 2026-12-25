@@ -1,0 +1,37 @@
+schema = 1
+name = "Reflectivity, absorptivity and transmissivity"
+aliases = ["radiation balance of irradiation", "Kirchhoff's law", "rho + alpha + tau = 1"]
+kind = "law"
+description = "The parts of the irradiation a medium reflects, absorbs and transmits add to all of it"
+output = "alpha"
+note = "Kirchhoff's law: a diffuse surface has alpha_lambda = epsilon_lambda at each wavelength, and a gray one alpha = epsilon, so an opaque gray surface reflects 1 - epsilon."
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["radiosity", "net_radiative_flux"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["surface properties"]
+
+[options]
+medium = ["semitransparent", "opaque"]
+
+[[cases]]
+when = { medium = "semitransparent" }
+equation = "rho_r + alpha + tau = 1"
+
+[[cases]]
+when = { medium = "opaque" }
+equation = "rho_r + alpha = 1"
+
+[symbols]
+rho_r = { quantity = "reflectivity", latex = "\\rho" }
+alpha = { quantity = "absorptivity", latex = "\\alpha" }
+tau = { quantity = "transmissivity", latex = "\\tau" }
+
+[[examples]]
+given = { rho_r = 0.1, tau = 0.85, medium = "semitransparent" }
+expect = { alpha = 0.05 }
+
+[[examples]]
+given = { rho_r = 0.2, medium = "opaque" }
+expect = { alpha = 0.8 }

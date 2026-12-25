@@ -1,0 +1,28 @@
+schema = 1
+name = "Radiation heat transfer coefficient"
+aliases = ["linearized radiation coefficient", "h_r"]
+kind = "model"
+description = "Coefficient that writes radiation exchange with large surroundings like convection: q_rad = h_r A_s (T_s - T_sur)"
+equation = "h_r = epsilon*sigma*(T_s + T_sur)*(T_s**2 + T_sur**2)"
+output = "h_r"
+note = "Radiation and convection in parallel are resistances 1/(h_r A_s) and 1/(h A_s)."
+assumptions = ["gray, diffuse surface", "surroundings large and isothermal"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["small_surface_radiation_exchange", "convection_resistance"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+h_r = { quantity = "radiation heat transfer coefficient", units = "W/m^2/K", positive = true, latex = "h_r" }
+epsilon = { quantity = "emissivity of the surface", positive = true, latex = "\\varepsilon" }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_sur = { quantity = "temperature of the surroundings", units = "K", positive = true, latex = "T_{\\mathrm{sur}}" }
+
+[[examples]]
+given = { epsilon = 0.8, T_s = 500, T_sur = 300 }
+expect = { h_r = 12.33873 }

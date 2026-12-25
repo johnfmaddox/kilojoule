@@ -1,0 +1,25 @@
+schema = 1
+name = "Wien's displacement law"
+aliases = ["wavelength of maximum emission", "peak wavelength of a blackbody"]
+kind = "law"
+description = "Wavelength at which a blackbody's spectral emissive power peaks"
+equation = "lambda_max = C_3/T"
+output = "lambda_max"
+note = "Bergman writes it lambda_max T = C_3 = 2898 um K. The sun (about 5800 K) peaks near 0.50 um; a surface at 300 K near 9.7 um."
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["planck_distribution"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["blackbody"]
+
+[constants]
+C_3 = "2897.771955 um*K"
+
+[symbols]
+lambda_max = { quantity = "wavelength of the largest spectral emissive power", units = "um", positive = true, latex = "\\lambda_{\\max}" }
+T = { quantity = "absolute temperature of the surface", units = "K", positive = true }
+
+[[examples]]
+given = { T = 5800 }
+expect = { lambda_max = 0.499616 }

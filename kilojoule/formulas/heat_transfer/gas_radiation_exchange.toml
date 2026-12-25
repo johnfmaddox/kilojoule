@@ -1,0 +1,30 @@
+schema = 1
+name = "Radiation exchange between a gas and its enclosure"
+aliases = ["gas radiation", "radiation from combustion gases", "participating medium"]
+kind = "model"
+description = "Net radiation from a gas at T_g to the black surface of its enclosure at T_s"
+equation = "q_net = A_s*sigma*(epsilon_g*T_g**4 - alpha_g*T_s**4)"
+output = "q_net"
+note = "epsilon_g at T_g and alpha_g at T_s come from emissivity charts (Hottel's) with the gas's partial pressure times the mean beam length."
+assumptions = ["black enclosure surface", "gas of uniform temperature and composition"]
+references = [{ key = "Hottel1954" }]
+see_also = ["mean_beam_length", "beer_law"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["gas"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_net = { quantity = "net radiation from the gas to the surface", units = "W", latex = "q_{\\mathrm{net}}" }
+A_s = { quantity = "area of the enclosure's surface", units = "m^2", positive = true }
+epsilon_g = { quantity = "emissivity of the gas at T_g", positive = true, latex = "\\varepsilon_g" }
+alpha_g = { quantity = "absorptivity of the gas for radiation from the surface", positive = true, latex = "\\alpha_g" }
+T_g = { quantity = "temperature of the gas", units = "K", positive = true }
+T_s = { quantity = "temperature of the surface", units = "K", positive = true }
+
+[[examples]]
+given = { A_s = 1, epsilon_g = 0.2, alpha_g = 0.15, T_g = 1000, T_s = 500 }
+expect = { q_net = 10809.151 }

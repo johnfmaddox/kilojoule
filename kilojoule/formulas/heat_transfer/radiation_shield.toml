@@ -1,0 +1,49 @@
+schema = 1
+name = "Radiation shields between parallel planes"
+aliases = ["radiation shield", "multilayer insulation", "radiation shields"]
+kind = "model"
+description = "Net radiation between large parallel planes with one shield between them, or N shields when every surface has the same emissivity"
+output = "q_12"
+note = "Each side of a shield may have its own emissivity, epsilon_31 facing 1 and epsilon_32 facing 2. With N shields and every emissivity equal, the rate is 1/(N + 1) of the rate with none. The shield's temperature follows from q_12 through two_surface_enclosure for planes 1 and 3."
+assumptions = ["opaque, diffuse, gray surfaces", "large parallel planes: view factors 1", "no participating medium"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["two_surface_enclosure"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+geometry = ["parallel plates"]
+
+[options]
+shields = ["one", "N, emissivities equal"]
+
+[[cases]]
+when = { shields = "one" }
+equation = "q_12 = A*sigma*(T_1**4 - T_2**4)/(1/epsilon_1 + 1/epsilon_2 + (1 - epsilon_31)/epsilon_31 + (1 - epsilon_32)/epsilon_32)"
+
+[[cases]]
+when = { shields = "N, emissivities equal" }
+equation = "q_12 = A*sigma*(T_1**4 - T_2**4)/((N + 1)*(2/epsilon - 1))"
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_12 = { quantity = "net radiation from plane 1 to plane 2", units = "W", latex = "q_{12}" }
+A = { quantity = "area of the planes", units = "m^2", positive = true }
+T_1 = { quantity = "temperature of plane 1", units = "K", positive = true }
+T_2 = { quantity = "temperature of plane 2", units = "K", positive = true }
+epsilon_1 = { quantity = "emissivity of plane 1", positive = true, latex = "\\varepsilon_1" }
+epsilon_2 = { quantity = "emissivity of plane 2", positive = true, latex = "\\varepsilon_2" }
+epsilon_31 = { quantity = "emissivity of the shield's side facing plane 1", positive = true, latex = "\\varepsilon_{3,1}" }
+epsilon_32 = { quantity = "emissivity of the shield's side facing plane 2", positive = true, latex = "\\varepsilon_{3,2}" }
+N = { quantity = "number of shields", positive = true }
+epsilon = { quantity = "emissivity of every surface", positive = true, latex = "\\varepsilon" }
+
+[[examples]]
+given = { A = 1, T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.8, epsilon_31 = 0.1, epsilon_32 = 0.1, shields = "one" }
+expect = { q_12 = 150.47237 }
+
+[[examples]]
+given = { A = 1, T_1 = 500, T_2 = 300, N = 2, epsilon = 0.8, shields = "N, emissivities equal" }
+expect = { q_12 = 685.48526 }

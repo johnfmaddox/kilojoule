@@ -37,6 +37,7 @@ _SPECIAL_FUNCTIONS = {
     "J_0": "J_{0}", "J_1": "J_{1}", "Y_0": "Y_{0}", "Y_1": "Y_{1}",
     "erf": "\\operatorname{erf}", "erfc": "\\operatorname{erfc}", "erfinv": "\\operatorname{erf}^{-1}",
     "ierfc": "\\operatorname{ierfc}", "Gamma": "\\Gamma", "exp1": "E_{1}",
+    "blackbody_fraction": "F_{0 \\rightarrow \\lambda}",
 }
 
 # pint's methods that give a quantity in other units

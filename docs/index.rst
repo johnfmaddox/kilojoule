@@ -45,6 +45,7 @@ notebooks.
    Formulas <formulas>
    Formula sets <formulas/index>
    Conduction on a grid <conduction>
+   Radiation in an enclosure <radiation>
    Sources <sources>
    Solving equations <solver>
    Styles by role <styles>

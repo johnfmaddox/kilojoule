@@ -1,0 +1,51 @@
+schema = 1
+name = "Rod or sphere with heat generation, temperature"
+aliases = ["temperature distribution with uniform generation in a cylinder", "temperature distribution with uniform generation in a sphere"]
+kind = "model"
+description = "Steady temperature in a long solid cylinder (a rod or wire) or a solid sphere with uniform heat generation, its surface at T_s"
+output = "T"
+function_of = "r"
+note = "Leave out r to get T as a function of radius. The largest temperature is at the center: T_s + q_dot r_o^2/(4k) for a rod, /(6k) for a sphere."
+instructions = "If the surface temperature isn't known, generation_surface_temperature gives it from h and T_inf."
+assumptions = ["one-dimensional steady conduction", "constant thermal conductivity", "uniform heat generation"]
+range = ["0 <= r <= r_o"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["generation_surface_temperature", "plane_wall_generation_temperature", "radial_wall_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady", "generation"]
+geometry = ["circular cylinder", "sphere"]
+
+[options]
+geometry = ["cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "cylinder" }
+equation = "T = q_dot*r_o**2/(4*k)*(1 - r**2/r_o**2) + T_s"
+
+[[cases]]
+when = { geometry = "sphere" }
+equation = "T = q_dot*r_o**2/(6*k)*(1 - r**2/r_o**2) + T_s"
+
+[symbols]
+T = { quantity = "temperature at radius r", units = "K" }
+r = { quantity = "distance from the center (the axis of a cylinder)", units = "m" }
+r_o = { quantity = "outer radius", units = "m", positive = true }
+q_dot = { quantity = "heat generated per unit volume", units = "W/m^3", latex = "\\dot{q}" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+T_s = { quantity = "surface temperature", units = "K" }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["r", "r_o", "geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { q_dot = 1e6, r_o = 0.01, k = 10, r = 0, T_s = 300, geometry = "cylinder" }
+expect = { T = 302.5 }
+
+[[examples]]
+given = { q_dot = 1e6, r_o = 0.01, k = 10, r = 0, T_s = 300, geometry = "sphere" }
+expect = { T = 301.6667 }

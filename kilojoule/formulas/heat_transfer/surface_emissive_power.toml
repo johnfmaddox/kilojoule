@@ -1,0 +1,25 @@
+schema = 1
+name = "Emissive power of a real surface"
+aliases = ["emission from a gray surface", "total emissive power"]
+kind = "definition"
+description = "Radiation a surface of emissivity epsilon emits per unit area"
+equation = "E = epsilon*sigma*T**4"
+output = "E"
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["blackbody_emissive_power", "radiosity", "net_radiative_flux"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["surface properties"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+E = { quantity = "emissive power of the surface", units = "W/m^2" }
+epsilon = { quantity = "total hemispherical emissivity", positive = true, latex = "\\varepsilon" }
+T = { quantity = "absolute temperature of the surface", units = "K", positive = true }
+
+[[examples]]
+given = { epsilon = 0.8, T = 500 }
+expect = { E = 2835.187 }

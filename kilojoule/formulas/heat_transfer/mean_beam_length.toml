@@ -1,0 +1,62 @@
+schema = 1
+name = "Mean beam length"
+aliases = ["equivalent beam length of a gas volume"]
+kind = "model"
+description = "Radius of the hemisphere of gas that radiates to the center of its base as much as a gas volume of another shape radiates to its surface"
+output = "L_e"
+note = "Gas emissivity charts (Hottel's for water vapor and carbon dioxide) take the partial pressure times L_e."
+assumptions = ["gas of uniform temperature and composition"]
+references = [{ key = "Hottel1954" }]
+see_also = ["gas_radiation_exchange", "beer_law"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["gas"]
+
+geometry = ["sphere"]
+
+[options]
+geometry = ["sphere", "infinite cylinder", "semi-infinite cylinder, to its base", "cylinder of equal height and diameter", "infinite parallel planes", "cube", "any shape"]
+
+[[cases]]
+when = { geometry = "sphere" }
+equation = "L_e = 0.65*D"
+
+[[cases]]
+when = { geometry = "infinite cylinder" }
+equation = "L_e = 0.95*D"
+
+[[cases]]
+when = { geometry = "semi-infinite cylinder, to its base" }
+equation = "L_e = 0.65*D"
+
+[[cases]]
+when = { geometry = "cylinder of equal height and diameter" }
+equation = "L_e = 0.60*D"
+
+[[cases]]
+when = { geometry = "infinite parallel planes" }
+equation = "L_e = 1.80*L"
+
+[[cases]]
+when = { geometry = "cube" }
+equation = "L_e = 0.66*L"
+
+[[cases]]
+when = { geometry = "any shape" }
+equation = "L_e = 3.6*V/A"
+
+[symbols]
+L_e = { quantity = "mean beam length", units = "m", positive = true, latex = "L_e" }
+D = { quantity = "diameter", units = "m", positive = true }
+L = { quantity = "spacing of the planes; side of the cube", units = "m", positive = true }
+V = { quantity = "volume of the gas", units = "m^3", positive = true }
+A = { quantity = "area of the surface it radiates to", units = "m^2", positive = true }
+
+[[examples]]
+given = { D = 1, geometry = "infinite cylinder" }
+expect = { L_e = 0.95 }
+
+[[examples]]
+given = { V = 1, A = 6, geometry = "any shape" }
+expect = { L_e = 0.6 }

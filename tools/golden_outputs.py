@@ -61,6 +61,7 @@ import io
 import json
 import os
 import re
+import functools
 import subprocess
 import sys
 import tempfile
@@ -296,12 +297,38 @@ def count_statements(cells):
 
 
 def _normalize(text, tmp):
-    """Remove what legitimately changes between runs: memory addresses and
-    the temporary working folder"""
+    """Remove what legitimately changes between runs: memory addresses, the
+    temporary working folder, and kiloJoule's own version (``kj.Sources()``
+    cites it, and a development version changes with every commit)"""
     text = re.sub(r"0x[0-9A-Fa-f]{6,}", "0x?", text)
+    for version in _running_versions():
+        text = text.replace(version, "<kilojoule version>")
     for form in {tmp, tmp.replace("\\", "/"), tmp.replace("\\", "\\\\")}:
         text = text.replace(form, "<tmp>")
     return text
+
+
+@functools.cache
+def _running_versions():
+    """The running kiloJoule's version and the one its CITATION.cff gives
+    (``kj.Sources()`` cites both), the longer first"""
+    found = set()
+    try:
+        import kilojoule
+
+        version = getattr(kilojoule, "__version__", None)
+        if version and version != "unknown":
+            found.add(version)
+    except Exception:
+        pass
+    try:
+        cff = (REPO / "CITATION.cff").read_text(encoding="utf8")
+        match = re.search(r'^version:\s*"?([^"\s]+)', cff, re.MULTILINE)
+        if match:
+            found.add(match.group(1))
+    except OSError:
+        pass
+    return sorted(found, key=len, reverse=True)
 
 
 class _ImageStub:

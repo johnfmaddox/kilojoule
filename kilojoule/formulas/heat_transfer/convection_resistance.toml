@@ -1,0 +1,21 @@
+schema = 1
+name = "Convection resistance"
+aliases = ["thermal resistance for convection"]
+kind = "definition"
+description = "Thermal resistance to convection from a surface of area A_s"
+equation = "R_t = 1/(h*A_s)"
+output = "R_t"
+note = "Radiation from the surface is a resistance 1/(h_r A_s) in parallel with it."
+see_also = ["newton_cooling", "wall_conduction_resistance", "resistance_heat_rate"]
+
+[applies_to]
+mode = ["convection"]
+
+[symbols]
+R_t = { quantity = "convection resistance", units = "K/W", positive = true, latex = "R_{t,\\mathrm{conv}}" }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+A_s = { quantity = "surface area", units = "m^2", positive = true }
+
+[[examples]]
+given = { h = 10, A_s = 2 }
+expect = { R_t = 0.05 }
