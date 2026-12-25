@@ -45,6 +45,15 @@ kiloJoule now needs Python 3.14.
   statement laid out by hand (a raw LaTeX cell in the Given section),
   which repeated the notebook's own statement. ``export_html`` works when
   the notebook isn't in the working folder.
+- ``export_pdf`` builds under a short name with no spaces, so a plot
+  is included from a folder whose name has spaces, and a deep folder
+  doesn't pass Windows' 260-character path limit. An array of more than
+  9 values shows its first and last 4 around ``\cdots`` in the PDF (the
+  notebook and its HTML keep every value), where a long one stopped
+  LaTeX. A table with no caption compiles under pandoc 3.
+- Building a problem again after changing it no longer warns that the
+  old student version doesn't carry the new page map: the build makes a
+  new one.
 - Formulas take arrays. When any value given is an array, each element
   is worked out in its own case, and solved on its own where the formula
   must be solved numerically (Colebrook), so
@@ -236,6 +245,36 @@ kiloJoule now needs Python 3.14.
     ``f.charts`` draws them, the docs pages show them, and
     ``f.plot(...)`` draws one for a notebook's own values.
 
+- Two-dimensional and transient conduction in ``heat_transfer``: 11
+  formulas from Bergman's sections 4.3, 4.4 and 5.7 and the sources
+  they cite (Schneider 1955, Hahne and Grigull 1975, Carslaw and Jaeger
+  1959, Yovanovich 1998). They cover:
+
+  - the semi-infinite solid: its temperature as a function of depth for
+    a constant surface temperature, heat flux or convection, its
+    surface heat flux, the penetration depth, thermal effusivity and the
+    contact temperature of two solids touching;
+  - conduction shape factors (Table 4.1's twelve systems, and a row of
+    buried cylinders), with the heat rate and resistance they give, and
+    the dimensionless heat rate of an object in an infinite medium;
+  - the finite-difference equations of Table 4.2 for an interior node
+    and nodes on a surface with convection or a heat flux.
+
+  ``textbooks.bergman7`` and ``bergman8`` number them.
+- ``kj.conduction.Grid``: two-dimensional conduction by finite
+  differences, steady or transient (explicit or implicit), with units.
+  Remove material by region, give a second material, generation, and
+  fixed temperatures, convection or heat flux on any side or region;
+  get the temperatures, each boundary's heat rate, the explicit
+  method's longest stable step and a contour plot. Its node equations
+  are Table 4.2's. See docs/conduction.md.
+- A formula called with an unknown (``Unknown(...)``) gives an
+  expression of it in the formula's units, in a ``%%showcalc --solve``
+  cell too, through the formula's math functions (``sinh``, ``log``,
+  ``arccosh``, ``erf``, the Bessel functions), so the solver can solve
+  through a formula call. ``arcsinh``, ``arccosh`` and
+  ``arctanh`` give plain numbers, not radians, and formula equations can
+  use them.
 - A list of quantities, ``T=[qty(300, "K"), qty(80, "degC")]``, is an
   array of them in every property lookup and formula. ``realfluid``
   lookups now broadcast arrays of different shapes (a 2 × 1 array of

@@ -101,3 +101,59 @@ class Evaluator:
             return error
         logger.debug("execute %r", source)
         return None
+
+
+_SYMBOLIC = None
+
+
+def _symbolic_table() -> dict:
+    """id(function) -> the same function taking an unknown as a symbol,
+    for numpy's math functions and kiloJoule's special functions, under
+    the names the formula library knows them by"""
+    global _SYMBOLIC
+    if _SYMBOLIC is None:
+        import numpy as np
+
+        from .. import _math
+        from ..formulas import _formula
+
+        table = {}
+        for name, function in _formula._SYMPY().items():
+            for original in (_formula.FUNCTIONS.get(name, (None,))[0], getattr(_math, name, None),
+                             getattr(np, name, None)):
+                if callable(original) and id(original) not in table:
+                    table[id(original)] = (original, _taking_unknowns(original, function, name))
+        _SYMBOLIC = table
+    return _SYMBOLIC
+
+
+def _taking_unknowns(original, symbolic, name):
+    def call(*args, **kwargs):
+        from . import unknowns
+
+        if kwargs or not any(unknowns.is_unknown(a) for a in args):
+            return original(*args, **kwargs)
+        if name == "sqrt" and hasattr(args[0], "units"):
+            return args[0] ** 0.5  # keeps the units: sqrt(A) in m
+        plain = [a.to("").magnitude if hasattr(a, "units") and hasattr(a, "to") else a for a in args]
+        return symbolic(*plain)
+
+    call.__name__ = getattr(original, "__name__", name)
+    call.__doc__ = getattr(original, "__doc__", None)
+    call.kilojoule_calculates = True  # unknowns.only_calculates: no side effects
+    return call
+
+
+def symbolic_functions(namespace: dict) -> dict:
+    """name -> function, for each of `namespace`'s math functions that has
+    a version taking an unknown as a symbol: ``sinh(z/w)`` with ``z``
+    unknown is an expression of ``z``, as arithmetic is. A formula's
+    expansion uses them (:meth:`~kilojoule._showcalc.formulas.Expansion.bound`)."""
+    table = _symbolic_table()
+    overlay = {}
+    for name, value in namespace.items():
+        if callable(value):
+            found = table.get(id(value))
+            if found is not None and found[0] is value:
+                overlay[name] = found[1]
+    return overlay

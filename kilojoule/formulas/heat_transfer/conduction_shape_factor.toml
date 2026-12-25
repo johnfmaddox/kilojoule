@@ -1,0 +1,139 @@
+schema = 1
+name = "Conduction shape factor"
+aliases = ["shape factor", "conduction shape factors"]
+kind = "model"
+description = "Shape factor S of a two- or three-dimensional conduction system between two isothermal boundaries, so that q = S k (T_1 - T_2): buried spheres and cylinders, a row of buried cylinders, cylinders in solids, edges and corners of walls, a disk on a surface, and a square channel"
+output = "S"
+note = "Each system holds where its dimensions are as the figure shows them: a buried object's depth z is to its center; a long cylinder's length L is much larger than its diameter (and than z or w where they appear). For a plane, cylindrical or spherical wall, S = A/L, 2 pi L/ln(r_2/r_1) and 4 pi r_1 r_2/(r_2 - r_1)."
+instructions = "Use shape_factor_heat_rate (q = S k (T_1 - T_2)) or shape_factor_resistance (R = 1/(S k)) with it. A buried horizontal cylinder uses the exact arccosh form; for z > 3D/2 it's within 1% of 2 pi L/ln(4z/D). A row of buried cylinders gives the shape factor of each, for depths z larger than about D. An object in an infinite medium (a sphere, a disk, a plate, a cuboid) is infinite_medium_conduction."
+assumptions = ["steady conduction", "constant thermal conductivity", "each boundary isothermal", "no heat generation"]
+references = [{ key = "Schneider1955" }, { key = "Hahne1975" }]
+see_also = ["shape_factor_heat_rate", "shape_factor_resistance", "infinite_medium_conduction"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["two-dimensional"]
+
+[options]
+system = ["buried sphere", "buried horizontal cylinder", "vertical cylinder", "two cylinders", "cylinder between planes", "cylinder in a square", "eccentric cylinder", "edge of two walls", "corner of three walls", "disk on a surface", "square channel", "row of buried cylinders"]
+
+[[cases]]
+when = { system = "buried sphere" }
+equation = "S = 2*pi*D/(1 - D/(4*z))"
+
+[[cases]]
+when = { system = "buried horizontal cylinder" }
+equation = "S = 2*pi*L/arccosh(2*z/D)"
+
+[[cases]]
+when = { system = "vertical cylinder" }
+equation = "S = 2*pi*L/log(4*L/D)"
+
+[[cases]]
+when = { system = "two cylinders" }
+equation = "S = 2*pi*L/arccosh((4*w**2 - D_1**2 - D_2**2)/(2*D_1*D_2))"
+
+[[cases]]
+when = { system = "cylinder between planes" }
+equation = "S = 2*pi*L/log(8*z/(pi*D))"
+
+[[cases]]
+when = { system = "cylinder in a square" }
+equation = "S = 2*pi*L/log(1.08*w/D)"
+
+[[cases]]
+when = { system = "eccentric cylinder" }
+equation = "S = 2*pi*L/arccosh((D**2 + d**2 - 4*z**2)/(2*D*d))"
+
+[[cases]]
+when = { system = "edge of two walls" }
+equation = "S = 0.54*D"
+
+[[cases]]
+when = { system = "corner of three walls" }
+equation = "S = 0.15*L"
+
+[[cases]]
+when = { system = "disk on a surface" }
+equation = "S = 2*D"
+
+[[cases]]
+when = { system = "row of buried cylinders" }
+equation = "S = 2*pi*L/log(2*w/(pi*D)*sinh(2*pi*z/w))"
+
+[[cases]]
+when = { system = "square channel", condition = "W/w < 1.41" }
+equation = "S = 2*pi*L/(0.785*log(W/w))"
+
+[[cases]]
+when = { system = "square channel", condition = "W/w >= 1.41" }
+equation = "S = 2*pi*L/(0.930*log(W/w) - 0.050)"
+
+[symbols]
+S = { quantity = "conduction shape factor", units = "m", positive = true }
+D = { quantity = "diameter (of the sphere, cylinder, outer cylinder or disk); for an edge of two walls, the edge's length", units = "m", positive = true }
+z = { quantity = "depth of a buried object's center; half the spacing of the planes; offset of the eccentric cylinder's center", units = "m" }
+L = { quantity = "length of the cylinder or channel; for a corner of three walls, the wall thickness", units = "m", positive = true }
+D_1 = { quantity = "diameter of the first cylinder", units = "m", positive = true }
+D_2 = { quantity = "diameter of the second cylinder", units = "m", positive = true }
+w = { quantity = "distance between the cylinders' centers (two cylinders, or neighbors in a row); side of the square solid; inner width of the square channel", units = "m", positive = true }
+d = { quantity = "diameter of the inner, eccentric cylinder", units = "m", positive = true }
+W = { quantity = "outer width of the square channel", units = "m", positive = true }
+
+[[figures]]
+file = "figures/shape_factors.svg"
+symbols = ["D", "z", "L", "D_1", "D_2", "w", "d", "W", "system"]
+caption = "The systems of the shape factors: each boundary at T_1 (red) or T_2 (blue), in a medium of conductivity k"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { D = 0.5, z = 1.0, system = "buried sphere" }
+expect = { S = 3.59039 }
+
+[[examples]]
+given = { D = 0.1, z = 0.5, L = 10, system = "buried horizontal cylinder" }
+expect = { S = 20.9914 }
+
+[[examples]]
+given = { D = 0.1, L = 2, system = "vertical cylinder" }
+expect = { S = 2.86771 }
+
+[[examples]]
+given = { D_1 = 0.1, D_2 = 0.05, w = 0.3, L = 10, system = "two cylinders" }
+expect = { S = 14.8149 }
+
+[[examples]]
+given = { D = 0.1, z = 0.5, L = 10, system = "cylinder between planes" }
+expect = { S = 24.6966 }
+
+[[examples]]
+given = { D = 0.1, w = 0.3, L = 10, system = "cylinder in a square" }
+expect = { S = 53.4478 }
+
+[[examples]]
+given = { D = 0.046, d = 0.005, z = 0.010, L = 1, system = "eccentric cylinder" }
+expect = { S = 3.13187 }
+
+[[examples]]
+given = { D = 2, system = "edge of two walls" }
+expect = { S = 1.08 }
+
+[[examples]]
+given = { L = 0.2, system = "corner of three walls" }
+expect = { S = 0.03 }
+
+[[examples]]
+given = { D = 0.3, system = "disk on a surface" }
+expect = { S = 0.6 }
+
+[[examples]]
+given = { W = 0.4, w = 0.3, L = 10, system = "square channel" }
+expect = { S = 278.226 }
+
+[[examples]]
+given = { W = 0.6, w = 0.3, L = 10, system = "square channel" }
+expect = { S = 105.666 }
+
+[[examples]]
+given = { D = 0.025, z = 0.075, w = 0.2, L = 1, system = "row of buried cylinders" }
+expect = { S = 1.91451 }

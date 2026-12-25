@@ -44,6 +44,7 @@ notebooks.
    Heat-transfer properties <heat-transfer-properties>
    Formulas <formulas>
    Formula sets <formulas/index>
+   Conduction on a grid <conduction>
    Sources <sources>
    Solving equations <solver>
    Styles by role <styles>

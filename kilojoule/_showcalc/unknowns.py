@@ -1874,6 +1874,8 @@ def only_calculates(node, namespace) -> bool:
                 module = getattr(function, "__module__", None) or ""
                 if module.split(".")[0] in ("numpy", "math") or function in vars(math).values():
                     continue
+                if getattr(function, "kilojoule_calculates", False):
+                    continue  # a formula's math function taking unknowns (formulas.Expansion.bound)
                 return False
             case ast.Attribute(attr=attr) if attr in _PURE_METHODS:
                 continue

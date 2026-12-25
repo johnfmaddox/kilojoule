@@ -20,6 +20,15 @@ import pint
 from pint import UnitRegistry
 from pint.util import UnitsContainer as _UnitsContainer
 
+# The inverse hyperbolic functions give a plain number, not an angle as
+# pint has it (arccosh(3) in rad), so a shape factor 2 pi L/arccosh(2z/D)
+# is in m, with no 1 rad/1 shown converting it
+from pint.facets.numpy.numpy_func import implement_func as _implement_func
+
+for _name in ("arcsinh", "arccosh", "arctanh"):
+    _implement_func("ufunc", _name, input_units="", output_unit="")
+del _name
+
 # ---------------------------------------------------------------------------
 # Temperatures (feature 10). Temperatures from tables and property objects
 # are absolute (K or °R); one that kiloJoule knows is a temperature carries

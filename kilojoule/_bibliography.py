@@ -866,7 +866,32 @@ REFERENCES = (
         title="Conduction Heat Transfer", publication="Addison-Wesley, Reading, MA",
         url="https://search.worldcat.org/search?q=Conduction+Heat+Transfer+Schneider+1955",
         access="print book (libraries)",
-        note="when the corrected length's error is negligible",
+        note="when the corrected length's error is negligible; the semi-infinite solid; "
+             "conduction shape factors",
+    ),
+    Reference(
+        key="CarslawJaeger1959", authors=("H. S. Carslaw", "J. C. Jaeger"), year=1959,
+        title="Conduction of Heat in Solids", publication="2nd ed., Oxford University Press, Oxford",
+        url="https://search.worldcat.org/search?q=Conduction+of+Heat+in+Solids+Carslaw+Jaeger",
+        access="print book (libraries)",
+        note="the semi-infinite solid: a suddenly changed surface temperature, a constant surface "
+             "flux, surface convection, and two solids brought into contact",
+    ),
+    Reference(
+        key="Hahne1975", authors=("E. Hahne", "U. Grigull"), year=1975,
+        title="Formfaktor und Formwiderstand der stationären mehrdimensionalen Wärmeleitung",
+        publication="International Journal of Heat and Mass Transfer", volume="18", pages="751-767",
+        doi="10.1016/0017-9310(75)90205-7", access=_PAYWALLED,
+        note="conduction shape factors",
+    ),
+    Reference(
+        key="Yovanovich1998", authors=("M. M. Yovanovich",), year=1998,
+        title="Conduction and Thermal Contact Resistances (Conductances)",
+        publication="Handbook of Heat Transfer, 3rd ed., W. M. Rohsenow, J. P. Hartnett and Y. I. Cho, "
+                    "eds., McGraw-Hill, New York, pp. 3.1-3.73",
+        url="https://search.worldcat.org/search?q=Handbook+of+Heat+Transfer+Rohsenow+Hartnett+Cho+1998",
+        access="print book (libraries)",
+        note="dimensionless conduction heat rates of objects in an infinite medium",
     ),
     # ---- friction factors (kilojoule.formulas, fluids)
     Reference(

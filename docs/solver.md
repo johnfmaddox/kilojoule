@@ -70,6 +70,17 @@ The marker applies only to that group: other equations in the cell are solved th
 
 A property call, such as `water.h(T=T[2], x=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
 
+A formula from the library called with an unknown is an expression of it, in the formula's output's units, even through the formula's `sinh`, `log`, `arccosh`, `erf` or Bessel functions:
+
+```python
+%%showcalc --solve
+z_max = Unknown('mm', bounds=(D, w))
+S_max = kj.formulas.conduction_shape_factor(system='row of buried cylinders', D=D, z=z_max, w=w, L=L)
+kj.formulas.shape_factor_heat_rate(S=S_max, k=k, T_1=T_tube, T_2=T_s)/(L*w) == q_pprime_target
+```
+
+`S_max` is in m, and the solver finds `z_max`. A formula whose case depends on the unknown's value (a square channel's `W/w` above or below 1.41) can't be written in terms of it: say which case applies with its option.
+
 ## More than one solution
 
 kiloJoule never picks a solution without telling you. When a symbolic solution has more than one root, the group stays unsolved and the note lists the roots, unless a guess or bounds pick one:

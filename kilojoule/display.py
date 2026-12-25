@@ -1159,7 +1159,7 @@ class FormatCalculation:
         a ``#[show=snr]`` marker adds the substituted form, with unknowns
         left as symbols, and the result, worked out with the unknowns as
         symbols where the arithmetic allows (not through a property
-        lookup or ``np.sqrt``).
+        lookup or ``np.sqrt``; a formula's math functions do take one).
         """
         node = self.input_node
         lenient = self.lenient

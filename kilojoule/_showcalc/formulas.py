@@ -111,6 +111,7 @@ class Expansion:
         self.lines = list(lines)
         self.bindings = {}  # hidden name -> a constant's value
         self.functions = {}  # name -> a function the formula calls that the notebook hasn't
+        self.calls = set()  # the functions the formulas call
         self.uses = []
         self.node = None
         self.equation = None
@@ -125,15 +126,30 @@ class Expansion:
     @contextlib.contextmanager
     def bound(self):
         """The constants' hidden names, and functions the notebook hasn't,
-        in the namespace while the line is shown"""
+        in the namespace while the line is shown
+
+        The math functions the formulas call take an unknown as a symbol
+        meanwhile (:func:`~kilojoule._showcalc.evaluate.symbolic_functions`),
+        so a formula called with an unknown is an expression of it in its
+        output's units, for the solver.
+        """
+        from .evaluate import symbolic_functions
+
         added = []
         for name, value in {**self.bindings, **self.functions}.items():
             if name not in self.namespace:
                 self.namespace[name] = value
                 added.append(name)
+        replaced = {}
+        overlay = symbolic_functions({n: self.namespace[n] for n in self.calls if n in self.namespace})
+        for name, function in overlay.items():
+            replaced[name] = self.namespace[name]
+            self.namespace[name] = function
         try:
             yield self
         finally:
+            for name, value in replaced.items():
+                self.namespace[name] = value
             for name in added:
                 self.namespace.pop(name, None)
 
@@ -236,6 +252,7 @@ class Expansion:
         used = {n.func.id for node in nodes for n in ast.walk(node) if isinstance(n, ast.Call)}
         used |= {n.id for node in nodes for n in ast.walk(node)
                  if isinstance(n, ast.Name) and n.id == "pi"}
+        self.calls |= used - {"pi"}
         for name in used:
             expected = _NUMPY[name]
             present = self.namespace.get(name, getattr(builtins, name, _MISSING))

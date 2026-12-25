@@ -55,6 +55,9 @@ FUNCTIONS = {
     "arcsin": (np.arcsin, "asin", "asin"),
     "arccos": (np.arccos, "acos", "acos"),
     "arctan": (np.arctan, "atan", "atan"),
+    "arcsinh": (np.arcsinh, "asinh", "asinh"),
+    "arccosh": (np.arccosh, "acosh", "acosh"),
+    "arctanh": (np.arctanh, "atanh", "atanh"),
     "sinh": (np.sinh, "sinh", "sinh"),
     "cosh": (np.cosh, "cosh", "cosh"),
     "tanh": (np.tanh, "tanh", "tanh"),
@@ -157,6 +160,13 @@ class FormulaRangeError(ValueError):
 
 
 # ------------------------------------------------------------------ helpers
+
+
+def _unknown_given(given):
+    """Whether one of `given`'s values holds an unknown (``Unknown(...)``)"""
+    from .._showcalc import unknowns
+
+    return any(unknowns.is_unknown(v) for v in given.values() if not isinstance(v, (str, bool)))
 
 
 def _quantity(value, units=None):
@@ -1318,6 +1328,8 @@ class Formula:
         """
         # a list of quantities, [qty(10, "mm"), qty(20, "mm")], is an array of them
         given = {name: _broadcast.as_array(value) for name, value in given.items()}
+        if _unknown_given(given):
+            return self._symbolic(target, given)
         variable = _variable_given(given)
         if variable is not None:
             return self.function(target, variable[0], given[variable[0]],
@@ -1401,6 +1413,65 @@ class Formula:
             return self.evaluate(target, **given, **{of: at}).to(units).magnitude
 
         return calculus.SolvedFunction(target, variable, units, shown, evaluate=numbers)
+
+    def _symbolic(self, target, given):
+        """`target` as an expression of the unknowns (``Unknown(...)``)
+        among `given`'s values, in its declared units: what a line of
+        ``%%showcalc --solve`` that calls a formula with an unknown
+        computes, so the name it's assigned to has units and the solver
+        can work with it
+
+        :raises TypeError: if `target` isn't a side by itself, or which
+            case applies depends on an unknown
+        """
+        import sympy
+
+        from .._showcalc import unknowns
+
+        _sources.record_formula(self)
+        self._need_equation()
+        values, options = self._split(given, target)
+        try:
+            candidates = self._candidates(values, options)
+        except TypeError as error:
+            if str(error).startswith(self.name):
+                raise  # an option not given
+            candidates = []  # a condition on an unknown's value
+        if self.per_case:
+            candidates = [c for c in candidates if target in self._symbols_of(c)]
+        if len(candidates) != 1:
+            raise TypeError(f"{self.name}: which case applies depends on an unknown's value; "
+                            f"say which with its options, or find {target} numerically")
+        case = candidates[0]
+        missing = self._missing(case, values.keys() | {target})
+        if missing:
+            raise TypeError(f"{self.name}: finding {target} needs {', '.join(missing)} too")
+        sides, nodes = self.equation_of(case)
+        alone = next((i for i, n in enumerate(nodes) if isinstance(n, ast.Name) and n.id == target), None)
+        if alone is None:
+            raise TypeError(f"{self.name}: {target} isn't a side by itself, so it can't be written "
+                            f"in terms of an unknown; it's found numerically when the unknown is")
+        intermediates = self._intermediates_of(case)
+        text = self._written_out([sides[1 - alone]], case, [n for n in intermediates if n not in values])[0]
+        names = {n: sympy.Symbol(n, real=True) for n in [*self.symbols, *self.constants, *self.params]}
+        expression = sympy.sympify(text, locals={**_SYMPY(), **names, "pi": sympy.pi}, rational=False)
+        known = {**self.constants, **(case.params if case is not None else {}), **values}
+        put = {}
+        for name, value in known.items():
+            if name not in names:
+                continue
+            magnitude = _quantity(value).to_base_units().magnitude if _is_quantity(value) else value
+            if np.ndim(unknowns._magnitude(magnitude)) > 0 and not isinstance(magnitude, sympy.Basic):
+                raise TypeError(f"{self.name}: an array and an unknown in one call; "
+                                f"call it once for each element")
+            put[names[name]] = magnitude
+        expression = expression.subs(put)
+        left = expression.free_symbols & set(names.values())
+        if left:
+            raise TypeError(f"{self.name}: {', '.join(map(str, left))} left in {target}")
+        units = self.symbols[target].units
+        base = _quantity(1, units).to_base_units().units
+        return _quantity(expression, base).to(units)
 
     def _closed_form(self, target, of, variable, values, case):
         """`target` in `case` as a sympy expression of `variable`'s

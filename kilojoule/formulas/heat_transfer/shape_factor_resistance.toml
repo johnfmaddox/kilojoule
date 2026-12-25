@@ -1,0 +1,21 @@
+schema = 1
+name = "Two-dimensional conduction resistance"
+aliases = ["shape factor resistance", "conduction resistance from a shape factor"]
+kind = "definition"
+description = "Thermal resistance of a multidimensional conduction system between two isothermal boundaries, for a thermal circuit"
+equation = "R_t = 1/(S*k)"
+output = "R_t"
+see_also = ["conduction_shape_factor", "shape_factor_heat_rate"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["two-dimensional"]
+
+[symbols]
+R_t = { quantity = "conduction resistance", units = "K/W", positive = true, latex = "R_{t,\\mathrm{cond(2D)}}" }
+S = { quantity = "conduction shape factor", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the medium", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { S = 2.5, k = 0.5 }
+expect = { R_t = 0.8 }

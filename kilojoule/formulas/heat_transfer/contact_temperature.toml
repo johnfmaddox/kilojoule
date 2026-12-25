@@ -1,0 +1,37 @@
+schema = 1
+name = "Contact temperature of two semi-infinite solids"
+aliases = ["interface temperature of two solids in contact", "contact temperature"]
+kind = "model"
+description = "Temperature of the interface when two semi-infinite solids at different uniform temperatures are brought into perfect contact: constant from the instant of contact"
+equation = "T_s = (e_A*T_Ai + e_B*T_Bi)/(e_A + e_B)"
+output = "T_s"
+note = "Each side's effusivity weights its own temperature: the side with the larger effusivity sets the contact temperature. From then on each solid behaves as a semi-infinite solid with its surface held at T_s."
+assumptions = ["one-dimensional transient conduction", "constant properties", "uniform initial temperatures", "no contact resistance", "each solid semi-infinite over the time of interest"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["thermal_effusivity", "semi_infinite_solid_temperature", "semi_infinite_surface_heat_flux"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[intermediates]
+e_A = "sqrt(k_A*rho_A*c_p_A)"
+e_B = "sqrt(k_B*rho_B*c_p_B)"
+
+[symbols]
+T_s = { quantity = "contact temperature", units = "K" }
+T_Ai = { quantity = "initial temperature of solid A", units = "K", latex = "T_{A,i}" }
+T_Bi = { quantity = "initial temperature of solid B", units = "K", latex = "T_{B,i}" }
+e_A = { quantity = "thermal effusivity of solid A", units = "W*s^0.5/m^2/K", positive = true }
+e_B = { quantity = "thermal effusivity of solid B", units = "W*s^0.5/m^2/K", positive = true }
+k_A = { quantity = "thermal conductivity of solid A", units = "W/m/K", positive = true }
+rho_A = { quantity = "density of solid A", units = "kg/m^3", positive = true, latex = "\\rho_A" }
+c_p_A = { quantity = "specific heat of solid A", units = "J/kg/K", positive = true, latex = "c_{p,A}" }
+k_B = { quantity = "thermal conductivity of solid B", units = "W/m/K", positive = true }
+rho_B = { quantity = "density of solid B", units = "kg/m^3", positive = true, latex = "\\rho_B" }
+c_p_B = { quantity = "specific heat of solid B", units = "J/kg/K", positive = true, latex = "c_{p,B}" }
+
+[[examples]]
+given = { e_A = 1193.52, T_Ai = 307.15, e_B = 24000, T_Bi = 293.15 }
+expect = { T_s = 293.814 }

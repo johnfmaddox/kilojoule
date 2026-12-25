@@ -1,0 +1,67 @@
+schema = 1
+name = "Semi-infinite solid, temperature"
+aliases = ["semi-infinite medium temperature", "transient conduction in a semi-infinite solid"]
+kind = "model"
+description = "Temperature in a semi-infinite solid, initially at T_i, after its surface is suddenly held at T_s, given a constant heat flux, or exposed to a fluid"
+output = "T"
+function_of = "x"
+note = "Leave out x to get T as a function of depth, to evaluate at any depth or at an array of them."
+instructions = "The surface is suddenly held at T_s (surface = \"constant temperature\"), receives a constant flux q_o (\"constant heat flux\"), or is exposed to a fluid at T_inf with coefficient h (\"convection\"). A plane wall of thickness 2L behaves as semi-infinite while Fo = alpha*t/L^2 < 0.2. Two solids brought into contact each behave as case 1 at their contact temperature: see contact_temperature. With convection, when h*sqrt(alpha*t)/k is very large (above about 25) the surface is already at T_inf, and exp(...)*erfc(...) overflows: use surface = \"constant temperature\" with T_s = T_inf."
+assumptions = ["one-dimensional transient conduction", "constant properties", "uniform initial temperature", "no heat generation"]
+range = ["x >= 0", "t > 0"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["semi_infinite_surface_heat_flux", "contact_temperature", "penetration_depth", "thermal_effusivity"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[intermediates]
+eta = "x/(2*sqrt(alpha*t))"
+
+[options]
+surface = ["constant temperature", "constant heat flux", "convection"]
+
+[[cases]]
+when = { surface = "constant temperature" }
+equation = "T = T_s + (T_i - T_s)*erf(eta)"
+
+[[cases]]
+when = { surface = "constant heat flux" }
+equation = "T = T_i + 2*q_o*sqrt(alpha*t/pi)/k*exp(-eta**2) - q_o*x/k*erfc(eta)"
+
+[[cases]]
+when = { surface = "convection" }
+equation = "T = T_i + (T_inf - T_i)*(erfc(eta) - exp(h*x/k + h**2*alpha*t/k**2)*erfc(eta + h*sqrt(alpha*t)/k))"
+
+[symbols]
+T = { quantity = "temperature at depth x and time t", units = "K" }
+eta = { quantity = "similarity variable, x/(2 sqrt(alpha t))", latex = "\\eta" }
+x = { quantity = "depth below the surface", units = "m" }
+t = { quantity = "time since the change at the surface", units = "s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+T_i = { quantity = "initial temperature", units = "K" }
+T_s = { quantity = "surface temperature, held from t = 0", units = "K" }
+q_o = { quantity = "heat flux into the surface, from t = 0", units = "W/m^2", latex = "q''_o" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+T_inf = { quantity = "fluid temperature, from t = 0", units = "K" }
+
+[[figures]]
+file = "figures/semi_infinite_solid.svg"
+symbols = ["x", "T_i", "T_s", "q_o", "h", "T_inf", "surface"]
+caption = "A semi-infinite solid initially at T_i; from t = 0 its surface (x = 0) is held at T_s, receives a flux q''_o, or is exposed to a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { alpha = 1.38e-7, t = 5184000, T_i = 293.15, T_s = 258.15, x = 0.68, surface = "constant temperature" }
+expect = { T = 273.21039 }
+
+[[examples]]
+given = { alpha = 1e-7, t = 100, T_i = 293.15, k = 0.5, q_o = 1000, x = 0, surface = "constant heat flux" }
+expect = { T = 300.286 }
+
+[[examples]]
+given = { alpha = 1e-7, t = 100, T_i = 293.15, k = 0.5, h = 50, T_inf = 373.15, x = 0.001, surface = "convection" }
+expect = { T = 309.911 }
