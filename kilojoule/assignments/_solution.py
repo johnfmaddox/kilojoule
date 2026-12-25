@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List
 
-from ..rubric._markers import parse_marker
+from ..rubric._markers import parse_marker, strip_given
 from ._layout import GENERATED_FOLDERS
 from ._student import _clean_code, _clean_markdown, _files_shown, _first_row, _source
 
@@ -64,12 +64,13 @@ def _set(cell, text):
 
 
 def _clean_raw(text: str) -> str:
-    """A raw cell without its marker comments (``<!--[student]-->``)"""
+    """A raw cell without its marker comments (``<!--[student]-->``,
+    ``%[given D]``)"""
     def drop(m):
         return "" if parse_marker(m.group(1).strip()) is not None else m.group(0)
 
     out = []
-    for line in text.split("\n"):
+    for line in strip_given(text).split("\n"):
         new = re.sub(r"<!--(.*?)-->", drop, line)
         if new != line and not new.strip():
             continue  # a line that was only a marker

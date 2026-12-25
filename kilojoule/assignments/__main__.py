@@ -97,6 +97,9 @@ def main(argv=None) -> int:
                        help="a problem: run its source first, in place, and save it")
     build.add_argument("--no-exports", action="store_true",
                        help="a problem: don't export the solution handed out to PDF and HTML")
+    build.add_argument("--version", metavar="LETTER",
+                       help="a problem: build version LETTER (B, C ...) of it, its varied givens drawn, in "
+                            "Versions/LETTER/ (roadmap feature 22, D129-D132)")
     build.add_argument("--checks", choices=("find", "none"),
                        help="what students can check: the hashes of the answers they're asked for (find), or "
                             "none, for an exam (default: find for a problem; the file's checks:, else none for "
@@ -148,13 +151,17 @@ def main(argv=None) -> int:
             result = build_problem(args.manifest, pdf=not args.no_pdf, exports=not args.no_exports,
                                    run=args.run, execute=args.execute, overwrite=args.overwrite,
                                    profile=args.profile, style=args.style, engine=args.engine,
-                                   codes=not args.no_codes, extra=args.extra or 0, checks=args.checks or "find")
+                                   codes=not args.no_codes, extra=args.extra or 0, checks=args.checks or "find",
+                                   version=args.version)
         except (NbgraderMetadataError, EditedByHandError, RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1
         print(result.report())
         return 1 if any(not e.expected for e in result.run_errors) else 0
     if args.command == "build":
+        if args.version:
+            print(f"{args.manifest}: --version goes with a problem folder; an assignment's versions come later")
+            return 2
         try:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
                                       profile=args.profile, style=args.style, engine=args.engine,

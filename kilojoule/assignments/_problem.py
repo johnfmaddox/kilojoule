@@ -148,6 +148,8 @@ class ProblemBuild:
     :ivar markdown: the Markdown exports (D147)
     :ivar exports: the solution's PDF and HTML, as made
     :ivar run_errors: errors from running the student version (``run=True``)
+    :ivar version: the version built (``version="B"``), a
+        :class:`~kilojoule.problems._vary.Version`
     :ivar warnings: anything to check
     """
 
@@ -160,13 +162,18 @@ class ProblemBuild:
     markdown: List[Path] = field(default_factory=list)
     exports: List[Path] = field(default_factory=list)
     run_errors: List[RunError] = field(default_factory=list)
+    version: Optional[object] = None
     warnings: List[str] = field(default_factory=list)
 
     def report(self) -> str:
         """A short summary"""
         p = self.problem
         rel = lambda path: Path(path).resolve().relative_to(p.folder.resolve()).as_posix()  # noqa: E731
-        lines = [f"Built {p.folder.name} from {p.notebook.name}"]
+        if self.version is not None:
+            lines = [f"Built version {self.version.letter} of {p.folder.parent.parent.name} in "
+                     f"{p.folder.parent.name}/{p.folder.name}: {self.version.describe().split(': ', 1)[1]}"]
+        else:
+            lines = [f"Built {p.folder.name} from {p.notebook.name}"]
         if self.student is not None:
             lines.append(f"  student version: {rel(self.student.path)}")
             lines += [f"  copied: {rel(c)}" for c in self.student.files]
@@ -240,7 +247,7 @@ def execute_in_place(notebook, kernel_name=None, timeout=600) -> List[str]:
 
 def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execute=False, overwrite=False,
                   profile=None, style=None, preamble=None, engine=None, codes=True, extra=0,
-                  checks="find") -> ProblemBuild:
+                  checks="find", version=None) -> ProblemBuild:
     """Make a problem folder's ``Student``, ``Solution`` and ``Instructor``
     folders from its source notebook (see the module's description)
 
@@ -273,7 +280,11 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
         each part's scaffold that checks them (D86); ``none`` gives them
         neither, for an exam (roadmap feature 23, D137). The answers of every rubric
         item go into ``Instructor/<name>-Answers.toml`` either way (D146).
+    :param version: build this version of the problem (``"B"``): its
+        varied givens drawn, written into a copy in ``Versions/B/``, run
+        and checked (roadmap feature 22, D129-D132), and that copy built
     :returns: a :class:`ProblemBuild`
+    :raises ValueError: if no draw of `version` passes its checks
     """
     from ..rubric import write_rubric
     from ..rubric._answers import CHECKS, write_answers
@@ -283,8 +294,24 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
 
     if checks not in CHECKS:
         raise ValueError(f"checks={checks!r}: it's one of {', '.join(CHECKS)}")
+    made = None
+    if version is not None:
+        from ..problems._vary import CAUSES, make_version
+
+        made = make_version(problem, version)
+        if not made.ok:
+            causes = {}
+            for attempt in made.attempts:
+                for cause, found_ in attempt.causes.items():
+                    causes.setdefault(cause, found_[0])
+            raise ValueError(made.describe() + ": " + "; ".join(
+                f"{CAUSES.get(c, c)} ({first})" for c, first in causes.items()) +
+                "; python -m kilojoule.problems check says which givens' ranges lead to them")
+        problem, execute = made.notebook, False  # the version is run as it's drawn
     found = find_problem(problem)
-    result = ProblemBuild(found)
+    result = ProblemBuild(found, version=made)
+    if made is not None:
+        result.warnings += [f"version {made.letter}: {w}" for w in made.warnings]
     found.instructor.mkdir(parents=True, exist_ok=True)  # which puts the source in the layout
     if execute:
         result.warnings += [f"source: {e}" for e in execute_in_place(found.notebook)]

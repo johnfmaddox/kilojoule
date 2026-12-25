@@ -275,6 +275,21 @@ kiloJoule now needs Python 3.14.
     term, author, license or origin, or not used since a term
     (``--unused-since fa25``); ``validate --strict`` lists problems
     missing their authors, license or provenance.
+  - Versions of a problem (roadmap feature 22, step 2): ``#[vary=20..40
+    step=5]``, ``#[vary=5,10,15]`` or ``#[vary=Air,Nitrogen]`` on a
+    given's line, or ``[vary]`` in ``problem.toml`` (with labels,
+    weights, log ranges and ``[[vary.sets]]`` of values that go
+    together), says what values it can take; the line's own value is
+    version A. ``build FOLDER --version B`` draws version B, seeded by
+    the problem's ID, the letter and a salt (``.kilojoule-salt``, made by
+    ``python -m kilojoule.problems salt``), writes the values into a copy
+    in ``Versions/B/`` (the given lines, and the statement where
+    ``<!--[given D]-->`` or ``%[given D]`` follows a value), runs it, and
+    draws again when it raises an error, warns of a formula or property
+    out of range, leaves an answer unsolved, non-finite or of the wrong
+    sign, or fails a ``require`` line. ``python -m kilojoule.problems
+    check ID --versions N`` reports the rejected draws by cause and
+    given, and the givens that change no answer.
   - Scoring answers automatically, a start (roadmap feature 23): a
     marked line in ``%%showcalc`` records the values it assigns in its
     rubric item, and building a problem or an assignment writes two hash

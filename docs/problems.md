@@ -15,7 +15,7 @@ python -m kilojoule.problems search --where geometry="tube bank"
 python -m kilojoule.problems show HT-0142
 ```
 
-Varied versions of a problem, and assignments that draw problems from a bank, are coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)).
+A problem can have [versions](#versions-of-a-problem) with other given values, drawn from ranges you mark on its givens. Assignments that draw problems from a bank are coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)).
 
 ## A bank
 
@@ -82,6 +82,7 @@ convection = "forced"
 - **`derived_from`**: the problem this one is a variant of (other unknowns, another geometry). Search lists a variant right after its problem.
 - **`formulas`**: the library formulas the solution calls, written by `python -m kilojoule.assignments build`, so you can find every problem that uses a correlation.
 - **`[applies_to]`**: the problem's facets, a value or a list of values, from those the bank's `bank.toml` lists.
+- **`[vary]`** and **`require`**: the givens its [versions](#versions-of-a-problem) vary, and what each version must pass.
 
 ### Giving a problem its ID
 
@@ -193,6 +194,119 @@ kj.problems.browse("cylinder", kind="exam", unused="fa25")
 - **Find them** is the search as a line of code, and **Use it** the line that gets the problem picked, `kj.problems.get("HT-0142")`. Each box has a **Copy** button.
 
 It needs ipywidgets: `pip install "kilojoule[widgets]"`. Without it, `browse()` warns and shows the search's table instead. Open the notebook in the folder the assignment file will be in, or pass `relative_to=` its folder, so the paths are right.
+
+## Versions of a problem
+
+A **version** is one set of given values for a problem, named by a letter: `A` is the notebook as written, and `B`, `C` … are drawn from ranges you give (roadmap D129–D132). Each version is built like any problem, so it gets its own student version, worksheet, rubric, answers and solution.
+
+### Which givens vary
+
+Mark a given's line with the values it can take, in the line's units:
+
+```python
+D = Quantity(25, 'mm')          #[vary=20..40 step=5]
+V = Quantity(15, 'm/s')         #[vary=5,10,15,20]
+T_s = Quantity(100, 'degC')     #[vary=60..120]
+air = kj.realfluid.Properties('Air')   #[vary=Air,Nitrogen]
+```
+
+- **A range with a step** takes the values from one end to the other, written to the step's decimals (`0.1..0.3 step=0.05` gives `0.10`, `0.15` …). **Without a step**, a value anywhere in the range is drawn and rounded to 2 significant figures.
+- **A list** takes one of its values, numbers or text, as written.
+- **The line still runs as written:** its value is version A's, and needn't be in the list. The line sets one name and holds one number (or, for text, one string): `Quantity(20 + 273.15, 'K')` can't be varied.
+- The marker can share a rubric item's brackets (`#[3 vary=1..2]`). `%%showcalc` ignores it, and the student version and solution leave it out.
+
+`problem.toml` can say the same in a `[vary]` table, and more:
+
+```toml
+require = ["T_s > T_inf + 20 delta_degC"]   # each version must pass these
+
+[vary]
+T_inf = "15..25 step=5"                     # as a marker says it
+V = [5, 10, 15, 20]
+h = { range = "10..1000", distribution = "log" }          # log-uniform, 2 significant figures
+fluid = { values = ["Air", "Nitrogen"], weights = [3, 1], labels = { Nitrogen = "nitrogen" } }
+
+[[vary.sets]]                               # values that go together
+names = ["material", "epsilon"]
+values = [["Aluminum", 0.09], ["Steel", 0.6], ["Brick", 0.93]]
+labels = { Aluminum = "polished aluminum", Steel = "oxidized steel", Brick = "red brick" }
+```
+
+- **`weights`** make some values likelier than others (a weight of 0 leaves one out). **`labels`** say how the statement writes a text value.
+- **`[[vary.sets]]`** draws a row: the givens in `names` take its values together.
+- **A given is varied in one place:** a marker or `problem.toml`, not both. The line `problem.toml` varies is the first that sets the name to a literal.
+- **`require`** lines are Python, with a number followed by units read as a quantity (`20 delta_degC`).
+
+### The statement
+
+A version is a copy of the source with the drawn values written in: the given lines' literals, and the statement's values that you mark. In Markdown, put `<!--[given D]-->` right after the `$…$` span or the word that shows D's value:
+
+```markdown
+Coffee at $85^\circ\mathrm{C}$<!--[given T_0]--> fills the mug with $0.35\ \mathrm{kg}$<!--[given m]--> of
+Air<!--[given fluid]-->.
+```
+
+In a raw LaTeX cell, `%[given D]` after the value does the same. The number in the span that equals version A's value is replaced, so `$D = 25\ \mathrm{mm}$` becomes `$D = 30\ \mathrm{mm}$`; for text, the label or value just before the marker. The comments don't show in Jupyter, the worksheet or the exports, and you still see version A's values when you edit.
+
+The build warns when version A's value of a varied given is still in a version's Markdown or raw text, which catches a value left unmarked. A different quantity can have the same number (a 25 mm pipe in a room at 25 °C), so read the warning as a place to check.
+
+### Building a version
+
+```
+python -m kilojoule.assignments build "Coffee in a Travel Mug" --version B
+```
+
+draws version B, writes the copy to `Versions/B/` (with the folder's other files: figures, data), runs it, and builds that folder as a problem folder: `Versions/B/Student/`, `Solution/` and `Instructor/`. `Versions/B/version.toml` records the problem's ID, the values drawn, the source's hash, and any draws rejected and why. `--version A` is refused: version A is the problem folder itself.
+
+**The draw is seeded** by the problem's ID, the letter, and a salt (roadmap D131), so version B is the same every time it's built, on any computer with the salt. The salt is a file, `.kilojoule-salt`, found in the problem's folder or a folder above it:
+
+```
+python -m kilojoule.problems salt Courses/HT        # makes Courses/HT/.kilojoule-salt
+```
+
+Keep it out of anything published, since anyone with the notebook and the salt can draw the same versions. Without one, the build warns and draws without it. Copy it along with a bank you share, so others build the same versions.
+
+**Checking a draw** (D132): each draw is run from the top in a fresh kernel, as `build --execute` runs a source, and drawn again (up to 20 times) when:
+
+- a cell raises an error (one the source's saved outputs show too doesn't count);
+- a library formula is used out of its range (the note `%%showcalc` shows under the line, or the warning outside it), or a property is looked up beyond its model's range;
+- the solver doesn't solve: a block it couldn't solve, or a `find` answer left unknown;
+- a `find` answer isn't finite, or breaks its kind's sign, as the solver's default bounds have it: an absolute temperature, pressure, specific volume, density, mass, length, area, volume, time or amount that isn't positive, or a quality (`x`) outside 0 to 1. A difference (`delta_degC`, a name starting with `Delta`) can be negative;
+- a `require` line fails.
+
+A draw with every value the same as version A's is drawn again without running. If all 20 draws are rejected, the build stops and says why.
+
+### Checking the ranges
+
+```
+python -m kilojoule.problems check HT-0003 --versions 10
+```
+
+draws versions B, C … as `build --version` would, in a scratch folder, and reports:
+
+```
+Versions: 6 of 6 drawn (8 draws run)
+  version B: T_0 = 85, T_inf = 15, m = 0.45
+  ...
+  version F: T_0 = 95, T_inf = 25, m = 0.3 (2 draws rejected)
+  version F has the same values as version D
+Rejected draws:
+  a require line failed: 2
+    T_1 < T_0 - 2 delta_degC
+    given ranges: T_0: rejected at 70, below 85, the smallest that passed
+Each given varied alone:
+  T_0: changes an answer
+  T_inf: changes an answer
+  m: changes an answer
+```
+
+It lists the rejected draws by cause, with a few of the messages, and names a given whose rejected values all lie beyond those that passed (or, for text, values that never passed), which points at the range to narrow. Then it varies each given alone from version A and compares the `find` answers with the source's saved ones: a given that changes no answer is listed, since its version would be the same problem. That needs the source run and saved. `--no-sensitivity` skips it, and `--kernel` and `--timeout` set how the versions run. Each run takes a few seconds, for the kernel's start.
+
+Two letters can draw the same values when the ranges are narrow; the check lists them. A solution that reads a chart by eye can only vary the givens that reading doesn't depend on, unless the reading becomes a library lookup.
+
+From Python: `kj.problems.make_version(folder, "B")`, `kj.problems.check_versions("HT-0003", 10)` and `kj.problems.read_plan(folder)` (the varied givens).
+
+Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): a version per offering in the course file, and assignments with several versions dealt to numbered copies.
 
 ## Checking the banks
 

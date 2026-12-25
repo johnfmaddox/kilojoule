@@ -74,6 +74,11 @@ _MANUAL = "manual"
 # tol=5%: how far a value may be from the solution's and still be correct,
 # for one read from a chart (feature 23, D136)
 _TOL_RE = re.compile(r"^tol=(?P<share>.*)$", re.I)
+# vary=20..40, vary=5,10,15, vary=Air,Nitrogen (with step=5 for a range): the
+# values a given takes in a problem's versions (feature 22, D129). Not a
+# display option: showcalc and the rubric ignore it.
+_VARY_RE = re.compile(r"^vary=(?P<spec>.*)$", re.I)
+_STEP_RE = re.compile(r"^step=(?P<step>.*)$", re.I)
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
@@ -137,7 +142,8 @@ def _tokens(text):
     the tokens inside it, and the text after it; ``None`` if `text`
     doesn't start with ``[`` or has no ``]`` to close it
 
-    Tokens are separated by spaces or commas. A token ending in ``=`` and
+    Tokens are separated by spaces or commas, except that commas belong to
+    a ``vary=`` token (``vary=5,10,15``). A token ending in ``=`` and
     followed by a quote (``tex.after="…"``) has a quoted value, which runs
     to the same quote and is taken literally: spaces, commas, brackets and
     backslashes included; there are no escapes, so a value holding ``"`` is
@@ -162,7 +168,9 @@ def _tokens(text):
         if c == "[":
             return None
         j = i
-        while j < n and not _ends_token(text[j]):
+        # vary=5,10,15 keeps its commas: they separate its values (D129)
+        vary = text[i : i + 5].lower() == "vary="
+        while j < n and not (_ends_token(text[j]) and not (vary and text[j] == ",")):
             if text[j] in _QUOTES and text[i:j].endswith("="):
                 break
             j += 1
@@ -264,6 +272,10 @@ class Marker:
     :ivar tol: ``tol=5%``, on a rubric item: the share a value may differ
         from the solution's and still be correct (``0.05``), or ``None``
         for the stored significant figures
+    :ivar vary: ``vary=20..40``, ``vary=5,10,15`` or ``vary=Air,Nitrogen``,
+        on a given's line: the values it takes in the problem's versions
+        (feature 22, D129), as written, or ``None``
+    :ivar step: ``step=5``, with a ``vary=`` range: its step, as written
     """
 
     kind: Optional[str]
@@ -289,6 +301,8 @@ class Marker:
     space: Optional[Fraction] = None
     manual: bool = False
     tol: Optional[float] = None
+    vary: Optional[str] = None
+    step: Optional[str] = None
 
     @property
     def has_options(self) -> bool:
@@ -315,6 +329,25 @@ def normalize_display(letters):
             "s (symbolic), n (numbers substituted), and r (result), e.g. 'sr'"
         )
     return "".join(c for c in DISPLAY_LETTERS if c in low)
+
+
+#: a statement value's marker (feature 22, D130): ``<!--[given D]-->`` in
+#: Markdown, ``%[given D]`` in raw LaTeX
+GIVEN_RE = re.compile(r"<!--\s*\[given\s+.+?\]\s*-->|(?<!\\)%[ \t]*\[given\s[^\n]*")
+
+
+def strip_given(text: str) -> str:
+    """`text` without its ``[given …]`` markers; a line left blank by
+    removing one is dropped"""
+    out = []
+    for line in text.split("\n"):
+        new = GIVEN_RE.sub("", line)
+        if new != line:
+            if not new.strip():
+                continue
+            new = new.rstrip()
+        out.append(new)
+    return "\n".join(out)
 
 
 def parse_marker(text):
@@ -371,7 +404,8 @@ def _parse(text):
     elif _NUMBER_RE.match(first):
         marker = Marker("points", points=float(first))
     elif (_is_option(first) or first.lower() in _KEEP_WORDS or first.lower() == _FIND
-          or _PAGES_RE.match(first) is not None or _SPACE_RE.match(first) is not None):
+          or _PAGES_RE.match(first) is not None or _SPACE_RE.match(first) is not None
+          or _VARY_RE.match(first) is not None):
         marker, rest = Marker(None), tokens
     else:
         return None, None
@@ -401,6 +435,20 @@ def _parse(text):
             marker.tol = parse_tol(tol.group("share"))
             if marker.tol is None:
                 return None, f"`{tok}` needs a percentage more than 0 and less than 100, as in `tol=5%`"
+            continue
+        vary = _VARY_RE.match(tok)
+        if vary:
+            if marker.vary is not None:
+                return None, f"`{tok}` repeats `vary=`, which can appear once"
+            if not vary.group("spec"):
+                return None, f"`{tok}` needs values, as in `vary=20..40 step=5` or `vary=5,10,15`"
+            marker.vary = vary.group("spec")
+            continue
+        step = _STEP_RE.match(tok)
+        if step:
+            if marker.step is not None:
+                return None, f"`{tok}` repeats `step=`, which can appear once"
+            marker.step = step.group("step")
             continue
         if _TEX_START_RE.match(tok):
             return None, (
@@ -488,6 +536,8 @@ def _parse(text):
         return None, "`pages=` and `space=` can't go together: a part gets pages, or a share of one"
     if marker.locked and not marker.student:
         return None, "`locked` goes with `student`, as in `[student locked]`"
+    if marker.step is not None and (marker.vary is None or ".." not in marker.vary):
+        return None, "`step=` goes with a `vary=` range, as in `vary=20..40 step=5`"
     marker.text = after.strip()
     return marker, None
 
@@ -499,6 +549,7 @@ def _starts_marker(token):
         token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
         or token.lower() in _KEEP_WORDS or token.lower() == _FIND
         or _PAGES_RE.match(token) is not None or _SPACE_RE.match(token) is not None
+        or _VARY_RE.match(token) is not None
     )
 
 

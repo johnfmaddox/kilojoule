@@ -63,6 +63,14 @@ packages, in the user's config folder, in ``problems/`` beside a course's
     [problems]
     banks = ["~/Banks/heat-transfer", "~/Banks/thermodynamics"]
 
+A problem's **versions** (D129-D132) vary its givens: a ``vary=`` marker on
+a given's line, or ``[vary]`` in its ``problem.toml``, and
+``build FOLDER --version B`` builds one; see :mod:`kilojoule.problems._vary`::
+
+    D = Quantity(25, 'mm')          #[vary=20..40 step=5]
+
+    python -m kilojoule.problems check HT-0142 --versions 30
+
 See :mod:`kilojoule.problems._bank` for the details.
 """
 
@@ -87,11 +95,13 @@ from ._bank import (
     roots,
 )
 from ._bank import record_use as _record_use
+from ._vary import CheckReport, Version, VaryError, check_versions, make_salt, make_version, read_plan
 
 __all__ = ["get", "search", "browse", "all", "banks", "variants", "reload", "validate", "new_problem",
            "refresh_formulas", "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList",
            "ProblemFileWarning",
-           "NewProblem", "Provenance", "Use", "Term", "BANK_FILE", "PROBLEM_FILE", "KINDS", "USE_KINDS", "ORIGINS"]
+           "NewProblem", "Provenance", "Use", "Term", "BANK_FILE", "PROBLEM_FILE", "KINDS", "USE_KINDS", "ORIGINS",
+           "make_version", "check_versions", "read_plan", "make_salt", "Version", "CheckReport", "VaryError"]
 
 _library = Library()
 

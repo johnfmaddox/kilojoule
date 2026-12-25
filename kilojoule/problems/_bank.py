@@ -62,7 +62,7 @@ PROBLEM_FIELDS = ("schema", "id", "title", "description", "kind", "topics", "min
 PROVENANCE_FIELDS = ("origin", "source", "reference", "url", "note")
 USE_FIELDS = ("course", "term", "assignment", "kind", "version", "date", "solutions", "public", "instructor",
               "note")
-_SKIP_FOLDERS = {"Solution", "Student", "Instructor", "__pycache__", "node_modules", "student"}
+_SKIP_FOLDERS = {"Solution", "Student", "Instructor", "Versions", "__pycache__", "node_modules", "student"}
 #: marks a variant in a list of problems, after the problem it's derived from
 #: (the command line uses "->" where the terminal can't show it)
 VARIANT_MARK = "↳"

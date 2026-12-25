@@ -378,6 +378,8 @@ The problem's folder is the notebook's, or its parent's when the notebook is in 
 
 A folder in the older layout, with its source in `Solution/<name>-Solution.ipynb`, moves the same way: `layout FOLDER` moves the source and its files up to the top, in place of the copies the older build put there, and removes the rest of what was generated. A file at the top that differs from `Solution/`'s copy is listed, and replaced by it.
 
+`--version B` builds version B of the problem, its varied givens drawn, in `Versions/B/`: see [versions of a problem](problems.md#versions-of-a-problem).
+
 What students get, and when, is listed in the course file: see [publishing a course](course-files.md#publishing-a-course).
 
 ## From a terminal

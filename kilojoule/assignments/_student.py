@@ -56,6 +56,7 @@ from ..rubric._markers import (
     parse_marker,
     scan_code,
     scan_options,
+    strip_given,
 )
 from ._layout import in_layout, student_path, worksheet_folder
 
@@ -383,8 +384,9 @@ def _comments(source):
 
 
 def _clean_code(body, where, warnings) -> str:
-    """Kept code without rubric items and ``student`` markers; a marker
-    that also sets display options keeps them (``#[3 box]`` -> ``#[box]``)"""
+    """Kept code without rubric items, ``student`` markers and ``vary=``
+    (D129); a marker that also sets display options keeps them
+    (``#[3 box]`` -> ``#[box]``)"""
     lines = body.split("\n")
     drop = set()
 
@@ -424,7 +426,7 @@ def _clean_code(body, where, warnings) -> str:
             replace(row, at, False, mk, inner)
             continue
         mk = parse_marker(text)
-        if mk is None or (mk.kind is None and not mk.student and not mk.find):
+        if mk is None or (mk.kind is None and not mk.student and not mk.find and mk.vary is None):
             continue
         replace(row, col, own_line, mk, text)
     return "\n".join(line for i, line in enumerate(lines, 1) if i not in drop)
@@ -1044,7 +1046,7 @@ def student_notebook(nb: dict, name="notebook", checks=None):
             mk = parse_marker(m.group(1).strip()) if m else None
             if mk is not None and mk.student:
                 reason, locked = "marked", mk.locked
-                text = _clean_markdown(source)
+                text = strip_given(_clean_markdown(source))
         if text is None:
             continue
         report.kept, report.locked = reason, locked

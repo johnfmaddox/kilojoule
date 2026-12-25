@@ -11,6 +11,8 @@
     python -m kilojoule.problems used HT-0142 --course ME321 --term sp23 --assignment "Exam 1" --kind exam
     python -m kilojoule.problems validate [--strict]
     python -m kilojoule.problems banks
+    python -m kilojoule.problems check HT-0142 [--versions 30] [--no-sensitivity]
+    python -m kilojoule.problems salt [FOLDER]
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import sys
 import warnings
 
 from . import _library, all, banks, new_problem, record_use, search, validate
+from ._vary import VaryError, check_versions, make_salt
 from ._bank import KINDS, USE_KINDS, ProblemFileWarning, Term, roots
 
 
@@ -72,6 +75,19 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--strict", action="store_true",
                        help="also list problems that don't give their authors, license or provenance")
     commands.add_parser("banks", help="list the banks found, and where they're looked for")
+
+    versions = commands.add_parser("check", help="draw versions of a problem, run them and report the draws "
+                                                 "rejected and why (D132)")
+    versions.add_argument("problem", help="its ID, or its folder")
+    versions.add_argument("--versions", type=int, default=10, metavar="N",
+                          help="how many versions to draw, B onward (default: 10)")
+    versions.add_argument("--no-sensitivity", action="store_true",
+                          help="don't vary each given alone to see whether it changes an answer")
+    versions.add_argument("--kernel", help="the kernel to run them in (default: the notebook's)")
+    versions.add_argument("--timeout", type=int, default=600, help="seconds a cell may take (default: 600)")
+    salt = commands.add_parser("salt", help="make the salt versions are drawn with (.kilojoule-salt), "
+                                            "unless the folder or one above it has one")
+    salt.add_argument("folder", nargs="?", default=".", help="the course folder (default: the working folder)")
     return parser
 
 
@@ -102,6 +118,10 @@ def main(argv=None) -> int:
         count = len(all())
         print(f"{len(issues)} problem(s) found; {count} problem(s) in {len(banks())} bank(s)")
         return 1 if issues else 0
+    if args.command == "salt":
+        path, made = make_salt(args.folder)
+        print(f"{'made' if made else 'found'} {path}: keep it out of published files")
+        return 0
     if args.command == "new":
         if args.title and len(args.folder) > 1:
             print("--title goes with one folder", file=sys.stderr)
@@ -123,6 +143,15 @@ def main(argv=None) -> int:
         _library.reload(args.start)
     for w in caught:
         print(f"warning: {w.message}", file=sys.stderr)
+    if args.command == "check":
+        try:
+            report = check_versions(args.problem, args.versions, sensitivity=not args.no_sensitivity,
+                                    kernel_name=args.kernel, timeout=args.timeout)
+        except (KeyError, VaryError, ValueError) as error:
+            print(f"{args.problem}: {error.args[0] if error.args else error}", file=sys.stderr)
+            return 1
+        print(report)
+        return 1 if any(not v.ok for v in report.versions) else 0
     if args.command == "banks":
         found = banks()
         for bank in found.values():
