@@ -1,8 +1,8 @@
 """Problem banks (roadmap feature 22)
 
 A problem bank is a folder of problems, each a problem folder in the
-D123 layout (``Solution/<name>-Solution.ipynb`` the source), registered
-by its ``Solution/problem.toml``. The problem's ID is its bank's prefix
+layout (``<name>.ipynb`` the source at its top, D145), registered by the
+``problem.toml`` beside it. The problem's ID is its bank's prefix
 and a number, ``HT-0142`` (D127), independent of course and term, so a
 problem can serve several courses and keep its ID when its title or
 folder changes::
@@ -154,7 +154,7 @@ def record_use(problem, course: str, term, assignment: str = "", kind: str = "",
     elif Path(str(problem)).is_dir():
         from ..assignments._problem import find_problem
 
-        file = find_problem(problem).source / PROBLEM_FILE
+        file = find_problem(problem).folder / PROBLEM_FILE
     else:
         file = _library.get(str(problem)).file
     use = _record_use(file, course, term, assignment, kind, version, date, solutions, public, instructor, note)

@@ -34,16 +34,16 @@ def code(source, find=()):
 
 
 def problem(root, name):
-    """A built problem folder: Solution/<name>-Solution.ipynb and what's made from it"""
+    """A built problem folder: <name>.ipynb and what's made from it"""
     folder = root / name
-    (folder / "Solution" / "Figures").mkdir(parents=True)
-    (folder / "Solution" / "Figures" / "sketch.png").write_bytes(b"png")
+    (folder / "Figures").mkdir(parents=True)
+    (folder / "Figures" / "sketch.png").write_bytes(b"png")
     nb = {"cells": [md(f"# {name}\n![sketch](Figures/sketch.png)"), md("## Find\n(a) q"), md("## Solution"),
                     md("### (a) Heat rate"), code("%%showcalc\nq = 5  #[4 find]", find=[("q", "W")])],
           "metadata": {"kernelspec": {"name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
-    solution = folder / "Solution" / f"{name}-Solution.ipynb"
-    solution.write_text(json.dumps(nb, indent=1), encoding="utf-8")
+    (folder / f"{name}.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
     build_problem(folder, pdf=False, exports=False)
+    solution = folder / "Solution" / f"{name}-Solution.ipynb"
     for suffix in (".pdf", ".html"):  # as the exports would
         solution.with_suffix(suffix).write_text(suffix, encoding="utf-8")
     return folder
@@ -151,15 +151,17 @@ def test_what_a_course_file_cant_say_is_an_error_that_says_where(tmp_path, front
 def test_publishing_copies_what_is_released_and_commits(course):
     path, clone = course
     result = publish(path, on=dt.date(2027, 1, 15))
-    # the student's files at the top, the solution's in Solution/; never the rubric or the worksheet's source
+    # Student/ and, once released, Solution/; never the source or Instructor/
     assert files(clone) == [
         ".kilojoule-published.json",
-        "Examples/Wire/Figures/sketch.png",
         "Examples/Wire/Solution/Figures/sketch.png",
         "Examples/Wire/Solution/Wire-Solution.html",
         "Examples/Wire/Solution/Wire-Solution.ipynb",
+        "Examples/Wire/Solution/Wire-Solution.md",
         "Examples/Wire/Solution/Wire-Solution.pdf",
-        "Examples/Wire/Wire.ipynb",
+        "Examples/Wire/Student/Figures/sketch.png",
+        "Examples/Wire/Student/Wire.ipynb",
+        "Examples/Wire/Student/Wire.md",
         "README.md",
         "Syllabus/Syllabus.pdf",
         "kilojoule.toml",
@@ -176,7 +178,7 @@ def test_homework_comes_on_its_date_and_its_solutions_on_theirs(course):
     path, clone = course
     publish(path, on=dt.date(2027, 1, 15))
     result = publish(path, on=dt.date(2027, 2, 1))
-    assert "Homework/HW1 Fin/Fin.ipynb" in result.added
+    assert "Homework/HW1 Fin/Student/Fin.ipynb" in result.added
     assert not any(p.startswith("Homework/HW1 Fin/Solution/") for p in files(clone))
     assert result.solutions_waiting == ["Homework/HW1 Fin (2027-02-10)"]
     result = publish(path, on=dt.date(2027, 2, 10))
@@ -214,7 +216,7 @@ def test_a_file_no_longer_listed_is_removed_and_one_publishing_didnt_write_is_le
     text = path.read_text(encoding="utf-8").replace("  Examples:\n    - Examples/Wire\n", "")
     path.write_text(text, encoding="utf-8")
     result = publish(path, on=dt.date(2027, 1, 15))
-    assert "Examples/Wire/Wire.ipynb" in result.removed
+    assert "Examples/Wire/Student/Wire.ipynb" in result.removed
     assert not (clone / "Examples").exists()
     assert (clone / "Notes.md").read_text(encoding="utf-8") == "mine\n"
     tracked = subprocess.run(["git", "ls-files"], cwd=clone, capture_output=True, text=True).stdout.split()
@@ -246,10 +248,10 @@ def test_a_file_that_names_the_home_folder_is_reported(course, monkeypatch, tmp_
 @needs_git
 def test_a_student_version_older_than_its_solution_is_reported(course):
     path, clone = course
-    solution = path.parent / "Examples" / "Wire" / "Solution" / "Wire-Solution.ipynb"
-    nb = json.loads(solution.read_text(encoding="utf-8"))
+    source = path.parent / "Examples" / "Wire" / "Wire.ipynb"
+    nb = json.loads(source.read_text(encoding="utf-8"))
     nb["cells"].append(md("A new note."))
-    solution.write_text(json.dumps(nb, indent=1), encoding="utf-8")
+    source.write_text(json.dumps(nb, indent=1), encoding="utf-8")
     result = publish(path, on=dt.date(2027, 1, 15))
     assert any("changed since its student version was made" in w for w in result.warnings)
 
@@ -260,7 +262,7 @@ def test_an_assignment_file_publishes_its_problems_in_a_folder(tmp_path):
     problem(root / "Homework", "Fin")
     problem(root / "Homework", "Rod")
     (root / "Homework" / "HW2.md").write_text(
-        "---\ntitle: HW2\nproblems:\n  - Fin/Solution/Fin-Solution.ipynb\n  - Rod/Solution/Rod-Solution.ipynb\n"
+        "---\ntitle: HW2\nproblems:\n  - Fin/Fin.ipynb\n  - Rod/Rod.ipynb\n"
         "---\nTwo problems.\n", encoding="utf-8")
     (root / "Homework" / "HW2-Worksheet.pdf").write_bytes(b"%PDF")
     path = course_file(tmp_path, """
@@ -272,7 +274,7 @@ def test_an_assignment_file_publishes_its_problems_in_a_folder(tmp_path):
     publish(path, commit=False, lock=False)
     got = files(tmp_path / "out")
     assert "Homework/HW2/HW2-Worksheet.pdf" in got
-    assert "Homework/HW2/Fin/Fin.ipynb" in got and "Homework/HW2/Rod/Rod.ipynb" in got
+    assert "Homework/HW2/Fin/Student/Fin.ipynb" in got and "Homework/HW2/Rod/Student/Rod.ipynb" in got
     assert not any("/Solution/" in f for f in got)  # solutions: false by default
 
 
@@ -290,7 +292,7 @@ def test_the_manifest_names_what_publishing_wrote(course):
     publish(path, on=dt.date(2027, 1, 15), commit=False)
     manifest = json.loads((clone / MANIFEST).read_text(encoding="utf-8"))
     assert manifest["generated_by"] == "kilojoule.course.publish"
-    assert "Examples/Wire/Wire.ipynb" in manifest["files"] and "README.md" in manifest["files"]
+    assert "Examples/Wire/Student/Wire.ipynb" in manifest["files"] and "README.md" in manifest["files"]
 
 
 @needs_git
@@ -312,7 +314,8 @@ def test_problem_folders_inside_a_folder_publish_as_problems(tmp_path):
     publish(path, on=dt.date(2027, 1, 15), commit=False, lock=False)
     got = files(tmp_path / "out")
     assert "Examples/Module 1/README.md" in got and "Examples/Module 1/examples.py" not in got
-    assert "Examples/Module 1/01-Modes/Stove/Stove.ipynb" in got
+    assert "Examples/Module 1/01-Modes/Stove/Student/Stove.ipynb" in got
+    assert not any(f.endswith(("Stove/Stove.ipynb", "Instructor")) or "/Instructor/" in f for f in got)
     assert not any("/Solution/" in f for f in got)  # not yet: the problem rules apply inside the folder
     publish(path, on=dt.date(2027, 1, 20), commit=False, lock=False)
     got = files(tmp_path / "out")

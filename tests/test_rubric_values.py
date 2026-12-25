@@ -131,71 +131,97 @@ def _notebook(monkeypatch):
 
 def test_items_are_numbered_as_the_score_sheet_numbers_them(monkeypatch):
     nb = _notebook(monkeypatch)
-    build = build_rubric(nb, "Turbine-Solution.ipynb")
+    build = build_rubric(nb, "Turbine.ipynb")
     rows = {r.id: r for r in score_rows(build.markdown)}
-    assert [v["item"] for v in build.values] == ["a.1", "a.2", "a.3", "b.1"]
+    # every scored item, with values or not
+    assert [v["item"] for v in build.values] == ["a.1", "a.2", "a.3", "b.1", "b.2"]
     for value in build.values:
         assert rows[f"P1.{value['item']}"].points == value["points"]
     power = build.values[1]
     assert power["label"] == "Power" and power["values"][0]["find"] and power["values"][0]["target"] == "Wdot"
     assert build.values[2]["manual"] and build.values[3]["tol"] == pytest.approx(0.05)
+    assert build.values[4]["values"] == []  # a text line assigns nothing
 
 
-# ------------------------------------------------------------- hash files
+# ------------------------------------------------------- answers and hashes
 
 
-def test_the_two_hash_files(monkeypatch, tmp_path):
-    solution = tmp_path / "Solution" / "Turbine-Solution.ipynb"
-    solution.parent.mkdir()
-    solution.write_text(json.dumps(_notebook(monkeypatch)))
-    student = tmp_path
-    made = _answers.write_hashes(solution, rubric=solution.with_name("Turbine-Rubric.md"), student=student)
-    assert made.instructor == solution.with_name("Turbine-Hashes.json") and made.items == 4
-    assert made.student == student / ".solution_hashes" and made.answers == 1
-    mine = json.loads(made.instructor.read_text())
-    assert [i["item"] for i in mine["items"]] == ["a.1", "a.2", "a.3", "b.1"]
-    power = mine["items"][1]
-    assert power["find"] and power["points"] == 4.0 and power["targets"]["Wdot"]["value"]["base"] == 1e6
-    assert mine["items"][2]["manual"] and mine["items"][3]["tol"] == pytest.approx(0.05)
-    theirs = json.loads(made.student.read_text())
+def test_the_answers_file_and_the_hash_files(monkeypatch, tmp_path):
+    source = tmp_path / "Turbine.ipynb"
+    source.write_text(json.dumps(_notebook(monkeypatch)))
+    answers = tmp_path / "Instructor" / "Turbine-Answers.toml"
+    student, solution = tmp_path / "Student", tmp_path / "Solution"
+    made = _answers.write_answers(source, answers=answers, hashes=[student, solution], title="Turbine")
+    assert made.answers == answers and made.items == 5
+    assert made.hashes == [student / ".solution_hashes", solution / ".solution_hashes"] and made.finds == 1
+    text = answers.read_text(encoding="utf-8")
+    assert '["a.2"]\npoints = 4\nlabel = "Power"\nfind = ["Wdot"]\nvalue.Wdot = "1000 kJ/s"  # 1e+06 kg*m**2/s**3' in text
+    assert '["b.1"]\npoints = 2\nlabel = "Read from the chart"\ntol = "5%"\nvalue.T = "25 degC"  # 298.15 K' in text
+    assert "manual = true" in text and '["b.2"]\npoints = 3\n' in text
+    read = _answers.read_answers(answers)
+    assert list(read) == ["a.1", "a.2", "a.3", "b.1", "b.2"]
+    assert read["a.2"]["find"] == {"Wdot"} and read["a.2"]["values"]["Wdot"].to("MW").magnitude == pytest.approx(1)
+    assert read["a.3"]["manual"] and read["a.3"]["values"]["eta"] == pytest.approx(0.85)
+    assert read["b.1"]["tol"] == pytest.approx(0.05) and read["b.1"]["values"]["T"].to("K").magnitude == pytest.approx(298.15)
+    assert read["b.2"]["values"] == {}
+    theirs = json.loads((student / ".solution_hashes").read_text())
     assert list(theirs) == ["Wdot"]  # the find answers only
-    # the students' file checks as check_solution does: a hash of the quantity, in other units too
+    # the hash file checks as check_solution does: a hash of the quantity, in other units too
     assert theirs["Wdot"]["hashes"] == [solution_hash.hashq(Quantity(1000, "kW"), sigfigs=3, verbose=False)[0]]
-    assert solution_hash.hashq(Quantity(1, "MW"), sigfigs=3, verbose=False)[0] in mine["items"][1]["targets"]["Wdot"]["hashes"]
     assert theirs["Wdot"]["units"] == "<Unit('kJ/s')>" and theirs["Wdot"]["sigfigs"] == 3
     shown = []
     monkeypatch.setattr(solution_hash, "display", lambda obj: shown.append(obj))
-    body, kind = solution_hash.check_solution("Wdot", value=Quantity(1.0004, "MW"), filename=str(made.student),
-                                              namespace={}, single_check=False)
+    body, kind = solution_hash.check_solution("Wdot", value=Quantity(1.0004, "MW"),
+                                              filename=str(student / ".solution_hashes"), namespace={},
+                                              single_check=False)
     assert kind == "correct"
-    # checks: none (an exam's) leaves the students' file out, and removes one written before
-    made = _answers.write_hashes(solution, rubric=solution.with_name("Turbine-Rubric.md"), student=student,
-                                 checks="none")
-    assert made.student is None and not (student / ".solution_hashes").exists()
+    # checks: none (an exam's) removes the students' file written before
+    made = _answers.write_answers(source, answers=answers, hashes=[solution], remove=[student])
+    assert made.hashes == [solution / ".solution_hashes"] and not (student / ".solution_hashes").exists()
     assert "checks are none" in made.warnings[0]
-    with pytest.raises(ValueError, match="checks='all'"):
-        _answers.write_hashes(solution, student=student, checks="all")
 
 
-def test_hand_written_hashes_are_kept_in_the_students_file(monkeypatch, tmp_path):
-    solution = tmp_path / "Solution" / "Turbine-Solution.ipynb"
-    solution.parent.mkdir()
-    solution.write_text(json.dumps(_notebook(monkeypatch)))
-    (solution.parent / ".solution_hashes").write_text(json.dumps({"x_old": {"hashes": ["abc"]}}))
-    made = _answers.write_hashes(solution, student=tmp_path)
-    assert set(json.loads(made.student.read_text())) == {"x_old", "Wdot"}
+def test_an_array_and_a_value_shown_in_base_units(monkeypatch):
+    assert _answers.answer_line("T[1:3]", {"base": [300.0, 310.0], "base_units": "K", "units": "degC"}) == \
+        'value."T[1:3]" = { value = [26.85, 36.85], units = "degC" }'
+    assert _answers.answer_line("m", {"base": 2.0, "base_units": "kg", "units": "kg"}) == 'value.m = "2 kg"'
+    assert _answers.answer_line("Re", {"base": 27483.123, "base_units": "", "units": ""}) == "value.Re = 27483.1"
 
 
-def test_a_problem_build_writes_both(monkeypatch, tmp_path):
+def test_a_find_answer_saved_without_a_value_is_reported(tmp_path):
+    nb = {"cells": [{"cell_type": "code", "source": "", "outputs": [
+        {"output_type": "display_data", "data": {}, "metadata": {"kilojoule": {"find": [{"target": "x"}]}}}]}]}
+    source = tmp_path / "Old.ipynb"
+    source.write_text(json.dumps(nb))
+    made = _answers.write_answers(source, hashes=[tmp_path / "Student"])
+    assert made.hashes == [] and "1 find answer(s) have no saved value (x)" in made.warnings[0]
+
+
+def test_hand_written_hashes_are_kept_in_the_hash_files(monkeypatch, tmp_path):
+    source = tmp_path / "Turbine.ipynb"
+    source.write_text(json.dumps(_notebook(monkeypatch)))
+    (tmp_path / ".solution_hashes").write_text(json.dumps({"x_old": {"hashes": ["abc"]}}))
+    made = _answers.write_answers(source, hashes=[tmp_path / "Student"])
+    assert set(json.loads(made.hashes[0].read_text())) == {"x_old", "Wdot"}
+
+
+def test_a_problem_build_writes_the_answers_and_the_hashes(monkeypatch, tmp_path):
     from kilojoule.assignments import build_problem
 
     folder = tmp_path / "Turbine"
-    solution = folder / "Solution" / "Turbine-Solution.ipynb"
-    solution.parent.mkdir(parents=True)
-    solution.write_text(json.dumps({**_notebook(monkeypatch), "metadata": {}, "nbformat": 4, "nbformat_minor": 5}))
+    folder.mkdir()
+    source = folder / "Turbine.ipynb"
+    source.write_text(json.dumps({**_notebook(monkeypatch), "metadata": {}, "nbformat": 4, "nbformat_minor": 5}))
     result = build_problem(folder, pdf=False, exports=False)
-    assert (folder / "Solution" / "Turbine-Hashes.json").is_file()
-    assert set(json.loads((folder / ".solution_hashes").read_text())) == {"Wdot"}
-    assert "Turbine-Hashes.json (4 items)" in result.report() and ".solution_hashes (1 answer)" in result.report()
+    assert (folder / "Instructor" / "Turbine-Answers.toml").is_file()
+    assert (folder / "Instructor" / "Rubric" / "Turbine-Rubric.md").is_file()
+    assert set(json.loads((folder / "Student" / ".solution_hashes").read_text())) == {"Wdot"}
+    assert (folder / "Solution" / ".solution_hashes").is_file()
+    report = result.report()
+    assert "Instructor/Turbine-Answers.toml (5 items)" in report
+    assert "find answers' hashes (1): Solution/.solution_hashes, Student/.solution_hashes" in report
     result = build_problem(folder, pdf=False, exports=False, checks="none")
-    assert not (folder / ".solution_hashes").exists()
+    assert not (folder / "Student" / ".solution_hashes").exists()
+    assert (folder / "Solution" / ".solution_hashes").is_file()  # the solution handed out after the exam
+    with pytest.raises(ValueError, match="checks='all'"):
+        build_problem(folder, pdf=False, exports=False, checks="all")

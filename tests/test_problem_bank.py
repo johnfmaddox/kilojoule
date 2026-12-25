@@ -35,10 +35,10 @@ def _notebook(title, code="x = 1"):
 
 
 def _problem(folder, name, title=None, code="x = 1", toml=None):
-    """A problem folder in the D123 layout, with `toml` as its problem.toml"""
-    source = folder / name / "Solution"
-    source.mkdir(parents=True)
-    (source / f"{name}-Solution.ipynb").write_text(json.dumps(_notebook(title or name, code)))
+    """A problem folder in the layout, with `toml` as its problem.toml"""
+    source = folder / name
+    (source / "Instructor").mkdir(parents=True)
+    (source / f"{name}.ipynb").write_text(json.dumps(_notebook(title or name, code)))
     if toml is not None:
         (source / "problem.toml").write_text(toml)
     return folder / name
@@ -103,7 +103,7 @@ def test_a_banks_problems_are_found_by_their_ids(bank):
     assert cylinder.title == "Cylinder in Crossflow" and cylinder.kind == ("example", "exam")
     assert cylinder.minutes == 20 and cylinder.topics == ("drag",)
     assert cylinder.folder == bank / "External" / "Cylinder in Crossflow"
-    assert cylinder.solution.name == "Cylinder in Crossflow-Solution.ipynb"
+    assert cylinder.notebook.name == "Cylinder in Crossflow.ipynb"
     assert cylinder.bank.prefix == "HT" and cylinder.bank.place == "project"
     assert cylinder.facets() == ["geometry: circular cylinder", "flow: external"]
     # case and missing zeros forgiven
@@ -157,7 +157,7 @@ def test_new_gives_the_banks_next_number_and_keeps_it_in_bank_toml(bank):
     assert problems.new_problem(other).id == "HT-0005"
     # another ID: renumbered
     assert problems.new_problem(other, renumber=True).id == "HT-0006"
-    assert 'id = "HT-0006"' in (other / "Solution" / "problem.toml").read_text()
+    assert 'id = "HT-0006"' in (other / "problem.toml").read_text()
 
 
 def test_new_needs_a_bank_and_a_problem_folder(home):
@@ -174,7 +174,7 @@ def test_new_needs_a_bank_and_a_problem_folder(home):
 
 def test_the_formulas_a_solution_calls(bank):
     folder = bank / "External" / "Cylinder in Crossflow"
-    solution = folder / "Solution" / "Cylinder in Crossflow-Solution.ipynb"
+    solution = folder / "Cylinder in Crossflow.ipynb"
     nb = json.loads(solution.read_text())
     nb["cells"][1]["source"] = ("Nu = kj.formulas.hilpert(Re_D=Re, Pr=Pr)\n"
                                 "f = formulas.heat_transfer.zukauskas(Re_D=Re, Pr=Pr, Pr_s=Pr)\n"
@@ -182,7 +182,7 @@ def test_the_formulas_a_solution_calls(bank):
     solution.write_text(json.dumps(nb))
     assert problems.formulas_used(solution) == ["heat_transfer.hilpert", "heat_transfer.zukauskas"]
     assert problems.refresh_formulas(folder) == ["heat_transfer.hilpert", "heat_transfer.zukauskas"]
-    text = (folder / "Solution" / "problem.toml").read_text()
+    text = (folder / "problem.toml").read_text()
     assert 'formulas = ["heat_transfer.hilpert", "heat_transfer.zukauskas"]' in text
     assert text.count("formulas =") == 1
     assert problems.refresh_formulas(bank / "Internal" / "Duct") is None  # no problem.toml
@@ -219,8 +219,8 @@ def test_validate_lists_every_problem(bank):
     _problem(bank / "External", "Odd", toml=_toml("HT-0010", "Odd", kind=["lecture"], minutes=-3, color="red",
                                                   derived_from="HT-0999", applies_to={"geometry": "sphere",
                                                                                       "shape": "round"}))
-    (bank / "External" / "Broken" / "Solution").mkdir(parents=True)
-    (bank / "External" / "Broken" / "Solution" / "problem.toml").write_text("id = \n")
+    (bank / "External" / "Broken").mkdir(parents=True)
+    (bank / "External" / "Broken" / "problem.toml").write_text("id = \n")
     issues = [message for _, message in problems.validate()]
     text = "\n".join(issues)
     assert "has the ID HT-0001, which" in text
@@ -233,7 +233,7 @@ def test_validate_lists_every_problem(bank):
     assert "applies_to geometry = 'sphere' isn't one of the bank's" in text
     assert "applies_to has 'shape', which the bank's bank.toml doesn't list" in text
     assert "isn't valid TOML" in text
-    assert "no Solution/problem.toml" in text  # Duct
+    assert "no problem.toml" in text  # Duct
     # the readable ones are still loaded, the first HT-0001 kept
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -253,7 +253,7 @@ def test_a_bank_can_leave_folders_out(bank):
                                                     'description = "Test bank"\nexclude = ["Internal", "Gone"]')
     (bank / "bank.toml").write_text(text)
     issues = "\n".join(m for _, m in problems.validate())
-    assert "no Solution/problem.toml" not in issues  # Duct is in Internal
+    assert "no problem.toml" not in issues  # Duct is in Internal
     assert "exclude names 'Gone', which isn't a folder in the bank" in issues
     assert problems.all().ids() == ["HT-0001", "HT-0003"]
     assert problems.banks()["HT"].exclude == ("Internal", "Gone")
@@ -370,7 +370,7 @@ def test_authors_license_provenance_and_uses(bank):
     (bank / "bank.toml").write_text(BANK.replace('description = "Test bank"', 'description = "Test bank"\n'
                                                  'authors = ["Jane Doe"]\ncopyright = "2026 Jane Doe"\n'
                                                  'license = "CC-BY-4.0"'))
-    file = bank / "External" / "Cylinder in Crossflow" / "Solution" / "problem.toml"
+    file = bank / "External" / "Cylinder in Crossflow" / "problem.toml"
     file.write_text(file.read_text().replace('kind = ["example", "exam"]',
                                              'kind = ["example", "exam"]\nlicense = "All rights reserved"') + USED)
     problems.reload()

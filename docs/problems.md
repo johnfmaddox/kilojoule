@@ -1,6 +1,6 @@
 # Problem banks
 
-A problem bank is a folder of problems you can search, sort and draw from, whatever course or term they're used in. Each problem is a [problem folder](assignments.md#problem-folders) with its solution notebook in `Solution/`, and is registered by a `Solution/problem.toml` that gives it an ID: the bank's prefix and a number, `HT-0142`. The ID stays the same when the problem's title or folder changes, and a number is never given twice, so an assignment, a gradebook or a note can name a problem for good.
+A problem bank is a folder of problems you can search, sort and draw from, whatever course or term they're used in. Each problem is a [problem folder](assignments.md#problem-folders) with its source notebook at the top, and is registered by a `problem.toml` beside it that gives it an ID: the bank's prefix and a number, `HT-0142`. The ID stays the same when the problem's title or folder changes, and a number is never given twice, so an assignment, a gradebook or a note can name a problem for good.
 
 ```python
 import kilojoule as kj
@@ -27,9 +27,8 @@ heat-transfer/
 ├── External Convection/
 │   ├── Cylinder in Crossflow/
 │   │   ├── Cylinder in Crossflow.ipynb
-│   │   └── Solution/
-│   │       ├── Cylinder in Crossflow-Solution.ipynb
-│   │       └── problem.toml
+│   │   ├── problem.toml
+│   │   └── Student/, Solution/, Instructor/   (built)
 │   └── Tube Bank/ ...
 └── Internal Convection/ ...
 ```
@@ -57,7 +56,7 @@ Each bank needs a prefix of its own. `exclude` lists folders in the bank, relati
 
 ## A problem
 
-`Solution/problem.toml` sits with the solution, since it's yours: publishing a problem to students never copies it.
+`problem.toml` sits with the source, since it's yours: publishing a problem to students never copies it (they get its `Student/` and `Solution/` folders only).
 
 ```toml
 schema = 1
@@ -91,7 +90,7 @@ python -m kilojoule.problems new "heat-transfer/External Convection/Cylinder in 
 python -m kilojoule.problems new heat-transfer/Internal*/*      # several, in order
 ```
 
-`new` writes `Solution/problem.toml` with the bank's next number, the title from the solution's first heading (without "Example 7.2:" and the like; `--title` gives another), the formulas its solution calls, and an empty `[applies_to]` to fill in. It keeps the number in `bank.toml` (`last`), so a deleted problem's number isn't given again. The bank is the nearest folder above with a `bank.toml` (`--bank` gives another). A problem that has an ID keeps it; `--renumber` gives it a new one, for a folder copied with its `problem.toml`. A notebook not yet in the problem layout moves in with `python -m kilojoule.assignments layout`.
+`new` writes `problem.toml` with the bank's next number, the title from the solution's first heading (without "Example 7.2:" and the like; `--title` gives another), the formulas its solution calls, and an empty `[applies_to]` to fill in. It keeps the number in `bank.toml` (`last`), so a deleted problem's number isn't given again. The bank is the nearest folder above with a `bank.toml` (`--bank` gives another). A problem that has an ID keeps it; `--renumber` gives it a new one, for a folder copied with its `problem.toml`. A notebook not yet in the problem layout moves in with `python -m kilojoule.assignments layout`.
 
 From Python: `kj.problems.new_problem(folder, kind=["example"])`.
 

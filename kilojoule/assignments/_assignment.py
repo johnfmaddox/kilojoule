@@ -19,8 +19,9 @@ notebooks, and appendix PDFs; the text below it is the cover page's::
     Instructions for the cover page.
 
 :func:`build_assignment` writes, for each notebook, its student version
-(a ``student`` folder beside it) and its rubric (``<notebook>-Rubric.md``
-beside it), and beside the assignment file the worksheet of the whole
+(a ``student`` folder beside it, ``Student/`` for a source in a problem
+folder's layout) and its rubric (``<notebook>-Rubric.md`` beside it, or
+in ``Instructor/Rubric/``), and beside the assignment file the worksheet of the whole
 assignment (a cover page, each problem's statement and work pages, the
 appendix), its page map and the assignment's rubric. The same file is
 what :func:`kilojoule.rubric.render_rubric` reads.
@@ -31,11 +32,12 @@ extra-work sheets after the last problem, before the appendix (D119);
 ``<name>-Copies.pdf``, N numbered copies of the worksheet to print
 (D115-D118, :mod:`kilojoule.assignments._copies`).
 
-Each problem gets its two hash files (feature 23, D137): the instructor's
-``<notebook>-Hashes.json`` beside its rubric, with every valued rubric
-item, and the students' ``.solution_hashes`` in the student folder, with
-the ``find`` answers. ``checks: none`` leaves the students' file out, as
-for an exam; it's the default for numbered copies, and ``checks: find``
+Each problem gets its answers (feature 23, D137, D146): the instructor's
+``<notebook>-Answers.toml`` beside its rubric (``Instructor/`` in the
+layout), with every scored rubric item's values in plain text, and the
+students' ``.solution_hashes`` in the student folder, with the ``find``
+answers' hashes. ``checks: none`` leaves the students' file out, as for
+an exam; it's the default for numbered copies, and ``checks: find``
 otherwise.
 """
 
@@ -479,15 +481,20 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
             warnings.append(f"P{n}: student version not written: {e}")
         if problem.student is not None:
-            # the two hash files (feature 23, D137)
-            from ..rubric._answers import write_hashes
+            # the answers for grading, and the find answers' hashes for students (feature 23, D137, D146)
+            from ..rubric._answers import ANSWERS_SUFFIX, write_answers
+            from ._layout import answers_path, in_layout
 
+            answers = (answers_path(problem.notebook) if in_layout(problem.notebook)
+                       else problem.rubric.with_name(problem.notebook.stem + ANSWERS_SUFFIX))
+            student_folder = problem.student.path.parent
             try:
-                made = write_hashes(problem.notebook, rubric=problem.rubric, student=problem.student.path.parent,
-                                    checks=checks)
-                warnings += [f"P{n}: hashes: {w}" for w in made.warnings]
+                made = write_answers(problem.notebook, answers=answers, title=problem.title or "",
+                                     hashes=[student_folder] if checks == "find" else [],
+                                     remove=[student_folder] if checks == "none" else [])
+                warnings += [f"P{n}: answers: {w}" for w in made.warnings]
             except (OSError, ValueError) as e:
-                warnings.append(f"P{n}: hash files not written: {e}")
+                warnings.append(f"P{n}: answers not written: {e}")
         if run and problem.student is not None:
             from ._run import run_notebook
 

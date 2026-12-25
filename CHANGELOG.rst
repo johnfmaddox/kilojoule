@@ -233,6 +233,21 @@ kiloJoule now needs Python 3.14.
     numbered copies) or ``build --checks none`` leaves the students'
     file out, for an exam. New marker words for rubric items:
     ``[3 manual]`` (never scored automatically) and ``[3 tol=5%]``.
+  - A problem folder's layout changed (roadmap D145-D147): the source,
+    ``<name>.ipynb``, is at the folder's top with its files and
+    ``problem.toml``, and ``build`` writes three folders from it.
+    ``Student/`` has the student version, the worksheet's PDF, the
+    ``find`` answers' hashes and the files it shows or reads.
+    ``Solution/`` has the solution handed out: the source without rubric
+    markers, grader notes or the cells that build, with its PDF and HTML,
+    the worksheet's PDF and the files it needs. ``Instructor/`` has the
+    rubric and the worksheet's source (in ``Rubric/``) and
+    ``<name>-Answers.toml``, every rubric item's answers in plain text,
+    which replaces ``<name>-Hashes.json``. Each folder also gets its
+    notebook as Markdown (``export_markdown``). Publishing a course copies
+    ``Student/``, and ``Solution/`` once released. ``python -m
+    kilojoule.assignments layout FOLDER`` moves a folder in the older
+    layout (``Solution/<name>-Solution.ipynb``) into this one.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

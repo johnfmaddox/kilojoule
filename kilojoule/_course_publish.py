@@ -30,9 +30,9 @@ commits. Pushing is left to you.
   a list of entries. An entry is a path, relative to the course file, or
   a mapping with ``path:`` and options: ``title:`` (the name it gets in
   the repository), ``release:``, ``solutions:``, ``exclude:``.
-- A problem folder gets its top level, less ``Solution/``, and with
-  ``solutions:`` the solution's notebook, PDF and HTML and the files it
-  shows (never its rubric or the worksheet's source).
+- A problem folder gets its ``Student/`` folder, and with
+  ``solutions:`` its ``Solution/`` folder: the solution handed out, its
+  exports and the files it needs. Never its source or ``Instructor/``.
 - An assignment file (Markdown listing ``problems:``) gets a folder with
   its worksheet and each problem folder it lists.
 - Anything else, a file or a folder, is copied as it is, except that
@@ -263,26 +263,31 @@ def _is_assignment(path: Path) -> bool:
 
 
 def _problem_files(problem, dest: PurePosixPath, entry: Entry, on, warnings) -> Dict[str, Path]:
-    """What a problem folder publishes: its top level, and its solution's
-    files once they're released"""
-    from .assignments._layout import SOLUTION_FOLDER
+    """What a problem folder publishes: its ``Student`` folder, and its
+    ``Solution`` folder once the solution is released"""
+    from .assignments._layout import SOLUTION_FOLDER, STUDENT_FOLDER
 
     files = {}
     if not problem.student.is_file():
-        warnings.append(f"{entry.written}: no student version, {problem.student.name}: build the problem "
-                        f"first (python -m kilojoule.assignments build \"{problem.folder.name}\")")
+        warnings.append(f"{entry.written}: no student version, {STUDENT_FOLDER}/{problem.student.name}: build the "
+                        f"problem first (python -m kilojoule.assignments build \"{problem.folder.name}\")")
     else:
         _check_built(problem, entry, warnings)
-    for src in _walk(problem.folder, entry.exclude, skip=(SOLUTION_FOLDER,)):
-        files[(dest / src.relative_to(problem.folder).as_posix()).as_posix()] = src
+    student = problem.student.parent
+    if student.is_dir():
+        for src in _walk(student, entry.exclude):
+            files[(dest / STUDENT_FOLDER / src.relative_to(student).as_posix()).as_posix()] = src
     if entry.solutions_released(on):
         handed = problem.solution_files()
+        if problem.solution.name not in handed:
+            warnings.append(f"{entry.written}: no solution to hand out yet, {SOLUTION_FOLDER}/{problem.solution.name}: "
+                            f"build the problem first")
         for missing in (".pdf", ".html"):
-            if problem.solution.with_suffix(missing).name not in handed:
+            if handed and problem.solution.with_suffix(missing).name not in handed:
                 warnings.append(f"{entry.written}: its solution has no {missing[1:].upper()} export yet "
                                 f"({problem.solution.with_suffix(missing).name})")
-        for rel in handed:
-            files[(dest / SOLUTION_FOLDER / rel).as_posix()] = problem.source / rel
+        for src in _walk(problem.solution.parent, entry.exclude) if handed else ():
+            files[(dest / SOLUTION_FOLDER / src.relative_to(problem.solution.parent).as_posix()).as_posix()] = src
     return files
 
 
@@ -294,7 +299,7 @@ def _check_built(problem, entry: Entry, warnings):
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return
     made_from = meta.get("generated_from", {}).get("sha256")
-    raw = problem.solution.read_bytes().decode("utf-8")
+    raw = problem.notebook.read_bytes().decode("utf-8")
     if made_from and made_from != hashlib.sha256(raw.encode("utf-8")).hexdigest():
         warnings.append(f"{entry.written}: the solution changed since its student version was made: build "
                         f"it again (python -m kilojoule.assignments build \"{problem.folder.name}\")")
@@ -302,7 +307,7 @@ def _check_built(problem, entry: Entry, warnings):
 
 def _entry_files(entry: Entry, on: _dt.date, warnings: List[str]) -> Dict[str, Path]:
     """Repository path -> source file, for one released entry"""
-    from .assignments._layout import SOLUTION_FOLDER
+    from .assignments._layout import INSTRUCTOR_FOLDER, in_layout
     from .assignments._problem import find_problem, is_problem
 
     base = PurePosixPath(entry.folder) if entry.folder != "." else PurePosixPath()
@@ -321,6 +326,8 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str]) -> Dict[str, P
             path = (entry.path.parent / written).resolve()
             try:
                 problem = find_problem(path)
+                if not in_layout(problem.notebook):
+                    raise ValueError("not in the layout")
             except ValueError:
                 warnings.append(f"{entry.written}: {written} isn't in a problem folder's layout, so it isn't "
                                 "published")
@@ -329,10 +336,10 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str]) -> Dict[str, P
         return files
     if entry.path.is_dir():
         # problem folders inside it publish as problems, in their places; the rest as it is
-        problems = sorted({path.parent.parent for path in entry.path.rglob(f"*/{SOLUTION_FOLDER}/*.ipynb")
-                           if is_problem(path.parent.parent)
+        problems = sorted({path.parent for path in entry.path.rglob(INSTRUCTOR_FOLDER)
+                           if path.is_dir() and is_problem(path.parent)
                            and not any(_ignored(part, entry.exclude)
-                                       for part in path.parent.parent.relative_to(entry.path).parts)})
+                                       for part in path.parent.relative_to(entry.path).parts)})
         files = {}
         for src in _walk(entry.path, entry.exclude):
             if not any(src.is_relative_to(folder) for folder in problems):

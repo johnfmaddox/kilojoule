@@ -95,16 +95,32 @@ eta_T = ...    # []
 - **An answer that kept code already assigns gets none**, though declaring it `Unknown(...)` in a kept Find section doesn't count: that names the answer, and the student still calculates it. A kept `%%showcalc` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
 - The export's report lists each scaffold: `add  scaffold for part (a) in place of cell 7: Wdot_T`.
 
-### The answers' hashes
+### The answers and their hashes
 
-Building a problem or an assignment writes two hash files from the solution as saved (roadmap feature 23, D137), so run and save it first:
+Building a problem or an assignment writes two kinds of file from the solution as saved (roadmap feature 23, D137, D146), so run and save it first:
 
-- **The students' file**, `.solution_hashes` beside the student version, holds the `find` answers only. `kj.check_solutions(...)` in a kept cell checks a student's answers against it. Entries a solution's own `store_solutions()` cell wrote are kept in it too.
-- **Your file**, `<name>-Hashes.json` beside the rubric, holds every rubric item whose line assigns a value: the item's number in the rubric (`a.3`, the score sheet's `P1.a.3`), its points and label, and each value's hash and the value itself. It's never handed out. Grading will read it to score answers automatically ([roadmap feature 23](roadmap.md#23-scoring-answers-automatically)).
+- **The hash file**, `.solution_hashes`, holds the `find` answers' hashes only. It goes beside the student version, where `kj.check_solutions(...)` in a kept cell checks a student's answers against it, and beside the solution handed out (`Solution/`). Entries a solution's own `store_solutions()` cell wrote are kept in it too.
+- **The answers**, `Instructor/<name>-Answers.toml` (beside the rubric, outside a problem folder), hold every scored rubric item in plain text: its number in the rubric (`a.3`, the score sheet's `P1.a.3`), its points and label, `manual` and `tol=`, which values are `find` answers, and each value its line assigned, in the units the solution shows. It's never handed out. Grading reads it to score answers automatically ([roadmap feature 23](roadmap.md#23-scoring-answers-automatically)).
 
-For an exam, `checks: none` in the assignment file (or `build --checks none`) leaves the students' file out, so the answers can't be checked during the exam; it's the default when the assignment prints numbered copies, and `checks: find` otherwise. Your file is written either way.
+```toml
+["a.2"]
+points = 4
+label = "Power"
+find = ["Wdot"]
+value.Wdot = "1000 kJ/s"  # 1e+06 kg*m**2/s**3
 
-A hash of a value rounded to 3 figures can be undone by trying every 3-figure number, so the students' file hides the answers only from a student who doesn't try. That's why it holds only the answers students are asked for.
+["b.1"]
+points = 2
+label = "Read from the chart"
+tol = "5%"
+value.T = "25 degC"  # 298.15 K
+```
+
+For an exam, `checks: none` in the assignment file (or `build --checks none`) leaves the students' hash file out, so the answers can't be checked during the exam; it's the default when the assignment prints numbered copies, and `checks: find` otherwise. The answers are written either way, and so is the solution's hash file, which students get only with the solution.
+
+A hash of a value rounded to 3 figures can be undone by trying every 3-figure number, so the hash file hides the answers only from a student who doesn't try. That's why it holds only the answers students are asked for.
+
+A notebook saved before kiloJoule recorded values has none to hash: the build says so. Run it and save it (or `build --execute`), then build again.
 
 ### `x = ...` in `%%showcalc`
 
@@ -278,39 +294,47 @@ To grade, `combine_handwork()` does this for every student and problem, and `bui
 
 ## Files beside it
 
-The student version is written to `student/<name>.ipynb`, with the files it needs at the same relative paths, so the `student` folder can be handed out as it is:
+The student version is written to `student/<name>.ipynb` (`Student/<name>.ipynb` in a [problem folder](#problem-folders)), with the files it needs at the same relative paths, so the folder can be handed out as it is:
 
 - Figures and links a kept Markdown cell shows (`![…](attachments/pan.png)`, `<img src="…">`). Figures only removed cells show are left behind, so a solution sketch doesn't leak.
-- `.solution_hashes`: the `find` answers' hashes, written by `build` ([the answers' hashes](#the-answers-hashes)), and by `export_student()` alone a copy of the solution's own `.solution_hashes` if kept code calls `check_solutions()`. Run the solution first, so the hashes are current.
+- Files kept code names in a string, such as `pd.read_csv('Tables/air.csv')`, when they're files beside the solution.
+- `.solution_hashes`: the `find` answers' hashes, written by `build` ([the answers and their hashes](#the-answers-and-their-hashes)), and by `export_student()` alone, outside a problem folder, a copy of the solution's own `.solution_hashes` if kept code calls `check_solutions()`. Run the solution first, so the hashes are current.
 - Anything else the kept code reads: `export_student(include=["data.csv"])`.
 
 The student version records the solution it came from and a fingerprint of its cells. `export_student()` replaces its own output freely, but not a file it didn't write (a CoCalc copy, say) or one edited since it wrote it, unless you pass `overwrite=True`.
 
 ## Problem folders
 
-A problem can live in a folder of its own, in one layout everywhere: in a problem bank, in a course folder and in a student's copy of the course (roadmap D123):
+A problem can live in a folder of its own, in one layout everywhere: in a problem bank, in a course folder and in a student's copy of the course (roadmap D145). The source is at the top, and `build` writes a folder from it for each reader:
 
 ```
 Cylinder in Crossflow/
-├── Cylinder in Crossflow.ipynb               the student version (generated)
-├── Cylinder in Crossflow-Worksheet.pdf       (generated)
-├── .solution_hashes                          the find answers' hashes (generated)
-├── Figures/ ...                              (copied from Solution/)
-└── Solution/
-    ├── Cylinder in Crossflow-Solution.ipynb  the source, which you edit
-    ├── Cylinder in Crossflow-Solution.pdf    (generated)
-    ├── Cylinder in Crossflow-Solution.html   (generated)
-    ├── Figures/ ...                          what the solution shows
-    └── Cylinder in Crossflow-Rubric.md, -Hashes.json, -Worksheet.tex, -Worksheet.json
+├── Cylinder in Crossflow.ipynb                the source, which you edit
+├── problem.toml, Figures/, Tables/ ...        its files
+├── Student/                                   what students get (generated)
+│   ├── Cylinder in Crossflow.ipynb            the student version
+│   ├── Cylinder in Crossflow.md               it as Markdown
+│   ├── Cylinder in Crossflow-Worksheet.pdf
+│   └── .solution_hashes, Figures/ ...         the find answers' hashes, what it shows or reads
+├── Solution/                                  the solution handed out (generated)
+│   ├── Cylinder in Crossflow-Solution.ipynb   the source less its rubric and grading content
+│   ├── Cylinder in Crossflow-Solution.md, .pdf, .html
+│   ├── Cylinder in Crossflow-Worksheet.pdf
+│   └── .solution_hashes, Figures/, Tables/ ...  what it needs
+└── Instructor/                                only yours (generated)
+    ├── Cylinder in Crossflow.md               the source as Markdown, markers and all
+    ├── Cylinder in Crossflow-Answers.toml     every rubric item's answers, in plain text
+    └── Rubric/
+        └── Cylinder in Crossflow-Rubric.md, -Worksheet.tex, -Worksheet.json
 ```
 
-`Solution/` holds the source and everything only you have. The top level is made from it, and it's what students get. When solutions are handed out, they also get the `-Solution` notebook, PDF and HTML and the files the solution shows, never the rubric or the worksheet's source.
+Students get `Student/`, and `Solution/` when solutions are handed out; never the source or `Instructor/`. An `Instructor` folder (or a `problem.toml`) beside a notebook is what puts it in the layout: the first build makes one.
 
 One command makes all of it, whatever the problem is for: a worked example, a homework problem, or an old exam problem used again as an example (D124):
 
 ```
 python -m kilojoule.assignments build "Cylinder in Crossflow"
-python -m kilojoule.assignments build "Cylinder in Crossflow" --execute    # run the solution first
+python -m kilojoule.assignments build "Cylinder in Crossflow" --execute    # run the source first
 ```
 
 ```python
@@ -318,7 +342,14 @@ from kilojoule.assignments import build_problem
 build_problem("Cylinder in Crossflow")
 ```
 
-It writes the worksheet (in `Solution/`, its PDF copied to the top), the student version with the files it shows, the rubric if the notebook has rubric markers, the [two hash files](#the-answers-hashes), and the solution's PDF and HTML. `--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's, `--run` runs the student version and reports its errors. `--execute` runs the solution in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()` and `export_worksheet()` follow the layout by themselves for a notebook in it: `Solution/<name>-Solution.ipynb` gives `<name>.ipynb` and `<name>-Worksheet`. In an assignment file, list the solution notebook (`Fin/Solution/Fin-Solution.ipynb`); its rubric is `Fin/Solution/Fin-Rubric.md`.
+It writes:
+
+- **`Student/`**: the student version with the files it shows or reads, the worksheet's PDF, and the `find` answers' [hash file](#the-answers-and-their-hashes) (left out with `--checks none`).
+- **`Solution/`**: the solution handed out. It's the source with its outputs, less what's only for grading: rubric, `find` and `student` markers (display options such as `#[box]` stay), rubric-only lines such as `#[+] Accept 600-605 K`, Markdown comments (hidden points and grader notes), cells that write answers or build (`store_solutions()`, `export_rubric()`, ...), and the rubric's record in the outputs' metadata. Beside it: its PDF and HTML, the worksheet's PDF, the hash file, and the files it shows, includes or names in code (`Figures/`, `Tables/`, ...).
+- **`Instructor/`**: the [answers](#the-answers-and-their-hashes), and in `Rubric/` the rubric (if the notebook has rubric markers) and the worksheet's LaTeX and page map.
+- **Markdown** of each notebook, beside it (D147): `Student/<name>.md`, `Solution/<name>-Solution.md` and `Instructor/<name>.md`, the last with every marker, to read without Jupyter. Outputs come out as display math, HTML and images (in `<name>_files/`); raw LaTeX cells are left out.
+
+`--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's PDF and HTML, `--run` runs the student version and reports its errors. `--execute` runs the source in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()`, `export_worksheet()` and `export_rubric()` follow the layout by themselves for a source in it. In an assignment file, list the source (`Fin/Fin.ipynb`); its rubric is `Fin/Instructor/Rubric/Fin-Rubric.md`.
 
 To move a problem you already have into the layout:
 
@@ -328,7 +359,9 @@ python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.
 python -m kilojoule.assignments build "Ex7.3-Tube Bank"
 ```
 
-The problem's folder is the notebook's, or its parent's when the notebook is in a `Jupyter` folder (`--folder` gives another). Everything in it moves into `Solution/`, keeping its place: the notebook, renamed `<name>-Solution.ipynb`, the files beside it, and the folder's figures and LaTeX. What was made from the notebook (its `student` folder, worksheet, rubric and exports) is removed, for `build` to make again. Links in the notebook's Markdown are rewritten to where their files went. A code cell that names a moved file is listed for you to check. A folder with other notebooks in it is refused: give the problem a folder of its own first.
+The problem's folder is the notebook's, or its parent's when the notebook is in a `Jupyter` folder (`--folder` gives another). The notebook goes to the folder's top with the files beside it; the folder's other files stay where they are. What was made from the notebook (its `student` folder, worksheet, rubric and exports) is removed, for `build` to make again, and an `Instructor` folder is made. Links in the notebook's Markdown are rewritten to where their files went. A code cell that names a file by a path that no longer works is listed for you to check. A folder with other notebooks in it is refused: give the problem a folder of its own first.
+
+A folder in the older layout, with its source in `Solution/<name>-Solution.ipynb`, moves the same way: `layout FOLDER` moves the source and its files up to the top, in place of the copies the older build put there, and removes the rest of what was generated. A file at the top that differs from `Solution/`'s copy is listed, and replaced by it.
 
 What students get, and when, is listed in the course file: see [publishing a course](course-files.md#publishing-a-course).
 

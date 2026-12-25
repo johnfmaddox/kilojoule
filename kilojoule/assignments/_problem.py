@@ -1,34 +1,42 @@
-"""Building one problem folder (roadmap feature 21)
+"""Building one problem folder (roadmap feature 21; D145-D147)
 
-:func:`build_problem` makes everything in a problem folder's layout (see
-:mod:`._layout`) from its solution notebook, whatever the problem is
-for: a worked example, a homework problem, or an old exam problem used
-again as an example::
+:func:`build_problem` makes the three folders of a problem folder's
+layout (see :mod:`._layout`) from its source notebook, whatever the
+problem is for: a worked example, a homework problem, or an old exam
+problem used again as an example::
 
     python -m kilojoule.assignments build "Cylinder in Crossflow"
 
-writes, from ``Solution/Cylinder in Crossflow-Solution.ipynb``, the
-worksheet (in ``Solution/``, its PDF copied to the top), the student
-version ``Cylinder in Crossflow.ipynb`` with the files it needs, the
-rubric if the notebook has rubric markers, and the solution's PDF and
-HTML.
+writes, from ``Cylinder in Crossflow.ipynb``:
+
+- ``Student/``: the student version, the worksheet's PDF, the ``find``
+  answers' hashes and the files the student version shows or reads, and
+  the student version as Markdown;
+- ``Solution/``: the solution handed out (the source less its rubric and
+  grading content), its Markdown, PDF and HTML, the worksheet's PDF, the
+  hashes and the files the solution needs;
+- ``Instructor/``: the source as Markdown, the answers of every rubric
+  item (``<name>-Answers.toml``), and ``Rubric/`` with the rubric and the
+  worksheet's source and page map.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
-from ._layout import SOLUTION_FOLDER, SOLUTION_SUFFIX, layout_name
+from ._layout import (GENERATED_FOLDERS, INSTRUCTOR_FOLDER, SOLUTION_FOLDER, SOLUTION_SUFFIX, STUDENT_FOLDER,
+                      answers_path, in_layout, rubric_folder, rubric_path, solution_path, source_of, student_path)
 from ._run import RunError, run_notebook
-from ._student import StudentExport, _files_shown, _source, export_student
+from ._student import StudentExport, export_student
 from ._worksheet import WorksheetExport, export_worksheet
 
-#: the solution's files students may get, besides those it shows
-SOLUTION_EXPORTS = (".ipynb", ".pdf", ".html")
+#: never a problem's source
+_NOT_SOURCES = {".ipynb_checkpoints"}
 
 
 @dataclass
@@ -36,88 +44,94 @@ class ProblemFolder:
     """A problem folder in the layout
 
     :ivar folder: the problem's folder
-    :ivar solution: its solution notebook,
-        ``Solution/<name>-Solution.ipynb``
+    :ivar notebook: its source, ``<name>.ipynb`` at the folder's top
     :ivar name: the problem's name, which its files are named after
     """
 
     folder: Path
-    solution: Path
+    notebook: Path
     name: str
 
     @property
-    def source(self) -> Path:
-        """the ``Solution`` folder"""
-        return self.solution.parent
+    def student(self) -> Path:
+        """the student version, ``Student/<name>.ipynb``"""
+        return student_path(self.notebook)
 
     @property
-    def student(self) -> Path:
-        """the student version, ``<name>.ipynb``"""
-        return self.folder / f"{self.name}.ipynb"
+    def solution(self) -> Path:
+        """the solution handed out, ``Solution/<name>-Solution.ipynb``"""
+        return solution_path(self.notebook)
+
+    @property
+    def instructor(self) -> Path:
+        """the ``Instructor`` folder"""
+        return self.folder / INSTRUCTOR_FOLDER
 
     @property
     def worksheet(self) -> Path:
-        """the worksheet students print, ``<name>-Worksheet.pdf``"""
-        return self.folder / f"{self.name}-Worksheet.pdf"
+        """the worksheet students print, ``Student/<name>-Worksheet.pdf``"""
+        return self.folder / STUDENT_FOLDER / f"{self.name}-Worksheet.pdf"
 
     @property
     def rubric(self) -> Path:
-        """the rubric, ``Solution/<name>-Rubric.md``"""
-        return self.source / f"{self.name}-Rubric.md"
+        """the rubric, ``Instructor/Rubric/<name>-Rubric.md``"""
+        return rubric_folder(self.notebook) / f"{self.name}-Rubric.md"
+
+    @property
+    def answers(self) -> Path:
+        """every rubric item's answers, ``Instructor/<name>-Answers.toml``"""
+        return answers_path(self.notebook)
 
     def solution_files(self) -> List[str]:
-        """The files of ``Solution/`` that are handed out with the
-        solution, relative to it: the solution notebook, its PDF and HTML,
-        and the files its Markdown cells show (figures). Never the rubric,
-        the worksheet's source or anything else kept there."""
-        files = [self.solution.with_suffix(s).name for s in SOLUTION_EXPORTS
-                 if self.solution.with_suffix(s).is_file()]
-        try:
-            nb = json.loads(self.solution.read_bytes().decode("utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-            return files
-        for cell in nb.get("cells", []):
-            if cell.get("cell_type") != "markdown":
-                continue
-            for rel in _files_shown(_source(cell)):
-                path = (self.source / rel).resolve()
-                if path.is_file() and path.is_relative_to(self.source.resolve()):
-                    files.append(path.relative_to(self.source.resolve()).as_posix())
-        return list(dict.fromkeys(files))
+        """The files of ``Solution/``, which are handed out with the
+        solution, relative to it"""
+        folder = self.solution.parent
+        if not folder.is_dir():
+            return []
+        return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")
+                      if p.is_file() and ".ipynb_checkpoints" not in p.parts)
+
+
+def _sources(folder: Path) -> List[Path]:
+    return sorted(p for p in folder.glob("*.ipynb") if p.is_file())
 
 
 def find_problem(path) -> ProblemFolder:
-    """The problem folder `path` names: the folder, its ``Solution``
-    folder, or the solution notebook
+    """The problem folder `path` names: the folder, one of the folders
+    ``build`` writes in it, its source notebook, or a notebook ``build``
+    wrote
 
-    :raises ValueError: if it isn't in the layout, or has more than one
-        solution notebook
+    :raises ValueError: if it has no source notebook at its top, or more
+        than one
     """
     path = Path(path).resolve()
     if path.suffix.lower() == ".ipynb":
-        name = layout_name(path)
-        if name is None:
-            raise ValueError(f"{path.name} isn't a problem's solution: that is "
-                             f"<problem>/{SOLUTION_FOLDER}/<name>{SOLUTION_SUFFIX}.ipynb")
-        return ProblemFolder(path.parent.parent, path, name)
-    if path.name == SOLUTION_FOLDER and not (path / SOLUTION_FOLDER).is_dir():
+        source = source_of(path) or path
+        return ProblemFolder(source.parent, source, source.stem)
+    if path.name.lower() in {f.lower() for f in GENERATED_FOLDERS} and _sources(path.parent):
         path = path.parent
-    found = sorted((path / SOLUTION_FOLDER).glob(f"*{SOLUTION_SUFFIX}.ipynb"))
+    found = _sources(path)
     if not found:
-        raise ValueError(f"{path} isn't a problem folder: it has no "
-                         f"{SOLUTION_FOLDER}/<name>{SOLUTION_SUFFIX}.ipynb")
+        old = sorted((path / SOLUTION_FOLDER).glob(f"*{SOLUTION_SUFFIX}.ipynb"))
+        if old:
+            raise ValueError(f"{path} is in the older layout, its source in {SOLUTION_FOLDER}/: move it with "
+                             f"python -m kilojoule.assignments layout \"{path}\"")
+        raise ValueError(f"{path} isn't a problem folder: it has no notebook at its top")
     if len(found) > 1:
-        raise ValueError(f"{path} has more than one solution: " + ", ".join(p.name for p in found))
-    return ProblemFolder(path, found[0], layout_name(found[0]))
+        raise ValueError(f"{path} has more than one notebook at its top: " + ", ".join(p.name for p in found))
+    return ProblemFolder(path, found[0], found[0].stem)
 
 
 def is_problem(path) -> bool:
-    """Whether `path` is a problem folder in the layout"""
+    """Whether `path` is a problem folder in the layout: one notebook at
+    its top, with an ``Instructor`` folder or a ``problem.toml`` beside it"""
+    if not Path(path).is_dir():
+        return False
     try:
-        find_problem(path)
+        found = find_problem(path)
     except ValueError:
         return False
-    return Path(path).is_dir()
+    return found.folder == Path(path).resolve() and in_layout(found.notebook)
 
 
 @dataclass
@@ -127,43 +141,55 @@ class ProblemBuild:
     :ivar problem: the problem folder
     :ivar worksheet: the worksheet's export, if made
     :ivar student: the student version's export
+    :ivar solution: the solution handed out (``Solution/``)
     :ivar rubric: the rubric written, if the notebook has rubric markers
+    :ivar answers: the answers file and hash files written (roadmap
+        feature 23, D137, D146)
+    :ivar markdown: the Markdown exports (D147)
     :ivar exports: the solution's PDF and HTML, as made
     :ivar run_errors: errors from running the student version (``run=True``)
-    :ivar hashes: the two hash files written (roadmap feature 23, D137)
     :ivar warnings: anything to check
     """
 
     problem: ProblemFolder
     worksheet: Optional[WorksheetExport] = None
     student: Optional[StudentExport] = None
+    solution: Optional["SolutionExport"] = None
     rubric: Optional[Path] = None
+    answers: Optional["AnswersExport"] = None
+    markdown: List[Path] = field(default_factory=list)
     exports: List[Path] = field(default_factory=list)
     run_errors: List[RunError] = field(default_factory=list)
-    hashes: Optional["HashesExport"] = None
     warnings: List[str] = field(default_factory=list)
 
     def report(self) -> str:
         """A short summary"""
         p = self.problem
         rel = lambda path: Path(path).resolve().relative_to(p.folder.resolve()).as_posix()  # noqa: E731
-        lines = [f"Built {p.folder.name} from {SOLUTION_FOLDER}/{p.solution.name}"]
+        lines = [f"Built {p.folder.name} from {p.notebook.name}"]
         if self.student is not None:
             lines.append(f"  student version: {rel(self.student.path)}")
             lines += [f"  copied: {rel(c)}" for c in self.student.files]
+        if self.solution is not None:
+            removed = f" ({self.solution.removed} cell{'s' * (self.solution.removed != 1)} left out)" \
+                if self.solution.removed else ""
+            lines.append(f"  solution: {rel(self.solution.path)}{removed}")
+            lines += [f"  copied: {rel(c)}" for c in self.solution.files]
+        if self.exports:
+            lines.append("  solution's exports: " + ", ".join(rel(e) for e in self.exports))
         if self.worksheet is not None:
             made = [self.worksheet.tex, self.worksheet.map] + ([self.worksheet.pdf] if self.worksheet.pdf else [])
             lines.append("  worksheet: " + ", ".join(rel(m) for m in made))
         if self.rubric is not None:
             lines.append(f"  rubric: {rel(self.rubric)}")
-        if self.hashes is not None and self.hashes.instructor is not None:
-            n = self.hashes.items
-            lines.append(f"  hashes, the instructor's: {rel(self.hashes.instructor)} ({n} item{'s' * (n != 1)})")
-        if self.hashes is not None and self.hashes.student is not None:
-            n = self.hashes.answers
-            lines.append(f"  hashes, the students': {rel(self.hashes.student)} ({n} answer{'s' * (n != 1)})")
-        if self.exports:
-            lines.append("  solution: " + ", ".join(rel(e) for e in self.exports))
+        if self.answers is not None and self.answers.answers is not None:
+            n = self.answers.items
+            lines.append(f"  answers: {rel(self.answers.answers)} ({n} item{'s' * (n != 1)})")
+        if self.answers is not None and self.answers.hashes:
+            n = self.answers.finds
+            lines.append(f"  find answers' hashes ({n}): " + ", ".join(rel(h) for h in self.answers.hashes))
+        if self.markdown:
+            lines.append("  Markdown: " + ", ".join(rel(m) for m in self.markdown))
         if self.run_errors:
             lines += [f"  run: {e}" for e in self.run_errors]
         if self.warnings:
@@ -215,22 +241,23 @@ def execute_in_place(notebook, kernel_name=None, timeout=600) -> List[str]:
 def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execute=False, overwrite=False,
                   profile=None, style=None, preamble=None, engine=None, codes=True, extra=0,
                   checks="find") -> ProblemBuild:
-    """Make everything in a problem folder from its solution notebook
+    """Make a problem folder's ``Student``, ``Solution`` and ``Instructor``
+    folders from its source notebook (see the module's description)
 
-    Reads the solution as saved on disk, so run and save it first (or
-    pass ``execute=True``): the worksheet's answer lines, the rubric and
-    the exports come from its outputs.
+    Reads the source as saved on disk, so run and save it first (or pass
+    ``execute=True``): the worksheet's answer lines, the rubric, the
+    answers and the exports come from its outputs.
 
-    :param problem: the problem folder, its ``Solution`` folder, or the
-        solution notebook
+    :param problem: the problem folder, one of its generated folders, or
+        its source notebook
     :param pdf: compile the worksheet (needs a LaTeX engine and pandoc)
-    :param exports: export the solution to PDF and HTML
+    :param exports: export the solution handed out to PDF and HTML
         (``Solution/<name>-Solution.pdf`` and ``.html``)
-    :param rubric: write ``Solution/<name>-Rubric.md`` (default: if the
-        notebook has rubric markers)
+    :param rubric: write ``Instructor/Rubric/<name>-Rubric.md`` (default:
+        if the notebook has rubric markers)
     :param run: run the student version from the top and report its
         errors
-    :param execute: run the solution first, in place, and save it
+    :param execute: run the source first, in place, and save it
     :param overwrite: replace a student version edited by hand, and a
         rubric kiloJoule didn't write or with scores typed in
     :param profile: the profile whose ``worksheet`` table gives the
@@ -242,43 +269,54 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     :param codes: print each worksheet page's QR code
     :param extra: how many extra-work sheets the worksheet ends with
     :param checks: ``find`` gives students the hashes of the answers they're
-        asked for (``.solution_hashes``); ``none`` gives them none, for an
-        exam (roadmap feature 23, D137). Every valued rubric item's hash
-        goes into the instructor's ``Solution/<name>-Hashes.json`` either way.
+        asked for (``Student/.solution_hashes``); ``none`` gives them none,
+        for an exam (roadmap feature 23, D137). The answers of every rubric
+        item go into ``Instructor/<name>-Answers.toml`` either way (D146).
     :returns: a :class:`ProblemBuild`
     """
     from ..rubric import write_rubric
-    from ..rubric._answers import write_hashes
+    from ..rubric._answers import CHECKS, write_answers
     from ..rubric._notebook import build_rubric
+    from ._markdown import export_markdown
+    from ._solution import export_solution
 
+    if checks not in CHECKS:
+        raise ValueError(f"checks={checks!r}: it's one of {', '.join(CHECKS)}")
     found = find_problem(problem)
     result = ProblemBuild(found)
+    found.instructor.mkdir(parents=True, exist_ok=True)  # which puts the source in the layout
     if execute:
-        result.warnings += [f"solution: {e}" for e in execute_in_place(found.solution)]
+        result.warnings += [f"source: {e}" for e in execute_in_place(found.notebook)]
 
-    result.worksheet = export_worksheet(found.solution, pdf=pdf, profile=profile, style=style,
+    result.worksheet = export_worksheet(found.notebook, pdf=pdf, profile=profile, style=style,
                                         preamble=preamble, engine=engine, codes=codes, extra=extra)
     # the student version made next carries the new page map, so a warning that the old one doesn't is moot
     result.warnings += [f"worksheet: {w}" for w in result.worksheet.warnings
                         if "doesn't carry this page map" not in w]
-    result.student = export_student(found.solution, output=found.student, overwrite=overwrite)
+    result.student = export_student(found.notebook, output=found.student, overwrite=overwrite)
     result.warnings += [f"student version: {w}" for w in result.student.warnings]
 
-    nb = json.loads(found.solution.read_bytes().decode("utf-8"))
-    built = build_rubric(nb, found.solution.name)
+    result.solution = export_solution(found.notebook, found.solution)
+    if result.worksheet.pdf is not None and Path(result.worksheet.pdf).is_file():
+        shutil.copy2(result.worksheet.pdf, found.solution.parent / Path(result.worksheet.pdf).name)
+
+    nb = json.loads(found.notebook.read_bytes().decode("utf-8"))
+    built = build_rubric(nb, found.notebook.name)
     if rubric is None:
         rubric = built.total > 0
     if rubric:
         try:
-            made = write_rubric(found.solution, output=found.rubric, overwrite=overwrite)
+            made = write_rubric(found.notebook, output=found.rubric, overwrite=overwrite)
             result.rubric = made.markdown
             result.warnings += [f"rubric: {w}" for w in made.build.warnings]
         except FileExistsError as e:
             result.warnings.append(f"rubric kept as it is: {e}")
-    # the two hash files: every valued item's for grading, the find answers' for students (D137)
-    result.hashes = write_hashes(found.solution, rubric=found.rubric, student=found.folder, checks=checks,
-                                 build=built)
-    result.warnings += [f"hashes: {w}" for w in result.hashes.warnings]
+    # every item's answers for grading; the find answers' hashes beside the notebooks that check them (D137, D146)
+    student_folder, solution_folder = found.student.parent, found.solution.parent
+    result.answers = write_answers(found.notebook, answers=found.answers, build=built, title=built.title,
+                                   hashes=[solution_folder] + ([student_folder] if checks == "find" else []),
+                                   remove=[student_folder] if checks == "none" else [])
+    result.warnings += [f"answers: {w}" for w in result.answers.warnings]
 
     if exports:
         from ..export import export_html, export_pdf
@@ -292,9 +330,15 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
                 continue
             if target.is_file():
                 result.exports.append(target)
+    # each notebook as Markdown, to read without Jupyter (D147)
+    for notebook, output, links in ((found.student, found.student.with_suffix(".md"), student_folder),
+                                    (found.solution, found.solution.with_suffix(".md"), solution_folder),
+                                    (found.notebook, found.instructor / f"{found.name}.md", found.folder)):
+        if notebook.is_file():
+            result.markdown.append(export_markdown(notebook, output, source_dir=links).path)
     if run:
         result.run_errors = [e for e in run_notebook(found.student)]
-    # a problem in a bank: the library formulas its solution calls, for search (feature 22, D128)
+    # a problem in a bank: the library formulas its source calls, for search (feature 22, D128)
     from ..problems import refresh_formulas
 
     try:

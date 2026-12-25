@@ -20,8 +20,8 @@ _SKIP = {"student", ".ipynb_checkpoints"}
 
 def _notebooks(paths):
     """The solution notebooks among `paths`, a folder standing for every
-    notebook under it outside ``student`` folders, less the student
-    versions a problem folder's layout puts beside its ``Solution``"""
+    notebook under it outside ``student`` folders, less the notebooks
+    ``build`` wrote in a problem folder's ``Student`` and ``Solution``"""
     for path in paths:
         if path.is_dir():
             for nb in sorted(path.rglob("*.ipynb")):
@@ -66,8 +66,9 @@ def main(argv=None) -> int:
     worksheet.add_argument("--no-codes", action="store_true", help="leave out the pages' QR codes")
     worksheet.add_argument("--extra", type=int, default=0, metavar="N", help="add N extra-work sheets at the end")
     build = commands.add_parser(
-        "build", help="build a problem folder from its Solution/<name>-Solution.ipynb (the worksheet, the "
-                      "student version, the rubric, the solution's PDF and HTML), or an assignment from its "
+        "build", help="build a problem folder from its <name>.ipynb (Student/: the student version, "
+                      "worksheet and Markdown; Solution/: the solution handed out with its exports; Instructor/: "
+                      "the rubric, the answers and the Markdown), or an assignment from its "
                       "file (the student versions, the rubrics, the worksheet with a cover page and its page "
                       "map, and the assignment's rubric)")
     build.add_argument("manifest", type=Path, metavar="PROBLEM_OR_ASSIGNMENT",
@@ -90,17 +91,19 @@ def main(argv=None) -> int:
                        help="a copy for each name in FILE (one a line, or a CSV), with the name on its cover; "
                             "the copies and the list of numbers and names are written beside FILE")
     build.add_argument("--execute", action="store_true",
-                       help="a problem: run its solution first, in place, and save it")
+                       help="a problem: run its source first, in place, and save it")
     build.add_argument("--no-exports", action="store_true",
-                       help="a problem: don't export its solution to PDF and HTML")
+                       help="a problem: don't export the solution handed out to PDF and HTML")
     build.add_argument("--checks", choices=("find", "none"),
                        help="what students can check: the hashes of the answers they're asked for (find), or "
                             "none, for an exam (default: find for a problem; the file's checks:, else none for "
                             "numbered copies, for an assignment)")
     layout = commands.add_parser(
-        "layout", help="move a solution notebook into a problem folder's layout: Solution/<name>-Solution.ipynb "
-                       "with its files, the generated files removed (then build it)")
-    layout.add_argument("notebook", type=Path, metavar="NOTEBOOK", help="the solution notebook")
+        "layout", help="move a notebook into a problem folder's layout: <name>.ipynb at the folder's top with "
+                       "its files, the generated files removed (then build it); or a folder in the older layout "
+                       "(Solution/<name>-Solution.ipynb)")
+    layout.add_argument("notebook", type=Path, metavar="NOTEBOOK",
+                        help="the notebook, or a problem folder in the older layout")
     layout.add_argument("--folder", type=Path,
                         help="the problem's folder (default: the notebook's, or its parent's for a Jupyter folder)")
     layout.add_argument("--name", help="the problem's name (default: the notebook's)")

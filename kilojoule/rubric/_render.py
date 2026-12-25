@@ -84,23 +84,25 @@ def problem_entries(manifest, front=None) -> list:
     return entries
 
 
-def rubric_for(entry: str) -> str:
-    """The rubric of a ``problems:`` entry: a notebook's is
-    ``<notebook>-Rubric.md`` beside it (``<name>-Rubric.md`` for a problem
-    folder's ``Solution/<name>-Solution.ipynb``); anything else is a
-    rubric"""
-    from ..assignments._layout import layout_name  # not at the top: assignments imports this module
+def rubric_for(entry: str, base=None) -> str:
+    """The rubric of a ``problems:`` entry, relative to the assignment
+    file's folder `base`: a notebook's is ``<notebook>-Rubric.md`` beside
+    it, or ``Instructor/Rubric/<name>-Rubric.md`` for a source in a
+    problem folder's layout; anything else is a rubric"""
+    from ..assignments._layout import rubric_path  # not at the top: assignments imports this module
 
     path = Path(entry)
     if path.suffix.lower() == ".ipynb":
-        return str(path.with_name(f"{layout_name(path) or path.stem}-Rubric.md")).replace("\\", "/")
+        notebook = Path(base) / path if base is not None else path
+        rel = rubric_path(notebook).relative_to(notebook.parent)  # Instructor/Rubric/<name>-Rubric.md
+        return (path.parent / rel).as_posix()
     return entry
 
 
 def problem_rubrics(manifest, front=None) -> list:
     """The rubric files of an assignment file's problems, in order"""
     manifest = Path(manifest).resolve()
-    return [(manifest.parent / rubric_for(entry)).resolve() for entry in problem_entries(manifest, front)]
+    return [(manifest.parent / rubric_for(entry, manifest.parent)).resolve() for entry in problem_entries(manifest, front)]
 
 
 def combine_rubrics(manifest, output=None, overwrite=False, author=None):
@@ -140,7 +142,7 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None):
     entries = problem_entries(manifest, front)
     problems = []
     for n, entry in enumerate(entries, start=1):
-        path = (manifest.parent / rubric_for(entry)).resolve()
+        path = (manifest.parent / rubric_for(entry, manifest.parent)).resolve()
         if not path.exists():
             if Path(entry).suffix.lower() == ".ipynb":
                 raise FileNotFoundError(

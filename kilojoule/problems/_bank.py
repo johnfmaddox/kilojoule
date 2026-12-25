@@ -3,8 +3,8 @@
 license, its provenance and where it was used, D135)
 
 A **bank** is a folder with a ``bank.toml``, holding problem folders in
-the D123 layout, nested in folders of its own as its author likes. A
-problem is registered in it by ``Solution/problem.toml``, which gives its
+the layout (D145), nested in folders of its own as its author likes. A
+problem is registered in it by the ``problem.toml`` beside its source, which gives its
 ID: the bank's prefix and a number, ``HT-0142``.
 
 Banks are found in five places, in this order:
@@ -62,7 +62,7 @@ PROBLEM_FIELDS = ("schema", "id", "title", "description", "kind", "topics", "min
 PROVENANCE_FIELDS = ("origin", "source", "reference", "url", "note")
 USE_FIELDS = ("course", "term", "assignment", "kind", "version", "date", "solutions", "public", "instructor",
               "note")
-_SKIP_FOLDERS = {"Solution", "__pycache__", "node_modules", "student"}
+_SKIP_FOLDERS = {"Solution", "Student", "Instructor", "__pycache__", "node_modules", "student"}
 #: marks a variant in a list of problems, after the problem it's derived from
 #: (the command line uses "->" where the terminal can't show it)
 VARIANT_MARK = "↳"
@@ -231,10 +231,10 @@ class Bank:
 
 @dataclass
 class Problem:
-    """A problem in a bank, from its ``Solution/problem.toml`` (D128)
+    """A problem in a bank, from its ``problem.toml`` (D128)
 
     :ivar id: ``HT-0142``
-    :ivar folder: the problem folder (D123)
+    :ivar folder: the problem folder (D145)
     :ivar bank: the bank it's in
     :ivar kind: what it suits: ``example``, ``homework``, ``exam``
     :ivar minutes: about how long it takes a student
@@ -290,17 +290,17 @@ class Problem:
 
     @property
     def file(self) -> Path:
-        """its ``Solution/problem.toml``"""
-        return self.folder / "Solution" / PROBLEM_FILE
+        """its ``problem.toml``, beside its source"""
+        return self.folder / PROBLEM_FILE
 
     @property
-    def solution(self) -> Optional[Path]:
-        """its solution notebook, ``Solution/<name>-Solution.ipynb``
+    def notebook(self) -> Optional[Path]:
+        """its source notebook, ``<name>.ipynb`` at its folder's top
         (``None`` if the folder has none, or more than one)"""
         from ..assignments._problem import find_problem
 
         try:
-            return find_problem(self.folder).solution
+            return find_problem(self.folder).notebook
         except ValueError:
             return None
 
@@ -499,7 +499,7 @@ def _read_uses(data, path: Path, problems: list) -> Tuple[Use, ...]:
 
 
 def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Problem], List[Tuple[Path, str]]]:
-    """The problem a ``Solution/problem.toml`` describes, and its
+    """The problem a ``problem.toml`` describes, and its
     problems (``(path, message)``); ``None`` when it has no usable ID"""
     data, error = _read_toml(path)
     if data is None:
@@ -521,7 +521,7 @@ def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Prob
         problems.append((path, f"{pid} isn't an ID of the bank it's in, whose prefix is {bank.prefix} "
                                f"({bank.path}); the problem is skipped"))
         return None, problems
-    folder = path.parent.parent
+    folder = path.parent
     title = data.get("title")
     if not title:
         problems.append((path, "has no title"))
@@ -591,9 +591,10 @@ def rights_notes(problem: Problem) -> List[str]:
 
 
 def problem_files(bank_folder: Path, exclude=()) -> Tuple[List[Path], List[Path]]:
-    """``(registered, unregistered)``: the ``Solution/problem.toml`` files
-    under a bank's folder, and its problem folders without one, less the
-    folders `exclude` names (relative to the bank)"""
+    """``(registered, unregistered)``: the ``problem.toml`` files under a
+    bank's folder, and its problem folders (in the layout, with an
+    ``Instructor`` folder) without one, less the folders `exclude` names
+    (relative to the bank)"""
     registered, unregistered = [], []
     skipped = {(bank_folder / name).resolve() for name in exclude}
     for directory, folders, files in os.walk(bank_folder):
@@ -601,12 +602,10 @@ def problem_files(bank_folder: Path, exclude=()) -> Tuple[List[Path], List[Path]
         if here.resolve() in skipped:
             folders[:] = []
             continue
-        solution = here / "Solution"
-        if solution.is_dir():
-            if (solution / PROBLEM_FILE).is_file():
-                registered.append(solution / PROBLEM_FILE)
-            elif any(solution.glob("*-Solution.ipynb")):
-                unregistered.append(here)
+        if (here / PROBLEM_FILE).is_file():
+            registered.append(here / PROBLEM_FILE)
+        elif (here / "Instructor").is_dir() and any(here.glob("*.ipynb")):
+            unregistered.append(here)
         folders[:] = sorted(f for f in folders if not f.startswith(".") and f not in _SKIP_FOLDERS
                             and not (here / f / BANK_FILE).is_file())  # a bank inside a bank is its own
     return registered, unregistered
@@ -758,7 +757,7 @@ class Library:
         :func:`rights_notes` too"""
         self.banks()
         found = list(self._issues) + [
-            (folder, "is a problem folder with no Solution/problem.toml: "
+            (folder, "is a problem folder with no problem.toml: "
                      "python -m kilojoule.problems new FOLDER gives it an ID")
             for folder in self._unregistered]
         if strict:
@@ -934,12 +933,12 @@ class NewProblem:
 
 
 def new_problem(folder, bank=None, title=None, kind=(), renumber=False) -> NewProblem:
-    """Give a problem folder an ID: write its ``Solution/problem.toml``
+    """Give a problem folder an ID: write its ``problem.toml``
     with the bank's next number, and record the number in the bank's
     ``bank.toml`` (``last``)
 
-    :param folder: the problem folder (D123 layout; ``python -m
-        kilojoule.assignments layout`` moves a notebook into it)
+    :param folder: the problem folder (its source at the top, D145;
+        ``python -m kilojoule.assignments layout`` moves a notebook there)
     :param bank: the bank's folder (default: the nearest folder above
         `folder` with a ``bank.toml``)
     :param title: its title (default: the solution's first heading,
@@ -963,7 +962,7 @@ def new_problem(folder, bank=None, title=None, kind=(), renumber=False) -> NewPr
     the_bank, notes = read_bank(bank_folder, "listed")
     if the_bank is None:
         raise ValueError("; ".join(f"{p}: {m}" for p, m in notes))
-    file = found.source / PROBLEM_FILE
+    file = found.folder / PROBLEM_FILE
     number = next_number(the_bank)
     pid = f"{the_bank.prefix}-{number:04d}"
     if file.is_file():
@@ -975,8 +974,8 @@ def new_problem(folder, bank=None, title=None, kind=(), renumber=False) -> NewPr
         file.write_text(set_toml_value(text, "id", toml_string(pid)), encoding="utf-8", newline="\n")
         title = (_read_toml(file)[0] or {}).get("title") or title or found.name
     else:
-        title = title or notebook_title(found.solution) or plain_title(found.name)
-        file.write_text(problem_text(pid, title, kind, formulas_used(found.solution)), encoding="utf-8",
+        title = title or notebook_title(found.notebook) or plain_title(found.name)
+        file.write_text(problem_text(pid, title, kind, formulas_used(found.notebook)), encoding="utf-8",
                         newline="\n")
     bank_file = bank_folder / BANK_FILE
     text = bank_file.read_text(encoding="utf-8")
@@ -991,10 +990,10 @@ def refresh_formulas(folder) -> Optional[List[str]]:
     from ..assignments._problem import find_problem
 
     found = find_problem(folder)
-    file = found.source / PROBLEM_FILE
+    file = found.folder / PROBLEM_FILE
     if not file.is_file():
         return None
-    used = formulas_used(found.solution)
+    used = formulas_used(found.notebook)
     text = file.read_text(encoding="utf-8")
     data, _ = _read_toml(file)
     if data is not None and list(_strings(data.get("formulas"))) == used:

@@ -48,7 +48,7 @@ def _parser() -> argparse.ArgumentParser:
     show = commands.add_parser("show", help="show a problem")
     show.add_argument("id")
 
-    new = commands.add_parser("new", help="give a problem folder an ID (writes Solution/problem.toml)")
+    new = commands.add_parser("new", help="give a problem folder an ID (writes its problem.toml)")
     new.add_argument("folder", nargs="+", help="problem folders, in the bank's order")
     new.add_argument("--bank", help="the bank's folder (default: the nearest folder above with a bank.toml)")
     new.add_argument("--title", help="its title (default: the solution's first heading)")

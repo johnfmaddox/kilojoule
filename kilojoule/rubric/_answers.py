@@ -1,20 +1,21 @@
-"""The values a solution's rubric items record, and the two hash files made
-from them (roadmap feature 23, step 1, D136, D137)
+"""The values a solution's rubric items record, and the files made from
+them (roadmap feature 23, D136, D137, D146)
 
 When a marked line of a ``%%showcalc`` cell runs, its rubric item records
 what the line assigns: each target as the solution writes it (``T[2]``,
 ``Wdot_T``), with :func:`value_record`'s record of its value. The build
-then writes two files from the saved notebook (:func:`write_hashes`):
+then writes, from the saved notebook (:func:`write_answers`):
 
-- **the students' file**, ``.solution_hashes`` beside the student
-  version, with the ``find`` answers only, in the format
-  :func:`kilojoule.solution_hash.check_solutions` reads;
-- **the instructor's file**, ``<name>-Hashes.json`` beside the rubric,
-  with every valued rubric item: its ID in the problem's rubric
-  (``a.3``, the score sheet's ``P1.a.3`` without the problem), points,
-  label, whether it's a ``find`` answer, ``manual`` and ``tol=``, and
-  each target's hashes, in the same format, and value. It's never handed
-  out: grading reads it (feature 23, steps 2-4).
+- **the hash file**, ``.solution_hashes``, with the ``find`` answers
+  only, in the format :func:`kilojoule.solution_hash.check_solutions`
+  reads: in ``Student/`` (unless checks are ``none``, for an exam) and in
+  ``Solution/``, beside the notebooks whose check cells read it;
+- **the answers**, ``Instructor/<name>-Answers.toml``, in plain text:
+  every scored rubric item, by its ID in the problem's rubric (``a.3``,
+  the score sheet's ``P1.a.3`` without the problem), with its points,
+  label, ``manual`` and ``tol=``, and each value its line assigned, in
+  the units the solution shows. It's never handed out: grading reads it
+  (feature 23, steps 2-4).
 
 A hash is taken from a value's magnitude in base units, rounded to its
 significant figures (:func:`kilojoule.solution_hash.hashq`), so a hash
@@ -31,10 +32,13 @@ from typing import Dict, List, Optional
 
 #: the significant figures answers are hashed to (``solution_hash``'s default)
 SIGFIGS = 3
-#: the instructor's file's name: ``<name>-Hashes.json``
-HASHES_SUFFIX = "-Hashes.json"
-#: the students' file's name
+#: the answers' name: ``<name>-Answers.toml``
+ANSWERS_SUFFIX = "-Answers.toml"
+#: the hash file's name
 STUDENT_HASHES = ".solution_hashes"
+#: significant figures of the values the answers file shows
+ANSWER_DIGITS = 6
+GENERATED_BY = "kilojoule.rubric.answers"
 #: what students get: ``find`` (the answers they're asked for), or ``none``
 CHECKS = ("find", "none")
 SCHEMA = 1
@@ -117,7 +121,14 @@ def find_answers(nb: dict) -> Dict[str, dict]:
     """target -> its record, for every ``find`` answer the notebook's
     ``%%showcalc`` cells saved (the last one saved, for a target found
     twice)"""
-    found = {}
+    return _find_entries(nb)[0]
+
+
+def _find_entries(nb: dict):
+    """``(found, missing)``: :func:`find_answers`'s dict, and the targets
+    saved without a value (run before values were recorded, or not a
+    number)"""
+    found, missing = {}, []
     for cell in nb.get("cells", []):
         if cell.get("cell_type") != "code":
             continue
@@ -128,114 +139,217 @@ def find_answers(nb: dict) -> Dict[str, dict]:
             for entry in saved.get("find", []):
                 if entry.get("value"):
                     found[entry["target"]] = entry["value"]
-    return found
+                elif entry.get("target"):
+                    missing.append(entry["target"])
+    return found, [t for t in dict.fromkeys(missing) if t not in found]
 
 
 @dataclass
-class HashesExport:
-    """What :func:`write_hashes` wrote
+class AnswersExport:
+    """What :func:`write_answers` wrote
 
-    :ivar instructor: the instructor's file, or ``None`` if the solution
-        has no valued rubric items
-    :ivar student: the students' file, or ``None`` if it wasn't written
-    :ivar items: how many rubric items the instructor's file has
-    :ivar answers: how many ``find`` answers the students' file has
+    :ivar answers: the answers file, or ``None`` if it wasn't written
+        (asked not to, or the solution has no scored rubric items)
+    :ivar hashes: the hash files written
+    :ivar items: how many rubric items the answers file has
+    :ivar finds: how many ``find`` answers the hash files have
     :ivar warnings: things to look at
     """
 
-    instructor: Optional[Path] = None
-    student: Optional[Path] = None
+    answers: Optional[Path] = None
+    hashes: List[Path] = field(default_factory=list)
     items: int = 0
-    answers: int = 0
+    finds: int = 0
     warnings: List[str] = field(default_factory=list)
 
 
-def hashes_path(rubric: Path) -> Path:
-    """The instructor's file beside a rubric: ``<name>-Rubric.md`` ->
-    ``<name>-Hashes.json``"""
-    rubric = Path(rubric)
-    stem = rubric.name[: -len("-Rubric.md")] if rubric.name.endswith("-Rubric.md") else rubric.stem
-    return rubric.with_name(stem + HASHES_SUFFIX)
-
-
-def instructor_hashes(build, source_name: str) -> dict:
-    """The instructor's file's content, from a
-    :class:`~kilojoule.rubric._notebook.RubricBuild`"""
-    items = []
-    for item in build.values:
-        targets = {}
-        for value in item["values"]:
-            targets[value["target"]] = {**hash_entry(value["record"]), "value": value["record"],
-                                        "find": value["find"]}
-        items.append({k: v for k, v in (("item", item["item"]), ("points", item["points"]),
-                                         ("label", item["label"]), ("find", any(v["find"] for v in item["values"])),
-                                         ("manual", item["manual"]), ("tol", item["tol"]),
-                                         ("targets", targets)) if v not in (None, False)})
-    return {"schema": SCHEMA, "source": source_name, "sigfigs": SIGFIGS, "items": items}
-
-
 def student_hashes(answers: Dict[str, dict], existing: Optional[dict] = None) -> dict:
-    """The students' file: the ``find`` answers' entries, added to
-    `existing` (a hash file written by hand-written ``store_solutions``
-    cells, whose entries are kept)"""
+    """The hash file: the ``find`` answers' entries, added to `existing`
+    (a hash file written by hand-written ``store_solutions`` cells, whose
+    entries are kept)"""
     out = dict(existing or {})
     for target, record in answers.items():
         out[target] = hash_entry(record)
     return out
 
 
-def write_hashes(notebook, rubric=None, student=None, checks: str = "find", build=None) -> HashesExport:
-    """Write a solution's two hash files (D137), from the notebook as saved
+# ------------------------------------------------------------ the answers file
+
+
+def _toml_string(text: str) -> str:
+    return json.dumps(text, ensure_ascii=False)  # a JSON string is a TOML basic string
+
+
+def _toml_key(text: str) -> str:
+    import re
+
+    return text if re.fullmatch(r"[A-Za-z0-9_-]+", text) else _toml_string(text)
+
+
+def _number(x: float) -> str:
+    return f"{x:.{ANSWER_DIGITS}g}"
+
+
+def _shown(record: dict):
+    """A record's magnitude in the units the solution shows: a float or a
+    list, or ``None`` if they don't convert"""
+    import numpy as np
+
+    from ..units import Quantity
+
+    units = record.get("units") or ""
+    if not record.get("base_units") or units == record.get("base_units"):
+        return record["base"]
+    try:
+        shown = Quantity(np.asarray(record["base"], dtype=float), record["base_units"]).to(units).magnitude
+    except Exception:
+        return None
+    return shown.tolist() if np.ndim(shown) else float(shown)
+
+
+def answer_line(target: str, record: dict) -> str:
+    """One value's line in the answers file: ``value.Qdot = "1.23 kW"``,
+    with its base units in a comment when they differ"""
+    key = f"value.{_toml_key(target)}"
+    units = record.get("units") or ""
+    shown = _shown(record)
+    if shown is None:  # shown in base units
+        shown, units = record["base"], record.get("base_units") or ""
+    if isinstance(shown, list):
+        numbers = "[" + ", ".join(_number(x) for x in _flat(shown)) + "]"
+        line = f"{key} = {{ value = {numbers}, units = {_toml_string(units)} }}"
+    elif units:
+        line = f"{key} = {_toml_string(f'{_number(shown)} {units}')}"
+    else:
+        line = f"{key} = {_number(shown)}"
+    base_units = record.get("base_units") or ""
+    if base_units and base_units != units and not isinstance(record["base"], list):
+        line += f"  # {_number(record['base'])} {base_units}"
+    return line
+
+
+def answers_text(build, source_name: str, title: str = "") -> str:
+    """The answers file's text, from a
+    :class:`~kilojoule.rubric._notebook.RubricBuild`"""
+    name = title or source_name
+    lines = [
+        f"# The answers of {name}'s rubric items, for grading (kiloJoule, roadmap feature 23).",
+        f"# Made from {source_name} when the problem is built: build it again rather than edit this.",
+        "# Never hand it out. An item is the rubric's part and item number (a.3 is the score",
+        "# sheet's P1.a.3 in problem 1); each value is what its line assigned, in the solution's units.",
+        f"generated_by = {_toml_string(GENERATED_BY)}",
+        f"source = {_toml_string(source_name)}",
+        f"schema = {SCHEMA}",
+    ]
+    for item in build.values:
+        lines += ["", f"[{_toml_string(item['item'])}]", f"points = {item['points']:g}"]
+        if item["label"]:
+            lines.append(f"label = {_toml_string(item['label'])}")
+        finds = [v["target"] for v in item["values"] if v["find"]]
+        if finds:
+            lines.append("find = [" + ", ".join(_toml_string(t) for t in finds) + "]")
+        if item["manual"]:
+            lines.append("manual = true")
+        if item["tol"] is not None:
+            lines.append(f"tol = {_toml_string(f'{item['tol'] * 100:g}%')}")
+        for value in item["values"]:
+            if value["record"]:
+                lines.append(answer_line(value["target"], value["record"]))
+    return "\n".join(lines) + "\n"
+
+
+def read_answers(path) -> Dict[str, dict]:
+    """An answers file's items: item ID -> ``{"points", "label", "find"
+    (a set of targets), "manual", "tol" (a share, or ``None``), "values"
+    (target -> a quantity, a number, or an array)}``"""
+    import tomllib
+
+    import numpy as np
+
+    from ..units import Quantity
+    from ._markers import parse_tol
+
+    data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    items = {}
+    for key, entry in data.items():
+        if not isinstance(entry, dict):
+            continue
+        values = {}
+        for target, raw in (entry.get("value") or {}).items():
+            if isinstance(raw, dict):
+                values[target] = Quantity(np.asarray(raw.get("value", []), dtype=float), raw.get("units") or "")
+            elif isinstance(raw, str):
+                number, _, units = raw.strip().partition(" ")
+                values[target] = Quantity(float(number), units.strip() or "")
+            else:
+                values[target] = float(raw)
+        tol = entry.get("tol")
+        items[key] = {"points": entry.get("points"), "label": entry.get("label", ""),
+                      "find": set(entry.get("find", [])), "manual": bool(entry.get("manual")),
+                      "tol": parse_tol(tol) if isinstance(tol, str) else None, "values": values}
+    return items
+
+
+def write_answers(notebook, answers=None, hashes=(), remove=(), build=None, title="") -> AnswersExport:
+    """Write a solution's answers file and hash files (D137, D146), from
+    the notebook as saved
 
     :param notebook: the solution notebook
-    :param rubric: its rubric's path, beside which the instructor's file
-        goes (default: ``<notebook>-Rubric.md`` beside it)
-    :param student: the folder the students' file goes in (the student
-        version's), or ``None`` to write none
-    :param checks: ``find`` writes the students' file; ``none`` writes
-        none, and removes one written before (an exam's)
+    :param answers: the answers file's path (``Instructor/<name>-Answers.toml``),
+        or ``None`` to write none
+    :param hashes: the folders a hash file (the ``find`` answers'
+        ``.solution_hashes``) goes in
+    :param remove: folders whose hash file is removed: the student
+        version's, when checks are ``none`` (an exam)
     :param build: the notebook's
         :class:`~kilojoule.rubric._notebook.RubricBuild`, if it's been
         built already
-    :returns: a :class:`HashesExport`
+    :param title: the problem's title, for the answers file's heading
+    :returns: an :class:`AnswersExport`
     """
     from ._notebook import build_rubric
 
-    if checks not in CHECKS:
-        raise ValueError(f"checks={checks!r}: it's one of {', '.join(CHECKS)}")
     notebook = Path(notebook)
     nb = json.loads(notebook.read_bytes().decode("utf-8"))
     if build is None:
         build = build_rubric(nb, notebook.name)
-    result = HashesExport()
-    rubric = Path(rubric) if rubric is not None else notebook.with_name(f"{notebook.stem}-Rubric.md")
-    path = hashes_path(rubric)
-    if build.values:
-        content = instructor_hashes(build, notebook.name)
-        _write_json(path, content)
-        result.instructor, result.items = path, len(content["items"])
-    elif path.is_file():
-        path.unlink()  # the solution has no valued items now
-    if student is None:
-        return result
-    target = Path(student) / STUDENT_HASHES
-    answers = find_answers(nb)
-    if checks == "none":
+    result = AnswersExport()
+    if answers is not None:
+        path = Path(answers)
+        if build.values:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(answers_text(build, notebook.name, title), encoding="utf-8", newline="\n")
+            result.answers, result.items = path, len(build.values)
+        elif path.is_file():
+            path.unlink()  # the solution has no scored items now
+    for folder in remove:
+        target = Path(folder) / STUDENT_HASHES
         if target.is_file():
             target.unlink()
-            result.warnings.append(f"removed {target.name} from the student folder: checks are none")
-        return result
-    if not answers:
+            result.warnings.append(f"removed {target.parent.name}/{target.name}: checks are none")
+    found, missing = _find_entries(nb)
+    if missing:
+        result.warnings.append(
+            f"{len(missing)} find answer(s) have no saved value ({', '.join(missing[:4])}"
+            f"{', ...' if len(missing) > 4 else ''}): the notebook was saved before kiloJoule recorded values, "
+            "or they aren't numbers. Run it and save it (or build --execute), then build again")
+    if not found or not hashes:
         return result
     existing = None
     own = notebook.parent / STUDENT_HASHES
-    if own.is_file() and own.resolve() != target.resolve():
+    if own.is_file():
         try:
             existing = json.loads(own.read_text(encoding="utf-8"))
         except ValueError:
             result.warnings.append(f"{own} isn't valid JSON, so its hand-written entries aren't kept")
-    _write_json(target, student_hashes(answers, existing))
-    result.student, result.answers = target, len(answers)
+    content = student_hashes(found, existing)
+    for folder in hashes:
+        target = Path(folder) / STUDENT_HASHES
+        if target.resolve() == own.resolve():
+            continue  # never over the hand-written file
+        _write_json(target, content)
+        result.hashes.append(target)
+    result.finds = len(found)
     return result
 
 

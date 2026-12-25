@@ -139,7 +139,13 @@ def write_rubric(notebook, output=None, pdf=False, overwrite=False, title=None, 
     :returns: a :class:`RubricExport`
     """
     notebook = Path(notebook).resolve()
-    output = Path(output) if output else notebook.with_name(f"{notebook.stem}-Rubric.md")
+    if output:
+        output = Path(output)
+    else:
+        from ..assignments._layout import rubric_path  # Instructor/Rubric/ in a problem folder's layout
+
+        output = rubric_path(notebook)
+        output.parent.mkdir(parents=True, exist_ok=True)
     nb = json.loads(notebook.read_text(encoding="utf-8"))
     build = build_rubric(nb, notebook.name, title=title, session_runs=session_runs)
     check_overwrite(output, overwrite)
@@ -156,7 +162,8 @@ def write_rubric(notebook, output=None, pdf=False, overwrite=False, title=None, 
 
 
 def export_rubric(filename=None, pdf=False, output=None, overwrite=False, title=None):
-    """Write this notebook's rubric to ``<notebook>-Rubric.md`` next to it
+    """Write this notebook's rubric to ``<notebook>-Rubric.md`` next to it,
+    or in ``Instructor/Rubric/`` for a source in a problem folder's layout
 
     Reads the notebook *as saved on disk* (like :func:`~kilojoule.export.export_pdf`),
     so save it first. Calculations come from the ``%%showcalc`` cells'
@@ -170,7 +177,8 @@ def export_rubric(filename=None, pdf=False, output=None, overwrite=False, title=
 
     :param filename: notebook to read (Default value = None, the current notebook)
     :param pdf: also render the rubric to PDF (Default value = False)
-    :param output: where to write the ``.md`` (Default value = None, next to the notebook)
+    :param output: where to write the ``.md`` (Default value = None, next to the notebook, or in
+        ``Instructor/Rubric/``)
     :param overwrite: replace the ``.md`` even if kilojoule didn't write it
         or it has scores typed in (Default value = False, refuse with an
         explanation instead)

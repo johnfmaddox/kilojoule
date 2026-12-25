@@ -449,12 +449,11 @@ class _Builder:
                 block.items.sort(key=lambda it: it.seq)
 
     def number_values(self, part):
-        """Each scored item of `part` with values, numbered as the score
-        sheet numbers it (its scored items in order, from 1)"""
+        """Each scored item of `part`, numbered as the score sheet
+        numbers it (its scored items in order, from 1), with the values
+        its line assigned (none for an item whose line assigns nothing)"""
         scored = [it for it in part.items if it.kind == "points"]
         for k, item in enumerate(scored, start=1):
-            if not item.values:
-                continue
             self.values.append({
                 "item": f"{part.label}.{k}",
                 "points": item.points,

@@ -31,6 +31,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import os
 import json
 import re
 import shutil
@@ -56,7 +57,7 @@ from ..rubric._markers import (
     scan_code,
     scan_options,
 )
-from ._layout import layout_name, student_path
+from ._layout import in_layout, student_path, worksheet_folder
 
 #: ``metadata.kilojoule.generated_by`` of a student version this module
 #: wrote, which it may later replace
@@ -992,9 +993,8 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     :param notebook: the solution notebook (default: the notebook this
         runs in)
     :param output: where to write it: a ``.ipynb`` path, or a folder
-        (default: ``<problem>/<name>.ipynb`` for a solution in a problem
-        folder's layout, ``<problem>/Solution/<name>-Solution.ipynb``,
-        else a ``student`` folder beside the notebook)
+        (default: ``Student/<name>.ipynb`` for a source in a problem
+        folder's layout, else a ``student`` folder beside the notebook)
     :param overwrite: replace a file at the output path that this
         function didn't write, or that was edited since
     :param include: more files to copy beside it, relative to the
@@ -1017,8 +1017,8 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     student, reports, warnings, shown, scaffolds = student_notebook(nb, source.name)
 
     if output is None:
-        # a problem folder's layout: Solution/<name>-Solution.ipynb -> <name>.ipynb
-        path = student_path(source) or source.parent / "student" / source.name
+        # a problem folder's layout: <name>.ipynb -> Student/<name>.ipynb
+        path = student_path(source) if in_layout(source) else source.parent / "student" / source.name
     else:
         path = Path(output)
         if path.suffix.lower() != ".ipynb":
@@ -1027,9 +1027,13 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
     if path == source:
         raise ValueError(f"the student version would replace the solution, {source}")
 
-    # files kept cells show, and the answer hashes if kept code checks them
-    wanted = list(shown)
-    if any(_CHECK_RE.search(_source(c)) for c in student["cells"] if c["cell_type"] == "code"):
+    # files kept cells show or name, and the answer hashes if kept code checks them
+    from ._solution import needed_files
+
+    layout = in_layout(source)
+    wanted = list(shown) + needed_files(student, source.parent)
+    if any(_CHECK_RE.search(_source(c)) for c in student["cells"] if c["cell_type"] == "code") and not layout:
+        # (in the layout, build writes Student/.solution_hashes from the answers)
         if (source.parent / _HASH_FILE).exists():
             wanted.append(_HASH_FILE)
         else:
@@ -1037,11 +1041,17 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
                             "solution: run the solution first")
     wanted += [str(f) for f in include]
     if worksheet is None:
-        worksheet = worksheet_metadata(source.with_name(f"{layout_name(source) or source.stem}-Worksheet.json"))
-    # the worksheet students print, when it's beside the solution
-    if worksheet and (source.parent / worksheet["file"]).is_file():
-        wanted.append(worksheet["file"])
+        worksheet = worksheet_metadata(worksheet_folder(source) / f"{source.stem}-Worksheet.json")
+    # the worksheet students print, where its export put it
+    sheet = None
+    if worksheet:
+        for folder in (worksheet_folder(source), source.parent):
+            if (folder / worksheet["file"]).is_file():
+                sheet = (folder / worksheet["file"]).resolve()
+                break
     copies = []
+    if sheet is not None and sheet != (path.parent / worksheet["file"]).resolve():
+        copies.append((sheet, (path.parent / worksheet["file"]).resolve()))
     for rel in dict.fromkeys(wanted):
         src = (source.parent / rel).resolve()
         dest = (path.parent / rel).resolve()
@@ -1057,6 +1067,17 @@ def export_student(notebook=None, output=None, overwrite=False, include=(), writ
             continue
         copies.append((src, dest))
 
+    if path.parent != source.parent:
+        # links written from the solution's folder, made to work from the student version's
+        from ._markdown import relink
+
+        kept = {Path(os.path.relpath(dest, path.parent)).as_posix() for _, dest in copies}
+        for cell in student["cells"]:
+            if cell["cell_type"] == "markdown":
+                markdown = _source(cell)
+                new = relink(markdown, source.parent, path.parent, keep=kept)
+                if new != markdown:
+                    _set_source(cell, new, cell["source"])
     if worksheet and worksheet.get("numbered"):
         _add_copy_cell(student["cells"], "id" in (student["cells"][0] if student["cells"] else {}))
     student["metadata"]["kilojoule"] = {

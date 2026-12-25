@@ -1,23 +1,30 @@
-"""Moving a solution notebook into a problem folder's layout (roadmap
-feature 21)
+"""Moving a notebook into a problem folder's layout (roadmap feature 21,
+D145)
 
 ::
 
     python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
+    python -m kilojoule.assignments layout "Ex7.3-Tube Bank"      # one in the older layout
 
 The problem's folder is the notebook's (its parent's, when the notebook
-is in a ``Jupyter`` folder). Everything in it moves into ``Solution/``:
-the notebook, renamed ``<name>-Solution.ipynb``, the files beside it, and
-the folder's other files and folders (figures, a LaTeX handout), keeping
-their places relative to the folder. What was generated from the
-notebook (its ``student`` folder, worksheet, rubric and exports) is
-removed, to be made again by ``build``. Links in the notebook's Markdown
+is in a ``Jupyter`` folder). The notebook goes to the folder's top, with
+the files beside it; the folder's other files stay where they are. What
+was generated from the notebook (its ``student`` folder, worksheet,
+rubric and exports) is removed, to be made again by ``build``, and an
+``Instructor`` folder marks the layout. Links in the notebook's Markdown
 and the files its raw LaTeX cells include are rewritten to where the
 files went; a code cell that names a moved file is only reported.
+
+A folder in the older layout (D123: the source in
+``Solution/<name>-Solution.ipynb``, the student version at the top)
+moves the same way: the source and the files beside it go up to the
+top, in place of the copies ``build`` put there, and the rest of what
+was generated is removed.
 """
 
 from __future__ import annotations
 
+import filecmp
 import json
 import os
 import re
@@ -27,7 +34,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import quote, unquote
 
-from ._layout import SOLUTION_FOLDER, SOLUTION_SUFFIX, layout_name
+from ._layout import GENERATED_FOLDERS, INSTRUCTOR_FOLDER, SOLUTION_FOLDER, SOLUTION_SUFFIX, in_layout
 from ._student import _LINK_RE, _SRC_RE, _source
 
 #: folders a notebook sits in that aren't the problem's own
@@ -43,7 +50,7 @@ class Relayout:
     """What :func:`move_into_layout` did (or would do)
 
     :ivar folder: the problem's folder
-    :ivar solution: where the solution notebook went
+    :ivar notebook: where the source notebook went
     :ivar moves: ``(from, to)`` for each file moved
     :ivar removed: what was generated from the notebook, removed
     :ivar links: how many Markdown links were rewritten
@@ -52,7 +59,7 @@ class Relayout:
     """
 
     folder: Path
-    solution: Path
+    notebook: Path
     moves: List[tuple] = field(default_factory=list)
     removed: List[Path] = field(default_factory=list)
     links: int = 0
@@ -62,7 +69,7 @@ class Relayout:
     def report(self) -> str:
         rel = lambda p: Path(p).relative_to(self.folder).as_posix()  # noqa: E731
         verb = "Moved" if self.written else "Would move"
-        lines = [f"{verb} {self.folder.name} into the problem layout: {rel(self.solution)}"]
+        lines = [f"{verb} {self.folder.name} into the problem layout: {rel(self.notebook)}"]
         lines += [f"  {rel(a)} -> {rel(b)}" for a, b in self.moves]
         lines += [f"  removed (generated): {rel(p)}" for p in self.removed]
         if self.links:
@@ -79,12 +86,14 @@ class Relayout:
         return "\n".join(lines)
 
 
-def _generated(notebook: Path) -> List[Path]:
+def _generated(notebook: Path, stem: Optional[str] = None) -> List[Path]:
     """What kiloJoule made from `notebook`, beside it"""
-    stem = notebook.stem
-    names = [f"{stem}-Worksheet.tex", f"{stem}-Worksheet.pdf", f"{stem}-Worksheet.json", f"{stem}.html",
-             f"{stem}.pdf", f"{stem}-Rubric.md", f"{stem}-Rubric.pdf"]
+    stem = stem or notebook.stem
+    names = [f"{stem}-Worksheet.tex", f"{stem}-Worksheet.pdf", f"{stem}-Worksheet.json", f"{notebook.stem}.html",
+             f"{notebook.stem}.pdf", f"{stem}-Rubric.md", f"{stem}-Rubric.pdf", f"{stem}-Hashes.json",
+             f"{stem}-Answers.toml"]
     found = [notebook.with_name(n) for n in names if notebook.with_name(n).exists()]
+    found += [p for p in notebook.parent.glob(".*.sage-jupyter2")]  # CoCalc's
     files_dir = notebook.with_name(f"{stem}-Worksheet-files")
     student = notebook.with_name("student")
     return found + [p for p in (files_dir, student) if p.is_dir()]
@@ -118,21 +127,52 @@ def _rewrite(text: str, moved: Dict[Path, Path], old_dir: Path, new_dir: Path, p
     return text, count
 
 
-def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
-    """Move a solution notebook, and its problem's folder, into the
-    layout (see the module's description)
+def _exists(folder: Path, name: str) -> bool:
+    try:
+        return (folder / name).exists()
+    except (OSError, ValueError):  # not a path Windows allows
+        return False
 
-    :param notebook: the solution notebook
+
+def _old_source(path: Path) -> Optional[Path]:
+    """The source of a folder in the older layout (D123), named by the
+    folder or the source itself, else ``None``"""
+    if path.suffix.lower() == ".ipynb":
+        ok = path.parent.name == SOLUTION_FOLDER and path.stem.endswith(SOLUTION_SUFFIX)
+        return path if ok and path.stem != SOLUTION_SUFFIX else None
+    found = sorted((path / SOLUTION_FOLDER).glob(f"*{SOLUTION_SUFFIX}.ipynb"))
+    return found[0] if len(found) == 1 else None
+
+
+def _is_student_version(path: Path) -> bool:
+    try:
+        meta = json.loads(path.read_bytes().decode("utf-8")).get("metadata", {}).get("kilojoule", {})
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    return meta.get("generated_by") == "kilojoule.export_student"
+
+
+def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
+    """Move a notebook, and its problem's folder, into the layout (see
+    the module's description)
+
+    :param notebook: the notebook, or a problem folder in the older layout
     :param folder: the problem's folder (default: the notebook's, or its
         parent's when the notebook is in a ``Jupyter`` folder)
     :param name: the problem's name (default: the notebook's)
     :param write: ``False`` for a dry run, which only reports
     :returns: a :class:`Relayout`
-    :raises ValueError: if it's already in the layout, the folder holds
-        other notebooks, or a ``Solution`` folder is there already
+    :raises ValueError: if it's already in the layout, or the folder holds
+        other notebooks
     """
-    source = Path(notebook).resolve()
-    if layout_name(source) is not None:
+    given = Path(notebook).resolve()
+    old = _old_source(given)
+    if old is not None:
+        return _from_old_layout(old, write)
+    source = given
+    if source.is_dir():
+        raise ValueError(f"{source} isn't a notebook, or a folder in the older layout")
+    if in_layout(source):
         raise ValueError(f"{source.name} is already in the layout")
     if folder is None:
         folder = source.parent.parent if source.parent.name in _NOTEBOOK_FOLDERS else source.parent
@@ -140,9 +180,9 @@ def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
     if not source.is_relative_to(folder):
         raise ValueError(f"{source} isn't in {folder}")
     name = name or source.stem
-    target_dir = folder / SOLUTION_FOLDER
-    if target_dir.exists():
-        raise ValueError(f"{folder} already has a {SOLUTION_FOLDER} folder")
+    there = [f for f in GENERATED_FOLDERS if (folder / f).exists() and f.lower() != "student"]
+    if there:
+        raise ValueError(f"{folder} already has a {there[0]} folder")
     generated = _generated(source)
     skipped = set(generated)
 
@@ -154,23 +194,58 @@ def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
     if others:
         raise ValueError(f"{folder} holds other notebooks too ({', '.join(p.name for p in others[:3])}): give "
                          "this problem a folder of its own and pass it as folder=")
-
     moved: Dict[Path, Path] = {}
-    for path in sorted(folder.rglob("*")):
-        if not path.is_file() or is_skipped(path):
-            continue
-        if path == source:
-            dest = target_dir / f"{name}{SOLUTION_SUFFIX}.ipynb"
-        elif path.is_relative_to(source.parent) and source.parent != folder:
-            dest = target_dir / path.relative_to(source.parent)  # beside the notebook: stays beside it
-        else:
-            dest = target_dir / path.relative_to(folder)
-        if dest in moved.values():
-            raise ValueError(f"two files would both go to {dest.relative_to(folder)}: move one first")
-        moved[path] = dest
-    solution = moved[source]
-    result = Relayout(folder, solution, sorted(moved.items()), sorted(generated))
+    if source.parent != folder:  # the notebook and the files beside it go up to the top
+        for path in sorted(source.parent.rglob("*")):
+            if path.is_file() and not is_skipped(path):
+                dest = folder / (f"{name}.ipynb" if path == source else path.relative_to(source.parent))
+                if dest.exists() and dest not in moved:
+                    raise ValueError(f"{dest.relative_to(folder)} is there already: move one first")
+                moved[path] = dest
+    elif name != source.stem:
+        moved[source] = folder / f"{name}.ipynb"
+    target = moved.get(source, source)
+    return _finish(folder, source, target, moved, generated, write, [])
 
+
+def _from_old_layout(old: Path, write: bool) -> Relayout:
+    """Move a folder in the older layout (D123) into this one"""
+    folder = old.parent.parent
+    solution_dir = old.parent
+    name = old.stem[: -len(SOLUTION_SUFFIX)]
+    warnings: List[str] = []
+    generated = _generated(old, stem=name)
+    top_student = folder / f"{name}.ipynb"
+    if top_student.exists():
+        if not _is_student_version(top_student):
+            raise ValueError(f"{top_student.name} at the top of {folder.name} isn't a student version kiloJoule "
+                             "wrote: move it out of the way first")
+        generated.append(top_student)
+    for extra in (folder / f"{name}-Worksheet.pdf", folder / ".solution_hashes"):
+        if extra.exists():
+            generated.append(extra)
+    moved: Dict[Path, Path] = {}
+    for path in sorted(solution_dir.rglob("*")):
+        if not path.is_file() or any(path == g or path.is_relative_to(g) for g in generated) \
+                or any(part in _SKIP for part in path.relative_to(solution_dir).parts):
+            continue
+        dest = folder / (f"{name}.ipynb" if path == old else path.relative_to(solution_dir))
+        if dest.exists() and dest not in generated:
+            if dest.is_file() and filecmp.cmp(path, dest, shallow=False):
+                generated.append(dest)  # build's copy of it
+            else:
+                warnings.append(f"{dest.relative_to(folder).as_posix()} differed from {SOLUTION_FOLDER}/'s, "
+                                "which replaces it")
+                generated.append(dest)
+        moved[path] = dest
+    others = [p for p in folder.glob("*.ipynb") if p not in generated and p not in moved.values()]
+    if others:
+        raise ValueError(f"{folder} holds other notebooks at its top too ({', '.join(p.name for p in others[:3])})")
+    return _finish(folder, old, moved[old], moved, generated, write, warnings)
+
+
+def _finish(folder, source, target, moved, generated, write, warnings) -> Relayout:
+    result = Relayout(folder, target, sorted(moved.items()), sorted(set(generated)), warnings=list(warnings))
     raw = source.read_bytes().decode("utf-8")
     nb = json.loads(raw)
     moved_names = {p.name for p in moved}
@@ -178,20 +253,26 @@ def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
         text = _source(cell)
         if cell.get("cell_type") in ("markdown", "raw"):
             patterns = (_LINK_RE, _SRC_RE) if cell["cell_type"] == "markdown" else (_TEX_RE,)
-            new, count = _rewrite(text, moved, source.parent, solution.parent, patterns)
+            new, count = _rewrite(text, moved, source.parent, target.parent, patterns)
             if count:
                 result.links += count
                 lines = new.splitlines(keepends=True)
                 cell["source"] = lines if isinstance(cell.get("source"), list) else new
-        elif cell.get("cell_type") == "code":
+        elif cell.get("cell_type") == "code" and source.parent != target.parent:
             for literal in re.findall(r"[\"']([^\"'\n]+)[\"']", text):
-                if Path(literal).name in moved_names and ("/" in literal or "\\" in literal):
-                    result.warnings.append(f"cell {i} names {literal!r}: check the path from {SOLUTION_FOLDER}/")
+                names_file = Path(literal).name in moved_names or _exists(source.parent, literal)
+                if names_file and ("/" in literal or "\\" in literal):
+                    result.warnings.append(f"cell {i} names {literal!r}: check the path from the folder's top")
     if not write:
         return result
 
     from ..migrate import _dumps, _style
 
+    for path in sorted(set(generated), key=lambda p: len(p.parts), reverse=True):
+        if path.is_dir():
+            shutil.rmtree(path)
+        elif path.exists():
+            path.unlink()
     for src, dest in moved.items():
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src), str(dest))
@@ -200,14 +281,10 @@ def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
     out = _dumps(nb, split, step=step) + trailing
     if "\r\n" in raw:
         out = out.replace("\n", "\r\n")
-    solution.write_bytes(out.encode("utf-8"))
-    for path in generated:
-        if path.is_dir():
-            shutil.rmtree(path)
-        elif path.exists():
-            path.unlink()
+    target.write_bytes(out.encode("utf-8"))
+    (folder / INSTRUCTOR_FOLDER).mkdir(exist_ok=True)
     for path in sorted((p for p in folder.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
-        if not path.is_relative_to(target_dir) and not any(path.iterdir()):
+        if path.name != INSTRUCTOR_FOLDER and not any(path.iterdir()):
             try:
                 path.rmdir()
             except OSError as e:  # open in an editor, say

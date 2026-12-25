@@ -51,7 +51,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ..rubric._markers import parse_marker
-from ._layout import layout_name, student_path
+from ._layout import in_layout, student_path, worksheet_folder
 from ._student import (
     _COMMENT_RE,
     _PART_RE,
@@ -933,7 +933,8 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
 
     :param notebook: the solution notebook (default: the notebook this
         runs in)
-    :param output: the folder to write in (default: the notebook's)
+    :param output: the folder to write in (default: ``Instructor/Rubric/``
+        for a source in a problem folder's layout, else the notebook's)
     :param pdf: compile the PDF (needs a LaTeX engine and pandoc)
     :param profile: the profile whose ``worksheet`` table gives the style
         and preamble (default: the one the notebook's ``setup()`` names)
@@ -954,12 +955,16 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
         notebook = get_notebook_path()
     source = Path(notebook).resolve()
     nb = json.loads(source.read_bytes().decode("utf-8"))
-    folder = Path(output).resolve() if output else source.parent
+    folder = Path(output).resolve() if output else worksheet_folder(source)
     folder.mkdir(parents=True, exist_ok=True)
-    stem = f"{layout_name(source) or source.stem}-Worksheet"  # <name>-Solution.ipynb -> <name>-Worksheet
+    stem = f"{source.stem}-Worksheet"
     settings = _profile(nb, source.parent, profile)
     style = settings.get("style") if style is None else style
     preamble = settings.get("preamble", "") if preamble is None else preamble
+    if folder != source.parent:
+        # raw LaTeX cells name figures relative to the notebook (Instructor/Rubric/ in the layout)
+        back = Path(os.path.relpath(source.parent, folder)).as_posix()
+        preamble = f"\\graphicspath{{{{{back}/}}}}\n" + (preamble or "")
 
     title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name, source.parent)
     tex = folder / f"{stem}.tex"
@@ -986,7 +991,7 @@ def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=N
 def _stale_student(source: Path, pages) -> List[str]:
     """A warning if the student version beside the solution carries
     another page map than `pages` (it places hand work by it)"""
-    student = student_path(source) or source.parent / "student" / source.name
+    student = student_path(source) if in_layout(source) else source.parent / "student" / source.name
     if not student.exists():
         return []
     try:
@@ -996,6 +1001,6 @@ def _stale_student(source: Path, pages) -> List[str]:
     carried = saved.get("worksheet", {})
     if carried.get("pages") == pages or carried.get("problem") is not None:
         return []  # current, or an assignment's map (build_assignment's)
-    shown = student.relative_to(source.parent.parent if student_path(source) else source.parent).as_posix()
+    shown = student.relative_to(source.parent).as_posix()
     return [f"{shown} doesn't carry this page map, which it places hand work by: export the "
             "student version again"]

@@ -327,7 +327,7 @@ The rubric follows the notebook's Markdown headings:
 
 ## Files
 
-`export_rubric()` writes `<notebook>-Rubric.md` next to the notebook. Each problem gets its own rubric:
+`export_rubric()` writes `<notebook>-Rubric.md` next to the notebook, or in `Instructor/Rubric/` for a source in a [problem folder](assignments.md#problem-folders). Each problem gets its own rubric:
 
 - **It's self-contained.** Its front matter holds the problem title and source notebook, with no course, term or problem number. It renders on its own and moves with the problem when you copy it to another assignment.
 - **The notebook is the source of truth.** Regenerate the rubric rather than editing it. `export_rubric()` won't replace a rubric it didn't write, or one with scores typed into it, unless you pass `overwrite=True`.
@@ -347,7 +347,7 @@ problems:
 ---
 ```
 
-Paths are relative to this file. A notebook's rubric is `<notebook>-Rubric.md` beside it, as `export_rubric()` writes it (`python -m kilojoule.assignments build` writes them all). Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed by its `.md` path.
+Paths are relative to this file. A notebook's rubric is `<notebook>-Rubric.md` beside it (in `Instructor/Rubric/` for a problem folder's source), as `export_rubric()` writes it (`python -m kilojoule.assignments build` writes them all). Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed by its `.md` path.
 
 > [!note]
 > Before 2026-12-23 the list was `rubrics:`, of rubric files. A file that still has it gets an error saying how to convert it: rename the key to `problems:`, and list each notebook in place of the `-Rubric.md` beside it.
@@ -525,6 +525,6 @@ Grading packets need the `pypdf` package and score sheets need `openpyxl`: `pip 
 
 When a `%%showcalc` cell with markers runs, it stores each marked item, including every stage of its equation's LaTeX, in its output's metadata. That data is saved with the notebook. `export_rubric()` reads it back in cell order, along with the markers and headings in Markdown cells.
 
-Each item also stores what its line assigned: each target as the solution writes it (`T[2]`, `Wdot_T`) and its value, in base units and in the units it's shown in. An `if`'s item stores what its branch assigned, a marked `kj.Summary([...])` the quantities it lists, and a `[+]` line adds its values to the item before it. Text, `#=` lines, `==` checks and loops store none: their items are graded by hand. A value is the one the line left, even if the cell assigns the name again later. The build makes the [two hash files](assignments.md#the-answers-hashes) from these values.
+Each item also stores what its line assigned: each target as the solution writes it (`T[2]`, `Wdot_T`) and its value, in base units and in the units it's shown in. An `if`'s item stores what its branch assigned, a marked `kj.Summary([...])` the quantities it lists, and a `[+]` line adds its values to the item before it. Text, `#=` lines, `==` checks and loops store none: their items are graded by hand. A value is the one the line left, even if the cell assigns the name again later. The build writes them in plain text, as [the answers](assignments.md#the-answers-and-their-hashes) in `Instructor/<name>-Answers.toml`, and hashes the `find` answers for students.
 
 Run inside the notebook, `export_rubric()` also uses this session's results for cells whose saved source matches. That way a cell you ran but haven't saved yet still contributes current values.
