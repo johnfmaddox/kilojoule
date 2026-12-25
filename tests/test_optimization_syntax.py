@@ -438,3 +438,13 @@ def test_plot_and_table_are_marker_options():
     marker = parse_marker("[3 plot table]")
     assert marker.kind == "points" and marker.plot and marker.table
     assert parse_marker("[plot]").has_options
+
+
+def test_method_is_checked():
+    r_p = Design(bounds=(2, 30))
+    with pytest.raises(ValueError, match="method= takes one of 'auto', 'symbolic', 'numeric', not 'fast'"):
+        maximize(2 * r_p, method="fast")
+    with pytest.raises(TypeError, match="method= takes one of"):
+        minimize(2 * r_p, method=1)
+    with pytest.warns(UserWarning, match=OUTSIDE):
+        target(2 * r_p, 10, method="numeric")

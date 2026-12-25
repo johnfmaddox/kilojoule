@@ -508,10 +508,17 @@ def _parameters():
             "how many points across a design variable's range the optimizer evaluates before it "
             "refines the best: this many for one variable, fewer each for more",
             _attribute("kilojoule._showcalc.optimizer", "grid_points")),
+        "optimize.method": _Parameter(
+            "auto", _choice("auto", "symbolic", "numeric"),
+            "how the optimizer searches: 'auto' symbolically where the objective works out to a "
+            "formula in the design variables (no property calls) over at most three ranges, and "
+            "numerically otherwise; 'symbolic' only symbolically; 'numeric' only numerically; "
+            "method= says otherwise for one call"),
         "optimize.max_combinations": _Parameter(
             1000, _whole(1),
             "the most combinations of listed design values (Design(..., values=[...])) the "
-            "optimizer tries, each with a search over the ranges",
+            "optimizer tries one by one, each with a search over the ranges; past it, maximize and "
+            "minimize search by differential evolution, and target and tradeoff stop",
             _attribute("kilojoule._showcalc.optimizer", "max_combinations")),
         # -- styles
         **{

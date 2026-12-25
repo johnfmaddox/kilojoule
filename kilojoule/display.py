@@ -2936,9 +2936,12 @@ class Calculations:
         if request.kind == "tradeoff":
             return self._tradeoff(node, call, request, lenient, options)
         verb = {"maximize": "Maximized", "minimize": "Minimized", "target": None}[request.kind]
+        from ._params import params as _params
+
+        method = request.method or _params["optimize.method"]
         search = _optimizer.Search(request.kind, call.args[0], request.objective, request.over, self.namespace,
                                    lenient.registry, lenient.missing, node.lineno + 1, ast.unparse(node),
-                                   request.value, request.tol)
+                                   request.value, request.tol, method=method)
         result = search.run()
         domains = [_optimizer.domain_latex(d, numeric_to_string, lambda t: styles.apply("design", t))
                    for d in search.designs]
@@ -2975,8 +2978,11 @@ class Calculations:
             rows.append(f"  {styles.apply(role, _solver.name_latex(name))} &= {shown}")
         if verb is None:
             verb = "Met the target" if met else "Closest to the target"
+        extra = (f", and {result.extra} more for the " + ("plot" if options.plot and not options.table else "table"
+                                                           if not options.plot else "plot and the table")
+                 if result.extra else "")
         text = (f"**{verb}** {head}: {result.method}; {result.evaluations} "
-                f"point{'' if result.evaluations == 1 else 's'} evaluated.\n\n"
+                f"point{'' if result.evaluations == 1 else 's'} evaluated{extra}.\n\n"
                 "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
         if request.kind == "target" and not met:
             text += "\n\n" + self._target_miss(search, best, objective)
@@ -3089,6 +3095,12 @@ class Calculations:
 
         if options is None or not (options.plot or options.table) or not search.evaluations:
             return [], ""
+        if "symbolically" in result.method:
+            # a symbolic search evaluates only its candidates: the grid a
+            # numeric one starts from draws the curve and fills the table
+            before = search.evaluations
+            search.fill_grid()
+            result.extra = search.evaluations - before
         notes = []
         over = _solver._join([str(d.name) for d in search.designs])
         if search.kind == "target":

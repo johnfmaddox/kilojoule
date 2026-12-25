@@ -18,8 +18,13 @@ leave free. ``maximize(eta_th)`` picks the design variables that make
   point's solution), and the objective and the limits are evaluated. A
   point where that fails (a state outside a property's range) is
   infeasible: skipped, and counted in a note.
+- **Symbolically first** (``method="auto"``): when the objective works
+  out to a formula in the design variables (no property calls), where
+  its gradient is zero and on the boundary of the ranges, each candidate
+  worked out by the model; otherwise numerically.
 - **The search.** Every combination of listed values, up to
-  :data:`max_combinations`; over ranges, for each combination, a grid
+  :data:`max_combinations` (past it, for ``maximize`` and ``minimize``,
+  seeded differential evolution); over ranges, for each combination, a grid
   of :data:`grid_points` across each range (fewer each for more
   variables), so that a second peak isn't taken for the best, then a
   local search from the grid's best point: Brent's method for one
@@ -61,12 +66,29 @@ max_combinations = 1000
 #: ``points=``)
 front_points = 11
 
+#: the most ranges a symbolic search takes: each more triples the faces
+#: of the box it compares
+_SYMBOLIC_RANGES = 3
+
+#: the longest formula, in sympy's operations, the symbolic search
+#: differentiates
+_MAX_OPERATIONS = 200
+
+#: how many points across each range check a symbolic optimum, by the
+#: number of ranges (the objective's formula is cheap to work out)
+_CHECK_POINTS = {1: 401, 2: 61, 3: 21}
+
 #: how close to the end of a range, as a fraction of it, is at its end
 _AT_END = 1e-6
 
 
 class _Infeasible(Exception):
     """A trial point that can't be evaluated"""
+
+
+class _NoSymbolic(Exception):
+    """Why a search can't be done symbolically: it's done numerically
+    instead, unless ``method="symbolic"``"""
 
 
 class _UnitsMismatch(TypeError):
@@ -147,6 +169,11 @@ class Result:
     """the other combinations of listed values as good as the best"""
     note: str | None = None
     """why nothing was found, if nothing was"""
+    extra: int = 0
+    """points evaluated after the search, for its plot or table"""
+    evolution: tuple | None = None
+    """past ``optimize.max_combinations``, ``(tried, combinations)``: how
+    many combinations of listed values differential evolution tried"""
 
 
 @dataclass
@@ -211,10 +238,15 @@ class Search:
     """
 
     def __init__(self, kind, node, objective, over, namespace, registry, missing, line, statement, value=None,
-                 tol=None, goals=None, points=None):
+                 tol=None, goals=None, points=None, method="auto"):
         from .. import display
 
         self.kind = kind
+        self.method = method
+        """``"auto"``: symbolically where the objective is a formula in
+        the design variables, else numerically; ``"symbolic"`` or
+        ``"numeric"`` only"""
+        self._symbolic_off = None  # why not, once a symbolic attempt timed out
         self.goals = goals if goals is not None else [Goal(kind, node, objective, value)]
         node, objective = self.goals[0].node, self.goals[0].objective
         self.points = points
@@ -520,19 +552,32 @@ class Search:
         for d in self.lists:
             combinations *= len(d.values)
         if combinations > max_combinations:
+            if self.kind in ("maximize", "minimize") and self.method != "symbolic":
+                return self._run_evolution(combinations)
+            why = ("a symbolic search tries each one" if self.kind in ("maximize", "minimize") else
+                   "a target must be shown met by one design only" if self.kind == "target" else
+                   "a trade-off's front needs each one")
             raise ValueError(
                 f"{self.called}: the listed values make {combinations} combinations, more than "
-                f"optimize.max_combinations ({max_combinations}): list fewer values, or raise the setting")
+                f"optimize.max_combinations ({max_combinations}), and {why}: list fewer values, or raise the "
+                "setting")
         if self.kind == "target":
             return self._run_target(combinations)
         if self.kind == "tradeoff":
             return self._run_tradeoff(combinations)
         results = []
         method = None
+        methods = []
+        symbolic_ties = []
         for combination in itertools.product(*(d.values for d in self.lists)):
             fixed = {d.name: v for d, v in zip(self.lists, combination)}
             if self.ranges:
-                best, method = self._over_ranges(fixed)
+                try:
+                    best, method, ties = self._ranges(fixed)
+                except _NoSymbolic as reason:
+                    return Result(None, self.evaluations, "symbolically", [], note=f"no symbolic optimum: {reason}")
+                symbolic_ties.extend(ties)
+                methods.append(method)
             else:
                 best = self.evaluate(fixed)
             results.append(best)
@@ -540,10 +585,7 @@ class Search:
         infeasible = [p for p in everything if p.score is None]
         feasible = [p for p in results if p is not None and p.feasible(self.tolerance)]
         if self.lists:
-            listed = (f"each of the {combinations} values" if len(self.lists) == 1
-                      else f"each of the {combinations} combinations of values")
-            method = listed + (f", with {method} over the range" + ("s" if len(self.ranges) > 1 else "")
-                               if self.ranges else " tried")
+            method = _listed_method(combinations, len(self.lists), len(self.ranges), methods)
         if not feasible:
             if any(p.score is not None for p in everything):
                 worst = min((p for p in everything if p.score is not None), key=Point.violation)
@@ -554,9 +596,86 @@ class Search:
                 note = "no design found"
             return Result(None, self.evaluations, method, infeasible, note=note)
         best = min(feasible, key=lambda p: p.score)
-        ties = [p for p in feasible if p is not best
+        ties = [p for p in feasible + symbolic_ties if p is not best
                 and abs(p.score - best.score) <= self.tolerance * max(abs(best.score), 1e-300)]
         return Result(best, self.evaluations, method, infeasible, ties)
+
+    def _run_evolution(self, combinations) -> Result:
+        """Past :data:`max_combinations`: differential evolution
+        (``scipy.optimize.differential_evolution``) over each list's
+        index, an integer, and the ranges together, seeded so a re-run
+        gives the same design; then the ranges searched again for the best
+        combination it found. A heuristic: the report says how many
+        combinations it tried."""
+        import numpy as np
+        from scipy.optimize import NonlinearConstraint, differential_evolution
+
+        lists, n = len(self.lists), len(self.ranges)
+
+        def point(x):
+            fixed = {d.name: d.values[int(round(i))] for d, i in zip(self.lists, x[:lists])}
+            return self._at(fixed, np.clip(x[lists:], 0.0, 1.0)) if n else self.evaluate(fixed)
+
+        failed = 1e30  # finite, so the population's spread stays a number
+
+        def fun(x):
+            p = point(x)
+            return failed if p.score is None else p.score
+
+        constraints = ()
+        if self.limits:
+            def margins(x):
+                p = point(x)
+                if p.score is None:
+                    return -np.ones(len(self.limits))
+                return np.array([m / max(size, 1e-300) for m, size in p.margins])
+
+            constraints = (NonlinearConstraint(margins, 0.0, np.inf),)
+        bounds = [(0, len(d.values) - 1) for d in self.lists] + [(0.0, 1.0)] * n
+        with _quiet():
+            outcome = differential_evolution(fun, bounds, integrality=[True] * lists + [False] * n,
+                                             constraints=constraints, seed=0, polish=False, maxiter=60,
+                                             popsize=15, tol=1e-8)
+        tried = {tuple(_key(p.designs[d.name]) for d in self.lists) for p in self._cache.values()}
+        best = point(outcome.x)
+        method = (f"differential evolution over the {combinations} combinations of values"
+                  + (" and the range" + ("s" if n > 1 else "") if n else "")
+                  + f", as they're more than optimize.max_combinations ({max_combinations}), seeded; "
+                  f"it tried {len(tried)} of them")
+        fixed = {d.name: best.designs[d.name] for d in self.lists}
+        if n:
+            refined, how, ties = self._ranges(fixed)
+            if refined is not None and refined.feasible(self.tolerance) and (
+                    not best.feasible(self.tolerance) or refined.score <= best.score):
+                best = refined
+            method += f", then for the best: {how}"
+        everything = list(self._cache.values())
+        infeasible = [p for p in everything if p.score is None]
+        if best.score is None or not best.feasible(self.tolerance):
+            scored = [p for p in everything if p.score is not None]
+            note = ("no design found meets the limits" + self._closest(min(scored, key=Point.violation)) if scored
+                    else f"no design could be evaluated: {_where(infeasible[0], self)}{infeasible[0].error}"
+                    if infeasible else "no design found")
+            return Result(None, self.evaluations, method, infeasible, note=note)
+        return Result(best, self.evaluations, method, infeasible, evolution=(len(tried), combinations))
+
+    def _ranges(self, fixed):
+        """The best over the ranges with the listed values `fixed`:
+        ``(best, method, ties)``, symbolically first unless
+        ``method="numeric"``
+
+        :raises _NoSymbolic: with ``method="symbolic"``, if there's no
+            symbolic optimum
+        """
+        if self.method != "numeric":
+            try:
+                return self._symbolic_ranges(fixed)
+            except _NoSymbolic as reason:
+                if self.method == "symbolic":
+                    raise
+                logger.debug("%s: numerically, as %s", self.called, reason)
+        best, method = self._over_ranges(fixed)
+        return best, method, []
 
     # ------------------------------------------------------------ a trade-off
 
@@ -675,22 +794,29 @@ class Search:
         must be the only one, else the closest (D30)"""
         found = []  # (best, meetings) for each combination of listed values
         method = None
+        methods = []
         for combination in itertools.product(*(d.values for d in self.lists)):
             fixed = {d.name: v for d, v in zip(self.lists, combination)}
             if not self.ranges:
                 point = self.evaluate(fixed)
                 found.append((point, [point] if self.met(point) else []))
             elif len(self.ranges) == 1:
-                best, method, meetings = self._target_range(fixed)
+                try:
+                    best, method, meetings = self._target_one(fixed)
+                except _NoSymbolic as reason:
+                    return Result(None, self.evaluations, "symbolically", [], note=f"no symbolic solution: {reason}")
                 found.append((best, meetings))
+                methods.append(method)
             else:
+                if self.method == "symbolic":
+                    return Result(None, self.evaluations, "symbolically", [], note=(
+                        "no symbolic solution: over two ranges or more, a target is met along a curve, if at all, "
+                        "and its closest point is found only numerically"))
                 best, method = self._target_ranges(fixed)
                 found.append((best, [best] if best is not None and self.met(best) else []))
+                methods.append(method)
         if self.lists:
-            listed = (f"each of the {combinations} values" if len(self.lists) == 1
-                      else f"each of the {combinations} combinations of values")
-            method = listed + (f", with {method} over the range" + ("s" if len(self.ranges) > 1 else "")
-                               if self.ranges else " tried")
+            method = _listed_method(combinations, len(self.lists), len(self.ranges), methods)
         everything = list(self._cache.values())
         infeasible = [p for p in everything if p.score is None]
         meetings = [p for _, ps in found for p in ps]
@@ -721,6 +847,18 @@ class Search:
                 + " come equally close to the target, from either side, so none is chosen. Change the range or the "
                 "list, or the target")
         return Result(best, self.evaluations, method, infeasible)
+
+    def _target_one(self, fixed):
+        """A target over one range: symbolically first unless
+        ``method="numeric"``, as :meth:`_ranges`"""
+        if self.method != "numeric":
+            try:
+                return self._symbolic_target(fixed)
+            except _NoSymbolic as reason:
+                if self.method == "symbolic":
+                    raise
+                logger.debug("%s: numerically, as %s", self.called, reason)
+        return self._target_range(fixed)
 
     def _target_range(self, fixed):
         """Over one range: ``(best, method, meetings)``. The grid's
@@ -899,6 +1037,262 @@ class Search:
             return start, method
         return min(better, key=key), method
 
+    # ------------------------------------------------------------ symbolically
+
+    def _formula(self, fixed, goal=None):
+        """The goal's objective as a sympy expression in the ranges'
+        symbols (each a magnitude in its variable's units), with the
+        listed values `fixed`: the equations it depends on solved with
+        sympy, block by block. A target's objective is in the target's
+        units; another's in its own, which orders designs as its base
+        units do.
+
+        :raises _NoSymbolic: an equation or the objective can't be worked
+            out with symbols (a property call), or a block has no single
+            symbolic solution
+        """
+        import sympy
+
+        goal = goal or self.goals[0]
+        entries = self.registry.entries
+        names = {v for block in self.blocks for v in block.variables} | {d.name for d in self.ranges}
+        solved = {}
+        for block in self.blocks:
+            residuals = []
+            for rel in block.relations:
+                expression, reason = _solver._substituted(rel, names, self.namespace, fixed)
+                if expression is None:
+                    raise _NoSymbolic(reason)
+                residuals.append(sympy.sympify(expression).subs(solved))
+            symbols = [_unknowns._magnitude(entries[v].value) for v in block.variables]
+            # floats kept as they are: sympy otherwise makes x**0.2857
+            # x**(2857/10000), whose roots can keep it busy past the time
+            # limit, in a step that never lets it stop
+            found = sympy.solve(residuals, symbols, dict=True, rational=False)
+            complete = [f for f in found if all(x in f for x in symbols)]
+            if len(complete) > 1:
+                complete = self._real_branch(complete, block)
+            if len(complete) != 1:
+                which = _solver.references(block.relations)
+                raise _NoSymbolic(f"{which} " + ("has no symbolic solution" if not complete else
+                                                 "has more than one symbolic solution"))
+            solved.update({x: complete[0][x] for x in symbols})
+        # the listed values in their symbols' place
+        for name, given in fixed.items():
+            entry_value = entries[name].value
+            units = getattr(entry_value, "units", None)
+            try:
+                solved[_unknowns._magnitude(entry_value)] = _solver._magnitude_in(given, units)
+            except Exception as error:
+                raise _NoSymbolic(f"{name}'s value {given!r} isn't a number") from error
+        value = goal.objective
+        if goal.kind == "target" and goal.units is not None:
+            try:
+                value = value.to(goal.units)
+            except Exception as error:
+                raise _NoSymbolic(f"the objective isn't in the target's units: {error}") from error
+        expression = sympy.sympify(_unknowns._magnitude(value)).subs(solved)
+        allowed = {d.variable.symbol for d in self.ranges}
+        extra = expression.free_symbols - allowed
+        if extra:
+            raise _NoSymbolic("the objective depends on " + ", ".join(sorted(map(str, extra)))
+                              + ", which isn't worked out symbolically")
+        if expression.has(sympy.Abs, sympy.Piecewise, sympy.Min, sympy.Max, sympy.sign, sympy.floor,
+                          sympy.ceiling):
+            raise _NoSymbolic("the objective has a corner (an absolute value, a minimum or the like)")
+        # a formula sympy would take minutes over, past the time limit, in
+        # a thread that can't be stopped: a root of a sum holding a root (a
+        # cubic's roots), or a very long one
+        if _nested_root(expression) or sympy.count_ops(expression) > _MAX_OPERATIONS:
+            raise _NoSymbolic("the objective's formula is too involved to differentiate")
+        return expression
+
+    def _real_branch(self, solutions, block) -> list:
+        """Of a block's symbolic `solutions`, those that are real and
+        within the unknowns' bounds at the middle of the ranges (a cubic's
+        one real root of three). The objective is checked across the
+        ranges later, so a branch that turns complex elsewhere is caught
+        there."""
+        middle = {d.variable.symbol: (d.variable.low + d.variable.high) / 2 for d in self.ranges}
+        kept = []
+        for solution in solutions:
+            ok = True
+            for name in block.variables:
+                symbol = _unknowns._magnitude(self.registry.entries[name].value)
+                number = _real(solution[symbol].subs(middle))
+                variable = _solver._variable(name, self.registry)
+                if number is None or (variable is not None and not variable.low <= number <= variable.high):
+                    ok = False
+                    break
+            if ok:
+                kept.append(solution)
+        return kept or solutions
+
+    def _symbolic(self, fixed, work):
+        """`work()` with the time limit of the solver's symbolic attempts
+        (``solver.time_limit``)
+
+        :raises _NoSymbolic: it raised, or ran out of time; a time-out
+            stops this search's symbolic attempts
+        """
+        if self._symbolic_off is not None:
+            raise _NoSymbolic(self._symbolic_off)
+        outcome = _solver._timed(lambda: {"result": work()})
+        if outcome is None:
+            self._symbolic_off = f"no symbolic optimum within {_solver.time_limit:g} s"
+            raise _NoSymbolic(self._symbolic_off)
+        error = outcome.get("error")
+        if isinstance(error, _NoSymbolic):
+            raise error
+        if error is not None:
+            raise _NoSymbolic(f"sympy couldn't: {type(error).__name__}: {error}") from error
+        return outcome["result"]
+
+    def _box(self, expression):
+        """The candidates for the best of `expression` over the ranges'
+        box: where its gradient is zero inside, and the same on each face,
+        down to the corners. Each is ``{symbol: number}``.
+
+        :raises _NoSymbolic: more ranges than :data:`_SYMBOLIC_RANGES`, or
+            a gradient that's zero along a curve rather than at points
+        """
+        if len(self.ranges) > _SYMBOLIC_RANGES:
+            raise _NoSymbolic(f"over more than {_SYMBOLIC_RANGES} ranges, only numerically")
+        signed = _signed(self.ranges)
+        bounds = {signed[d.variable.symbol]: (d.variable.low, d.variable.high) for d in self.ranges}
+        found = []
+        _faces(expression.subs(signed), list(bounds), bounds, {}, found)
+        back = {v: k for k, v in signed.items()}
+        found = [{back[x]: value for x, value in candidate.items()} for candidate in found]
+        unique = []
+        for candidate in found:
+            if not any(all(math.isclose(candidate[x], u[x], rel_tol=1e-9, abs_tol=1e-12) for x in u)
+                       for u in unique):
+                unique.append(candidate)
+        return unique
+
+    def _checked(self, expression, candidates, sense):
+        """Check the best of `candidates` against `expression` worked out
+        across the ranges (a fine grid, cheap with the formula): a better
+        point, or one where it isn't finite, means sympy missed something
+
+        :param sense: 1 to minimize, -1 to maximize
+        :raises _NoSymbolic: if so
+        """
+        import numpy as np
+        import sympy
+
+        symbols = [d.variable.symbol for d in self.ranges]
+        function = sympy.lambdify(symbols, expression, modules="numpy")
+        per = _CHECK_POINTS.get(len(symbols), 11)
+        axes = [np.linspace(d.variable.low, d.variable.high, per) for d in self.ranges]
+        mesh = np.meshgrid(*axes, indexing="ij")
+        with np.errstate(all="ignore"), _quiet():
+            values = np.asarray(function(*mesh), dtype=complex) * np.ones(mesh[0].shape)
+            best = min(sense * complex(function(*[c[x] for x in symbols])).real for c in candidates)
+        if not np.all(np.isfinite(values)) or np.any(np.abs(values.imag) > 1e-9 * np.maximum(np.abs(values.real), 1)):
+            raise _NoSymbolic("the objective isn't defined, or isn't finite, everywhere in the range"
+                              + ("s" if len(symbols) > 1 else ""))
+        values = sense * values.real
+        scale = max(float(np.max(np.abs(values))), 1e-300)
+        if float(np.min(values)) < best - 1e-9 * scale:
+            raise _NoSymbolic("sympy missed an optimum")
+
+    def _symbolic_ranges(self, fixed):
+        """``maximize``'s or ``minimize``'s optimum over the ranges, with
+        the listed values `fixed`, found symbolically: ``(best, method,
+        ties)``. The candidates are worked out by the model, as any trial
+        point is, so the values written back are the same as a numeric
+        search's.
+
+        :raises _NoSymbolic: no symbolic optimum, or one outside the
+            limits (which a numeric search handles)
+        """
+        sense = -1 if self.kind == "maximize" else 1
+
+        def work():
+            expression = self._formula(fixed)
+            candidates = self._box(expression)
+            if not candidates:
+                raise _NoSymbolic("no candidates")
+            self._checked(expression, candidates, sense)
+            return candidates
+
+        candidates = self._symbolic(fixed, work)
+        points = [self._at(fixed, self._fractions(c)) for c in candidates]
+        failed = [p for p in points if p.score is None]
+        if failed:
+            raise _NoSymbolic(f"{_where(failed[0], self)}{failed[0].error}")
+        best = min(points, key=lambda p: p.score)
+        if not best.feasible(self.tolerance):
+            broken = [rel for rel, (m, size) in zip(self.limits, best.margins) if m < -self.tolerance * max(size, 1e-300)]
+            raise _NoSymbolic("the optimum over the range misses " + (_solver.references(broken) if broken else
+                                                                       "a limit"))
+        ties = [p for p in points if p is not best and abs(p.score - best.score) <= self.tolerance * max(
+            abs(best.score), 1e-300) and p.feasible(self.tolerance)]
+        return best, _symbolic_method(len(self.ranges)), ties
+
+    def fill_grid(self):
+        """Evaluate the grid a numeric search starts from, for each
+        combination of listed values: for the plot and the table of a
+        search that didn't need it (a symbolic one)"""
+        import numpy as np
+
+        n = len(self.ranges)
+        if not n:
+            return
+        per = grid_points if n == 1 else max(3, round(1 + (grid_points - 1) / 2 ** (n - 1)))
+        axis = np.linspace(0.0, 1.0, per)
+        for combination in itertools.product(*(d.values for d in self.lists)):
+            fixed = {d.name: v for d, v in zip(self.lists, combination)}
+            for u in itertools.product(axis, repeat=n):
+                self._at(fixed, u).grid = True
+
+    def _fractions(self, candidate):
+        return [min(max((candidate[d.variable.symbol] - d.variable.low) / (d.variable.high - d.variable.low), 0.0),
+                    1.0) for d in self.ranges]
+
+    def _symbolic_target(self, fixed):
+        """A target over one range, symbolically: ``(best, method,
+        meetings)``, as :meth:`_target_range` gives them. Where the
+        objective equals the target; with no such place, the closest
+        point, the least of the squared miss.
+
+        :raises _NoSymbolic: as :meth:`_symbolic_ranges`, and for a root
+            that isn't met or is outside the limits
+        """
+        import sympy
+
+        d = self.ranges[0]
+        x, low, high = d.variable.symbol, d.variable.low, d.variable.high
+
+        def work():
+            expression = self._formula(fixed)
+            signed = _signed(self.ranges)
+            found = sympy.solve(expression.subs(signed) - self.target, signed[x], rational=False)
+            roots = sorted(r for r in (_real(v) for v in found) if r is not None and low <= r <= high)
+            if roots:
+                return "roots", [{x: r} for r in roots]
+            squared = (expression - self.target) ** 2
+            candidates = self._box(squared)
+            self._checked(squared, candidates, 1)
+            return "closest", candidates
+
+        kind, candidates = self._symbolic(fixed, work)
+        points = [self._at(fixed, self._fractions(c)) for c in candidates]
+        failed = [p for p in points if p.score is None]
+        if failed:
+            raise _NoSymbolic(f"{_where(failed[0], self)}{failed[0].error}")
+        if kind == "roots":
+            if not all(self.met(p) for p in points):
+                raise _NoSymbolic("a root sympy found doesn't meet the target, or misses a limit")
+            return points[0], "symbolically, solving for where it equals the target", points
+        best = min(points, key=lambda p: p.score)
+        if not best.feasible(self.tolerance):
+            raise _NoSymbolic("the closest point misses a limit")
+        return best, ("symbolically: it equals the target nowhere in the range, so the closest point, where the "
+                      "miss's derivative is zero or at an end"), []
+
     def _at(self, fixed, u):
         values = dict(fixed)
         u = tuple(float(x) for x in u)
@@ -933,6 +1327,11 @@ class Search:
                          f"{'was' if count == 1 else 'were'} skipped: {_where(first, self)}{first.error}")
         for tie in result.ties[:3]:
             found.append(f"{_design_text(tie, self)} gives the same value, within the tolerance")
+        if result.evolution is not None:
+            tried, combinations = result.evolution
+            found.append(f"differential evolution is a heuristic: it tried {tried} of the {combinations} "
+                         "combinations of listed values, and a better one may be among the rest. List fewer "
+                         "values, or raise optimize.max_combinations to try them all")
         return found
 
     def write(self, best, cell, add_column=None) -> list:
@@ -953,6 +1352,99 @@ class Search:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def _faces(expression, symbols, bounds, at, found):
+    """Add to `found` the points where `expression`'s gradient in
+    `symbols` is zero inside their bounds, with the symbols already fixed
+    `at`, then do the same on each face (one more symbol at an end)"""
+    import sympy
+
+    if not symbols:
+        found.append(dict(at))
+        return
+    free = [x for x in symbols if expression.has(x)]
+    if free:
+        gradient = [sympy.diff(expression, x) for x in free]
+        solutions = sympy.solve(gradient, free, dict=True, rational=False)
+        for solution in solutions:
+            if any(x not in solution for x in free):
+                raise _NoSymbolic("its derivative is zero along a curve, not at points")
+            numbers = {x: _real(solution[x]) for x in free}
+            if any(v is None for v in numbers.values()):
+                continue
+            if all(bounds[x][0] < numbers[x] < bounds[x][1] for x in free):
+                point = dict(at)
+                point.update(numbers)
+                # the symbols it doesn't depend on: any value; the middle
+                for x in symbols:
+                    point.setdefault(x, (bounds[x][0] + bounds[x][1]) / 2)
+                found.append(point)
+    for i, x in enumerate(symbols):
+        rest = symbols[:i] + symbols[i + 1:]
+        for end in bounds[x]:
+            face = dict(at)
+            face[x] = end
+            _faces(expression.subs(x, end), rest, bounds, face, found)
+
+
+def _nested_root(expression) -> bool:
+    """Whether `expression` has a fractional power of something that
+    holds a fractional power itself: ``(27*r + sqrt(729*r**2 + 108))**(1/3)``"""
+    import sympy
+
+    def fractional(power):
+        return isinstance(power, sympy.Pow) and not power.exp.is_integer
+
+    return any(fractional(p) and any(fractional(q) for q in p.base.atoms(sympy.Pow))
+               for p in expression.atoms(sympy.Pow))
+
+
+def _signed(ranges) -> dict:
+    """A symbol for each range's, that knows its sign: sympy can take
+    ``p**0.2857`` apart only for a positive ``p``"""
+    import sympy
+
+    found = {}
+    for d in ranges:
+        low = d.variable.low
+        options = {"positive": True} if low > 0 else {"nonnegative": True} if low >= 0 else {"real": True}
+        found[d.variable.symbol] = sympy.Dummy(str(d.variable.symbol), **options)
+    return found
+
+
+def _real(value):
+    """`value`, a sympy number, as a real float, or ``None`` if it isn't
+    one (complex, or still holding a symbol)"""
+    try:
+        number = complex(value.evalf())
+    except (TypeError, ValueError, AttributeError):
+        return None
+    if abs(number.imag) > 1e-9 * max(abs(number.real), 1.0):
+        return None
+    return number.real
+
+
+def _listed_method(combinations, lists, ranges, methods) -> str:
+    """How a search over `combinations` of listed values went, with
+    `methods` the range search's for each, if there are ranges"""
+    listed = f"each of the {combinations} values" if lists == 1 else f"each of the {combinations} combinations of values"
+    if not ranges:
+        return listed + " tried"
+    where = "range" + ("s" if ranges > 1 else "")
+    symbolic = [m for m in methods if m.startswith("symbolically")]
+    numeric = [m for m in methods if not m.startswith("symbolically")]
+    if not numeric:
+        return f"{listed}, {symbolic[0]}"
+    if not symbolic:
+        return f"{listed}, with {numeric[-1]} over the {where}"
+    return (f"{listed}: for {len(symbolic)}, {symbolic[0]}; for {len(numeric)}, {numeric[-1]} over the {where}")
+
+
+def _symbolic_method(ranges) -> str:
+    if ranges == 1:
+        return "symbolically, where its derivative is zero and at the ends of the range"
+    return "symbolically, where its gradient is zero and on the boundary of the ranges"
 
 
 def _dominates(a, b, tolerance) -> bool:

@@ -149,17 +149,47 @@ The best design that meets every limit is chosen. If no point tried meets them, 
 
 ## How it searches
 
-At each point tried, the design variables are given trial values, the equations that the objective and the limits need are worked out in order, and the objective is evaluated. An assignment's right side is just evaluated. A group of equations that must be solved together is solved numerically, starting from the last point's solution, as the solver would ([How it solves](solver.md#how-it-solves)).
+**Symbolically first.** When the objective works out to a formula in the design variables, with no property calls, the optimizer finds where its derivative is zero with sympy and compares those points with the ends of the range. Over two or three ranges, it compares where the gradient is zero inside with the same on each edge and face, down to the corners. Each candidate is then worked out the way any trial point is, so the values written back are the model's own. The optimal intercooler pressure comes out this way, in three evaluations:
+
+```python
+%%showcalc
+p_x = Design('kPa', bounds=(Quantity(110, 'kPa'), Quantity(1500, 'kPa')))
+w_1 = c_p*T_1*((p_x/p_1)**k - 1)
+w_2 = c_p*T_1*((p_2/p_x)**k - 1)
+w = w_1 + w_2
+kj.minimize(w)
+```
+
+> [!example] Output
+> **Minimized** $w$ over $\boxed{p_x} \in [110\ \mathrm{kPa},\ 1500\ \mathrm{kPa}]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated.
+>
+> $w = 293.04\ \mathrm{kJ/kg}$, $\boxed{p_x} = 400.0\ \mathrm{kPa}$
+
+A target is solved the same way: where the objective equals the target, or, if it never does in the range, where the miss is least.
+
+The numeric search below takes over, with no note, when:
+
+- an equation or the objective calls a function sympy can't follow (a property lookup), or has a corner (an absolute value, a minimum),
+- the equations have no single symbolic solution, or the formula is too involved to differentiate in time (`solver.time_limit`, 5 s; a cubic's roots are skipped at once),
+- the objective isn't finite everywhere in the range, which a check of the formula across the range finds,
+- the symbolic optimum misses a limit: the best within the limits is then found numerically,
+- there are more than three ranges.
+
+**Numerically.** At each point tried, the design variables are given trial values, the equations that the objective and the limits need are worked out in order, and the objective is evaluated. An assignment's right side is just evaluated. A group of equations that must be solved together is solved numerically, starting from the last point's solution, as the solver would ([How it solves](solver.md#how-it-solves)).
 
 | Design variables | Search |
 | --- | --- |
-| Lists only | Every combination of values, up to `optimize.max_combinations` (1000). |
+| Lists only | Every combination of values, up to `optimize.max_combinations` (1000). Past it, differential evolution (below). |
 | One range | A grid of `optimize.grid_points` (21) across it, then Brent's method between the best grid point's neighbors. |
 | More ranges | A grid with fewer points each (11 for two, 6 for three), then L-BFGS-B from the best grid point. |
 | Any ranges, with limits | The grid, then SLSQP with the limits as constraints. |
 | Lists and ranges | The search over the ranges for each combination of listed values. |
 
 The grid keeps a second local peak from being taken for the best one. Every method is deterministic, so running the cell again gives the same result.
+
+**Past `optimize.max_combinations`.** `kj.maximize` and `kj.minimize` treat each list's position as a whole number and search the lists and the ranges together with differential evolution (`scipy.optimize.differential_evolution`), seeded so a re-run gives the same design, then search the ranges again for the best combination it found. It's a heuristic: the report says how many combinations it tried, and that a better one may be among the rest. `kj.target` and `kj.tradeoff` stop with an error instead, since a target must be shown to be met by one design only and a front needs every combination.
+
+**`method=`.** `"auto"` (the default, the `optimize.method` setting) works as above. `"symbolic"` never falls back: with no symbolic optimum, the report says why and nothing is written. `"numeric"` skips the symbolic attempt. `kj.tradeoff` is always numeric.
 
 A point where a property call or an equation fails, such as a state outside a property's range, is skipped. The report counts the skipped points and gives the first one's error.
 
@@ -174,7 +204,7 @@ The report says what was searched, the best value and the design that gives it, 
 
 ## Plot and table
 
-`#[plot]` and `#[table]` on the call's line show how the objective varies, after the report. Either can be used alone, or both together: `#[plot table]`.
+`#[plot]` and `#[table]` on the call's line show how the objective varies, after the report. Either can be used alone, or both together: `#[plot table]`. After a symbolic search, which evaluates only its candidates, the grid a numeric search starts from is evaluated too, to draw the curve; the report counts those points apart ("3 points evaluated, and 19 more for the plot").
 
 ```python
 %%showcalc
@@ -221,11 +251,11 @@ grid_points = 41
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `optimize.method` | `"auto"` | `"auto"`: symbolically where the objective is a formula in the design variables, else numerically; `"symbolic"` or `"numeric"` only. `method=` changes it for one call. |
 | `optimize.grid_points` | 21 | Grid points across one range before refining; fewer each for more ranges. |
-| `optimize.max_combinations` | 1000 | The most combinations of listed values tried, and the most searches a trade-off's levels make for three goals or more. More is an error. |
+| `optimize.max_combinations` | 1000 | The most combinations of listed values tried one by one; past it, `kj.maximize` and `kj.minimize` use differential evolution, and the others stop with an error. Also the most searches a trade-off's levels make for three goals or more. |
 
 ## Not here yet
 
-- A symbolic optimum, from the derivative, when the objective works out to a formula in the design variables.
-- Past `optimize.max_combinations`, a search that treats each list as an integer variable.
-- `method=` for one call, and `tol=` for `kj.maximize` and `kj.minimize`.
+- `tol=` for `kj.maximize` and `kj.minimize`.
+- The derivative step shown in the report of a symbolic optimum.

@@ -50,18 +50,22 @@ class Request:
     "target": [(objective, value), ...]}``"""
     points: int | None = None
     """for a trade-off, its ``points=``"""
+    method: str | None = None
+    """``method=``: ``"auto"``, ``"symbolic"`` or ``"numeric"``; ``None``
+    for the ``optimize.method`` setting"""
     result: object = None
     """for a trade-off, the :class:`Front` the cell found: what the call
     gives"""
 
 
-def _request(kind, objective, over, value=None, tol=None, goals=None, points=None) -> bool:
+def _request(kind, objective, over, value=None, tol=None, goals=None, points=None, method=None) -> bool:
     """Hand the ``%%showcalc`` cell running the call a :class:`Request`:
     whether there is one"""
     requests = _REQUESTS.get()
     if requests is None:
         return False
-    requests.append(Request(kind, objective, None if over is None else _listed(over), value, tol, goals, points))
+    requests.append(Request(kind, objective, None if over is None else _listed(over), value, tol, goals, points,
+                            method=method))
     return True
 
 
@@ -150,7 +154,7 @@ def is_optimization(function) -> bool:
 
 
 @_optimization
-def maximize(objective, /, *, over=None):
+def maximize(objective, /, *, over=None, method=None):
     """Pick the design variables that make `objective` largest (roadmap
     feature 14)
 
@@ -164,20 +168,26 @@ def maximize(objective, /, *, over=None):
     :param objective: the quantity to make largest: a name, a table
         entry or a formula, holding a design variable
     :param over: the design variables to search, if not all of them
+    :param method: ``"auto"`` (symbolically where the objective works
+        out to a formula in the design variables, else numerically),
+        ``"symbolic"`` or ``"numeric"``; ``None`` for the
+        ``optimize.method`` setting
     :raises TypeError: for an objective that isn't one number or
         quantity (a function, a name in quotes, a comparison), or an
         `over` that isn't a list of design variables
     :raises ValueError: for an objective with a value, which can't
-        depend on a design variable
+        depend on a design variable, or a `method` that isn't one of
+        those
     """
     _objective("maximize", objective)
     _over(over)
-    if not _request("maximize", objective, over):
+    _method("maximize", method)
+    if not _request("maximize", objective, over, method=method):
         solver_warning(f"maximize: {OUTSIDE_NOTE}")
 
 
 @_optimization
-def minimize(objective, /, *, over=None):
+def minimize(objective, /, *, over=None, method=None):
     """Pick the design variables that make `objective` smallest (roadmap
     feature 14); otherwise as :func:`maximize`
 
@@ -186,12 +196,13 @@ def minimize(objective, /, *, over=None):
     """
     _objective("minimize", objective)
     _over(over)
-    if not _request("minimize", objective, over):
+    _method("minimize", method)
+    if not _request("minimize", objective, over, method=method):
         solver_warning(f"minimize: {OUTSIDE_NOTE}")
 
 
 @_optimization
-def target(objective, value, /, *, over=None, tol=None):
+def target(objective, value, /, *, over=None, tol=None, method=None):
     """Pick the design variables that bring `objective` closest to
     `value` (roadmap feature 14, D30); otherwise as :func:`maximize`
 
@@ -205,6 +216,8 @@ def target(objective, value, /, *, over=None, tol=None):
         the target (``1e-3``), or a quantity in the objective's units
         (``Quantity(0.5, 'kPa')``); ``None`` for
         ``display.check_tolerance``, as ``==`` checks use
+    :param method: as for :func:`maximize`: ``"auto"`` solves
+        ``objective == value`` symbolically where it can
     :raises TypeError: as for :func:`maximize`, and for a `value` or
         `tol` that isn't one number or quantity, or whose units don't fit
     :raises ValueError: for a `tol` that isn't positive
@@ -213,7 +226,8 @@ def target(objective, value, /, *, over=None, tol=None):
     _target_value(objective, value)
     _over(over)
     _tolerance(objective, tol)
-    if not _request("target", objective, over, value, tol):
+    _method("target", method)
+    if not _request("target", objective, over, value, tol, method=method):
         solver_warning(f"target: {OUTSIDE_NOTE}")
 
 
@@ -258,6 +272,20 @@ def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=Non
     if not _request("tradeoff", None, over, goals=goals, points=points):
         solver_warning(f"tradeoff: {OUTSIDE_NOTE}")
     return None
+
+
+#: ``method=``'s values, and the ``optimize.method`` setting's
+METHODS = ("auto", "symbolic", "numeric")
+
+
+def _method(call, method):
+    """Check `method`: one of :data:`METHODS`, or ``None``"""
+    if method is None:
+        return
+    if not isinstance(method, str):
+        raise TypeError(f"{call}: method= takes one of {', '.join(map(repr, METHODS))}, not {method!r}")
+    if method not in METHODS:
+        raise ValueError(f"{call}: method= takes one of {', '.join(map(repr, METHODS))}, not {method!r}")
 
 
 def _listed(given) -> list:

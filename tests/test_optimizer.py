@@ -6,7 +6,8 @@ cleared when its cell or the equations' cell runs again (step 1); the
 ``#[plot]`` and ``#[table]`` the call's line asks for (step 2);
 ``target``, met by one design or come as close to as possible (step 3,
 D30); ``tradeoff``'s Pareto front, by the ε-constraint method over
-ranges (step 4, D29)."""
+ranges (step 4, D29); a symbolic optimum first, ``method=``, and
+differential evolution past ``optimize.max_combinations`` (step 5)."""
 
 import math
 
@@ -65,7 +66,7 @@ PARABOLA = "r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\n"
 
 def test_a_range_is_searched_and_the_optimum_written_back():
     namespace = _namespace()
-    output = _calc(PARABOLA + "maximize(y)\n", namespace).cell_output
+    output = _calc(PARABOLA + "maximize(y, method='numeric')\n", namespace).cell_output
     assert namespace["r"] == pytest.approx(1.5, rel=1e-7)
     assert namespace["y"] == pytest.approx(2.25, rel=1e-12)
     assert r"**Maximized** $y$ over ${\color{purple}{\boxed{r}}} \in \left[ 0.5,\ 4.0 \right]$" in output
@@ -103,7 +104,7 @@ def test_the_water_density_example():
 def test_two_ranges():
     namespace = _namespace()
     source = ("a = Design(bounds=(-2, 2))\nb = Design(bounds=(-2, 2))\n"
-              "f = (a - 0.5)**2 + (b + 0.25)**2 + 1\nminimize(f)\n")
+              "f = (a - 0.5)**2 + (b + 0.25)**2 + 1\nminimize(f, method='numeric')\n")
     output = _calc(source, namespace).cell_output
     assert namespace["a"] == pytest.approx(0.5, abs=1e-5)
     assert namespace["b"] == pytest.approx(-0.25, abs=1e-5)
@@ -164,10 +165,12 @@ def test_lists_and_ranges_together():
     assert "each of the 3 values, with a grid of 21 points, then Brent's method over the range" in output
 
 
-def test_too_many_combinations_is_an_error():
+def test_too_many_combinations_for_a_target_is_an_error():
+    # maximize and minimize go on with differential evolution (step 5)
     params["optimize.max_combinations"] = 5
-    source = "a = Design(values=[1, 2, 3])\nb = Design(values=[1, 2])\ny = a*b\nmaximize(y)\n"
-    with pytest.raises(ValueError, match=r"make 6 combinations, more than optimize.max_combinations \(5\)"):
+    source = "a = Design(values=[1, 2, 3])\nb = Design(values=[1, 2])\ny = a*b\ntarget(y, 4)\n"
+    with pytest.raises(ValueError, match=r"make 6 combinations, more than optimize.max_combinations \(5\), and a "
+                                         "target must be shown met by one design only"):
         _calc(source, _namespace())
 
 
@@ -298,7 +301,7 @@ def test_no_solve_skips_the_search():
 def test_grid_points_is_a_setting():
     params["optimize.grid_points"] = 11
     assert optimizer.grid_points == 11
-    output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
+    output = _calc(PARABOLA + "maximize(y, method='numeric')\n", _namespace()).cell_output
     assert "a grid of 11 points" in output
     with pytest.raises(ValueError, match="whole number, at least 3"):
         params["optimize.grid_points"] = 2
@@ -374,7 +377,7 @@ def test_no_marker_no_plot_or_table():
 
 
 def test_table_lists_the_grid_and_the_optimum():
-    output = _calc(PARABOLA + "maximize(y)  #[table]\n", _namespace()).cell_output
+    output = _calc(PARABOLA + "maximize(y, method='numeric')  #[table]\n", _namespace()).cell_output
     caption, header, rows = _table(output)
     assert caption.startswith("*Maximizing y over r: the ") and "the grid's points and the optimum;" in caption
     assert caption.endswith(" of the local search aren't listed)*")
@@ -500,7 +503,8 @@ def test_no_solve_shows_no_plot():
 
 def test_a_target_met_over_a_range():
     namespace = _namespace()
-    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)\n", namespace).cell_output
+    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2, method='numeric')\n",
+                   namespace).cell_output
     assert namespace["r"] == pytest.approx(2, rel=1e-9)
     assert namespace["y"] == pytest.approx(2, rel=1e-9)
     assert ("**Met the target** $y = 2$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 1.6,\\ 4.0 \\right]$: "
@@ -626,7 +630,7 @@ def test_a_targets_units_are_checked_once_the_objective_has_them():
 
 
 def test_a_target_plot_and_table():
-    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)  #[plot table]\n",
+    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2, method='numeric')  #[plot table]\n",
                    _namespace()).cell_output
     (png, alt, caption), = _figures(output)
     assert caption == "y against r: aiming it at 2 over r"
@@ -821,3 +825,173 @@ def test_no_solve_skips_a_tradeoff():
     output = _calc(LISTED + "front = tradeoff(maximize=a, minimize=b)\n", namespace, solve=False).cell_output
     assert "**Not optimized:** `%%showcalc --no-solve` skips the search" in output
     assert namespace.get("front") is None
+
+
+# ------------------------------------------------------------------ step 5: symbolic first, method=, evolution
+
+
+INTERCOOLER = ("p_x = Design('kPa', bounds=(Quantity(110, 'kPa'), Quantity(1500, 'kPa')))\n"
+               "w_1 = c_p*T_1*((p_x/p_1)**k - 1)\nw_2 = c_p*T_1*((p_2/p_x)**k - 1)\nw = w_1 + w_2\n")
+
+
+def _intercooler_namespace():
+    return _namespace(p_1=Quantity(100, "kPa"), p_2=Quantity(1600, "kPa"), T_1=Quantity(300, "K"),
+                      c_p=Quantity(1.005, "kJ/kg/K"), k=0.2857)
+
+
+def test_a_formula_is_optimized_symbolically():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "maximize(y)\n", namespace).cell_output
+    assert ("**Maximized** $y$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 0.5,\\ 4.0 \\right]$: symbolically, "
+            "where its derivative is zero and at the ends of the range; 3 points evaluated.") in output
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-12)
+    assert unknowns.registry(namespace).solved["r"].method == "optimized"
+
+
+def test_the_intercooler_pressure_symbolically():
+    # a float exponent: sympy finds the root only for a positive p_x
+    namespace = _intercooler_namespace()
+    output = _calc(INTERCOOLER + "minimize(w)\n", namespace).cell_output
+    assert "symbolically, where its derivative is zero" in output
+    assert _magnitude(namespace["p_x"], "kPa") == pytest.approx(400, rel=1e-9)
+
+
+def test_two_ranges_symbolically():
+    namespace = _namespace()
+    source = ("a = Design(bounds=(-2, 2))\nb = Design(bounds=(-2, 2))\n"
+              "f = (a - 0.5)**2 + (b + 0.25)**2 + 1\nminimize(f)\n")
+    output = _calc(source, namespace).cell_output
+    assert "symbolically, where its gradient is zero and on the boundary of the ranges" in output
+    assert (namespace["a"], namespace["b"]) == (pytest.approx(0.5, abs=1e-12), pytest.approx(-0.25, abs=1e-12))
+
+
+def test_an_optimum_on_the_boundary_symbolically():
+    # f rises toward a = 2 on every line of b; along a = 2, it's best at b = 1
+    namespace = _namespace()
+    source = ("a = Design(bounds=(0, 2))\nb = Design(bounds=(0, 2))\nf = a - (b - 1)**2\nmaximize(f)\n")
+    output = _calc(source, namespace).cell_output
+    assert "symbolically" in output
+    assert (namespace["a"], namespace["b"]) == (2, pytest.approx(1))
+    assert "$a = 2.0$ is the upper end of its range" in output
+
+
+def test_symbolic_ends_that_tie_are_noted():
+    output = _calc("r = Design(bounds=(1, 3))\ny = (r - 2)**2\nmaximize(y)\n", _namespace()).cell_output
+    assert "symbolically" in output
+    assert "- $r = 3.0$ gives the same value, within the tolerance" in output
+
+
+def test_a_property_call_is_searched_numerically():
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("T = Design('degC', bounds=(0.01, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"
+              "maximize(rho)\n")
+    output = _calc(source, namespace).cell_output
+    assert "a grid of 21 points, then Brent's method" in output
+
+
+def test_symbolic_only_without_a_formula_is_not_optimized():
+    namespace = _namespace(sqrt=__import__("numpy").sqrt)
+    source = "r = Design(bounds=(1, 4))\nz = sqrt(r - 1)*(4 - r)\nmaximize(z, method='symbolic')\n"
+    output = _calc(source, namespace).cell_output
+    assert ("**Not optimized:** $z$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 1.0,\\ 4.0 \\right]$: no symbolic "
+            "optimum: line 3 can't be worked out with symbols") in output
+    assert "r" not in namespace
+
+
+def test_a_symbolic_optimum_outside_the_limits_is_searched_numerically():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "r <= 1.2\nmaximize(y)\n", namespace).cell_output
+    assert "a grid of 21 points, then SLSQP" in output
+    assert namespace["r"] == pytest.approx(1.2, rel=1e-6)
+
+
+def test_a_corner_is_searched_numerically():
+    namespace = _namespace(abs=abs)
+    output = _calc("r = Design(bounds=(0, 4))\ny = abs(r - 1.3)\nminimize(y)\n", namespace).cell_output
+    assert "a grid of 21 points, then Brent's method" in output
+    assert namespace["r"] == pytest.approx(1.3, abs=1e-6)
+
+
+def test_a_cubics_root_is_searched_numerically():
+    # x**3 + x == a solved for x is Cardano's formula, whose derivative
+    # keeps sympy busy past the time limit: numerically, at once
+    import time
+
+    namespace = _namespace()
+    source = ("a = Design(bounds=(0.1, 3))\nz = Unknown(bounds=(-5, 5))\nz**3 + z == a\n"
+              "f = (z - 0.6)**2\nminimize(f)\n")
+    start = time.perf_counter()
+    output = _calc(source, namespace).cell_output
+    assert time.perf_counter() - start < 3
+    assert "a grid of 21 points" in output
+
+
+def test_a_target_symbolically():
+    namespace = _namespace()
+    output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)\n", namespace).cell_output
+    assert "**Met the target** $y = 2$" in output
+    assert "symbolically, solving for where it equals the target; 1 point evaluated." in output
+    assert namespace["r"] == pytest.approx(2, rel=1e-12)
+
+
+def test_a_target_not_met_symbolically():
+    namespace = _namespace()
+    output = _calc(PARABOLA + "target(y, 3)\n", namespace).cell_output
+    assert "**Closest to the target**" in output
+    assert "symbolically: it equals the target nowhere in the range, so the closest point" in output
+    assert namespace["r"] == pytest.approx(1.5, rel=1e-9)
+
+
+def test_a_symbolic_search_fills_its_plot_and_table():
+    output = _calc(PARABOLA + "maximize(y)  #[plot table]\n", _namespace()).cell_output
+    assert "3 points evaluated, and 19 more for the plot and the table." in output
+    caption, header, rows = _table(output)
+    assert caption == "*Maximizing y over r: the 22 points evaluated*"
+    assert len(rows) == 22 and ["**1.500**", "**2.2500**", "**optimum**"] in rows
+    assert len(_figures(output)) == 1
+
+
+def test_the_method_setting():
+    params["optimize.method"] = "numeric"
+    output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
+    assert "a grid of 21 points, then Brent's method" in output
+    # method= says otherwise for one call
+    output = _calc(PARABOLA + "maximize(y, method='auto')\n", _namespace()).cell_output
+    assert "symbolically" in output
+    with pytest.raises(Exception, match="optimize.method"):
+        params["optimize.method"] = "fast"
+
+
+def test_past_max_combinations_by_differential_evolution():
+    params["optimize.max_combinations"] = 100
+    namespace = _namespace()
+    source = ("a = Design(values=list(range(20)))\nb = Design(values=list(range(20)))\n"
+              "y = -(a - 7)**2 - (b - 13)**2 + a*b/10\nmaximize(y)\n")
+    output = _calc(source, namespace).cell_output
+    best = max((-(a - 7) ** 2 - (b - 13) ** 2 + a * b / 10, a, b) for a in range(20) for b in range(20))
+    assert (namespace["y"], namespace["a"], namespace["b"]) == (pytest.approx(best[0]), best[1], best[2])
+    assert ("differential evolution over the 400 combinations of values, as they're more than "
+            "optimize.max_combinations (100), seeded; it tried ") in output
+    assert "- differential evolution is a heuristic: it tried " in output
+    # seeded: a re-run gives the same
+    assert _calc(source, _namespace()).cell_output == output
+
+
+def test_differential_evolution_with_a_range_and_a_limit():
+    params["optimize.max_combinations"] = 100
+    namespace = _namespace()
+    source = ("a = Design(values=list(range(20)))\nb = Design(values=list(range(20)))\nr = Design(bounds=(0, 5))\n"
+              "y = -(a - 7)**2 - (b - 13)**2 - (r - a/5)**2\na + b <= 15\nmaximize(y)\n")
+    output = _calc(source, namespace).cell_output
+    assert "then for the best: symbolically" in output
+    assert namespace["a"] + namespace["b"] <= 15
+    assert namespace["y"] == pytest.approx(-13)
+    assert namespace["r"] == pytest.approx(namespace["a"] / 5)
+
+
+def test_symbolic_only_past_max_combinations_is_an_error():
+    params["optimize.max_combinations"] = 5
+    source = ("a = Design(values=[1, 2, 3])\nb = Design(values=[1, 2])\nr = Design(bounds=(0, 1))\n"
+              "y = a*b*r\nmaximize(y, method='symbolic')\n")
+    with pytest.raises(ValueError, match="and a symbolic search tries each one"):
+        _calc(source, _namespace())

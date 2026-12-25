@@ -58,6 +58,15 @@ kiloJoule now needs Python 3.14.
   list says the design variables were explored. ``#[plot]`` draws the
   goals against each other, a panel per pair; ``#[table]`` marks each
   point on the front or dominated.
+- The optimizer works symbolically first (roadmap feature 14, step 5):
+  when the objective is a formula in the design variables, with no
+  property calls, it finds where the derivative is zero and compares
+  with the ends of the ranges (the intercooler pressure in three
+  evaluations), and a target is solved for. ``method="numeric"`` or
+  ``"symbolic"`` changes that for one call, ``optimize.method`` for a
+  notebook. Past ``optimize.max_combinations``, ``kj.maximize`` and
+  ``kj.minimize`` search with seeded differential evolution, with a note
+  that it's a heuristic.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds
