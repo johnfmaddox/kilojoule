@@ -48,7 +48,7 @@ PREFIX_RE = re.compile(r"^[A-Z]{2,4}$")
 ID_RE = re.compile(r"^(?P<prefix>[A-Z]{2,4})-(?P<number>\d{4,})$")
 #: what a problem suits, for search (the build doesn't depend on it, D124)
 KINDS = ("example", "homework", "exam")
-BANK_FIELDS = ("schema", "prefix", "title", "description", "last", "applies_to")
+BANK_FIELDS = ("schema", "prefix", "title", "description", "last", "exclude", "applies_to")
 PROBLEM_FIELDS = ("schema", "id", "title", "description", "kind", "topics", "minutes", "derived_from",
                   "formulas", "require", "applies_to", "vary")
 _SKIP_FOLDERS = {"Solution", "__pycache__", "node_modules", "student"}
@@ -70,6 +70,8 @@ class Bank:
     :ivar applies_to: the facets its problems may use, and their values
     :ivar last: the highest number given so far (``bank.toml``'s
         ``last``), so a number is never given twice
+    :ivar exclude: folders in it, relative to it, that aren't part of it
+        (``exclude = ["0-kiloJoule"]``)
     """
 
     prefix: str
@@ -79,6 +81,7 @@ class Bank:
     description: str = ""
     applies_to: Dict[str, list] = field(default_factory=dict)
     last: int = 0
+    exclude: Tuple[str, ...] = ()
 
     def __repr__(self):
         return f"Bank({self.prefix!r}, {self.title!r}, {str(self.path)!r})"
@@ -205,8 +208,12 @@ def read_bank(folder: Path, place: str) -> Tuple[Optional[Bank], List[Tuple[Path
     if not isinstance(last, int) or last < 0:
         problems.append((path, f"last = {last!r} isn't a whole number; it's taken as 0"))
         last = 0
+    exclude = _strings(data.get("exclude"))
+    for name in exclude:
+        if not (folder / name).is_dir():
+            problems.append((path, f"exclude names {name!r}, which isn't a folder in the bank"))
     return Bank(prefix, folder, place, str(data.get("title", "")), str(data.get("description", "")),
-                applies_to, last), problems
+                applies_to, last, exclude), problems
 
 
 def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Problem], List[Tuple[Path, str]]]:
@@ -268,12 +275,17 @@ def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Prob
                    dict(applies_to), _strings(data.get("require")), dict(data.get("vary") or {})), problems
 
 
-def problem_files(bank_folder: Path) -> Tuple[List[Path], List[Path]]:
+def problem_files(bank_folder: Path, exclude=()) -> Tuple[List[Path], List[Path]]:
     """``(registered, unregistered)``: the ``Solution/problem.toml`` files
-    under a bank's folder, and its problem folders without one"""
+    under a bank's folder, and its problem folders without one, less the
+    folders `exclude` names (relative to the bank)"""
     registered, unregistered = [], []
+    skipped = {(bank_folder / name).resolve() for name in exclude}
     for directory, folders, files in os.walk(bank_folder):
         here = Path(directory)
+        if here.resolve() in skipped:
+            folders[:] = []
+            continue
         solution = here / "Solution"
         if solution.is_dir():
             if (solution / PROBLEM_FILE).is_file():
@@ -381,7 +393,7 @@ class Library:
                                            f"in its {BANK_FILE}"))
                     continue
                 banks[bank.prefix] = bank
-                registered, loose = problem_files(folder)
+                registered, loose = problem_files(folder, bank.exclude)
                 unregistered += loose
                 for path in registered:
                     problem, notes = read_problem(path, bank)
@@ -456,7 +468,7 @@ def next_number(bank: Bank) -> int:
     """The next number for a problem in `bank`: after its ``last`` and
     every number its folders use"""
     used = [bank.last]
-    for path in problem_files(bank.path)[0]:
+    for path in problem_files(bank.path)[0]:  # excluded folders too: their numbers stay given
         data, _ = _read_toml(path)
         match = ID_RE.match(str((data or {}).get("id", "")))
         if match and match.group("prefix") == bank.prefix:
@@ -467,16 +479,22 @@ def next_number(bank: Bank) -> int:
 def set_toml_value(text: str, key: str, value: str) -> str:
     """`text` (a TOML file's top level) with ``key = value``: replacing
     the key's line (an array over several lines too), or added before
-    the first table"""
-    pattern = re.compile(rf"^{re.escape(key)}[ \t]*=[ \t]*(\[[^\]]*\]|[^\n]*)", re.M)
+    the first table and the comment lines leading into it"""
+    # the value, an array over several lines or the rest of the line, less a trailing comment
+    pattern = re.compile(rf"^{re.escape(key)}[ \t]*=[ \t]*(\[[^\]]*\]|[^\n#]*?)(?=[ \t]*(#|$))", re.M)
     line = f"{key} = {value}"
     if pattern.search(text):
         return pattern.sub(lambda _: line, text, count=1)
     table = re.search(r"^\[", text, re.M)
     if table is None:
         return text.rstrip("\n") + ("\n" if text.strip() else "") + line + "\n"
-    head = text[:table.start()].rstrip("\n")
-    return (head + "\n" if head else "") + line + "\n\n" + text[table.start():]
+    lines = text[:table.start()].split("\n")[:-1]  # the lines before the table
+    start = len(lines)
+    while start and lines[start - 1].lstrip().startswith("#"):
+        start -= 1
+    head = "\n".join(lines[:start]).rstrip("\n")
+    rest = "\n".join(lines[start:]) + ("\n" if start < len(lines) else "")
+    return (head + "\n" if head else "") + line + "\n\n" + rest + text[table.start():]
 
 
 def toml_string(text: str) -> str:

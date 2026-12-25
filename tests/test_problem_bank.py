@@ -188,10 +188,16 @@ def test_the_formulas_a_solution_calls(bank):
 
 def test_set_toml_value():
     assert _bank.set_toml_value('a = 1\nlast = 3\n', "last", "4") == 'a = 1\nlast = 4\n'
+    assert _bank.set_toml_value('last = 3   # kept by new\n', "last", "4") == 'last = 4   # kept by new\n'
+    assert (_bank.set_toml_value('formulas = ["a"]  # by the build\n', "formulas", '["b"]')
+            == 'formulas = ["b"]  # by the build\n')
     assert _bank.set_toml_value('x = [\n  "a",\n  "b",\n]\ny = 2\n', "x", '["c"]') == 'x = ["c"]\ny = 2\n'
     assert _bank.set_toml_value('a = 1\n\n[t]\nb = 2\n', "last", "1") == 'a = 1\nlast = 1\n\n[t]\nb = 2\n'
     assert _bank.set_toml_value("", "last", "1") == "last = 1\n"
     assert _bank.set_toml_value("[t]\nb = 2\n", "last", "1") == "last = 1\n\n[t]\nb = 2\n"
+    # above the comments leading into the table
+    assert (_bank.set_toml_value('a = 1\n\n# the facets\n[t]\nb = 2\n', "last", "1")
+            == 'a = 1\nlast = 1\n\n# the facets\n[t]\nb = 2\n')
 
 
 def test_titles_lose_their_courses_numbering():
@@ -238,6 +244,17 @@ def test_loading_warns_about_problems(bank):
     _problem(bank / "External", "Copy", toml=_toml("HT-0001", "A copy"))
     with pytest.warns(problems.ProblemFileWarning, match="has the ID HT-0001"):
         problems.reload()
+
+
+def test_a_bank_can_leave_folders_out(bank):
+    text = (bank / "bank.toml").read_text().replace('description = "Test bank"',
+                                                    'description = "Test bank"\nexclude = ["Internal", "Gone"]')
+    (bank / "bank.toml").write_text(text)
+    issues = "\n".join(m for _, m in problems.validate())
+    assert "no Solution/problem.toml" not in issues  # Duct is in Internal
+    assert "exclude names 'Gone', which isn't a folder in the bank" in issues
+    assert problems.all().ids() == ["HT-0001", "HT-0003"]
+    assert problems.banks()["HT"].exclude == ("Internal", "Gone")
 
 
 def test_a_bank_needs_a_prefix_and_its_own(home):

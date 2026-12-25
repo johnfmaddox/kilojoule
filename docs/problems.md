@@ -42,6 +42,7 @@ prefix = "HT"
 title = "Heat transfer"
 description = "Problems for ME 325 and ME 590"
 last = 142   # the highest number given so far, kept by `new`
+exclude = ["Old Examples"]   # folders in it that aren't part of it (optional)
 
 [applies_to]
 geometry = ["circular cylinder", "flat plate", "tube bank", "circular tube"]
@@ -49,7 +50,7 @@ flow = ["external", "internal"]
 convection = ["forced", "free"]
 ```
 
-Each bank needs a prefix of its own. Private banks are git repositories by topic (heat transfer, thermodynamics, fluids), so one problem can serve several courses.
+Each bank needs a prefix of its own. `exclude` lists folders in the bank, relative to it, that aren't part of it: their problem folders aren't the bank's, and `validate` doesn't ask for their IDs. Private banks are git repositories by topic (heat transfer, thermodynamics, fluids), so one problem can serve several courses.
 
 ## A problem
 

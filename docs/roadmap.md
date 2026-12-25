@@ -2248,7 +2248,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 
 **Steps.**
 
-1. ~~**Banks and IDs** (D127, D128, D133): `bank.toml`, `problem.toml`, the four places and `kilojoule.toml`'s banks, `kj.problems` with `get` and `search`, and the `new`, `list`, `search` and `validate` commands.~~ (done 2026-12-24). Pilot, still to do: an ME325 heat-transfer bank made from the examples already in the D123 layout, once the user says where the bank lives.
+1. ~~**Banks and IDs** (D127, D128, D133): `bank.toml`, `problem.toml`, the four places and `kilojoule.toml`'s banks, `kj.problems` with `get` and `search`, and the `new`, `list`, `search` and `validate` commands.~~ (done 2026-12-24). Pilot done 2026-12-24: ME325's examples registered in place as bank `HT`.
 2. **Versions of one problem** (D129–D132): the `vary` marker and `[vary]`, seeded drawing, the rewritten copy, `<!--[given …]-->`, `build FOLDER --version B`, `problems check`.
 3. **Per offering** (D131): `version:` and `vary: offering` in the course file, before ME325's homework is published.
 4. **Assignments** (D134): `draw:` and `versions:`, copies with different bodies, per-copy page lists for the sorter, rubrics and keys by version, version names in grading packets.
@@ -2265,7 +2265,9 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 - **Formulas:** `formulas_used` finds `formulas.NAME(` and `formulas.SET.NAME(` calls in code cells and qualifies them through the formula library (library methods such as `search` and unknown names are skipped); `build_problem` writes them into `problem.toml` when it has one (`refresh_formulas`, only if they changed).
 - **Titles:** `new` takes the solution's first heading without a course's numbering (`Example 7.2:`, `Ex7.2`, `HW 3.1 -`).
 - **Checked:** on ME325 Ex7.2, `formulas_used` gives Churchill–Bernstein, Hilpert and Zukauskas, and the title "Cylinder in Crossflow".
-- Tests: `tests/test_problem_bank.py` (12).
+- **`bank.toml`'s `exclude`** (added with the pilot): folders in the bank that aren't part of it. `new` writes `last` above any comment lines leading into the first table, and keeps a trailing comment on a line it updates.
+- **Pilot (the user, 2026-12-24: register ME325's bank in place).** `Courses/ME325/Examples/bank.toml` (prefix `HT`, the `heat_transfer` formula set's facet vocabulary, `exclude = ["0-kiloJoule"]`, since Module 0's tutorials are shared by every course and built from kiloJoule's Module 0 source), listed by `Courses/kilojoule.toml` (`[problems] banks = ["ME325/Examples"]`). That file isn't published, unlike `Courses/ME325/kilojoule.toml`, and isn't the user's own settings file, which an older kiloJoule reads at import and would refuse with a `[problems]` section. `new` numbered the 48 examples HT-0001–HT-0048 in module order (modules 1–3, then the chapter 7, 8 and 11 examples), `kind = ["example"]`, titles from their first headings; facets filled only where the folder settles them (mode, flow and forced convection, the conduction topics, heat exchangers), geometry and the rest left to the user. `validate` finds nothing.
+- Tests: `tests/test_problem_bank.py` (13).
 
 ## Refactoring
 
