@@ -30,6 +30,13 @@ extra-work sheets after the last problem, before the appendix (D119);
 ``codes: false`` leaves the codes out. ``copies: N`` also writes
 ``<name>-Copies.pdf``, N numbered copies of the worksheet to print
 (D115-D118, :mod:`kilojoule.assignments._copies`).
+
+Each problem gets its two hash files (feature 23, D137): the instructor's
+``<notebook>-Hashes.json`` beside its rubric, with every valued rubric
+item, and the students' ``.solution_hashes`` in the student folder, with
+the ``find`` answers. ``checks: none`` leaves the students' file out, as
+for an exam; it's the default for numbered copies, and ``checks: find``
+otherwise.
 """
 
 from __future__ import annotations
@@ -281,7 +288,7 @@ def _appendix_pages(path: Path) -> Optional[int]:
 
 
 def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=None, style=None, preamble=None,
-                     engine=None, codes=None, extra=None, copies=None, roster=None) -> AssignmentBuild:
+                     engine=None, codes=None, extra=None, copies=None, roster=None, checks=None) -> AssignmentBuild:
     """Build an assignment from its file: the student versions, the
     rubrics, the worksheet with its page map, and the assignment's rubric
 
@@ -316,6 +323,10 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         for each, with the name on its cover. The copies' PDF and the
         list of numbers and names (``<name>-Copies.csv``) are written
         beside the roster, not with the course's files.
+    :param checks: ``find`` gives students the hashes of the answers
+        they're asked for, ``none`` none (default: the file's
+        ``checks:``, else ``none`` for numbered copies and ``find``
+        otherwise)
     :returns: an :class:`AssignmentBuild`
     """
     from ..rubric import write_rubric
@@ -400,6 +411,12 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     copies = len(names) if names else (_count(front, "copies", "copies") if copies is None else int(copies))
     if copies and not codes:
         raise ValueError("numbered copies need the pages' QR codes: leave codes on")
+    if checks is None:
+        checks = str(front_matter_value(front, "checks") or ("none" if copies else "find")).strip().lower()
+    from ..rubric._answers import CHECKS
+
+    if checks not in CHECKS:
+        raise ValueError(f"checks: {checks!r} isn't one of {', '.join(CHECKS)}")
     lines += [""] + extra_latex(extra)
     info.update(extra_info(extra))
     predicted += extra_labels(extra)
@@ -461,6 +478,16 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             warnings += [f"P{n}: {w}" for w in problem.student.warnings]
         except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
             warnings.append(f"P{n}: student version not written: {e}")
+        if problem.student is not None:
+            # the two hash files (feature 23, D137)
+            from ..rubric._answers import write_hashes
+
+            try:
+                made = write_hashes(problem.notebook, rubric=problem.rubric, student=problem.student.path.parent,
+                                    checks=checks)
+                warnings += [f"P{n}: hashes: {w}" for w in made.warnings]
+            except (OSError, ValueError) as e:
+                warnings.append(f"P{n}: hash files not written: {e}")
         if run and problem.student is not None:
             from ._run import run_notebook
 

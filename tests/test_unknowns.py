@@ -660,6 +660,11 @@ def test_find_saves_each_targets_units_in_the_outputs_metadata(monkeypatch):
           "eta = Quantity(0.4, '')  #[find]\n"
           "count = ...  #[find]\n", namespace)
     saved = shown[-1]["metadata"]["kilojoule"]
+    # each value, for the students' hash file (feature 23, D137)
+    values = {f["target"]: f.pop("value", None) for f in saved["find"]}
+    assert values["x"] == {"base": 3000.0, "base_units": "m**2/s**2", "units": "kJ/kg"}
+    assert values["T[1]"] == {"base": 298.15, "base_units": "K", "units": "degC"}
+    assert values["z"] == {"base": 4.0, "base_units": "", "units": ""} and values["count"] is None
     assert saved["find"] == [
         {"target": "x", "units": "kJ/kg", "line": 2},
         {"target": "y", "units": "degC", "line": 3},
@@ -681,6 +686,7 @@ def test_find_in_a_loops_body_saves_the_units_the_loop_ends_with(monkeypatch, ca
           "    T = Quantity(40, 'degC')\n"
           "    break\n", _namespace())
     saved = shown[-1]["metadata"]["kilojoule"]
+    assert [f.pop("value")["base"] for f in saved["find"]] == [5000.0, 313.15]  # as the loop left them
     assert saved["find"] == [
         {"target": "h", "units": "kW", "line": 4},
         {"target": "T", "units": "degC", "line": 6},

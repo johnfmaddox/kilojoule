@@ -68,6 +68,12 @@ _KEEP_WORDS = ("student", "locked")
 #: student version gets a scaffold for it (``Wdot_T = ...   # [MW]``) and
 #: showcalc saves its units. Not a display option, and not a pint unit.
 _FIND = "find"
+#: The word that keeps a rubric item out of automatic scoring (feature 23,
+#: D136): its points are for the method, which a value can't show
+_MANUAL = "manual"
+# tol=5%: how far a value may be from the solution's and still be correct,
+# for one read from a chart (feature 23, D136)
+_TOL_RE = re.compile(r"^tol=(?P<share>.*)$", re.I)
 # show=sr: the stages a calculation shows, as the rubric's display letters
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
@@ -253,6 +259,11 @@ class Marker:
     :ivar space: ``space=1/2``, on a part heading: the share of a page
         the part gets, beside the parts after it, as a
         :class:`fractions.Fraction`, or ``None``
+    :ivar manual: ``manual``, on a rubric item: never scored
+        automatically (feature 23, D136)
+    :ivar tol: ``tol=5%``, on a rubric item: the share a value may differ
+        from the solution's and still be correct (``0.05``), or ``None``
+        for the stored significant figures
     """
 
     kind: Optional[str]
@@ -276,6 +287,8 @@ class Marker:
     find: bool = False
     pages: Optional[int] = None
     space: Optional[Fraction] = None
+    manual: bool = False
+    tol: Optional[float] = None
 
     @property
     def has_options(self) -> bool:
@@ -376,6 +389,19 @@ def _parse(text):
                 return None, f"`{tok}` appears twice"
             setattr(marker, low, True)
             continue
+        if low == _MANUAL and marker.kind is not None:
+            if marker.manual:
+                return None, f"`{tok}` appears twice"
+            marker.manual = True
+            continue
+        tol = _TOL_RE.match(tok)
+        if tol and marker.kind is not None:
+            if marker.tol is not None:
+                return None, f"`{tok}` repeats `tol=`, which can appear once"
+            marker.tol = parse_tol(tol.group("share"))
+            if marker.tol is None:
+                return None, f"`{tok}` needs a percentage more than 0 and less than 100, as in `tol=5%`"
+            continue
         if _TEX_START_RE.match(tok):
             return None, (
                 f"`{tok}` needs its LaTeX in quotes, as in `tex.after=\"\\quad\\text{{(cycle)}}\"`"
@@ -474,6 +500,19 @@ def _starts_marker(token):
         or token.lower() in _KEEP_WORDS or token.lower() == _FIND
         or _PAGES_RE.match(token) is not None or _SPACE_RE.match(token) is not None
     )
+
+
+def parse_tol(text: str) -> Optional[float]:
+    """``tol=``'s percentage (``5%``) as a share (``0.05``), or ``None``
+    if it isn't a percentage between 0 and 100"""
+    text = text.strip()
+    if not text.endswith("%"):
+        return None
+    try:
+        share = float(text[:-1]) / 100
+    except ValueError:
+        return None
+    return share if 0 < share < 1 else None
 
 
 def parse_space(text: str) -> Optional[Fraction]:
@@ -1200,6 +1239,24 @@ def found_assignments(node, rows=()) -> list:
         if pick and pick[0] not in found:
             found.append(pick[0])
     return found
+
+
+def flat_targets(node) -> list:
+    """The targets an assignment statement stores into, tuples unpacked"""
+    if isinstance(node, ast.Assign):
+        targets = list(node.targets)
+    elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        targets = [node.target]
+    else:
+        return []
+    flat = []
+    while targets:
+        target = targets.pop(0)
+        if isinstance(target, (ast.Tuple, ast.List)):
+            targets[:0] = target.elts
+        elif not isinstance(target, ast.Starred):
+            flat.append(target)
+    return flat
 
 
 def comment_problems(source) -> List[Tuple[int, str]]:

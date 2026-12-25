@@ -2386,7 +2386,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 
 **Steps.**
 
-1. **Values and hashes** (D136, D137): item values in the rubric payload, the two hash files, `checks:` for what students get, `manual` and `tol=`.
+1. ~~**Values and hashes** (D136, D137): item values in the rubric payload, the two hash files, `checks:` for what students get, `manual` and `tol=`.~~ (done 2026-12-25)
 2. **Collecting** (D138): `check_submissions()` and `python -m kilojoule.rubric check`.
 3. **Matching and scoring** (D139, D140): auto scores in the score sheet's blank cells, with comments.
 4. **The grader's note** (D141): the packets' Checks pages and the class summary.
@@ -2394,6 +2394,17 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 6. **Versions**, with feature 22's assignments (step 4 there).
 
 Pilot: ME325 Exam 2 P1 (converted 2026-12-24), with made-up student notebooks (right, renamed, close and wrong answers), before a real class.
+
+#### Step 1, done 2026-12-25: values and hashes
+
+- **Recorded values** (`display.py`): a marked statement's values are read right after it runs (`_assigned`), so a name the cell assigns again later keeps the line's value; one still unknown then is read again when the payload is made (the solver's). A rubric item's payload gets `values` (`target`, `find`, `value`), and `manual` and `tol` when set. An `if` gives the assignments its branch ran (`_Shown.assigned`, outside loops); a `Summary`/`Quantities` of named quantities gives those (`Quantities.names`); loops, text, `#=` lines and `==` checks give none. `find` entries get `value` too.
+- **A value's record** (`rubric/_answers.py`, `value_record`): its magnitude in base units (a list for an array), the base units in ASCII (`kg*m**2/s**3`) and its display units; text, objects, booleans and non-finite values have none.
+- **Numbering:** the rubric builder carries values through `[+]` (added to the item before) and numbers each part's scored items as `score_rows` does (`RubricBuild.values`, `a.3`); a test checks every valued item's points against its score-sheet row.
+- **Hash files** (`write_hashes`): the instructor's `<name>-Hashes.json` beside the rubric (schema 1: source, sigfigs, items with item, points, label, find, manual, tol and targets, each target's `hashes`, `first_sigfig_hashes`, `units`, `sigfigs` as `store_solution` writes them, plus `value` and `find`); the students' `.solution_hashes` with the `find` answers, keeping the entries of the solution's own `.solution_hashes` (hand-written `store_solutions` cells). A hash from a recorded base magnitude is the one `hashq` makes from the quantity, so `check_solution` reads the generated file unchanged (tested).
+- **Builds:** `build_problem(checks="find")` and `build --checks find|none`; assignment files' `checks:` (default `none` with numbered copies, else `find`) and `build_assignment(checks=)`. `checks: none` removes a students' file written before, with a warning. The instructor's file is removed when the solution has no valued items left.
+- **Markers:** `manual` and `tol=5%` (a percentage, 0–100) on rubric items only; `[manual]` alone is an ordinary comment. `flat_targets` moved to `rubric/_markers.py` for `display.py` and the student export.
+- Not yet: generated check cells (step 5), and recording the version (feature 22).
+- Tests: `tests/test_rubric_values.py` (9); `tests/test_unknowns.py`'s find tests check the new `value`.
 
 ## Refactoring
 
@@ -2745,8 +2756,8 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D133 | Where problems are found (feature 22) | **Decided** (2026-12-24, user): the formula library's four places, plus banks listed in `kilojoule.toml`; `kj.problems.search`/`get` and `python -m kilojoule.problems` |
 | D134 | Assignments from the bank (feature 22) | **Decided** (2026-12-24, user): problems by ID or path, `draw: N` `from:` IDs or `where:` facets, `versions: N`; per-copy problems, versions, values and page lists in the map; rubrics by version and a key PDF |
 | D135 | Authors, license, provenance and uses (feature 22) | **Built** (2026-12-24, at the user's request; names open): `authors`, `copyright`, `license` (bank defaults), `[provenance]` origin and source, `[[used]]` course, term, assignment, kind, version, date, solutions, public; `problems used`, search by use, `validate --strict`. Considered: a separate usage log |
-| D136 | Values of rubric items (feature 23) | **Decided** (2026-12-25, user): a marked line's item records its targets' values (base units, display units, `find`); Summary and `if` items too; `#[3 manual]` and `#[3 tol=5%]` |
-| D137 | Two hash files (feature 23) | **Decided** (2026-12-25, user: two files): students' `.solution_hashes` with the `find` answers only (left out with `checks: none`, the exams' default); the instructor's `Solution/<name>-Hashes.json` with every valued item's hashes and values. Considered: one file with every item, `checks: all` |
+| D136 | Values of rubric items (feature 23) | **Built** (2026-12-25, step 1; decided 2026-12-25, user): a marked line's item records its targets' values (base units, display units, `find`); Summary and `if` items too; `#[3 manual]` and `#[3 tol=5%]` |
+| D137 | Two hash files (feature 23) | **Built** (2026-12-25, step 1; decided 2026-12-25, user: two files): students' `.solution_hashes` with the `find` answers only (left out with `checks: none`, the exams' default); the instructor's `Solution/<name>-Hashes.json` with every valued item's hashes and values. Considered: one file with every item, `checks: all` |
 | D138 | Collecting a student's values (feature 23) | **Decided** (2026-12-25, user): run each submission headless (time limit, past errors), collect names, arrays and table entries into `Checks/<student>-<problem>.json`. Considered: saved outputs, checking at submission |
 | D139 | Matching (feature 23) | **Decided** (2026-12-25, user): by name at the stored significant figures (or `tol=`), by value under another name (same dimensions), close (2%, sign, ×1000, 273.15, units dropped) |
 | D140 | Automatic scores (feature 23) | **Decided** (2026-12-25, user): full points for items correct by their own name; other-name and close matches only noted; never takes points off; blank cells only, green with a comment |

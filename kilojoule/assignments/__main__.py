@@ -93,6 +93,10 @@ def main(argv=None) -> int:
                        help="a problem: run its solution first, in place, and save it")
     build.add_argument("--no-exports", action="store_true",
                        help="a problem: don't export its solution to PDF and HTML")
+    build.add_argument("--checks", choices=("find", "none"),
+                       help="what students can check: the hashes of the answers they're asked for (find), or "
+                            "none, for an exam (default: find for a problem; the file's checks:, else none for "
+                            "numbered copies, for an assignment)")
     layout = commands.add_parser(
         "layout", help="move a solution notebook into a problem folder's layout: Solution/<name>-Solution.ipynb "
                        "with its files, the generated files removed (then build it)")
@@ -138,7 +142,7 @@ def main(argv=None) -> int:
             result = build_problem(args.manifest, pdf=not args.no_pdf, exports=not args.no_exports,
                                    run=args.run, execute=args.execute, overwrite=args.overwrite,
                                    profile=args.profile, style=args.style, engine=args.engine,
-                                   codes=not args.no_codes, extra=args.extra or 0)
+                                   codes=not args.no_codes, extra=args.extra or 0, checks=args.checks or "find")
         except (NbgraderMetadataError, EditedByHandError, RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1
@@ -149,7 +153,7 @@ def main(argv=None) -> int:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
                                       profile=args.profile, style=args.style, engine=args.engine,
                                       codes=False if args.no_codes else None, extra=args.extra,
-                                      copies=args.copies, roster=args.roster)
+                                      copies=args.copies, roster=args.roster, checks=args.checks)
         except (RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1

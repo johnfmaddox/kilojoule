@@ -50,6 +50,7 @@ from ..rubric._markers import (
     _target_below,
     equation_lines,
     found_assignments,
+    flat_targets as _flat_targets,
     neutralize_magics,
     parse_marker,
     scan_code,
@@ -526,24 +527,6 @@ def _body(source):
     if first is not None and lines[first].lstrip().startswith("%%"):
         return lines[first], neutralize_magics("\n".join(lines[first + 1:]))
     return None, neutralize_magics(source)
-
-
-def _flat_targets(node) -> list:
-    """The targets an assignment statement stores into, tuples unpacked"""
-    if isinstance(node, ast.Assign):
-        targets = list(node.targets)
-    elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
-        targets = [node.target]
-    else:
-        return []
-    flat = []
-    while targets:
-        target = targets.pop(0)
-        if isinstance(target, (ast.Tuple, ast.List)):
-            targets[:0] = target.elts
-        elif not isinstance(target, ast.Starred):
-            flat.append(target)
-    return flat
 
 
 def _saved_units(cell) -> dict:

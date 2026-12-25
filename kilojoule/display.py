@@ -59,7 +59,9 @@ from ._showcalc.render import (
 )
 from .common import get_caller_namespace
 from .organization import Column, ProcessTable, QuantityTable
+from .rubric import _answers as _rubric_answers
 from .rubric import _markers as _rubric_markers
+from .rubric._markers import flat_targets as _flat_targets
 from .units import ureg, Quantity, Measurement, display_units, is_offset_temperature
 
 logger = logging.getLogger(__name__)
@@ -1699,6 +1701,7 @@ class Calculations:
         self._captured = captured
         self._redraws = {}
         self._finds = []
+        self._marked_values = {}  # statement index -> what it assigned, for its rubric item (D136)
         try:
             for part in cell.parts:
                 match part:
@@ -1711,6 +1714,8 @@ class Calculations:
                         self._after_statement(options.get(index))
                         if options.get(index) is not None and options[index].find:
                             self._found(node, options[index].find_rows)
+                        if index in marked_stmts:
+                            self._marked_values[index] = self._assigned(node, result, options.get(index))
                         if isinstance(result, _Shown):
                             # #= lines in its bodies, for their markers
                             for row, equation in result.equations.items():
@@ -1819,18 +1824,65 @@ class Calculations:
                 else:
                     flat.append((target, assignment.lineno))
         for target, lineno in flat:
-            value = _solver._MISSING
-            if isinstance(target, ast.Name):
-                value = _solver.current(target.id, self.namespace)
-                if value is _solver._MISSING:
-                    entry = _unknowns.registry(self.namespace).entries.get(target.id)
-                    value = entry.value if entry is not None else value
-            else:
-                outcome = Evaluator(self.namespace).outcome(target)
-                if outcome.ok:
-                    value = outcome.value
-            self._finds.append({"target": ast.unparse(target), "units": _units_text(value),
-                                "line": lineno + 1})
+            value = self._target_value(target)
+            found = {"target": ast.unparse(target), "units": _units_text(value), "line": lineno + 1}
+            record = _rubric_answers.value_record(value)
+            if record is not None:
+                found["value"] = record  # for the students' hash file (D137)
+            self._finds.append(found)
+
+    def _target_value(self, target):
+        """An assignment target's value now (an unknown's, once solved),
+        or ``_solver._MISSING``"""
+        value = _solver._MISSING
+        if isinstance(target, ast.Name):
+            value = _solver.current(target.id, self.namespace)
+            if value is _solver._MISSING:
+                entry = _unknowns.registry(self.namespace).entries.get(target.id)
+                value = entry.value if entry is not None else value
+        else:
+            outcome = Evaluator(self.namespace).outcome(target)
+            if outcome.ok:
+                value = outcome.value
+        return value
+
+    def _assigned(self, node, result, options):
+        """What a marked statement assigned, for its rubric item (roadmap
+        feature 23, D136): ``[(target node, value, find)]``, the values as
+        the statement left them; ``None`` for one whose values aren't
+        checked (a loop, a ``#=`` line, text)
+
+        An assignment gives its targets; an ``if`` the assignments its
+        branch ran; a ``Summary`` or ``Quantities`` of named quantities
+        those quantities."""
+        if isinstance(node, (ast.For, ast.While, ast.AsyncFor)):
+            return None
+        if isinstance(result, _Shown):
+            assignments = result.assigned
+        elif isinstance(node, _rubric_markers._ASSIGNMENTS) and isinstance(result, FormatCalculation):
+            assignments = [node]
+        elif isinstance(result, (Summary, Quantities)):
+            names = result.names if isinstance(result, Quantities) else (
+                result.quantities.names if result.quantities is not None else [])
+            found = []
+            for name in names:
+                try:
+                    target = ast.parse(name, mode="eval").body
+                except SyntaxError:
+                    continue
+                found.append((target, self._target_value(target), False))
+            return found or None
+        else:
+            return None
+        finds = set()
+        if options is not None and options.find:
+            finds = {ast.unparse(t) for a in _rubric_markers.found_assignments(node, options.find_rows)
+                     for t in _flat_targets(a)}
+        found = []
+        for assignment in assignments:
+            for target in _flat_targets(assignment):
+                found.append((target, self._target_value(target), ast.unparse(target) in finds))
+        return found or None
 
     def _after_statement(self, options):
         """Keep the equations the statement made for the solver, with its
@@ -2132,6 +2184,20 @@ class Calculations:
         if lines:
             self.cell_output += "\n".join(lines) + "\n\n"
 
+    def _item_values(self, stmt):
+        """The values a marked statement assigned, as its rubric item
+        records them (D136): ``[{"target", "find", "value"}]``; a value
+        still unknown when the statement ran is read again (the solver's,
+        once solved)"""
+        found = []
+        for target, value, find in (getattr(self, "_marked_values", {}).get(stmt) or ()):
+            if value is _solver._MISSING or _unknowns.contains_unknown(value):
+                value = self._target_value(target)
+            record = _rubric_answers.value_record(value)
+            if record is not None:
+                found.append({"target": ast.unparse(target), "find": find, "value": record})
+        return found
+
     def _rubric_payload(self, rubric_markers, captured, options=None):
         """Build the rubric items for this run of the cell (``None`` if the
         cell has no markers) and record them for :func:`export_rubric`
@@ -2162,6 +2228,13 @@ class Calculations:
                 "display": mk.display or self.rubric_display or cell_display,
                 "line": cm.line,
             }
+            if mk.manual:
+                item["manual"] = True
+            if mk.tol is not None:
+                item["tol"] = mk.tol
+            values = self._item_values(cm.stmt)
+            if values:
+                item["values"] = values
             if cm.equation is not None or isinstance(captured.get(cm.stmt), Equation):
                 # a #= line, or an Equation(...) statement
                 ref = cm.stmt if cm.equation is None else _rubric_markers.EquationRef(cm.equation)
@@ -3357,6 +3430,9 @@ class _Shown:
     equations: dict = field(default_factory=dict)
     """row -> the :class:`Equation` of each ``#=`` line shown (its first
     pass's, in a loop), for a marker on it"""
+    assigned: list = field(default_factory=list)
+    """the assignments that ran outside any loop (an ``if``'s branch's),
+    whose targets' values its rubric item records (D136)"""
 
 
 class _Loop:
@@ -3619,6 +3695,8 @@ class _Hooks:
         elif isinstance(value, str) and markdown:
             step = {"text": value}
         if loop is None:
+            if isinstance(value, FormatCalculation):
+                self.shown.assigned.append(site.node)
             if markdown.strip():
                 self._emit(site, markdown, step)
         elif site.header and isinstance(value, FormatCalculation):
@@ -3847,6 +3925,7 @@ class Quantities:
         self.n = 1
         self.n_col = n_col
         self.entries = []  # (symbol, value) LaTeX pairs, for the rubric
+        self.names = []  # the variables named, whose values a rubric item records (D136)
         self.latex_string = f"{math_delim_begin}\\begin{{{math_latex_environment}}}{{ "
         if variables is not None:
             # a column's range, h[1:4], gives its entries' names (D37)
@@ -3854,6 +3933,7 @@ class Quantities:
 
             for variable in entry_names(variables, self.namespace):
                 self.add_variable(variable, **kwargs)
+                self.names.append(variable)
         else:
             for k, v in sorted(self.namespace.items()):
                 if not k.startswith("_"):

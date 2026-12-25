@@ -222,6 +222,17 @@ kiloJoule now needs Python 3.14.
     term, author, license or origin, or not used since a term
     (``--unused-since fa25``); ``validate --strict`` lists problems
     missing their authors, license or provenance.
+  - Scoring answers automatically, a start (roadmap feature 23): a
+    marked line in ``%%showcalc`` records the values it assigns in its
+    rubric item, and building a problem or an assignment writes two hash
+    files from them. The students' ``.solution_hashes`` holds the
+    ``find`` answers only, for ``check_solutions()``; the instructor's
+    ``<name>-Hashes.json``, beside the rubric, holds every valued item,
+    numbered as the score sheet numbers it, with its values, for
+    grading. ``checks: none`` in an assignment file (the default with
+    numbered copies) or ``build --checks none`` leaves the students'
+    file out, for an exam. New marker words for rubric items:
+    ``[3 manual]`` (never scored automatically) and ``[3 tol=5%]``.
   - ``export_pdf(handwork=...)`` and ``export_html(handwork=...)`` put a
     student's hand work beside their code, each part's pages just before
     its heading, matched by the page map the student version carries.

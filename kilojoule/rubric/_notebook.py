@@ -148,6 +148,10 @@ class _Item:
     seq: int = 0
     extra: List[str] = field(default_factory=list)  # [+] continuation lines
     container: Optional["_Part"] = None
+    values: List[dict] = field(default_factory=list)  # what its lines assigned (D136)
+    manual: bool = False
+    tol: Optional[float] = None
+    label: str = ""
 
 
 @dataclass
@@ -169,6 +173,11 @@ class RubricBuild:
     :ivar parts: ``(label, points)`` for each part, in order
     :ivar total: sum of the parts' points
     :ivar warnings: problems found, as human-readable messages
+    :ivar values: the scored items whose lines assigned values (roadmap
+        feature 23, D136), in rubric order: ``{"item": "a.3", "points",
+        "label", "manual", "tol", "values": [{"target", "find",
+        "record"}]}``, ``a.3`` being the score sheet's ``P1.a.3`` without
+        the problem
     """
 
     markdown: str
@@ -176,6 +185,7 @@ class RubricBuild:
     parts: list
     total: float
     warnings: list
+    values: list = field(default_factory=list)
 
 
 class _Builder:
@@ -187,6 +197,7 @@ class _Builder:
         self.last = None
         self.seq = 0
         self.labels = []
+        self.values = []  # scored items with values, numbered as the score sheet (D136)
         self.warnings = []
 
     def warn(self, message):
@@ -194,18 +205,25 @@ class _Builder:
             self.warnings.append(message)
 
     # ---------------------------------------------------------------- items
-    def add(self, kind, points, part, body, where, note=None, more=()):
+    def add(self, kind, points, part, body, where, note=None, more=(), values=(), manual=False, tol=None,
+            label=""):
         if kind == "append":
             if self.last is None:
                 self.warn(f"{where}: [+] has nothing earlier to add to, so it's listed on its own")
                 kind = "plain"
             else:
                 self.last.extra += [line for line in (body, *more) if line]
+                # its values count toward the item it's added to (D136)
+                self.last.values += list(values)
+                self.last.manual = self.last.manual or manual
+                if tol is not None:
+                    self.last.tol = tol
                 return
         if not body and kind == "plain":
             self.warn(f"{where}: [-] marker with nothing to list")
             return
-        item = _Item(kind, points, body, where, part=part, seq=self.seq, container=self.part)
+        item = _Item(kind, points, body, where, part=part, seq=self.seq, container=self.part,
+                     values=list(values), manual=manual, tol=tol, label=label or body)
         item.extra += [line for line in (*more, note) if line]
         self.seq += 1
         (self.part.items if self.part else self.orphans).append(item)
@@ -229,7 +247,9 @@ class _Builder:
         else:
             content = ""
         body, *more = _content_lines(it.get("label"), content, multiline)
-        self.add(it.get("kind"), it.get("points"), it.get("part"), body, where, more=more)
+        self.add(it.get("kind"), it.get("points"), it.get("part"), body, where, more=more,
+                 values=it.get("values") or (), manual=bool(it.get("manual")), tol=it.get("tol"),
+                 label=it.get("label") or "")
 
     # ------------------------------------------------------------- markdown
     def markdown_cell(self, source, where):
@@ -428,7 +448,25 @@ class _Builder:
             if isinstance(block, _Part):
                 block.items.sort(key=lambda it: it.seq)
 
+    def number_values(self, part):
+        """Each scored item of `part` with values, numbered as the score
+        sheet numbers it (its scored items in order, from 1)"""
+        scored = [it for it in part.items if it.kind == "points"]
+        for k, item in enumerate(scored, start=1):
+            if not item.values:
+                continue
+            self.values.append({
+                "item": f"{part.label}.{k}",
+                "points": item.points,
+                "label": item.label,
+                "manual": item.manual,
+                "tol": item.tol,
+                "values": [{"target": v["target"], "find": bool(v.get("find")), "record": v["value"]}
+                           for v in item.values],
+            })
+
     def render(self, title, source_name):
+        self.values = []
         self.resolve_moves()
         for item in self.orphans:
             if item.kind == "points":
@@ -471,6 +509,7 @@ class _Builder:
                         "(e.g. [10 points]) or mark items"
                     )
             parts.append((block.label, total))
+            self.number_values(block)
             heading = f"##### ({block.label}) ( / {fmt_points(total)} )"
             out += [f"{heading} {block.title}".rstrip()]
             if block.items:
@@ -529,4 +568,5 @@ def build_rubric(nb, source_name, title=None, session_runs=None):
         parts=parts,
         total=sum(points for _, points in parts),
         warnings=builder.warnings,
+        values=builder.values,
     )

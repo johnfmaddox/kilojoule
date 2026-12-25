@@ -95,6 +95,17 @@ eta_T = ...    # []
 - **An answer that kept code already assigns gets none**, though declaring it `Unknown(...)` in a kept Find section doesn't count: that names the answer, and the student still calculates it. A kept `%%showcalc` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
 - The export's report lists each scaffold: `add  scaffold for part (a) in place of cell 7: Wdot_T`.
 
+### The answers' hashes
+
+Building a problem or an assignment writes two hash files from the solution as saved (roadmap feature 23, D137), so run and save it first:
+
+- **The students' file**, `.solution_hashes` beside the student version, holds the `find` answers only. `kj.check_solutions(...)` in a kept cell checks a student's answers against it. Entries a solution's own `store_solutions()` cell wrote are kept in it too.
+- **Your file**, `<name>-Hashes.json` beside the rubric, holds every rubric item whose line assigns a value: the item's number in the rubric (`a.3`, the score sheet's `P1.a.3`), its points and label, and each value's hash and the value itself. It's never handed out. Grading will read it to score answers automatically ([roadmap feature 23](roadmap.md#23-scoring-answers-automatically)).
+
+For an exam, `checks: none` in the assignment file (or `build --checks none`) leaves the students' file out, so the answers can't be checked during the exam; it's the default when the assignment prints numbered copies, and `checks: find` otherwise. Your file is written either way.
+
+A hash of a value rounded to 3 figures can be undone by trying every 3-figure number, so the students' file hides the answers only from a student who doesn't try. That's why it holds only the answers students are asked for.
+
 ### `x = ...` in `%%showcalc`
 
 `x = ...` is a placeholder: the answer still to do.
@@ -270,7 +281,7 @@ To grade, `combine_handwork()` does this for every student and problem, and `bui
 The student version is written to `student/<name>.ipynb`, with the files it needs at the same relative paths, so the `student` folder can be handed out as it is:
 
 - Figures and links a kept Markdown cell shows (`![…](attachments/pan.png)`, `<img src="…">`). Figures only removed cells show are left behind, so a solution sketch doesn't leak.
-- `.solution_hashes`, if kept code calls `check_solutions()`. Run the solution first, so the hashes are current.
+- `.solution_hashes`: the `find` answers' hashes, written by `build` ([the answers' hashes](#the-answers-hashes)), and by `export_student()` alone a copy of the solution's own `.solution_hashes` if kept code calls `check_solutions()`. Run the solution first, so the hashes are current.
 - Anything else the kept code reads: `export_student(include=["data.csv"])`.
 
 The student version records the solution it came from and a fingerprint of its cells. `export_student()` replaces its own output freely, but not a file it didn't write (a CoCalc copy, say) or one edited since it wrote it, unless you pass `overwrite=True`.
@@ -283,13 +294,14 @@ A problem can live in a folder of its own, in one layout everywhere: in a proble
 Cylinder in Crossflow/
 ├── Cylinder in Crossflow.ipynb               the student version (generated)
 ├── Cylinder in Crossflow-Worksheet.pdf       (generated)
-├── .solution_hashes, Figures/ ...            (copied from Solution/)
+├── .solution_hashes                          the find answers' hashes (generated)
+├── Figures/ ...                              (copied from Solution/)
 └── Solution/
     ├── Cylinder in Crossflow-Solution.ipynb  the source, which you edit
     ├── Cylinder in Crossflow-Solution.pdf    (generated)
     ├── Cylinder in Crossflow-Solution.html   (generated)
     ├── Figures/ ...                          what the solution shows
-    └── Cylinder in Crossflow-Rubric.md, -Worksheet.tex, -Worksheet.json
+    └── Cylinder in Crossflow-Rubric.md, -Hashes.json, -Worksheet.tex, -Worksheet.json
 ```
 
 `Solution/` holds the source and everything only you have. The top level is made from it, and it's what students get. When solutions are handed out, they also get the `-Solution` notebook, PDF and HTML and the files the solution shows, never the rubric or the worksheet's source.
@@ -306,7 +318,7 @@ from kilojoule.assignments import build_problem
 build_problem("Cylinder in Crossflow")
 ```
 
-It writes the worksheet (in `Solution/`, its PDF copied to the top), the student version with the files it shows, the rubric if the notebook has rubric markers, and the solution's PDF and HTML. `--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's, `--run` runs the student version and reports its errors. `--execute` runs the solution in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()` and `export_worksheet()` follow the layout by themselves for a notebook in it: `Solution/<name>-Solution.ipynb` gives `<name>.ipynb` and `<name>-Worksheet`. In an assignment file, list the solution notebook (`Fin/Solution/Fin-Solution.ipynb`); its rubric is `Fin/Solution/Fin-Rubric.md`.
+It writes the worksheet (in `Solution/`, its PDF copied to the top), the student version with the files it shows, the rubric if the notebook has rubric markers, the [two hash files](#the-answers-hashes), and the solution's PDF and HTML. `--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's, `--run` runs the student version and reports its errors. `--execute` runs the solution in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()` and `export_worksheet()` follow the layout by themselves for a notebook in it: `Solution/<name>-Solution.ipynb` gives `<name>.ipynb` and `<name>-Worksheet`. In an assignment file, list the solution notebook (`Fin/Solution/Fin-Solution.ipynb`); its rubric is `Fin/Solution/Fin-Rubric.md`.
 
 To move a problem you already have into the layout:
 

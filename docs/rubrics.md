@@ -23,6 +23,8 @@ A marker is a bracket at the start of a comment.
 | `[student]` | kept in the student version, not a rubric item ([Student versions](assignments.md)) |
 | `[5 find]`, `[find]` | the line calculates one of its part's answers: the student version asks for it ([Student versions](assignments.md#answers-and-scaffolds)) |
 | `[15 pages=2]` | on a part heading: the part gets 2 work pages on the worksheet ([The worksheet](assignments.md#the-worksheet)) |
+| `[3 manual]` | never scored automatically: its points are for the method, which a value can't show |
+| `[3 tol=5%]` | a value within 5% of the solution's counts as correct when scoring automatically, for one read from a chart |
 
 Options combine, e.g. `[2 r @c]`. Text after the bracket is the item's label, or a note.
 
@@ -522,5 +524,7 @@ Grading packets need the `pypdf` package and score sheets need `openpyxl`: `pip 
 ## How it works
 
 When a `%%showcalc` cell with markers runs, it stores each marked item, including every stage of its equation's LaTeX, in its output's metadata. That data is saved with the notebook. `export_rubric()` reads it back in cell order, along with the markers and headings in Markdown cells.
+
+Each item also stores what its line assigned: each target as the solution writes it (`T[2]`, `Wdot_T`) and its value, in base units and in the units it's shown in. An `if`'s item stores what its branch assigned, a marked `kj.Summary([...])` the quantities it lists, and a `[+]` line adds its values to the item before it. Text, `#=` lines, `==` checks and loops store none: their items are graded by hand. A value is the one the line left, even if the cell assigns the name again later. The build makes the [two hash files](assignments.md#the-answers-hashes) from these values.
 
 Run inside the notebook, `export_rubric()` also uses this session's results for cells whose saved source matches. That way a cell you ran but haven't saved yet still contributes current values.

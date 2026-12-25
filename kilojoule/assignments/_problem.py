@@ -130,6 +130,7 @@ class ProblemBuild:
     :ivar rubric: the rubric written, if the notebook has rubric markers
     :ivar exports: the solution's PDF and HTML, as made
     :ivar run_errors: errors from running the student version (``run=True``)
+    :ivar hashes: the two hash files written (roadmap feature 23, D137)
     :ivar warnings: anything to check
     """
 
@@ -139,6 +140,7 @@ class ProblemBuild:
     rubric: Optional[Path] = None
     exports: List[Path] = field(default_factory=list)
     run_errors: List[RunError] = field(default_factory=list)
+    hashes: Optional["HashesExport"] = None
     warnings: List[str] = field(default_factory=list)
 
     def report(self) -> str:
@@ -154,6 +156,12 @@ class ProblemBuild:
             lines.append("  worksheet: " + ", ".join(rel(m) for m in made))
         if self.rubric is not None:
             lines.append(f"  rubric: {rel(self.rubric)}")
+        if self.hashes is not None and self.hashes.instructor is not None:
+            n = self.hashes.items
+            lines.append(f"  hashes, the instructor's: {rel(self.hashes.instructor)} ({n} item{'s' * (n != 1)})")
+        if self.hashes is not None and self.hashes.student is not None:
+            n = self.hashes.answers
+            lines.append(f"  hashes, the students': {rel(self.hashes.student)} ({n} answer{'s' * (n != 1)})")
         if self.exports:
             lines.append("  solution: " + ", ".join(rel(e) for e in self.exports))
         if self.run_errors:
@@ -205,7 +213,8 @@ def execute_in_place(notebook, kernel_name=None, timeout=600) -> List[str]:
 
 
 def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execute=False, overwrite=False,
-                  profile=None, style=None, preamble=None, engine=None, codes=True, extra=0) -> ProblemBuild:
+                  profile=None, style=None, preamble=None, engine=None, codes=True, extra=0,
+                  checks="find") -> ProblemBuild:
     """Make everything in a problem folder from its solution notebook
 
     Reads the solution as saved on disk, so run and save it first (or
@@ -232,9 +241,14 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     :param engine: the LaTeX engine
     :param codes: print each worksheet page's QR code
     :param extra: how many extra-work sheets the worksheet ends with
+    :param checks: ``find`` gives students the hashes of the answers they're
+        asked for (``.solution_hashes``); ``none`` gives them none, for an
+        exam (roadmap feature 23, D137). Every valued rubric item's hash
+        goes into the instructor's ``Solution/<name>-Hashes.json`` either way.
     :returns: a :class:`ProblemBuild`
     """
     from ..rubric import write_rubric
+    from ..rubric._answers import write_hashes
     from ..rubric._notebook import build_rubric
 
     found = find_problem(problem)
@@ -251,8 +265,9 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     result.warnings += [f"student version: {w}" for w in result.student.warnings]
 
     nb = json.loads(found.solution.read_bytes().decode("utf-8"))
+    built = build_rubric(nb, found.solution.name)
     if rubric is None:
-        rubric = build_rubric(nb, found.solution.name).total > 0
+        rubric = built.total > 0
     if rubric:
         try:
             made = write_rubric(found.solution, output=found.rubric, overwrite=overwrite)
@@ -260,6 +275,10 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
             result.warnings += [f"rubric: {w}" for w in made.build.warnings]
         except FileExistsError as e:
             result.warnings.append(f"rubric kept as it is: {e}")
+    # the two hash files: every valued item's for grading, the find answers' for students (D137)
+    result.hashes = write_hashes(found.solution, rubric=found.rubric, student=found.folder, checks=checks,
+                                 build=built)
+    result.warnings += [f"hashes: {w}" for w in result.hashes.warnings]
 
     if exports:
         from ..export import export_html, export_pdf
