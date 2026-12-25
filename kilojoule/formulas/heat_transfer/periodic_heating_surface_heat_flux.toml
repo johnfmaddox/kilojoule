@@ -1,0 +1,30 @@
+schema = 1
+name = "Periodic heating of a semi-infinite solid, surface heat flux"
+aliases = ["heat flux of a periodic surface temperature"]
+kind = "model"
+description = "Heat flux into a semi-infinite solid at its surface when the surface temperature oscillates as T_i + Delta_T sin(omega t), once the oscillation is steady"
+equation = "q_s = k*Delta_T*sqrt(omega/alpha)*sin(omega*t + pi/4)"
+output = "q_s"
+function_of = "t"
+note = "The flux leads the surface temperature by an eighth of a period and averages zero over one. Leave out t to get q_s as a function of time."
+instructions = "omega is the angular frequency, 2 pi/(the period)."
+assumptions = ["one-dimensional conduction", "constant properties", "the quasi-steady oscillation, long after the start"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["periodic_heating_temperature", "semi_infinite_surface_heat_flux"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "periodic"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+q_s = { quantity = "heat flux into the solid at its surface", units = "W/m^2", latex = "q''_s" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+Delta_T = { quantity = "amplitude of the surface temperature's oscillation", units = "K", latex = "\\Delta T" }
+omega = { quantity = "angular frequency of the oscillation", units = "rad/s", positive = true, latex = "\\omega" }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time", units = "s" }
+
+[[examples]]
+given = { k = 1, Delta_T = 10, omega = 7.27220521664304e-05, alpha = 5e-7, t = 0 }
+expect = { q_s = 85.27723 }

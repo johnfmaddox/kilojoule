@@ -101,7 +101,8 @@ def code(formula, target=None, names=None, style="python", options=None):
             used |= _all_names(line.split("  #")[0])
     math_names = sorted({_MATH[f] if f in _MATH else f for f in used}
                         & (set(_MATH.values()) | set(BUILTIN_CONSTANTS)) - {"abs"})
-    special = [SPECIAL_FUNCTIONS[f][1] for f in sorted(used & set(SPECIAL_FUNCTIONS))]
+    # each once: functions can share their code (the transient series)
+    special = list(dict.fromkeys(SPECIAL_FUNCTIONS[f][1] for f in sorted(used & set(SPECIAL_FUNCTIONS))))
     imports = ([f"from math import {', '.join(math_names)}"] if math_names else []) + special + imports
     head = imports + [""] if imports else []
     return "\n".join(lines + head + body) + "\n"

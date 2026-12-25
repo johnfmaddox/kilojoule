@@ -1,0 +1,33 @@
+schema = 1
+name = "Lumped capacitance, convection coefficient varying with temperature"
+aliases = ["lumped capacitance with free convection", "lumped capacitance with variable h"]
+kind = "model"
+description = "Temperature in time of a solid at a uniform temperature, initially T_i, in a fluid at T_inf, when the convection coefficient varies as a power of the temperature difference, h = C (T - T_inf)^n, as in free convection or boiling"
+equation = "T = T_inf + (T_i - T_inf)*(n*h_i*A_s*t/(rho*V*c_p) + 1)**(-1/n)"
+output = "T"
+function_of = "t"
+note = "Leave out t to get T as a function of time. h_i is the coefficient at the start, C (T_i - T_inf)^n. n = 1/4 for laminar free convection, about 1/3 for turbulent; n = 0 (a constant h) is lumped_capacitance_temperature."
+instructions = "n must not be 0. Check Bi = h_i (V/A_s)/k < 0.1 first: h only falls from h_i (n > 0)."
+assumptions = ["uniform temperature in the solid (Bi < 0.1)", "constant properties", "h = C (T - T_inf)^n", "fluid temperature constant from t = 0", "no radiation, heat generation or imposed heat flux"]
+see_also = ["lumped_capacitance_temperature", "general_lumped_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "lumped"]
+convection = ["free"]
+
+[symbols]
+T = { quantity = "temperature of the solid at time t", units = "K" }
+t = { quantity = "time since the exposure", units = "s" }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+n = { quantity = "exponent of the temperature difference in h" }
+h_i = { quantity = "convection coefficient at the start, C (T_i - T_inf)^n", units = "W/m^2/K", positive = true }
+A_s = { quantity = "surface area exposed to the fluid", units = "m^2", positive = true }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+
+[[examples]]
+given = { rho = 2700, V = 1e-4, c_p = 900, A_s = 0.0132, h_i = 10, n = 0.25, T_i = 500, T_inf = 300, t = 600 }
+expect = { T = 446.2021 }

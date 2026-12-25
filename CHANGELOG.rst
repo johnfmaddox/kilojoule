@@ -14,7 +14,8 @@ search it), conduction and radiation tools (``kj.conduction.Grid``,
 ``kj.radiation.Enclosure``), the processes table, mixtures, reactions
 and chemical equilibrium, surface tension in ``realfluid``,
 ``kj.Sources()``, student versions, worksheets and hand work
-(``kilojoule.assignments``), problem banks (``kj.problems``), and
+(``kilojoule.assignments``), automatic scoring of correct answers in
+the score sheet (``kilojoule.rubric``), problem banks (``kj.problems``), and
 course files handed out with git (``kilojoule.course``). Textbook data no longer
 ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
@@ -527,6 +528,32 @@ kiloJoule now needs Python 3.14.
   ``kj.Sources()``). In N/m, lbf/ft in English units. CoolProp's
   incompressible liquids say they have none. The deprecated
   ``tables.water.sigma_f`` calls it.
+- More transient conduction in ``heat_transfer``: 10 formulas from
+  Bergman's chapter 5 and the sources it cites (Carslaw and Jaeger 1959,
+  Schneider 1955, Lavine and Bergman 2008):
+
+  - general lumped capacitance: the time to cool or heat by radiation
+    alone (to surroundings or deep space), convection with an applied
+    heat flux and heat generation, and a convection coefficient that
+    varies as a power of the temperature difference;
+  - the exact series solutions of the plane wall, long cylinder and
+    sphere, their temperature and the heat transferred, good at any
+    Fourier number (the one-term forms need Fo > 0.2);
+  - Table 5.2: the surface heat flux of a semi-infinite solid, a wall,
+    cylinder or sphere, or an object in an infinite medium, its surface
+    held at a temperature or given a constant flux (find T_s);
+  - product solutions for a short cylinder, a rectangular bar or brick,
+    and semi-infinite plates, bars and cylinders;
+  - periodic heating of a semi-infinite solid, its temperature and
+    surface heat flux;
+  - the transient finite-difference equations of Table 5.3, explicit
+    and implicit, for the steady formula's five nodes.
+
+  ``textbooks.bergman7`` and ``bergman8`` number them. The series are
+  new functions of the formula grammar, ``plane_wall_theta(Bi, Fo,
+  x/L)`` and the like, with ``erfcx``; not star-exported. A case's
+  condition can now test one of the formula's intermediates
+  (``"Fo < 0.2"``).
 - An option the values given decide needn't be named: giving ``T_s``
   to ``plane_wall_generation_temperature`` means both surfaces are at
   it, giving ``T_s1`` and ``T_s2`` that they differ.

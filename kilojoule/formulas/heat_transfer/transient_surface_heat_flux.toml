@@ -1,0 +1,124 @@
+schema = 1
+name = "Transient conduction, constant surface temperature or heat flux"
+aliases = ["dimensionless transient heat rate", "q* of transient conduction", "small and large time solutions"]
+kind = "correlation"
+description = "Heat flux at the surface of a semi-infinite solid, a plane wall, long cylinder or sphere (into it), or a sphere or other object in an infinite medium (out into it), from the moment its surface is held at T_s or receives a constant flux"
+equation = "q_s = q_star*k*(T_s - T_i)/L_c"
+output = "q_s"
+note = "q* = q_s L_c/(k (T_s - T_i)) against Fo = alpha t/L_c^2. Inside a wall, cylinder or sphere these are approximations, within 1.7%, 0.8% and 6.3% (constant temperature) or 5.3%, 2.1% and 4.5% (constant flux), worst at Fo = 0.2; the semi-infinite solid and the sphere in a medium are exact. For a constant flux, give q_s and find T_s, the surface temperature at time t: .evaluate(\"T_s\", ...)."
+instructions = "L_c is L, the half-thickness, for a plane wall of thickness 2L heated on both faces (or of thickness L with one face insulated), r_o for a cylinder or sphere, and (A_s/(4 pi))^(1/2) for an object in an infinite medium, any length for the semi-infinite solid. T_i is the initial temperature of the solid, or of the medium. An object of another shape in a medium takes its steady q*_ss (infinite_medium_conduction lists them); with a constant flux its value is approximate, of unknown accuracy."
+assumptions = ["one-dimensional transient conduction (all but the object in a medium)", "constant properties", "uniform initial temperature", "surface temperature or heat flux constant from t = 0"]
+references = [{ key = "Lavine2008" }, { key = "Yovanovich1998" }, { key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_surface_heat_flux", "exact_series_heat_transfer", "infinite_medium_conduction"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid", "plane wall", "circular cylinder", "sphere"]
+
+[options]
+surface = ["constant temperature", "constant heat flux"]
+geometry = ["semi-infinite solid", "plane wall", "cylinder", "sphere", "sphere in a medium", "object in a medium"]
+
+[intermediates]
+Fo = "alpha*t/L_c**2"
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "semi-infinite solid" }
+intermediates = { q_star = "1/sqrt(pi*Fo)" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "plane wall", condition = "Fo < 0.2" }
+intermediates = { q_star = "1/sqrt(pi*Fo)" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "plane wall", condition = "Fo >= 0.2" }
+intermediates = { q_star = "2*exp(-(pi/2)**2*Fo)" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "cylinder", condition = "Fo < 0.2" }
+intermediates = { q_star = "1/sqrt(pi*Fo) - 0.50 - 0.65*Fo" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "cylinder", condition = "Fo >= 0.2" }
+intermediates = { q_star = "2*exp(-2.4050**2*Fo)" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "sphere", condition = "Fo < 0.2" }
+intermediates = { q_star = "1/sqrt(pi*Fo) - 1" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "sphere", condition = "Fo >= 0.2" }
+intermediates = { q_star = "2*exp(-pi**2*Fo)" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "sphere in a medium" }
+intermediates = { q_star = "1/sqrt(pi*Fo) + 1" }
+
+[[cases]]
+when = { surface = "constant temperature", geometry = "object in a medium" }
+intermediates = { q_star = "1/sqrt(pi*Fo) + q_ss" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "semi-infinite solid" }
+intermediates = { q_star = "sqrt(pi/Fo)/2" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "plane wall", condition = "Fo < 0.2" }
+intermediates = { q_star = "sqrt(pi/Fo)/2" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "plane wall", condition = "Fo >= 0.2" }
+intermediates = { q_star = "1/(Fo + 1/3)" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "cylinder", condition = "Fo < 0.2" }
+intermediates = { q_star = "sqrt(pi/Fo)/2 - pi/8" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "cylinder", condition = "Fo >= 0.2" }
+intermediates = { q_star = "1/(2*Fo + 1/4)" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "sphere", condition = "Fo < 0.2" }
+intermediates = { q_star = "sqrt(pi/Fo)/2 - pi/4" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "sphere", condition = "Fo >= 0.2" }
+intermediates = { q_star = "1/(3*Fo + 1/5)" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "sphere in a medium" }
+intermediates = { q_star = "1/(1 - erfcx(sqrt(Fo)))" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "object in a medium", condition = "Fo < 0.2" }
+intermediates = { q_star = "sqrt(pi/Fo)/2 + pi/4" }
+
+[[cases]]
+when = { surface = "constant heat flux", geometry = "object in a medium", condition = "Fo >= 0.2" }
+intermediates = { q_star = "q_ss + 0.77/sqrt(Fo)" }
+
+[symbols]
+q_s = { quantity = "heat flux at the surface, into the solid (or out into the medium)", units = "W/m^2", latex = "q''_s" }
+q_star = { quantity = "dimensionless heat rate, q_s L_c/(k (T_s - T_i))", latex = "q^*" }
+Fo = { quantity = "Fourier number, alpha t/L_c^2", latex = "\\mathrm{Fo}", positive = true }
+q_ss = { quantity = "steady dimensionless heat rate of the object in a medium", latex = "q^*_{ss}", positive = true }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the change at the surface", units = "s", positive = true }
+L_c = { quantity = "length scale: L, r_o, or (A_s/(4 pi))^(1/2) for an object in a medium", units = "m", positive = true }
+T_s = { quantity = "surface temperature (at time t, for a constant flux)", units = "K" }
+T_i = { quantity = "initial temperature of the solid (or of the medium)", units = "K" }
+
+[[examples]]
+given = { k = 1, alpha = 1e-6, t = 10, L_c = 0.01, T_s = 350, T_i = 300, surface = "constant temperature", geometry = "plane wall" }
+expect = { q_s = 8920.62 }
+
+[[examples]]
+given = { k = 1, alpha = 1e-6, t = 100, L_c = 0.01, T_s = 350, T_i = 300, surface = "constant temperature", geometry = "plane wall" }
+expect = { q_s = 848.050 }
+
+[[examples]]
+given = { k = 1, alpha = 1e-6, t = 5000, L_c = 0.01, q_s = 1000, T_i = 300, surface = "constant heat flux", geometry = "cylinder" }
+expect = { T_s = 1302.5 }

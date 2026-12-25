@@ -893,6 +893,15 @@ REFERENCES = (
         access="print book (libraries)",
         note="dimensionless conduction heat rates of objects in an infinite medium",
     ),
+    Reference(
+        key="Lavine2008", authors=("A. S. Lavine", "T. L. Bergman"), year=2008,
+        title="Small and Large Time Solutions for Surface Temperature, Surface Heat Flux, and Energy "
+              "Input in Transient, One-Dimensional Heat Conduction",
+        publication="Journal of Heat Transfer", volume="130", pages="101302",
+        doi="10.1115/1.2945902", access=_PAYWALLED,
+        note="transient heat rates of a plane wall, cylinder and sphere at a constant surface "
+             "temperature or heat flux, and their approximations",
+    ),
     # ---- radiation (kilojoule.formulas, heat_transfer)
     Reference(
         key="SiegelHowell1968", authors=("R. Siegel", "J. R. Howell"), year=1968,

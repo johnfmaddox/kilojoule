@@ -1,0 +1,3 @@
+schema = 1
+extends = "heat_transfer.exact_series_temperature"
+references = [{ key = "Bergman2017", where = "Eqs. (5.42a), (5.50a), (5.51a); Eqs. (5.42b), (5.50b), (5.51b); Eqs. (5.42c), (5.50c), (5.51c)" }]

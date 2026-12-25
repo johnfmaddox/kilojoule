@@ -38,6 +38,13 @@ _SPECIAL_FUNCTIONS = {
     "erf": "\\operatorname{erf}", "erfc": "\\operatorname{erfc}", "erfinv": "\\operatorname{erf}^{-1}",
     "ierfc": "\\operatorname{ierfc}", "Gamma": "\\Gamma", "exp1": "E_{1}",
     "blackbody_fraction": "F_{0 \\rightarrow \\lambda}",
+    # the exact series of transient conduction (kilojoule._transient)
+    "plane_wall_theta": "\\theta^*_{\\mathrm{wall}}", "cylinder_theta": "\\theta^*_{\\mathrm{cyl}}",
+    "sphere_theta": "\\theta^*_{\\mathrm{sph}}",
+    "plane_wall_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{wall}}",
+    "cylinder_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{cyl}}",
+    "sphere_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{sph}}",
+    "erfcx": "\\operatorname{erfcx}",
 }
 
 # pint's methods that give a quantity in other units

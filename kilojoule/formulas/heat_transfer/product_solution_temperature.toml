@@ -1,0 +1,84 @@
+schema = 1
+name = "Product solution, multidimensional transient conduction"
+aliases = ["multidimensional effects", "product solution", "short cylinder transient", "rectangular bar transient", "Newman's product rule"]
+kind = "model"
+description = "Temperature in a solid bounded by plane walls, a long cylinder and semi-infinite solids, initially at T_i and suddenly exposed on every face to a fluid at T_inf: the product of each direction's one-dimensional dimensionless temperature"
+output = "T"
+note = "P is the plane wall's (T - T_inf)/(T_i - T_inf) across a thickness 2L, by the exact series; C the long cylinder's; S the semi-infinite solid's, from its surface. A short cylinder is C(r) P(x_1); a cube or brick P(x_1) P(x_2) P(x_3)."
+instructions = "x_1, x_2 and x_3 are measured from the midplanes of the walls of half-thickness L_1, L_2 and L_3; r from the axis of a cylinder of radius r_o; x_s from the surface of the semi-infinite direction. Every surface has the same h and T_inf. For a surface suddenly held at T_s, give a very large h and T_s for T_inf."
+assumptions = ["transient conduction, separable in its directions", "constant properties and h, the same on every surface", "uniform initial temperature", "fluid temperature constant from t = 0", "no heat generation"]
+references = [{ key = "Schneider1955" }, { key = "CarslawJaeger1959" }]
+see_also = ["exact_series_temperature", "one_term_temperature", "semi_infinite_solid_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "two-dimensional", "three-dimensional"]
+geometry = ["semi-infinite plate", "rectangular bar", "semi-infinite cylinder", "semi-infinite rectangular bar", "rectangular parallelepiped", "short cylinder"]
+
+[options]
+geometry = ["semi-infinite plate", "infinite rectangular bar", "semi-infinite cylinder", "semi-infinite rectangular bar", "rectangular parallelepiped", "short cylinder"]
+
+[[cases]]
+when = { geometry = "semi-infinite plate" }
+intermediates = { S = "1 - (erfc(x_s/(2*sqrt(alpha*t))) - exp(h*x_s/k + h**2*alpha*t/k**2)*erfc(x_s/(2*sqrt(alpha*t)) + h*sqrt(alpha*t)/k))", P_1 = "plane_wall_theta(h*L_1/k, alpha*t/L_1**2, x_1/L_1)" }
+equation = "T = T_inf + (T_i - T_inf)*S*P_1"
+
+[[cases]]
+when = { geometry = "infinite rectangular bar" }
+intermediates = { P_1 = "plane_wall_theta(h*L_1/k, alpha*t/L_1**2, x_1/L_1)", P_2 = "plane_wall_theta(h*L_2/k, alpha*t/L_2**2, x_2/L_2)" }
+equation = "T = T_inf + (T_i - T_inf)*P_1*P_2"
+
+[[cases]]
+when = { geometry = "semi-infinite cylinder" }
+intermediates = { S = "1 - (erfc(x_s/(2*sqrt(alpha*t))) - exp(h*x_s/k + h**2*alpha*t/k**2)*erfc(x_s/(2*sqrt(alpha*t)) + h*sqrt(alpha*t)/k))", C = "cylinder_theta(h*r_o/k, alpha*t/r_o**2, r/r_o)" }
+equation = "T = T_inf + (T_i - T_inf)*C*S"
+
+[[cases]]
+when = { geometry = "semi-infinite rectangular bar" }
+intermediates = { S = "1 - (erfc(x_s/(2*sqrt(alpha*t))) - exp(h*x_s/k + h**2*alpha*t/k**2)*erfc(x_s/(2*sqrt(alpha*t)) + h*sqrt(alpha*t)/k))", P_1 = "plane_wall_theta(h*L_1/k, alpha*t/L_1**2, x_1/L_1)", P_2 = "plane_wall_theta(h*L_2/k, alpha*t/L_2**2, x_2/L_2)" }
+equation = "T = T_inf + (T_i - T_inf)*S*P_1*P_2"
+
+[[cases]]
+when = { geometry = "rectangular parallelepiped" }
+intermediates = { P_1 = "plane_wall_theta(h*L_1/k, alpha*t/L_1**2, x_1/L_1)", P_2 = "plane_wall_theta(h*L_2/k, alpha*t/L_2**2, x_2/L_2)", P_3 = "plane_wall_theta(h*L_3/k, alpha*t/L_3**2, x_3/L_3)" }
+equation = "T = T_inf + (T_i - T_inf)*P_1*P_2*P_3"
+
+[[cases]]
+when = { geometry = "short cylinder" }
+intermediates = { C = "cylinder_theta(h*r_o/k, alpha*t/r_o**2, r/r_o)", P_1 = "plane_wall_theta(h*L_1/k, alpha*t/L_1**2, x_1/L_1)" }
+equation = "T = T_inf + (T_i - T_inf)*C*P_1"
+
+[symbols]
+T = { quantity = "temperature at the point and time t", units = "K" }
+S = { quantity = "semi-infinite solid's dimensionless temperature at x_s", latex = "S\\left(x_s, t\\right)" }
+P_1 = { quantity = "plane wall's dimensionless temperature at x_1", latex = "P\\left(x_1, t\\right)" }
+P_2 = { quantity = "plane wall's dimensionless temperature at x_2", latex = "P\\left(x_2, t\\right)" }
+P_3 = { quantity = "plane wall's dimensionless temperature at x_3", latex = "P\\left(x_3, t\\right)" }
+C = { quantity = "long cylinder's dimensionless temperature at r", latex = "C\\left(r, t\\right)" }
+x_1 = { quantity = "distance from the midplane of the first pair of faces", units = "m" }
+x_2 = { quantity = "distance from the midplane of the second pair of faces", units = "m" }
+x_3 = { quantity = "distance from the midplane of the third pair of faces", units = "m" }
+L_1 = { quantity = "half the distance between the first pair of faces", units = "m", positive = true }
+L_2 = { quantity = "half the distance between the second pair of faces", units = "m", positive = true }
+L_3 = { quantity = "half the distance between the third pair of faces", units = "m", positive = true }
+x_s = { quantity = "distance from the end face, in the semi-infinite direction", units = "m" }
+r = { quantity = "distance from the axis", units = "m" }
+r_o = { quantity = "radius of the cylinder", units = "m", positive = true }
+h = { quantity = "convection coefficient, on every surface", units = "W/m^2/K", positive = true }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the exposure", units = "s", positive = true }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 20, r_o = 0.02, r = 0, L_1 = 0.02, x_1 = 0, T_i = 500, T_inf = 300, geometry = "short cylinder" }
+expect = { T = 384.7595 }
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 20, L_1 = 0.02, x_1 = 0, L_2 = 0.02, x_2 = 0, L_3 = 0.02, x_3 = 0, T_i = 500, T_inf = 300, geometry = "rectangular parallelepiped" }
+expect = { T = 392.2083 }
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 20, L_1 = 0.02, x_1 = 0, x_s = 0.01, T_i = 500, T_inf = 300, geometry = "semi-infinite plate" }
+expect = { T = 415.2805 }

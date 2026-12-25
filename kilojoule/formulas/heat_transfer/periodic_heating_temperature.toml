@@ -1,0 +1,37 @@
+schema = 1
+name = "Periodic heating of a semi-infinite solid, temperature"
+aliases = ["periodic surface temperature", "sinusoidal surface temperature", "daily temperature wave in the ground"]
+kind = "model"
+description = "Temperature in a semi-infinite solid whose surface temperature oscillates as T_i + Delta_T sin(omega t), once the oscillation is steady"
+equation = "T = T_i + Delta_T*exp(-x*sqrt(omega/(2*alpha)))*sin(omega*t - x*sqrt(omega/(2*alpha)))"
+output = "T"
+function_of = "t"
+note = "The swing falls off as exp(-x sqrt(omega/2 alpha)) and lags the surface's by x sqrt(1/(2 alpha omega)) in time: to 6% at the penetration depth 4 sqrt(alpha/omega). Leave out t to get T as a function of time."
+instructions = "omega is the angular frequency, 2 pi/(the period): 2 pi/(24 h) for a daily cycle. T_i is the mean temperature, about which the surface's swings by Delta_T."
+assumptions = ["one-dimensional conduction", "constant properties", "the quasi-steady oscillation, long after the start"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["periodic_heating_surface_heat_flux", "semi_infinite_solid_temperature", "penetration_depth"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "periodic"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+T = { quantity = "temperature at depth x and time t", units = "K" }
+x = { quantity = "depth below the surface", units = "m" }
+t = { quantity = "time", units = "s" }
+T_i = { quantity = "mean temperature, about which the surface's oscillates", units = "K" }
+Delta_T = { quantity = "amplitude of the surface temperature's oscillation", units = "K", latex = "\\Delta T" }
+omega = { quantity = "angular frequency of the oscillation", units = "rad/s", positive = true, latex = "\\omega" }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+
+[[figures]]
+file = "figures/semi_infinite_solid.svg"
+symbols = ["T_i", "x"]
+caption = "A semi-infinite solid initially at T_i; from t = 0 its surface (x = 0) is held at T_s, receives a flux q''_o, or is exposed to a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { T_i = 283.15, Delta_T = 10, omega = 7.27220521664304e-05, alpha = 5e-7, x = 0.1, t = 21600 }
+expect = { T = 285.9542 }
