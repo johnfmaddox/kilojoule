@@ -357,6 +357,19 @@ def _read_toml(path: Path) -> Tuple[Optional[dict], Optional[str]]:
         return None, f"isn't valid TOML: {error}"
 
 
+class _Note(str):
+    """A problem with a file, and the keys it's at (``at``), for an editor
+    to mark (:mod:`kilojoule.settings`)"""
+
+    at: tuple = ()
+
+
+def _note(message, *at) -> _Note:
+    note = _Note(message)
+    note.at = at
+    return note
+
+
 def _strings(value) -> Tuple[str, ...]:
     if value is None:
         return ()
@@ -365,36 +378,41 @@ def _strings(value) -> Tuple[str, ...]:
     return tuple(str(v) for v in value)
 
 
-def read_bank(folder: Path, place: str) -> Tuple[Optional[Bank], List[Tuple[Path, str]]]:
+def read_bank(folder: Path, place: str, data: Optional[dict] = None) -> Tuple[Optional[Bank], List[Tuple[Path, str]]]:
     """The bank in `folder` (from its ``bank.toml``), and its problems
-    (``(path, message)``)"""
+    (``(path, message)``)
+
+    :param data: what the file says, if it isn't saved yet
+    """
     path = folder / BANK_FILE
-    data, error = _read_toml(path)
+    data, error = _read_toml(path) if data is None else (data, None)
     if data is None:
         return None, [(path, error)]
     problems = []
     unknown = sorted(set(data) - set(BANK_FIELDS))
     if unknown:
-        problems.append((path, f"has fields kiloJoule doesn't know: {', '.join(unknown)} "
-                               f"(a bank's fields: {', '.join(BANK_FIELDS)})"))
+        problems.append((path, _note(f"has fields kiloJoule doesn't know: {', '.join(unknown)} "
+                                     f"(a bank's fields: {', '.join(BANK_FIELDS)})", *unknown[:1])))
     if data.get("schema", SCHEMA) != SCHEMA:
-        problems.append((path, f"is schema {data.get('schema')!r}; this kiloJoule reads schema {SCHEMA}"))
+        problems.append((path, _note(f"is schema {data.get('schema')!r}; this kiloJoule reads schema {SCHEMA}",
+                                     "schema")))
     prefix = data.get("prefix")
     if not isinstance(prefix, str) or not PREFIX_RE.match(prefix):
-        problems.append((path, f"needs a prefix of two to four capital letters, as in prefix = \"HT\" "
-                               f"(it has {prefix!r}); its problems are skipped"))
+        problems.append((path, _note(f"needs a prefix of two to four capital letters, as in prefix = \"HT\" "
+                                     f"(it has {prefix!r}); its problems are skipped", "prefix")))
         return None, problems
     applies_to = {}
     for name, values in (data.get("applies_to") or {}).items():
         applies_to[name] = list(_strings(values))
     last = data.get("last", 0)
     if not isinstance(last, int) or last < 0:
-        problems.append((path, f"last = {last!r} isn't a whole number; it's taken as 0"))
+        problems.append((path, _note(f"last = {last!r} isn't a whole number; it's taken as 0", "last")))
         last = 0
     exclude = _strings(data.get("exclude"))
     for name in exclude:
         if not (folder / name).is_dir():
-            problems.append((path, f"exclude names {name!r}, which isn't a folder in the bank"))
+            problems.append((path, _note(f"exclude names {name!r}, which isn't a folder in the bank",
+                                         "exclude", exclude.index(name))))
     authors, copyright_, license_ = _read_rights(data, path, problems)
     return Bank(prefix, folder, place, str(data.get("title", "")), str(data.get("description", "")),
                 applies_to, last, exclude, authors, copyright_, license_), problems
@@ -406,13 +424,13 @@ def _read_rights(data: dict, path: Path, problems: list) -> Tuple[Tuple[str, ...
     authors = data.get("authors")
     if authors is not None and not (isinstance(authors, str) or (
             isinstance(authors, list) and all(isinstance(a, str) for a in authors))):
-        problems.append((path, f"authors = {authors!r} must be a name or a list of names"))
+        problems.append((path, _note(f"authors = {authors!r} must be a name or a list of names", "authors")))
         authors = None
     found = [_strings(authors)]
     for name in ("copyright", "license"):
         value = data.get(name, "")
         if not isinstance(value, str):
-            problems.append((path, f"{name} = {value!r} must be a string"))
+            problems.append((path, _note(f"{name} = {value!r} must be a string", name)))
             value = ""
         found.append(value.strip())
     return tuple(found)
@@ -422,20 +440,21 @@ def _read_provenance(data, path: Path, problems: list, derived_from=None) -> Pro
     if data is None:
         return Provenance()
     if not isinstance(data, dict):
-        problems.append((path, "provenance must be a table, [provenance]"))
+        problems.append((path, _note("provenance must be a table, [provenance]", "provenance")))
         return Provenance()
     unknown = sorted(set(data) - set(PROVENANCE_FIELDS))
     if unknown:
-        problems.append((path, f"[provenance] has fields kiloJoule doesn't know: {', '.join(unknown)} "
-                               f"(its fields: {', '.join(PROVENANCE_FIELDS)})"))
+        problems.append((path, _note(f"[provenance] has fields kiloJoule doesn't know: {', '.join(unknown)} "
+                                     f"(its fields: {', '.join(PROVENANCE_FIELDS)})", "provenance", unknown[0])))
     values = {name: str(data.get(name, "")).strip() for name in PROVENANCE_FIELDS}
     origin = values["origin"]
     if origin and origin not in ORIGINS:
-        problems.append((path, f"[provenance] origin = {origin!r} isn't one of {', '.join(ORIGINS)}"))
+        problems.append((path, _note(f"[provenance] origin = {origin!r} isn't one of {', '.join(ORIGINS)}",
+                                     "provenance", "origin")))
     if origin in ("adapted", "copied") and not (values["source"] or values["reference"] or values["url"]
                                                  or derived_from):
-        problems.append((path, f"[provenance] says it's {origin} but not from what: give source = "
-                               "\"...\" (a citation), reference or url"))
+        problems.append((path, _note(f"[provenance] says it's {origin} but not from what: give source = "
+                                     "\"...\" (a citation), reference or url", "provenance", "origin")))
     return Provenance(**values)
 
 
@@ -445,29 +464,31 @@ def _read_uses(data, path: Path, problems: list) -> Tuple[Use, ...]:
     if isinstance(data, dict):
         data = [data]
     if not isinstance(data, list) or not all(isinstance(entry, dict) for entry in data):
-        problems.append((path, "used must be tables, one [[used]] for each time the problem was used"))
+        problems.append((path, _note("used must be tables, one [[used]] for each time the problem was used", "used")))
         return ()
     uses, seen = [], set()
     for n, entry in enumerate(data, 1):
         where = f"[[used]] number {n}"
         unknown = sorted(set(entry) - set(USE_FIELDS))
         if unknown:
-            problems.append((path, f"{where} has fields kiloJoule doesn't know: {', '.join(unknown)} "
-                                   f"(its fields: {', '.join(USE_FIELDS)})"))
+            problems.append((path, _note(f"{where} has fields kiloJoule doesn't know: {', '.join(unknown)} "
+                                         f"(its fields: {', '.join(USE_FIELDS)})", "used", n - 1, unknown[0])))
         course = str(entry.get("course", "")).strip()
         if not course:
-            problems.append((path, f"{where} has no course"))
+            problems.append((path, _note(f"{where} has no course", "used", n - 1, "course")))
         term = None
         if "term" not in entry:
-            problems.append((path, f"{where} has no term (as in term = \"Spring 2023\")"))
+            problems.append((path, _note(f"{where} has no term (as in term = \"Spring 2023\")",
+                                         "used", n - 1, "term")))
         else:
             try:
                 term = Term.parse(entry["term"])
             except ValueError as error:
-                problems.append((path, f"{where}: {error}"))
+                problems.append((path, _note(f"{where}: {error}", "used", n - 1, "term")))
         kind = str(entry.get("kind", "")).strip()
         if kind and kind not in USE_KINDS:
-            problems.append((path, f"{where}: kind {kind!r} isn't one of {', '.join(USE_KINDS)}"))
+            problems.append((path, _note(f"{where}: kind {kind!r} isn't one of {', '.join(USE_KINDS)}",
+                                         "used", n - 1, "kind")))
         date = entry.get("date")
         if isinstance(date, datetime.datetime):
             date = date.date()
@@ -475,16 +496,19 @@ def _read_uses(data, path: Path, problems: list) -> Tuple[Use, ...]:
             try:
                 date = datetime.date.fromisoformat(date.strip())
             except ValueError:
-                problems.append((path, f"{where}: date = {date!r} isn't a date (write 2023-02-15)"))
+                problems.append((path, _note(f"{where}: date = {date!r} isn't a date (write 2023-02-15)",
+                                             "used", n - 1, "date")))
                 date = None
         elif date is not None and not isinstance(date, datetime.date):
-            problems.append((path, f"{where}: date = {date!r} isn't a date (write 2023-02-15)"))
+            problems.append((path, _note(f"{where}: date = {date!r} isn't a date (write 2023-02-15)",
+                                         "used", n - 1, "date")))
             date = None
         flags = {}
         for name in ("solutions", "public"):
             value = entry.get(name, False)
             if not isinstance(value, bool):
-                problems.append((path, f"{where}: {name} = {value!r} must be true or false"))
+                problems.append((path, _note(f"{where}: {name} = {value!r} must be true or false",
+                                             "used", n - 1, name)))
                 value = False
             flags[name] = value
         use = Use(course, term, str(entry.get("assignment", "")).strip(), kind, str(entry.get("version", "")).strip(),
@@ -492,66 +516,72 @@ def _read_uses(data, path: Path, problems: list) -> Tuple[Use, ...]:
                   str(entry.get("note", "")).strip())
         key = (_loose(use.course), use.term, _loose(use.assignment), _loose(use.version))
         if course and term and key in seen:
-            problems.append((path, f"{where} repeats an earlier one ({use})"))
+            problems.append((path, _note(f"{where} repeats an earlier one ({use})", "used", n - 1)))
         seen.add(key)
         uses.append(use)
     return tuple(uses)
 
 
-def read_problem(path: Path, bank: Optional[Bank] = None) -> Tuple[Optional[Problem], List[Tuple[Path, str]]]:
+def read_problem(path: Path, bank: Optional[Bank] = None,
+                 data: Optional[dict] = None) -> Tuple[Optional[Problem], List[Tuple[Path, str]]]:
     """The problem a ``problem.toml`` describes, and its
-    problems (``(path, message)``); ``None`` when it has no usable ID"""
-    data, error = _read_toml(path)
+    problems (``(path, message)``); ``None`` when it has no usable ID
+
+    :param data: what the file says, if it isn't saved yet
+    """
+    data, error = _read_toml(path) if data is None else (data, None)
     if data is None:
         return None, [(path, error)]
     problems = []
     unknown = sorted(set(data) - set(PROBLEM_FIELDS))
     if unknown:
-        problems.append((path, f"has fields kiloJoule doesn't know: {', '.join(unknown)} "
-                               f"(a problem's fields: {', '.join(PROBLEM_FIELDS)})"))
+        problems.append((path, _note(f"has fields kiloJoule doesn't know: {', '.join(unknown)} "
+                                     f"(a problem's fields: {', '.join(PROBLEM_FIELDS)})", *unknown[:1])))
     if data.get("schema", SCHEMA) != SCHEMA:
-        problems.append((path, f"is schema {data.get('schema')!r}; this kiloJoule reads schema {SCHEMA}"))
+        problems.append((path, _note(f"is schema {data.get('schema')!r}; this kiloJoule reads schema {SCHEMA}",
+                                     "schema")))
     pid = data.get("id")
     match = ID_RE.match(pid) if isinstance(pid, str) else None
     if match is None:
-        problems.append((path, f"needs an id, its bank's prefix and a number, as in id = \"HT-0142\" "
-                               f"(it has {pid!r}); the problem is skipped"))
+        problems.append((path, _note(f"needs an id, its bank's prefix and a number, as in id = \"HT-0142\" "
+                                     f"(it has {pid!r}); the problem is skipped", "id")))
         return None, problems
     if bank is not None and match.group("prefix") != bank.prefix:
-        problems.append((path, f"{pid} isn't an ID of the bank it's in, whose prefix is {bank.prefix} "
-                               f"({bank.path}); the problem is skipped"))
+        problems.append((path, _note(f"{pid} isn't an ID of the bank it's in, whose prefix is {bank.prefix} "
+                                     f"({bank.path}); the problem is skipped", "id")))
         return None, problems
     folder = path.parent
     title = data.get("title")
     if not title:
-        problems.append((path, "has no title"))
+        problems.append((path, _note("has no title", "title")))
         title = folder.name
     kind = _strings(data.get("kind"))
     for k in kind:
         if k not in KINDS:
-            problems.append((path, f"kind {k!r} isn't one of {', '.join(KINDS)}"))
+            problems.append((path, _note(f"kind {k!r} isn't one of {', '.join(KINDS)}", "kind")))
     minutes = data.get("minutes")
     if minutes is not None and (not isinstance(minutes, (int, float)) or minutes <= 0):
-        problems.append((path, f"minutes = {minutes!r} isn't a positive number"))
+        problems.append((path, _note(f"minutes = {minutes!r} isn't a positive number", "minutes")))
         minutes = None
     derived = data.get("derived_from")
     if derived is not None and (not isinstance(derived, str) or not ID_RE.match(derived)):
-        problems.append((path, f"derived_from = {derived!r} isn't a problem ID"))
+        problems.append((path, _note(f"derived_from = {derived!r} isn't a problem ID", "derived_from")))
         derived = None
     applies_to = data.get("applies_to") or {}
     if not isinstance(applies_to, dict):
-        problems.append((path, "applies_to must be a table, [applies_to]"))
+        problems.append((path, _note("applies_to must be a table, [applies_to]", "applies_to")))
         applies_to = {}
     if bank is not None:
         for name, value in applies_to.items():
             if name not in bank.applies_to:
-                problems.append((path, f"applies_to has {name!r}, which the bank's {BANK_FILE} doesn't list"
-                                 + (f" (it lists {', '.join(bank.applies_to)})" if bank.applies_to else "")))
+                problems.append((path, _note(f"applies_to has {name!r}, which the bank's {BANK_FILE} doesn't list"
+                                             + (f" (it lists {', '.join(bank.applies_to)})" if bank.applies_to else ""),
+                                             "applies_to", name)))
                 continue
             for v in _strings(value):
                 if v not in bank.applies_to[name]:
-                    problems.append((path, f"applies_to {name} = {v!r} isn't one of the bank's: "
-                                           f"{', '.join(bank.applies_to[name])}"))
+                    problems.append((path, _note(f"applies_to {name} = {v!r} isn't one of the bank's: "
+                                                 f"{', '.join(bank.applies_to[name])}", "applies_to", name)))
     authors, copyright_, license_ = _read_rights(data, path, problems)
     inherited = []
     if bank is not None:  # the bank's, where the problem gives none

@@ -1,10 +1,11 @@
 # The VS Code extension
 
-kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing, and takes homework from the course's files to what you turn in. It has three views:
+kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing, and takes homework from the course's files to what you turn in. It has four views:
 
 - **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
 - **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
 - **Homework** has the steps for a course's homework, each run with a click.
+- **Settings** shows the `kilojoule.toml` files that apply to the notebook, and helps to write them.
 
 ## Installing it
 
@@ -12,7 +13,7 @@ It isn't on the Marketplace yet. From a clone of kiloJoule's repository:
 
 ```bash
 python tools/build_vscode.py
-code --install-extension dist/kilojoule-0.3.0.vsix
+code --install-extension dist/kilojoule-0.4.0.vsix
 ```
 
 or choose **Install from VSIX…** in the Extensions view's `…` menu.
@@ -110,6 +111,20 @@ Open **Homework** under the other views, with the notebook you're working on ope
 **Run all**, beside each heading, runs the steps that aren't done, in order, and stops if one doesn't finish. Your notebook is saved before a step reads it, and only you change what's in it. [Checking and turning in homework](homework.md) says more about what the last steps do, and how to run them yourself.
 
 To get a course's files the first time, choose **Clone the Course's Files** in the empty view, or **Git: Clone** in the command palette, and paste the address your instructor gave you. Then open a notebook in the folder, and **Run all** under **Course files**. The step needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and says so if it isn't there.
+
+## Settings files
+
+Open **Settings** at the bottom of the side bar. It shows which profile the notebook uses, each setting that isn't at its default, and what each `kilojoule.toml` above it sets. Click a line to go to it in its file.
+
+A line with a yellow triangle or a red cross has something wrong with it, and pointing at it says what. **Make my own…** starts a settings file of your own, for how results look in every notebook, and **Open My Settings File** in the command palette opens it.
+
+While you edit a `kilojoule.toml`, or a problem bank's `bank.toml` or `problem.toml`:
+
+- mistakes are underlined, and the message says what to write instead
+- Ctrl+Space lists what can go where the cursor is
+- pointing at a setting says what it's for, and its default
+
+[Settings files](settings.md) says what goes in each.
 
 ## Where they go
 

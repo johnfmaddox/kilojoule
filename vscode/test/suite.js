@@ -351,6 +351,118 @@ test("a course folder has its own steps", async () => {
   await hold("homework");
 });
 
+// ------------------------------------------------------------ settings
+
+/** Open a settings file with this text @param {string} name @param {string} text */
+async function openSettings(name, text) {
+  const file = path.join(folder, name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+  return vscode.window.showTextDocument(document);
+}
+
+/** The editor showing this file, once it's there @param {(document: vscode.TextDocument) => boolean} check */
+const showing = (check) => until(() => vscode.window.visibleTextEditors.find((e) => check(e.document)), "the file's editor");
+
+/** The settings groups, once the view shows this notebook @param {string} name */
+async function settingsOf(name) {
+  const { view } = api.settings;
+  await vscode.commands.executeCommand("kilojoule.settings.open");
+  await until(() => view.groups[0]?.id === "notebook" && view.groups[0].note === name, "the notebook's settings", 60);
+  return view.groups;
+}
+
+test("the Settings view shows what a notebook uses and which file it's from", async () => {
+  await open("set.ipynb", [SETUP]);
+  const groups = await settingsOf("set");
+  const file = path.join(folder, "kilojoule.toml");
+  assert.deepStrictEqual(groups.map((g) => g.label), ["This notebook", "work/kilojoule.toml", "No file yet"]);
+  const [profile, ...applied] = groups[0].steps;
+  assert.deepStrictEqual([profile.label, profile.note], ["Profile test", "from work/kilojoule.toml"]);
+  const textbook = applied.find((s) => s.label === "formulas.textbooks");
+  assert.match(textbook.note, /bergman7/);
+  assert.deepStrictEqual(groups[1].steps.map((s) => s.label), ["Profile test"]);
+  await vscode.commands.executeCommand("kilojoule.settings.run", textbook);
+  const editor = await showing((d) => d.uri.fsPath.toLowerCase() === file.toLowerCase());
+  assert.match(editor.document.lineAt(editor.selection.active.line).text, /^textbook/);
+  assert.strictEqual(editor.document.languageId, "toml");
+  // its file hides the notebook, which is still the one in use
+  await sleep(500);
+  assert.strictEqual(api.settings.view.groups[0].note, "set");
+});
+
+test("a settings file is checked as it's written", async () => {
+  const editor = await openSettings(path.join("cfg", "kilojoule.toml"), "[profiles.b]\nunit = 'kSI'\n");
+  const { uri } = editor.document;
+  const marks = () => vscode.languages.getDiagnostics(uri).filter((d) => d.source === "kiloJoule");
+  await until(() => marks().length, "the mistake to be marked", 60);
+  assert.match(marks()[0].message, /Did you mean 'units'/);
+  assert.deepStrictEqual([marks()[0].range.start.line, marks()[0].range.end.character], [1, 4]);
+  await editor.edit((e) => e.replace(new vscode.Range(1, 0, 1, 4), "units"));
+  await until(() => !marks().length, "the mark to go");
+});
+
+test("a settings file's keys and values are offered, and explained", async () => {
+  const editor = await openSettings(path.join("cfg2", "kilojoule.toml"), "[homework]\n\n[profiles.b.matplotlib]\nfig\n");
+  const { document } = editor;
+  const offered = async (line, column) => (await vscode.commands.executeCommand(
+    "vscode.executeCompletionItemProvider", document.uri, new vscode.Position(line, column))).items;
+  const format = (await offered(1, 0)).find((i) => i.label === "format");
+  assert.ok(format);
+  await editor.insertSnippet(format.insertText, format.range);
+  assert.match(document.lineAt(1).text, /^format = "(html|pdf|both)"$/);
+  // until this is done, VS Code offers the choice's own values alone
+  await vscode.commands.executeCommand("leaveSnippet");
+  const dpi = (await offered(3, 3)).find((i) => i.label === "figure.dpi");
+  assert.strictEqual(dpi?.insertText.value, '"figure.dpi" = ${1:100.0}', document.getText());
+  const hovers = await vscode.commands.executeCommand("vscode.executeHoverProvider", document.uri, new vscode.Position(1, 2));
+  assert.match(hovers.flatMap((h) => h.contents.map((c) => c.value)).join(), /pdf/);
+  // taking one as a person does
+  editor.selection = new vscode.Selection(3, 3, 3, 3);
+  await sleep(300);
+  await vscode.commands.executeCommand("editor.action.triggerSuggest");
+  await sleep(1500);
+  await vscode.commands.executeCommand("type", { text: "ure.dpi" });
+  await sleep(500);
+  await vscode.commands.executeCommand("acceptSelectedSuggestion");
+  await until(() => /^"figure\.dpi" = \S/.test(document.lineAt(3).text), `the setting, not ${document.lineAt(3).text}`, 5);
+});
+
+test("saving a settings file updates the view", async () => {
+  await open("set2.ipynb", [SETUP]);
+  await settingsOf("set2");
+  const { view } = api.settings;
+  const file = path.join(folder, "kilojoule.toml");
+  const before = fs.readFileSync(file, "utf8");
+  const editor = await vscode.window.showTextDocument(vscode.Uri.file(file));
+  try {
+    await editor.edit((e) => e.insert(new vscode.Position(editor.document.lineCount, 0), "\n[profiles.test.display]\nsignificant_figures = 3\n\n[display]\n"));
+    await editor.document.save();
+    const step = await until(() => view.step("set:display.significant_figures"), "the setting");
+    assert.strictEqual(step.note, "3");
+    assert.ok(view.groups[1].steps.some((s) => s.state === "look" && /does nothing here/.test(s.note)));
+    assert.ok(view.groups[1].steps.some((s) => s.label === "[display]" && s.note === "does nothing here"));
+    await hold("settings");
+  } finally {
+    await editor.edit((e) => e.replace(new vscode.Range(0, 0, editor.document.lineCount, 0), before));
+    await editor.document.save();
+  }
+  await until(() => !view.step("set:display.significant_figures"), "the setting to go");
+});
+
+test("your own settings file is made, and never written over", async () => {
+  await vscode.commands.executeCommand("kilojoule.settings.own");
+  const { document } = await showing((d) => d.getText().startsWith("# My kiloJoule"));
+  const file = document.uri.fsPath;
+  assert.match(file, /config.kilojoule\.toml$/);
+  assert.ok(api.settings.view.groups.some((g) => g.label === "My own settings"));
+  fs.writeFileSync(file, "# mine\n");
+  await vscode.commands.executeCommand("kilojoule.settings.own");
+  assert.strictEqual(fs.readFileSync(file, "utf8"), "# mine\n");
+  fs.rmSync(file);
+});
+
 test("kiloJoule stops while the software is replaced, and what's asked waits", async () => {
   const { kilojoule } = api;
   const { backend } = kilojoule;
@@ -385,7 +497,8 @@ exports.run = async () => {
   api = await vscode.extensions.getExtension("johnfmaddox.kilojoule")?.activate();
   const lines = [];
   let failed = 0;
-  for (const { name, run } of tests) {
+  const only = new RegExp(process.env.KJ_TEST_ONLY || "");
+  for (const { name, run } of tests.filter((t) => only.test(t.name))) {
     const start = Date.now();
     try {
       await run();

@@ -45,6 +45,7 @@ notebooks.
    Formulas <formulas>
    Formula sets <formulas/index>
    VS Code extension <editor>
+   Settings files <settings>
    Conduction on a grid <conduction>
    Radiation in an enclosure <radiation>
    Sources <sources>

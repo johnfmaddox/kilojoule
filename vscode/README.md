@@ -1,6 +1,6 @@
 # kiloJoule for VS Code
 
-Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas and snippets, read about them, and insert them into a Jupyter notebook. Check a course's homework, and make the files to turn in.
+Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas and snippets, read about them, and insert them into a Jupyter notebook. Check a course's homework, make the files to turn in, and edit kiloJoule's settings files.
 
 ![The Formulas view beside a notebook: a search for a cylinder in cross flow, the Churchill–Bernstein correlation, and the cell it inserted, with its calculation shown](images/formulas.png)
 
@@ -15,6 +15,7 @@ Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas and snip
 ![The Homework view beside a notebook: the course's files are up to date, 3 of 3 answers are right, and the files to turn in are made](images/homework.png)
 
 - **Turn in homework:** the **Homework** view gets a course's software and latest files, checks a notebook's answers, and makes the files to turn in, your hand work among them. Each step is a command that runs in the terminal, with a mark that says whether it's done or out of date, and **Run all** does the ones that aren't.
+- **See and edit the settings:** the **Settings** view shows the profile a notebook uses, each setting that isn't at its default, and the `kilojoule.toml` file and line it comes from. As you edit one of these files, mistakes are underlined, and Ctrl+Space lists what can go there.
 - **Keep it in view:** drag the kiloJoule icon to the secondary side bar or the bottom panel, or use **Open Formulas in a Window** or **Open Snippets in a Window** for a floating window that stays on top.
 
 ## What it needs

@@ -82,7 +82,18 @@ class UnknownParameterError(ParameterError, KeyError):
 # ----------------------------------------------------------------- checks
 
 
+def _takes(**schema):
+    """What a check lets through, as a JSON Schema fragment, for an editor
+    to offer (:mod:`kilojoule.settings`); the check itself has the say"""
+    def mark(check):
+        check.schema = schema
+        return check
+
+    return mark
+
+
 def _int_between(low, high):
+    @_takes(type="integer", minimum=low, maximum=high)
     def check(value):
         if isinstance(value, bool) or not isinstance(value, int):
             raise ParameterError(f"must be a whole number from {low} to {high}, not {value!r}")
@@ -92,12 +103,14 @@ def _int_between(low, high):
     return check
 
 
+@_takes(type="number", minimum=0, exclusiveMaximum=1)
 def _fraction(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value < 1:
         raise ParameterError(f"must be a number from 0 up to (not including) 1, not {value!r}")
     return float(value)
 
 
+@_takes(type="number", exclusiveMinimum=0)
 def _seconds(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < float("inf"):
         raise ParameterError(f"must be a number of seconds greater than 0, not {value!r}")
@@ -106,6 +119,7 @@ def _seconds(value):
 
 def _whole(least):
     """A check for a whole number, at least `least`"""
+    @_takes(type="integer", minimum=least)
     def check(value):
         if isinstance(value, bool) or not isinstance(value, int) or value < least:
             raise ParameterError(f"must be a whole number, at least {least}, not {value!r}")
@@ -114,6 +128,7 @@ def _whole(least):
     return check
 
 
+@_takes(type="boolean")
 def _boolean(value):
     if not isinstance(value, bool):
         raise ParameterError(f"must be True or False, not {value!r}")
@@ -131,12 +146,14 @@ def solver_warning(message):
     warnings.warn(message, skip_file_prefixes=(os.path.dirname(__file__),))
 
 
+@_takes(type="string")
 def _text(value):
     if not isinstance(value, str):
         raise ParameterError(f"must be text, not {value!r}")
     return value
 
 
+@_takes(type=["string", "array"], items={"type": "string"})
 def _textbooks(value):
     """Books by their subset of the formula set ``textbooks``:
     ``"bergman7"``, ``"textbooks.bergman7"`` or a list of them"""
@@ -156,6 +173,7 @@ def _textbooks(value):
     return tuple(dict.fromkeys(found))
 
 
+@_takes(type="array", items={"type": "string"})
 def _words(value):
     if isinstance(value, str):
         raise ParameterError(
@@ -170,6 +188,7 @@ def _words(value):
     return frozenset(words)
 
 
+@_takes(type="string", examples=["s", "n", "r", "sn", "sr", "snr"])
 def _rubric_letters(value):
     if value is None:
         return None
@@ -181,6 +200,7 @@ def _rubric_letters(value):
         raise ParameterError(str(error)) from None
 
 
+@_takes(type="string", examples=["s", "n", "sn"])
 def _equation_letters(value):
     letters = _rubric_letters(value)
     if letters is None or "r" in letters:
@@ -191,6 +211,7 @@ def _equation_letters(value):
     return letters
 
 
+@_takes(type="object", additionalProperties={"type": "string"})
 def _regex_rules(value):
     import re
 
@@ -211,6 +232,7 @@ def _regex_rules(value):
 DEFAULT_VARIABLE_UNITS = {"t": "s", "x": "m", "y": "m", "z": "m", "r": "m"}
 
 
+@_takes(type="object", additionalProperties={"type": "string"})
 def _variable_units(value):
     """``{name: units}``, each units text pint reads (``""`` for none)"""
     from kilojoule.units import ureg as registry
@@ -233,6 +255,7 @@ def _variable_units(value):
     return checked
 
 
+@_takes(type="object", additionalProperties={"type": "string"})
 def _shortcuts(value):
     from kilojoule import aliases
 
@@ -245,6 +268,13 @@ def _shortcuts(value):
     return {shortcut: name for shortcut, name in checked.items() if name is not None}
 
 
+def _style_parts():
+    from kilojoule.styles import COLORS, DECORATIONS
+
+    return {"color": {"enum": list(COLORS)}, "decoration": {"enum": list(DECORATIONS)}}
+
+
+@_takes(type="object", properties=_style_parts, additionalProperties=False)
 def _style(value):
     from kilojoule.styles import Style
 
@@ -263,6 +293,7 @@ def _default_style(role):
 
 
 def _choice(*choices):
+    @_takes(enum=list(choices))
     def check(value):
         if value not in choices:
             raise ParameterError(_not_one_of(value, choices))
@@ -270,6 +301,7 @@ def _choice(*choices):
     return check
 
 
+@_takes(enum=["K", "degC", "degF", "degR"])
 def _temperature_unit(value):
     if value is None:
         return None
@@ -286,6 +318,7 @@ def _temperature_unit(value):
     return value
 
 
+@_takes(type="string", examples=["standard", "formation", "legacy"])
 def _convention(value):
     from kilojoule import conventions
 

@@ -2568,7 +2568,7 @@ An extension can't open a page directly in a window or choose its size: it opens
 - **Plain JavaScript in `vscode/`** (D163): no build step and no Node. `tools/build_vscode.py` packages the `.vsix`; `tools/test_vscode.py` runs its tests in a VS Code of its own.
 - **Inserting** (D164): a call becomes a snippet, so Tab goes from argument to argument, each filled in with its symbol's name (`T_inf=T_inf`). An option not chosen is a list that starts at `...`, so none is chosen by accident. One chosen in the view leaves out the arguments only the others use, as does `template(geometry="sphere")`.
 
-**The rest** (D165–D167 decided 2026-12-25; D168 open).
+**The rest** (D165–D167 decided 2026-12-25, D168 2026-12-26).
 
 - **D165, two extensions** (decided): `kilojoule` for everyone (formulas, snippets, figures, the student's workflow) and `kilojoule-instructor`, which needs the first and adds building, publishing and grading. Students never see grading buttons, and the instructor's can be installed from a file and never published. *Considered:* one extension with a role setting, simpler to release but with the instructor's tools in every student's copy.
 - **D166, workflows as task lists** (decided: steps in a visible terminal): each workflow is a tree of steps for the folder in use, each with its state (up to date, out of date, not run) and a run button, and **Run all** on the workflow. Steps run the command lines that exist (`kilojoule.assignments`, `rubric`, `course`, `problems`) in a terminal, so what ran can be read, copied and run without the extension. Publishing shows its `--dry-run` first and asks. The states need a new `python -m kilojoule.editor` method that compares each output with its sources.
@@ -2577,14 +2577,14 @@ An extension can't open a page directly in a window or choose its size: it opens
   - *Instructor, a course:* build what's out of date, versions, publish, push.
   - *Instructor, grading:* sort scans, check notebooks, score, packets, fill in rubrics, link names.
 - **D167, snippets from kiloJoule** (built, step 2): each a notebook-tested file in the package (`kilojoule/snippets/`), listed with a picture of what it draws and inserted with Tab stops, so the tests run them and a course can add its own in a `snippets` folder beside its `kilojoule.toml`. *Considered:* a VS Code snippets file in the extension, which nothing would test and other editors couldn't use.
-- **D168, settings:** a view of the `kilojoule.toml` files that apply to the notebook, in order, with what each sets; a JSON schema made from kiloJoule's own parameter list, for completion and checking as the file is edited; the same for `bank.toml`, `problem.toml` and course files. *Considered:* forms for every setting, a lot of interface for files edited a few times a term.
+- **D168, settings** (built, step 4): a view of the `kilojoule.toml` files that apply to the notebook, in order, with what each sets; a JSON schema made from kiloJoule's own parameter list, for completion and checking as the file is edited; the same for `bank.toml`, `problem.toml` and course files. *Considered:* forms for every setting, a lot of interface for files edited a few times a term.
 
 **Steps.**
 
 1. ~~**Formulas** (D162–D164): the view, the window, inserting.~~ (built 2026-12-25)
 2. ~~**Snippets** (D167): a first set of plots (a line, a property plot with states and processes, a parametric study), tables, a solver cell, an optimizer cell.~~ (built 2026-12-25)
 3. ~~**Student workflow** (D166, D169–D171), before the spring term.~~ (built 2026-12-25)
-4. **Settings** (D168).
+4. ~~**Settings** (D168, D172).~~ (built 2026-12-26)
 5. **Instructor's extension** (D165, D166): building and publishing, then grading.
 6. **Figures:** `figstyle.py` first becomes `kilojoule.figures` (still a prototype in `kilojoule/Figure style`), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
 
@@ -2617,6 +2617,16 @@ An extension can't open a page directly in a window or choose its size: it opens
 - **Fixed on the way:** a published assignment's hand work went at the start of every problem, whole, as the notebooks carry only their own problem's map; `export_html(show_code=True)` hid the code.
 - Not yet: turning in from the view (Canvas has no way in without the course's own access). Module 0's setup guide and pages on turning in work teach the commands.
 - Tests: `tests/test_homework.py` (18), `tests/test_course.py`, `tests/test_editor.py`, `vscode/test/suite.js` (24).
+
+#### Step 4, built 2026-12-26: settings files
+
+- **`kilojoule/settings.py`:** `files`, `check`, `schema`, `complete`, `hover` and `template`, in Python and as `python -m kilojoule.settings`. `check` runs the checks kiloJoule makes when it reads a file, so the two can't disagree, and adds what's passed over without a word: a `[display]` section in a course's file, a misspelled key in `[homework]`.
+- **`kilojoule/_toml.py`** says where each key and value is in a file, finished or not. `tomllib` gives no positions. The two agree on the 992 TOML files of the package and the courses.
+- **`kilojoule/_settings_schema.py`** makes the JSON Schemas from `kj.params`: each check function in `_params.py` carries the schema of what it takes (`_takes`).
+- **`problems/_bank.py`** gives each message the keys it's about, so it can be marked in the file.
+- **The extension** (0.4.0): `src/settings.js`, on step 3's `src/steps.js`, and colors for the three files, as VS Code knows no TOML by itself. A notebook hidden by its settings file is still the one in use.
+- Not yet: course and assignment files (Markdown with YAML front matter), which `kilojoule.course publish` and `kilojoule.assignments build` check. They go with the instructor's extension.
+- Tests: `tests/test_settings.py`, `tests/test_toml.py`, `tests/test_editor.py`, `vscode/test/suite.js` (29).
 
 ## Refactoring
 
@@ -3000,10 +3010,11 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D165 | One extension or two (feature 24) | **Decided** (2026-12-25): `kilojoule` for everyone and `kilojoule-instructor` on top of it. Considered: one with a role setting |
 | D166 | Workflows in the editor (feature 24) | **Decided** (2026-12-25): a tree of steps with their states, each running the existing command line in a visible terminal, and **Run all**; publishing previews and asks first. Considered: running them unseen in the background |
 | D167 | Snippets (feature 24) | **Built** (2026-12-25, step 2): tested files in the package, and a course's own. Considered: a VS Code snippets file |
-| D168 | Settings files in the editor (feature 24) | **Open**; proposed: a view of the files that apply, and a schema for completion and checking. Considered: forms for every setting |
+| D168 | Settings files in the editor (feature 24) | **Decided** (the user, 2026-12-26): a view of the files that apply, with checking and completion as a file is edited. Considered: forms for every setting |
 | D169 | How a notebook is checked (feature 24) | **Built** (2026-12-25, step 3; for review): `python -m kilojoule.homework` runs a copy from the top in a fresh kernel and never writes to the student's file. Wrong answers and errors are reported, and don't stop an export. Considered: running it in the open notebook's kernel, where cells already deleted still count |
 | D170 | What's turned in (feature 24) | **Decided** (the user, 2026-12-25): a `Submission` folder with the notebook as it ran and a PDF for the user's courses, the format each course's own choice: `[homework] format` in its `kilojoule.toml`, HTML if it doesn't say, since a PDF needs LaTeX. Considered: a setting of each student's; the files beside the notebook, among the others |
 | D171 | Where a step's state is kept (feature 24) | **Built** (2026-12-25, step 3; for review): a small file in `.ipynb_checkpoints`, with a fingerprint of the cells' sources. Considered: file times, which running a cell changes; the notebook's metadata, which would change the student's file |
+| D172 | What checks a settings file in an editor (feature 24) | **Built** (2026-12-26, step 4; for review): kiloJoule itself, with the checks it makes when it reads the file. The JSON Schema is for other editors. Considered: the schema with a TOML extension, one more for every student to install, and it can't say that a section does nothing in a course's file, or that a textbook or profile isn't there |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

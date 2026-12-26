@@ -660,6 +660,16 @@ kiloJoule now needs Python 3.14.
   ``uv sync`` and ``kilojoule.course update`` to the files to turn in,
   each run in the terminal, with its state and **Run all**.
   ``kilojoule.course.status()`` says how a course folder stands.
+- ``python -m kilojoule.settings`` (roadmap feature 24, step 4): the
+  ``kilojoule.toml`` files that apply to a folder's notebooks and what
+  each sets. ``check`` finds the mistakes in one, or in a problem bank's
+  ``bank.toml`` or ``problem.toml``, without running a notebook, and says
+  when a section does nothing where it is, such as ``[display]`` in a
+  course's file. ``schema`` writes a JSON Schema for other editors. See
+  docs/settings.md.
+- The VS Code extension's Settings view (0.4.0): the settings a notebook
+  uses, and the file and line each is from. Settings files are checked,
+  completed and explained as they're edited.
 - Hand work on an assignment's worksheet goes to the right parts in each
   problem's notebook in a published course: publishing puts the
   assignment's page map beside its worksheet. It went at the start of

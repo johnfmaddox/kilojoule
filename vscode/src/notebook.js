@@ -45,18 +45,28 @@ class Target {
         this.hidden = this.notebook || document.isClosed ? undefined : document;
         if (!had !== !this.notebook) this.changed.fire(undefined);
       }),
+      vscode.workspace.onDidCloseNotebookDocument((document) => {
+        if (document !== this.hidden) return;
+        this.hidden = undefined;
+        this.changed.fire(undefined);
+      }),
     ];
+  }
+
+  /** The notebook in use, even while another tab hides it (its settings file, say) */
+  get document() {
+    return this.notebook?.notebook ?? (this.hidden?.isClosed ? undefined : this.hidden);
   }
 
   /** The notebook or Python file in use */
   get uri() {
-    return this.notebook?.notebook.uri ?? this.text?.document.uri;
+    return this.document?.uri ?? this.text?.document.uri;
   }
 
   /** The text of its code cells (a Python file is one cell) */
   get cells() {
-    if (this.notebook)
-      return this.notebook.notebook.getCells()
+    if (this.document)
+      return this.document.getCells()
         .filter((c) => c.kind === vscode.NotebookCellKind.Code).map((c) => c.document.getText());
     return this.text ? [this.text.document.getText()] : [];
   }

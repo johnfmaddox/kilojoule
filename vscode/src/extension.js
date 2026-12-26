@@ -6,6 +6,7 @@ const { Kilojoule } = require("./backend");
 const { Formulas } = require("./formulas");
 const { Homework } = require("./homework");
 const { Target } = require("./notebook");
+const { Settings } = require("./settings");
 const { Snippets } = require("./snippets");
 const { Session } = require("./view");
 
@@ -18,6 +19,7 @@ function activate(context) {
   const formulas = new Formulas(context, session);
   const snippets = new Snippets(context, session);
   const homework = new Homework(context, session);
+  const settings = new Settings(session, () => homework.view.refresh());
 
   // the notebook's setup() line can change as it's written: look again a
   // moment after the last change
@@ -28,11 +30,12 @@ function activate(context) {
     waiting = setTimeout(() => {
       session.refresh();
       homework.view.refresh();
+      settings.view.refresh();
     }, wait);
   };
 
   context.subscriptions.push(
-    log, kilojoule, target, homework,
+    log, kilojoule, target, homework, settings,
     { dispose: () => clearTimeout(waiting) },
     ...[formulas, snippets].flatMap((view) => {
       const id = `kilojoule.${view.page.id}`;
@@ -45,7 +48,7 @@ function activate(context) {
       ];
     }),
     vscode.commands.registerCommand("kilojoule.insertSetup", () => session.insertSetup()),
-    vscode.commands.registerCommand("kilojoule.restart", () => session.restart()),
+    vscode.commands.registerCommand("kilojoule.restart", () => session.restart().then(() => settings.checkAll())),
     vscode.commands.registerCommand("kilojoule.choosePython", () => vscode.extensions.getExtension("ms-python.python")
       ? vscode.commands.executeCommand("python.setInterpreter")
       : vscode.commands.executeCommand("workbench.action.openSettings", "kilojoule.pythonPath")),
@@ -66,7 +69,7 @@ function activate(context) {
       if (changed) context.subscriptions.push(changed(() => soon(100)));
     }, () => {});
 
-  return { formulas, snippets, homework, session, target, kilojoule }; // for the tests
+  return { formulas, snippets, homework, settings, session, target, kilojoule }; // for the tests
 }
 
 function deactivate() {}

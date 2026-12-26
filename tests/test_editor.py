@@ -213,6 +213,38 @@ def test_a_snippet_is_inserted_as_the_notebook_needs_it(session):
     assert inside["text"].startswith("Qdot_0 = ") and "%%showcalc" not in inside["text"]
 
 
+def test_the_settings_show_what_applies_and_where_it_is(session, tmp_path):
+    file = tmp_path / "kilojoule.toml"
+    file.write_text('[profiles.mine]\ntextbook = "bergman7"\n\n[profiles.mine.display]\nsignificant_figures = 4\n')
+    cells = ["import kilojoule as kj\nkj.setup('heat transfer', profile='mine')"]
+    ask(session, "context", folder=str(tmp_path), cells=cells)
+    notebook = ask(session, "settings.show")["notebook"]
+    assert (notebook["preset"], notebook["profile"]) == ("heat transfer", "mine")
+    assert notebook["at"] == {"file": str(file), "line": 0}
+    applied = {a["key"]: a for a in notebook["applied"]}
+    assert applied["display.significant_figures"]["value"] == "4"
+    assert applied["display.significant_figures"]["at"] == {"file": str(file), "line": 4}
+    assert applied["formulas.textbooks"]["source"] == "profile"
+    # the file is saved again: the same cells, and what they give is another
+    file.write_text('[profiles.mine]\ntextbook = "bergman7"\n\n[profiles.mine.display]\nsignificant_figures = 3   \n')
+    os.utime(file, (1, 1))
+    assert ask(session, "context", folder=str(tmp_path), cells=cells)["changed"]
+    applied = {a["key"]: a["value"] for a in ask(session, "settings.show")["notebook"]["applied"]}
+    assert applied["display.significant_figures"] == "3"
+
+
+def test_a_settings_file_is_checked_completed_and_explained_as_it_is_written(session, tmp_path):
+    path = str(tmp_path / "kilojoule.toml")
+    found = ask(session, "settings.check", path=path, text="[homework]\nformat = 'word'\n")["findings"]
+    assert [(f["severity"], f["start"], f["end"]) for f in found] == [("error", [1, 9], [1, 15])]
+    items = ask(session, "settings.complete", path=path, text="[homework]\nformat = ", line=1, column=9)["items"]
+    assert [i["label"] for i in items] == ['"html"', '"pdf"', '"both"']
+    assert "html" in ask(session, "settings.hover", path=path, text="[homework]\nformat = ''", line=1, column=2)["text"]
+    assert ask(session, "settings.hover", path=path, text="[homework]\n\n", line=1, column=0) is None
+    text = ask(session, "settings.template")["text"]
+    assert ask(session, "settings.check", path=path, text=text)["findings"] == []
+
+
 def test_homework_and_the_course_folder_stand(session, tmp_path):
     import nbformat
 

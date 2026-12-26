@@ -43,6 +43,7 @@ class Session:
     def __init__(self):
         self.folder = None
         self.setup = None
+        self.files = ()  # its settings files, and when each last changed
         self.prefix = "kj.formulas"
         self.messages = []
 
@@ -151,7 +152,8 @@ def _context(session, folder=None, cells=()):
             library.reload()
         messages += [str(w.message) for w in caught]
         changed = True
-    if changed or setup != session.setup:
+    files = _settings_files(folder or session.folder)
+    if changed or setup != session.setup or files != session.files:
         args, kwargs = setup or (("heat transfer",), {})  # the default settings: no textbook
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -160,7 +162,7 @@ def _context(session, folder=None, cells=()):
             except Exception as error:  # what the notebook's own cell will say when it runs
                 messages.append(f"setup(): {error}")
         messages += [str(w.message) for w in caught]
-        session.setup = setup
+        session.setup, session.files = setup, files
         changed = True
     if (prefix or "kj.formulas") != session.prefix:
         session.prefix = prefix or "kj.formulas"
@@ -169,6 +171,19 @@ def _context(session, folder=None, cells=()):
         session.messages = messages
     return {"changed": changed, "prefix": session.prefix, "imported": prefix is not None,
             "messages": session.messages}
+
+
+def _settings_files(folder):
+    """The settings files a notebook in `folder` reads, each with its time"""
+    from ._params import definition_files
+
+    found = []
+    for path in definition_files(folder):
+        try:
+            found.append((path, path.stat().st_mtime_ns))
+        except OSError:  # gone since
+            pass
+    return tuple(found)
 
 
 # ------------------------------------------------------------ formulas
@@ -393,6 +408,79 @@ def _course(session, folder):
     from kilojoule import course
 
     return course.status(folder)
+
+
+# ------------------------------------------------------------ settings
+
+
+@_method("settings.show")
+def _settings(session, folder=None):
+    """The settings files that apply to the notebook in use, or to
+    `folder`, and what the notebook's ``setup()`` made of them"""
+    from kilojoule import settings
+    from kilojoule._params import CONFIG_FILE, config_dir
+
+    folder = folder or session.folder
+    notebook = None
+    if session.setup is not None:
+        args, kwargs = session.setup
+        name = kwargs.get("profile")
+        found = [f for f in settings.files(folder) if any(s.path == ("profiles", name) for s in f.sections)]
+        section = next((s for f in found for s in f.sections if s.path == ("profiles", name)), None)
+        notebook = {
+            "preset": args[0] if args else kwargs.get("preset"),
+            "profile": name,
+            "at": {"file": str(found[0].path), "line": section.line} if section else None,
+            "applied": [{"key": a.key, "value": a.value, "doc": a.doc, "source": a.source,
+                         "at": {"file": a.at[0], "line": a.at[1]} if a.at else None}
+                        for a in settings.applied(args, kwargs)],
+        }
+    return {
+        "notebook": notebook,
+        "own": str(config_dir() / CONFIG_FILE),
+        "files": [{"path": str(f.path), "own": f.own,
+                   "sections": [{"name": s.name, "path": list(s.path), "text": s.text, "line": s.line,
+                                 "applies": s.applies} for s in f.sections],
+                   "findings": [_finding(x) for x in f.findings]} for f in settings.files(folder)],
+    }
+
+
+def _finding(finding):
+    return {"message": finding.message, "severity": finding.severity,
+            "start": list(finding.start), "end": list(finding.end)}
+
+
+@_method("settings.check")
+def _check_settings(session, path, text):
+    """What's wrong with a settings file as it's written
+    (:func:`kilojoule.settings.check`)"""
+    from kilojoule import settings
+
+    return {"findings": [_finding(f) for f in settings.check(path, text)]}
+
+
+@_method("settings.complete")
+def _complete_settings(session, path, text, line, column):
+    """What can go at the cursor (:func:`kilojoule.settings.complete`)"""
+    from kilojoule import settings
+
+    return {"items": settings.complete(path, text, line, column)}
+
+
+@_method("settings.hover")
+def _hover_settings(session, path, text, line, column):
+    """What's at the cursor (:func:`kilojoule.settings.hover`)"""
+    from kilojoule import settings
+
+    return settings.hover(path, text, line, column)
+
+
+@_method("settings.template")
+def _settings_template(session, own=False):
+    """A new settings file's text (:func:`kilojoule.settings.template`)"""
+    from kilojoule import settings
+
+    return {"text": settings.template(own)}
 
 
 # ------------------------------------------------------------ the server

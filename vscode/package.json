@@ -1,8 +1,8 @@
 {
   "name": "kilojoule",
   "displayName": "kiloJoule",
-  "description": "Search kiloJoule's formulas and snippets, insert them into a notebook, and check and turn in homework",
-  "version": "0.3.0",
+  "description": "Search kiloJoule's formulas and snippets, insert them into a notebook, check and turn in homework, and edit settings",
+  "version": "0.4.0",
   "publisher": "johnfmaddox",
   "license": "MIT",
   "repository": {
@@ -28,7 +28,8 @@
   },
   "main": "./src/extension.js",
   "activationEvents": [
-    "onNotebook:jupyter-notebook"
+    "onNotebook:jupyter-notebook",
+    "onLanguage:toml"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -72,6 +73,13 @@
           "name": "Homework",
           "icon": "media/kj.svg",
           "contextualTitle": "kiloJoule Homework"
+        },
+        {
+          "id": "kilojoule.settings",
+          "name": "Settings",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Settings",
+          "visibility": "collapsed"
         }
       ]
     },
@@ -143,6 +151,24 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "kilojoule.settings.open",
+        "title": "Show the Settings Files",
+        "category": "kiloJoule",
+        "icon": "$(settings)"
+      },
+      {
+        "command": "kilojoule.settings.own",
+        "title": "Open My Settings File",
+        "category": "kiloJoule",
+        "icon": "$(account)"
+      },
+      {
+        "command": "kilojoule.settings.refresh",
+        "title": "Refresh",
+        "category": "kiloJoule",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "kilojoule.insertSetup",
         "title": "Insert the Setup Cell",
         "category": "kiloJoule",
@@ -206,6 +232,16 @@
           "command": "kilojoule.homework.refresh",
           "when": "view == kilojoule.homework",
           "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.settings.refresh",
+          "when": "view == kilojoule.settings",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.settings.own",
+          "when": "view == kilojoule.settings",
+          "group": "navigation@1"
         }
       ],
       "notebook/toolbar": [
@@ -252,6 +288,10 @@
         },
         {
           "command": "kilojoule.homework.refresh",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule.settings.refresh",
           "when": "false"
         }
       ]
@@ -303,6 +343,10 @@
       {
         "view": "kilojoule.homework",
         "contents": "Open a homework notebook to check its answers and make the files to turn in.\n\nTo get your course's files for the first time, copy the address your instructor gave you, then:\n[Clone the Course's Files](command:git.clone)"
+      },
+      {
+        "view": "kilojoule.settings",
+        "contents": "Open a notebook or a folder to see the settings files that apply to it."
       }
     ],
     "taskDefinitions": [
@@ -317,6 +361,27 @@
             "description": "The step in the Homework view"
           }
         }
+      }
+    ],
+    "languages": [
+      {
+        "id": "toml",
+        "aliases": [
+          "TOML"
+        ],
+        "filenames": [
+          "kilojoule.toml",
+          "bank.toml",
+          "problem.toml"
+        ],
+        "configuration": "./media/toml-language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "toml",
+        "scopeName": "source.toml",
+        "path": "./media/toml.tmLanguage.json"
       }
     ]
   }

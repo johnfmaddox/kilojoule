@@ -224,6 +224,11 @@ class Kilojoule {
     return this.backend.ask(method, params);
   }
 
+  /** Whether there's one to ask */
+  get running() {
+    return !!this.backend && !this.backend.failed;
+  }
+
   stop() {
     this.backend?.dispose();
     this.backend = undefined;

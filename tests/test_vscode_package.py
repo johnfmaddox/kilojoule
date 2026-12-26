@@ -1,5 +1,6 @@
 """tools/build_vscode.py: what the Marketplace asks of the extension's package"""
 
+import json
 import re
 import sys
 import zipfile
@@ -38,3 +39,14 @@ def test_the_parts_the_manifest_names_are_there(package):
     manifest = files["extension.vsixmanifest"].decode()
     named = re.findall(r'Path="([^"]+)"', manifest) + re.findall(r"<(?:Icon|License)>([^<]+)<", manifest)
     assert named and set(named) <= set(files)
+
+
+def test_the_files_package_json_names_are_there(package):
+    _, files = package
+    contributes = json.loads(files["extension/package.json"])["contributes"]
+    named = [x[key] for kind, key in (("grammars", "path"), ("languages", "configuration")) for x in contributes[kind]]
+    named += [v["icon"] for v in contributes["views"]["kilojoule"]]
+    for name in named:
+        assert f"extension/{name.removeprefix('./')}" in files
+        if name.endswith(".json"):
+            json.loads(files[f"extension/{name.removeprefix('./')}"])

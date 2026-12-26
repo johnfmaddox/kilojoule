@@ -45,7 +45,7 @@ def run(code, hold=None, port=None, folder=None, settings=None):
     (user / "settings.json").write_text(json.dumps(
         {**SETTINGS, "kilojoule.pythonPath": sys.executable, **(settings or {})}))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("VSCODE_", "ELECTRON_"))}
-    env.update(KJ_TEST_FOLDER=str(work), PYTHONPATH=str(ROOT), **({"KJ_TEST_HOLD": hold} if hold else {}))
+    env.update(KJ_TEST_FOLDER=str(work), PYTHONPATH=str(ROOT), KILOJOULE_CONFIG_DIR=str(folder / "config"), **({"KJ_TEST_HOLD": hold} if hold else {}))
     command = [str(code), str(work), f"--user-data-dir={folder / 'user'}", f"--extensions-dir={folder / 'extensions'}",
                f"--extensionDevelopmentPath={ROOT / 'vscode'}", f"--extensionTestsPath={ROOT / 'vscode' / 'test' / 'suite.js'}",
                "--skip-welcome", "--skip-release-notes", "--disable-gpu", "--no-sandbox", "--disable-updates"]
@@ -60,7 +60,10 @@ def run(code, hold=None, port=None, folder=None, settings=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--code", type=Path, required=True, help="VS Code's executable")
+    parser.add_argument("--only", help="run only the tests whose names match this regular expression")
     args = parser.parse_args()
+    if args.only:
+        os.environ["KJ_TEST_ONLY"] = args.only
     passed, folder = run(args.code)
     if passed:
         shutil.rmtree(folder, ignore_errors=True)
