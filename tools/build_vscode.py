@@ -9,6 +9,7 @@ VSIX…** in the Extensions view.
 
 import argparse
 import json
+import re
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
@@ -17,6 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "vscode"
 #: what goes in, relative to vscode/ (the tests stay out)
 FILES = ("package.json", "README.md", "CHANGELOG.md", "src/*.js", "media/*", "snippets/*")
+#: where the readme's pictures (vscode/images/) are on the web: they aren't in the
+#: package, and the Marketplace shows only pictures with an https address
+PICTURES = "https://raw.githubusercontent.com/johnfmaddox/kilojoule/devel/vscode/"
 TYPES = {".js": "application/javascript", ".json": "application/json", ".md": "text/markdown",
          ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain",
          ".vsixmanifest": "text/xml"}
@@ -56,6 +60,11 @@ def manifest(package):
 """
 
 
+def readme(text):
+    """The README, its pictures linked by their web addresses"""
+    return re.sub(r"(!\[[^\]]*\]\()(images/)", rf"\g<1>{PICTURES}\2", text)
+
+
 def content_types(names):
     """The [Content_Types].xml every such zip has"""
     kinds = sorted({Path(n).suffix for n in names})
@@ -69,6 +78,7 @@ def build(output=ROOT / "dist"):
     package = json.loads((SOURCE / "package.json").read_text(encoding="utf-8"))
     files = {f"extension/{f.relative_to(SOURCE).as_posix()}": f.read_bytes()
              for pattern in FILES for f in sorted(SOURCE.glob(pattern)) if f.is_file()}
+    files["extension/README.md"] = readme(files["extension/README.md"].decode()).encode()
     files["extension/LICENSE.txt"] = (ROOT / "LICENSE.txt").read_bytes()
     files["extension.vsixmanifest"] = manifest(package).encode()
     files["[Content_Types].xml"] = content_types(files).encode()

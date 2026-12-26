@@ -2,10 +2,18 @@
 
 Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas and snippets, read about them, and insert them into a Jupyter notebook. Check a course's homework, and make the files to turn in.
 
+![The Formulas view beside a notebook: a search for a cylinder in cross flow, the Churchill–Bernstein correlation, and the cell it inserted, with its calculation shown](images/formulas.png)
+
 - **Find a formula:** the kiloJoule icon in the activity bar, or **Find a Formula** in a notebook's toolbar. Type words, and open **Narrow the list** to choose a flow, a geometry and so on, or to give a value: only formulas whose range admits it stay.
 - **Read about it:** its equation, figures, range, assumptions, symbols and sources, with your course's textbook equation numbers when the notebook's `kj.setup()` names a textbook or a profile that does.
 - **Insert it:** **Insert cell** (or Enter) puts a call in a new cell below the one selected. **At cursor** (or Ctrl+Enter) puts it where you were typing. Tab goes from one argument to the next, each filled in with its symbol's name. Pick an option, such as the geometry, before inserting and the arguments it doesn't need are left out.
+
+![The Snippets view beside a notebook: the snippet for a T-s diagram of a cycle, with a picture of what it draws, and the diagram in the notebook](images/snippets.png)
+
 - **Start from a snippet:** the **Snippets** view has plots, property diagrams, tables, and solver and optimizer cells, each shown with what it gives. **With example data** adds the values it needs to run as it is. A course can add its own.
+
+![The Homework view beside a notebook: the course's files are up to date, 3 of 3 answers are right, and the files to turn in are made](images/homework.png)
+
 - **Turn in homework:** the **Homework** view gets a course's software and latest files, checks a notebook's answers, and makes the files to turn in, your hand work among them. Each step is a command that runs in the terminal, with a mark that says whether it's done or out of date, and **Run all** does the ones that aren't.
 - **Keep it in view:** drag the kiloJoule icon to the secondary side bar or the bottom panel, or use **Open Formulas in a Window** or **Open Snippets in a Window** for a floating window that stays on top.
 
