@@ -23,6 +23,7 @@ import sys
 import shutil
 import os
 
+from ._showcalc.unknowns import contains_unknown
 from sigfig import round
 import warnings
 import re
@@ -343,8 +344,8 @@ def check_solution(
     try:
         if value is None:  # not `value or ...`: a temperature in degC has no truth value
             value = eval(name, namespace)
-            if _is_column(value):
-                raise NameError(name)  # Wdot from the import, not yet a value
+            if _is_column(value) or contains_unknown(value):
+                raise NameError(name)  # Wdot from the import, or Unknown("kW"): not yet a value
     except (NameError, KeyError):
         # NameError if undefined variable
         # KeyError if undefined index in a dict
@@ -469,7 +470,7 @@ def store_solutions(
         if item.get("value") is None:
             try:
                 item["value"] = eval(item["name"], namespace)
-                if _is_column(item["value"]):
+                if _is_column(item["value"]) or contains_unknown(item["value"]):
                     raise NameError(item["name"])
             except (NameError, KeyError):
                 missing.append(item["name"])

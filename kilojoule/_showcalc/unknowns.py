@@ -989,7 +989,8 @@ class Session:
         registry, namespace = self.registry, self.namespace
         for name, made in registry.declared.items():
             if name not in namespace:
-                namespace[name] = made  # solved before, and cleared now
+                if not self._replaced(name):
+                    namespace[name] = made  # solved before, and cleared now
             elif namespace[name] is not made and name not in registry.solved:
                 registry.entries.pop(name, None)  # given a value
         named = registry.named_variables
@@ -1020,11 +1021,18 @@ class Session:
         self.line, self.made, self.pending = line, made_here, []
         logger.debug("unknowns from plain Python: %s", ", ".join(registry.declared) or "none")
 
-    def give_back(self):
+    def _replaced(self, name) -> bool:
+        """Whether a line of a cell has made `name`, an unknown from plain
+        Python, one of its own: ``q = m*c*dT``, or ``q = ...``"""
+        entry = self.registry.entries.get(name)
+        return entry is not None and entry.kind in ("depends", "placeholder")
+
+    def give_back(self, everything=False):
         """Put the plain-Python unknowns that have no value back in their
-        names, where plain Python left them"""
+        names, where plain Python left them: those no line replaced, or
+        `everything`, after a plain call"""
         for name, made in self.registry.declared.items():
-            if name not in self.namespace:
+            if name not in self.namespace and (everything or not self._replaced(name)):
                 self.namespace[name] = made
 
     # ---------------------------------------------------------- statements

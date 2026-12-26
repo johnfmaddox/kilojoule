@@ -242,3 +242,16 @@ def test_plain_numbers_store_and_check(tmp_path, monkeypatch, value):
     assert r"\checkmark" in str(captured[0].data)
     sh.check_solutions("n", namespace={"n": value * 2}, filename=".h")
     assert r"\times" in str(captured[1].data)
+
+
+def test_an_unknown_is_not_an_answer(tmp_path, monkeypatch):
+    from kilojoule import Unknown
+
+    monkeypatch.chdir(tmp_path)
+    with pytest.warns(UserWarning, match="aren't defined: q"):
+        sh.store_solutions("q P", namespace={"q": Unknown("W"), "P": Quantity(3, "W")}, copy_to_student=False,
+                          ext_hash_location=tmp_path / "none")
+    sh.store_solutions("q", namespace={"q": Quantity(5, "W")}, copy_to_student=False,
+                          ext_hash_location=tmp_path / "none")
+    shown, kind = sh.check_solution("q", namespace={"q": Unknown("W")}, single_check=False)
+    assert "??" in shown and kind == "incorrect"

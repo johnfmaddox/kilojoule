@@ -378,3 +378,15 @@ def test_showcalc_lists_only_the_unknowns_it_uses(script, monkeypatch):
 def test_solve_is_exported():
     assert kj.solve.__module__ == "kilojoule._plain" and "solve" not in kj.__all__
     assert sys.modules["kilojoule._plain"].Solution is kj.Solution
+
+
+@pytest.mark.parametrize("line", ["q = ...  # [W]", "q = 2*z_1"])
+def test_a_line_that_gives_an_ordinary_cells_unknown_replaces_it(line):
+    # q isn't put back in its name: the cell's own q is the unknown now
+    namespace = {"q": kj.Unknown("W")}
+    Calculations(namespace=namespace, input_string=line + "\n")
+    assert "q" not in namespace
+    entry = unknowns.registry(namespace).entries["q"]
+    Calculations(namespace=namespace, input_string="r = 3\n")
+    assert "q" not in namespace
+    assert unknowns.registry(namespace).entries["q"] is entry

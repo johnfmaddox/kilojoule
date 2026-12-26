@@ -387,7 +387,7 @@ class _Call(_display.Calculations):
                 self.namespace.pop(name, None)
             else:
                 self.namespace[name] = value
-        self.lenient.give_back()
+        self.lenient.give_back(everything=True)
 
     # ------------------------------------------------------------- equations
 

@@ -41,7 +41,9 @@ kiloJoule now needs Python 3.14.
   docs/rubrics.md.
 - An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
   ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
-  as an unknown, and nothing solved it.
+  as an unknown, and nothing solved it. ``store_solutions`` skips a name
+  that's still an unknown, with a warning, and ``check_solutions`` shows
+  it as ``??``.
 - The optimizer (roadmap feature 14, step 1). In a ``%%showcalc`` cell,
   ``kj.maximize(expr)`` and ``kj.minimize(expr)`` choose the design
   variables (``Design(units, bounds=...)`` or ``values=[...]``) that make
