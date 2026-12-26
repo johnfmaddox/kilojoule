@@ -34,6 +34,11 @@ number in one is left alone) and clears those no longer correct.
 its blank cell saying what was found, a problem whose notebook raised
 errors gets one on its row, and each student's Checks page and the
 class's ``summary.csv`` are written beside the checks (``_notes.py``).
+
+**Copies with different versions or problems** (step 6): each copy is
+compared with the answers of the problem and version it was dealt, from
+the assignment's page map, and scored on that problem's rows (``P1-2``
+for the second problem number 1 is drawn from).
 """
 
 from __future__ import annotations
@@ -375,7 +380,10 @@ def rubric_problems(rubric) -> list:
 class ScoreResult:
     """What :func:`score_checks` did
 
-    :ivar matches: student -> problem number -> its items' matches
+    :ivar matches: student -> problem number (``"1-2"`` for the second
+        problem number 1 is drawn from) -> its items' matches
+    :ivar versions: for copies that differ, student -> problem number ->
+        which it was dealt (``version B``, ``HT-0142 version B``)
     :ivar filled: cells scored that were blank
     :ivar kept: cells scored before that still are
     :ivar cleared: cells scored before that no longer are, now blank
@@ -391,6 +399,7 @@ class ScoreResult:
     warnings: List[str] = field(default_factory=list)
     notes: List[Path] = field(default_factory=list)
     summary: Optional[Path] = None
+    versions: Dict[str, Dict[int, str]] = field(default_factory=dict)
 
     def report(self) -> str:
         """A short summary, as printed by the command line"""
@@ -408,7 +417,8 @@ class ScoreResult:
                     counts[kind] = counts.get(kind, 0) + 1
                 said = [f"{counts.get('correct', 0)} of {len(items)} scored"]
                 said += [f"{counts[k]} {k}" for k in ("manual", "renamed", "close", "wrong", "missing") if k in counts]
-                parts.append(f"P{n}: " + ", ".join(said))
+                dealt = self.versions.get(student, {}).get(n)
+                parts.append(f"P{n}" + (f" ({dealt})" if dealt else "") + ": " + ", ".join(said))
             lines.append(f"  {student:<{width}}  " + ("; ".join(parts) or "no check"))
         if self.summary is not None:
             pages = f"{len(self.notes)} Checks page{'s' if len(self.notes) != 1 else ''} and " if self.notes else ""
@@ -442,6 +452,32 @@ def _same_number(value, points) -> bool:
         return False
 
 
+def _dealt_answers(dealt, students, answers_of) -> dict:
+    """What each numbered copy is compared with, when the copies' versions
+    or problems differ (D134): ``{copy: [(number, check names, items,
+    choice)]}``, with the sheet's numbers (``"1-2"``)
+
+    A check may be named for the problem, its ID or its number (``P1``),
+    as the notebooks, packets and checks were.
+    """
+    answers, compared = {}, {}
+    for student in students:
+        if student not in dealt.hands:
+            continue  # listed with the copies' rubrics
+        compared[student] = []
+        hand = dealt.hand(student)
+        for choice in hand.choices:
+            if choice.source is None:  # a hand-written rubric
+                continue
+            n = dealt.row(choice)
+            if choice not in answers:
+                text = dealt.text(choice)
+                answers[choice] = answers_of(n, choice.answers, f"P{n}" + (f" ({text})" if text else ""))
+            if answers[choice] is not None:
+                compared[student].append((n, hand.names(choice), answers[choice], choice))
+    return compared
+
+
 def score_checks(rubric, scores, checks="Checks", problems=None, close=None, notes=True) -> ScoreResult:
     """Score the items each student answered correctly, in the score sheet
 
@@ -455,13 +491,16 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
     raised errors gets one listing them. Run it again after checking
     again: it refreshes its own cells and comments.
 
+    When an assignment's copies differ (``versions:``, ``draw:``), each
+    copy is compared with the answers of its own problem and version.
+
     :param rubric: the rubric the score sheet was made from: a problem's
         (``Instructor/Rubric/<name>-Rubric.md``) or an assignment file
     :param scores: the score sheet ``.xlsx`` (closed in Excel)
     :param checks: the folder of checks (Default value = "Checks")
     :param problems: each problem's folder or name, in the rubric's order,
-        when the rubric doesn't say (``None`` for one not scored)
-        (Default value = None, from the rubric)
+        when the rubric doesn't say (``None`` for one not scored; not
+        for copies that differ) (Default value = None, from the rubric)
     :param close: how far off a value may be and still be listed as
         close: a share or a percentage (Default value = None,
         ``[grading] close`` in ``kilojoule.toml``, else 2%)
@@ -476,12 +515,12 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
     from ._answers import SIGFIGS, read_answers
     from ._check import _problem_name, check_path, read_check
     from ._notes import SUMMARY, note_path, write_note, write_summary
-    from ._scores import read_score_sheet, rubric_text, score_rows
+    from ._scores import _copies_rubrics, read_score_sheet, rubric_text, score_rows
 
-    if read_dealt(rubric) is not None:
-        raise ValueError(f"{Path(rubric).name}'s copies have different versions or problems, which can't be scored "
-                         "automatically yet (roadmap feature 23, step 6): each would be compared with the first "
-                         "version's answers. Score them in the sheet; the key has each version's answers")
+    dealt = read_dealt(rubric)
+    if dealt is not None and problems is not None:
+        raise ValueError(f"problems= isn't for {Path(rubric).name}, whose copies have different versions or problems: "
+                         f"{dealt.map.name} says which each has")
     scores = _xlsx.check_suffix(scores)
     close = _close(close)
     if close is None:
@@ -489,67 +528,84 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
     rows = score_rows(rubric_text(rubric))
     sheet = read_score_sheet(scores, rows)
     by_id = {r.id: r for r in rows}
-    numbers = sorted({r.problem for r in rows})
     warnings = []
 
-    # each problem's name (as its checks are named) and answers
-    if problems is None:
-        folders = rubric_problems(rubric)
-        names = [f.name if f is not None else None for f in folders]
-        answer_files = [f.answers if f is not None else None for f in folders]
-    else:
-        names, answer_files = [], []
-        for p in problems:
-            if p is None:
-                names.append(None)
-                answer_files.append(None)
-                continue
-            name, student_folder = _problem_name(p)
-            names.append(name)
-            answer_files.append(None if student_folder is None else
-                                answers_path(student_folder.parent / f"{name}.ipynb"))
-    answers = {}
-    for n in numbers:
-        if n > len(names) or names[n - 1] is None:
-            continue
-        path = answer_files[n - 1]
+    def answers_of(n, path, what):
+        """The items of an answers file that agree with the sheet's rows;
+        ``None``, with a warning, if there's no file"""
         if path is None or not Path(path).is_file():
-            warnings.append(f"P{n}: no answers file{f' ({Path(path).name})' if path else ''}; build the problem, "
+            warnings.append(f"{what}: no answers file{f' ({Path(path).name})' if path else ''}; build the problem, "
                             "with point markers on the lines whose values are scored")
-            continue
+            return None
         items = read_answers(path)
         for item_id, entry in list(items.items()):
             row = by_id.get(f"P{n}.{item_id}")
             if row is None or row.points is None or abs(row.points - float(entry["points"] or 0)) > 1e-9:
-                warnings.append(f"P{n}.{item_id}: the answers file and the rubric differ "
+                warnings.append(f"P{n}.{item_id}{what.removeprefix(f'P{n}')}: the answers file and the rubric differ "
                                 f"(build the problem again, then make the score sheet from its rubric)")
                 del items[item_id]
-        answers[n] = (names[n - 1], items)
+        return items
+
+    own = {}
+    # what each student is compared with: (number, the names its check may have, items, version)
+    if dealt is not None:
+        # each copy's own rubric has its version's values in its labels; also lists columns that aren't copies
+        own = _copies_rubrics(rubric, rows, sheet, warnings)
+        compared = _dealt_answers(dealt, sheet.students, answers_of)
+    else:
+        if problems is None:
+            folders = rubric_problems(rubric)
+            named = [(f.name, f.answers) if f is not None else None for f in folders]
+        else:
+            named = []
+            for p in problems:
+                name, student_folder = _problem_name(p) if p is not None else (None, None)
+                named.append(None if name is None else
+                             (name, student_folder and answers_path(student_folder.parent / f"{name}.ipynb")))
+        everyone = []
+        for n in sorted({r.problem for r in rows}):
+            if n <= len(named) and named[n - 1] is not None:
+                name, path = named[n - 1]
+                items = answers_of(n, path, f"P{n}")
+                if items is not None:
+                    everyone.append((n, [name], items, None))
+        compared = {student: everyone for student in sheet.students}
 
     # match
-    matches, read = {}, {}
-    for student in sheet.students:
+    matches, read, versions = {}, {}, {}
+    for student, answers in compared.items():
         matches[student] = {}
-        for n, (name, items) in answers.items():
-            path = check_path(checks, student, name)
-            if not path.is_file():
-                warnings.append(f"{student}, P{n}: no check ({path.name}); run check first")
+        for n, names, items, choice in answers:
+            found = [(name, p) for name in names if (p := check_path(checks, student, name)).is_file()]
+            if not found:
+                warnings.append(f"{student}, P{n}: no check ({check_path(checks, student, names[0]).name}); "
+                                "run check first")
                 continue
+            name, path = max(found, key=lambda f: f[1].stat().st_mtime)  # the last one checked
             check = read_check(path)
             if check.failed:
                 warnings.append(f"{student}, P{n}: the check failed: {check.failed}")
                 continue
             matches[student][n] = match_items(items, check.values, n, SIGFIGS, close)
-            read[student, n] = (name, check)
-    result = ScoreResult(scores, matches, warnings=warnings)
+            wrong = ""
+            if choice is not None:
+                versions.setdefault(student, {})[n] = dealt.text(choice)
+                if check.version and choice.varied and check.version != choice.version:
+                    wrong = (f"The notebook is version {check.version}'s, but the copy is version {choice.version}: "
+                             "its numbers are the other version's")
+                    warnings.append(f"{student}, P{n}: {wrong[0].lower()}{wrong[1:]}")
+            read[student, n] = (name, check, wrong)
+    result = ScoreResult(scores, matches, warnings=warnings, versions=versions)
 
     # the grader's note (D141): a Checks page per student and problem, and the class's summary
     if notes:
-        labels = {r.id: r.label for r in rows}
-        for (student, n), (name, check) in read.items():
-            result.notes.append(write_note(note_path(checks, student, name), student, name,
-                                           matches[student][n], check, labels))
-        result.summary = write_summary(Path(checks) / SUMMARY, matches, rows)
+        labels = {student: {r.id: r.label for r in own_rows} for student, (_, own_rows) in own.items()}
+        everyones = {r.id: r.label for r in rows}
+        for (student, n), (name, check, wrong) in read.items():
+            result.notes.append(write_note(note_path(checks, student, name), student, name, matches[student][n],
+                                           check, labels.get(student, everyones),
+                                           versions.get(student, {}).get(n, ""), wrong))
+        result.summary = write_summary(Path(checks) / SUMMARY, matches, rows, versions)
 
     # the sheet
     openpyxl = _xlsx._openpyxl()
@@ -601,13 +657,16 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
                     cell.value, cell.fill = None, PatternFill()
                     result.cleared += 1
                 cell.comment = _comment(match.comment()) if match is not None else None
-            # errors, on the problem's row
+            # errors, and a notebook of the wrong version, on the problem's row
             cell = ws.cell(row=row_of[f"P{n}"], column=column) if f"P{n}" in row_of else None
             if cell is not None and (cell.comment is None or _ours(cell)):
-                errors = read[student, n][1].errors
-                cell.comment = _comment("\n".join(
-                    [f"{AUTHOR}: values set after these cells are missing; look at that work",
-                     *(f"Cell {e.cell} ({e.first_line}): {e.name}: {e.value}" for e in errors)])) if errors else None
+                _, check, wrong = read[student, n]
+                said = [wrong] if wrong else []
+                if check.errors:
+                    said += ["Values set after these cells are missing; look at that work",
+                             *(f"Cell {e.cell} ({e.first_line}): {e.name}: {e.value}" for e in check.errors)]
+                cell.comment = _comment("\n".join([f"{AUTHOR}: {said[0][0].lower()}{said[0][1:]}", *said[1:]])) \
+                    if said else None
     try:
         wb.save(scores)
     except PermissionError as err:

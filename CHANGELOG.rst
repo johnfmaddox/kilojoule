@@ -390,6 +390,15 @@ kiloJoule now needs Python 3.14.
     checked in the score sheet. ``build_grading_packets(checks=...)``
     puts the Checks page first in each student's section;
     ``split_grading_packets()`` leaves it out of what goes back to them.
+  - Automatic scoring for copies with different versions or drawn
+    problems (roadmap feature 23, step 6): ``score_checks()`` compares
+    each numbered copy with the answers of the problem and version it was
+    dealt, and ``summary.csv`` counts each item by version.
+    ``check_submissions(dealt=...)`` checks only what each copy was
+    dealt, and ``check_submissions(copies=...)`` finds notebooks named
+    for the students and leaves the names out of the Checks pages
+    (``python -m kilojoule.rubric check --copies --dealt``). A notebook
+    of another version is listed and noted for the grader.
   - Generated check cells (roadmap D86, feature 23 step 5): a build
     whose checks are ``find`` puts a locked ``kj.check_solutions([...])``
     cell after each part's scaffold in the student version, naming the

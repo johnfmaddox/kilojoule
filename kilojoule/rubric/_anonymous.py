@@ -139,6 +139,17 @@ def notebook_copy(nb: dict) -> Optional[str]:
     return None
 
 
+def name_replacer(names, number: str):
+    """A function giving a text with each of `names` (also as ``First
+    Last``) replaced by ``Copy <number>``"""
+    variants = sorted({v for n in names for v in _variants(n)}, key=len, reverse=True)
+    if not variants:
+        return lambda text: text
+    pattern = re.compile("|".join(re.escape(v) for v in variants), re.I)
+    label = COPY_LABEL.format(copy=number)
+    return lambda text: pattern.sub(label, text)
+
+
 def anonymized_notebook(nb: dict, number: str, name: Optional[str] = None) -> tuple:
     """A copy of a notebook with its student's name replaced by
     ``Copy <number>``, in every cell's source and output
@@ -150,15 +161,11 @@ def anonymized_notebook(nb: dict, number: str, name: Optional[str] = None) -> tu
         part of a name (a word of three letters or more) is still found
     """
     names = notebook_names(nb) + ([name] if name else [])
-    variants = sorted({v for n in names for v in _variants(n)}, key=len, reverse=True)
-    label = COPY_LABEL.format(copy=number)
-    pattern = re.compile("|".join(re.escape(v) for v in variants), re.I) if variants else None
+    replace = name_replacer(names, number)
 
     def clean(value):
-        if pattern is None:
-            return value
         if isinstance(value, str):
-            return pattern.sub(label, value)
+            return replace(value)
         if isinstance(value, list):
             return [clean(v) for v in value]
         if isinstance(value, dict):

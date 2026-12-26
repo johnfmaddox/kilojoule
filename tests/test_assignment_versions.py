@@ -333,7 +333,7 @@ def test_scores_go_to_each_copys_own_rubric(course):
     pytest.importorskip("openpyxl")
     from openpyxl import load_workbook
 
-    from kilojoule.rubric import fill_rubrics, score_checks, write_score_sheet
+    from kilojoule.rubric import fill_rubrics, write_score_sheet
 
     manifest, result, saved = _built(course)
     sheet = course / "Scores.xlsx"
@@ -359,8 +359,6 @@ def test_scores_go_to_each_copys_own_rubric(course):
     book.save(sheet)
     with pytest.raises(ValueError, match=f"{number}: scores are entered for P2-1.a.1"):
         fill_rubrics(manifest, sheet, out / "{student}.md")
-    with pytest.raises(ValueError, match="feature 23, step 6"):
-        score_checks(manifest, sheet)
 
 
 @needs_pandoc
@@ -378,6 +376,15 @@ def test_packets_are_by_version_and_hold_only_the_copies_dealt_the_problem(cours
             writer.add_blank_page(612, 792)
             writer.set_page_label(i, i, prefix=entry["label"])
         writer.write(scans / f"{number}.pdf")
+    # a Checks page named for the problem goes in the packet of P1, too
+    writer = pypdf.PdfWriter()
+    writer.add_blank_page(612, 792)
+    writer.write(course / f"{result.copies[0]}-Rod-Checks.pdf")
+    checked = build_grading_packets(result.copies, ["P1"], course / "Checked", paper=str(scans / "{student}.pdf"),
+                                    checks=str(course / "{student}-{problem}-Checks.pdf"), dealt=manifest)
+    [entry] = json.loads((course / "Checked" / "grading-packets.json").read_text(encoding="utf-8"))["packets"]
+    assert not checked.warnings and [e["student"] for e in entry["students"] if e["checks_pages"]] == [
+        result.copies[0]]
     packets = build_grading_packets(result.copies, ["P1", "Fin"], course / "Packets",
                                     paper=str(scans / "{student}.pdf"), dealt=manifest)
     assert not packets.warnings
@@ -469,3 +476,204 @@ def test_printed_copies_sort_by_their_own_pages(course, monkeypatch):
         assert [p.label for p in s.pages] == labels
     assert any("P2 (b)" in [p.label for p in s.pages] for s in scans.sorted) == any(
         h["problems"][1].startswith("HT-0002") for h in saved["dealt"].values())
+
+
+# ------------------------------------------------- automatic scoring
+# (roadmap feature 23, step 6)
+
+
+ANSWERS = '["a.1"]\npoints = 4\nfind = ["q"]\nvalue.q = "{} W"\n'
+
+
+def _answers(saved, exam):
+    """Each problem and version dealt gets answers of its own:
+    ``{(number, label): q}``"""
+    found = {}
+    for problem in saved["problems"]:
+        for c in problem["choices"]:
+            q = float(10 * len(found) + 11)
+            [path] = (exam / c["outputs"] / "Instructor").glob("*-Answers.toml")
+            fin = c["label"].startswith("HT-0002")
+            path.write_text(ANSWERS.format(q) + (ANSWERS.format(q).replace("a.1", "b.1") if fin else ""),
+                            encoding="utf-8")
+            found[problem["number"], c["label"]] = q
+    return found
+
+
+def _check_file(course, number, name, q, **data):
+    from kilojoule.rubric._check import check_path
+
+    path = check_path(course / "Checks", number, name)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"student": number, "problem": name, "notebook": f"{name}.ipynb", "values": {
+        "q": {"base": q, "base_units": "kg*m**2/s**3", "units": "W"}}, **data}), encoding="utf-8")
+
+
+def _sheet_cells(sheet):
+    from openpyxl import load_workbook
+
+    page = load_workbook(sheet).active
+    return {(page.cell(r, 1).value, str(page.cell(1, c).value)): page.cell(r, c)
+            for r in range(2, page.max_row + 1) for c in range(4, page.max_column + 1) if page.cell(r, 1).value}
+
+
+@needs_pandoc
+def test_each_copy_is_scored_by_its_own_versions_answers(course):
+    pytest.importorskip("openpyxl")
+    from kilojoule.rubric import score_checks, write_score_sheet
+
+    manifest, result, saved = _built(course)
+    answers = _answers(saved, course / "Exam")
+    sheet = course / "Scores.xlsx"
+    write_score_sheet(manifest, result.copies, sheet)
+    names = {"HT-0001": "Rod", "HT-0002": "Fin", "HT-0003": "Bar", "HT-0004": "Plate"}
+    first = result.copies[0]
+    for number, hand in saved["dealt"].items():
+        for n, label in enumerate(hand["problems"], start=1):
+            # the first copy has its neighbor's version's answer to problem 1
+            other = next(a for (k, other), a in answers.items() if k == 1 and other != label)
+            _check_file(course, number, names[label[:7]] if n == 1 else "P2" if number == first else label[:7],
+                        other if (number, n) == (first, 1) else answers[n, label])
+    scored = score_checks(manifest, sheet, checks=course / "Checks")
+    assert scored.warnings == []
+    cells = _sheet_cells(sheet)
+    rows = {"HT-0002": "P2-1", "HT-0003": "P2-2", "HT-0004": "P2-3"}
+    for number, hand in saved["dealt"].items():
+        assert cells["P1.a.1", number].value == (None if number == first else 4)
+        own = rows[hand["problems"][1][:7]]
+        for row in ("P2-1.a.1", "P2-1.b.1", "P2-2.a.1", "P2-3.a.1"):
+            assert cells[row, number].value == (4 if row.startswith(own + ".") else None)
+    assert "not scored" in cells["P1.a.1", first].comment.text
+    label = saved["dealt"][first]["problems"][1]
+    text = scored.versions[first][rows[label[:7]][1:]]
+    assert text == label[:7] + (f" version {label[-1]}" if " " in label else "")
+    assert f"{first}  P1 (version A): 0 of 1 scored, 1 wrong; {rows[label[:7]]} ({text}): " in scored.report()
+    with open(course / "Checks" / "summary.csv", newline="", encoding="utf-8-sig") as f:
+        table = {row["id"]: row for row in csv.DictReader(f)}
+    assert table["P1.a.1"]["correct"] == "5/6" and table["P1.a.1"]["by version"] == "A 1/2, B 2/2, C 2/2"
+    assert table["P2-2.a.1"]["by version"] == ""  # nothing varies in it
+    assert (course / "Checks" / f"{first}-P2-Checks.pdf").is_file()  # named as its check is
+    # scoring again changes nothing
+    again = score_checks(manifest, sheet, checks=course / "Checks")
+    assert again.filled == again.cleared == 0 and again.kept == scored.filled
+
+
+@needs_pandoc
+def test_what_cant_be_scored_in_a_dealt_assignment_is_listed(course):
+    pytest.importorskip("openpyxl")
+    pypdf = pytest.importorskip("pypdf")
+    from kilojoule.rubric import score_checks, write_score_sheet
+
+    manifest, result, saved = _built(course, "  - HT-0001\n", "versions: 3\ncopies: 3\n")
+    answers = _answers(saved, course / "Exam")
+    a, b, c = result.copies
+    made = course / "Exam" / "Exam-Problems" / "HT-0001" / "Versions"
+    (made / "C" / "Instructor" / "Rod-Answers.toml").unlink()
+    rubric = made / "B" / "Instructor" / "Rubric" / "Rod-Rubric.md"
+    rubric.write_text(rubric.read_text(encoding="utf-8").replace("Heat rate", "Heat rate of B"), encoding="utf-8")
+    _check_file(course, a, "Rod", answers[1, "HT-0001 A"])
+    _check_file(course, b, "Rod", answers[1, "HT-0001 A"], version="A")
+    sheet = course / "Scores.xlsx"
+    write_score_sheet(manifest, [a, b, c, "Doe, Jane"], sheet)
+    scored = score_checks(manifest, sheet, checks=course / "Checks")
+    said = "\n".join(scored.warnings)
+    assert "Doe, Jane isn't a copy in Exam-Worksheet.json" in said
+    assert "P1 (version C): no answers file (Rod-Answers.toml)" in said
+    assert f"{b}, P1: the notebook is version A's, but the copy is version B" in said
+    cells = _sheet_cells(sheet)
+    assert [cells["P1.a.1", n].value for n in (a, b, c)] == [4, None, None]
+    assert "the notebook is version A's" in cells["P1", b].comment.text
+    page = " ".join(pypdf.PdfReader(course / "Checks" / f"{b}-Rod-Checks.pdf").pages[0].extract_text().split())
+    assert "Rod, version B" in page and "The notebook is version A's" in page
+    assert "Heat rate of B" in page  # its own version's rubric
+    # points that aren't the sheet's
+    path = made / "B" / "Instructor" / "Rod-Answers.toml"
+    path.write_text(path.read_text(encoding="utf-8").replace("points = 4", "points = 5"), encoding="utf-8")
+    scored = score_checks(manifest, sheet, checks=course / "Checks", notes=False)
+    assert any(w.startswith("P1.a.1 (version B): the answers file and the rubric differ") for w in scored.warnings)
+    with pytest.raises(ValueError, match="problems= isn't for"):
+        score_checks(manifest, sheet, problems=["Rod"])
+
+
+def _submitted(path, cells, version=None):
+    import nbformat
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(c) for c in cells])
+    if version:
+        nb.metadata["kilojoule"] = {"worksheet": {"version": version}}
+    nbformat.write(nb, path)
+
+
+@pytest.fixture
+def ran(monkeypatch):
+    """Runs no notebook: records which ran, with what files"""
+    from kilojoule.rubric import _check
+
+    runs = []
+
+    def run_check(path, kernel_name=None, timeout=60, files=()):
+        runs.append((path, [str(f) for f in files]))
+        return ({"values": {}, "tables": {}},
+                [_check.CellError(1, "NameError", "Jane Doe", "x" * 50 + " Name = 'Doe, Jane'")], "", [])
+
+    monkeypatch.setattr(_check, "run_check", run_check)
+    return runs
+
+
+@needs_pandoc
+def test_checking_runs_only_what_each_copy_was_dealt(course, ran):
+    from kilojoule.rubric import check_submissions
+
+    manifest, result, saved = _built(course)
+    folder = course / "Submissions"
+    for number, hand in saved["dealt"].items():
+        for name in ("Rod", "Fin", "Bar", "Plate"):
+            _submitted(folder / number / f"{name}.ipynb", ["x = 1"], hand["version"] if name == "Rod" else None)
+    pattern = str(folder / "{student}" / "{problem}.ipynb")
+    checked = check_submissions(result.copies, notebook=pattern, output=course / "Checks", dealt=manifest)
+    assert not checked.missing and not checked.warnings and len(ran) == 12
+    for path, files in ran:
+        hand = saved["dealt"][path.parent.name]
+        assert files and (path.stem != "Rod" or
+                          ("Versions" in files[0]) == (hand["version"] != "A"))
+    assert {c.problem for c in checked.written} == {"Rod", "Fin", "Bar", "Plate"}
+    # by number, from the page map; a problem's own name, only for the copies dealt it
+    ran.clear()
+    checked = check_submissions(result.copies, ["Fin"], notebook=pattern, output=course / "Checks",
+                                dealt=result.map, again=True)
+    assert {c.student for c in checked.written} == {
+        n for n, h in saved["dealt"].items() if h["problems"][1].startswith("HT-0002")}
+    number = next(n for n, h in saved["dealt"].items() if h["version"] == "B")
+    _submitted(folder / number / "Rod.ipynb", ["x = 2"], "C")
+    checked = check_submissions([number], ["Rod"], notebook=pattern, output=course / "Checks", dealt=manifest)
+    assert "is version C's notebook, but the copy is version B" in checked.warnings[0]
+    assert checked.written[0].version == "C"
+    with pytest.raises(ValueError, match="no copy .* has it"):
+        check_submissions(result.copies, ["P9"], notebook=pattern, dealt=manifest)
+    with pytest.raises(ValueError, match="give the problems"):
+        check_submissions(result.copies)
+
+
+@needs_pandoc
+def test_checks_of_numbered_copies_leave_the_name_out(course, ran, capsys):
+    from kilojoule.rubric import read_check
+    from kilojoule.rubric.__main__ import main
+    from kilojoule.rubric._notes import _lines
+
+    manifest, result, saved = _built(course, "  - HT-0001\n", "versions: 2\ncopies: 3\n")
+    jane, rick, ann = result.copies
+    folder = course / "Submissions"
+    _submitted(folder / "Doe, Jane - Rod.ipynb", ["Name = 'Jane Doe'", f"Copy = {jane}"])
+    _submitted(folder / "rroe - Rod.ipynb", [f"Copy = {rick}"])  # not named as on the cover
+    covers = course / "covers.csv"
+    covers.write_text(f'copy,name\n{jane},"Doe, Jane"\n{rick},"Roe, Rick"\n{ann},"Poe, Ann"\n', encoding="utf-8")
+    assert main(["check", "--copies", str(covers), "--dealt", str(manifest), "-o", str(course / "Checks"),
+                 "--notebook", str(folder / "{name}*{problem}.ipynb")]) == 0
+    said = capsys.readouterr().out
+    assert "Checked 2 notebook(s)" in said and f"{ann}, Rod" in said
+    assert "found rroe - Rod.ipynb by the copy number typed in it" in said
+    check = read_check(course / "Checks" / f"{jane}-Rod.json")
+    assert check.anonymous and check.errors[0].value == f"Copy {jane}"
+    assert "Doe" not in check.errors[0].first_line and "Jane" not in check.errors[0].first_line
+    assert not any("Doe" in text for _, text in _lines(jane, "Rod", [], check, {}, "version A"))

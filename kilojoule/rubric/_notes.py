@@ -59,14 +59,18 @@ def result_kind(item) -> str:
     return "manual" if item.correct and item.manual else item.kind
 
 
-def _lines(student, problem, items, check, labels) -> List[tuple]:
+def _lines(student, problem, items, check, labels, version="", wrong="") -> List[tuple]:
     """The page's lines, as (style, text): ``title``, ``subtitle``,
     ``part``, ``heading``, ``item``, ``more`` or ``gap``"""
-    lines = [("title", f"Checks: {student}"), ("subtitle", f"{problem} · {Path(check.notebook).name}")]
+    lines = [("title", f"Checks: {student}"), ("subtitle", " · ".join(
+        [f"{problem}, {version}" if version else problem]
+        + ([] if check.anonymous else [Path(check.notebook).name])))]
     scored = sum(i.points for i in items if i.scored)
     possible = sum(i.points for i in items)
     lines.append(("subtitle", f"Scored automatically: {scored:g} of the {possible:g} points checked "
                               f"({sum(1 for i in items if i.scored)} of {len(items)} items)"))
+    if wrong:
+        lines += [("gap", ""), ("part", wrong)]
     if check.errors:
         lines += [("gap", ""), ("part", "Errors: values set after these cells are missing; look at that work")]
         for e in check.errors:
@@ -95,8 +99,13 @@ def _lines(student, problem, items, check, labels) -> List[tuple]:
     return lines
 
 
-def write_note(path, student, problem, items, check, labels) -> Path:
-    """Write a student's Checks page for a problem (one page or more)"""
+def write_note(path, student, problem, items, check, labels, version="", wrong="") -> Path:
+    """Write a student's Checks page for a problem (one page or more)
+
+    :param version: which problem and version the copy was dealt
+        (``version B``), if the copies differ
+    :param wrong: a line saying the notebook is another version's
+    """
     import matplotlib
 
     matplotlib.use("Agg", force=False)
@@ -111,7 +120,7 @@ def write_note(path, student, problem, items, check, labels) -> Path:
     indent = {"title": 0, "subtitle": 0, "part": 0, "heading": 0.15, "item": 0.3, "more": 0.55, "gap": 0}
     lead = {"title": 1.6, "subtitle": 1.0, "part": 1.3, "heading": 1.1, "item": 1.0, "more": 0.95, "gap": 0.5}
     wrapped = []
-    for style, text in _lines(student, problem, items, check, labels):
+    for style, text in _lines(student, problem, items, check, labels, version, wrong):
         # characters a line holds: DejaVu Sans averages about 0.55 em a character, bold 0.62
         em = styles[style]["size"] * (0.62 if styles[style].get("weight") == "bold" else 0.55)
         width = max(20, int((_PAGE[0] - 2 * _MARGIN - indent[style]) * 72 / em))
@@ -141,13 +150,22 @@ def write_note(path, student, problem, items, check, labels) -> Path:
     return path
 
 
-def write_summary(path, matches, rows) -> Path:
+def _letter(text) -> str:
+    """The letter of ``HT-0142 version B``, or ``""``"""
+    return text.rpartition("version ")[2] if "version " in text else ""
+
+
+def write_summary(path, matches, rows, versions=None) -> Path:
     """``summary.csv``: a row per valued item, a column per student, with
     each item's count of students correct
 
     :param matches: student -> problem -> its :class:`ItemMatch` list
     :param rows: the score sheet's rows (``score_rows``), for the order and labels
+    :param versions: for copies that differ, student -> problem ->
+        ``version B``: adds each item's count by version, since an item
+        everyone with one version misses is usually that version's error
     """
+    versions = versions or {}
     results: Dict[str, Dict[str, str]] = {}
     for student, problems in matches.items():
         for items in problems.values():
@@ -158,13 +176,19 @@ def write_summary(path, matches, rows) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         out = csv.writer(f)
-        out.writerow(["id", "points", "item", "correct", *students])
+        by_version = ["by version"] if versions else []
+        out.writerow(["id", "points", "item", "correct", *by_version, *students])
         for row in rows:
             if row.id not in results:
                 continue
             got = results[row.id]
             checked = [s for s in students if s in got]
-            right = sum(1 for s in checked if got[s] in ("correct", "manual"))
-            out.writerow([row.id, f"{row.points:g}", row.label, f"{right}/{len(checked)}",
+            right = [s for s in checked if got[s] in ("correct", "manual")]
+            if versions:
+                dealt = {s: _letter(versions.get(s, {}).get(row.problem, "")) for s in checked}
+                found = sorted(set(dealt.values()) - {""}, key=lambda v: (len(v), v))
+                by_version = [", ".join(f"{v} {sum(dealt[s] == v for s in right)}/"
+                                        f"{sum(d == v for d in dealt.values())}" for v in found)]
+            out.writerow([row.id, f"{row.points:g}", row.label, f"{len(right)}/{len(checked)}", *by_version,
                           *(got.get(s, "") for s in students)])
     return path

@@ -737,7 +737,6 @@ def _copies_rubrics(rubric, rows, sheet, errors) -> dict:
     dealt = read_dealt(rubric)
     if dealt is None:
         return {}
-    options = dealt.options
     ids = {r.id: r for r in rows}
     built, own = {}, {}
     for student in sheet.students:
@@ -749,11 +748,7 @@ def _copies_rubrics(rubric, rows, sheet, errors) -> dict:
         if hand.choices not in built:
             text = combine_rubrics(rubric, copy=student)
             own_rows = score_rows(text)
-            names = {}
-            for c in hand.choices:
-                found = options[c.number]
-                k = next(i for i, o in enumerate(found, start=1) if o.entry == c.entry)
-                names[c.number] = c.number if len(found) == 1 else f"{c.number}-{k}"
+            names = {c.number: dealt.row(c) for c in hand.choices}
             for r in own_rows:
                 n = names[r.problem]
                 r.id = re.sub(r"^P\d+", f"P{n}", r.id)

@@ -470,7 +470,17 @@ build_grading_packets(list(copies), ["P1", "P2"], "Packets", combined="Combined/
 - **`fill_rubrics()`** fills in each copy's own rubric, with its version's values. The totals' "possible" row is blank where the copies' points differ.
 - **`combine_rubrics("Exam-Rubric.md", copy="48217")`** gives one copy's rubric. Without `copy=`, a number drawn from several has them all, as `## Problem 1 (2 of 3): <title>`.
 - **A notebook of the wrong version** (a student opened a neighbor's) is listed when the hand work is combined.
-- `score_checks()` doesn't score these assignments yet, and says so.
+- **Correct answers are scored** against each copy's own version. Check the notebooks with `dealt=`, then score as usual:
+
+  ```python
+  check_submissions(None, notebook="Submissions/{name}*{problem}*.ipynb", copies=copies, dealt="Exam-Rubric.md")
+  score_checks("Exam-Rubric.md", "Scores.xlsx")
+  ```
+
+  - **Only the problems a copy was dealt are checked,** with its version's `Student/` files. `problems` may be left out (every problem dealt, each by its notebook's name), or give names, IDs or `"P1"`. With `dealt=`, `build_grading_packets(checks="Checks/{student}-{problem}-Checks.pdf")` finds the Checks pages whichever of these names the packets use.
+  - **Points go in the rows of the problem the copy has** (`P1-2.a.1`). The report and the Checks pages name the version, and a Checks page's items show that version's values. The score sheet's and the summary's item text has the first version's.
+  - **A notebook of the wrong version** is still compared with the copy's own version, so most of it stays blank. It's listed, and noted on its Checks page and on the problem's row in the sheet.
+  - **`summary.csv`** has a `by version` column (`A 6/7, B 0/6, C 7/7`). An item everyone with one version misses usually means an error in that version's solution.
 
 ### Checking the notebooks
 
@@ -488,9 +498,10 @@ print(result.report())
 - **What's collected:** each name bound to a quantity, a number or an array of numbers, and each entry of the states, processes and other quantity tables, named as code writes it (`T[2]`, `T['2s']`, `q[2, 3]`), with its value in base units and the units it was shown in. Names starting with `_`, modules, functions and what `from kilojoule.symbols import *` gave unchanged are left out.
 - **`Checks/<student>-<problem>.json`** holds them, with the errors each cell raised (a cell stopped at the time limit as `Timeout`) and the cells not run. Values a cell after an error would have set are missing, so look at that work.
 - **Checking again** runs only notebooks that are new or changed since their check was written; `again=True` runs them all.
-- **Numbered copies:** give the copy numbers as `students`.
+- **Numbered copies:** give the copy numbers as `students`. When the notebooks are named for the students, give `copies=read_covers("Sorted/covers.csv")` and use `{name}` in the pattern. Each notebook is found and its typed number checked as [`combine_handwork()` does](#grading-numbered-copies), and the check and its Checks page are by number: the student's name is replaced in the errors, and the page leaves out the notebook's file name. (The check's `.json` still says which file it read.)
+- **Copies with different versions:** `dealt=` gives each copy's own problems ([above](#copies-with-different-versions)).
 - This runs students' code on your computer, as nbgrader does, in its own process. The kernel needs this kiloJoule (the last cell imports `kilojoule.rubric._collect`).
-- From a terminal: `python -m kilojoule.rubric check --students names.txt --problem Fin/ --notebook "Submissions/{student}/{problem}.ipynb" -o Checks` (`--timeout`, `--kernel`, `--again`).
+- From a terminal: `python -m kilojoule.rubric check --students names.txt --problem Fin/ --notebook "Submissions/{student}/{problem}.ipynb" -o Checks` (`--timeout`, `--kernel`, `--again`). For numbered copies, `--copies covers.csv --dealt Exam-Rubric.md` in place of `--students` and `--problem`.
 
 ### Scoring correct answers
 

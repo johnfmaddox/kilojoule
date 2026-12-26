@@ -214,6 +214,11 @@ class Hand:
                 return c
         return None
 
+    def names(self, choice: Choice) -> List[str]:
+        """The names its files may go by: the problem's, its ID and
+        ``P1``, less any that would name another of its problems"""
+        return [n for n in (choice.name, choice.id, f"P{choice.number}") if n and self.choice(n) == choice]
+
 
 @dataclass
 class Deal:
@@ -538,6 +543,18 @@ class Dealt:
             return self.hands[str(copy)]
         except KeyError:
             raise KeyError(f"copy {copy} isn't in {self.map.name}") from None
+
+    def row(self, choice: Choice):
+        """The problem number of a choice's rows in the score sheet: 1, or
+        ``"1-2"`` for the second problem number 1 is drawn from"""
+        found = [c.entry for c in self.options[choice.number]]
+        return choice.number if len(found) == 1 else f"{choice.number}-{found.index(choice.entry) + 1}"
+
+    def text(self, choice: Choice) -> str:
+        """What tells a choice from the others for its number: ``version
+        B``, ``HT-0142 version B``, or ``""``"""
+        drawn = [choice.id or choice.name] if len(self.options[choice.number]) > 1 else []
+        return " ".join(drawn + ([f"version {choice.version}"] if choice.varied else []))
 
 
 def read_dealt(path) -> Optional[Dealt]:

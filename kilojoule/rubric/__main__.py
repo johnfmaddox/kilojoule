@@ -71,10 +71,17 @@ def main(argv=None):
     link.add_argument("--covers-pdf", help="covers.pdf: put each student's cover first in their linked PDFs")
 
     check = sub.add_parser("check", help="run each student's notebook and collect its values (for automatic scoring)")
-    check.add_argument("--students", required=True,
-                       help="text file with one student name per line, or a numbered exam's covers.csv")
-    check.add_argument("--problem", action="append", required=True, metavar="PROBLEM",
-                       help="a problem's name, or its folder (its Student/ files are copied in); repeatable")
+    check.add_argument("--students",
+                       help="text file with one student name per line, or a numbered exam's covers.csv "
+                            "(default: every copy in --copies)")
+    check.add_argument("--problem", action="append", metavar="PROBLEM",
+                       help="a problem's name, or its folder (its Student/ files are copied in); repeatable "
+                            "(default: every problem in --dealt)")
+    check.add_argument("--dealt", metavar="ASSIGNMENT",
+                       help="for copies with different versions or problems: the assignment file, or its page map")
+    check.add_argument("--copies", metavar="COVERS",
+                       help="a numbered exam's covers.csv with the names typed in, to find each copy's notebook "
+                            "by {name} in --notebook")
     check.add_argument("--notebook", default="Submissions/{student}/{problem}.ipynb",
                        help="each student's notebook, with {student} and {problem} "
                             "(default: Submissions/{student}/{problem}.ipynb)")
@@ -106,7 +113,8 @@ def main(argv=None):
             for warning in warnings:
                 print(f"  - {warning}")
         elif args.command == "check":
-            result = check_submissions(_students(args.students), args.problem, notebook=args.notebook,
+            result = check_submissions(_students(args.students) if args.students else None, args.problem,
+                                       notebook=args.notebook, copies=args.copies, dealt=args.dealt,
                                        output=args.output, kernel_name=args.kernel, timeout=args.timeout,
                                        again=args.again)
             print(result.report())

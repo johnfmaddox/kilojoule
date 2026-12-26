@@ -345,6 +345,7 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    dealt = as_dealt(dealt)
     has = _dealt_choices(dealt, students, problems)
     warnings = []
     # student -> problem -> {"paper": [...], "code": [...]} of (reader, page index)
@@ -383,14 +384,20 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
                     pages[student][p]["paper"] += body[start:start + n]
                     start += n
         elif files and has is not None:
-            for p, found in _pages_by_label(files, reader, as_dealt(dealt).hand(student), problems).items():
+            for p, found in _pages_by_label(files, reader, dealt.hand(student), problems).items():
                 pages[student][p]["paper"] += found
         elif files:
             pages[student][problems[0]]["paper"] += body
         for p in problems:
             if has is not None and (student, p) not in has:
                 continue  # not one of this copy's problems
-            for f in _matches(checks, student=student, problem=p) if checks else []:
+            names = [p]
+            if has is not None:  # the checks may go by the problem's name, its ID or its number
+                hand = dealt.hand(student)
+                names += hand.names(hand.choice(p))
+            found = next(filter(None, (_matches(checks, student=student, problem=n) for n in names)), []) \
+                if checks else []
+            for f in found:
                 pages[student][p]["checks"] += [(reader(f), i) for i in range(len(reader(f).pages))]
             matches = _matches(code, student=student, problem=p) if code else []
             if code and not matches:
@@ -521,14 +528,12 @@ def _dealt_choices(dealt, students, problems):
         raise ValueError(f"{', '.join(unknown[:5])}{' ...' if len(unknown) > 5 else ''}: not a copy in "
                          f"{dealt.map.name}: with dealt=, students are copy numbers")
     order = {c: k for k, c in enumerate(dealt.choices)}
-    several = {n for n, options in dealt.options.items() if len(options) > 1}
     found = {}
     for s in students:
         for p in problems:
             choice = dealt.hand(s).choice(p)
             if choice is not None:
-                text = [choice.id or choice.name] if choice.number in several else []
-                found[s, p] = (order[choice], " ".join(text + ([f"version {choice.version}"] if choice.varied else [])))
+                found[s, p] = (order[choice], dealt.text(choice))
     missing = [p for p in problems if not any(h.choice(p) for h in dealt.hands.values())]
     if missing:
         raise ValueError(f"{', '.join(missing)}: no copy in {dealt.map.name} has it: give the problems' names, IDs or "
@@ -632,14 +637,20 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
     return PacketResult(written, problems_found)
 
 
-def _wrong_version(notebook, choice, student, problem) -> list:
-    """A line if a student's notebook was made for another version than
-    their copy's (its worksheet metadata has the letter)"""
+def _notebook_version(notebook) -> str:
+    """The version a student notebook was made for, from its worksheet
+    metadata (``""`` if it doesn't say)"""
     try:
         data = json.loads(Path(notebook).read_text(encoding="utf-8"))
-        used = data.get("metadata", {}).get("kilojoule", {}).get("worksheet", {}).get("version")
+        return str(data.get("metadata", {}).get("kilojoule", {}).get("worksheet", {}).get("version") or "")
     except (OSError, ValueError, AttributeError):
-        return []
+        return ""
+
+
+def _wrong_version(notebook, choice, student, problem) -> list:
+    """A line if a student's notebook was made for another version than
+    their copy's"""
+    used = _notebook_version(notebook)
     if not used or not choice.varied or used == choice.version:
         return []
     return [f"{student}, {problem}: {Path(notebook).name} is version {used}'s notebook, but the copy is version "

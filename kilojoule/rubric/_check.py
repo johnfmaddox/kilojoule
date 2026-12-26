@@ -61,7 +61,14 @@ class CellError:
 
 @dataclass
 class Check:
-    """One student's check of one problem, as its JSON file holds it"""
+    """One student's check of one problem, as its JSON file holds it
+
+    :ivar version: the version the notebook was made for, when it says
+        (roadmap D134)
+    :ivar anonymous: a numbered copy's, found by the student's name: its
+        errors have the copy number in place of the name, and the Checks
+        page leaves out the notebook's file name
+    """
 
     student: str
     problem: str
@@ -72,6 +79,8 @@ class Check:
     errors: List[CellError] = field(default_factory=list)
     failed: str = ""
     skipped_cells: List[int] = field(default_factory=list)
+    version: str = ""
+    anonymous: bool = False
 
     @property
     def ok(self) -> bool:
@@ -132,13 +141,14 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _current(path: Path, notebook: Path, sha: str) -> bool:
+def _current(path: Path, sha: str, anonymous: bool) -> bool:
     """Whether a check written before is from this notebook as it is now"""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return data.get("schema") == SCHEMA and data.get("notebook_sha256") == sha
+    return (data.get("schema") == SCHEMA and data.get("notebook_sha256") == sha
+            and bool(data.get("anonymous")) == anonymous)
 
 
 def run_check(notebook, kernel_name: Optional[str] = None, timeout: int = 60,
@@ -210,7 +220,7 @@ def run_check(notebook, kernel_name: Optional[str] = None, timeout: int = 60,
                 value = out.get("evalue", "")
                 if name == "KeyboardInterrupt":
                     name, value = "Timeout", f"stopped after {timeout} s"
-                errors.append(CellError(index, name, value, first[:60]))
+                errors.append(CellError(index, name, value, first))
     data = None
     last = nb.cells[count]
     for out in last.get("outputs", []):
@@ -231,9 +241,20 @@ def run_check(notebook, kernel_name: Optional[str] = None, timeout: int = 60,
     return data, errors, failure, skipped
 
 
-def check_submissions(students, problems, notebook: str = NOTEBOOK, output="Checks",
+def _dealt_names(dealt) -> List[str]:
+    """What a dealt assignment's checks are named, when `problems` doesn't
+    say: each problem's name, or its ID where two have the same name"""
+    found = {}
+    for choice in dealt.choices:
+        if choice.source is not None:  # a hand-written rubric has no notebook
+            found.setdefault((choice.number, choice.entry), choice)
+    names = [c.name for c in found.values()]
+    return [c.name if names.count(c.name) == 1 else c.id or f"P{c.number}" for c in found.values()]
+
+
+def check_submissions(students, problems=None, notebook: str = NOTEBOOK, output="Checks",
                       kernel_name: Optional[str] = None, timeout: int = 60,
-                      again: bool = False) -> CheckResult:
+                      again: bool = False, copies=None, dealt=None) -> CheckResult:
     """Run each student's notebook for each problem and collect its values
     (D138), into ``<output>/<student>-<problem>.json``
 
@@ -241,12 +262,16 @@ def check_submissions(students, problems, notebook: str = NOTEBOOK, output="Chec
     running again checks only new and changed notebooks (``again=True``
     runs them all).
 
-    :param students: student names, or numbered copies' numbers
+    :param students: student names, or numbered copies' numbers (``None``:
+        every copy in `copies`)
     :param problems: problem names (for ``{problem}``), or problem folders:
         a folder's name is used, and its ``Student/`` files (data files,
-        ``.solution_hashes``) are copied in beside each notebook first
+        ``.solution_hashes``) are copied in beside each notebook first.
+        With `dealt`, names, IDs or numbers (``P1``), and by default every
+        problem dealt, by name
     :param notebook: pattern for a student's notebook for a problem, with
-        ``{student}`` and ``{problem}``; glob wildcards allowed
+        ``{student}`` and ``{problem}``; glob wildcards allowed. With
+        `copies`, ``{name}`` is the student's name
         (Default value = ``"Submissions/{student}/{problem}.ipynb"``)
     :param output: folder for the checks (Default value = ``"Checks"``)
     :param kernel_name: the kernel to run them in (Default value = None:
@@ -254,17 +279,55 @@ def check_submissions(students, problems, notebook: str = NOTEBOOK, output="Chec
     :param timeout: seconds a cell may take before it's stopped (Default
         value = 60)
     :param again: run notebooks checked before, too (Default value = False)
+    :param copies: for numbered copies whose notebooks are named for the
+        students: the covers list (``covers.csv`` with the names typed in)
+        or ``{copy: name}``. Each is found by ``{name}`` and checked
+        against the copy number typed in it, or found by that number, and
+        the checks are by number, without the name
+    :param dealt: for copies with different versions or problems (roadmap
+        D134): the assignment file, or its page map. Only the problems a
+        copy was dealt are checked, with its version's ``Student/`` files,
+        and a notebook of another version is reported
     :returns: a :class:`CheckResult`
     """
-    from ._packets import _matches
+    from ..assignments._dealt import as_dealt
+    from ._anonymous import _copies, name_replacer, notebook_names
+    from ._packets import _check_copy_typed, _dealt_choices, _matches, _notebook_version, _wrong_version
 
     result = CheckResult()
     output = Path(output)
-    named = [_problem_name(p) for p in problems]
-    own_folder = "{student}" in Path(notebook).parent.as_posix()
-    for student in [str(s) for s in students]:
+    names = _copies(copies) if copies is not None else {}
+    if students is None:
+        if copies is None:
+            raise ValueError("give the students, or copies=, the covers list with their copy numbers")
+        students = list(names)
+    students = [str(s) for s in students]
+    dealt = as_dealt(dealt)
+    if problems is None:
+        if dealt is None:
+            raise ValueError("give the problems, or dealt=, the assignment file whose copies differ")
+        problems = _dealt_names(dealt)
+    if dealt is None:
+        named = [_problem_name(p) for p in problems]
+    else:
+        named = [(str(p), None) for p in problems]
+        _dealt_choices(dealt, students, [p for p, _ in named])  # says which aren't copies, or problems
+    folder = Path(notebook).parent.as_posix()
+    own_folder = "{student}" in folder or "{name}" in folder
+    for student in students:
+        if copies is not None and student not in names:
+            result.warnings.append(f"{student}: not in the covers list")
+            continue
         for problem, student_files in named:
-            found = [p for p in _matches(notebook, student=student, problem=problem) if p.suffix == ".ipynb"]
+            choice = dealt.hand(student).choice(problem) if dealt is not None else None
+            if choice is not None and choice.source is not None:
+                student_files = choice.student.parent
+            elif dealt is not None:
+                continue  # not one of this copy's problems, or one graded by hand
+            found = [p for p in _matches(notebook, student=student, problem=problem,
+                                         name=names.get(student, student)) if p.suffix == ".ipynb"]
+            if copies is not None:
+                found = _check_copy_typed(found, notebook, problem, student, result.warnings)
             if not found:
                 result.missing.append((student, problem))
                 continue
@@ -274,7 +337,9 @@ def check_submissions(students, problems, notebook: str = NOTEBOOK, output="Chec
             path = found[0]
             out = check_path(output, student, problem)
             sha = _sha(path)
-            if not again and _current(out, path, sha):
+            if choice is not None:
+                result.warnings += _wrong_version(path, choice, student, problem)
+            if not again and _current(out, sha, copies is not None):
                 result.current.append(out)
                 continue
             # the notebook's own folder's files go in only when it's the student's own
@@ -282,14 +347,27 @@ def check_submissions(students, problems, notebook: str = NOTEBOOK, output="Chec
             data, errors, failure, skipped = run_check(path, kernel_name=kernel_name, timeout=timeout,
                                               files=files) if own_folder else \
                 _run_alone(path, kernel_name, timeout, files)
+            replace = name_replacer([], student)
+            if copies is not None:
+                replace = name_replacer([*notebook_names(_read_json(path)), names[student]], student)
+            errors = [CellError(e.cell, e.name, replace(e.value), replace(e.first_line)[:60]) for e in errors]
+            failure = replace(failure)
             check = Check(student, problem, str(path), out, values=(data or {}).get("values", {}),
                           tables=(data or {}).get("tables", {}), errors=errors, failed=failure,
-                          skipped_cells=skipped)
+                          skipped_cells=skipped, version=_notebook_version(path), anonymous=copies is not None)
             _write(check, sha, timeout, (data or {}).get("skipped", []))
             result.written.append(check)
             if failure:
                 result.warnings.append(f"{student}, {problem}: {failure}")
     return result
+
+
+def _read_json(path) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _run_alone(path: Path, kernel_name, timeout, files):
@@ -314,6 +392,8 @@ def _write(check: Check, sha: str, timeout: int, skipped: list):
         "failed": check.failed,
         "errors": [vars(e) for e in check.errors],
         "skipped_cells": check.skipped_cells,
+        "version": check.version,
+        "anonymous": check.anonymous,
         "values": check.values,
         "tables": check.tables,
         "skipped": skipped,
@@ -329,4 +409,5 @@ def read_check(path) -> Check:
     return Check(data.get("student", ""), data.get("problem", ""), data.get("notebook", ""), path,
                  values=data.get("values", {}), tables=data.get("tables", {}),
                  errors=[CellError(**e) for e in data.get("errors", [])], failed=data.get("failed", ""),
-                 skipped_cells=data.get("skipped_cells", []))
+                 skipped_cells=data.get("skipped_cells", []), version=data.get("version", ""),
+                 anonymous=bool(data.get("anonymous")))

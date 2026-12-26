@@ -2357,7 +2357,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
    - **The score sheet** has one set of rows for a problem's versions and one per problem drawn for a number (`P1-2.a.3`).
    - **Copies on engineering paper** compile twice: engrpaper places its grid and boxes with TikZ's `remember picture`, and since step 9 of feature 20 the single pass had left their pages blank but for the codes (fixed 2026-12-25). Plain copies still take one pass.
    - **A figure's labels** with version A's values get a warning, read from the SVG. The HT examples' figures are matplotlib drawings embedded as PNG, with an SVG whose labels are shapes, so step 5 has to redraw them or replace the labels in the SVG, not only fill in `{D}`.
-   - **Not yet:** `score_checks` for these assignments (feature 23, step 6), and recording uses from the build (D135).
+   - **Not yet:** recording uses from the build (D135). `score_checks` scores these assignments since feature 23's step 6.
 5. ~~**Schematics**: SVG labels filled from the givens (D130), and a code-drawn schematic for one pilot problem.~~ (done 2026-12-25). Built in `kilojoule/problems/_figures.py`; see [drawings](problems.md#drawings). Choices made in building it:
    - **No `{D}` placeholders** (a change from D130): the source would show `{D}` in Jupyter and in version A. The drawing shows version A's values, as the statement does, and the build replaces them.
    - **Matched by symbol and value:** `$m$ = 0.35 kg` is `m`'s when version A's `m` is 0.35, comparing the symbol with the name's LaTeX (fonts and braces aside). Anything else needs the ID `given-NAME`, since a 25 may not be this given's 25.
@@ -2450,7 +2450,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
   - **In the score sheet:** the same, item by item, as cell comments.
   - **For the class:** `Checks/summary.csv` (items by students: correct, renamed, close, none) shows items nearly everyone misses, which usually means a rubric or problem error.
 
-- **Versions** (feature 22): the answers file is written per version (`-Answers-B.toml`), and each copy's version comes from the copies map (D134).
+- **Versions** (feature 22): each version has its own answers file (in the version's own `Instructor/` folder, not `-Answers-B.toml` as first planned), and each copy's version comes from the assignment's page map (D134).
 
 **Steps.**
 
@@ -2460,7 +2460,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
 3. ~~**Matching and scoring** (D139, D140): auto scores in the score sheet's blank cells, with comments.~~ (done 2026-12-25)
 4. ~~**The grader's note** (D141): the packets' Checks pages and the class summary.~~ (done 2026-12-25)
 5. ~~**Generated check cells** (D86) in student versions, for the items `checks:` hands out.~~ (done 2026-12-25)
-6. **Versions**, with feature 22's assignments (step 4 there).
+6. ~~**Versions**, with feature 22's assignments (step 4 there).~~ (done 2026-12-25)
 
 Pilot: ME325 Exam 2 P1 (converted 2026-12-24), with made-up student notebooks (right, renamed, close and wrong answers), before a real class.
 
@@ -2527,6 +2527,17 @@ The user asked, starting step 2: "The instructor solution provides a plain text 
 - **Where it applies:** `build_problem(checks=)` and `build_assignment(checks=)` pass their checks to `export_student`, so numbered copies (`none` by default) get none; `export_student(checks=None)` and `student --checks none` stay as before by default. `StudentVersion` gained a sixth field, `checks` (the tests that unpacked five now unpack six), and `StudentExport.checks` and its report list them.
 - **Pilot:** the scratch Exam 2 P1 built again: five check cells, one after each part's scaffold, `kj.check_solutions(["hbar_i"])` and so on; the solution's values check as correct against `Student/.solution_hashes`, 20% off as incorrect (L's as partial, its first figure matching), and a missing name as incorrect.
 - Tests: `tests/test_assignments.py` (5), `tests/test_rubric_values.py` (the build's checks).
+
+#### Step 6, done 2026-12-25: copies with different versions
+
+- **`score_checks()`** reads the assignment's page map (`read_dealt`) and compares each copy with the answers file of each problem and version it was dealt (`_dealt_answers`), scored in that problem's rows (`P1-2.a.1` for the second problem number 1 is drawn from; `Dealt.row`). Each answers file is checked against the sheet's rows once. A column that isn't a copy, a version without an answers file and a version whose points differ are listed by version. `ScoreResult.versions` and the report say which each copy has. `problems=` is refused, since the page map says.
+- **`check_submissions(dealt=)`** checks only the problems each copy was dealt, with its version's `Student/` files; `problems` may be left out. Checks are named as the problem was given (name, ID or `P1`), and `score_checks()` and the packets' `checks=` find any of them (`Hand.names`; for scoring the latest, if there are several).
+- **`check_submissions(copies=)`**: notebooks of numbered copies are named for the students, so they're found by `{name}` and the number typed in, as `combine_handwork()` finds them. The student's name is replaced in the errors recorded, and the Checks page leaves out the notebook's file name, since it goes in the packet of a grader who doesn't see names.
+- **A notebook of the wrong version** is compared with the copy's own version all the same: nothing loses points automatically, and which numbers the student should be graded on is the grader's decision. It's listed, and noted on the Checks page and the problem's row.
+- **Checks pages** take their item labels from the copy's own rubric, so the calculation shown has its version's values. `summary.csv` gets a `by version` column.
+- **CLI:** `check --copies covers.csv --dealt ASSIGNMENT`, with `--students` and `--problem` then optional.
+- **Pilot:** a scratch exam of three HT problems given point markers (HT-0003; one of HT-0037 and HT-0005 drawn), three versions and six copies, with made-up notebooks run in real kernels: right, renamed, 1.5% off, wrong, one with an error and one of another version. All 58 answers that were right for their copy's version, under their own names, were scored, and no others.
+- Tests: `tests/test_assignment_versions.py` (4 more).
 
 ### 24. An editor extension (VS Code)
 
