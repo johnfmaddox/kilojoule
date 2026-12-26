@@ -140,13 +140,19 @@ def test_the_warning_is_at_the_notebooks_line():
 
 def test_kilojoules_minimize_says_it_isnt_scipys():
     with pytest.raises(TypeError, match=r"this is kiloJoule's minimize\. scipy's.*scipy\.optimize\.minimize"):
-        minimize(lambda x: x**2)
+        _calc("minimize(lambda x: x**2)")
     with pytest.raises(TypeError, match="not a function"):
-        maximize(np.sin)
+        _calc("maximize(np.sin)", np=np)
+    # in plain Python a function is an objective (tests/test_plain.py)
+    for scipys in ((lambda v: v**2, 1.0), (lambda x: x**2,)):
+        with pytest.raises(TypeError) as caught:
+            minimize(*scipys)
+        assert "scipy.optimize.minimize" in caught.value.__notes__[-1]
+    with pytest.raises(TypeError, match="arguments aren't known"):
+        maximize(max)
 
 
 @pytest.mark.parametrize("objective, error, message", [
-    ("eta_th", TypeError, r"not its name in quotes: maximize\(eta_th\)"),
     (5, ValueError, "has a value, 5, so it doesn't depend on a design variable"),
     (Quantity(3, "kJ"), ValueError, "has a value"),
     (True, TypeError, "not a comparison"),
@@ -156,6 +162,11 @@ def test_kilojoules_minimize_says_it_isnt_scipys():
 def test_the_objective_is_checked(objective, error, message):
     with pytest.raises(error, match=message):
         maximize(objective)
+
+
+def test_a_name_in_quotes_is_for_plain_python():
+    with pytest.raises(TypeError, match=r"not its name in quotes: maximize\(eta_th\)"):
+        _calc("maximize('eta_th')")
 
 
 def test_a_comparison_with_an_unknown_is_not_an_objective():

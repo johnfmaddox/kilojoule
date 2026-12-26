@@ -1734,6 +1734,18 @@ class Calculations:
         self._body_equations = cell.body_equations
         self._display_options = options
         self._number_labels(cell, options)
+        if self.lenient is None:
+            self._run_parts(cell, rubric_markers, options)
+            return
+        self.lenient.adopt()  # x = Unknown("m") in an ordinary cell
+        try:
+            self._run_parts(cell, rubric_markers, options)
+        finally:
+            self.lenient.give_back()
+
+    def _run_parts(self, cell, rubric_markers, options):
+        """Process the parts of the parsed `cell`, in order, and display
+        the result (:meth:`process_body`)"""
         marked_stmts = {cm.stmt for cm in rubric_markers if cm.stmt is not None}
         # lines with design variables are drawn again once the optimizer
         # gives them values, as the solver's unknowns are
@@ -2834,6 +2846,8 @@ class Calculations:
             operators=[_equations.LIMITS[type(op)] for op in compare.ops] if limit else None,
         )
         equation.unknown = unknown
+        # whether it holds, if it was checked
+        equation.holds = all(r.holds for r in relations) if check is not None else None
         return equation
 
     def _formula_equation(self, node, source_code, lenient, options, expansion):
@@ -2943,6 +2957,7 @@ class Calculations:
                                    lenient.registry, lenient.missing, node.lineno + 1, ast.unparse(node),
                                    request.value, request.tol, method=method)
         result = search.run()
+        request.search, request.outcome = search, result
         domains = [_optimizer.domain_latex(d, numeric_to_string, lambda t: styles.apply("design", t))
                    for d in search.designs]
         objective = _optimizer_latex(call.args[0], request.objective)
@@ -2965,7 +2980,7 @@ class Calculations:
         if lenient is not None:
             def add_column(base, value, index):
                 return lenient.add_column(base, value, f"{base}[{index!r}] (solved)", index)
-        written = search.write(best, self._cell, add_column)
+        written = request.written = search.write(best, self._cell, add_column)
         designs = [d.name for d in search.designs]
         met = request.kind == "target" and search.met(best)
         rows = [f"  {objective} &= {numeric_to_string(best.value)}" + (" \\quad \\checkmark" if met else "")]
@@ -3019,6 +3034,7 @@ class Calculations:
                                    lenient.missing, node.lineno + 1, ast.unparse(node), goals=goals,
                                    points=request.points)
         result = search.run()
+        request.search, request.outcome = search, result
         latexes = [_optimizer_latex(g.node, g.objective) for g in goals]
         domains = [_optimizer.domain_latex(d, numeric_to_string, lambda t: styles.apply("design", t))
                    for d in search.designs]
@@ -3242,7 +3258,8 @@ def _tex_arguments(**tex) -> dict:
 
 
 class Equation:
-    """An equation that's shown and never run, from any cell
+    """An equation that's shown, from any cell, and not run unless it's
+    given to the solver
 
     A governing equation, a rearrangement or an intermediate form, written
     in Python with any expression on either side of each ``=``, as after
@@ -3281,6 +3298,10 @@ class Equation:
     :param tex_symbolic: raw LaTeX in place of the symbolic form of every
         side after the first, as ``#[tex.symbolic="…"]`` gives
     :param namespace: where to read values (default: where it's created)
+    :param solve: keep it for the solver too: ``kj.solve()``, or a later
+        ``%%showcalc`` cell that solves, uses it with the others kept. By
+        default it's only shown. (To solve it at once, give it to
+        ``kj.solve(...)``.)
     :param note: for a formula, put its name, source and note under it
     :param symbols: for a formula, the notebook's expression for each of
         its symbols, as text (``Re_D="Re_D_air"``, ``h_i="h[1]"``), or a
@@ -3314,6 +3335,7 @@ class Equation:
         tex_after=None,
         tex_symbolic=None,
         namespace=None,
+        solve=False,
         note=True,
         **symbols,
     ):
@@ -3342,6 +3364,10 @@ class Equation:
         if label is not None:
             self.label = label
             self.number = _labels.registry(namespace).number(label)
+        if solve:
+            from . import _plain
+
+            _plain.keep(self, sys._getframe(1))
         if not hide and not _in_calculations.get():
             self.display()
 

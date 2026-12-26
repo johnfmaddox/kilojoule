@@ -141,7 +141,7 @@ BUILTIN_CONSTANTS = {"pi": math.pi}
 #: symbol or an option can't be named like one of them
 RESERVED = frozenset({
     "show", "box", "emph", "hide", "label", "namespace", "tex_before", "tex_after",
-    "tex_symbolic", "note", "bounds", "self", "condition", "equation",
+    "tex_symbolic", "note", "bounds", "self", "condition", "equation", "solve",
 })
 
 #: the fields a formula file or Formula(...) takes

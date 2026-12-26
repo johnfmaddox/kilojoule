@@ -48,6 +48,7 @@ from kilojoule._showcalc.unknowns import Design, Unknown
 # kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name
 from kilojoule._showcalc.calculus import Integral, Variable, at, d
 from kilojoule._optimize import Front, maximize, minimize, target, tradeoff
+from kilojoule._plain import Solution, solve
 from kilojoule._logging import debug_logging
 from kilojoule._params import params, ParameterError
 from kilojoule.styles import Style

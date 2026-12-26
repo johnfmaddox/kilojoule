@@ -73,6 +73,9 @@ class CellRef:
     """its execution count (``In [12]``), if it has one"""
     statements: frozenset = frozenset()
     """its statements, unparsed: how a cell is recognized without an ID"""
+    noun: str = "line"
+    """what its relations' numbers count: ``"equation"`` for a plain call
+    (``kj.solve(...)``), whose equations are its arguments"""
 
     def same(self, other: "CellRef", statement: str | None = None) -> bool:
         """Whether `other`, the cell a relation came from, is a run of
@@ -96,6 +99,8 @@ class CellRef:
         return not self.statements.isdisjoint(other.statements)
 
     def text(self) -> str:
+        if self.noun == "equation":
+            return "an earlier call" + (f" in cell [{self.count}]" if self.count is not None else "")
         return f"cell [{self.count}]" if self.count is not None else "another cell"
 
 
@@ -172,8 +177,10 @@ class Relation:
         ``line 7``, with its cell when that isn't `cell`"""
         if self.label is not None:
             return f"({self.label})"
-        text = f"line {self.line}"
-        if cell is not None and self.cell is not None and not cell.same(self.cell, self.statement):
+        if self.line is None:
+            return f"`{self.source}`"  # kept by Equation(..., solve=True)
+        text = f"{self.cell.noun if self.cell is not None else 'line'} {self.line}"
+        if cell is not None and self.cell is not None and _elsewhere(self, cell):
             text += f" of {self.cell.text()}"
         return text
 
@@ -183,6 +190,14 @@ class Relation:
                 None if side is None else compile(ast.Expression(side), "<solver>", "eval")
                 for side in (self.lhs, self.rhs))
         return self._code
+
+
+def _elsewhere(rel, cell) -> bool:
+    """Whether relation `rel` isn't of `cell`, the cell or call reporting:
+    two plain calls in a cell are apart"""
+    if rel.cell.noun == "equation" or cell.noun == "equation":
+        return rel.cell is not cell
+    return not cell.same(rel.cell, rel.statement)
 
 
 def _load(node):
@@ -1676,21 +1691,27 @@ def references(relations, cell: CellRef | None = None) -> str:
     and 9``, an equation by its label's number if it has one, else by its
     line, with its cell when that isn't `cell`"""
     labeled = []
+    kept = []  # by Equation(..., solve=True): named by their text
     lines = {}
     for rel in sorted(relations, key=lambda r: (r.line or 0)):
         if rel.label is not None:
             if f"({rel.label})" not in labeled:
                 labeled.append(f"({rel.label})")
             continue
-        other = cell is not None and rel.cell is not None and not cell.same(rel.cell, rel.statement)
+        if rel.line is None and rel.cell is not None and rel.cell.noun == "equation":
+            if f"`{rel.source}`" not in kept:
+                kept.append(f"`{rel.source}`")
+            continue
+        other = cell is not None and rel.cell is not None and _elsewhere(rel, cell)
         where = rel.cell.text() if other else ""
-        found = lines.setdefault(where, [])
+        noun = rel.cell.noun if rel.cell is not None else "line"
+        found = lines.setdefault((where, noun), [])
         if rel.line is not None and rel.line not in found:
             found.append(rel.line)
-    parts = list(labeled)
+    parts = labeled + kept
     # this cell's lines first
-    for where, numbers in sorted(lines.items(), key=lambda item: item[0] != ""):
-        text = ("line " if len(numbers) == 1 else "lines ") + _join([str(n) for n in numbers])
+    for (where, noun), numbers in sorted(lines.items(), key=lambda item: item[0][0] != ""):
+        text = (f"{noun} " if len(numbers) == 1 else f"{noun}s ") + _join([str(n) for n in numbers])
         parts.append(text + (f" of {where}" if where else ""))
     return _join(parts)
 

@@ -24,6 +24,17 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- The solver and the optimizer work in plain Python: a script, a
+  function or an ordinary cell. ``kj.solve("x + y = L", "x - y = dL")``
+  takes equations as text or as ``kj.Equation`` objects and gives the
+  values by name; ``Equation(..., solve=True)`` keeps an equation for
+  ``kj.solve()`` or a later ``%%showcalc`` cell. ``kj.maximize``,
+  ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` take the objective
+  as text, with its equations and limits after it, or as a function of
+  the design variables. See docs/solver.md and docs/optimizer.md.
+- An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
+  ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
+  as an unknown, and nothing solved it.
 - The optimizer (roadmap feature 14, step 1). In a ``%%showcalc`` cell,
   ``kj.maximize(expr)`` and ``kj.minimize(expr)`` choose the design
   variables (``Design(units, bounds=...)`` or ``values=[...]``) that make

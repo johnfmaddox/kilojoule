@@ -248,7 +248,32 @@ The design variables and every value solved on the way are written to the namesp
 
 The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize`, `kj.target` or `kj.tradeoff` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
 
-Outside `%%showcalc` there are no equations to solve: the call checks its arguments, warns, and changes nothing (`kj.tradeoff` gives `None`).
+In a script, a function or an ordinary cell, give the objective as text or as a function ([In plain Python](#in-plain-python)). Given a quantity there, the call only checks its arguments and warns, since the equations behind the quantity weren't kept.
+
+## In plain Python
+
+Outside `%%showcalc`, give the objective as text, with its equations and limits after it:
+
+```python
+r = kj.Design("mm", bounds=(1, 50))
+best = kj.minimize("C", "C = a*r**2 + b/r", "r >= r_min")
+best["r"], best.objective
+```
+
+or as a function:
+
+```python
+def cost(r, L):
+    return a*r**2*L + b/r
+
+best = kj.minimize(cost)
+```
+
+- A function is called with the values that its arguments' names have where you make the call: here `r` is the design variable, and `L` a value. Arguments with a default keep it. A function is always searched numerically, with a real value of each design variable, so it can hold an `if` or any other Python.
+- Text means what it means in `kj.solve` ([Solving equations](solver.md#in-plain-python)), and may be searched symbolically.
+- `kj.maximize`, `kj.minimize` and `kj.target("dp", Quantity(50, "kPa"), "dp = ...")` give the values found: `best["r"]`, `best.objective`, and `best.notes` for what the report would warn about. `print(best)` lists them all. `kj.tradeoff("A = ...", minimize=["A", cost])` gives its table, as in a cell.
+- A search that finds nothing, and a target that isn't met, give a warning.
+- The design found is written to its names, as in a `%%showcalc` cell. In a function, only `best` has it. To search again with another objective, declare the design variables again first.
 
 ## Settings
 

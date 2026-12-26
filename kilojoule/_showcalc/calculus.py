@@ -79,14 +79,15 @@ def is_variable(value) -> bool:
     return isinstance(_unknowns._magnitude(value), _CLASSES)
 
 
-def _is_unnamed_variable(value) -> bool:
+def is_unnamed_variable(value) -> bool:
+    """Whether `value` is what ``kj.Variable(...)`` gave, not yet named"""
     return _CLASSES is not None and isinstance(_unknowns._magnitude(value), _CLASSES[1])
 
 
 def named_variable(name, value):
     """Variable `value`, named `name`: what ``t = kj.Variable("min")``
     stores in a ``%%showcalc`` cell"""
-    if not _is_unnamed_variable(value):
+    if not is_unnamed_variable(value):
         return value
     return _unknowns._with_units(_classes()[0](name), getattr(value, "units", None))
 
@@ -100,6 +101,28 @@ def _variable_parts(variable, what="of="):
         raise TypeError(f"{what} takes an independent variable, made with kj.Variable(...), as in "
                         f"t = kj.Variable('min'); not {variable!r}")
     return _unknowns._magnitude(variable), getattr(variable, "units", None)
+
+
+def with_named_variables(value, variables):
+    """Unknown function `value`, ``Unknown("degC", of=t)`` made in plain
+    Python, as a function of its variable once that's named; any other
+    value as it is
+
+    :param variables: the unnamed variable's symbol -> the named variable
+    """
+    if not is_function(value):
+        return value
+    from ..units import display_units
+
+    old = applied(value).func
+    of = old.kilojoule_of
+    many = isinstance(of, tuple)
+    named = tuple(variables.get(_unknowns._magnitude(v), v) for v in (of if many else (of,)))
+    if all(a is b for a, b in zip(named, of if many else (of,))):
+        return value
+    function = _function(old.__name__, named if many else named[0], old.kilojoule_declaration)
+    made = function(*_symbols(named if many else named[0]))
+    return _quantity(made, getattr(value, "units", None), display_units(value))
 
 
 # ---------------------------------------------------------------- functions
@@ -308,7 +331,7 @@ def call_at(function, args, point):
     names = [_name(v) for v in variables]
     if len(args) > len(variables):
         raise TypeError(f"{name} is a function of {', '.join(names)}: {name}(...) takes at most {len(names)} values")
-    if point and any(_is_unnamed_variable(v) for v in variables):
+    if point and any(is_unnamed_variable(v) for v in variables):
         raise TypeError(f"in plain Python a variable has no name: give {name}'s points in its variables' "
                         f"order, {name}(a, b)")
     given = [*args, *([None] * (len(variables) - len(args)))]
@@ -371,7 +394,7 @@ def one_point(name, variable, args, point):
         raise TypeError(f"{name}(...) takes one value of {of}: {name}(a), or {name}({of}=a)")
     if point:
         (key, value), = point.items()
-        if variable is not None and not _is_unnamed_variable(variable) and key != of:
+        if variable is not None and not is_unnamed_variable(variable) and key != of:
             # (in plain Python a variable has no name: any keyword names it)
             raise TypeError(f"{name} is a function of {of}, not {key}: {name}({of}=a)")
         return value

@@ -188,6 +188,7 @@ kj.Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
 
 - The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `emph=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
 - It reads its values when it's created, from where it's created: the notebook, or a function's local variables.
+- It's only shown, unless you give it to the solver: `kj.solve(eq)`, or `solve=True` to keep it for `kj.solve()` ([Equation objects](solver.md#equation-objects)).
 - In a plain cell it's shown where it's written, and a cell that ends with it shows it once. `display(eq)` or `eq.display()` shows it again, including one created with `hide=True`. Outside IPython it prints its Markdown.
 - In a `%%showcalc` cell it's part of the cell's output, in its place. Markers apply to it as to a `#=` line: `kj.Equation("…")  #[3 sn] Energy balance` is a rubric item. `eq = kj.Equation("…")` shows the equation, not a calculation.
 

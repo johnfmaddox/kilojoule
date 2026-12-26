@@ -787,6 +787,17 @@ class Registry:
         self.unsettled = set()
         """the functions call forms made whose units no equation has
         settled yet (D111)"""
+        self.declared = {}
+        """name -> what ``Unknown(...)`` or ``Design(...)`` gave it in
+        plain Python, for plain calls (:mod:`kilojoule._plain`): put back
+        in the namespace while it isn't solved"""
+        self.named_variables = {}
+        """the symbol of a ``kj.Variable(...)`` made in plain Python ->
+        the variable, named, that took its place"""
+        self.plain_runs = {}
+        """cell ID -> the execution count of its last run that made a
+        plain call: the first call of another run takes away what the
+        cell's calls left"""
 
     def is_variable(self, name) -> bool:
         """Whether `name` is an unknown of a relation the solver hasn't
@@ -965,6 +976,56 @@ class Session:
     @property
     def locals(self) -> LenientLocals:
         return self._locals
+
+    # ------------------------------------------ unknowns made in plain Python
+
+    def adopt(self):
+        """Name the unknowns and independent variables made in plain
+        Python (``x = Unknown("m")`` in an ordinary cell): the registry
+        has each by its name while this runs, as those a ``%%showcalc``
+        cell declares. :meth:`give_back` puts back those not solved."""
+        from . import calculus
+
+        registry, namespace = self.registry, self.namespace
+        for name, made in registry.declared.items():
+            if name not in namespace:
+                namespace[name] = made  # solved before, and cleared now
+            elif namespace[name] is not made and name not in registry.solved:
+                registry.entries.pop(name, None)  # given a value
+        named = registry.named_variables
+        names = [name for name in namespace if isinstance(name, str) and not name.startswith("_")]
+        for name in names:
+            if calculus.is_unnamed_variable(namespace[name]):
+                # t = kj.Variable("min"): t from here on
+                symbol = _magnitude(namespace[name])
+                named[symbol] = namespace[name] = calculus.named_variable(name, namespace[name])
+        line, made_here = self.line, list(self.made)
+        self.line = None
+        for name in names:
+            value = namespace[name]
+            if not is_declaration(value):
+                continue
+            if registry.declared.get(name) is not value:
+                # a new unknown: what plain calls said of that name is over
+                def about(relation):
+                    return (name in relation.variables and relation.cell is not None
+                            and relation.cell.noun == "equation")
+
+                registry.relations = [r for r in registry.relations if not about(r)]
+                registry.limits = [r for r in registry.limits if not about(r)]
+                registry.solved.pop(name, None)
+                registry.declared[name] = value
+            del namespace[name]
+            self.store(name, calculus.with_named_variables(value, named))
+        self.line, self.made, self.pending = line, made_here, []
+        logger.debug("unknowns from plain Python: %s", ", ".join(registry.declared) or "none")
+
+    def give_back(self):
+        """Put the plain-Python unknowns that have no value back in their
+        names, where plain Python left them"""
+        for name, made in self.registry.declared.items():
+            if name not in self.namespace:
+                self.namespace[name] = made
 
     # ---------------------------------------------------------- statements
 

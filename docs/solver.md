@@ -1,7 +1,7 @@
 ---
 title: Solving equations
 status: draft
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Solving equations
@@ -38,7 +38,7 @@ The solver's equations are:
 - Assignments whose right side uses an unknown: `h = c_p*(T_2 - T_1)` is the equation $h - c_p(T_2 - T_1) = 0$, in $h$ and $T_2$. A table entry works the same way: `h[2] = water.h(T=T[2], x=0)`.
 - An assignment of a value to a name that is an unknown from an earlier line. In the example above, line 3 doesn't replace line 2: both are equations, and together they give $T_2$. The report lists every line it combined, so a name reused for something else shows up there.
 
-`#=` lines are shown, never solved. In plain Python, outside `%%showcalc`, nothing is solved: a `==` statement does nothing, and an undefined name raises `NameError`.
+`#=` lines are shown, never solved. In plain Python, outside `%%showcalc`, a `==` statement does nothing, and an undefined name raises `NameError`: use [`kj.solve`](#in-plain-python) there.
 
 ## When it solves
 
@@ -233,6 +233,44 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 - When everything in it is known, it's a value, worked out numerically.
 - When it has an unknown, it's an equation for the solver. The unknown can be a limit (`Q == kj.Integral(q, (t, t_0, t_x))` gives `t_x`), a value in the integrand, or an unknown function. The line above can come before T is solved: it's solved after T. As a condition, `Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` can give an unknown in T's differential equation.
 - `kj.Integral(f, t)`, with no limits, is the antiderivative: a function of t that is 0 at t = 0, called like a solved function. It's in closed form when SymPy finds one in time, else worked out numerically. Its integrand can't have an unknown in it yet.
+
+## In plain Python
+
+`kj.solve` solves equations in a script, a function or an ordinary cell. Python works out `x + y == L` and throws the answer away, so give each equation as text:
+
+```python
+x = Unknown("m")
+y = Unknown("m")
+found = kj.solve("x + y = L", "x - y = dL")
+found["x"]
+```
+
+- An equation is Python on either side of `=` (`==` works too), with the names your code has where you make the call. `a = b = c` is two equations.
+- The unknowns are names declared with `Unknown(...)`, names with no value that an equation gives (`"Q = m*c_p*dT"`), and undefined names whose units kiloJoule knows from the name (`T_2`). The order of the equations doesn't matter.
+- Everything on this page works in the text: property calls with an unknown in them, formulas, differential equations. `method="numeric"` chooses how to solve.
+- Nothing is displayed. `print(found)` lists the values and how they were found, and a notebook cell that ends with `found` shows the equations and the report, as `%%showcalc` does.
+- What isn't solved gives a warning, and `found["z"]` is an error that says why.
+
+The values are written to their names and tables too, as a `%%showcalc` cell writes them. In a function, only `found` has the names' values, though table entries are written.
+
+To solve for the same unknowns again with other equations, declare them again first. A call that's run again, in a loop or a re-run cell, starts over by itself.
+
+### Equation objects
+
+`kj.solve` takes `kj.Equation` objects as well as text, so an equation you show can be the one you solve:
+
+```python
+energy = kj.Equation("Qdot = mdot*c_p*(T_out - T_in)")
+kj.solve(energy, "Qdot = Quantity(5, 'kW')")
+```
+
+Showing an equation doesn't hand it to the solver. `solve=True` does: it keeps the equation, and `kj.solve()` solves all those kept, as does a later `%%showcalc` cell with the solver on.
+
+```python
+kj.Equation("Qdot = mdot*c_p*(T_out - T_in)", solve=True)
+kj.Equation("Qdot = UA*dT_lm", solve=True)
+kj.solve()
+```
 
 ## What isn't solved yet
 

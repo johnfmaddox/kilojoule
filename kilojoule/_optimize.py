@@ -7,21 +7,24 @@ cell, as equations are ``==`` statements.
 
 Each searches in a ``%%showcalc`` cell, which keeps the equations the
 search solves (:mod:`kilojoule._showcalc.optimizer`): there each call
-checks its arguments and hands the cell a :class:`Request`. Outside one
-there are no equations to solve, so a call checks its arguments, warns
-at the notebook's line, and changes nothing, as an equation does
-nothing outside one. ``tradeoff`` gives a :class:`Front`, a table of
-the designs on the trade-off's front.
+checks its arguments and hands the cell a :class:`Request`. In plain
+Python the objective is given as text or as a function, with its
+equations and limits as text after it (:mod:`kilojoule._plain`); a
+quantity there has no equations, so the call checks its arguments,
+warns at the notebook's line, and changes nothing. ``tradeoff`` gives a
+:class:`Front`, a table of the designs on the trade-off's front.
 """
 
 import contextvars
 import numbers
-from dataclasses import dataclass
+import sys
+from dataclasses import dataclass, field
 
 from ._params import solver_warning
 
-OUTSIDE_NOTE = ("the optimizer searches only in a %%showcalc cell, which keeps the equations it solves: "
-                "here the call is checked, and changes nothing")
+OUTSIDE_NOTE = ("given a quantity, the optimizer searches only in a %%showcalc cell, which keeps the equations it "
+                "solves: here the call is checked, and changes nothing. In plain Python, give the objective as text, "
+                "with its equations after it, or as a function")
 
 #: the requests of the ``%%showcalc`` statement running now, a list, or
 #: ``None`` outside one
@@ -56,6 +59,12 @@ class Request:
     result: object = None
     """for a trade-off, the :class:`Front` the cell found: what the call
     gives"""
+    search: object = None
+    """the :class:`~kilojoule._showcalc.optimizer.Search` it made"""
+    outcome: object = None
+    """what the search gave"""
+    written: list = field(default_factory=list)
+    """the names it gave values"""
 
 
 def _request(kind, objective, over, value=None, tol=None, goals=None, points=None, method=None) -> bool:
@@ -141,6 +150,30 @@ def _column(values):
     return values
 
 
+def _plain_call(kind, goals, equations, over=None, method=None, tol=None, points=None):
+    """What the call gives if it's a plain one, its objective text or a
+    function (:mod:`kilojoule._plain`), else ``None``"""
+    from . import _plain
+
+    objectives = [g[0] if k == "target" else g for k, given in goals.items() for g in given]
+    if not _plain.is_plain(*objectives):
+        if equations:
+            raise TypeError(f"{kind} takes equations after its objective only in plain Python, with the objective as "
+                            "text or a function. In a %%showcalc cell, write each on a line of its own")
+        return None
+    _method(kind, method)
+    frame = sys._getframe(2)
+    try:
+        return _plain.optimize(_plain.Aim(kind, goals, over, tol, method, points), equations, frame)
+    except TypeError as error:
+        if kind == "minimize" and callable(objectives[0]):
+            error.add_note("this is kiloJoule's minimize: scipy's, whose function takes an array, is "
+                           "scipy.optimize.minimize")
+        raise
+    finally:
+        del frame
+
+
 def _optimization(function):
     """Mark `function` as one of the optimizer's calls, which ``%%showcalc``
     runs even when its arguments hold unknowns"""
@@ -154,19 +187,29 @@ def is_optimization(function) -> bool:
 
 
 @_optimization
-def maximize(objective, /, *, over=None, method=None, tol=None):
+def maximize(objective, /, *equations, over=None, method=None, tol=None):
     """Pick the design variables that make `objective` largest (roadmap
     feature 14)
 
     ``maximize(eta_th)`` searches every design variable (:func:`Design`)
     that `objective` depends on, within the limits (``x[6] >= 0.88``
     statements) that apply, and writes the best design and the values
-    solved with it back, as the solver does. It searches in a
-    ``%%showcalc`` cell: outside one the call is checked, warns, and
-    changes nothing.
+    solved with it back, as the solver does, in a ``%%showcalc`` cell.
+
+    In plain Python, give the objective as text, with its equations and
+    limits after it, or as a function, called with the values its
+    arguments' names have; the call gives a
+    :class:`~kilojoule._plain.Solution`::
+
+        r = Design("mm", bounds=(1, 50))
+        best = maximize("Q", "Q = h*A*dT", "A = 2*pi*r*L", "r <= r_max")
+        best = maximize(heat_rate)      # def heat_rate(r): ...
 
     :param objective: the quantity to make largest: a name, a table
-        entry or a formula, holding a design variable
+        entry or a formula, holding a design variable; in plain Python,
+        its text, or a function
+    :param equations: in plain Python, the equations and limits, as text
+        or :class:`~kilojoule.display.Equation` objects
     :param over: the design variables to search, if not all of them
     :param method: ``"auto"`` (symbolically where the objective works
         out to a formula in the design variables, else numerically),
@@ -185,6 +228,9 @@ def maximize(objective, /, *, over=None, method=None, tol=None):
         depend on a design variable, or a `method` that isn't one of
         those
     """
+    found = _plain_call("maximize", {"maximize": [objective]}, equations, over, method, tol)
+    if found is not None:
+        return found
     _objective("maximize", objective)
     _over(over)
     _method("maximize", method)
@@ -194,13 +240,17 @@ def maximize(objective, /, *, over=None, method=None, tol=None):
 
 
 @_optimization
-def minimize(objective, /, *, over=None, method=None, tol=None):
+def minimize(objective, /, *equations, over=None, method=None, tol=None):
     """Pick the design variables that make `objective` smallest (roadmap
     feature 14); otherwise as :func:`maximize`
 
-    This is kiloJoule's ``minimize``, which takes a quantity, not
-    scipy's, which takes a function: that's ``scipy.optimize.minimize``.
+    This is kiloJoule's ``minimize``, not scipy's
+    (``scipy.optimize.minimize``): a function's arguments are design
+    variables by name, with units, not an array.
     """
+    found = _plain_call("minimize", {"minimize": [objective]}, equations, over, method, tol)
+    if found is not None:
+        return found
     _objective("minimize", objective)
     _over(over)
     _method("minimize", method)
@@ -210,7 +260,7 @@ def minimize(objective, /, *, over=None, method=None, tol=None):
 
 
 @_optimization
-def target(objective, value, /, *, over=None, tol=None, method=None):
+def target(objective, value, /, *equations, over=None, tol=None, method=None):
     """Pick the design variables that bring `objective` closest to
     `value` (roadmap feature 14, D30); otherwise as :func:`maximize`
 
@@ -230,6 +280,9 @@ def target(objective, value, /, *, over=None, tol=None, method=None):
         `tol` that isn't one number or quantity, or whose units don't fit
     :raises ValueError: for a `tol` that isn't positive
     """
+    found = _plain_call("target", {"target": [(objective, value)]}, equations, over, method, tol)
+    if found is not None:
+        return found
     _objective("target", objective)
     _target_value(objective, value)
     _over(over)
@@ -240,7 +293,7 @@ def target(objective, value, /, *, over=None, tol=None, method=None):
 
 
 @_optimization
-def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=None):
+def tradeoff(*equations, maximize=None, minimize=None, target=None, over=None, points=None):
     """The Pareto front between two or more objectives (roadmap
     feature 14, D29): the designs where none can get better without
     another getting worse
@@ -250,8 +303,8 @@ def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=Non
     the front, and shows it. Each of `maximize` and `minimize` takes one
     objective or a list; `target` takes a pair, ``(objective, value)``,
     or a list of pairs, whose miss is minimized. No design is chosen, so
-    nothing is written back. Outside ``%%showcalc`` the call is checked,
-    warns, and gives ``None``.
+    nothing is written back. In plain Python the objectives are text or
+    functions, and `equations` as for :func:`maximize`.
 
     :param points: how many points to find on the front over ranges (at
         least 2), or ``None`` for 11
@@ -259,14 +312,22 @@ def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=Non
         for a `target` that isn't a pair or a list of pairs
     :raises ValueError: for fewer than two objectives in all
     """
+    from ._plain import is_plain
+
+    goals = {"maximize": _listed(maximize), "minimize": _listed(minimize), "target": _pairs(target)}
+    plain = is_plain(*goals["maximize"], *goals["minimize"], *(g for g, _ in goals["target"]))
+    if equations and not plain:
+        _plain_call("tradeoff", goals, equations)  # raises: they're for plain Python
     count = 0
-    for name, given in (("maximize", maximize), ("minimize", minimize)):
-        for objective in _listed(given):
-            _objective(f"tradeoff({name}=)", objective)
+    for name in ("maximize", "minimize"):
+        for objective in goals[name]:
+            if not plain:
+                _objective(f"tradeoff({name}=)", objective)
             count += 1
-    for objective, value in _pairs(target):
-        _objective("tradeoff(target=)", objective)
-        _target_value(objective, value)
+    for objective, value in goals["target"]:
+        if not plain:
+            _objective("tradeoff(target=)", objective)
+            _target_value(objective, value)
         count += 1
     if count < 2:
         raise ValueError(
@@ -275,8 +336,9 @@ def tradeoff(*, maximize=None, minimize=None, target=None, over=None, points=Non
     if points is not None and (isinstance(points, bool) or not isinstance(points, numbers.Integral)
                                or points < 2):
         raise ValueError(f"points= takes a whole number, at least 2, not {points!r}")
+    if plain:
+        return _plain_call("tradeoff", goals, equations, over, points=points)
     _over(over)
-    goals = {"maximize": _listed(maximize), "minimize": _listed(minimize), "target": _pairs(target)}
     if not _request("tradeoff", None, over, goals=goals, points=points):
         solver_warning(f"tradeoff: {OUTSIDE_NOTE}")
     return None
