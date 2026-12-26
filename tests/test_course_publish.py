@@ -400,7 +400,7 @@ def test_an_assignment_file_takes_no_version_from_the_course_file(tmp_path):
                                               encoding="utf-8")
     path = course_file(tmp_path, "clone: out\ncontents:\n  Homework:\n    - path: Homework/HW2.md\n"
                                  "      version: B")
-    with pytest.raises(CourseFileError, match="step 4"):
+    with pytest.raises(CourseFileError, match="an assignment file.s versions are its own"):
         read_course_file(path)
 
 

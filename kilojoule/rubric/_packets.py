@@ -268,7 +268,8 @@ def _parts(reader, offset):
 
 
 def build_grading_packets(students, problems, output_dir, paper=None, code=None,
-                          paper_pages=None, title_pages=0, combined=None, checks=None):
+                          paper_pages=None, title_pages=0, combined=None, checks=None, dealt=None,
+                          by_version=True):
     """Build one PDF per problem with every student's work on it, so a
     problem can be graded for the whole class before moving to the next
 
@@ -299,7 +300,8 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         e.g. ``"Code_PDFs/{student}-{problem}-code.pdf"`` (Default value = None)
     :param paper_pages: pages each problem takes in the printed exam, in
         problem order, e.g. ``[4, 5]`` (Default value = None: with one
-        problem, every page after the title pages)
+        problem, every page after the title pages; with `dealt`, by the
+        sorted scans' page labels, ``P1 (a)``)
     :param title_pages: pages before the first problem in the printed exam
         (Default value = 0)
     :param combined: pattern for each student's combined PDF for a problem,
@@ -313,6 +315,15 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         ``"Checks/{student}-{problem}-Checks.pdf"``: it goes first in their
         section, for the grader, and :func:`split_grading_packets` leaves
         it out of what goes back to them (Default value = None)
+    :param dealt: for numbered copies with different versions or problems
+        (roadmap D134): the assignment file, or its page map. Each copy's
+        header and contents line then name its version; a problem's packet
+        has only the copies that were dealt it. `problems` may be the
+        problems' names, IDs or numbers (``"P1"``: whichever problem 1 a
+        copy has) (Default value = None)
+    :param by_version: with `dealt`, order each packet by version, so
+        copies graded with the same key come together; ``False`` keeps the
+        order of `students` (Default value = True)
     :returns: a :class:`PacketResult`; its warnings list students with no
         paper or notebook PDF, and paper scans with an unexpected page count
         (their pages all go in every problem's packet, to be safe)
@@ -320,18 +331,21 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
     pypdf = _pypdf()
     from pypdf.annotations import Link
 
+    from ..assignments._dealt import as_dealt
+
     students = [str(s) for s in students]
     problems = [str(p) for p in problems]
     if combined and (paper or code):
         raise ValueError("combined replaces paper and code: each combined PDF holds a student's hand work "
                          "and notebook for a problem")
-    if paper_pages is None and paper and len(problems) > 1:
+    if paper_pages is None and paper and len(problems) > 1 and dealt is None:
         raise ValueError("paper_pages is needed to divide the paper exam among the problems")
     if paper_pages is not None and len(paper_pages) != len(problems):
         raise ValueError(f"paper_pages has {len(paper_pages)} entries for {len(problems)} problems")
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    has = _dealt_choices(dealt, students, problems)
     warnings = []
     # student -> problem -> {"paper": [...], "code": [...]} of (reader, page index)
     pages = {}
@@ -368,9 +382,14 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
                 for p, n in zip(problems, paper_pages):
                     pages[student][p]["paper"] += body[start:start + n]
                     start += n
+        elif files and has is not None:
+            for p, found in _pages_by_label(files, reader, as_dealt(dealt).hand(student), problems).items():
+                pages[student][p]["paper"] += found
         elif files:
             pages[student][problems[0]]["paper"] += body
         for p in problems:
+            if has is not None and (student, p) not in has:
+                continue  # not one of this copy's problems
             for f in _matches(checks, student=student, problem=p) if checks else []:
                 pages[student][p]["checks"] += [(reader(f), i) for i in range(len(reader(f).pages))]
             matches = _matches(code, student=student, problem=p) if code else []
@@ -390,15 +409,25 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
             parts[student, p] = found
 
     sources = [s for s, pattern in (("paper", paper), ("code", code), ("work", combined)) if pattern]
-    if combined:
-        layout = _contents_layout(len(students), [(max((len(parts[s, p]) for p in problems), default=1) or 1)
-                                                  + bool(checks) for s in students])
-    else:
-        layout = _contents_layout(len(students), len(sources) + bool(checks))
-    contents_pages = layout[1]
+    everyone = students
     index = {"generated-by": BUILT_BY, "title_pages": title_pages, "paper": paper_files, "packets": []}
     written = []
     for p in problems:
+        students, named = everyone, {}
+        if has is not None:
+            students = [s for s in everyone if (s, p) in has]
+            named = {s: has[s, p][1] for s in students}
+            if by_version:
+                students.sort(key=lambda s: has[s, p][0])
+            if not students:
+                warnings.append(f"{p}: none of the copies has it, so it has no packet")
+                continue
+        if combined:
+            layout = _contents_layout(len(students), [(max((len(parts.get((s, q), ())) for q in problems), default=1)
+                                                       or 1) + bool(checks) for s in students])
+        else:
+            layout = _contents_layout(len(students), len(sources) + bool(checks))
+        contents_pages = layout[1]
         # page numbers for the contents, counting the contents pages
         sections, entries, start = [], [], contents_pages
         for student in students:
@@ -416,7 +445,8 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
                 subsections.append((title, cursor, count))
                 cursor += count
             count = notes + max(cursor - start - notes, 1)  # 1: a page saying nothing was submitted
-            sections.append(_Section(student, start, subsections))
+            title = f"{student} ({named[student]})" if named.get(student) else student
+            sections.append(_Section(title, start, subsections))
             entries.append({"student": student, "first_page": start, "pages": count, "checks_pages": notes})
             start += count
 
@@ -425,7 +455,7 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
         links = _add_contents(writer, layout, f"{p} grading packet",
                               f"{n} student{'s' if n != 1 else ''} · {start} pages", sections)
         for student in students:
-            label = f"{student} — {p}"
+            label = f"{student} — {p}" + (f" — {named[student]}" if named.get(student) else "")
             for src, i in pages[student][p]["checks"]:
                 stamp_page(writer.add_page(src.pages[i]), f"{label} — Checks, for the grader")
             student_pages = [page for source in sources for page in pages[student][p][source]]
@@ -452,7 +482,61 @@ def build_grading_packets(students, problems, output_dir, paper=None, code=None,
     return PacketResult(written, warnings)
 
 
-def combine_handwork(students, problems, notebook, handwork, output, engine=None, copies=None):
+def _pages_by_label(files, reader, hand, problems) -> dict:
+    """Each problem's pages of a copy's sorted scan, by their labels
+    (``P1 (a)``); one without a problem's label goes with the page before
+    it"""
+    import re
+
+    numbers = {c.number: p for p in problems for c in [hand.choice(p)] if c is not None}
+    found = {p: [] for p in numbers.values()}
+    for path in files:
+        current = None
+        source = reader(path)
+        labels = list(source.page_labels)
+        for i in range(len(source.pages)):
+            match = re.match(r"^P(\d+) ", labels[i] if i < len(labels) else "")
+            if match:
+                current = numbers.get(int(match.group(1)))
+            if current is not None:
+                found[current].append((source, i))
+    return found
+
+
+def _dealt_choices(dealt, students, problems):
+    """``{(copy, problem): (order, text)}`` for the problems each copy was
+    dealt: where its version comes in a packet, and how the packet names it
+    (``version B``, ``HT-0142 version B``); ``None`` without `dealt`
+
+    :raises ValueError: for a student who isn't a copy, or a problem no
+        copy was dealt
+    """
+    from ..assignments._dealt import as_dealt
+
+    dealt = as_dealt(dealt)
+    if dealt is None:
+        return None
+    unknown = [s for s in students if s not in dealt.hands]
+    if unknown:
+        raise ValueError(f"{', '.join(unknown[:5])}{' ...' if len(unknown) > 5 else ''}: not a copy in "
+                         f"{dealt.map.name}: with dealt=, students are copy numbers")
+    order = {c: k for k, c in enumerate(dealt.choices)}
+    several = {n for n, options in dealt.options.items() if len(options) > 1}
+    found = {}
+    for s in students:
+        for p in problems:
+            choice = dealt.hand(s).choice(p)
+            if choice is not None:
+                text = [choice.id or choice.name] if choice.number in several else []
+                found[s, p] = (order[choice], " ".join(text + ([f"version {choice.version}"] if choice.varied else [])))
+    missing = [p for p in problems if not any(h.choice(p) for h in dealt.hands.values())]
+    if missing:
+        raise ValueError(f"{', '.join(missing)}: no copy in {dealt.map.name} has it: give the problems' names, IDs or "
+                         f"numbers ({', '.join(sorted({c.id or c.name for c in dealt.choices}))})")
+    return found
+
+
+def combine_handwork(students, problems, notebook, handwork, output, engine=None, copies=None, dealt=None):
     """Export each student's notebook for each problem with their hand
     work (``export_pdf(handwork=...)``), ready for
     :func:`build_grading_packets` ``(combined=...)``
@@ -484,23 +568,33 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
     :param engine: the LaTeX engine (default: as ``export_pdf``)
     :param copies: the covers list (``covers.csv`` with the names typed
         in) or ``{copy: name}``, for numbered copies
+    :param dealt: for copies with different versions or problems (roadmap
+        D134): the assignment file, or its page map. Only the problems a
+        copy was dealt are looked for, and a notebook that isn't its
+        version's is reported
     :returns: a :class:`PacketResult`
     """
     import warnings as _warnings
 
     from ..export import export_pdf
+    from ..assignments._dealt import as_dealt
     from ._anonymous import _copies
 
     names = _copies(copies) if copies is not None else {}
     if copies is not None and students is None:
         students = list(names)
     written, problems_found = [], []
-    for student in [str(s) for s in students]:
+    students, problems = [str(s) for s in students], [str(p) for p in problems]
+    has = _dealt_choices(dealt, students, problems)
+    given = as_dealt(dealt)
+    for student in students:
         fields = {"student": student, "name": names.get(student, student)}
         if copies is not None and student not in names:
             problems_found.append(f"{student}: not in the covers list")
             continue
-        for problem in [str(p) for p in problems]:
+        for problem in problems:
+            if has is not None and (student, problem) not in has:
+                continue
             notebooks = _matches(notebook, problem=problem, **fields)
             scans = _matches(handwork, problem=problem, **fields)
             if copies is not None:
@@ -509,6 +603,8 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
                 problems_found.append(f"{student}, {problem}: no notebook matches "
                                       f"{_fill(notebook, problem=problem, **fields)}")
                 continue
+            if given is not None:
+                problems_found += _wrong_version(notebooks[0], given.hand(student).choice(problem), student, problem)
             if len(scans) != 1:
                 problems_found.append(
                     f"{student}, {problem}: {len(scans)} hand-work PDFs match "
@@ -534,6 +630,20 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
             problems_found += [f"{student}, {problem}: {w.message}" for w in caught if "handwork" in str(w.message)]
             written.append(out)
     return PacketResult(written, problems_found)
+
+
+def _wrong_version(notebook, choice, student, problem) -> list:
+    """A line if a student's notebook was made for another version than
+    their copy's (its worksheet metadata has the letter)"""
+    try:
+        data = json.loads(Path(notebook).read_text(encoding="utf-8"))
+        used = data.get("metadata", {}).get("kilojoule", {}).get("worksheet", {}).get("version")
+    except (OSError, ValueError, AttributeError):
+        return []
+    if not used or not choice.varied or used == choice.version:
+        return []
+    return [f"{student}, {problem}: {Path(notebook).name} is version {used}'s notebook, but the copy is version "
+            f"{choice.version}: its numbers are the other version's"]
 
 
 def _check_copy_typed(notebooks, pattern, problem, number, problems_found) -> list:
@@ -648,7 +758,8 @@ def split_grading_packets(packets_dir, output, marked_dir=None, prepend=None, ap
 
     warnings, written = [], []
     title_pages = index.get("title_pages", 0)
-    students = [entry["student"] for entry in index["packets"][0]["students"]] if index["packets"] else []
+    # every packet's: a problem some copies don't have (D134) lists only those that do
+    students = list(dict.fromkeys(entry["student"] for packet in index["packets"] for entry in packet["students"]))
     for student in students:
         writer = pypdf.PdfWriter()
         if prepend:
@@ -669,7 +780,9 @@ def split_grading_packets(packets_dir, output, marked_dir=None, prepend=None, ap
                 writer.append(f, pages=(0, count), import_outline=False)
                 remaining -= count
         for packet, reader in marked:
-            entry = next(e for e in packet["students"] if e["student"] == student)
+            entry = next((e for e in packet["students"] if e["student"] == student), None)
+            if entry is None:
+                continue
             first, notes = entry["first_page"], entry.get("checks_pages", 0)  # the grader's, not theirs
             writer.append(reader, pages=(first + notes, first + entry["pages"]), import_outline=False)
         if append:

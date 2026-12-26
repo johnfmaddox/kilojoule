@@ -99,11 +99,16 @@ def copy_code(key: str, number: str) -> str:
     return f"{CODE_VERSION}C/{key}/{number}"
 
 
-def copies_latex(latex: str, numbers: List[str], names: Optional[List[str]] = None) -> str:
+def copies_latex(latex: str, numbers: List[str], names: Optional[List[str]] = None,
+                 bodies: Optional[List[str]] = None) -> str:
     """The LaTeX of a worksheet's numbered copies, from its own (with its
     codes on): the document's body once for each copy, after
     ``\\kjstartcopy``, which sets the copy's number (and name, with a
-    roster) and starts its pages' numbers again"""
+    roster) and starts its pages' numbers again
+
+    :param bodies: each copy's own body, when they differ (versions,
+        drawn problems: D134)
+    """
     from ._worksheet import _inline_latex
 
     head, sep, rest = latex.partition("\\begin{document}")
@@ -113,6 +118,6 @@ def copies_latex(latex: str, numbers: List[str], names: Optional[List[str]] = No
     lines = [head.rstrip("\n"), sep]
     for k, number in enumerate(numbers):
         name = names[k] if names else ""
-        lines += ["", f"\\kjstartcopy[{_inline_latex(name)}]{{{number}}}", body.strip("\n")]
+        lines += ["", f"\\kjstartcopy[{_inline_latex(name)}]{{{number}}}", (bodies[k] if bodies else body).strip("\n")]
     lines += ["", end, ""]
     return "\n".join(lines)

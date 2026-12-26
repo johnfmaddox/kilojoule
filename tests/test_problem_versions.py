@@ -243,6 +243,24 @@ def test_rewrite_warns_of_values_left_in_the_text(tmp_path):
     assert any("doesn't hold version A's value 25" in w for w in warnings)
 
 
+def test_rewrite_warns_of_values_left_on_a_figure(tmp_path):
+    cells = [_md("![pipe](figs/My%20Pipe.png) ![fin.png](attachment:fin.png)"), _raw("\\includegraphics[width=2in]{figs/duct.pdf} % figs/no.pdf"),
+             _code(GIVENS)]
+    folder = _problem(tmp_path, cells=cells)
+    figs = (folder if folder.is_dir() else folder.parent) / "figs"
+    figs.mkdir()
+    # matplotlib draws labels as shapes, with the text in a comment
+    (figs / "My Pipe.svg").write_text("<svg><!-- $D$ = 25$\\,$mm --><g/></svg>", encoding="utf-8")
+    (figs / "duct.svg").write_text("<svg><text x='25'><tspan>L = 125 mm</tspan></text></svg>", encoding="utf-8")
+    (figs / "fin.svg").write_text("<svg><!-- fin, 25 mm --></svg>", encoding="utf-8")
+    plan = read_plan(folder)
+    _, warnings = rewrite(plan, {**plan.version_a(), "D": Value(30.0, "30")})
+    assert [w for w in warnings if "figure" in w] == [
+        f"the figure {name} still shows version A's D = 25: take the value off it, draw it from the givens, or "
+        "don't vary it" for name in ("My Pipe", "fin")]
+    assert not any("figure" in w for w in rewrite(plan, plan.version_a())[1])
+
+
 def test_strip_vary_keeps_the_rest_of_a_marker():
     assert _vary._strip_vary("#[vary=1..2 step=1]") == ""
     assert _vary._strip_vary("#[3 vary=1,2,3] the inlet") == "#[3] the inlet"

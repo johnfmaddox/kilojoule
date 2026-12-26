@@ -351,21 +351,15 @@ def rubric_problems(rubric) -> list:
     """Each problem of a rubric, by the score sheet's number: its
     :class:`~kilojoule.assignments._problem.ProblemFolder`, or ``None`` for
     a problem not in a problem folder (a hand-written rubric)"""
+    from ..assignments._dealt import assigned_problem, rubric_items
     from ..assignments._problem import find_problem
     from ._frontmatter import split_front_matter
-    from ._render import is_assignment, problem_entries
+    from ._render import is_assignment
 
     rubric = Path(rubric).resolve()
     front = split_front_matter(rubric.read_text(encoding="utf-8"))[0]
     if is_assignment(front):
-        found = []
-        for entry in problem_entries(rubric, front):
-            path = rubric.parent / entry
-            try:
-                found.append(find_problem(path) if path.suffix.lower() == ".ipynb" else None)
-            except (ValueError, FileNotFoundError):
-                found.append(None)
-        return found
+        return [assigned_problem(choice) for *_, choice in rubric_items(rubric)]
     if rubric.parent.name == "Rubric" and rubric.parent.parent.name == "Instructor":
         try:
             return [find_problem(rubric.parents[2])]
@@ -476,6 +470,7 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
         for :func:`build_grading_packets`'s ``checks=``) and
         ``summary.csv``, items by students (Default value = True)
     """
+    from ..assignments._dealt import read_dealt
     from ..assignments._layout import answers_path
     from . import _xlsx
     from ._answers import SIGFIGS, read_answers
@@ -483,6 +478,10 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
     from ._notes import SUMMARY, note_path, write_note, write_summary
     from ._scores import read_score_sheet, rubric_text, score_rows
 
+    if read_dealt(rubric) is not None:
+        raise ValueError(f"{Path(rubric).name}'s copies have different versions or problems, which can't be scored "
+                         "automatically yet (roadmap feature 23, step 6): each would be compared with the first "
+                         "version's answers. Score them in the sheet; the key has each version's answers")
     scores = _xlsx.check_suffix(scores)
     close = _close(close)
     if close is None:
@@ -497,7 +496,7 @@ def score_checks(rubric, scores, checks="Checks", problems=None, close=None, not
     if problems is None:
         folders = rubric_problems(rubric)
         names = [f.name if f is not None else None for f in folders]
-        answer_files = [answers_path(f.notebook) if f is not None else None for f in folders]
+        answer_files = [f.answers if f is not None else None for f in folders]
     else:
         names, answer_files = [], []
         for p in problems:

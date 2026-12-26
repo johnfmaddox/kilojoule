@@ -308,6 +308,21 @@ kiloJoule now needs Python 3.14.
     A version that isn't built is skipped, never replaced by version A;
     ``python -m kilojoule.course versions COURSE_FILE --build`` builds
     those a course file names.
+  - Assignments with versions and drawn problems (roadmap feature 22,
+    step 4): an assignment file lists problems by bank ID or path,
+    ``versions: 4`` deals versions A to D to the numbered copies in
+    turn, and ``draw: 1`` with ``from:`` or ``where:`` picks each
+    copy's problem. Versions not made yet are made by the build. The
+    page map has what each copy was dealt, scans sort by the copy's own
+    pages, ``<name>-Key.pdf`` has each version's values and answers,
+    and ``fill_rubrics()`` fills in each copy's own rubric.
+    ``build_grading_packets(dealt=...)`` and
+    ``combine_handwork(dealt=...)`` name and order the copies by
+    version. A version's build also warns when a figure still shows
+    version A's value.
+  - Fixed: numbered copies on engineering paper (``engrpaper``) came out
+    blank but for their QR codes, and the copy number's box covered the
+    end of a statement's first line.
   - Scoring answers automatically, a start (roadmap feature 23): a
     marked line in ``%%showcalc`` records the values it assigns in its
     rubric item, and building a problem or an assignment writes two hash

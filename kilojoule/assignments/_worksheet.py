@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -148,8 +149,10 @@ class WorksheetExport:
 # ------------------------------------------------------------ Markdown
 
 
+@functools.lru_cache(maxsize=1024)
 def _pandoc_latex(markdown: str) -> str:
-    """`markdown` as LaTeX, by pandoc"""
+    """`markdown` as LaTeX, by pandoc (kept: numbered copies repeat their
+    titles)"""
     if not markdown.strip():
         return ""
     pandoc = shutil.which("pandoc")
@@ -667,10 +670,12 @@ def qrcode_available() -> bool:
     return bool(found.stdout.strip())
 
 
-def with_codes(latex: str, codes=True) -> tuple:
+def with_codes(latex: str, codes=True, also: str = "") -> tuple:
     """`latex` with ``\\kjcodes{key}`` after ``\\usepackage{kjworksheet}``,
     which prints the pages' QR codes
 
+    :param also: text the key is hashed from too: what the copies have
+        that this worksheet doesn't (other versions, other problems)
     :returns: ``(latex, key, warnings)``: the key is ``None`` and the
         LaTeX as it was when `codes` is off or TeX has no ``qrcode.sty``
     """
@@ -678,7 +683,7 @@ def with_codes(latex: str, codes=True) -> tuple:
         return latex, None, []
     if not qrcode_available():
         return latex, None, ["TeX has no qrcode.sty (the qrcode package), so the pages have no QR codes"]
-    key = worksheet_key(latex)
+    key = worksheet_key(latex + also)
     assert latex.count(_KJWORKSHEET_LINE) == 1
     latex = latex.replace(_KJWORKSHEET_LINE, f"{_KJWORKSHEET_LINE}\n\\kjcodes{{{key}}}")
     return latex, key, []
@@ -826,12 +831,20 @@ def read_positions(path: Path) -> dict:
     (``<name>.positions``): ``{"paper": (width, height), "size": the
     page code's size, "pages": {page: {"code": (x, y), "top": {label: y},
     "bottom": {label: y}}}}``, in PDF points from the paper's top left
-    corner (``{}`` if there's no file)"""
+    corner (``{}`` if there's no file); of numbered copies, the first's"""
+    return (read_copy_positions(path) or [{}])[0]
+
+
+def read_copy_positions(path: Path) -> List[dict]:
+    """The positions on each numbered copy's pages, in printing order, each
+    as :func:`read_positions` gives them: a copy starts where the pages'
+    numbers start again"""
     try:
         text = Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return {}
+        return []
     found: dict = {"pages": {}}
+    copies, last = [found], 0
     for line in text.splitlines():
         words = line.split(" ", 4)
         if words[0] == "paper" and len(words) >= 5:
@@ -841,14 +854,18 @@ def read_positions(path: Path) -> dict:
         if len(words) < 4 or not words[0].isdigit() or "paper" not in found:
             continue
         sheet, what = int(words[0]), words[1]
+        if sheet < last:
+            found = {k: v for k, v in found.items() if k != "pages"} | {"pages": {}}
+            copies.append(found)
+        last = sheet
         x = int(words[2].rstrip("sp")) / _SP_PER_BP
         y = found["paper"][1] - int(words[3].rstrip("sp")) / _SP_PER_BP
         page = found["pages"].setdefault(sheet, {"top": {}, "bottom": {}})
         if what == "code":
-            page.setdefault("code", (x, y))  # numbered copies repeat the pages: the first
+            page.setdefault("code", (x, y))
         elif what in ("top", "bottom") and len(words) == 5:
             page[what].setdefault(words[4], y)
-    return found if "paper" in found else {}
+    return copies if "paper" in found else []
 
 
 def _placed_parts(parts, positions: dict, n: int, entry: dict) -> list:
@@ -885,13 +902,24 @@ def _texinputs():
             os.environ["TEXINPUTS"] = old
 
 
-def compile_worksheet(tex: Path, engine=None, passes: int = 2, positions: bool = False) -> tuple:
+def _places_pictures(aux: Path) -> bool:
+    """Whether TikZ noted where pictures go for the next pass"""
+    return aux.exists() and "\\pgfsyspdfmark" in aux.read_text(encoding="utf-8", errors="replace")
+
+
+def compile_worksheet(tex: Path, engine=None, passes: int = 2, positions: bool = False,
+                      copies: bool = False) -> tuple:
     """Compile a worksheet's `tex` (twice, or `passes` times, with
     kiloJoule's LaTeX folder on the search path) and clean up after it
 
+    With ``passes=1`` it's still compiled again if its pages have TikZ
+    pictures placed on the page (``remember picture``, as engrpaper's
+    grid): they're somewhere else until TeX has read where they go.
+
     :returns: ``(pdf, labels)``: the PDF and its pages' labels, in order;
         with `positions`, ``(pdf, labels, positions)``, the last from
-        :func:`read_positions`
+        :func:`read_positions` (from :func:`read_copy_positions`, a list,
+        with `copies`)
     """
     from .._pdf_export import compile_latex, pick_latex_engine
 
@@ -900,11 +928,13 @@ def compile_worksheet(tex: Path, engine=None, passes: int = 2, positions: bool =
     tex.with_suffix(".pdf").unlink(missing_ok=True)
     with _texinputs():
         pdf = compile_latex(tex, engine, passes=passes)
+        if passes == 1 and _places_pictures(tex.with_suffix(".aux")):
+            pdf = compile_latex(tex, engine, passes=1)
     if not pdf.exists():
         raise RuntimeError(f"{engine} wrote no PDF for {tex.name}: a PDF it includes (an appendix) may be one "
                            f"it can't read. The log is {tex.with_suffix('.log')}")
     labels = pages.read_text(encoding="utf-8", errors="replace").splitlines() if pages.exists() else []
-    found = read_positions(tex.with_suffix(".positions"))
+    found = (read_copy_positions if copies else read_positions)(tex.with_suffix(".positions"))
     for suffix in (".aux", ".log", ".out", ".pages", ".positions"):
         tex.with_suffix(suffix).unlink(missing_ok=True)
     return (pdf, labels, found) if positions else (pdf, labels)

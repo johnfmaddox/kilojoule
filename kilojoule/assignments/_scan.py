@@ -39,7 +39,9 @@ How the pages are sorted:
 - **Numbered copies** (step 9): when the pages have copy codes,
   ``KJ1C/<key>/<number>``, every scan is one stack in any order, sorted
   by copy into ``<number>.pdf``. A page whose copy code didn't read goes
-  with the pages scanned next to it. The covers, where students wrote
+  with the pages scanned next to it. A copy with other versions or
+  problems than the worksheet's (feature 22, D134) is sorted by its own
+  page list, from the map. The covers, where students wrote
   their names, go into ``covers.pdf`` instead, with ``covers.csv`` for
   the names to be typed in: keep both with the course's FERPA files.
 
@@ -215,10 +217,16 @@ class PageMap(NamedTuple):
     pages: List[dict]
     where: str
     copies: List[str]
+    #: a copy's own pages, where they aren't `pages` (versions, drawn problems: D134)
+    copy_pages: Dict[str, List[dict]] = {}
+
+    def pages_of(self, copy: Optional[str]) -> List[dict]:
+        """The pages of numbered copy `copy`"""
+        return self.copy_pages.get(copy, self.pages)
 
 
 def load_maps(maps) -> Dict[str, PageMap]:
-    """The page maps in `maps`, by key: ``{key: PageMap(pages, where, copies)}``
+    """The page maps in `maps`, by key: ``{key: PageMap(pages, where, copies, copy_pages)}``
 
     :param maps: a page map's path (``<name>-Worksheet.json``), a student
         version (``.ipynb``, which carries its map), a folder (searched
@@ -233,7 +241,10 @@ def load_maps(maps) -> Dict[str, PageMap]:
         for path in paths:
             data = _map_data(path)
             if data is not None:
-                found.setdefault(data["key"], PageMap(data["pages"], str(path), list(data.get("copies") or [])))
+                lists = data.get("page_lists") or []
+                own = {copy: lists[hand["pages"]] for copy, hand in (data.get("dealt") or {}).items()
+                       if hand.get("pages") is not None and hand["pages"] < len(lists)}
+                found.setdefault(data["key"], PageMap(data["pages"], str(path), list(data.get("copies") or []), own))
     return found
 
 
@@ -665,7 +676,7 @@ def _sort_copies(scanned, known, output: Path, write: bool, inputs: set, result:
             order, missing, where, cover = group, [], None, None
             warnings.append(f"worksheet {key} isn't among the maps given, so its pages are as scanned")
         else:
-            entries = {e["page"]: e for e in entry.pages}
+            entries = {e["page"]: e for e in entry.pages_of(copy)}
             order, missing = _arrange(group, entries, False)
             where = entry.where
             printed[key] = entry.copies

@@ -34,7 +34,8 @@ commits. Pushing is left to you.
   ``solutions:`` its ``Solution/`` folder: the solution handed out, its
   exports and the files it needs. Never its source or ``Instructor/``.
 - An assignment file (Markdown listing ``problems:``) gets a folder with
-  its worksheet and each problem folder it lists.
+  its worksheet and each problem folder it lists; with ``versions:``,
+  each version's in ``Version B/``.
 - Anything else, a file or a folder, is copied as it is, except that
   problem folders inside a folder publish as problems, in their places.
 - ``solutions:`` and ``release:`` at the top are the defaults for every
@@ -64,6 +65,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Union
 
+from .problems._vary import version_state
 from .rubric._frontmatter import split_front_matter
 
 #: the clone's list of the files publishing wrote
@@ -118,7 +120,7 @@ class Entry:
 
     def as_written(self) -> "Entry":
         """It without versions: for an assignment file's problems, whose
-        versions come with the assignment (roadmap feature 22, step 4)"""
+        versions the assignment file gives (D134)"""
         import dataclasses
 
         return dataclasses.replace(self, version=None, vary=False, explicit=False)
@@ -292,8 +294,8 @@ def read_course_file(path) -> CourseFile:
             version, vary = (_version_options(options, f"{where}: {written}") if explicit
                              else (default_version, default_vary))
             if explicit and (version or vary) and _is_assignment(resolved):
-                raise CourseFileError(f"{where}: {written}: an assignment file's versions come with its own "
-                                      "`versions:` (roadmap feature 22, step 4), not the course file")
+                raise CourseFileError(f"{where}: {written}: an assignment file's versions are its own: give "
+                                      "`versions:`, or `version:` on a problem, there, not in the course file")
             entries.append(Entry(
                 folder=folder, path=resolved, written=written, title=shown,
                 release=_date(options["release"], f"{where}: {written}: release") if "release" in options
@@ -351,24 +353,6 @@ def wanted_version(problem, entry: Entry) -> Optional[str]:
     except VaryError as e:
         raise CourseFileError(f"{entry.written}: {problem.folder.name}'s varied givens: {e}") from None
     return entry.offering if varied else None
-
-
-def version_state(problem, letter: str) -> str:
-    """``"built"``, ``"missing"`` (not built) or ``"stale"`` (its source
-    changed since it was drawn) for version `letter` of a problem"""
-    from .problems._vary import VERSION_FILE, VERSIONS_FOLDER
-
-    folder = problem.folder / VERSIONS_FOLDER / letter
-    record = folder / VERSION_FILE
-    if not (folder / problem.notebook.name).is_file() or not record.is_file():
-        return "missing"
-    try:
-        import tomllib
-
-        drawn = tomllib.loads(record.read_text(encoding="utf-8")).get("source_sha256")
-    except (OSError, ValueError):
-        return "missing"
-    return "built" if drawn == _sha(problem.notebook.read_bytes()) else "stale"
 
 
 def _published_problem(problem, entry: Entry, warnings, versions=None):
@@ -455,7 +439,7 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None)
     if is_problem(entry.path):
         return _problem_files(find_problem(entry.path), base / entry.title, entry, on, warnings, versions)
     if _is_assignment(entry.path):
-        from .rubric._render import problem_entries
+        from .assignments._dealt import assigned_problem, read_dealt, rubric_items
 
         title = entry.title if entry.title != entry.path.name else entry.path.stem.removesuffix("-Rubric")
         dest = base / title
@@ -463,17 +447,25 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None)
         worksheet = entry.path.with_name(f"{entry.path.stem.removesuffix('-Rubric')}-Worksheet.pdf")
         if worksheet.is_file():
             files[(dest / worksheet.name).as_posix()] = worksheet
-        for written in problem_entries(entry.path):
-            path = (entry.path.parent / written).resolve()
-            try:
-                problem = find_problem(path)
-                if not in_layout(problem.notebook):
-                    raise ValueError("not in the layout")
-            except ValueError:
-                warnings.append(f"{entry.written}: {written} isn't in a problem folder's layout, so it isn't "
+        dealt = read_dealt(entry.path)  # copies with different versions or problems: everything dealt
+        try:
+            choices = dealt.choices if dealt is not None else [c for *_, c in rubric_items(entry.path)]
+        except (ValueError, OSError) as e:
+            warnings.append(f"{entry.written}: its problems aren't published: {e}")
+            return files
+        for choice in choices:
+            problem = assigned_problem(choice)
+            if problem is None or not (choice.outputs or in_layout(choice.source)):
+                warnings.append(f"{entry.written}: {choice.entry} isn't in a problem folder's layout, so it isn't "
                                 "published")
                 continue
-            files.update(_problem_files(problem, dest / problem.folder.name, entry.as_written(), on, warnings))
+            place = dest / choice.source.parent.name
+            if dealt is not None and choice.varied:
+                place = dest / f"Version {choice.version}" / choice.source.parent.name
+                if versions is not None:
+                    before = versions.get(choice.source.parent.name)
+                    versions[choice.source.parent.name] = f"{before}, {choice.version}" if before else choice.version
+            files.update(_problem_files(problem, place, entry.as_written(), on, warnings))
         return files
     if entry.path.is_dir():
         # problem folders inside it publish as problems, in their places; the rest as it is
@@ -505,8 +497,8 @@ def _inner_problems(entry: Entry) -> List[Path]:
 
 def _entry_problems(entry: Entry) -> List:
     """The problem folders an entry publishes that can be versions: the
-    entry itself, or those inside a folder (an assignment file's wait for
-    its own versions)"""
+    entry itself, or those inside a folder (an assignment file's versions
+    are its own, made when it's built)"""
     from .assignments._problem import find_problem, is_problem
 
     if is_problem(entry.path):

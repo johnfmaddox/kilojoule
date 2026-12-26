@@ -44,6 +44,8 @@
 %% KJ1C/<key>/<number>, with the number below it, at its top right, and
 %% the cover has the number (and the name, from a roster).
 %%
+%%   \kjversion{letter}                  the copy's version, on its cover (D134)
+%%
 %% Where the parts on a shared page and the page code are, as each page
 %% goes out, is written to \jobname.positions (in sp, from the paper's
 %% bottom left corner), for the page map:
@@ -145,6 +147,8 @@
 % \kjcodemargin from the paper's
 \def\kj@copy{}
 \def\kj@name{}
+\def\kj@version{}
+\newcommand{\kjversion}[1]{\gdef\kj@version{#1}}
 \newcommand{\kjstartcopy}[2][]{%
   \clearpage
   \gdef\kj@copy{#2}\gdef\kj@name{#1}%
@@ -157,8 +161,10 @@
     \makebox(0,0)[rt]{%
       \setlength{\fboxsep}{\kjcodequiet}%
       \edef\kj@qr{\noexpand\qrcode[height=\the\kjcodesize,level=M]{KJ1C/\kj@key/\kj@copy}}%
-      \colorbox{white}{\begin{tabular}[t]{@{}c@{}}\raisebox{\depth}{\kj@qr}\\[0.5mm]%
-        \normalsize\bfseries\kj@copy\end{tabular}}}}}
+      % no quiet zone below the number: the white box would cover a statement's first full line
+      \colorbox{white}{\raisebox{0pt}[\height][\dimexpr\depth-\kjcodequiet+0.3mm\relax]{%
+        \begin{tabular}[t]{@{}c@{}}\raisebox{\depth}{\kj@qr}\\[0.5mm]%
+        \normalsize\bfseries\kj@copy\end{tabular}}}}}}
 \AddToHook{shipout/foreground}{\ifkj@codes\ifx\kj@copy\@empty\else\kj@copycode\fi\fi}
 \RequirePackage{pdfpages}
 % the answer line's length
@@ -236,7 +242,8 @@
   \fi
   \ifx\kj@copy\@empty\else
     \medskip
-    \noindent Copy number:\ {\huge\bfseries\kj@copy}\par
+    \noindent Copy number:\ {\huge\bfseries\kj@copy}%
+    \ifx\kj@version\@empty\else\qquad Version:\ {\huge\bfseries\kj@version}\fi\par
     \smallskip
     \noindent{\small Write your name on this page only. The number at the top of every page is your copy's.}\par
   \fi

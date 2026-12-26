@@ -93,6 +93,9 @@ def main(argv=None) -> int:
     build.add_argument("--roster", type=Path, metavar="FILE",
                        help="a copy for each name in FILE (one a line, or a CSV), with the name on its cover; "
                             "the copies and the list of numbers and names are written beside FILE")
+    build.add_argument("--versions", metavar="N",
+                       help="an assignment: deal N versions of its problems to the numbered copies, or the "
+                            "versions listed (A,C,D), or per-copy (default: the file's versions:)")
     build.add_argument("--execute", action="store_true",
                        help="a problem: run its source first, in place, and save it")
     build.add_argument("--no-exports", action="store_true",
@@ -160,13 +163,16 @@ def main(argv=None) -> int:
         return 1 if any(not e.expected for e in result.run_errors) else 0
     if args.command == "build":
         if args.version:
-            print(f"{args.manifest}: --version goes with a problem folder; an assignment's versions come later")
+            print(f"{args.manifest}: --version goes with a problem folder; for an assignment, --versions says how "
+                  "many to deal, and version: C on a problem gives that one to everybody")
             return 2
         try:
             result = build_assignment(args.manifest, pdf=not args.no_pdf, overwrite=args.overwrite, run=args.run,
                                       profile=args.profile, style=args.style, engine=args.engine,
                                       codes=False if args.no_codes else None, extra=args.extra,
-                                      copies=args.copies, roster=args.roster, checks=args.checks)
+                                      copies=args.copies, roster=args.roster, checks=args.checks,
+                                      versions=args.versions.split(",") if args.versions and "," in args.versions
+                                      else args.versions)
         except (RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1

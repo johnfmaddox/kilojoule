@@ -453,6 +453,25 @@ link_scores(copies, totals="Totals.csv", output="Totals-Names.csv",
 - **Linking** comes after grading: `link_scores()` writes the totals by name (a `name` column, then `copy`, the problems and the total, sorted by name, for the gradebook), and copies each file to return to one named for the student, with their cover first when `covers_pdf=` is given. It lists copies with scores and no name, and students with no scores.
 - From a terminal: `python -m kilojoule.rubric sheet Exam-Rubric.md --students Sorted/covers.csv -o Scores.xlsx` (the copy numbers, names typed in or not), and `python -m kilojoule.rubric link Sorted/covers.csv --totals Totals.csv -o Totals-Names.csv --file "Return/{student}.pdf=Return_Named/{name}.pdf" --covers-pdf Sorted/covers.pdf`.
 
+#### Copies with different versions
+
+When an assignment [deals versions or draws problems](assignments.md#versions-and-drawn-problems), each copy is graded by its own rubric. The functions are the same; the packets and the hand work need to know what was dealt:
+
+```python
+combine_handwork(None, ["P1", "P2"], notebook="Submissions/{name}*{problem}*.ipynb", handwork="Sorted/{student}.pdf",
+                 output="Combined/{student}-{problem}.pdf", copies=copies, dealt="Exam-Rubric.md")
+build_grading_packets(list(copies), ["P1", "P2"], "Packets", combined="Combined/{student}-{problem}.pdf",
+                      dealt="Exam-Rubric.md")
+```
+
+- **`dealt=`** takes the assignment file or its page map. `"P1"` is whichever problem 1 a copy has; a problem's ID or name gives a packet of only the copies dealt it.
+- **Packets are ordered by version**, with the version in each page's header, so all of version B is marked against one page of `<name>-Key.pdf`. `by_version=False` keeps the order of the list.
+- **The score sheet** has one set of rows for a problem's versions, since only the values differ. A number drawn from several problems has each one's rows, `P1-1`, `P1-2` …, and a copy is scored on the rows of the one it got; a score anywhere else is an error.
+- **`fill_rubrics()`** fills in each copy's own rubric, with its version's values. The totals' "possible" row is blank where the copies' points differ.
+- **`combine_rubrics("Exam-Rubric.md", copy="48217")`** gives one copy's rubric. Without `copy=`, a number drawn from several has them all, as `## Problem 1 (2 of 3): <title>`.
+- **A notebook of the wrong version** (a student opened a neighbor's) is listed when the hand work is combined.
+- `score_checks()` doesn't score these assignments yet, and says so.
+
 ### Checking the notebooks
 
 `check_submissions()` runs each student's notebook for each problem and collects the values it ends with, so the answers it got right can be scored without a person (roadmap feature 23): `score_checks()` then puts their points in the score sheet ([Scoring correct answers](#scoring-correct-answers)).

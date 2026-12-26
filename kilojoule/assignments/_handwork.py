@@ -47,7 +47,7 @@ import weakref
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from ._student import _PART_RE, _headings, _source, statement_cells
 
@@ -57,6 +57,8 @@ _TOKEN = "KJHANDWORKBLOCK"
 _TOKEN_RE = re.compile(rf"^[ \t]*{_TOKEN}(\d+)[ \t]*$", re.M)
 #: a page the student added after the page labeled ``base`` (``(b) +1``), or at the start (``+1``)
 _ADDED_RE = re.compile(r"^(?:(?P<base>.*) )?\+(?P<n>\d+)$")
+#: a page label of an assignment's problem (``P1 (a)``)
+_PROBLEM_LABEL_RE = re.compile(r"^P(\d+) ")
 #: how far a part's piece of a shared page reaches past the cut, each side: 4 mm, in points
 OVERLAP = 4 * 72 / 25.4
 
@@ -111,7 +113,8 @@ def _map_lists(data: dict, name: str):
     (an assignment's map lists its problems' notebooks)"""
     problem = None
     for entry in data.get("problems", []) or []:
-        if entry.get("notebook") and Path(entry["notebook"]).name == name:
+        listed = [entry, *(entry.get("choices") or [])]  # every problem its number may be (D134)
+        if any(e.get("notebook") and Path(e["notebook"]).name == name for e in listed):
             problem = entry.get("number")
     return data.get("pages", []), problem
 
@@ -216,11 +219,15 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     matched = None
     if labels == map_labels:
         page_entries, matched = list(entries), "position"
-    elif labels and all(label in map_labels or label in pieces or _ADDED_RE.match(label) for label in labels):
+    elif labels and all(label in map_labels or label in pieces or _ADDED_RE.match(label)
+                        or _others(label, problem) for label in labels):
         page_entries, seen = [], {}
         for label in labels:  # the k-th page labeled (b) 1/2 is the map's k-th
             if label not in map_labels and label in pieces:
                 page_entries.append(pieces[label])
+                continue
+            if label not in map_labels and _others(label, problem):  # a numbered copy's other problems may differ
+                page_entries.append({"label": label, "kind": "work", "problem": _others(label, problem)})
                 continue
             if label not in map_labels:  # added by the student: with the page before it, as an extra sheet is
                 page_entries.append({"label": label, "kind": "extra"})
@@ -397,6 +404,15 @@ def _without_appendix(entries) -> list:
     while end and entries[end - 1].get("kind") == "appendix":
         end -= 1
     return list(entries[:end])
+
+
+def _others(label: str, problem) -> Optional[int]:
+    """The number of the other problem a page's label names (``P2 (c)``,
+    for the notebook of problem 1), or ``None``"""
+    match = _PROBLEM_LABEL_RE.match(label)
+    if match is None or problem is None or int(match.group(1)) == problem or _ADDED_RE.match(label):
+        return None
+    return int(match.group(1))
 
 
 def _ours(entry, problem) -> bool:

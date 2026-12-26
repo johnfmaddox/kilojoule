@@ -417,8 +417,12 @@ function Pandoc(doc)
   for _, pr in ipairs(problems) do
     if pr.possible then
       n_valued = n_valued + 1
-      total = total + pr.possible
-      awarded_total = awarded_total + (pr.awarded or 0)
+      -- "Problem 1 (2 of 3)" is one of the problems number 1 is drawn from (D134): a copy has one of them
+      local k = pr.short:match('%((%d+) of %d+%)$')
+      if k == nil or k == '1' then
+        total = total + pr.possible
+        awarded_total = awarded_total + (pr.awarded or 0)
+      end
       summary:insert(pandoc.MetaMap{
         short = pandoc.MetaInlines{ pandoc.Str(pr.short) },
         awarded = pandoc.MetaString(num(pr.awarded)),

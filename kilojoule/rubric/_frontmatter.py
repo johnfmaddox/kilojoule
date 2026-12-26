@@ -102,3 +102,109 @@ def yaml_string(value):
     """Quote a string as a single-line YAML scalar (single quotes, so LaTeX
     backslashes need no escaping)"""
     return "'" + " ".join(str(value).split()).replace("'", "''") + "'"
+
+
+# ------------------------------------------------- lists with options
+
+_COMMENT_RE = re.compile(r"\s+#(?:\s.*)?$")
+_OPTION_RE = re.compile(r"^([A-Za-z_]+)\s*:(?:\s+(.*))?$")
+
+
+def _split_flow(text):
+    """The items of a flow list's or map's inside, at its commas outside
+    brackets and quotes"""
+    items, depth, quote, start = [], 0, "", 0
+    for i, c in enumerate(text):
+        if quote:
+            quote = "" if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            items.append(text[start:i])
+            start = i + 1
+    items.append(text[start:])
+    return [i.strip() for i in items if i.strip()]
+
+
+def flow_value(text):
+    """A YAML value on one line: ``[a, b]`` as a list, ``{k: v}`` as a
+    dict, anything else as a string
+
+    :raises ValueError: for a map entry that isn't ``key: value``
+    """
+    text = text.strip()
+    if text.startswith("[") and text.endswith("]"):
+        return [flow_value(v) for v in _split_flow(text[1:-1])]
+    if text.startswith("{") and text.endswith("}"):
+        found = {}
+        for item in _split_flow(text[1:-1]):
+            name, colon, value = item.partition(":")
+            if not colon:
+                raise ValueError(f"{item!r} in {text} should be key: value")
+            found[_unquote(name)] = flow_value(value)
+        return found
+    return _unquote(text)
+
+
+def front_matter_items(front_matter, key, options):
+    """A block list whose items are strings or have `options`: a string
+    for ``- P1/P1.ipynb``, a dict for ``- draw: 1`` with ``from: [...]``
+    on the lines under it. A comment (`` # ...``) ends a line. An item
+    whose first word isn't one of `options` is a string, colon and all.
+
+    :returns: the items, or ``None`` if the key isn't there
+    :raises ValueError: for a line that can't be read
+    """
+    lines = front_matter.split("\n")
+    i, inline = _key_line(lines, key)
+    if i is None:
+        return None
+    if inline:
+        inline = _COMMENT_RE.sub("", " " + inline).strip()
+    if inline:
+        value = flow_value(inline)
+        return value if isinstance(value, list) else [value]
+    items, indent, last, last_indent = [], None, None, 0
+    for line in lines[i + 1:_block_end(lines, i)]:
+        text = _COMMENT_RE.sub("", " " + line.rstrip())[1:].rstrip()
+        if not text.strip() or text.lstrip().startswith("#"):
+            continue
+        here = len(text) - len(text.lstrip())
+        dash = _LIST_ITEM_RE.match(text)
+        if indent is None:
+            indent = here
+        if dash and here <= indent:
+            option = _OPTION_RE.match(dash.group(1).strip())
+            if option and option.group(1) in options:
+                last, last_indent = option.group(1), text.index(dash.group(1))
+                items.append({last: flow_value(option.group(2)) if option.group(2) else None})
+            else:
+                items.append(_unquote(dash.group(1)))
+                last = None
+            continue
+        entry = items[-1] if items else None
+        if not isinstance(entry, dict):
+            raise ValueError(f"{key}: can't read the line {line.strip()!r}")
+        if dash:  # a list under the option above it
+            if entry[last] is None:
+                entry[last] = []
+            if not isinstance(entry[last], list):
+                raise ValueError(f"{key}: can't read the line {line.strip()!r} under {last}:")
+            entry[last].append(_unquote(dash.group(1)))
+            continue
+        option = _OPTION_RE.match(text.strip())
+        if option is None:
+            raise ValueError(f"{key}: can't read the line {line.strip()!r}")
+        name, value = option.group(1), flow_value(option.group(2)) if option.group(2) else None
+        if here > last_indent and (entry[last] is None or isinstance(entry[last], dict)):  # a map under it
+            entry[last] = {**(entry[last] or {}), name: value}
+            continue
+        if name in entry:
+            raise ValueError(f"{key}: {name}: is given twice in one entry")
+        entry[name] = value
+        last = name
+    return items

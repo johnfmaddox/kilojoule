@@ -17,7 +17,7 @@ import re
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 
 from . import _xlsx
 from ._frontmatter import front_matter_value, front_matter_with, split_front_matter
@@ -45,7 +45,10 @@ _FENCE_RE = re.compile(r"^ {0,3}(?:`{3,}|~{3,})")
 _ITEM_SLOT_RE = re.compile(r"\[\s*(?:-|[\d.]*)\s*/")
 _PAREN_SLOT_RE = re.compile(r"\(\s*(?:-|[\d.]*)[_\s]*/")
 _CODE_SPLIT_RE = re.compile(r"[\s,;]+")
-_PROBLEM_ID_RE = re.compile(r"^P(\d+)(?:\.|$)")
+_PROBLEM_ID_RE = re.compile(r"^P(\d+(?:-\d+)?)(?:\.|$)")
+#: a problem that's one of those its number is drawn from (roadmap D134):
+#: "Problem 1 (2 of 3): Title", which the sheet calls P1-2
+_DRAWN_RE = re.compile(r"^Problem\s+(\d+)\s+\((\d+) of \d+\)")
 
 
 # ---------------------------------------------------------------- rubric rows
@@ -59,7 +62,8 @@ class Row:
     :ivar label: the row's text in the sheet, as plain text: the problem or
         part title, or the first line of the item
     :ivar kind: ``"score"``, or ``"codes"`` for a problem's mistake codes
-    :ivar problem: problem number
+    :ivar problem: problem number, or ``"1-2"`` for the second of the
+        problems number 1 is drawn from
     :ivar children: ids of the rows scored under this one: a problem's
         parts, or a part's items
     :ivar details: the item's further lines, as plain text, shown below it
@@ -69,7 +73,7 @@ class Row:
     points: Optional[float]
     label: str
     kind: str
-    problem: int
+    problem: Union[int, str]
     line: Optional[int] = None  # body line holding the score slot or heading
     after: Optional[int] = None  # body line where this row's comments go
     children: List[str] = field(default_factory=list)
@@ -151,8 +155,16 @@ def score_rows(text):
     """
     front, body = split_front_matter(text)
     lines, problems = _parse(body)
-    rows, seen = [], set()
-    for n, pr in enumerate(problems, start=1):
+    rows, seen, n = [], set(), 0
+    count = 0
+    for pr in problems:
+        drawn = _DRAWN_RE.match(pr.title)
+        if drawn:
+            count = int(drawn.group(1))
+            n = f"{count}-{drawn.group(2)}"
+        else:
+            count += 1
+            n = count
         title = text_with_math(pr.title or str(front_matter_value(front, "title") or f"Problem {n}"))
         if pr.parts:
             possible = sum(p.possible for p in pr.parts)
@@ -432,7 +444,7 @@ def read_codes(path, rows):
                     "taken off it as a whole. Name one item, use one line per item, or use "
                     "'all' for no credit."
                 )
-        problem = int(m.group(1))
+        problem = targets[0].problem
         entry = codes.setdefault((problem, code.upper()), Code(code, problem))
         entry.effects.append((target, targets, points))
         comment = _cell(row, col["comment"]) if "comment" in col else ""
@@ -521,7 +533,7 @@ def _grade(student, rows, entered, codes, codes_name, warnings, errors):
     """
     by_id = {r.id: r for r in rows}
     shown, totals, applied = {}, {}, {}
-    for n in sorted({r.problem for r in rows}):
+    for n in dict.fromkeys(r.problem for r in rows):
         totals[n] = None
         scored = [r for r in rows if r.problem == n and r.kind == "score"]
         tokens = [t for t in _CODE_SPLIT_RE.split(entered.get(f"P{n} codes", "")) if t]
@@ -703,6 +715,68 @@ def _filled_text(text, rows, shown, applied, student):
     return "---\n" + front.rstrip("\n") + "\n---\n" + "\n".join(lines)
 
 
+def _number(problem) -> int:
+    """The number of a problem: 1 for ``1`` and for ``"1-2"``"""
+    return int(str(problem).partition("-")[0])
+
+
+def _copies_rubrics(rubric, rows, sheet, errors) -> dict:
+    """Each numbered copy's own rubric, when the copies' versions or
+    problems differ (D134): ``{copy: (text, rows)}``, its rows named as the
+    sheet's are (``P1-2`` for the second problem number 1 is drawn from);
+    ``{}`` when every copy has the same
+
+    Adds to `errors` a student column that isn't a copy, a version whose
+    rubric's rows aren't the sheet's, and scores entered for a problem the
+    copy doesn't have.
+    """
+    from ..assignments._dealt import read_dealt
+
+    if not is_assignment(split_front_matter(Path(rubric).read_text(encoding="utf-8"))[0]):
+        return {}
+    dealt = read_dealt(rubric)
+    if dealt is None:
+        return {}
+    options = dealt.options
+    ids = {r.id: r for r in rows}
+    built, own = {}, {}
+    for student in sheet.students:
+        if student not in dealt.hands:
+            errors.append(f"{student} isn't a copy in {dealt.map.name}, which says which versions and problems each "
+                          "copy has: name the columns by copy number")
+            continue
+        hand = dealt.hand(student)
+        if hand.choices not in built:
+            text = combine_rubrics(rubric, copy=student)
+            own_rows = score_rows(text)
+            names = {}
+            for c in hand.choices:
+                found = options[c.number]
+                k = next(i for i, o in enumerate(found, start=1) if o.entry == c.entry)
+                names[c.number] = c.number if len(found) == 1 else f"{c.number}-{k}"
+            for r in own_rows:
+                n = names[r.problem]
+                r.id = re.sub(r"^P\d+", f"P{n}", r.id)
+                r.children = [re.sub(r"^P\d+", f"P{n}", c) for c in r.children]
+                r.problem = n
+            built[hand.choices] = (text, own_rows)
+        text, own_rows = built[hand.choices]
+        differ = [r.id for r in own_rows if r.id not in ids or r.points != ids[r.id].points]
+        have = {r.problem for r in own_rows}
+        differ += [r.id for r in rows if r.problem in have and r.id not in {o.id for o in own_rows}]
+        if differ:
+            errors.append(f"{student}: its version's rubric doesn't have the sheet's rows ({_listed(differ[:6])}): "
+                          "build the assignment again, then make the score sheet from it")
+            continue
+        others = [i for i, v in sheet.entries[student].items() if v and ids[i].problem not in have]
+        if others:
+            errors.append(f"{student}: scores are entered for {_listed(others[:6])}, but that copy has "
+                          + ", ".join(f"P{names} ({c.label})" for names, c in
+                                      zip(dict.fromkeys(r.problem for r in own_rows), hand.choices)))
+        own[student] = (text, own_rows)
+    return own
+
+
 def _output_path(pattern, student):
     return Path(str(pattern).replace("{student}", student))
 
@@ -740,6 +814,11 @@ def fill_rubrics(rubric, scores, output, codes=None, pdf=False, totals=None, ove
         every problem is graded (Default value = None)
     :param overwrite: replace rubrics that this function didn't write
         (Default value = False, refuse)
+
+    When the rubric is an assignment whose numbered copies have different
+    versions or problems (roadmap D134), each copy's rubric has its own
+    problems, with its versions' values, as its page map says.
+
     :returns: a :class:`FillResult`
     :raises ValueError: if the sheet doesn't match the rubric, or a graded
         problem has an item with no score, scores that don't add up, or an
@@ -771,8 +850,9 @@ def fill_rubrics(rubric, scores, output, codes=None, pdf=False, totals=None, ove
 
     # grade everyone before writing anything, so every entry to fix is listed at once
     warnings, errors, grades = [], [], {}
+    own = _copies_rubrics(rubric, rows, sheet, errors)
     for student in sheet.students:
-        grades[student] = _grade(student, rows, sheet.entries[student], code_book, codes_name, warnings, errors)
+        grades[student] = _grade(student, own[student][1] if student in own else rows, sheet.entries[student], code_book, codes_name, warnings, errors)
     if errors:
         listed = errors[:_MAX_ERRORS]
         more = f"\n  - and {len(errors) - len(listed)} more" if len(errors) > len(listed) else ""
@@ -782,13 +862,19 @@ def fill_rubrics(rubric, scores, output, codes=None, pdf=False, totals=None, ove
         )
 
     results = []
-    possible = {r.problem: r.points for r in rows if r.id == f"P{r.problem}"}
+    worth: Dict[int, set] = {}  # by number: more than one, if the problems it's drawn from differ
+    for r in rows:
+        if r.id == f"P{r.problem}":
+            worth.setdefault(_number(r.problem), set()).add(r.points)
+    possible = {n: next(iter(points)) if len(points) == 1 else None for n, points in worth.items()}
     for student in sheet.students:
+        student_text, student_rows = own.get(student, (text, rows))
         shown, problem_scores, applied = grades[student]
         path = paths[student]
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_filled_text(text, rows, shown, applied, student), encoding="utf-8", newline="\n")
-        problems = {n: (problem_scores[n], possible[n]) for n in possible}
+        path.write_text(_filled_text(student_text, student_rows, shown, applied, student), encoding="utf-8", newline="\n")
+        problems = {_number(r.problem): (problem_scores[r.problem], r.points) for r in student_rows
+                    if r.id == f"P{r.problem}"}
         result = StudentScores(student, path, None, problems)
         if pdf:
             result.pdf, result.render_warnings = render_rubric(path)
@@ -801,8 +887,9 @@ def fill_rubrics(rubric, scores, output, codes=None, pdf=False, totals=None, ove
         with open(totals_path, "w", newline="", encoding="utf-8-sig") as f:
             writer = csv.writer(f)
             writer.writerow(["student", *[f"P{n}" for n in possible], "total"])
-            writer.writerow(["possible", *[fmt_points(p) for p in possible.values()],
-                             fmt_points(sum(possible.values()))])
+            # blank where the copies' differ (drawn problems with different points)
+            writer.writerow(["possible", *["" if p is None else fmt_points(p) for p in possible.values()],
+                             "" if None in possible.values() else fmt_points(sum(possible.values()))])
             for s in results:
                 cells = ["" if a is None else fmt_points(a) for a, _ in s.problems.values()]
                 writer.writerow([s.student, *cells, "" if s.total is None else fmt_points(s.total)])

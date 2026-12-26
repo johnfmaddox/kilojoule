@@ -226,7 +226,7 @@ from kilojoule.assignments import build_assignment
 build_assignment("ME321-26Fa-Exam1-Rubric.md")
 ```
 
-Paths are relative to the file. Run and save each notebook first. For each notebook, `build` writes:
+Paths are relative to the file. A problem in a [bank](problems.md) can be listed by its ID, and copies can get different problems and versions: see [versions and drawn problems](#versions-and-drawn-problems). Run and save each notebook first. For each notebook, `build` writes:
 
 - its student version, in the `student` folder beside it, as `export_student()` does;
 - its rubric, `<notebook>-Rubric.md` beside it, as `export_rubric()` does. A rubric kiloJoule didn't write, or one with scores typed in, is kept, with a warning; `--overwrite` replaces it.
@@ -260,7 +260,42 @@ For an exam, `copies: 45` (or `--copies 45`) writes `<name>-Copies.pdf`: 45 copi
 - **The numbers are kept.** They're in the page map, and a build with the worksheet unchanged (the same key) gives the same numbers, adding new ones when more copies are asked for, so copies already printed stay valid. A build without `copies:` keeps them in the map. A worksheet that's changed gets a new key and new numbers.
 - **Names** aren't printed: students write theirs on the cover, and [sorting the scans](#sorting-scans) puts the covers in a PDF of their own, with a list of the numbers for the names to be typed in.
 - **With a roster**, `build_assignment(roster="…/roster.csv")` (`--roster FILE`) makes a copy for each name, with the name printed on its cover, for an exam handed out by name. The roster is a text file with a name a line, or a CSV file (its `name` or `student` column, as Canvas exports it). The copies' PDF and the list of numbers and names (`<name>-Copies.csv`) go beside the roster, not with the course's files, and the copies' `.tex` is deleted.
-- Copies need the QR codes, so `codes: false` and `copies:` together are an error. Compiling takes about 4 seconds a copy with engrpaper (3 minutes for 45), and under a second without. The copies' PDF is compiled once, so its pages are numbered 1, 2, 3 … in a PDF viewer rather than labeled as the worksheet's are.
+- Copies need the QR codes, so `codes: false` and `copies:` together are an error. Compiling takes about a second a page with engrpaper, whose grid needs two passes (8 minutes for 45 copies of 11 pages), and under a second a copy without it.
+
+### Versions and drawn problems
+
+Neighbors can get different numbers, or different problems. `versions:` deals versions of the problems with [varied givens](problems.md#versions-of-a-problem), and `draw:` picks problems from a list:
+
+```yaml
+problems:
+  - HT-0142                       # by its ID in a problem bank
+  - problem: HT-0117              # version C, for everybody
+    version: C
+  - draw: 1                       # one of these on each copy
+    from: [HT-0150, HT-0151, HT-0163]
+  - draw: 2                       # two problems of the bank with these facets
+    where: {geometry: tube bank, kind: exam}
+versions: 4
+copies: 45
+```
+
+- **`versions: 4`** deals versions A to D in turn, in printing order, so copies next to each other in the stack differ. A list picks the letters (`versions: [B, C, D]` keeps version A, the one in the bank, off the exam), and `versions: per-copy` gives each copy its own, which leaves nothing for a grader to compare between copies. `--versions` overrides it. A copy has one letter, printed on its cover beside its number, for all its problems; one with no varied givens is the same on every copy.
+- **`draw: 2`** makes two problem numbers. The problems it draws from are split between them, so no copy gets one twice, and each is used about equally often, never on two copies in a row when there's a choice. The draw comes from the assignment's name and the course's salt, so building again deals the same, and asking for more copies adds to it.
+- **`from:`** lists IDs or paths; **`where:`** searches the banks as [`kj.problems.search()`](problems.md#searching) does. A search can find more problems as the bank grows, which changes the deal, so list the IDs for an exam once you've chosen.
+- **A version that isn't built**, or whose source changed since, is drawn and run first. `python -m kilojoule.problems check ID --versions 4` beforehand shows whether the ranges are good.
+- **Without `copies:`** everybody has the same: `version:` picks one version and `draw:` one draw. More than one version needs copies.
+
+`build` reports what it dealt, and warns when two versions came out with the same values, when a version's text or figure still shows version A's value, and when the problems a number is drawn from have different points. It writes, besides the files above:
+
+- **`<name>-Key.pdf`**, for graders: a page for each problem and version, with its given values and answers, then what each copy was dealt. It has the answers, so never hand it out. There are no names in it.
+- **`<name>-Worksheet.pdf`** is the first copy's exam, to look over.
+- **`<name>-Worksheet.json`** also lists every problem and version dealt (`choices`), each copy's (`dealt`), and the page lists of copies whose pages differ from the worksheet's.
+- **`<name>-Problems/<ID>/`**, for a problem listed by its ID: its student version, rubric and answers for this assignment, with version B's in `Versions/B/`. In the bank, only the versions made are added, in the problem's `Versions/`. A problem listed by path keeps its files in its own folder.
+
+The scans sort as before, each copy by its own pages. Grading them by version is in [rubrics](rubrics.md#copies-with-different-versions).
+
+> [!warning]
+> Changing the problems, the versions or a statement gives the worksheet a new key and new copy numbers, and the build replaces the page map. After printing, don't build again with a change, or first save a copy of `<name>-Worksheet.json`: the printed copies sort and grade with that one.
 
 ## Hand work
 

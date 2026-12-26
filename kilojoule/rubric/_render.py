@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from ._frontmatter import (
+    front_matter_items,
     front_matter_value,
     front_matter_with,
     front_matter_without,
@@ -19,10 +20,16 @@ from ._frontmatter import (
 #: template next to it) that every rubric is rendered with
 DEFAULTS_FILE = Path(__file__).with_name("pandoc") / "rubric.yaml"
 
+#: what an entry of an assignment's ``problems:`` may say besides a path
+#: or an ID (roadmap D134): ``problem:`` with ``version:``, or ``draw:``
+#: with ``from:`` or ``where:``
+ENTRY_OPTIONS = ("problem", "version", "draw", "from", "where")
+
 # a score typed in: a number, or "-" (a score above stands for it)
 _SCORED_ITEM_RE = re.compile(r"^\s*[-*+]\s*\[\s*(?:\d+(?:\.\d+)?|-)\s*/\s*\d", re.M)
 _SCORED_HEADING_RE = re.compile(r"\(\s*(?:\d+(?:\.\d+)?|-)\s*/\s*\d")
 _PROBLEM_HEADING_RE = re.compile(r"^#{1,2}\s+\S", re.M)
+_PROBLEM_HEADING_LINE_RE = re.compile(r"^#{1,2}\s+\S.*$\n?", re.M)
 
 
 def has_scores(text):
@@ -62,10 +69,11 @@ def is_assignment(front):
 
 
 def problem_entries(manifest, front=None) -> list:
-    """The ``problems:`` an assignment file lists, as written
+    """The ``problems:`` an assignment file lists, as written: a path or an
+    ID, or a dict for an entry with options (:data:`ENTRY_OPTIONS`)
 
     :raises ValueError: for the old ``rubrics:`` list, saying how to
-        convert it, or for no problems
+        convert it, for no problems, or an entry that can't be read
     """
     manifest = Path(manifest)
     if front is None:
@@ -76,9 +84,10 @@ def problem_entries(manifest, front=None) -> list:
             "notebook (its rubric, <notebook>-Rubric.md, is found beside it) or, for a problem without one, "
             "its hand-written rubric. Change `rubrics:` to `problems:` and each `…-Rubric.md` whose notebook "
             "is beside it to that `.ipynb`.")
-    entries = front_matter_value(front, "problems")
-    if isinstance(entries, str):
-        entries = [entries]
+    try:
+        entries = front_matter_items(front, "problems", ENTRY_OPTIONS)
+    except ValueError as e:
+        raise ValueError(f"{manifest.name}: {e}") from None
     if not entries:
         raise ValueError(f"{manifest.name} has no `problems:` list in its front matter")
     return entries
@@ -99,13 +108,15 @@ def rubric_for(entry: str, base=None) -> str:
     return entry
 
 
-def problem_rubrics(manifest, front=None) -> list:
-    """The rubric files of an assignment file's problems, in order"""
-    manifest = Path(manifest).resolve()
-    return [(manifest.parent / rubric_for(entry, manifest.parent)).resolve() for entry in problem_entries(manifest, front)]
+def problem_rubrics(manifest, copy=None) -> list:
+    """The rubric files of an assignment file's problems, in order (those
+    of numbered copy `copy`, when its copies differ)"""
+    from ..assignments._dealt import rubric_items
+
+    return [choice.rubric for *_, choice in rubric_items(manifest, copy)]
 
 
-def combine_rubrics(manifest, output=None, overwrite=False, author=None):
+def combine_rubrics(manifest, output=None, overwrite=False, author=None, copy=None, deal=None):
     """Combine problem rubrics into one assignment rubric
 
     The `manifest` is an assignment file: Markdown whose front matter
@@ -126,6 +137,12 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None):
     already has its own ``#``/``##`` problem heading is included as is).
     Any text in the manifest's body goes before the problems.
 
+    When its numbered copies have different versions or problems (roadmap
+    D134), `copy` gives a copy's own rubric: its problems, with its
+    versions' values. Without it, each problem is in the first version
+    dealt, and a number drawn from several has them all, as ``## Problem
+    1 (2 of 3): <title>``.
+
     :param manifest: path to the manifest
     :param output: also write the combined rubric here -- a single
         self-contained file to copy per student for typing in scores
@@ -135,16 +152,19 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None):
     :param author: student name for the header, e.g. ``"Last, First"``,
         written in place of the manifest's ``author: student_name``
         (Default value = None, keep the manifest's ``author``)
+    :param copy: a numbered copy's number (Default value = None)
+    :param deal: the assignment's deal, while it's being built
     :returns: the combined rubric's text
     """
+    from ..assignments._dealt import rubric_items
+
     manifest = Path(manifest).resolve()
     front, body = split_front_matter(manifest.read_text(encoding="utf-8"))
-    entries = problem_entries(manifest, front)
     problems = []
-    for n, entry in enumerate(entries, start=1):
-        path = (manifest.parent / rubric_for(entry, manifest.parent)).resolve()
+    for n, k, several, choice in rubric_items(manifest, copy, deal):
+        path, entry = choice.rubric, choice.entry
         if not path.exists():
-            if Path(entry).suffix.lower() == ".ipynb":
+            if choice.source is not None:
                 raise FileNotFoundError(
                     f"{manifest.name} lists {entry}, whose rubric {path.name} isn't beside it: export it from "
                     "the notebook (export_rubric(), or python -m kilojoule.assignments build)")
@@ -154,11 +174,14 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None):
         if isinstance(title, list):
             title = title[0] if title else None
         problem_body = problem_body.strip("\n")
-        if _PROBLEM_HEADING_RE.search(problem_body):
+        number = f"{n}" if several == 1 else f"{n} ({k} of {several})"
+        if several > 1:  # its own heading would start another problem
+            problem_body = _PROBLEM_HEADING_LINE_RE.sub("", problem_body).strip("\n")
+        if several == 1 and _PROBLEM_HEADING_RE.search(problem_body):
             problems.append(problem_body)
         else:
-            problems.append(f"## Problem {n}: {title or path.stem}\n\n{problem_body}")
-    for key in ("problems", "appendix", "profile"):
+            problems.append(f"## Problem {number}: {title or path.stem}\n\n{problem_body}")
+    for key in ("problems", "appendix", "profile", "versions"):
         front = front_matter_without(front, key)
     if author:
         front = front_matter_with(front, "author", author)

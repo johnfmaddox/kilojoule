@@ -732,6 +732,70 @@ def has_varied_givens(problem) -> bool:
     return True
 
 
+def version_state(problem, letter: str) -> str:
+    """``"built"``, ``"missing"`` (not built) or ``"stale"`` (its source
+    changed since it was drawn) for version `letter` of a problem (a
+    :class:`~kilojoule.assignments.ProblemFolder`)"""
+    folder = problem.folder / VERSIONS_FOLDER / letter
+    if not (folder / problem.notebook.name).is_file():
+        return "missing"
+    record = read_record(folder)
+    if record is None:
+        return "missing"
+    drawn = record.get("source_sha256")
+    return "built" if drawn == hashlib.sha256(problem.notebook.read_bytes()).hexdigest() else "stale"
+
+
+def read_record(folder) -> Optional[dict]:
+    """What a version folder's ``version.toml`` records, or ``None``"""
+    import tomllib
+
+    try:
+        return tomllib.loads((Path(folder) / VERSION_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def given_values(problem, letter: str = "A", plan: Optional[Plan] = None) -> Dict[str, Tuple[str, str]]:
+    """A version's varied givens, name -> ``(value, units)``: ``{"D":
+    ("25", "mm")}``, a text given's label for its value, and ``""`` for
+    units its line doesn't show
+
+    :param problem: the problem folder, or its source notebook
+    """
+    plan = plan or read_plan(problem)
+    drawn = {}
+    if letter != "A":
+        record = read_record(plan.folder / VERSIONS_FOLDER / letter) or {}
+        drawn = record.get("values") or {}
+    labels = {}
+    for given in plan.givens.values():
+        if given.spec is not None:
+            labels[given.name] = given.spec.labels
+    for group in plan.sets:
+        for name in group.names:
+            labels[name] = group.labels
+    found = {}
+    for name, given in sorted(plan.givens.items()):
+        value = drawn.get(name, None)
+        if value is None:
+            shown = given.a.shown
+        elif isinstance(value, str):
+            shown = labels.get(name, {}).get(value, value)
+        else:
+            shown = f"{value:g}" if isinstance(value, float) else str(value)
+        found[name] = (shown, "" if given.quote else _line_units(plan, given))
+    return found
+
+
+def _line_units(plan: Plan, given: Given) -> str:
+    """The units a given's line gives its number: ``'mm'`` in
+    ``Quantity(25, 'mm')``, or ``""``"""
+    line = _source(plan.nb["cells"][given.cell]).split("\n")[given.row]
+    after = re.match(r"\s*,\s*(?:units\s*=\s*)?(['\"])(?P<units>[^'\"]*)\1", line[given.end:])
+    return after.group("units") if after else ""
+
+
 # ----------------------------------------------------------- rewrite
 
 _GIVEN_MD_RE = re.compile(r"<!--\s*\[given\s+(?P<name>.+?)\]\s*-->")
@@ -857,13 +921,78 @@ def rewrite(plan: Plan, values: Dict[str, Value]) -> Tuple[dict, List[str]]:
             new = _fill_statement(new, pattern, plan, values, f"cell {index + 1}", warnings)
         if new != text:
             _set_source(cell, new)
-    warnings += _leftover(plan, nb, values)
+    warnings += _leftover(plan, nb, values) + _leftover_figures(plan, nb, values)
     return nb, warnings
 
 
 def _without_comments(text: str) -> str:
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     return re.sub(r"(?<!\\)%.*", " ", text)
+
+
+def _shown_re(given) -> "re.Pattern":
+    """Version A's value of a given, written in text"""
+    if given.quote:
+        return re.compile(r"(?<!\w)" + re.escape(given.a.shown) + r"(?!\w)")
+    return re.compile(r"(?<![\w.])" + re.escape(given.a.text) + r"(?![\w]|\.\d)")
+
+
+#: a figure shown in Markdown, HTML or LaTeX
+_FIGURE_RE = re.compile(r"!\[[^\]]*\]\(<?([^)>\s]+)|<img[^>]*?src=[\"']([^\"']+)|"
+                        r"\\includegraphics\s*(?:\[[^\]]*\])?\{([^}]+)\}")
+
+
+def _figure_labels(path: Path) -> str:
+    """The text in an SVG figure: its text elements, and the comment
+    matplotlib writes for each label it draws as shapes"""
+    svg = path.read_text(encoding="utf-8", errors="replace")
+    labels = re.findall(r"<text[^>]*>(.*?)</text>", svg, re.S) + re.findall(r"<!--(.*?)-->", svg, re.S)
+    text = " \n ".join(re.sub(r"<[^>]+>", "", label) for label in labels)
+    return re.sub(r"\$|\\[,;:! ]|~", " ", text)  # math's spaces and dollars
+
+
+def _beside(folder: Path, name: str) -> Optional[Path]:
+    """The problem folder's own file called `name`, in it or a folder of
+    its (not one kiloJoule makes)"""
+    from ..assignments._layout import GENERATED_FOLDERS
+
+    skip = {VERSIONS_FOLDER, ".ipynb_checkpoints", *GENERATED_FOLDERS}
+    return next((p for p in sorted(folder.rglob("*")) if p.name == name
+                 and not skip.intersection(p.relative_to(folder).parts)), None)
+
+
+def _leftover_figures(plan: Plan, nb: dict, values: Dict[str, Value]) -> List[str]:
+    """Warnings for version A's values in the labels of the figures a
+    version's text shows: they're copied as they are. An SVG is read, or
+    the one with the same name beside a PDF or PNG (in the problem's
+    folder, for a picture embedded in the notebook)"""
+    from urllib.parse import unquote
+
+    changed = {n: g for n, g in sorted(plan.givens.items()) if not g.a.same(values[n])}
+    figures: Dict[Path, None] = {}
+    for cell in nb.get("cells", []):
+        kind = cell.get("cell_type")
+        if kind in ("markdown", "raw"):
+            # a % in Markdown may be a path's %20, not a comment
+            text = _without_comments(_source(cell)) if kind == "raw" else re.sub(r"<!--.*?-->", " ", _source(cell),
+                                                                                 flags=re.S)
+            for match in _FIGURE_RE.finditer(text):
+                name = unquote(next(g for g in match.groups() if g))
+                if name.startswith("attachment:"):  # drawn from a file in the folder, usually attachments/
+                    figures.setdefault(_beside(plan.folder, Path(name[11:]).stem + ".svg"))
+                elif "://" not in name and not name.startswith("data:"):
+                    figures.setdefault((plan.folder / name).with_suffix(".svg"))
+    found = []
+    for path in figures:
+        if path is None or not path.is_file():
+            continue
+        labels = _figure_labels(path)
+        left = [f"{n} = {g.a.shown}" for n, g in changed.items() if _shown_re(g).search(labels)]
+        if left:
+            found.append(f"the figure {path.stem} still shows version A's {', '.join(left)}: take the "
+                         f"value{'s' * (len(left) > 1)} off it, draw it from the givens, or don't vary "
+                         f"{'them' if len(left) > 1 else 'it'}")
+    return found
 
 
 def _leftover(plan: Plan, nb: dict, values: Dict[str, Value]) -> List[str]:
@@ -874,10 +1003,7 @@ def _leftover(plan: Plan, nb: dict, values: Dict[str, Value]) -> List[str]:
     for name, given in sorted(plan.givens.items()):
         if given.a.same(values[name]):
             continue
-        if given.quote:
-            pattern = re.compile(r"(?<!\w)" + re.escape(given.a.shown) + r"(?!\w)")
-        else:
-            pattern = re.compile(r"(?<![\w.])" + re.escape(given.a.text) + r"(?![\w]|\.\d)")
+        pattern = _shown_re(given)
         where = [str(i + 1) for i, c in enumerate(cells) if c.get("cell_type") in ("markdown", "raw")
                  and pattern.search(_without_comments(_source(c)))]
         if where:

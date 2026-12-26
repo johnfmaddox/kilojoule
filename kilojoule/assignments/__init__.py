@@ -35,6 +35,7 @@ from ._student import (
     export_student,
     student_notebook,
 )
+from ._dealt import Choice, Deal, Dealt, Hand, plan_deal, read_dealt
 from ._assignment import AssignmentBuild, Problem, build_assignment, read_roster
 from ._copies import check_copy, copy_numbers, valid_copy_number
 from ._layout import (INSTRUCTOR_FOLDER, RUBRIC_FOLDER, SOLUTION_FOLDER, SOLUTION_SUFFIX, STUDENT_FOLDER, in_layout,
@@ -49,6 +50,10 @@ from ._worksheet import WorkPart, WorksheetExport, export_worksheet
 
 __all__ = [
     "AssignmentBuild",
+    "Choice",
+    "Deal",
+    "Dealt",
+    "Hand",
     "GENERATED_BY",
     "CellReport",
     "EditedByHandError",
@@ -90,6 +95,8 @@ __all__ = [
     "solution_notebook",
     "load_maps",
     "move_into_layout",
+    "plan_deal",
+    "read_dealt",
     "read_roster",
     "read_scan",
     "run_notebook",

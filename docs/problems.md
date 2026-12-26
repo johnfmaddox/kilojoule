@@ -250,6 +250,8 @@ In a raw LaTeX cell, `%[given D]` after the value does the same. The number in t
 
 The build warns when version A's value of a varied given is still in a version's Markdown or raw text, which catches a value left unmarked. A different quantity can have the same number (a 25 mm pipe in a room at 25 °C), so read the warning as a place to check.
 
+Figures are copied as they are. A figure drawn by the notebook's code from the givens follows them, but a drawing labeled "m = 0.35 kg" shows version A's value in every version. The build warns when an SVG's labels have one (for a PDF or PNG, it reads the SVG with the same name in the problem's folder): label the drawing with the symbol alone, or don't vary that given.
+
 ### Building a version
 
 ```
@@ -306,7 +308,7 @@ Two letters can draw the same values when the ranges are narrow; the check lists
 
 From Python: `kj.problems.make_version(folder, "B")`, `kj.problems.check_versions("HT-0003", 10)` and `kj.problems.read_plan(folder)` (the varied givens).
 
-A course file publishes a version per offering with `vary: offering` (see [publishing a course](course-files.md#publishing-a-course)). Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): assignments with several versions dealt to numbered copies.
+A course file publishes a version per offering with `vary: offering` (see [publishing a course](course-files.md#publishing-a-course)), and an assignment file deals versions to an exam's numbered copies (see [versions and drawn problems](assignments.md#versions-and-drawn-problems)). Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): labels in SVG drawings filled in from the givens.
 
 ## Checking the banks
 
