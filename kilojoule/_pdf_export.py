@@ -1593,7 +1593,7 @@ def patch_cancel_package(tex_path):
     replacement = (
         anchor + "\n    " + r"\usepackage{cancel} % Strikethrough cancellation in equations"
         + "\n    " + r"\usepackage{capt-of} % \captionof{table/figure}{...} outside a float"
-        + "\n    " + r"\usepackage[version=4]{mhchem} % \ce{...} chemical formulas/reactions"
+        + "\n    " + r"\IfFileExists{mhchem.sty}{\usepackage[version=4]{mhchem}}{} % \ce{...} chemical formulas/reactions"
         + "\n    " + r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{} % wrapfigure in raw LaTeX cells"
         + "\n    " + r"\setcounter{MaxMatrixCols}{20} % an array's values in one pmatrix row (amsmath's limit is 10)"
         + "\n    " + r"\makeatletter\@ifundefined{c@none}{\newcounter{none}}{}\makeatother % pandoc 3's uncaptioned tables"

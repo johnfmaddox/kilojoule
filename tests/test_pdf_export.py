@@ -694,7 +694,8 @@ def test_patch_cancel_package_adds_both_packages(tmp_path):
     content = tex.read_text(encoding="utf-8")
     assert r"\usepackage{cancel}" in content
     assert r"\usepackage{capt-of}" in content
-    assert r"\usepackage[version=4]{mhchem}" in content
+    # Ubuntu's usual LaTeX packages leave it out, and every PDF failed
+    assert r"\IfFileExists{mhchem.sty}{\usepackage[version=4]{mhchem}}{}" in content
     assert r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{}" in content
     assert r"\setcounter{MaxMatrixCols}{20}" in content
     assert r"\@ifundefined{c@none}{\newcounter{none}}{}" in content
