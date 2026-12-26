@@ -336,6 +336,7 @@ test("a course folder has its own steps", async () => {
   const work = path.join(course, "Homework 3");
   for (const name of ["Fin", "Rod"]) fs.mkdirSync(path.join(work, name, "Student"), { recursive: true });
   fs.writeFileSync(path.join(work, "Homework 3-Worksheet.pdf"), "%PDF");
+  fs.writeFileSync(path.join(course, "kilojoule.toml"), '[homework.pages]\n"Homework 3" = "https://canvas.example.edu/courses/1/assignments/3"\n');
   fs.copyFileSync(path.join(folder, "hw.ipynb"), path.join(work, "Rod", "Student", "Rod.ipynb"));
   await open(path.join("me 325", "Homework 3", "Fin", "Student", "Fin.ipynb"), [SETUP]);
   const view = api.homework.view;
@@ -348,6 +349,9 @@ test("a course folder has its own steps", async () => {
   if (view.step("setup").state !== "problem") assert.strictEqual(view.step("setup").state, "todo"); // problem: no uv here
   await view.runAll(view.groups[2]);
   assert.deepStrictEqual(fs.readdirSync(path.join(work, "Submission")).sort(), ["Fin.html", "Fin.ipynb", "Rod.html", "Rod.ipynb"]);
+  await until(() => view.step("turn-in-all"), "the step to turn them in");
+  assert.strictEqual(view.step("turn-in-all").note, "canvas.example.edu");
+  assert.strictEqual(view.step("turn-in"), undefined); // the assignment's files go in together
   await hold("homework");
 });
 

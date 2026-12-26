@@ -9,6 +9,7 @@
 - The Settings view: the profile and settings a notebook uses, the `kilojoule.toml` files they come from, and what's wrong with those files. Click a line to go to it.
 - `kilojoule.toml`, `bank.toml` and `problem.toml` are checked as they're edited, with the sections, settings and values that can go at the cursor, what each is for, and colors.
 - A notebook hidden behind another tab is still the one in use.
+- The Homework view opens the page to turn the files in on, such as the assignment's on Canvas, when the course says where.
 
 ## 0.3.0
 

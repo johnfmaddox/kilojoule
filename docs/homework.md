@@ -57,6 +57,16 @@ uv run python -m kilojoule.homework export "Homework 3" --handwork "HW3 pages.pd
 
 Every notebook in it that you've started goes in one `Homework 3/Submission` folder. The ones you haven't are left out, and it says so. Hand work on the assignment's worksheet is divided between its problems.
 
+## Turning it in
+
+```bash
+uv run python -m kilojoule.homework turn-in "Homework 3"
+```
+
+opens the `Submission` folder and the web page your course takes homework on, such as the assignment's on Canvas. Upload the files there, signed in as yourself. kiloJoule sends nothing itself, and never needs your password or a key.
+
+Give it what you gave `export`: the notebook, or the assignment's folder. If a notebook has changed since its files were made, it stops and says so, so you don't turn in old work. `--no-open` only prints where the files are and where they go.
+
 ## In Python
 
 `kilojoule.homework.check(path)` and `export(path, handwork=..., format=...)` do the same and return what they found. `status(path)` says what was last done with a notebook and whether it has changed since, without running anything. It reads a small file they keep in the notebook's `.ipynb_checkpoints` folder.
@@ -68,7 +78,13 @@ An instructor chooses in the course's `kilojoule.toml`, beside the profiles its 
 ```toml
 [homework]
 format = "pdf"        # "html" (the default), "pdf" or "both"
+turn_in = "https://canvas.example.edu/courses/123/assignments"
+
+[homework.pages]
+"Homework 3" = "https://canvas.example.edu/courses/123/assignments/456"
 ```
+
+`turn_in` is where homework is turned in, and `[homework.pages]` gives an assignment a page of its own, by the name of its folder or notebook in the students' files. `turn-in` opens the assignment's page if there is one, and the course's otherwise. Without either, students aren't offered the step.
 
 The nearest file that says, in the notebook's folder or one above it, is the one used. For a PDF, students need LaTeX, and pandoc too. List `pypandoc-binary` in the course's `pyproject.toml`, and `uv sync` brings pandoc.
 

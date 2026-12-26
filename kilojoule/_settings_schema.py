@@ -180,8 +180,13 @@ def settings_schema(folder=None):
                         "description": "conventions for the zeros of h and s, by name"},
         "homework": {
             "type": "object", "additionalProperties": False, "description": "what the course takes as homework",
-            "properties": {"format": {"enum": list(FORMATS), "default": "html",
-                                      "description": "what's turned in beside the notebook; a PDF needs LaTeX"}}},
+            "properties": {
+                "format": {"enum": list(FORMATS), "default": "html",
+                           "description": "what's turned in beside the notebook; a PDF needs LaTeX"},
+                "turn_in": {"type": "string", "pattern": "^https?://",
+                            "description": "the web page where homework is turned in, such as the course's assignments on Canvas"},
+                "pages": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^https?://"},
+                          "description": "an assignment's own page to turn it in on, by the name of its folder or notebook"}}},
         "problems": {
             "type": "object", "additionalProperties": False, "description": "where problem banks are",
             "properties": {"banks": {

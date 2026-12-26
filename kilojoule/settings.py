@@ -423,14 +423,23 @@ def _unknown_keys(section, values, known, note):
 
 
 def _check_homework(values, path, own, note):
-    from .homework import FORMATS
+    from .homework import FORMATS, is_web_page
 
     if own:
         note("[homework] is read from a course's kilojoule.toml, not from your own settings file.", "homework", part="key",
              severity="warning")
-    _unknown_keys("homework", values, ("format",), note)
+    _unknown_keys("homework", values, ("format", "turn_in", "pages"), note)
     if "format" in values and values["format"] not in FORMATS:
         note(f"format is one of {', '.join(FORMATS)}, not {values['format']!r}.", "homework", "format")
+    if "turn_in" in values and not is_web_page(values["turn_in"]):
+        note(f"turn_in is a web address, https://..., not {values['turn_in']!r}.", "homework", "turn_in")
+    pages = values.get("pages", {})
+    if not isinstance(pages, dict):
+        note("pages is a table, [homework.pages], of web addresses by assignment.", "homework", "pages")
+        return
+    for name, page in pages.items():
+        if not is_web_page(page):
+            note(f"An assignment's page is a web address, https://..., not {page!r}.", "homework", "pages", name)
 
 
 def _check_problems(values, path, own, note):
@@ -1025,6 +1034,7 @@ units = { system = "kSI", T = "degC" }
 # What homework is turned in as: "html", "pdf" (needs LaTeX) or "both".
 # [homework]
 # format = "pdf"
+# turn_in = "https://canvas.example.edu/courses/123/assignments"   # where it's turned in
 """
 
 

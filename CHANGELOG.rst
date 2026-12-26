@@ -718,6 +718,11 @@ kiloJoule now needs Python 3.14.
   A course says whether it takes a PDF or HTML in its ``kilojoule.toml``
   (``[homework] format = "pdf"``).
   The notebook itself is never changed. See docs/homework.md.
+- ``python -m kilojoule.homework turn-in``, and **Turn them in** in the
+  Homework view, open the ``Submission`` folder and the web page to
+  upload it to, which a course gives in its ``kilojoule.toml``
+  (``[homework] turn_in``, or an assignment's own in
+  ``[homework.pages]``). Files older than the work stop it.
 - The VS Code extension's Homework view (0.3.0): a student's steps, from
   ``uv sync`` and ``kilojoule.course update`` to the files to turn in,
   each run in the terminal, with its state and **Run all**.

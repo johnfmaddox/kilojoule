@@ -2632,7 +2632,8 @@ An extension can't open a page directly in a window or choose its size: it opens
 - **The extension** (0.3.0): `src/steps.js` is the list of steps, with states, the terminal and **Run all**, which the instructor's extension can use; `src/homework.js` is the student's. kiloJoule's own Python stops while `uv sync` runs, because Windows won't replace files that are open.
 - **Tried for real:** a clone with no `.venv`, then one whose instructor added a package: **Run all** installed, updated, and installed again.
 - **Fixed on the way:** a published assignment's hand work went at the start of every problem, whole, as the notebooks carry only their own problem's map; `export_html(show_code=True)` hid the code.
-- Not yet: turning in from the view (Canvas has no way in without the course's own access). Module 0's setup guide and pages on turning in work teach the commands.
+- **Turning in** (D202, built 2026-12-26): `turn-in` and the view's step open the `Submission` folder and the page the course's `kilojoule.toml` names, `[homework] turn_in` or the assignment's own in `[homework.pages]`. The student uploads. Work changed since its files were made stops it. `lc course assignment create`, in local-canvas, makes the Canvas assignment and prints the line for `[homework.pages]`.
+- Not yet: Module 0's setup guide and pages on turning in work teach the commands.
 - Tests: `tests/test_homework.py` (18), `tests/test_course.py`, `tests/test_editor.py`, `vscode/test/suite.js` (24).
 
 #### Step 4, built 2026-12-26: settings files
@@ -3111,6 +3112,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D199 | How kiloJoule knows a build is out of date (feature 24) | **Built** (2026-12-26, step 5; for review): a record each build leaves, with the SHA-256 of every file it read. Considered: file times, which copying, syncing and git change |
 | D200 | Building a whole course (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.course build`, only what's out of date, released or not, without running the notebooks. Considered: building as a part of `publish`, which would make a quick look slow and hide what a build says to check |
 | D201 | Checking course and assignment files as they're written (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.settings check` with the code that publishes and builds them, underlined in the editor. Considered: a schema with a YAML extension, which can't say that a folder isn't there |
+| D202 | How students turn in work (feature 24) | **Built** (2026-12-26, asked for by the user; the form is for review): kiloJoule opens the page and the files, and the student uploads them. Considered: uploading with each student's own Canvas key, which Canvas's API policy doesn't allow an application to ask for; that needs a developer key from the university |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

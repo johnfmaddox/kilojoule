@@ -136,7 +136,7 @@ def test_an_assignment_goes_in_one_folder(tmp_path, capsys):
     assert homework.status(rod)["assignment"] is None
     (folder / "HW2-Worksheet.pdf").write_bytes(b"%PDF")
     assert homework.status(rod) == {"name": "Rod", "started": False, "check": None, "export": None,
-                                    "assignment": str(folder), "format": "html", "trouble": None}
+                                    "assignment": str(folder), "format": "html", "trouble": None, "turn_in": None}
     result = homework.export(folder)
     assert sorted(p.name for p in (folder / "Submission").iterdir()) == ["Fin.html", "Fin.ipynb"]
     assert [p.name for p in result.left_out] == ["Rod.ipynb"]
@@ -245,3 +245,88 @@ def test_pandoc_is_found_in_its_python_package(tmp_path, monkeypatch):
     program.chmod(0o755)
     monkeypatch.setitem(sys.modules, "pypandoc", types.SimpleNamespace(get_pandoc_path=lambda: str(program)))
     assert _pdf_export.find_pandoc().casefold() == str(program).casefold()
+
+
+# ---------------------------------------------------------------- turning it in
+
+COURSE = """[homework]
+turn_in = "https://canvas.example.edu/courses/1/assignments"
+
+[homework.pages]
+"Homework 3" = "https://canvas.example.edu/courses/1/assignments/3"
+"""
+
+
+@pytest.fixture
+def opened(monkeypatch):
+    """What would be opened"""
+    seen = []
+    monkeypatch.setattr(homework, "_open_folder", lambda folder: seen.append(folder))
+    monkeypatch.setattr("webbrowser.open", seen.append)
+    return seen
+
+
+def test_an_assignment_has_a_page_of_its_own(tmp_path):
+    fin = tmp_path / "Homework 3" / "Fin" / "Student" / "Fin.ipynb"
+    other = tmp_path / "Homework 4" / "Rod.ipynb"
+    for path in (fin, other):
+        write(path, ["x = 1"])
+    assert homework.turn_in_page(fin) is None
+    (tmp_path / "kilojoule.toml").write_text(COURSE)
+    own = {"url": "https://canvas.example.edu/courses/1/assignments/3", "own": True}
+    assert homework.turn_in_page(fin) == homework.turn_in_page(tmp_path / "Homework 3") == own
+    assert homework.turn_in_page(other) == {"url": "https://canvas.example.edu/courses/1/assignments", "own": False}
+    assert homework.status(fin)["turn_in"] == own
+    (tmp_path / "kilojoule.toml").write_text('[homework.pages]\nrod = "https://example.edu/rod"\n')
+    assert homework.turn_in_page(other) == {"url": "https://example.edu/rod", "own": True}  # by the notebook's name
+    assert homework.turn_in_page(fin) is None
+
+
+@pytest.mark.parametrize("address", ["file:///C:/Windows/system32/calc.exe", "calc.exe", "javascript:alert(1)", "https://", "", 3,
+                                     "https://a.edu/ b"])
+def test_only_a_web_page_is_opened(tmp_path, address):
+    path = write(tmp_path / "Fin.ipynb", ["x = 1"])
+    (tmp_path / "kilojoule.toml").write_text(f"[homework.pages]\nFin = {address!r}\n")
+    with pytest.raises(homework.HomeworkError, match="should be a web address"):
+        homework.turn_in_page(path)
+
+
+def test_turning_in_opens_the_files_and_the_page(tmp_path, opened, capsys):
+    path = write(tmp_path / "Homework 3" / "Fin.ipynb", ["x = 1"])
+    (tmp_path / "kilojoule.toml").write_text(COURSE)
+    assert homework.main(["turn-in", str(path)]) == 1
+    assert "haven't been made yet" in capsys.readouterr().err
+    homework.export(path, quiet=True)
+    assert homework.main(["turn-in", str(path)]) == 0
+    said = capsys.readouterr().out
+    assert "Upload these files:\n  Fin.html\n  Fin.ipynb\n" in said and "assignments/3" in said and "Running" not in said
+    assert opened == [path.parent / "Submission", "https://canvas.example.edu/courses/1/assignments/3"]
+    assert homework.main(["turn-in", str(path), "--no-open"]) == 0
+    assert len(opened) == 2
+
+
+def test_old_files_arent_turned_in(tmp_path, opened, capsys):
+    folder = tmp_path / "Homework 3"
+    fin = write(folder / "Fin.ipynb", ["x = 1"])
+    write(folder / "Rod.ipynb", ["x = ..."], handed_out=True)
+    (tmp_path / "kilojoule.toml").write_text(COURSE)
+    homework.export(folder, quiet=True)
+    files, page = homework.turn_in(folder, quiet=True)  # Rod isn't started, so it isn't missed
+    assert [f.name for f in files] == ["Fin.html", "Fin.ipynb"]
+    write(fin, ["x = 2"])
+    homework.export(fin, quiet=True)  # by itself, in the same folder
+    homework.turn_in(folder, quiet=True)
+    write(fin, ["x = 3"])
+    write(folder / "Rod.ipynb", ["x = 4"])
+    opened.clear()
+    assert homework.main(["turn-in", str(folder)]) == 1
+    assert "older than your work in Fin.ipynb, Rod.ipynb" in capsys.readouterr().err
+    assert opened == []
+
+
+def test_a_course_that_doesnt_say_where(tmp_path, opened):
+    path = write(tmp_path / "Fin.ipynb", ["x = 1"])
+    homework.export(path, quiet=True)
+    with pytest.raises(homework.HomeworkError, match="doesn't say where to turn this in. The files are in"):
+        homework.turn_in(path)
+    assert opened == []

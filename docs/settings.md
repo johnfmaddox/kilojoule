@@ -51,7 +51,7 @@ format = "pdf"
 |---|---|
 | `[profiles.<name>]` | what a notebook that names the profile gets |
 | `[conventions.<name>]` | [where *h* and *s* are zero](conventions.md) for some substances |
-| `[homework]` | [the format homework is turned in as](homework.md#what-a-course-takes) |
+| `[homework]` | [the format homework is turned in as, and the web pages it's turned in on](homework.md#what-a-course-takes) |
 | `[problems]` | [the folders of problem banks](problems.md) |
 | `[grading]` | [how close an answer counts as close](rubrics.md) |
 

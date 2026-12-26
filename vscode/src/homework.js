@@ -66,7 +66,7 @@ class Homework {
     const groups = [];
     if (course) groups.push(this.courseGroup(course, files, trouble));
     if (notebook) groups.push(now ? this.notebookGroup(notebook, now) : this.troubleGroup(notebook, trouble));
-    if (now?.assignment) groups.push(this.assignmentGroup(now.assignment));
+    if (now?.assignment) groups.push(this.assignmentGroup(now.assignment, now.turn_in));
     return groups;
   }
 
@@ -179,11 +179,15 @@ class Homework {
       },
     ];
     if (made?.files?.length) steps.push(openStep("open", path.join(made.folder, made.files[made.files.length - 1])));
+    // an assignment's notebooks are turned in together
+    if (made?.files?.length && now.turn_in && !now.assignment) {
+      steps.push(turnInStep("turn-in", made.folder, now.turn_in, made.current && !notebook.isDirty));
+    }
     return { id: `notebook:${file}`, label: path.basename(file, ".ipynb"), note: now.started ? "" : "not started", tooltip: file, steps };
   }
 
-  /** @param {string} folder @returns {Group} */
-  assignmentGroup(folder) {
+  /** @param {string} folder @param {any} page where it's turned in @returns {Group} */
+  assignmentGroup(folder, page) {
     const made = path.join(folder, "Submission");
     const when = modified(made);
     /** @type {Step[]} */
@@ -202,6 +206,7 @@ class Homework {
       },
     ];
     if (when) steps.push(openStep("open-all", path.join(made, fs.readdirSync(made)[0] ?? "")));
+    if (when && page) steps.push(turnInStep("turn-in-all", made, page, true));
     return { id: `assignment:${folder}`, label: "The whole assignment", note: path.basename(folder), tooltip: folder, steps };
   }
 
@@ -266,6 +271,27 @@ function openStep(id, file) {
   return {
     id, label: "Show the files", icon: "folder-opened", tooltip: `Opens the folder to upload them from: \`${path.dirname(file)}\``,
     act: () => vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(file)),
+  };
+}
+
+/**
+ * Opens the page to upload the files to, and their folder. The student does
+ * the uploading, signed in there: nothing is sent from here.
+ * @param {string} id @param {string} folder @param {{url: string, own: boolean}} page
+ * @param {boolean} current whether the files are of the notebook as it is @returns {Step}
+ */
+function turnInStep(id, folder, page, current) {
+  const site = vscode.Uri.parse(page.url).authority;
+  return {
+    id, label: "Turn them in…", icon: "cloud-upload", note: page.own ? site : `${site}: find the assignment there`,
+    tooltip: `Opens \`${page.url}\`, and the folder with the files to upload to it.`,
+    act: async () => {
+      if (!current && !(await agreed("The notebook has changed since these files were made. Make them again to turn in what's in it now.",
+        "Turn In the Old Files"))) return;
+      const files = fs.readdirSync(folder);
+      await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(path.join(folder, files[0] ?? "")));
+      await vscode.env.openExternal(vscode.Uri.parse(page.url));
+    },
   };
 }
 

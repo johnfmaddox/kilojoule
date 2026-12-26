@@ -11,17 +11,25 @@ These two commands do that to a copy, in a fresh kernel::
 or, for every notebook of an assignment, its folder::
 
     python -m kilojoule.homework export "Homework 3"
+    python -m kilojoule.homework turn-in "Homework 3"
 
 - **check** says which cells stop with an error, and which of the answers
   the notebook can check are right.
 - **export** does the same and fills a folder named ``Submission`` beside
   the notebook (in the folder given, for an assignment): the notebook as it
   ran, and its HTML or PDF, with your hand work in it if you give it.
+- **turn-in** opens that folder and the web page to upload it to, on Canvas
+  for instance. The uploading is yours to do: nothing is sent from here.
 
-Which of the two is the course's choice, in its ``kilojoule.toml``::
+What's made and where it's turned in are the course's choice, in its
+``kilojoule.toml``::
 
     [homework]
     format = "pdf"        # "html" (the default), "pdf" or "both"
+    turn_in = "https://canvas.example.edu/courses/123/assignments"
+
+    [homework.pages]      # an assignment's own page, by its folder or notebook
+    "Homework 3" = "https://canvas.example.edu/courses/123/assignments/456"
 
 A PDF needs LaTeX. ``--format`` overrides it.
 
@@ -46,7 +54,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["check", "export", "Checked", "Exported", "HomeworkError"]
+__all__ = ["check", "export", "turn_in", "Checked", "Exported", "HomeworkError"]
 
 SUBMISSION = "Submission"
 FORMATS = {"html": (".html",), "pdf": (".pdf",), "both": (".html", ".pdf")}
@@ -299,9 +307,9 @@ def _run(path, timeout) -> Checked:
 # ---------------------------------------------------------------- what was done, for an editor to show
 
 
-def course_format(path) -> str:
-    """What the course a file or folder is in takes: ``[homework] format``
-    in the nearest ``kilojoule.toml`` that has it, or ``"html"``"""
+def _course_says(path):
+    """Each ``[homework]`` above a file or folder, nearest first:
+    ``(the kilojoule.toml, what it says)``"""
     import tomllib
 
     from ._params import CONFIG_FILE
@@ -309,18 +317,69 @@ def course_format(path) -> str:
     path = Path(path).absolute()
     for folder in (path, *path.parents):
         try:
-            data = tomllib.loads((folder / CONFIG_FILE).read_text(encoding="utf-8"))
-            chosen = data.get("homework", {}).get("format")
+            said = tomllib.loads((folder / CONFIG_FILE).read_text(encoding="utf-8")).get("homework", {})
         except OSError:
             continue
-        except (ValueError, AttributeError) as error:
+        except ValueError as error:
             raise HomeworkError(f"{folder / CONFIG_FILE} can't be read: {error}") from None
+        if not isinstance(said, dict):
+            raise HomeworkError(f"{folder / CONFIG_FILE} can't be read: homework should be a table, [homework]")
+        yield folder / CONFIG_FILE, said
+
+
+def course_format(path) -> str:
+    """What the course a file or folder is in takes: ``[homework] format``
+    in the nearest ``kilojoule.toml`` that has it, or ``"html"``"""
+    for file, said in _course_says(path):
+        chosen = said.get("format")
         if chosen is not None:
             if chosen not in FORMATS:
-                raise HomeworkError(f"{folder / CONFIG_FILE}: [homework] format is one of {', '.join(FORMATS)}, "
-                                    f"not {chosen!r}.")
+                raise HomeworkError(f"{file}: [homework] format is one of {', '.join(FORMATS)}, not {chosen!r}.")
             return chosen
     return "html"
+
+
+def is_web_page(value) -> bool:
+    """Whether a value is an address that's safe to open: a web page's, not
+    a program's or a file's"""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(value)
+        return parts.scheme in ("https", "http") and bool(parts.hostname) and not re.search(r"[\s\x00-\x1f]", value)
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def turn_in_page(path):
+    """Where a notebook or an assignment's folder is turned in
+
+    An assignment's own page, ``[homework.pages]``, is found by the
+    notebook's name or that of a folder it's in, the nearest first; without
+    one, it's the course's, ``[homework] turn_in``.
+
+    :returns: ``{"url", "own"}``, with whether it's the assignment's own
+        page, or ``None`` when the course doesn't say
+    """
+    path = Path(path).absolute()
+    course = None
+    for file, said in _course_says(path):
+        pages = said.get("pages", {})
+        if not isinstance(pages, dict):
+            raise HomeworkError(f"{file}: [homework.pages] is a table of web addresses, by assignment.")
+        pages = {str(name).casefold(): url for name, url in pages.items()}
+        inner = [path.stem if path.suffix == ".ipynb" else path.name,
+                 *(p.name for p in path.parents if p.is_relative_to(file.parent) and p != file.parent)]
+        name = next((n for n in inner if n.casefold() in pages), None)
+        found = pages[name.casefold()] if name is not None else None
+        where = f'[homework.pages] "{name}"' if name is not None else "[homework] turn_in"
+        if found is None and course is None:
+            course = found = said.get("turn_in")
+        if found is not None and not is_web_page(found):
+            raise HomeworkError(f"{file}: {where} should be a web address, https://..., not {found!r}.")
+        if name is not None:
+            return {"url": found, "own": True}
+    return {"url": course, "own": False} if course else None
 
 
 def _no_pdf():
@@ -387,8 +446,9 @@ def status(notebook, handwork=None, format=None) -> dict:
         ``current``); ``export`` (likewise, with ``folder`` and ``files``);
         ``assignment``, the folder whose notebooks are turned in together
         (``None`` for a notebook by itself); ``format``, `format` or what
-        the course takes; and ``trouble``, why that can't be made on this
-        computer (``None`` if it can)
+        the course takes; ``trouble``, why that can't be made on this
+        computer (``None`` if it can); and ``turn_in``, where it goes
+        (:func:`turn_in_page`)
     """
     notebook = Path(notebook).absolute()
     format = format or course_format(notebook)
@@ -405,7 +465,7 @@ def status(notebook, handwork=None, format=None) -> dict:
     assignment = _assignment(notebook)
     return {"name": notebook.stem, "started": _is_started(nb), "check": checked, "export": exported,
             "assignment": str(assignment) if assignment else None, "format": format,
-            "trouble": _no_pdf() if ".pdf" in FORMATS[format] else None}
+            "trouble": _no_pdf() if ".pdf" in FORMATS[format] else None, "turn_in": turn_in_page(notebook)}
 
 
 def _assignment(notebook):
@@ -420,7 +480,7 @@ def _assignment(notebook):
     return None
 
 
-# ---------------------------------------------------------------- the two commands
+# ---------------------------------------------------------------- the commands
 
 
 def check(path, *, timeout=300, quiet=False):
@@ -505,6 +565,65 @@ def export(path, *, handwork=None, format=None, show_code=False, timeout=300, qu
     return result
 
 
+def turn_in(path, *, show=True, quiet=False):
+    """Open the folder of files to turn in, and the page to upload them to
+
+    Nothing is uploaded: that's done on the page, signed in as yourself.
+
+    :param path: the notebook, or the assignment's folder, as
+        :func:`export` was given it
+    :param show: open them, or only say where they are (Default value = True)
+    :param quiet: don't print them (Default value = False)
+    :returns: ``(the files, the page's address)``
+    :raises HomeworkError: when the files haven't been made, or something
+        changed since, or the course doesn't say where they go
+    """
+    folder, notebooks = _notebooks(path)
+    made = folder / SUBMISSION
+    files = sorted(f for f in made.iterdir() if f.is_file()) if made.is_dir() else []
+    path = Path(path)
+    again = f'python -m kilojoule.homework export "{path}"'
+    if not files:
+        raise HomeworkError(f"The files to turn in haven't been made yet:\n  {again}")
+    names = {f.name for f in files}
+    started = [n for n in notebooks if len(notebooks) == 1 or _is_started(_read(n))]
+    late = []
+    for notebook in started:
+        record = _record(notebook).get("export") or {}
+        if (notebook.name not in names or record.get("source") != _source_sha(_read(notebook))
+                or Path(record.get("folder", "")) != made):
+            late.append(notebook.name)
+    if late:
+        raise HomeworkError(f"The files to turn in are older than your work in {', '.join(late)}. Make them again:\n  {again}")
+    page = turn_in_page(path)
+    if page is None:
+        raise HomeworkError(f"Your course's kilojoule.toml doesn't say where to turn this in. The files are in {made}.")
+    if not quiet:
+        print("Upload these files:")
+        for file in files:
+            print(f"  {file.name}")
+        print(f"from  {made}\nto    {page['url']}" + ("" if page["own"] else "\n(the course's page: find the assignment there)"))
+    if show:
+        import webbrowser
+
+        _open_folder(made)
+        webbrowser.open(page["url"])
+    return files, page["url"]
+
+
+def _open_folder(folder):
+    import subprocess
+
+    try:
+        if sys.platform == "win32":
+            os.startfile(folder)
+        else:
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as error:  # no desktop: it has been printed
+        logger.debug("not opened: %s", error)
+
+
 def _write(checked, folder, handwork, format, show_code):
     """The files for one notebook, in `folder`: ``(files, messages)``"""
     import nbformat
@@ -582,12 +701,18 @@ def main(argv=None):
     exporting.add_argument("--format", choices=tuple(FORMATS),
                            help="what to make (default: what the course takes, or html; a PDF needs LaTeX)")
     exporting.add_argument("--code", action="store_true", help="show the cells' code")
+    turning = commands.add_parser("turn-in", help="open the Submission folder and the page to upload it to")
+    turning.add_argument("path", metavar="NOTEBOOK", help="the notebook, or the assignment's folder")
+    turning.add_argument("--no-open", action="store_true", help="only say where they are")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
-    print("Running a copy from the top...", flush=True)
+    if args.command != "turn-in":
+        print("Running a copy from the top...", flush=True)
     try:
-        if args.command == "check":
+        if args.command == "turn-in":
+            turn_in(args.path, show=not args.no_open)
+        elif args.command == "check":
             check(args.path, timeout=args.timeout)
         else:
             export(args.path, handwork=args.handwork, format=args.format, show_code=args.code, timeout=args.timeout)
