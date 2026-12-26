@@ -29,6 +29,9 @@ jobs:
           # caching has nothing to hash a key from ("no file matched" warning,
           # cache never invalidates); disable it rather than cache uselessly.
           enable-cache: false
+      - name: Install pandoc
+        # the worksheet, rubric and course publishing tests run it
+        run: sudo apt-get update && sudo apt-get install -y pandoc
       - name: Install package with test dependencies
         run: uv sync --extra test
       - name: Run tests
