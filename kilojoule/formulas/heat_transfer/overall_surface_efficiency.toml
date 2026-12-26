@@ -1,0 +1,25 @@
+schema = 1
+name = "Overall surface efficiency"
+aliases = ["temperature effectiveness of a finned surface"]
+kind = "model"
+description = "Overall surface efficiency of a finned surface: fins and exposed base together, as a fraction of what the whole area would transfer at the base temperature"
+equation = "eta_o = 1 - A_f/A*(1 - eta_f)"
+output = "eta_o"
+note = "A is the whole area, fins plus exposed base, and A_f the area of all the fins. q = eta_o*h*A*(T_b - T_inf)."
+instructions = "With fouling, use the partial coefficient U_p = h/(1 + h*R''_f) in place of h to find eta_f."
+assumptions = ["the same h on fins and base", "no contact resistance at the fin base"]
+range = ["0 <= A_f/A <= 1", "0 < eta_f <= 1"]
+see_also = ["overall_heat_transfer_coefficient", "fin_efficiency", "finned_surface_area", "overall_surface_efficiency_contact", "fin_array_resistance"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+
+[symbols]
+eta_o = { quantity = "overall surface efficiency", positive = true }
+A_f = { quantity = "fin surface area", units = "m^2", positive = true }
+A = { quantity = "total surface area, fins and exposed base", units = "m^2", positive = true }
+eta_f = { quantity = "fin efficiency", positive = true }
+
+[[examples]]
+given = { A_f = 0.9, A = 1, eta_f = 0.7 }
+expect = { eta_o = 0.73 }

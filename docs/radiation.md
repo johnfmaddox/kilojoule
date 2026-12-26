@@ -1,0 +1,87 @@
+---
+title: Radiation in an enclosure
+status: draft
+updated: 2026-12-25
+---
+
+# Radiation in an enclosure
+
+`kj.radiation.Enclosure` solves radiation exchange among any number of diffuse, gray surfaces that together form an enclosure. You name the surfaces, give each its area, its emissivity, and either its temperature or its net radiation rate, and give the view factors you know. The enclosure fills in the other view factors, solves the radiation network, and gives each surface's net radiation rate, radiosity and (where you gave the rate) temperature, all with units.
+
+```python
+import kilojoule as kj
+from kilojoule.symbols import *
+
+oven = kj.radiation.Enclosure()
+oven.surface('heater', A=Quantity(1, 'm^2'), epsilon=0.8, T=Quantity(500, 'K'))
+oven.surface('load', A=Quantity(1, 'm^2'), epsilon=0.8, T=Quantity(300, 'K'))
+oven.surface('walls', A=Quantity(2, 'm^2'), q=0)   # insulated: reradiating
+oven.view_factor('heater', 'load', 0.5)
+oven.solve()
+oven.q['heater']      # 1682.6 W
+oven.T['walls']       # 433.45 K
+oven.table()
+```
+
+For two surfaces, or three with one of them reradiating, the formulas `two_surface_enclosure`, `radiation_shield` and `reradiating_surface_enclosure` give the same answers in one line. The enclosure is for the rest: three or more surfaces at different temperatures, a surface with a heat input instead of a temperature, an opening to the surroundings.
+
+## The surfaces
+
+| Call | What it does |
+| --- | --- |
+| `surface(name, A, epsilon, T=...)` | a surface held at temperature `T` |
+| `surface(name, A, epsilon, q=...)` | a surface with net radiation rate `q` leaving it (W): a heater, or a surface cooled at a known rate (negative `q`) |
+| `surface(name, A, q=0)` | a reradiating surface: insulated, with no convection. Its emissivity doesn't matter, so it needn't be given |
+| `view_factor(i, j, F)` | the view factor from surface `i` to surface `j` |
+| `solve()` | solves the network; returns the enclosure |
+
+A plain number is taken to be in SI units: m², K, W.
+
+Each surface is opaque, diffuse and gray, isothermal, and has a uniform radiosity. If a surface's temperature or radiosity varies a lot over it, divide it into several surfaces.
+
+An opening, such as a furnace door or a cavity facing the sky, is a black surface (`epsilon=1`) the size of the opening, at the temperature of the surroundings it faces.
+
+At least one surface needs a temperature: net rates alone don't fix the temperatures.
+
+## View factors
+
+Give the view factors that a table or a formula gives you (`kj.formulas.view_factor_2d`, `view_factor_3d`). The enclosure finds the rest from:
+
+- reciprocity, $A_i F_{ij} = A_j F_{ji}$;
+- summation: the view factors from a surface add to 1, since an enclosure's surfaces see only one another.
+
+A surface's view factor to itself is found the same way when it can be. The outer of two concentric cylinders sees itself, and summation finds that. When the rest can't be found without it, a surface's view factor to itself is taken as 0, as a flat or convex surface's is. This is done one surface at a time, starting with the surface that has the fewest unknown view factors.
+
+> [!warning] Give the view factor of a concave surface to itself
+> If a surface is concave (a hemispherical dome, a cavity) and its view factor to itself isn't fixed by the others, give it with `view_factor(name, name, F)`. Otherwise it may be taken as 0.
+
+`oven.F` is the full array of view factors, in the order the surfaces were added. If some can't be found, or the given ones don't add to 1 from some surface or break reciprocity, it raises an error that names them.
+
+## What the enclosure solves
+
+Each surface's radiosity $J_i$ is unknown. Between two surfaces is a space resistance $1/(A_i F_{ij})$ (Bergman Eq. 13.21). Between a surface's blackbody emissive power and its radiosity is a surface resistance $(1 - \varepsilon_i)/(\varepsilon_i A_i)$ (Eq. 13.19). For each surface:
+
+- held at $T_i$: $\dfrac{\sigma T_i^4 - J_i}{(1 - \varepsilon_i)/(\varepsilon_i A_i)} = \sum_j A_i F_{ij} (J_i - J_j)$, or $J_i = \sigma T_i^4$ for a black surface;
+- given its net rate $q_i$: $q_i = \sum_j A_i F_{ij} (J_i - J_j)$.
+
+These are linear in the radiosities, so the enclosure solves them all at once. A surface's net rate then follows from its radiosity. A surface given its rate has its temperature from $\sigma T_i^4 = J_i + q_i (1 - \varepsilon_i)/(\varepsilon_i A_i)$.
+
+## Results
+
+| | |
+| --- | --- |
+| `q[name]`, `surface.q` | net radiation leaving the surface (W); negative if it gains |
+| `T[name]`, `surface.T` | temperature: given, or found |
+| `J[name]`, `surface.J` | radiosity (W/m²) |
+| `exchange(i, j)` | net radiation from `i` to `j`, $A_i F_{ij} (J_i - J_j)$ |
+| `table()` | every surface and its results, as text; a notebook shows the solved enclosure as a table |
+
+The net rates add to zero over the enclosure.
+
+## Related formulas
+
+- `blackbody_exchange`: two black surfaces (Eq. 13.13)
+- `surface_radiative_resistance`, `space_radiative_resistance`: the network's resistances
+- `surface_radiation_rate`: a surface's net rate from its temperature and radiosity
+- `two_surface_enclosure`, `radiation_shield`, `reradiating_surface_enclosure`: the closed forms of Table 13.3 and Eqs. 13.23–13.30
+- `view_factor_2d`, `view_factor_3d`, `view_factor_reciprocity`: view factors

@@ -1,0 +1,81 @@
+"""tools/build_vscode.py: what the Marketplace asks of the extension's package"""
+
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+pytestmark = pytest.mark.skipif(not (ROOT / "vscode").is_dir(), reason="needs the repository's vscode folder")
+
+
+@pytest.fixture
+def package(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    monkeypatch.delitem(sys.modules, "build_vscode", raising=False)
+    import build_vscode
+
+    with zipfile.ZipFile(build_vscode.build(tmp_path)) as made:
+        return build_vscode, {name: made.read(name) for name in made.namelist()}
+
+
+def test_pictures_have_web_addresses_and_are_in_the_repository(package):
+    tool, files = package
+    links = re.findall(r"!\[[^\]]+\]\(([^)]+)\)", files["extension/README.md"].decode())
+    assert len(links) == 3
+    for link in links:
+        assert link.startswith(tool.PICTURES + "images/")
+        assert not link.endswith(".svg")  # not allowed there
+        assert (ROOT / "vscode" / link.removeprefix(tool.PICTURES)).is_file()
+    assert not any("images/" in name for name in files)
+
+
+def test_the_parts_the_manifest_names_are_there(package):
+    _, files = package
+    manifest = files["extension.vsixmanifest"].decode()
+    named = re.findall(r'Path="([^"]+)"', manifest) + re.findall(r"<(?:Icon|License)>([^<]+)<", manifest)
+    assert named and set(named) <= set(files)
+
+
+def test_the_files_package_json_names_are_there(package):
+    _, files = package
+    contributes = json.loads(files["extension/package.json"])["contributes"]
+    named = [x[key] for kind, key in (("grammars", "path"), ("languages", "configuration")) for x in contributes[kind]]
+    named += [v["icon"] for v in contributes["views"]["kilojoule"]]
+    for name in named:
+        assert f"extension/{name.removeprefix('./')}" in files
+        if name.endswith(".json"):
+            json.loads(files[f"extension/{name.removeprefix('./')}"])
+
+
+@pytest.fixture
+def instructor(package, tmp_path):
+    tool, _ = package
+    made = tool.build(tmp_path, tool.SOURCES[1])
+    assert made.name.startswith("kilojoule-instructor-")
+    with zipfile.ZipFile(made) as z:
+        return {name: z.read(name) for name in z.namelist()}
+
+
+def test_the_instructors_extension_needs_the_first_and_names_what_it_has(instructor):
+    data = json.loads(instructor["extension/package.json"])
+    manifest = instructor["extension.vsixmanifest"].decode()
+    assert re.search(r'ExtensionDependencies" Value="johnfmaddox\.kilojoule"', manifest)
+    contributes = data["contributes"]
+    icons = [data["icon"], *(v["icon"] for v in contributes["views"]["kilojoule-instructor"]),
+             *(c["icon"] for c in contributes["viewsContainers"]["activitybar"])]
+    assert all(f"extension/{icon}" in instructor for icon in icons)
+    commands = {c["command"] for c in contributes["commands"]}
+    used = {item["command"] for menu in contributes["menus"].values() for item in menu}
+    used |= set(re.findall(r"\(command:([\w.-]+)\)", json.dumps(contributes["viewsWelcome"])))
+    assert used <= commands
+    # its code asks the first extension for these
+    first = (ROOT / "vscode" / "src" / "extension.js").read_text(encoding="utf-8")
+    needed = set(re.findall(r"\b(?:shared|this\.kit)\.(StepsView|Checker|Kilojoule|findPython|ago|agreed|target)\b",
+                            "".join(instructor[n].decode() for n in instructor if n.endswith(".js"))))
+    given = re.search(r"api: 1, ([^\n]+),", first)[1]
+    assert needed and needed <= set(given.split(", "))

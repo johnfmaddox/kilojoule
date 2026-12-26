@@ -1,0 +1,47 @@
+schema = 1
+name = "Lumped capacitance, radiation only, time"
+aliases = ["radiative cooling of a lumped solid", "lumped capacitance with radiation", "radiation to deep space"]
+kind = "model"
+description = "Time for a solid at a uniform temperature, initially T_i, to reach T by radiation alone to large surroundings at T_sur, or to deep space"
+output = "t"
+note = "T can't be written in terms of t here: use .evaluate(\"T\", ...) for the temperature at a time. With convection as well, the energy balance has no closed form: solve rho V c_p dT/dt = -h A_s (T - T_inf) - epsilon sigma A_s (T^4 - T_sur^4) with the solver, or use radiation_coefficient for a linearized h_r."
+instructions = "surroundings = \"at T_sur\" takes T_sur; \"deep space\" (T_sur = 0 K) doesn't. Temperatures are absolute. Check Bi = h_r (V/A_s)/k < 0.1 first, h_r from radiation_coefficient."
+assumptions = ["uniform temperature in the solid (Bi < 0.1)", "constant properties", "a small gray surface in large isothermal surroundings", "no convection, heat generation or imposed heat flux"]
+see_also = ["lumped_capacitance_temperature", "general_lumped_temperature", "radiation_coefficient", "net_radiative_flux"]
+
+[applies_to]
+mode = ["conduction", "radiation"]
+conduction = ["transient", "lumped"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[options]
+surroundings = ["at T_sur", "deep space"]
+
+[[cases]]
+when = { surroundings = "at T_sur" }
+equation = "t = rho*V*c_p/(4*epsilon*sigma*A_s*T_sur**3)*(ln((T_sur + T)*(T_sur - T_i)/((T_sur - T)*(T_sur + T_i))) + 2*(arctan(T/T_sur) - arctan(T_i/T_sur)))"
+
+[[cases]]
+when = { surroundings = "deep space" }
+equation = "t = rho*V*c_p/(3*epsilon*sigma*A_s)*(1/T**3 - 1/T_i**3)"
+
+[symbols]
+t = { quantity = "time to reach T", units = "s", positive = true }
+T = { quantity = "temperature of the solid at time t", units = "K", positive = true }
+T_i = { quantity = "initial temperature", units = "K", positive = true }
+T_sur = { quantity = "temperature of the surroundings", units = "K", positive = true, latex = "T_{\\mathrm{sur}}" }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+epsilon = { quantity = "emissivity of the surface", positive = true, latex = "\\varepsilon" }
+A_s = { quantity = "surface area exchanging radiation", units = "m^2", positive = true }
+
+[[examples]]
+given = { rho = 2700, V = 1e-6, c_p = 900, epsilon = 0.8, A_s = 6e-4, T_i = 800, T = 400, T_sur = 300, surroundings = "at T_sur" }
+expect = { t = 486.0723 }
+
+[[examples]]
+given = { rho = 2700, V = 1e-6, c_p = 900, epsilon = 0.8, A_s = 6e-4, T_i = 800, T = 400, surroundings = "deep space" }
+expect = { t = 406.8742 }

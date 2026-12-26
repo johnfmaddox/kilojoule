@@ -1,0 +1,1384 @@
+"""Unknown functions, and their derivatives (roadmap feature 4, step 5)
+
+An equation can hold an unknown function and its derivatives (D100–D103)::
+
+    t = kj.Variable("min")
+    T = Unknown("degC", of=t)
+    m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
+    T(t_0) == T_0
+
+- ``kj.Variable(units)`` is an independent variable: a quantity whose
+  magnitude is a sympy symbol (a :class:`VariableSymbol`, so it's never
+  taken for an unknown).
+- ``Unknown(units, of=t)`` is an unknown function of it: a
+  :class:`FunctionQuantity` whose magnitude is a sympy function applied to
+  the variable's symbol, ``T(t)``. The function is made with
+  ``Function("T", kilojoule=True)``, which sympy keeps apart from a
+  notebook's own ``Function("T")``. Calling it gives its value at a point,
+  ``T(0)``, the argument in the variable's units.
+- ``kj.d(T)/kj.d(t)`` is its derivative, ``kj.d(T, 2)/kj.d(t)**2`` the
+  second; ``kj.at(f, x=a)`` is `f` at a point, for a condition on a
+  derivative. They're shown as the ``#=`` lines' ``d`` and ``at`` are
+  (D41).
+
+All of it runs in plain Python too (guideline 1): the values are pint
+quantities with sympy magnitudes, as ``Unknown(...)``'s are.
+"""
+
+import itertools
+import numbers
+import operator
+import sys
+
+from . import unknowns as _unknowns
+
+_COUNT = itertools.count(1)
+_CLASSES = None
+
+
+def _classes():
+    """``(VariableSymbol, VariableDummy)``, made when first needed, so
+    sympy loads only when there's a variable"""
+    global _CLASSES
+    if _CLASSES is None:
+        import sympy
+
+        class VariableSymbol(sympy.Symbol):
+            """An independent variable named after its variable"""
+
+        class VariableDummy(sympy.Dummy):
+            """``kj.Variable(...)`` before it's assigned to a name"""
+
+        _CLASSES = (VariableSymbol, VariableDummy)
+    return _CLASSES
+
+
+# ---------------------------------------------------------------- variables
+
+
+def Variable(units=None, *, name=None):
+    """An independent variable, in `units`: what an unknown function is a
+    function of (``Unknown(units, of=t)``), and what a derivative is taken
+    with respect to (``kj.d(T)/kj.d(t)``)
+
+    It isn't an unknown: nothing solves for it. In plain Python it's a
+    pint quantity whose magnitude is a sympy symbol.
+
+    :param units: its units, e.g. ``"min"`` or ``"m"``; ``None`` for none
+    :param name: the symbol's name; in ``%%showcalc`` it is the name the
+        variable is assigned to (Default value = None)
+    """
+    symbol_class, dummy_class = _classes()
+    symbol = symbol_class(name) if name else dummy_class("variable")
+    return _unknowns._with_units(symbol, units)
+
+
+def is_variable(value) -> bool:
+    """Whether `value` is an independent variable, ``kj.Variable(...)``"""
+    if _CLASSES is None:
+        return False
+    return isinstance(_unknowns._magnitude(value), _CLASSES)
+
+
+def of_variables(value) -> bool:
+    """Whether `value` is an expression of independent variables, or an
+    array of them, with no unknown in it. Never loads sympy."""
+    if _CLASSES is None:
+        return False
+    magnitude = _unknowns._magnitude(value)
+    if getattr(magnitude, "dtype", None) == object and getattr(magnitude, "ndim", 0):
+        return any(of_variables(item) for item in magnitude.flat) and not _unknowns.is_unknown(value)
+    symbols = getattr(magnitude, "free_symbols", None)
+    return bool(symbols) and any(isinstance(s, _CLASSES[0]) for s in symbols) and not isinstance(
+        value, SolvedFunction) and not _unknowns.is_unknown(value)
+
+
+def count_variables(value) -> int:
+    """How many independent variables `value`, a function or a known
+    expression, is of"""
+    if of_variables(value):
+        magnitude = _unknowns._magnitude(value)
+        items = magnitude.flat if getattr(magnitude, "ndim", 0) else [magnitude]
+        return len({s for item in items for s in getattr(item, "free_symbols", ()) if isinstance(s, _CLASSES[0])})
+    return len(function_variables(value))
+
+
+def is_unnamed_variable(value) -> bool:
+    """Whether `value` is what ``kj.Variable(...)`` gave, not yet named"""
+    return _CLASSES is not None and isinstance(_unknowns._magnitude(value), _CLASSES[1])
+
+
+def named_variable(name, value):
+    """Variable `value`, named `name`: what ``t = kj.Variable("min")``
+    stores in a ``%%showcalc`` cell"""
+    if not is_unnamed_variable(value):
+        return value
+    return _unknowns._with_units(_classes()[0](name), getattr(value, "units", None))
+
+
+def _variable_parts(variable, what="of="):
+    """``(symbol, units)`` of independent variable `variable`
+
+    :raises TypeError: if it isn't one
+    """
+    if not is_variable(variable):
+        raise TypeError(f"{what} takes an independent variable, made with kj.Variable(...), as in "
+                        f"t = kj.Variable('min'); not {variable!r}")
+    return _unknowns._magnitude(variable), getattr(variable, "units", None)
+
+
+def with_named_variables(value, variables):
+    """Unknown function `value`, ``Unknown("degC", of=t)`` made in plain
+    Python, as a function of its variable once that's named; any other
+    value as it is
+
+    :param variables: the unnamed variable's symbol -> the named variable
+    """
+    if not is_function(value):
+        return value
+    from ..units import display_units
+
+    old = applied(value).func
+    of = old.kilojoule_of
+    many = isinstance(of, tuple)
+    named = tuple(variables.get(_unknowns._magnitude(v), v) for v in (of if many else (of,)))
+    if all(a is b for a, b in zip(named, of if many else (of,))):
+        return value
+    function = _function(old.__name__, named if many else named[0], old.kilojoule_declaration)
+    made = function(*_symbols(named if many else named[0]))
+    return _quantity(made, getattr(value, "units", None), display_units(value))
+
+
+# ---------------------------------------------------------------- functions
+
+
+def _function_quantity():
+    """The :class:`FunctionQuantity` class, made on first use (it
+    subclasses kiloJoule's Quantity)"""
+    global FunctionQuantity
+    if FunctionQuantity is None:
+        from ..units import Quantity
+
+        class _FunctionQuantity(Quantity):
+            """An unknown function, ``T(t)``: a quantity whose magnitude is
+            the function applied to its variable. Calling it gives its
+            value at a point: ``T(t_0)``, or ``T(t=t_0)``; ``T(t)`` is T
+            itself."""
+
+            def __call__(self, *args, **point):
+                magnitude = applied(self)
+                if magnitude is not None and len(_variables_of(magnitude.func)) > 1:
+                    return call_at(self, args, point)
+                name = magnitude.func.__name__ if magnitude is not None else "the function"
+                variable = magnitude.func.kilojoule_of if magnitude is not None else None
+                return call(self, one_point(name, variable, args, point))
+
+            def __getitem__(self, key):
+                magnitude = applied(self)
+                if magnitude is None:
+                    return super().__getitem__(key)
+                of = ", ".join(_name(v) for v in _variables_of(magnitude.func))
+                raise TypeError(subscripted(magnitude.func.__name__, of))
+
+        _FunctionQuantity.__name__ = _FunctionQuantity.__qualname__ = "FunctionQuantity"
+        FunctionQuantity = _FunctionQuantity
+    return FunctionQuantity
+
+
+FunctionQuantity = None
+
+
+def unknown_function(units, name, of, declaration=None):
+    """``Unknown(units, of=t)``: an unknown function of variable `of`, or
+    of each of a tuple of them, ``of=(t, x)`` (D113)"""
+    symbols = _symbols(of)
+    function = _function(name or f"unknown{next(_COUNT)}", of, declaration)
+    function.kilojoule_dummy = not name
+    return _quantity(function(*symbols), units)
+
+
+def _symbols(of) -> tuple:
+    """The symbols of variable `of`, or of each of a tuple of them"""
+    variables = tuple(of) if isinstance(of, tuple | list) else (of,)
+    if not variables:
+        raise TypeError("of= takes an independent variable, or a tuple of them")
+    symbols = tuple(_variable_parts(v)[0] for v in variables)
+    if len(set(symbols)) != len(symbols):
+        raise TypeError("of= takes each variable once")
+    return symbols
+
+
+def _variables_of(function) -> tuple:
+    """The variables unknown function `function` (sympy's) is a function of"""
+    of = getattr(function, "kilojoule_of", None)
+    if of is None:
+        return ()
+    return tuple(of) if isinstance(of, tuple) else (of,)
+
+
+def _function(name, of, declaration=None):
+    """sympy's function `name`, as kiloJoule's unknown function of `of`:
+    ``Function(name, kilojoule=True)``, which sympy keeps apart from a
+    notebook's own ``Function(name)``. sympy keeps one per name, so it
+    takes the latest declaration, as a named unknown's symbol does."""
+    import sympy
+
+    function = sympy.Function(name, kilojoule=True)
+    function.kilojoule_of = tuple(of) if isinstance(of, tuple | list) and len(of) > 1 else (
+        of[0] if isinstance(of, tuple | list) else of)
+    function.kilojoule_declaration = declaration
+    function.kilojoule_dummy = False
+    return function
+
+
+def _quantity(magnitude, units, display=None):
+    """`magnitude` as a :class:`FunctionQuantity` in `units`"""
+    from ..units import ABSOLUTE_UNITS, mark_temperature
+
+    if units is None:
+        return magnitude
+    units = str(units)
+    if units in ABSOLUTE_UNITS:
+        display, units = units, ABSOLUTE_UNITS[units]
+    return mark_temperature(_function_quantity()(magnitude, units), display)
+
+
+def applied(value):
+    """The unknown function `value` is, applied to its variable (sympy's
+    ``T(t)``), or ``None`` if it isn't one itself"""
+    from sympy.core.function import AppliedUndef
+
+    magnitude = _unknowns._magnitude(value)
+    if isinstance(magnitude, AppliedUndef) and getattr(magnitude.func, "kilojoule", None) is True:
+        of = _variables_of(magnitude.func)
+        if of and magnitude.args == tuple(_unknowns._magnitude(v) for v in of):
+            return magnitude
+    return None
+
+
+def is_function(value) -> bool:
+    """Whether `value` is an unknown function itself, ``Unknown(..., of=t)``"""
+    # (none exists until the first is made)
+    return FunctionQuantity is not None and applied(value) is not None
+
+
+def is_unnamed_function(value) -> bool:
+    """Whether `value` is ``Unknown(..., of=t)`` before it's assigned to a name"""
+    magnitude = applied(value)
+    return magnitude is not None and getattr(magnitude.func, "kilojoule_dummy", False)
+
+
+def named_function(name, value):
+    """Unknown function `value`, named `name`: what ``T = Unknown("degC",
+    of=t)`` makes in a ``%%showcalc`` cell"""
+    from ..units import display_units
+
+    magnitude = applied(value)
+    old = magnitude.func
+    function = _function(name, old.kilojoule_of, old.kilojoule_declaration)
+    return _quantity(function(*magnitude.args), getattr(value, "units", None), display_units(value))
+
+
+def variable_of(value):
+    """The independent variable an expression of unknown functions applied
+    to it depends on (``UA*(T - T_inf)`` with ``T = Unknown(..., of=t)``
+    depends on t), or ``None``: none, or more than one"""
+    if FunctionQuantity is None:
+        return None
+    import sympy
+
+    magnitude = _unknowns._magnitude(value)
+    if not isinstance(magnitude, sympy.Basic):
+        return None
+    found = {}
+    free = magnitude.free_symbols  # an integral's t is bound: kj.Integral(T, (t, a, b)) is a value
+    for atom in _unknowns._unknown_functions(magnitude):
+        of = getattr(atom.func, "kilojoule_of", None)
+        if isinstance(of, tuple):
+            continue  # a function of more than one variable (D113)
+        if of is not None and atom.args == (_unknowns._magnitude(of),) and atom.args[0] in free:
+            found[atom.args[0]] = of
+    return next(iter(found.values())) if len(found) == 1 else None
+
+
+def implied_function(name, of, units, display=None):
+    """Unknown function `name` of variable `of` (or of a tuple of them), in
+    `units`: what ``q = UA*(T - T_inf)`` makes of q while T is unknown
+    (D108), and what ``T(t)`` makes of T (D110)"""
+    return _quantity(_function(name, of)(*_symbols(of)), units, display)
+
+
+def function_declaration(value):
+    """The :class:`~.unknowns.Declaration` an unknown function was made
+    with, if any"""
+    magnitude = applied(value)
+    return getattr(magnitude.func, "kilojoule_declaration", None) if magnitude is not None else None
+
+
+def function_variable(value):
+    """The independent variable unknown function `value` is a function of
+    (a tuple of them for a function of more than one, D113)"""
+    return applied(value).func.kilojoule_of
+
+
+def function_variables(value) -> tuple:
+    """The independent variables `value` is a function of: ``()`` if it
+    isn't an unknown function itself"""
+    if isinstance(value, SolvedFunction):
+        return (value.variable,)
+    magnitude = applied(value) if FunctionQuantity is not None else None
+    return _variables_of(magnitude.func) if magnitude is not None else ()
+
+
+def variables_text(value) -> str:
+    """The names of the variables unknown function `value` is a function
+    of, as LaTeX: ``$t$`` or ``$t$ and $x$``"""
+    from ..display import name_to_latex
+
+    names = [f"${name_to_latex(_name(v))}$" for v in function_variables(value)]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def call_at(function, args, point):
+    """``T(t_0, x)`` or ``T(t=t_0, x=x)``: function `function` of more than
+    one variable at a point of some or all of them (D113), its variables
+    taken in order, or by name
+
+    :raises TypeError: for too many values, a name that isn't one of its
+        variables, or a variable given twice
+    """
+    from ..units import display_units
+
+    magnitude = applied(function)
+    name = magnitude.func.__name__
+    variables = _variables_of(magnitude.func)
+    names = [_name(v) for v in variables]
+    if len(args) > len(variables):
+        raise TypeError(f"{name} is a function of {', '.join(names)}: {name}(...) takes at most {len(names)} values")
+    if point and any(is_unnamed_variable(v) for v in variables):
+        raise TypeError(f"in plain Python a variable has no name: give {name}'s points in its variables' "
+                        f"order, {name}(a, b)")
+    given = [*args, *([None] * (len(variables) - len(args)))]
+    for key, value in point.items():
+        if key not in names:
+            raise TypeError(f"{name} is a function of {', '.join(names)}, not {key}")
+        index = names.index(key)
+        if given[index] is not None:
+            raise TypeError(f"{name}(...) gives {key} twice")
+        given[index] = value
+
+    def value(at, v):
+        if at is None or (is_variable(at) and _unknowns._magnitude(at) == _unknowns._magnitude(v)):
+            return _unknowns._magnitude(v)  # the variable itself
+        return argument(at, v, f"{name}(...)")
+
+    values = [value(at, v) for at, v in zip(given, variables)]
+    result = magnitude.func(*values)
+    if result == magnitude:
+        return function  # T(t, x): the function itself
+    units = getattr(function, "units", None)
+    if units is None:
+        return result
+    return _unknowns._with_units(result, units, display_units(function))
+
+
+def call(function, at):
+    """``T(at)``: unknown function `function`'s value at the point `at`,
+    a quantity in its variable's units (or one that converts)
+
+    :raises TypeError: if `function` isn't an unknown function itself
+        (``(2*T)(t_0)``), or `at` isn't a value of its variable
+    """
+    from ..units import display_units
+
+    magnitude = applied(function)
+    if magnitude is None:
+        raise TypeError("only an unknown function itself can be called, as T(t_0); not an expression of one")
+    variable = magnitude.func.kilojoule_of
+    if is_variable(at) and _unknowns._magnitude(at) == _unknowns._magnitude(variable):
+        # T(t): the function itself (D110)
+        return function
+    point = argument(at, variable, f"{magnitude.func.__name__}(...)")
+    value = magnitude.func(point)
+    units = getattr(function, "units", None)
+    if units is None:
+        return value
+    return _unknowns._with_units(value, units, display_units(function))
+
+
+def one_point(name, variable, args, point):
+    """The one point a call ``name(...)`` of a function of `variable`
+    gives: ``T(t_0)`` or ``T(t=t_0)``, the variable's name as the keyword
+    (D110)
+
+    :raises TypeError: for none, more than one, or another keyword
+    """
+    of = _name(variable) if variable is not None else "its variable"
+    if len(args) + len(point) != 1:
+        raise TypeError(f"{name}(...) takes one value of {of}: {name}(a), or {name}({of}=a)")
+    if point:
+        (key, value), = point.items()
+        if variable is not None and not is_unnamed_variable(variable) and key != of:
+            # (in plain Python a variable has no name: any keyword names it)
+            raise TypeError(f"{name} is a function of {of}, not {key}: {name}({of}=a)")
+        return value
+    return args[0]
+
+
+def subscripted(name, of) -> str:
+    """Why ``T[2]`` isn't a table entry when T is a function"""
+    return (f"{name} is a function of {of} here, so {name}[...] isn't a table entry: {name}({of}=a) is its "
+            f"value at a point. A cell that writes {name}({of}) or kj.d({name})/kj.d({of}) makes {name} a "
+            f"function, in place of a table column of that name; a function named otherwise "
+            f"({name}_f({of})) leaves the column as it is")
+
+
+def argument(at, variable, what):
+    """`at`, a value of `variable`, as the number (or expression) in the
+    variable's units that a function of it takes"""
+    from pint import DimensionalityError
+
+    from ..units import Quantity
+
+    units = getattr(variable, "units", None)
+    if isinstance(at, Quantity):
+        try:
+            return at.to(units if units is not None else "").magnitude
+        except DimensionalityError:
+            raise TypeError(f"{what} takes a value of {_name(variable)}, in "
+                            f"{units:~P}; not one in {at.units:~P}") from None
+    if units is not None and not (isinstance(at, numbers.Number) and at == 0):
+        raise TypeError(f"{what} takes a value of {_name(variable)}, with its units ({units:~P}): "
+                        f"Quantity(...) or a name that holds one; not {at!r}")
+    return at
+
+
+def _name(variable) -> str:
+    return str(_unknowns._magnitude(variable))
+
+
+# ---------------------------------------------------------------- derivatives
+
+
+class Differential:
+    """``kj.d(x)`` or ``kj.d(x, n)``: a differential, divided by another to
+    give a derivative, ``kj.d(T)/kj.d(t)``. Python works out
+    ``m*c_p*kj.d(T)/kj.d(t)`` from the left, so a differential times a
+    value is one with that coefficient."""
+
+    __slots__ = ("of", "order", "coefficient")
+    _kj_differential = True
+
+    def __init__(self, of, order=1, coefficient=None):
+        self.of = of
+        self.order = order
+        self.coefficient = coefficient
+
+    def __truediv__(self, other):
+        if isinstance(other, Differential):
+            if other.coefficient is not None:
+                raise TypeError(_DIFFERENTIAL)
+            other = _Power(other, 1)
+        if isinstance(other, _Power):
+            found = derivative(self.of, other.differential.of, self.order, other.power)
+            return found if self.coefficient is None else self.coefficient * found
+        if _is_value(other):
+            return Differential(self.of, self.order, self._times(1 / other))
+        raise TypeError(_DIFFERENTIAL)
+
+    def __mul__(self, other):
+        if not _is_value(other):
+            raise TypeError(_DIFFERENTIAL)
+        return Differential(self.of, self.order, self._times(other))
+
+    def __rmul__(self, other):
+        if not _is_value(other):
+            raise TypeError(_DIFFERENTIAL)
+        return Differential(self.of, self.order, other if self.coefficient is None else other * self.coefficient)
+
+    def __neg__(self):
+        return Differential(self.of, self.order, self._times(-1))
+
+    def _times(self, value):
+        return value if self.coefficient is None else self.coefficient * value
+
+    def __pow__(self, power):
+        if self.coefficient is not None or not isinstance(power, int) or isinstance(power, bool) or power < 1:
+            raise TypeError("a differential's power is a whole number, as in kj.d(x)**2")
+        return _Power(self, power)
+
+    def __repr__(self):
+        text = f"kj.d({self.of!r}" + (f", {self.order})" if self.order != 1 else ")")
+        return text if self.coefficient is None else f"{self.coefficient!r}*{text}"
+
+    def _refuse(self, *_):
+        raise TypeError(_DIFFERENTIAL)
+
+    __add__ = __radd__ = __sub__ = __rsub__ = __rtruediv__ = __pos__ = __float__ = _refuse
+
+
+def _is_value(other) -> bool:
+    """Whether `other` can be a differential's coefficient: a number or a
+    quantity, not another differential"""
+    return not isinstance(other, (Differential, _Power, str))
+
+
+class _Power:
+    """``kj.d(x)**n``, a derivative's denominator"""
+
+    __slots__ = ("differential", "power")
+
+    def __init__(self, differential, power):
+        self.differential = differential
+        self.power = power
+
+
+def _register_with_pint():
+    """pint leaves ``quantity * kj.d(T)`` to the differential, and
+    ``quantity * T`` to a solved function, as it does an xarray: upcast
+    types"""
+    from pint.compat import upcast_type_map
+
+    upcast_type_map[f"{__name__}.Differential"] = Differential
+    upcast_type_map[f"{__name__}._Power"] = _Power
+    upcast_type_map[f"{__name__}.SolvedFunction"] = SolvedFunction
+
+
+#: an absolute temperature's units -> those of its differences
+ABSOLUTE = {"degree_Celsius": "kelvin", "degree_Fahrenheit": "degree_Rankine"}
+
+
+def in_absolute(value):
+    """`value` in K or °R if it's a temperature in °C or °F, whose units
+    can't be divided by a length's"""
+    names = list(getattr(getattr(value, "units", None), "_units", ()))
+    return value.to(ABSOLUTE[names[0]]) if len(names) == 1 and names[0] in ABSOLUTE else value
+
+
+_DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.d(T)/kj.d(t), "
+                 "or kj.d(T, 2)/kj.d(t)**2")
+
+
+def d(x, n=1):
+    """The differential of `x`, or its `n`\\ th: ``kj.d(T)/kj.d(t)`` is
+    the derivative dT/dt, ``kj.d(T, 2)/kj.d(t)**2`` the second (D100)
+
+    Shown as the ``#=`` lines' ``d`` is, with an upright d
+    (``display.differential``).
+    """
+    if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+        raise TypeError(f"kj.d(x, n) takes a whole number n of 1 or more; not {n!r}")
+    _register_with_pint()
+    return Differential(x, n)
+
+
+def derivative(of, variable, order=1, power=1):
+    """The `order`\\ th derivative of `of` with respect to `variable`"""
+    import sympy
+
+    from .. import _index
+
+    if isinstance(of, _index.Indexed) or isinstance(variable, _index.Indexed):
+        return _index.derivative(of, variable, order)
+    symbol, units = _variable_parts(variable, "a derivative's kj.d(...) below the line")
+    if power != order:
+        raise TypeError(f"kj.d(..., {order}) is divided by kj.d(...)**{power}: the orders differ, "
+                        f"as in kj.d(T, 2)/kj.d(t)**2")
+    if isinstance(of, SolvedFunction):
+        if of.symbol != symbol:
+            raise TypeError(f"{of.name} is a function of {of.symbol}, not {symbol}")
+        return of.derivative(order)
+    if not _unknowns.is_unknown(of):
+        of = in_absolute(of)  # a field in °C: its derivative is K per meter
+    magnitude = _unknowns._magnitude(of)
+    result = sympy.Derivative(magnitude, (symbol, order))
+    if not _unknowns.is_unknown(magnitude):
+        result = result.doit()
+    of_units = getattr(of, "units", None)
+    if of_units is None and units is None:
+        return result
+    from ..units import Quantity
+
+    if of_units is None:
+        return Quantity(result, 1 / units**order)
+    return Quantity(result, of_units / units**order if units is not None else of_units)
+
+
+def at(f, *args, **point):
+    """`f` at one point of its variable: ``kj.at(kj.d(T)/kj.d(x), x=L)``,
+    for a condition on a derivative (D102); of a field, at a value of each
+    coordinate given, ``kj.at(q, x=L, y=0*m)``, or at arrays of them
+
+    Shown as the ``#=`` lines' ``at`` is, ``f`` with a bar and ``x = L``
+    under it. The keywords are the variables' names, which the caller's
+    namespace holds.
+    """
+    from ..common import get_caller_namespace
+
+    if args or not point:
+        raise TypeError("in code, kj.at(f, x=a) gives f at one point: a keyword for each variable, by its name")
+    namespace, outer = get_caller_namespace(), sys._getframe(1).f_globals  # in a function, the module's too
+    given = {name: (namespace.get(name, outer.get(name)), value) for name, value in point.items()}
+    if any(_size(value) for _, value in given.values()):
+        return _at_arrays(f, given)
+    for name, (variable, value) in given.items():
+        f = _at_one(f, name, variable, value)
+    return f
+
+
+def _size(value) -> tuple:
+    return tuple(getattr(getattr(value, "magnitude", value), "shape", ()) or ())
+
+
+def _at_arrays(f, given):
+    """Known field `f` at arrays of its coordinates, for a plot: an array
+    of their (broadcast) shape, with a vector's components first"""
+    import numpy as np
+    import sympy
+
+    from .. import _matrix
+    from ..units import Quantity, display_units, mark_temperature
+
+    if isinstance(f, SolvedFunction):
+        f = f if len(given) > 1 or not f.symbolic else f.quantity()
+        if isinstance(f, SolvedFunction):
+            (name, (variable, value)), = given.items()
+            return _at_one(f, name, variable, value)
+    symbols = [_variable_parts(variable, f"kj.at(..., {name}=...)'s {name}")[0]
+               for name, (variable, _) in given.items()]
+    values = np.broadcast_arrays(*(np.asarray(argument(value, variable, f"kj.at(..., {name}=...)"), dtype=float)
+                                   for name, (variable, value) in given.items()))
+
+    def worked_out(expression):
+        expression = sympy.sympify(expression)
+        left = sorted(str(s) for s in expression.free_symbols - set(symbols))
+        if left or expression.atoms(sympy.core.function.AppliedUndef):
+            raise TypeError("kj.at(...) with an array takes a known field, and a value for each of its variables"
+                            + (f": {', '.join(left)} has none" if left else ""))
+        found = sympy.lambdify(symbols, expression, ["scipy", "numpy"])(*values)
+        return np.array(np.broadcast_to(np.asarray(found, dtype=float), values[0].shape))
+
+    shape = _matrix.shape(f)
+    if isinstance(f, _matrix.MixedArray):
+        raise TypeError("kj.at(...) with an array takes a vector whose components have the same units: take one, V[0]")
+    magnitude = getattr(f, "magnitude", f)
+    if shape:
+        found = np.array([worked_out(item) for item in np.asarray(magnitude, dtype=object).flat])
+        found = found.reshape((*shape, *values[0].shape))
+    else:
+        found = worked_out(magnitude)
+    units = getattr(f, "units", None)
+    return found if units is None else mark_temperature(Quantity(found, units), display_units(f))
+
+
+def _at_one(f, name, variable, value):
+    """`f` with `value` for its variable `variable`, named `name`"""
+    import numpy as np
+
+    from .. import _matrix
+
+    if _matrix.shape(f) and not isinstance(f, SolvedFunction):
+        items = np.empty(_matrix.shape(f), dtype=object)
+        for index, _ in _matrix.elements(f):
+            items[index] = _at_one(f[index], name, variable, value)
+        return _matrix.collected(items)
+    symbol, _ = _variable_parts(variable, f"kj.at(..., {name}=...)'s {name}")
+    if isinstance(f, SolvedFunction):
+        if f.symbol != symbol:
+            raise TypeError(f"{f.name} is a function of {f.symbol}, not {symbol}")
+        return f(value)
+    import sympy
+    from sympy.core.function import AppliedUndef
+
+    magnitude = _unknowns._magnitude(f)
+    point = argument(value, variable, f"kj.at(..., {name}=...)")
+    if isinstance(magnitude, sympy.Basic) and magnitude.atoms(AppliedUndef):
+        # kept as it is until the function is known: r*dT/dr at r = 0
+        # isn't 0 before T is (``.subs`` would make it 0)
+        result = sympy.Subs(magnitude, symbol, point)
+    else:
+        result = sympy.sympify(magnitude).subs(symbol, point)
+        if result.is_number and result.is_real:
+            result = float(result)
+    units = getattr(f, "units", None)
+    if units is None:
+        return result
+    from ..units import display_units
+
+    return _unknowns._with_units(result, units, display_units(f))
+
+
+# ---------------------------------------------------------------- call forms
+
+
+class CallForm:
+    """A call form in a ``%%showcalc`` statement (D110, D112): ``T(t)``,
+    ``q(r=R_o)``, or ``kj.d(T)/kj.d(t)``, which make `function` an
+    unknown function of `variables` when it isn't defined
+
+    `variables` is ``None`` for a call that names no variable
+    (``T(t_0)``, ``T(0)``): one that can't make T a function. `keywords`
+    are the variables named by a keyword (``r`` in ``q(r=R_o)``), whose
+    values are points.
+    """
+
+    __slots__ = ("function", "variables", "keywords", "node")
+
+    def __init__(self, function, variables, keywords=frozenset(), node=None):
+        self.function = function
+        self.variables = variables
+        self.keywords = keywords
+        self.node = node
+
+    def __repr__(self):
+        return f"CallForm({self.function!r}, {self.variables!r})"
+
+
+def _is_d(node, namespace) -> bool:
+    """Whether `node` is ``kj.d`` (the module under any name) or a name for it"""
+    import ast
+
+    match node:
+        case ast.Attribute(value=ast.Name(id=module), attr="d"):
+            return is_kilojoule(namespace.get(module))
+        case ast.Name(id=name):
+            return namespace.get(name) is d
+    return False
+
+
+def _differential_of(node, namespace):
+    """The name `node`, ``kj.d(name)``, ``kj.d(name, n)`` or
+    ``kj.d(name)**n``, takes the differential of; else ``None``"""
+    import ast
+
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+        node = node.left
+    if (isinstance(node, ast.Call) and _is_d(node.func, namespace) and node.args
+            and isinstance(node.args[0], ast.Name)):
+        return node.args[0].id
+    return None
+
+
+def call_forms(node, namespace, bound=frozenset()) -> list:
+    """The call forms statement `node` writes, in the order written
+    (D110, D112): ``T(t)`` and ``q(r=R_o)``, a call of a name with names
+    or one keyword; ``kj.d(T)/kj.d(t)``, a derivative of a name with
+    respect to a name; and any other call of a name, with ``None`` for its
+    variables. Calls in a ``lambda`` or ``def`` body aren't counted, nor
+    names the statement binds itself (`bound`)."""
+    import ast
+
+    forms = []
+
+    def visit(child):
+        match child:
+            case ast.Lambda() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
+                return
+            case ast.Call(func=ast.Name(id=name), args=args, keywords=keywords) if name not in bound:
+                named = [kw.arg for kw in keywords]
+                if ((args or keywords) and all(isinstance(a, ast.Name) for a in args) and None not in named
+                        and len(set(named) | {a.id for a in args}) == len(args) + len(named)):
+                    # T(t), T(t, x), q(r=R_o), T(t, x=L)
+                    forms.append(CallForm(name, (*(a.id for a in args), *named), frozenset(named), child))
+                else:
+                    forms.append(CallForm(name, None, frozenset(), child))
+            case ast.BinOp(op=ast.Div(), left=left, right=right):
+                variable = _differential_of(right, namespace)
+                if variable is not None and variable not in bound:
+                    for inner in _numerator_differentials(left, namespace):
+                        if inner not in bound:
+                            forms.append(CallForm(inner, (variable,), frozenset(), child))
+            case ast.Call(args=[ast.Name(id=name), ast.Name(id=system)]) if (
+                name not in bound and system not in bound and _is_operator(child, namespace)
+            ):
+                # kj.laplacian(T, xy): T is a function of x and y
+                variables = _coordinate_names(namespace.get(system), namespace)
+                if variables:
+                    forms.append(CallForm(name, variables, frozenset(), child))
+        for grandchild in ast.iter_child_nodes(child):
+            visit(grandchild)
+
+    visit(node)
+    return forms
+
+
+def _is_operator(node, namespace) -> bool:
+    """Whether call `node` is ``kj.grad`` or ``kj.laplacian``, of a scalar"""
+    from .. import _matrix
+
+    return _matrix.function_name(node, namespace) in ("grad", "laplacian")
+
+
+def _coordinate_names(system, namespace) -> tuple:
+    """The names the variables of coordinate `system` have in the
+    namespace; none if one has no name there"""
+    from .._fields import Coordinates
+
+    if not isinstance(system, Coordinates):
+        return ()
+    names = tuple(str(symbol) for symbol in system.symbols)
+    return names if all(namespace.get(n) is v or _same(namespace.get(n), v)
+                        for n, v in zip(names, system.variables)) else ()
+
+
+def _same(a, b) -> bool:
+    return is_variable(a) and _unknowns._magnitude(a) == _unknowns._magnitude(b)
+
+
+def _numerator_differentials(node, namespace) -> list:
+    """The names a derivative's numerator takes differentials of: the
+    ``kj.d(T)`` in ``m*c_p*kj.d(T)``, not in a quotient of its own"""
+    import ast
+
+    found = []
+
+    def visit(child):
+        if isinstance(child, ast.BinOp) and isinstance(child.op, ast.Div):
+            visit(child.left)
+            return
+        name = _differential_of(child, namespace) if isinstance(child, ast.Call) else None
+        if name is not None:
+            found.append(name)
+            return
+        if isinstance(child, (ast.BinOp, ast.UnaryOp)):
+            for grandchild in ast.iter_child_nodes(child):
+                visit(grandchild)
+
+    visit(node)
+    return found
+
+
+def points(tree, name) -> list:
+    """The values a cell's code takes variable `name` at, in the order
+    written: the ``R_o`` of ``q(r=R_o)`` and of ``kj.at(f, r=R_o)``. A
+    method's keywords (``water.h(T=..., x=0)``) aren't counted."""
+    import ast
+
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if not (isinstance(node.func, ast.Name)
+                or (isinstance(node.func, ast.Attribute) and node.func.attr == "at")):
+            continue
+        found.extend(kw.value for kw in node.keywords if kw.arg == name)
+    return sorted(found, key=lambda n: (n.lineno, n.col_offset))
+
+
+# ---------------------------------------------------------------- solved functions
+
+
+def is_kilojoule(value) -> bool:
+    """Whether `value` is the kilojoule module, under any name (``kj``)"""
+    import kilojoule
+
+    return value is kilojoule
+
+
+def is_callable(value) -> bool:
+    """Whether `value` is an unknown function or one the solver solved:
+    ``T(t_0)`` is its value at a point"""
+    return isinstance(value, SolvedFunction) or is_function(value)
+
+
+class SolvedFunction:
+    """A function of an independent variable with no unknowns: an unknown
+    function the solver solved (D94, D103), an expression of one (D106),
+    or an antiderivative, ``kj.Integral(f, t)`` (D107)
+
+    Called with a value of its variable, ``T(t_2)``, or an array of them,
+    ``T(times)``, it gives its value there, in its units. In arithmetic
+    it's a function too: ``UA*(T - T_inf)`` is one.
+
+    Its `expression` is a sympy expression in the variable's symbol: the
+    variable's magnitude in its units in, the function's in its units
+    out. A numeric solution is in it as a sympy function that evaluates
+    itself (``implemented_function``), so the expression can be
+    evaluated, combined and integrated all the same.
+    """
+
+    def __init__(self, name, variable, units, display=None, *, expression=None, evaluate=None, derivative=None,
+                 start=None, how="solved"):
+        """
+        :param expression: its closed form; or else
+        :param evaluate: ``evaluate(x)``, its magnitudes at the magnitudes
+            `x` of the variable (an array)
+        :param derivative: ``derivative(order)``, its derivative, a solved
+            function, for one given by `evaluate`
+        :param start: where a numeric solution starts from, for the report
+        :param how: ``"solved"`` or ``"integrated"``, for the report
+        """
+        import sympy
+
+        _register_with_pint()
+        self.name = name
+        self.variable = variable
+        """the independent variable, ``kj.Variable(...)``"""
+        self.symbol = _unknowns._magnitude(variable)
+        self.units = units
+        self.display = display
+        self.start = start
+        self.how = how
+        self._derivative = derivative
+        if expression is None:
+            from sympy.utilities.lambdify import implemented_function
+
+            function = implemented_function(sympy.Function(str(name)), evaluate)
+            function.kilojoule_solved = self
+            expression = function(self.symbol)
+        self.expression = sympy.sympify(expression)
+        self._lambda = None
+
+    @property
+    def symbolic(self) -> bool:
+        """Whether it has a closed form, rather than a numeric solution in it"""
+        return not _implemented(self.expression)
+
+    def __call__(self, *args, **at):
+        import sympy
+
+        at = one_point(self.name, self.variable, args, at)
+        if is_variable(at) and _unknowns._magnitude(at) == self.symbol:
+            # T(t): the function itself (D110)
+            return self
+        point = argument(at, self.variable, f"{self.name}(...)")
+        if isinstance(point, sympy.Basic) and not point.is_number:
+            if not self.symbolic:
+                raise TypeError(f"{self.name} was solved numerically: {self.name}(...) takes a value, "
+                                f"not an unknown")
+            return self._quantity(self.expression.subs(self.symbol, point))
+        return self._quantity(self._numbers(point))
+
+    def __getitem__(self, key):
+        raise TypeError(subscripted(self.name, str(self.symbol)))
+
+    def size_at(self, *args, **at):
+        """The size its value at a point is checked at, a quantity: the
+        largest term of its closed form there (θ'(L) = 159.5 − 159.5 is
+        checked against 159.5, not the float noise left over); for a
+        numeric solution, its largest value from where it starts to the
+        point"""
+        import numpy as np
+        import sympy
+
+        point = argument(one_point(self.name, self.variable, args, at), self.variable, f"{self.name}(...)")
+        x = float(point)
+        if self.symbolic:
+            terms = sympy.Add.make_args(sympy.expand(self.expression))
+            sizes = [abs(complex(sympy.N(term.subs(self.symbol, x)))) for term in terms]
+        else:
+            start = float(self.start) if self.start is not None else x
+            sizes = np.abs(np.atleast_1d(self._numbers(np.linspace(start, x, 51))))
+        return self._quantity(float(max(sizes, default=0.0)))
+
+    def _numbers(self, point):
+        import numpy as np
+
+        x = np.asarray(point, dtype=float)
+        if self._lambda is None:
+            import sympy
+
+            import scipy.special
+
+            # scipy: Bessel functions, erf and the rest; sympy's expint(n, x) is scipy's expn
+            self._lambda = sympy.lambdify(self.symbol, self.expression,
+                                          [{"expint": scipy.special.expn}, "scipy", "numpy"])
+        values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
+        return float(values) if values.ndim == 0 else np.array(values)
+
+    def _quantity(self, value):
+        if self.units is None:
+            return value
+        from ..units import Quantity, mark_temperature
+
+        return mark_temperature(Quantity(value, self.units), self.display)
+
+    def quantity(self):
+        """It as a quantity whose magnitude is its expression"""
+        return self._quantity(self.expression)
+
+    @property
+    def integrated(self):
+        """A numeric solution's integration (:class:`_Integrated`), if it is one"""
+        return getattr(self, "_integrated", None)
+
+    def derivative(self, order=1):
+        """Its `order`\\ th derivative, a solved function too"""
+        import sympy
+
+        units = self.units
+        variable_units = getattr(self.variable, "units", None)
+        if variable_units is not None:
+            from ..units import Quantity
+
+            units = (Quantity(1, units) / Quantity(1, variable_units) ** order).units if units is not None \
+                else (1 / Quantity(1, variable_units) ** order).units
+        bare = self.expression.func if self._derivative is not None else None
+        if bare is not None and self.expression == bare(self.symbol):
+            return self._derivative(order)
+        found = sympy.diff(self.expression, self.symbol, order)
+        for term in found.atoms(sympy.Derivative):
+            solved = getattr(term.expr.func, "kilojoule_solved", None)
+            if solved is None or solved._derivative is None:
+                continue
+            found = found.subs(term, solved._derivative(term.derivative_count).expression
+                               .subs(solved.symbol, term.expr.args[0]))
+        if found.atoms(sympy.Derivative):
+            raise TypeError(f"{self.name}'s derivative isn't known: part of it was worked out numerically")
+        return SolvedFunction(f"d{self.name}/d{self.symbol}", self.variable, units, expression=found)
+
+    def describe_latex(self, significant_figures=5) -> str:
+        """Its right side in a report or a value: the closed form, in the
+        units it's shown in, or how it was worked out"""
+        import sympy
+
+        from ..display import name_to_latex
+        from ..units import Quantity
+
+        variable = name_to_latex(str(self.symbol))
+        variable_units = getattr(self.variable, "units", None)
+        if self.start is not None and not self.symbolic:
+            from ..display import times_ten
+
+            point = times_ten(f"{self.start:.{significant_figures}g}")
+            if variable_units is not None:
+                point += f"\\ {Quantity(1, variable_units).units:~L}"
+            return f"\\text{{{self.how} numerically, from }} {variable} = {point}"
+        if not self.symbolic:
+            # an expression of a numeric solution: its magnitudes aren't the units it's shown in
+            return f"\\text{{a function of }} {variable} \\text{{, from a numeric solution}}"
+        expression, units = self.expression, self.units
+        if units is not None and self.display:
+            try:
+                expression = Quantity(expression, units).to(self.display).magnitude
+                units = Quantity(1, self.display).units
+            except Exception:
+                pass
+        expression = sympy.sympify(expression)
+        floats = expression.atoms(sympy.Float)
+        largest = max((abs(f) for f in floats), default=0)
+        # a float's leftover (1.4e-12 from 293.15 - 293.15) is 0
+        rounded = expression.xreplace({f: sympy.Float(f, significant_figures) if abs(f) > 1e-10 * largest else 0
+                                       for f in floats})
+        text = sympy.latex(rounded, symbol_names={self.symbol: variable})
+        unit_text = f"{units:~L}" if units is not None else ""
+        if unit_text:
+            if isinstance(rounded, sympy.Add):
+                text = f"\\left( {text} \\right)"
+            text += f"\\ {unit_text}"
+        if variable_units is not None and self.symbol in rounded.free_symbols:
+            text += f"\\quad \\left( {variable}\\ \\text{{in}}\\ {Quantity(1, variable_units).units:~L} \\right)"
+        return text
+
+    def __repr__(self):
+        if self.symbolic:
+            units = f" {self.units:~P}" if self.units is not None else ""
+            return f"{self.name}({self.symbol}) = {self.expression}{units}"
+        return f"<{self.name}({self.symbol}), worked out numerically>"
+
+    # in arithmetic, a function too (D106)
+    def _operate(self, operation, other, reverse=False):
+        mine = self.quantity()
+        if isinstance(other, SolvedFunction):
+            other = other.quantity()
+        result = operation(other, mine) if reverse else operation(mine, other)
+        return as_function(result, self.variable)
+
+    def __add__(self, other):
+        return self._operate(operator.add, other)
+
+    def __radd__(self, other):
+        return self._operate(operator.add, other, True)
+
+    def __sub__(self, other):
+        return self._operate(operator.sub, other)
+
+    def __rsub__(self, other):
+        return self._operate(operator.sub, other, True)
+
+    def __mul__(self, other):
+        return self._operate(operator.mul, other)
+
+    def __rmul__(self, other):
+        return self._operate(operator.mul, other, True)
+
+    def __truediv__(self, other):
+        return self._operate(operator.truediv, other)
+
+    def __rtruediv__(self, other):
+        return self._operate(operator.truediv, other, True)
+
+    def __pow__(self, other):
+        return self._operate(operator.pow, other)
+
+    def __rpow__(self, other):
+        return self._operate(operator.pow, other, True)
+
+    def __neg__(self):
+        return as_function(-self.quantity(), self.variable)
+
+    def __pos__(self):
+        return self
+
+    def __abs__(self):
+        return as_function(abs(self.quantity()), self.variable)
+
+    def to(self, units):
+        """It in other units, a function too"""
+        return as_function(self.quantity().to(units), self.variable)
+
+
+def _implemented(expression) -> bool:
+    """Whether `expression` holds a numeric solution"""
+    from sympy.core.function import AppliedUndef
+
+    return any(hasattr(f.func, "_imp_") for f in expression.atoms(AppliedUndef))
+
+
+def as_function(value, variable):
+    """`value`, a quantity whose magnitude is an expression in `variable`,
+    as a :class:`SolvedFunction`; a value with an unknown in it, or none
+    of the variable, as it is"""
+    import sympy
+
+    from ..units import display_units
+
+    magnitude = _unknowns._magnitude(value)
+    if _unknowns.is_unknown(value) or not isinstance(magnitude, sympy.Basic):
+        return value
+    symbol = _unknowns._magnitude(variable)
+    if symbol not in magnitude.free_symbols and not _implemented(magnitude):
+        return value
+    units = getattr(value, "units", None)
+    return SolvedFunction("f", variable, units, display_units(value) or None if units is not None else None,
+                          expression=magnitude)
+
+
+def ode_function(name, variable, units, display, integrated, order=0, offset=0, n=None):
+    """A numeric solution of an initial-value problem, or its `order`\\ th
+    derivative, as a :class:`SolvedFunction`: the function whose values
+    and derivatives are the integration's states `offset` on (of a
+    system's, those of one of its functions), `n` of them (its order)"""
+    from ..units import Quantity
+
+    if n is None:
+        n = integrated.n
+    derivative_units = units
+    variable_units = getattr(variable, "units", None)
+    if order and variable_units is not None:
+        derivative_units = (Quantity(1, units) / Quantity(1, variable_units) ** order).units if units is not None \
+            else (1 / Quantity(1, variable_units) ** order).units
+
+    def derivative(more):
+        if order + more > n:
+            raise TypeError(f"{name}'s derivative of order {order + more} isn't kept: its differential "
+                            f"equation is of order {n}")
+        return ode_function(name, variable, units, display, integrated, order + more, offset, n)
+
+    if order < n:
+        def evaluate(x):
+            return integrated.value(x, offset + order)
+    else:
+        def evaluate(x):
+            return integrated.value(x, offset + n - 1, slope=True)
+
+    found = SolvedFunction(name if not order else f"d{order}{name}", variable, derivative_units,
+                           display if not order else None, evaluate=evaluate, derivative=derivative,
+                           start=integrated.x0)
+    found._integrated = integrated
+    return found
+
+
+class _Integrated:
+    """A numeric solution of an initial-value problem: integrated from its
+    initial point as far as it's evaluated, either way, and kept (D103)
+
+    :param rhs: ``rhs(x, y)``, the derivative of the state ``y = [F, F',
+        ..., F^(n-1)]``
+    """
+
+    def __init__(self, rhs, x0, y0, n):
+        import numpy as np
+
+        self.rhs = rhs
+        self.x0 = float(x0)
+        self.y0 = np.array(y0, dtype=float)
+        self.n = n
+        self.pieces = {1: [], -1: []}
+        """each way, ``(start, end, dense solution)``, away from `x0`"""
+        self.edges = {1: (self.x0, self.y0), -1: (self.x0, self.y0)}
+        self.atol = 1e-12 * max(1.0, float(np.max(np.abs(self.y0))) if n else 1.0)
+
+    def _cover(self, low, high):
+        from scipy.integrate import solve_ivp
+
+        for way, target in ((1, high), (-1, low)):
+            edge, y = self.edges[way]
+            if (target - edge) * way <= 0:
+                continue
+            # a little past it, so a search nearby doesn't integrate again each step
+            reach = target + way * 0.25 * abs(target - self.x0)
+            result = solve_ivp(self.rhs, (edge, reach), y, method="LSODA", dense_output=True, rtol=1e-10,
+                               atol=self.atol)
+            end = float(result.t[-1])
+            if result.t.size > 1:
+                self.pieces[way].append((edge, end, result.sol))
+                self.edges[way] = (end, result.y[:, -1])
+            if (target - end) * way > 0:
+                raise ValueError(f"the differential equation couldn't be integrated past {end:g} "
+                                 f"({result.message})")
+
+    def value(self, x, k=0, slope=False):
+        """State `k` of the solution at `x`, an array: for a single
+        equation, its `k`\\ th derivative; with `slope`, the derivative of
+        state `k` instead, from the equations"""
+        import numpy as np
+
+        x = np.asarray(x, dtype=float)
+        if not np.all(np.isfinite(x)):
+            raise ValueError("a solved function is evaluated at finite values of its variable")
+        flat = x.reshape(-1)
+        if flat.size:
+            self._cover(min(flat.min(), self.x0), max(flat.max(), self.x0))
+        out = np.full(flat.shape, np.nan)
+        states = np.full((self.n, flat.size), np.nan)
+        at_start = flat == self.x0
+        states[:, at_start] = self.y0[:, None]
+        for way in (1, -1):
+            for start, end, solution in self.pieces[way]:
+                low, high = min(start, end), max(start, end)
+                mask = (flat >= low) & (flat <= high) & ~at_start & np.isnan(states[0])
+                if mask.any():
+                    states[:, mask] = solution(flat[mask]).reshape(self.n, -1)
+        if not slope:
+            out = states[k]
+        else:
+            out = np.array([self.rhs(xi, states[:, i])[k] for i, xi in enumerate(flat)])
+        return out.reshape(x.shape)
+
+
+# ---------------------------------------------------------------- integrals
+
+
+_INTEGRAL = ("kj.Integral(f, (t, a, b)) is the integral of f from t = a to b; kj.Integral(f, t), with no "
+             "limits, is a function of t, 0 at t = 0")
+
+
+def Integral(f, limits):
+    """The integral of `f` over independent variable `t` (D107):
+    ``kj.Integral(f, (t, a, b))`` from ``t = a`` to ``b``, a value, and
+    ``kj.Integral(f, t)`` a function of t that is 0 at ``t = 0`` (the
+    antiderivative), called as a solved function is
+
+    A definite integral of known values is worked out numerically
+    (``scipy.integrate.quad``). One with an unknown in it (in `f`, an
+    unknown function's values, or a limit) is kept as sympy's
+    ``Integral``, an equation's side for the solver. It's shown as the
+    ``#=`` lines' ``Integral`` is, with the limits.
+
+    :param f: the integrand: a quantity, an expression of `t` and of
+        unknown or solved functions of it
+    :param limits: ``(t, a, b)``, or `t`, a variable made with
+        ``kj.Variable(...)``
+    """
+    import sympy
+
+    if isinstance(limits, tuple):
+        if len(limits) != 3:
+            raise TypeError(_INTEGRAL)
+        variable, low, high = limits
+    else:
+        variable, low, high = limits, None, None
+    symbol, variable_units = _variable_parts(variable, "kj.Integral(f, (t, a, b))'s t")
+    if isinstance(f, (Differential, _Power)):
+        raise TypeError(_INTEGRAL + "; its integrand is a value, not a differential: the dt is the t")
+    if isinstance(f, SolvedFunction):
+        f = f.quantity()
+    magnitude = sympy.sympify(_unknowns._magnitude(f))
+    f_units = getattr(f, "units", None)
+    units = _product_units(f_units, variable_units)
+    if low is None:
+        if _unknowns.is_unknown(f):
+            raise TypeError("kj.Integral(f, t), with no limits, is a function of t once f is known: f has an "
+                            "unknown in it. Give limits, kj.Integral(f, (t, a, b)), or write it after the "
+                            "unknown is solved")
+        return _antiderivative(magnitude, variable, f_units, units)
+    a = argument(low, variable, "kj.Integral(f, (t, a, b))'s a")
+    b = argument(high, variable, "kj.Integral(f, (t, a, b))'s b")
+    a, b = sympy.sympify(a), sympy.sympify(b)
+    if _unknowns.is_unknown(f) or not (a.is_number and b.is_number):
+        # a side of an equation for the solver
+        integral = sympy.Integral(magnitude, (symbol, a, b))
+        if not _unknowns.is_unknown(f) and not _implemented(magnitude):
+            worked = _worked_out(lambda: integral.doit())
+            if worked is not None and not worked.has(sympy.Integral):
+                integral = worked
+        return _unknowns._with_units(integral, units)
+    value = _quad(magnitude, symbol, float(a), float(b))
+    if units is None:
+        return value
+    from ..units import Quantity
+
+    return Quantity(value, units)
+
+
+def _product_units(f_units, variable_units):
+    """The units of an integral: the integrand's times the variable's"""
+    if variable_units is None:
+        return f_units
+    from ..units import Quantity
+
+    return (Quantity(1, f_units) * Quantity(1, variable_units)).units if f_units is not None else variable_units
+
+
+def _worked_out(work):
+    """``work()``'s sympy result within the solver's time limit, or ``None``"""
+    from . import solver
+
+    outcome = solver._timed(lambda: {"result": work()})
+    if outcome is None or "error" in outcome:
+        return None
+    return outcome["result"]
+
+
+def _quad(magnitude, symbol, a, b) -> float:
+    """The integral of `magnitude`, an expression in `symbol`, from `a` to
+    `b`, worked out numerically"""
+    import numpy as np
+    import sympy
+    from scipy.integrate import quad
+
+    function = sympy.lambdify(symbol, magnitude, "numpy")
+
+    def at(x):
+        return float(np.asarray(function(x), dtype=float))
+
+    value, _ = quad(at, a, b, epsabs=0.0, epsrel=1e-10, limit=200)
+    return value
+
+
+def _antiderivative(magnitude, variable, f_units, units):
+    """``kj.Integral(f, t)``: the integral of `magnitude` from 0 to t, a
+    :class:`SolvedFunction`; in closed form if sympy finds one in time"""
+    import numpy as np
+    import sympy
+
+    symbol = _unknowns._magnitude(variable)
+    if not _implemented(magnitude):
+        dummy = sympy.Dummy("s")
+        worked = _worked_out(lambda: sympy.integrate(magnitude.subs(symbol, dummy), (dummy, 0, symbol)))
+        if worked is not None and not worked.has(sympy.Integral):
+            return SolvedFunction("Integral", variable, units, expression=worked)
+
+    def evaluate(x):
+        x = np.asarray(x, dtype=float)
+        values = [_quad(magnitude, symbol, 0.0, float(xi)) for xi in x.reshape(-1)]
+        return np.array(values).reshape(x.shape)
+
+    integrand = SolvedFunction("f", variable, f_units, expression=magnitude)
+
+    def derivative(order):
+        return integrand if order == 1 else integrand.derivative(order - 1)
+
+    return SolvedFunction("Integral", variable, units, evaluate=evaluate, derivative=derivative, start=0.0,
+                          how="integrated")

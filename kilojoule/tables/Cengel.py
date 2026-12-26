@@ -1,342 +1,246 @@
 """
     Cengel
     ~~~~~~
-    Interpolated or exact lookup for property tables from Cengel &
-    Boles, "Thermodynamics:An Engineering Approach", stored as metadata-annotated CSVs
-    in the `Cengel Data` directory. See :class:`Table` for the file
-    format and lookup behavior.
+    Deprecated. kiloJoule no longer ships the property tables of Cengel
+    and Boles, "Thermodynamics: An Engineering Approach", which are under
+    copyright. ``Cengel.Table`` now opens a replacement built from public
+    data, with the same lookups, and warns with
+    :class:`~kilojoule.common.KilojouleDeprecationWarning`:
+
+    ===============  ===============================================
+    Cengel.Table     Opens instead
+    ===============  ===============================================
+    ``"A1"``         realfluid (CoolProp): M, R and critical point
+    ``"A17"``        ``combustion.Table("air")``
+    ``"A18"``        ``combustion.Table("N2")``
+    ``"A19"``        ``combustion.Table("O2")``
+    ``"A20"``        ``combustion.Table("CO2")``
+    ``"A21"``        ``combustion.Table("CO")``
+    ``"A22"``        ``combustion.Table("H2")``
+    ``"A23"``        ``combustion.Table("H2O")``
+    ``"A24"``        ``combustion.Table("O")``
+    ``"A25"``        ``combustion.Table("OH")``
+    ``"A26"``        ``combustion.Table("formation")``
+    ``"A27"``        ``combustion.Table("fuels")``
+    ``"A28"``        ``combustion.Table("Kp")``
+    ===============  ===============================================
+
+    Other tables raise :class:`~kilojoule.common.MissingDataFileError`.
+    ``Cengel.Table(file=...)`` still reads a copy of a table you have,
+    for now.
+
+    The values differ slightly from the textbook's: they come from the
+    NASA Glenn database rather than the JANAF tables, entropies are for
+    1 bar rather than 1 atm, and Kp is for partial pressures in bar.
+
+    To move a notebook, open the new tables directly (see
+    :mod:`kilojoule.tables.combustion`)::
+
+        from kilojoule.tables import combustion
+
+        A26 = combustion.Table("formation")
+        N2 = combustion.Table("N2")
+
+    The recommended method, though, is the realfluid library
+    (:mod:`kilojoule.realfluid`). It evaluates each fluid's reference
+    equation of state at the state given, rather than interpolating along
+    one pressure in a table, and covers about 120 fluids::
+
+        from kilojoule import realfluid
+
+        air = realfluid.Properties("Air")
+        air.M, air.R, air.T_critical, air.p_critical
+        N2 = realfluid.Properties("Nitrogen")
+        N2.h_molar(T=T, p=p)
+        N2.s_molar(T=T, p=p)
+
+    For combustion, mind three things. realfluid's zero for h and s
+    differs from one fluid to another, so use it for changes such as
+    h(T) - h(T0), and the tables for absolute entropies and Gibbs
+    functions. Water at 25 degC and 1 atm is a liquid there. And it has
+    no O or OH. For Kp, :mod:`kilojoule.reactions` is recommended: it
+    computes Kp of any reaction from the Gibbs functions, with no
+    interpolation.
 """
+import functools
+import importlib
+import os
+import re
+import warnings
+
 from kilojoule.common import (
-    preferred_units_from_type,
-    preferred_units_from_symbol,
-    invert_dict,
+    AmbiguousUnitsError,  # noqa: F401 -- still importable from here
+    KilojouleDeprecationWarning,
     MissingDataFileError,
 )
-import numpy as np
-from scipy.interpolate import interp1d
-import pandas as pd
-import re
-import functools
-import os
-import warnings
-from icecream import ic
+from kilojoule.tables import _table, combustion
+from kilojoule.units import Quantity
 
-from kilojoule.units import ureg, Quantity
-import pint
+REPLACEMENTS = {
+    "A17": "air", "A18": "N2", "A19": "O2", "A20": "CO2", "A21": "CO",
+    "A22": "H2", "A23": "H2O", "A24": "O", "A25": "OH",
+    "A26": "formation", "A27": "fuels", "A28": "Kp",
+}
 
-pint.set_application_registry(ureg)
-import pint_pandas
+MESSAGE = """\
+kilojoule.tables.Cengel is deprecated: kiloJoule no longer ships the property tables of Cengel and Boles. Cengel.Table now opens replacements built from public data (NASA, NIST, EPA), with the same lookups.
 
-import warnings
+To move to the new tables, open them from kilojoule.tables.combustion:
 
-_transport_property_data_path = os.path.join(
-    os.path.realpath(os.path.join(__file__, os.pardir, "Cengel Data"))
+    from kilojoule.tables import combustion
+    A26 = combustion.Table("formation")  # was Cengel.Table("A26")
+    A27 = combustion.Table("fuels")      # A27
+    A28 = combustion.Table("Kp")         # A28
+    air = combustion.Table("air")        # A17
+    N2 = combustion.Table("N2")          # A18; also "O2" (A19), "CO2" (A20), "CO" (A21),
+                                         # "H2" (A22), "H2O" (A23), "O" (A24), "OH" (A25)
+
+The recommended method, though, is the realfluid library. It evaluates each fluid's reference equation of state at the state you give, instead of interpolating along one pressure in a table:
+
+    from kilojoule import realfluid
+    air = realfluid.Properties("Air")
+    air.M, air.R, air.T_critical, air.p_critical  # was Cengel.Table("A1")
+    N2 = realfluid.Properties("Nitrogen")
+    N2.h_molar(T=T, p=p), N2.s_molar(T=T, p=p)
+
+For combustion, realfluid's zero for h and s differs from one fluid to another, water at 25 degC and 1 atm is a liquid, and there is no O or OH: use it for changes such as h(T) - h(T0), and the tables for absolute entropies. For Kp, kilojoule.reactions is recommended: reactions.ln_Kp("O2 <-> 2 O", T) computes it from the Gibbs functions, with no interpolation.
+
+The values differ slightly from the textbook's: entropies are for 1 bar, not 1 atm, and Kp is for pressures in bar. help(kilojoule.tables.Cengel) repeats this."""
+
+# Point the warning at the notebook's import, past the import machinery.
+_PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+warnings.warn(
+    MESSAGE,
+    KilojouleDeprecationWarning,
+    skip_file_prefixes=("<frozen importlib", os.path.dirname(importlib.__file__), _PACKAGE),
 )
 
-header_regex = re.compile(r"^#\s?(\w*):\s?(.*)")
 
+class Table(_table.Table):
+    """Deprecated: opens the public replacement of a Cengel and Boles
+    table (see :mod:`kilojoule.tables.Cengel`), or reads a copy of a
+    table you pass as `file`.
 
-class AmbiguousUnitsError(Exception):
-    """Raised when a value's units match more than one property column in
-    a table, so the intended property cannot be inferred from units alone."""
-
-    pass
-
-
-class Table:
-    """Interpolated or exact lookup for a Cengel & Ghajar textbook property
-    table stored as a metadata-annotated CSV in the `Cengel Data` directory.
-
-    The CSV's leading `#`-commented lines are parsed as `key: value` metadata
-    (e.g. `# interpolate: True`, `# index_col: 0`, `# delimiter: ;`), and the
-    first data row gives each column's units. Each column is exposed as a
-    bound lookup method named after its (sanitized) symbol, e.g.
-    `Table(material="...").h(T=...)`. If the `interpolate` metadata key is
-    true, lookups linearly interpolate one column against another; otherwise
-    they filter rows by exact match (for tables of discrete states, e.g.
-    saturation tables indexed by fluid name).
+    :param material: the table, e.g. ``"A26"``
+    :param file: a copy of a table in kiloJoule's CSV format, read as it is
+    :param unit_system: unit system used for return values (Default value = "kSI_K")
+    :param verbose: show debug messages from this table's lookups
+    :raises MissingDataFileError: for a table with no public replacement
     """
 
-    def __init__(self, material=None, file=None, unit_system="kSI_K", verbose=False):
-        """
-        :param material: name of the data file to load, without extension, from the `Cengel Data` directory (Default value = None)
-        :param file: explicit path to a data file, used instead of looking `material` up (Default value = None)
-        :param unit_system: unit system used for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
-        :param verbose: show debug information (Default value = False)
-        """
-        self.verbose = verbose
-        if file is None:
-            self.file = self.find_file(material)
-        else:
-            self.file = file
-        self.unit_system = unit_system
-        self.material = material
-        self.parse_header()
-        self.table = self.read_table()
-        # Add a partially-populated lookup method for each property column in the table
-        self._interp_table = self._params.get("interpolate", False)
-        if isinstance(self._interp_table, str):
-            if self._interp_table.lower().strip() == "false":
-                self._interp_table = False
-            elif self._interp_table.lower().strip() == "true":
-                self._interp_table = True
-        for c in self.columns:
-            col_func = functools.partial(self._property_lookup, c, verbose=self.verbose)
-            setattr(self, re.sub("\W|^(?=\d)", "_", c), col_func)
-
-    def find_file(self, material):
-        """Build the path to the data file for a given material name in the `Cengel Data` directory
-
-        :param material: name of the data file to load, without extension
-        :returns: path to the `{material}.csv` file
-        :raises MissingDataFileError: if the `Cengel Data` directory or the
-            requested file is not present locally -- these tables are not
-            bundled with kilojoule for copyright reasons
-        """
-        # property_files = os.listdir(_transport_property_data_path)
-        # print(property_files)
-        file = os.path.join(_transport_property_data_path, f"{material}.csv")
-        if not os.path.isfile(file):
-            raise MissingDataFileError(
-                f"Cengel & Boles property table '{material}.csv' was not found at:\n"
-                f"    {file}\n"
-                "These data tables are not distributed with kilojoule for copyright "
-                "reasons. Obtain the data from your course materials and place it in "
-                f"the 'Cengel Data' directory above (creating it if necessary)."
-            )
-        return file
-
-    def parse_header(self):
-        """Parse the file's leading `#`-commented lines into `self._params`
-
-        Each `# key: value` line becomes an entry in `self._params` and is
-        also set as an attribute on the instance (name-sanitized). The
-        remaining, non-commented lines are collected in `self._data_str`.
-        """
-        self._header = []
-        self._data_str = ""
-        self._params = {}
-        with open(self.file, "r") as f:
-            for line in f.readlines():
-                if line.startswith("#"):
-                    self._header.append(line)
-                else:
-                    self._data_str += line
-        for line in self._header:
-            if (result := header_regex.fullmatch(line.strip())) is not None:
-                key = result.group(1)
-                value = result.group(2)
-                self._params[key] = value
-        for name, val in self._params.items():
-            setattr(self, re.sub("\W|^(?=\d)", "_", name), val)
-
-    def read_table(self):
-        """Read the CSV data (below the header comments) into `self.df` and build
-        the symbol/unit lookup dictionaries
-
-        Honors the `index_col` and `delimiter` metadata keys parsed by
-        :meth:`parse_header`. The first data row is treated as each
-        column's units and used to cast columns to pint-quantified dtypes
-        where possible. Populates `self.symbol_to_units`,
-        `self.units_to_symbol`, and `self.columns`.
-        """
-        index_col = self._params.get("index_col", None)
-        if isinstance(index_col, str):
-            if re.match(r"^\[?[\d,]*\]?$", index_col.strip()):
-                index_col = eval(index_col)
-        delimiter = self._params.get("delimiter", ",")
-        # Read data file with the first two rows as the header
-        self.df = pd.read_csv(
-            self.file,
-            header=[0],
-            comment="#",
-            delimiter=delimiter,
-            index_col=index_col,
-        )
-        # treat the second data row as units
-        self._units = self.df.iloc[0, :].fillna("None")
-        self.df.drop(0, inplace=True)
-        for idx, col in enumerate(self.df.columns):
-            u = self._units[col]
-            try:
-                self.df[col] = self.df[col].astype(float)
-                self.df = self.df.astype({col: f"pint[{u}]"})
-            except (ValueError, pint.UndefinedUnitError):
-                pass
-
-        s2u = {symbol: unit for symbol, unit in self._units.items()}
-        u2s = {}
-        for s, u in self._units.items():
-            if u not in u2s.keys():
-                u2s[u] = []
-            u2s[u].append(s)
-        self.symbol_to_units = s2u
-        self.units_to_symbol = u2s
-        self.columns = s2u.keys()
-
-    def _interp(
-        self,
-        dependent_property,
-        independent_property,
-        independent_value,
-        df,
-        verbose=False,
-    ):
-        """Linearly interpolate one table column against another over a (possibly
-        pre-filtered) subset of rows
-
-        :param dependent_property: symbol of the column to look up
-        :param independent_property: symbol of the column to interpolate against
-        :param independent_value: value of the independent property; if not
-            already a Quantity, it is assumed to be in the column's units
-            (with a warning)
-        :param df: the (possibly filtered) dataframe to interpolate within
-        :param verbose: print the resolved symbols/units before interpolating (Default value = False)
-        :returns: interpolated value of `dependent_property` as a Quantity
-        """
-        # Independent Variable Data
-        ind_series = df[independent_property].values.quantity.magnitude
-        # Dependent Variable Data
-        dep_series = df[dependent_property].values.quantity.magnitude
-        # Independent Variable Units
-        ind_units = self.symbol_to_units[independent_property]
-        # Dependent Variable Units
-        dep_units = self.symbol_to_units[dependent_property]
-        # Build interpolation function using scipy.interpolate.interp1d
-        interp_func = interp1d(ind_series, dep_series)
-        # Run the interp_func and apply the appropriate units
-        if verbose:
-            print(
-                f"dependent_property={dependent_property}, independent_property={independent_property}, independent_value={independent_value}, ind_units={ind_units}, dep_units={dep_units}"
-            )
-        if not isinstance(independent_value, Quantity):
-            # if the value provided is not a Quantity, assume it is in the same units as the table
+    def __new__(cls, material=None, file=None, unit_system="kSI_K", verbose=False):
+        if file is not None:
             warnings.warn(
-                f"Expected {independent_property}={independent_value} to be a Quantity with units of '{ind_units}' but received a value of type {type(independent_value)}.\nConverting to a Quantity with units of '{ind_units}'...\n To remove this warning, convert the value to a Quantity before using it in this function."
+                "kilojoule.tables.Cengel is deprecated. Reading your own copy of a "
+                "table still works for now; help(kilojoule.tables.Cengel) lists the "
+                "public tables that replace the textbook's.",
+                KilojouleDeprecationWarning,
+                stacklevel=2,
             )
-            independent_value = Quantity(independent_value, ind_units)
-        result = Quantity(
-            float(interp_func(independent_value.to(ind_units).magnitude)), dep_units
+            return super().__new__(cls)
+        key = re.sub(r"[\s\-]", "", str(material)).upper()
+        if key == "A1":
+            warnings.warn(
+                'Cengel.Table("A1") is deprecated and now answers from realfluid '
+                '(CoolProp). Use it directly: after "from kilojoule import '
+                'realfluid", realfluid.Properties("Air").M, .R, .T_critical and '
+                ".p_critical.",
+                KilojouleDeprecationWarning,
+                stacklevel=2,
+            )
+            return CriticalProperties()
+        if key in REPLACEMENTS:
+            new = REPLACEMENTS[key]
+            kp = (
+                ' For Kp, kilojoule.reactions is recommended: reactions.ln_Kp("O2 <-> 2 O", T) '
+                "computes it from the Gibbs functions, with no interpolation."
+                if new == "Kp" else ""
+            )
+            warnings.warn(
+                f'Cengel.Table("{material}") is deprecated and now opens '
+                f'combustion.Table("{new}"), built from public data. Open that '
+                'instead, after "from kilojoule.tables import combustion".'
+                f"{kp} help(kilojoule.tables.Cengel) explains the move.",
+                KilojouleDeprecationWarning,
+                stacklevel=2,
+            )
+            return combustion.Table(new, unit_system=unit_system, verbose=verbose)
+        raise MissingDataFileError(
+            f"Cengel and Boles's Table {material} no longer ships with kiloJoule, "
+            "and has no public replacement. For properties at a state, use realfluid, "
+            'e.g. realfluid.Properties("Water").h(T=T, p=p). To read your own copy '
+            f'of the table, pass its file: Cengel.Table(file="{material}.csv").'
         )
-        return result
 
-    def _identify_symbol(self, quant, all=False):
-        """Returns the corresponding symbol associated with a quantity for the property data
-        If there are multiple columns with the same units, raise an AmbiguousUnitsError
-        """
-        if isinstance(quant, str):
-            s = self.units_to_symbol['None']
-        else:
-            for u, s in self.units_to_symbol.items():
-                try:
-                    quant.to(u)
-                    break
-                except pint.DimensionalityError:
-                    pass
-            else:
-                raise ValueError
-        if len(s) > 1 and not all:
-            raise AmbiguousUnitsError(
-                f"It is not possible to determine the symbol from the argument units: {quant} could be associated with any of the following symbols: {s}\nTry using the (keyword=value) syntax, i.e. "
-                + " or ".join([f"func({i}={quant})" for i in s])
-            )
-        if all:
-            return s
-        else:
-            return s[0]
+    def __init__(self, material=None, file=None, unit_system="kSI_K", verbose=False):
+        super().__init__(file=file, unit_system=unit_system, verbose=verbose)
+        self.material = material
 
-    def _property_lookup(self, dep_sym, *args, verbose=False, **kwargs):
-        """Bound method installed for each property column.
 
-        If the table's `interpolate` metadata is true, interpolates
-        `dep_sym` against the independent property/properties given
-        positionally (matched to a column by units/type) or by keyword
-        (`symbol=value`); string-valued arguments filter rows by exact
-        match before interpolating. If `interpolate` is false, performs an
-        exact-match row lookup instead, returning `dep_sym` for the row(s)
-        matching the given arguments/keywords (or `None` if no row matches).
+# Names in Table A-1 that CoolProp knows by another name.
+_SYNONYMS = {"methylalcohol": "Methanol", "ethylalcohol": "Ethanol"}
 
-        :param dep_sym: symbol of the property being looked up
-        :param *args: independent value(s), matched to a column by units/type
-        :param verbose: print debug information while resolving/filtering (Default value = False)
-        :param **kwargs: independent value(s) passed as `symbol=value` instead
-        :returns: interpolated Quantity, matching row value(s), or `None`
-        """
-        if self._interp_table:
-            df = self.df
-            indep_syms = []
-            indep_vals = []
-            for arg in args:
-                indep_syms.append(self._identify_symbol(arg))
-                indep_vals.append(arg)
-            for k, v in kwargs.items():
-                indep_syms.append(k)
-                indep_vals.append(v)
-            for sym, val in zip(indep_syms, indep_vals):
-                if isinstance(val, str):
-                    if verbose:
-                        print(f"Filtering datafram with {sym}=={val}")
-                    df = df[df[sym] == val]
-                else:
-                    indep_sym = sym
-                    indep_val = val
-            return self._interp(dep_sym, indep_sym, indep_val, df=df, verbose=verbose)
-        else:
-            df = self.df
-            found = False
-            for arg in args:
-                indep_syms = self._identify_symbol(arg, all=True)
-                for sym in indep_syms:
-                    if arg in list(df[sym]):
-                        df = df[df[sym] == arg]
-                        found = True
-            for sym, val in kwargs.items():
-                if sym in df.columns:
-                    if val in list(df[sym]):
-                        df = df[df[sym == val]]
-                        found = True
-            if found:
-                result = df[dep_sym]
-                if len(result) > 1:
-                    return result
-                else:
-                    return list(result)[0]
-            else:
-                return None
 
-    def _dequantify(self, df=None, **kwargs):
-        """Unfinished: intended to strip pint units from `df` (or `self.df`) for
-        interop with plain pandas, but currently discards the result and returns
-        nothing.
+def _normalize(name):
+    return re.sub(r"[\s\-_,()]", "", name).lower()
 
-        :param df: dataframe to dequantify, defaults to `self.df` (Default value = None)
-        """
-        df = df or self.df
 
-    def head(self, *args, **kwargs):
-        """Preview the first rows of the table, suppressing pint-pandas warnings
+@functools.cache
+def _coolprop_names():
+    """CoolProp's fluid names, keyed by their normalized names and aliases"""
+    from kilojoule import realfluid
 
-        :param *args: passed through to `pandas.DataFrame.head`
-        :param **kwargs: passed through to `pandas.DataFrame.head`
-        :returns: the first rows of `self.df` as a pandas DataFrame
-        """
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return self.df.head(*args, **kwargs)
+    names = {}
+    for fluid in realfluid.fluids():
+        names.setdefault(_normalize(fluid), fluid)
+        for alias in realfluid._CP.get_fluid_param_string(fluid, "aliases").split(","):
+            if alias:
+                names.setdefault(_normalize(alias), fluid)
+    return names
+
+
+def coolprop_name(substance):
+    """CoolProp's name for a substance as Table A-1 names it, trying the
+    name, the code in parentheses ("R-134a") and the name without it"""
+    names = _coolprop_names()
+    tries = [substance, *re.findall(r"\(([^)]*)\)", substance), re.sub(r"\(.*?\)", "", substance)]
+    for name in tries:
+        key = _normalize(name)
+        key = _normalize(_SYNONYMS.get(key, key))
+        if key in names:
+            return names[key]
+    raise ValueError(
+        f"realfluid (CoolProp) has no fluid named {substance!r}; "
+        "realfluid.fluids() lists the names it knows"
+    )
+
+
+class CriticalProperties:
+    """Table A-1's lookups, answered by realfluid: ``M``, ``R``,
+    ``T_crit``, ``p_crit`` and ``v_molar_crit`` of a fluid by name, as
+    ``A1.M("Air")``. Prefer ``realfluid.Properties("Air").M`` and its
+    ``R``, ``T_critical`` and ``p_critical``."""
+
+    _UNITS = {"M": "kg/kmol", "R": "kJ/kg/K", "T_crit": "K", "p_crit": "MPa",
+              "v_molar_crit": "m^3/kmol"}
+
+    def __init__(self):
+        for column in self._UNITS:
+            setattr(self, column, functools.partial(self._lookup, column))
+
+    def _lookup(self, column, substance):
+        from kilojoule import realfluid
+
+        fluid = coolprop_name(substance)
+        M = realfluid.PropsSI("molar_mass", fluid)  # kg/mol
+        value = {
+            "M": lambda: Quantity(M, "kg/mol"),
+            "R": lambda: Quantity(realfluid.PropsSI("gas_constant", fluid) / M, "J/kg/K"),
+            "T_crit": lambda: Quantity(realfluid.PropsSI("Tcrit", fluid), "K"),
+            "p_crit": lambda: Quantity(realfluid.PropsSI("pcrit", fluid), "Pa"),
+            "v_molar_crit": lambda: 1 / Quantity(realfluid.PropsSI("rhomolar_critical", fluid), "mol/m^3"),
+        }[column]()
+        return value.to(self._UNITS[column])
 
     def __repr__(self):
-        """Table name and caption from the file's header metadata, if given, else the file path"""
-        name = self._params.get("Name", None)
-        caption = self._params.get("caption", None)
-        result = ""
-        if name is not None:
-            result += name
-        else:
-            result += " " + self.file
-        if caption is not None:
-            result += ": " + caption
-        return f"{type(self)}{result}"
-
-    def __str__(self, *args, **kwargs):
-        """Full table contents as a string, via `pandas.DataFrame.to_string`"""
-        return self.df.to_string()
+        return "Table A-1 lookups (M, R, T_crit, p_crit, v_molar_crit) from realfluid"

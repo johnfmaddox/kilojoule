@@ -1,0 +1,27 @@
+schema = 1
+name = "Heat and mass transfer analogy"
+kind = "model"
+description = "Convection mass transfer coefficient from the heat transfer coefficient for the same geometry and flow"
+equation = "h_m = h/(rho*c_p*Le**(1 - n))"
+display = "h/h_m = rho*c_p*Le**(1 - n)"
+output = "h_m"
+note = "rho, c_p and Le are of the mixture (for evaporation into air, of air). Local or average coefficients may be used, in laminar or turbulent flow."
+instructions = "It follows from Nu = f(Re, Pr) and Sh = f(Re, Sc) having the same form with Nu proportional to Pr**n and Sh to Sc**n; n = 1/3 for most applications. Equivalently, any heat transfer correlation gives the mass transfer one by replacing Nu with Sh and Pr with Sc."
+assumptions = ["same geometry, flow and boundary conditions for heat and mass", "low mass transfer rates"]
+references = [{ key = "Chilton1934" }]
+see_also = ["lewis_number", "evaporative_cooling", "chilton_colburn_mass_analogy"]
+
+examples = [
+  { given = { h = "50 W/m^2/K", rho = "1.16 kg/m^3", c_p = "1007 J/kg/K", Le = 0.85 }, expect = { h_m = 0.047702 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+rho = { quantity = "density of the mixture", units = "kg/m^3", latex = '\rho', positive = true }
+c_p = { quantity = "specific heat of the mixture", units = "J/kg/K", positive = true }
+Le = { quantity = "Lewis number", latex = '\mathrm{Le}', positive = true }
+n = { quantity = "Prandtl and Schmidt number exponent", positive = true, default = 0.3333333333333333 }

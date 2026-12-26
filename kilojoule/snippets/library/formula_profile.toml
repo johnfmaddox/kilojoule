@@ -1,0 +1,20 @@
+name = "Profile from a formula"
+category = "Plots"
+order = 5
+description = "A formula that gives a function, such as a wall's temperature at each depth: call it without the position, then plot it over a range."
+imports = ["numpy", "matplotlib"]
+before = '''
+L_fin = Quantity(60, 'mm')
+T_x = kj.formulas.fin_temperature(
+    T_b=Quantity(100, 'degC'), T_inf=Quantity(25, 'degC'), L=L_fin,
+    h=Quantity(50, 'W/m^2/K'), k=Quantity(180, 'W/m/K'),
+    P=Quantity(12.57, 'mm'), A_c=Quantity(12.57, 'mm^2'), tip='adiabatic')
+'''
+code = '''
+x_plot = Quantity(np.linspace(0, ${1:L_fin}.to('${2:mm}').magnitude, 101), '${2:mm}')
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(x_plot.magnitude, ${3:T_x}(x_plot).to('${4:degC}').magnitude)
+ax.set_xlabel('${5:Distance from the base, \$x\$} (${2:mm})')
+ax.set_ylabel('${6:Temperature} (${7:°C})')
+plt.show()$0
+'''

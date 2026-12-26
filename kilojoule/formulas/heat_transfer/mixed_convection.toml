@@ -1,0 +1,39 @@
+schema = 1
+name = "Mixed (combined free and forced) convection"
+kind = "correlation"
+description = "Nusselt number when free and forced convection are comparable, from the pure forced and pure free values"
+output = "Nu"
+note = "Nu_F and Nu_N are the forced and natural (free) convection Nusselt numbers for the same geometry and length. Mixed convection matters when Gr_L/Re_L**2 is near 1; free convection is negligible when it's much less than 1, forced when it's much more."
+instructions = "Assisting flow (buoyancy and the forced flow in the same direction, as upward flow over a hot vertical plate) and transverse flow (as horizontal flow over a hot cylinder) add; opposing flow subtracts. n = 3 usually fits best; 7/2 and 4 may suit transverse flow over horizontal plates and over cylinders or spheres. It's a first approximation."
+assumptions = ["first approximation"]
+references = [{ key = "Churchill2002b" }]
+see_also = ["grashof_number", "fluids.reynolds_number"]
+
+examples = [
+  { given = { Nu_F = 50, Nu_N = 20, n = 3, flow = "assisting" }, expect = { Nu = 51.045 } },
+  { given = { Nu_F = 50, Nu_N = 20, n = 3, flow = "opposing" }, expect = { Nu = 48.910 } },
+]
+
+[applies_to]
+convection = "mixed"
+
+[symbols]
+Nu = { quantity = "mixed convection Nusselt number", latex = '\mathrm{Nu}', positive = true }
+Nu_F = { quantity = "forced convection Nusselt number", latex = '\mathrm{Nu}_F', positive = true }
+Nu_N = { quantity = "free (natural) convection Nusselt number", latex = '\mathrm{Nu}_N', positive = true }
+n = { quantity = "exponent", positive = true, default = 3 }
+
+[options]
+flow = ["assisting", "transverse", "opposing"]
+
+[[cases]]
+when = { flow = "assisting" }
+equation = "Nu = (Nu_F**n + Nu_N**n)**(1/n)"
+
+[[cases]]
+when = { flow = "transverse" }
+equation = "Nu = (Nu_F**n + Nu_N**n)**(1/n)"
+
+[[cases]]
+when = { flow = "opposing" }
+equation = "Nu = (Nu_F**n - Nu_N**n)**(1/n)"

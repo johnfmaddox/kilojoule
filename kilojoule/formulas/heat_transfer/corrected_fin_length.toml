@@ -1,0 +1,47 @@
+schema = 1
+name = "Corrected fin length"
+kind = "model"
+description = "Length of a fin with an insulated tip that transfers what a fin with a convecting tip does"
+output = "L_c"
+note = "Use L_c in place of L with the insulated-tip results: fin_heat_rate (tip = \"corrected length\") and fin_efficiency."
+assumptions = ["a fin of uniform thickness or diameter"]
+range = ["h*t/k <= 0.0625", "h*D/(2*k) <= 0.0625"]
+references = [{ key = "Harper1922" }, { key = "Schneider1955" }]
+see_also = ["fin_heat_rate", "fin_efficiency"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin"]
+
+[options]
+profile = ["rectangular", "pin"]
+
+[[cases]]
+when = { profile = "rectangular" }
+equation = "L_c = L + t/2"
+
+[[cases]]
+when = { profile = "pin" }
+equation = "L_c = L + D/4"
+
+[symbols]
+L_c = { quantity = "corrected length of the fin", units = "m", positive = true }
+L = { quantity = "length of the fin", units = "m", positive = true }
+t = { quantity = "thickness of the fin", units = "m", positive = true }
+D = { quantity = "diameter of the pin", units = "m", positive = true }
+h = { quantity = "convection coefficient; checks the range", units = "W/m^2/K", positive = true }
+k = { quantity = "thermal conductivity of the fin; checks the range", units = "W/m/K", positive = true }
+
+[[figures]]
+file = "figures/fin_profiles.svg"
+symbols = ["L", "t", "D"]
+caption = "Fin profiles: a straight fin of thickness t at its base, length L and width w (rectangular, triangular or parabolic profile); an annular fin of thickness t from radius r_1 to r_2 on a tube; a pin fin of diameter D and length L"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { L = 0.02, t = 0.002, profile = "rectangular" }
+expect = { L_c = 0.021 }
+
+[[examples]]
+given = { L = 0.03, D = 0.004, profile = "pin" }
+expect = { L_c = 0.031 }

@@ -1,0 +1,20 @@
+schema = 1
+name = "Mass transfer Stanton number"
+kind = "definition"
+description = "Dimensionless convection mass transfer coefficient relative to the flow velocity"
+equation = "St_m = h_m/V"
+output = "St_m"
+note = "It equals Sh/(Re*Sc) with the same length in Sh and Re."
+see_also = ["sherwood_number", "chilton_colburn_mass_analogy", "heat_transfer.stanton_number"]
+
+examples = [
+  { given = { h_m = "0.02 m/s", V = "10 m/s" }, expect = { St_m = 0.002 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+St_m = { quantity = "mass transfer Stanton number", latex = '\mathrm{St}_m', positive = true }
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+V = { quantity = "fluid velocity", units = "m/s", positive = true }

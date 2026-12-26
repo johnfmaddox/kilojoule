@@ -1,0 +1,27 @@
+schema = 1
+name = "Diffusion through a plane wall"
+kind = "law"
+description = "Molar rate of species diffusion through a stationary plane medium, from Fick's law"
+equation = "N_A = D_AB*A/L*(C_A_1 - C_A_2)"
+output = "N_A"
+note = "C_A_1 and C_A_2 are the molar concentrations of A at the two faces of the medium, inside it (for a gas dissolving in a solid, from its solubility). The diffusion resistance is L/(D_AB*A), like a plane wall's conduction resistance."
+instructions = "For cylindrical and spherical media, the conduction results carry over with D_AB for k and concentrations for temperatures."
+assumptions = ["one-dimensional, steady diffusion", "stationary medium", "constant D_AB and total concentration", "no reactions"]
+references = [{ key = "Bird2002" }]
+see_also = ["gas_solubility", "stefan_tube_evaporation"]
+
+examples = [
+  { given = { D_AB = "2.6e-5 m^2/s", A = "0.5 m^2", L = "0.01 m", C_A_1 = "0.002 kmol/m^3", C_A_2 = "0.0005 kmol/m^3" }, expect = { N_A = 1.95e-6 } },
+]
+
+[applies_to]
+mode = "diffusion"
+geometry = "plane wall"
+
+[symbols]
+N_A = { quantity = "molar rate of species A", units = "kmol/s", latex = 'N_{A,x}' }
+D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }
+A = { quantity = "area normal to the diffusion", units = "m^2", positive = true }
+L = { quantity = "thickness of the medium", units = "m", positive = true }
+C_A_1 = { quantity = "molar concentration of A at face 1", units = "kmol/m^3", latex = 'C_{A,s1}' }
+C_A_2 = { quantity = "molar concentration of A at face 2", units = "kmol/m^3", latex = 'C_{A,s2}' }

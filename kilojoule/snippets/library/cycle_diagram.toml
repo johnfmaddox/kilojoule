@@ -1,0 +1,25 @@
+name = "T-s diagram of a cycle"
+category = "Diagrams"
+order = 1
+description = "States from the states table and the processes between them, on a T-s diagram. For another diagram use `pv_diagram`, `ph_diagram` or `hs_diagram`. The paths include `isobaric`, `isentropic`, `isothermal`, `isenthalpic` and `nonideal`."
+preset = "thermo"
+before = '''
+water = kj.realfluid.Properties('Water')
+p[1], x[1] = Quantity(10, 'kPa'), 0
+kj.states.fix(1, water)
+p[2], s[2] = Quantity(3000, 'kPa'), s[1]
+kj.states.fix(2, water)
+p[3], T[3] = p[2], Quantity(400, 'degC')
+kj.states.fix(3, water)
+p[4], h[4] = p[1], h[3] - 0.85*(h[3] - water.h(p=p[1], s=s[3]))
+kj.states.fix(4, water)
+'''
+code = '''
+Ts = ${1:water}.Ts_diagram()
+for i in ${2:[1, 2, 3, 4]}:
+    Ts.plot_state(kj.states[i])
+Ts.plot_process(kj.states[${3:1}], kj.states[${4:2}], path='${5|isentropic,nonideal,isobaric,isothermal,isenthalpic,straight|}')
+Ts.plot_process(kj.states[${6:2}], kj.states[${7:3}], path='${8|isobaric,isentropic,nonideal,isothermal,isenthalpic,straight|}')
+Ts.plot_process(kj.states[${9:3}], kj.states[${10:4}], path='${11|nonideal,isentropic,isobaric,isothermal,isenthalpic,straight|}')
+Ts.plot_process(kj.states[${12:4}], kj.states[${13:1}], path='${14|isobaric,isentropic,nonideal,isothermal,isenthalpic,straight|}');$0
+'''

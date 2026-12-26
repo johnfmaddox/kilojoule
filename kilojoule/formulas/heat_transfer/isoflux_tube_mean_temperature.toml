@@ -1,0 +1,27 @@
+schema = 1
+name = "Tube flow, uniform heat flux, mean temperature"
+kind = "model"
+description = "Mean temperature of a fluid a distance x along a tube whose wall supplies a uniform heat flux"
+equation = "T_m = T_m_i + q_s*P*x/(mdot*c_p)"
+output = "T_m"
+note = "P is the tube's perimeter (pi*D for a circular tube); x is measured from where the heating starts. The mean temperature rises linearly."
+instructions = "The surface temperature at x is T_s = T_m + q_s/h, with h the local coefficient."
+assumptions = ["uniform surface heat flux", "steady flow", "negligible axial conduction", "constant specific heat"]
+see_also = ["tube_energy_balance", "isothermal_surface_outlet_temperature"]
+
+examples = [
+  { given = { T_m_i = "300 K", q_s = "1000 W/m^2", P = "0.0628 m", x = "2 m", mdot = "0.01 kg/s", c_p = "4180 J/kg/K" }, expect = { T_m = 303.005 } },
+]
+
+[applies_to]
+flow = "internal"
+surface = "isoflux"
+
+[symbols]
+T_m = { quantity = "mean fluid temperature at x", units = "K", latex = 'T_m', positive = true }
+T_m_i = { quantity = "mean fluid temperature at the inlet", units = "K", latex = 'T_{m,i}', positive = true }
+q_s = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s" }
+P = { quantity = "tube perimeter", units = "m", positive = true }
+x = { quantity = "distance from the inlet", units = "m" }
+mdot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }

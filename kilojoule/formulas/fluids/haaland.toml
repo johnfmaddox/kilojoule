@@ -1,0 +1,34 @@
+schema = 1
+name = "Haaland"
+kind = "correlation"
+description = "Explicit approximation to the Colebrook equation for the Darcy friction factor"
+equation = "1/sqrt(f) = -1.8*log10((epsilon/D/3.7)**1.11 + 6.9/Re_D)"
+output = "f"
+note = "Within about 2 % of Colebrook."
+assumptions = ["fully developed", "turbulent"]
+range = ["4000 <= Re_D <= 1e8", "0 <= epsilon/D <= 0.05"]
+references = [{ key = "Haaland1983" }]
+see_also = ["moody_friction_factor"]
+
+examples = [
+  { given = { Re_D = 1e5, epsilon = 0, D = 0.05 }, expect = { f = 0.0178 }, tolerance = 0.005 },
+]
+
+[applies_to]
+flow = "internal"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = ["smooth", "rough"]
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+epsilon = { quantity = "roughness height", units = "m" }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+symbols = ["D", "epsilon", "Re_D"]
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

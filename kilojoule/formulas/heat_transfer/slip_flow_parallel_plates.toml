@@ -1,0 +1,34 @@
+schema = 1
+name = "Microscale gas flow between parallel plates, uniform heat flux"
+aliases = ["slip flow, parallel plates"]
+kind = "correlation"
+description = "Nusselt number for fully developed laminar gas flow between closely spaced large parallel plates with equal uniform heat fluxes, with velocity slip and temperature jump at the walls"
+equation = "Nu_D = 140/(17 - 6*(6*((2 - alpha_p)/alpha_p*(lambda_mfp/D))/(1 + 6*((2 - alpha_p)/alpha_p*(lambda_mfp/D)))) + (2/3)*(6*((2 - alpha_p)/alpha_p*(lambda_mfp/D))/(1 + 6*((2 - alpha_p)/alpha_p*(lambda_mfp/D))))**2 + 70*((2 - alpha_t)/alpha_t*(2*gamma/(gamma + 1))*(lambda_mfp/(Pr*D))))"
+display = "Nu_D = 140/(17 - 6*zeta + (2/3)*zeta**2 + 70*Gamma_t)"
+output = "Nu_D"
+note = "Nu_D = h*D/k with D the hydraulic diameter, 2*a for plates a apart. zeta = 6*Gamma_p/(1 + 6*Gamma_p), with Gamma_p = (2 - alpha_p)/alpha_p*(lambda_mfp/D) and Gamma_t = (2 - alpha_t)/alpha_t*(2*gamma/(gamma + 1))*(lambda_mfp/(Pr*D)); lambda_mfp is the gas's mean free path, alpha_p and alpha_t the momentum and thermal accommodation coefficients, gamma = c_p/c_v."
+instructions = "The ordinary correlations don't apply for gases when D/lambda_mfp < 100 (D < 10 micrometers for air at atmospheric conditions). As lambda_mfp/D_h goes to 0 it gives 140/17 = 8.23, the ordinary laminar result."
+assumptions = ["fully developed laminar flow", "equal uniform heat fluxes on both plates", "incompressible gas flow (Ma < 0.3)"]
+references = [{ key = "Inman1964" }]
+see_also = ["slip_flow_tube", "noncircular_duct_laminar"]
+
+examples = [
+  { given = { alpha_p = 0.9, alpha_t = 0.9, lambda_mfp = "0.07 um", D = "2 um", Pr = 0.7, gamma = 1.4 }, expect = { Nu_D = 6.7330 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "fully developed"
+geometry = "parallel plates"
+surface = "isoflux"
+
+[symbols]
+Nu_D = { quantity = "Nusselt number, based on the hydraulic diameter 2a", latex = '\mathrm{Nu}_D', positive = true }
+D = { quantity = "hydraulic diameter, 2a", units = "m", positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+alpha_p = { quantity = "momentum accommodation coefficient", latex = '\alpha_p', positive = true }
+alpha_t = { quantity = "thermal accommodation coefficient", latex = '\alpha_t', positive = true }
+lambda_mfp = { quantity = "mean free path of the gas", units = "m", latex = '\lambda_{\mathrm{mfp}}', positive = true }

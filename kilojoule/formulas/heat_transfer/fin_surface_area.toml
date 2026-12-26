@@ -1,0 +1,95 @@
+schema = 1
+name = "Fin surface area"
+kind = "definition"
+description = "Surface area of a straight, annular or pin fin of rectangular, triangular or parabolic profile, the tip's included where it convects"
+output = "A_f"
+note = "A rectangular profile's area includes its tip through the corrected length L_c (or radius r_2c), to go with fin_efficiency."
+see_also = ["fin_efficiency", "fin_volume", "fin_heat_rate_from_efficiency"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[options]
+profile = ["straight rectangular", "straight triangular", "straight parabolic", "annular rectangular", "pin rectangular", "pin triangular", "pin parabolic"]
+
+[[cases]]
+when = { profile = "straight rectangular" }
+equation = "A_f = 2*w*L_c"
+intermediates = { L_c = "L + t/2" }
+
+[[cases]]
+when = { profile = "straight triangular" }
+equation = "A_f = 2*w*sqrt(L**2 + (t/2)**2)"
+
+[[cases]]
+when = { profile = "straight parabolic" }
+equation = "A_f = w*(C_1*L + L**2/t*log(t/L + C_1))"
+intermediates = { C_1 = "sqrt(1 + (t/L)**2)" }
+
+[[cases]]
+when = { profile = "annular rectangular" }
+equation = "A_f = 2*pi*(r_2c**2 - r_1**2)"
+intermediates = { r_2c = "r_2 + t/2" }
+
+[[cases]]
+when = { profile = "pin rectangular" }
+equation = "A_f = pi*D*L_c"
+intermediates = { L_c = "L + D/4" }
+
+[[cases]]
+when = { profile = "pin triangular" }
+equation = "A_f = pi*D/2*sqrt(L**2 + (D/2)**2)"
+
+[[cases]]
+when = { profile = "pin parabolic" }
+equation = "A_f = pi*L**3/(8*D)*(C_3*C_4 - L/(2*D)*log(2*D*C_4/L + C_3))"
+intermediates = { C_3 = "1 + 2*(D/L)**2", C_4 = "sqrt(1 + (D/L)**2)" }
+
+[symbols]
+A_f = { quantity = "surface area of the fin", units = "m^2", positive = true }
+w = { quantity = "width of the straight fin", units = "m", positive = true }
+L_c = { quantity = "corrected length of the fin", units = "m", positive = true }
+L = { quantity = "length of the fin", units = "m", positive = true }
+t = { quantity = "thickness of the fin (at its base)", units = "m", positive = true }
+D = { quantity = "diameter of the pin (at its base)", units = "m", positive = true }
+r_1 = { quantity = "inner radius of the annular fin (the tube's)", units = "m", positive = true }
+r_2 = { quantity = "outer radius of the annular fin", units = "m", positive = true }
+r_2c = { quantity = "corrected outer radius of the annular fin", units = "m", positive = true, latex = "r_{2c}" }
+C_1 = { quantity = "parabolic profile coefficient", latex = "C_1" }
+C_3 = { quantity = "parabolic pin coefficient", latex = "C_3" }
+C_4 = { quantity = "parabolic pin coefficient", latex = "C_4" }
+
+[[figures]]
+file = "figures/fin_profiles.svg"
+symbols = ["L", "t", "w", "r_1", "r_2", "D", "profile"]
+caption = "Fin profiles: a straight fin of thickness t at its base, length L and width w (rectangular, triangular or parabolic profile); an annular fin of thickness t from radius r_1 to r_2 on a tube; a pin fin of diameter D and length L"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { t = 0.002, L = 0.02, w = 0.1, profile = "straight rectangular" }
+expect = { A_f = 0.0042 }
+
+[[examples]]
+given = { t = 0.002, L = 0.02, w = 0.1, profile = "straight triangular" }
+expect = { A_f = 0.004005 }
+
+[[examples]]
+given = { t = 0.002, L = 0.02, w = 0.1, profile = "straight parabolic" }
+expect = { A_f = 0.00400666 }
+
+[[examples]]
+given = { t = 0.006, r_1 = 0.025, r_2 = 0.045, profile = "annular rectangular" }
+expect = { A_f = 0.0105495 }
+
+[[examples]]
+given = { D = 0.005, L = 0.02, profile = "pin rectangular" }
+expect = { A_f = 0.000333794 }
+
+[[examples]]
+given = { D = 0.005, L = 0.02, profile = "pin triangular" }
+expect = { A_f = 0.000158302 }
+
+[[examples]]
+given = { D = 0.005, L = 0.02, profile = "pin parabolic" }
+expect = { A_f = 0.000106662 }

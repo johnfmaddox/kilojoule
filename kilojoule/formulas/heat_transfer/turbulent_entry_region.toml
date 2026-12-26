@@ -1,0 +1,31 @@
+schema = 1
+name = "Turbulent tube flow, short-tube correction"
+kind = "correlation"
+description = "Average Nusselt number of a short tube in turbulent flow, from the fully developed value"
+equation = "Nubar_D = Nu_D_fd*(1 + C/(L/D)**m)"
+output = "Nubar_D"
+note = "Properties at the average mean temperature, (T_m_i + T_m_o)/2. Nu_D_fd is the fully developed value (dittus_boelter, gnielinski)."
+instructions = "C and m depend on the inlet (sharp-edged or nozzle), on whether the velocity profile also develops, and on Re and Pr; Kays et al. and Bhatti and Shah tabulate them. For L/D > 60 taking Nubar_D = Nu_D_fd is usually within 15 percent."
+assumptions = ["turbulent flow"]
+range = ["L/D > 0"]
+references = [{ key = "Kays2005" }]
+see_also = ["dittus_boelter", "gnielinski"]
+
+examples = [
+  { given = { Nu_D_fd = 100, C = 1.4, m = 0.7, L = "0.4 m", D = "0.02 m" }, expect = { Nubar_D = 117.20 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "developing"
+geometry = "circular tube"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number over the tube", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Nu_D_fd = { quantity = "fully developed Nusselt number", latex = '\mathrm{Nu}_{D,\mathrm{fd}}', positive = true }
+C = { quantity = "entry coefficient", positive = true }
+m = { quantity = "entry exponent", positive = true }
+L = { quantity = "tube length", units = "m", positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }

@@ -1,0 +1,28 @@
+schema = 1
+name = "Thermal penetration depth"
+aliases = ["penetration depth of a semi-infinite solid"]
+kind = "model"
+description = "How deep a change in surface temperature has reached into a semi-infinite solid: the depth at which the fraction f of the initial difference still remains"
+equation = "delta_p = 2*erfinv(f)*sqrt(alpha*t)"
+output = "delta_p"
+note = "With f = 0.9, delta_p = 2.33 sqrt(alpha t). A plane wall of thickness 2L behaves as semi-infinite while delta_p < L, Fo = alpha t/L^2 < 0.2."
+instructions = "f is (T - T_s)/(T_i - T_s) at that depth: 0.9 by default, 0.99 for the depth the change has reached at all."
+assumptions = ["one-dimensional transient conduction", "constant properties", "surface held at a constant temperature from t = 0"]
+range = ["0 < f < 1"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_solid_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+delta_p = { quantity = "thermal penetration depth", units = "m", positive = true, latex = "\\delta_p" }
+f = { quantity = "fraction of the initial temperature difference remaining at that depth", default = 0.9 }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the change at the surface", units = "s", positive = true }
+
+[[examples]]
+given = { alpha = 1e-7, t = 100 }
+expect = { delta_p = 0.00735626 }

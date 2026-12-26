@@ -1,0 +1,29 @@
+schema = 1
+name = "Net radiative flux from a surface"
+aliases = ["net radiation from an opaque surface", "radiation balance of a surface"]
+kind = "law"
+description = "Net radiation leaving an opaque surface per unit area: what it emits less what it absorbs of its irradiation G"
+equation = "q_rad = epsilon*sigma*T**4 - alpha*G"
+output = "q_rad"
+note = "q_rad = J - G. For a gray surface alpha = epsilon; for solar irradiation use the surface's solar absorptivity alpha_S."
+assumptions = ["opaque surface"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["radiosity", "surface_emissive_power", "solar_irradiation"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["surface properties"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_rad = { quantity = "net radiative flux leaving the surface", units = "W/m^2", latex = "q''_{\\mathrm{rad}}" }
+epsilon = { quantity = "emissivity", positive = true, latex = "\\varepsilon" }
+alpha = { quantity = "absorptivity of the irradiation", positive = true, latex = "\\alpha" }
+T = { quantity = "absolute temperature of the surface", units = "K", positive = true }
+G = { quantity = "irradiation", units = "W/m^2" }
+
+[[examples]]
+given = { epsilon = 0.8, alpha = 0.8, T = 500, G = 1000 }
+expect = { q_rad = 2035.187 }

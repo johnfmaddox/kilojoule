@@ -1,0 +1,40 @@
+schema = 1
+name = "Unheated starting length, local"
+kind = "correlation"
+description = "Local Nusselt number on a flat plate whose heating starts a distance xi downstream of the leading edge"
+output = "Nu_x"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Both x and xi are measured from the leading edge of the plate, where the velocity boundary layer starts; there is no heat transfer for x < xi."
+instructions = "Nu_x_0 is the local Nusselt number at x for a plate heated from its leading edge: 0.332*Re_x**(1/2)*Pr**(1/3) laminar (flat_plate_laminar_local) or 0.0296*Re_x**(4/5)*Pr**(1/3) turbulent (flat_plate_turbulent_local). For a uniform heat flux, use the isoflux forms of those for Nu_x_0."
+assumptions = ["uniform surface temperature (or heat flux) downstream of xi", "surface at T_inf upstream of xi", "steady, incompressible flow", "constant properties"]
+range = ["0 <= xi < x"]
+references = [{ key = "Kays2005" }]
+see_also = ["unheated_starting_length_average", "flat_plate_laminar_local", "flat_plate_turbulent_local"]
+
+examples = [
+  { given = { Nu_x_0 = 100, xi = "0.5 m", x = "1 m", regime = "laminar" }, expect = { Nu_x = 135.12 } },
+  { given = { Nu_x_0 = 1000, xi = "0.5 m", x = "1 m", regime = "turbulent" }, expect = { Nu_x = 1089.0 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+regime = ["laminar", "turbulent"]
+geometry = "flat plate"
+surface = ["isothermal", "isoflux"]
+
+[symbols]
+Nu_x = { quantity = "local Nusselt number", latex = '\mathrm{Nu}_x', positive = true }
+Nu_x_0 = { quantity = "local Nusselt number with heating from the leading edge", latex = '\mathrm{Nu}_x|_{\xi=0}', positive = true }
+xi = { quantity = "unheated starting length", units = "m", latex = '\xi' }
+x = { quantity = "distance from the leading edge", units = "m", positive = true }
+
+[options]
+regime = ["laminar", "turbulent"]
+
+[[cases]]
+when = { regime = "laminar" }
+equation = "Nu_x = Nu_x_0/(1 - (xi/x)**(3/4))**(1/3)"
+
+[[cases]]
+when = { regime = "turbulent" }
+equation = "Nu_x = Nu_x_0/(1 - (xi/x)**(9/10))**(1/9)"

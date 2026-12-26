@@ -1,0 +1,3 @@
+schema = 1
+extends = "heat_transfer.concentric_gap_heat_rate"
+references = [{ key = "Bergman2017", where = "Eqs. (9.58), (9.61)" }]

@@ -1,0 +1,26 @@
+schema = 1
+name = "Free convection, Sherwood number"
+kind = "correlation"
+description = "Average Sherwood number for free convection mass transfer, by analogy with a heat transfer correlation of the form C*Ra_L**n"
+equation = "Shbar_L = C*(Gr_L*Sc)**n"
+output = "Shbar_L"
+note = "Gr_L is from the density difference (mass_grashof_number). C and n are those of the heat transfer correlation for the same geometry: for a vertical plate, C = 0.59, n = 1/4 laminar (1e4 <= Gr_L*Sc <= 1e9) and C = 0.10, n = 1/3 turbulent."
+instructions = "The analogy holds directly for isothermal conditions; with temperature and concentration gradients together, it's a first approximation when Le is near 1. More generally, replace Nu, Pr and Ra by Sh, Sc and Gr*Sc in any free convection correlation."
+assumptions = ["heat and mass transfer analogy applies", "low mass transfer rates"]
+references = [{ key = "McAdams1954" }, { key = "Gebhart1988" }]
+see_also = ["mass_grashof_number", "heat_transfer.vertical_plate_free_convection", "heat_transfer.churchill_chu_vertical_plate"]
+
+examples = [
+  { given = { C = 0.59, n = 0.25, Gr_L = 1e8, Sc = 0.6 }, expect = { Shbar_L = 51.927 } },
+]
+
+[applies_to]
+mode = "convection"
+convection = "free"
+
+[symbols]
+Shbar_L = { quantity = "average Sherwood number", latex = '\overline{\mathrm{Sh}}_L', positive = true }
+C = { quantity = "coefficient of the heat transfer correlation", positive = true }
+n = { quantity = "exponent of the heat transfer correlation", positive = true }
+Gr_L = { quantity = "Grashof number", latex = '\mathrm{Gr}_L', positive = true }
+Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }

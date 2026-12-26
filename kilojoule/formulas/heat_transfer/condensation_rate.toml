@@ -1,0 +1,20 @@
+schema = 1
+name = "Condensation rate"
+kind = "model"
+description = "Rate at which vapor condenses on a surface, from the heat rate"
+equation = "m_dot = q/h_fg_mod"
+output = "m_dot"
+note = "q = hbar*A*(T_sat - T_s) is the heat rate to the surface, and h_fg_mod the latent heat corrected for subcooling (condensation_modified_latent_heat). It holds for any geometry."
+see_also = ["condensation_modified_latent_heat", "newton_cooling"]
+
+examples = [
+  { given = { q = "10 kW", h_fg_mod = "2399.56 kJ/kg" }, expect = { m_dot = 0.0041674 } },
+]
+
+[applies_to]
+phase = ["film condensation", "dropwise condensation"]
+
+[symbols]
+m_dot = { quantity = "condensation rate", units = "kg/s", latex = '\dot{m}' }
+q = { quantity = "heat rate to the surface", units = "W" }
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }

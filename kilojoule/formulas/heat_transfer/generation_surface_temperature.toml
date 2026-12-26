@@ -1,0 +1,56 @@
+schema = 1
+name = "Surface temperature with heat generation"
+aliases = ["surface energy balance with generation"]
+kind = "model"
+description = "Steady surface temperature of a plane wall, rod or sphere with uniform heat generation, cooled by convection: all the heat generated leaves through the surface"
+output = "T_s"
+note = "For a plane wall, L is the half-thickness when both faces are cooled, or the thickness when one face is insulated."
+instructions = "To include radiation, use an h that combines convection and radiation, or an overall coefficient U for a covered surface."
+assumptions = ["steady state", "uniform heat generation", "uniform coefficient over the cooled surface"]
+see_also = ["plane_wall_generation_temperature", "radial_generation_temperature", "newton_cooling"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["one-dimensional", "steady", "generation"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane wall", "cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+equation = "T_s = T_inf + q_dot*L/h"
+
+[[cases]]
+when = { geometry = "cylinder" }
+equation = "T_s = T_inf + q_dot*r_o/(2*h)"
+
+[[cases]]
+when = { geometry = "sphere" }
+equation = "T_s = T_inf + q_dot*r_o/(3*h)"
+
+[symbols]
+T_s = { quantity = "surface temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+q_dot = { quantity = "heat generated per unit volume", units = "W/m^3", latex = "\\dot{q}" }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+L = { quantity = "half-thickness of the wall (thickness, if one face is insulated)", units = "m", positive = true }
+r_o = { quantity = "outer radius", units = "m", positive = true }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["L", "r_o", "h", "T_inf", "geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { T_inf = 300, q_dot = 1e6, L = 0.01, h = 1000, geometry = "plane wall" }
+expect = { T_s = 310 }
+
+[[examples]]
+given = { T_inf = 300, q_dot = 1e6, r_o = 0.01, h = 1000, geometry = "cylinder" }
+expect = { T_s = 305 }
+
+[[examples]]
+given = { T_inf = 300, q_dot = 1e6, r_o = 0.01, h = 1000, geometry = "sphere" }
+expect = { T_s = 303.3333 }

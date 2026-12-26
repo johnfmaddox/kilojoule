@@ -1,0 +1,38 @@
+schema = 1
+name = "Flat plate, uniform heat flux, average surface temperature"
+kind = "correlation"
+description = "Average excess temperature of a flat plate with a uniform surface heat flux in laminar parallel flow"
+equation = "Delta_T_s = q_s*L/(k*0.680*Re_L**(1/2)*Pr**(1/3))"
+display = "Delta_T_s = q_s*L/(k*Nubar_L)"
+output = "Delta_T_s"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Delta_T_s is the plate's average surface temperature minus T_inf; the heat rate is simply q_s*A_s."
+instructions = "Nubar_L = 0.680*Re_L**(1/2)*Pr**(1/3) here comes from averaging the isoflux local form (0.453) over the plate; it is only 2 percent above the isothermal average (0.664). For turbulent flow the isothermal average (flat_plate_mixed_average) can be used for Nubar_L. The local temperature is T_s(x) = T_inf + q_s/h_x."
+assumptions = ["laminar boundary layer", "uniform surface heat flux", "steady, incompressible flow", "constant properties"]
+range = ["Re_L <= 5e5", "Pr >= 0.6"]
+references = [{ key = "Kays2005" }]
+see_also = ["flat_plate_laminar_local", "flat_plate_mixed_average"]
+
+examples = [
+  { given = { q_s = "1000 W/m^2", L = "0.5 m", k = "0.026 W/m/K", Re_L = 1e5, Pr = 0.7 }, expect = { Delta_T_s = 100.72 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+regime = "laminar"
+geometry = "flat plate"
+surface = "isoflux"
+
+[symbols]
+Delta_T_s = { quantity = "average surface temperature minus the free-stream temperature", units = "K", latex = '\overline{T_s - T_\infty}' }
+q_s = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s" }
+L = { quantity = "plate length", units = "m", positive = true }
+k = { quantity = "fluid thermal conductivity", units = "W/m/K", positive = true }
+Re_L = { quantity = "Reynolds number at the trailing edge", latex = '\mathrm{Re}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/flat_plate.svg"
+symbols = ["Re_L", "Delta_T_s"]
+caption = "Parallel flow over a flat plate of length L at T_s, free stream u_inf and T_inf: x is measured from the leading edge, and the boundary layer turns turbulent at x_c"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,40 @@
+schema = 1
+name = "Lumped capacitance with surface heating and generation, temperature"
+aliases = ["general lumped capacitance", "lumped capacitance with heat generation", "lumped capacitance with a heat flux"]
+kind = "model"
+description = "Temperature in time of a solid at a uniform temperature, initially T_i, exposed to a fluid at T_inf while a heat flux q_s is applied to part of its surface and heat Edot_g is generated in it"
+equation = "T = T_inf + (T_i - T_inf)*exp(-a*t) + b/a*(1 - exp(-a*t))"
+output = "T"
+function_of = "t"
+note = "Leave out t to get T as a function of time. As t grows, T approaches T_inf + b/a = T_inf + (q_s A_sh + Edot_g)/(h A_sc), the steady state. With q_s = Edot_g = 0 (their defaults) this is lumped_capacitance_temperature."
+instructions = "A_sc is the surface area exposed to the fluid and A_sh the area the flux q_s is applied to; they don't overlap. q_s, A_sh and Edot_g are 0 unless given. Check Bi = h (V/A_sc)/k < 0.1 first."
+assumptions = ["uniform temperature in the solid (Bi < 0.1)", "constant properties, h, q_s and Edot_g", "fluid temperature constant from t = 0", "radiation negligible"]
+see_also = ["lumped_capacitance_temperature", "lumped_radiation_time", "variable_h_lumped_temperature", "biot_number"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "lumped", "generation"]
+
+[intermediates]
+a = "h*A_sc/(rho*V*c_p)"
+b = "(q_s*A_sh + Edot_g)/(rho*V*c_p)"
+
+[symbols]
+T = { quantity = "temperature of the solid at time t", units = "K" }
+t = { quantity = "time since the exposure", units = "s" }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+a = { quantity = "h A_sc/(rho V c_p), the inverse of the time constant", units = "1/s", positive = true }
+b = { quantity = "(q_s A_sh + Edot_g)/(rho V c_p), the heating rate", units = "K/s" }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_sc = { quantity = "surface area exposed to the fluid", units = "m^2", positive = true, latex = "A_{s,c}" }
+q_s = { quantity = "heat flux applied to A_sh", units = "W/m^2", latex = "q''_s", default = 0 }
+A_sh = { quantity = "surface area the flux q_s is applied to", units = "m^2", latex = "A_{s,h}", default = 0 }
+Edot_g = { quantity = "rate of heat generation in the solid", units = "W", latex = "\\dot{E}_g", default = 0 }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+
+[[examples]]
+given = { rho = 8000, V = 1e-6, c_p = 500, h = 100, A_sc = 6e-4, T_i = 300, T_inf = 300, Edot_g = 1, t = 60 }
+expect = { T = 309.8905 }

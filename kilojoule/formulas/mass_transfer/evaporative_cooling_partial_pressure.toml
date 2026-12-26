@@ -1,0 +1,31 @@
+schema = 1
+name = "Evaporative cooling, partial pressures"
+kind = "model"
+description = "Temperature drop of a liquid surface cooled by evaporation into a gas stream, in terms of the vapor's partial pressures"
+equation = "Delta_T = M_A*h_fg/(R_u*rho*c_p*Le**(2/3))*(p_A_sat/T_s - p_A_inf/T_inf)"
+output = "Delta_T"
+note = "Delta_T = T_inf - T_s. The gas (species B) properties rho, c_p and Le are at the film temperature (T_s + T_inf)/2, and h_fg of the liquid (species A) at T_s; p_A_sat is the saturation pressure at T_s. It assumes all heat reaching the surface by convection goes to evaporation."
+instructions = "It combines evaporative_cooling with the heat and mass transfer analogy (n = 1/3) and the ideal gas law. T_s is usually unknown, so solve for it (p_A_sat depends on T_s)."
+assumptions = ["steady state", "convection supplies all the latent heat", "ideal gas vapor", "n = 1/3 in the heat and mass transfer analogy"]
+see_also = ["evaporative_cooling", "heat_mass_transfer_analogy"]
+
+examples = [
+  { given = { M_A = "18.02 kg/kmol", h_fg = "2440 kJ/kg", R_u = "8314.5 J/kmol/K", rho = "1.16 kg/m^3", c_p = "1007 J/kg/K", Le = 0.85, p_A_sat = "3170 Pa", T_s = "298.15 K", p_A_inf = "1000 Pa", T_inf = "310.15 K" }, expect = { Delta_T = 37.374 } },
+]
+
+[applies_to]
+mode = "convection"
+interface = "evaporation"
+
+[symbols]
+Delta_T = { quantity = "free-stream temperature minus surface temperature", units = "K", latex = 'T_\infty - T_s' }
+M_A = { quantity = "molar mass of the vapor", units = "kg/kmol", latex = '\mathcal{M}_A', positive = true }
+h_fg = { quantity = "latent heat of vaporization of the liquid", units = "J/kg", latex = 'h_{fg}', positive = true }
+R_u = { quantity = "universal gas constant", units = "J/kmol/K", latex = '\mathcal{R}', positive = true, default = "8314.462618 J/kmol/K" }
+rho = { quantity = "gas density", units = "kg/m^3", latex = '\rho', positive = true }
+c_p = { quantity = "gas specific heat", units = "J/kg/K", positive = true }
+Le = { quantity = "Lewis number", latex = '\mathrm{Le}', positive = true }
+p_A_sat = { quantity = "saturation pressure of the vapor at T_s", units = "Pa", latex = 'p_{A,\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+p_A_inf = { quantity = "partial pressure of the vapor in the free stream", units = "Pa", latex = 'p_{A,\infty}' }
+T_inf = { quantity = "free-stream temperature", units = "K", positive = true }

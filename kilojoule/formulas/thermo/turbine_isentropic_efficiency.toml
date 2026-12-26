@@ -1,0 +1,26 @@
+schema = 1
+name = "Isentropic efficiency, turbine"
+kind = "definition"
+description = "Actual work of an adiabatic turbine as a fraction of the work of an isentropic one between the same inlet state and exit pressure"
+equation = "eta_t = (h_i - h_e)/(h_i - h_e_s)"
+output = "eta_t"
+note = "h_e_s is the enthalpy at the exit pressure and the inlet entropy."
+assumptions = ["adiabatic", "changes in kinetic and potential energy neglected"]
+range = ["0 < eta_t <= 1"]
+see_also = ["compressor_isentropic_efficiency"]
+
+[applies_to]
+law = "second law"
+system = "control volume"
+operation = "steady"
+device = "turbine"
+
+[symbols]
+eta_t = { quantity = "isentropic turbine efficiency", positive = true }
+h_i = { quantity = "specific enthalpy at the inlet", units = "kJ/kg" }
+h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
+h_e_s = { quantity = "specific enthalpy at the exit pressure and the inlet entropy", units = "kJ/kg" }
+
+[[examples]]
+given = { h_i = 3000, h_e = 2500, h_e_s = 2400 }
+expect = { eta_t = 0.83333 }

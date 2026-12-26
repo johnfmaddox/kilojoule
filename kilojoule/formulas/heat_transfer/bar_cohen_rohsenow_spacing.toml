@@ -1,0 +1,47 @@
+schema = 1
+name = "Bar-Cohen–Rohsenow, optimum plate spacing"
+kind = "correlation"
+description = "Plate spacing that maximizes the free-convection heat rate from an array of vertical parallel plates (or fins)"
+output = "S_opt"
+note = "L is the plate height. Ra_S is the Rayleigh number (modified, with q_s, for isoflux plates) at any trial spacing S: the ratio Ra_S/(S**3*L), or Ra_S/(S**4*L), doesn't depend on S."
+instructions = "For isothermal plates S_opt maximizes hbar times the total plate area in a fixed volume; for isoflux plates it maximizes the heat dissipated per unit volume and temperature rise. The spacing that keeps each plate at its isolated-plate limit is S_max = 1.71*S_opt (isothermal) or 4.77*S_opt (isoflux)."
+assumptions = ["plates open at the top and bottom to quiescent surroundings", "plates of negligible thickness"]
+references = [{ key = "BarCohen1984" }]
+see_also = ["bar_cohen_rohsenow", "elenbaas"]
+
+examples = [
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "symmetric isothermal" }, expect = { S_opt = 0.012815 } },
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "isothermal and insulated" }, expect = { S_opt = 0.010167 } },
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "symmetric isoflux" }, expect = { S_opt = 0.011645 } },
+  { given = { Ra_S = 1000, S = "10 mm", L = "0.5 m", plates = "isoflux and insulated" }, expect = { S_opt = 0.0092828 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "parallel plates"
+surface = ["isothermal", "isoflux"]
+
+[symbols]
+S_opt = { quantity = "optimum plate spacing", units = "m", latex = 'S_{\mathrm{opt}}', positive = true }
+Ra_S = { quantity = "Rayleigh number at the trial spacing S (modified, with q_s, for isoflux plates)", latex = '\mathrm{Ra}_S', positive = true }
+S = { quantity = "trial plate spacing", units = "m", positive = true }
+L = { quantity = "plate height", units = "m", positive = true }
+
+[options]
+plates = ["symmetric isothermal", "isothermal and insulated", "symmetric isoflux", "isoflux and insulated"]
+
+[[cases]]
+when = { plates = "symmetric isothermal" }
+equation = "S_opt = 2.71*(Ra_S/(S**3*L))**(-1/4)"
+
+[[cases]]
+when = { plates = "isothermal and insulated" }
+equation = "S_opt = 2.15*(Ra_S/(S**3*L))**(-1/4)"
+
+[[cases]]
+when = { plates = "symmetric isoflux" }
+equation = "S_opt = 2.12*(Ra_S/(S**4*L))**(-1/5)"
+
+[[cases]]
+when = { plates = "isoflux and insulated" }
+equation = "S_opt = 1.69*(Ra_S/(S**4*L))**(-1/5)"

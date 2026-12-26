@@ -1,0 +1,30 @@
+schema = 1
+name = "Fin parameter"
+aliases = ["m of a fin"]
+kind = "definition"
+description = "The parameter m of a fin of uniform cross section, from its perimeter, cross-sectional area and conductivity and the convection coefficient"
+equation = "m = sqrt(h*P/(k*A_c))"
+output = "m"
+note = "For a thin straight fin of thickness t and width w, P ≈ 2w and A_c = wt, so m = sqrt(2h/(kt)); for a pin fin of diameter D, m = sqrt(4h/(kD))."
+see_also = ["fin_temperature", "fin_heat_rate", "fin_efficiency"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin"]
+
+[symbols]
+m = { quantity = "fin parameter", units = "1/m", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+P = { quantity = "perimeter of the fin's cross section", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the fin", units = "W/m/K", positive = true }
+A_c = { quantity = "cross-sectional area of the fin", units = "m^2", positive = true }
+
+[[figures]]
+file = "figures/fin_uniform.svg"
+symbols = ["P", "A_c", "h"]
+caption = "A fin of uniform cross section, area A_c and perimeter P, length L, its base at T_b, in a fluid at T_inf with convection coefficient h; x is measured from the base"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5 }
+expect = { m = 14.1776 }

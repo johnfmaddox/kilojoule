@@ -1,0 +1,31 @@
+schema = 1
+name = "Martin, array of slot nozzles"
+aliases = ["Martin slot jet array", "jet impingement, slot nozzle array"]
+kind = "correlation"
+description = "Average Nusselt number over a surface cooled or heated by an array of parallel slot gas jets"
+equation = "Nubar = Pr**0.42*(2/3)*((60 + 4*(H/(2*W) - 2)**2)**(-1/2))**(3/4)*(2*Re/(A_r/(60 + 4*(H/(2*W) - 2)**2)**(-1/2) + (60 + 4*(H/(2*W) - 2)**2)**(-1/2)/A_r))**(2/3)"
+display = "Nubar = Pr**0.42*(2/3)*A_r_o**(3/4)*(2*Re/(A_r/A_r_o + A_r_o/A_r))**(2/3)"
+output = "Nubar"
+note = "W is the slot width; Nubar and Re are based on the hydraulic diameter of the slot, 2*W (Re = V_e*2*W/nu, V_e the jets' exit velocity). H is the distance from the nozzles to the surface and S the pitch of the slots; A_r = W/S."
+instructions = "A_r_o = (60 + 4*(H/(2*W) - 2)**2)**(-1/2) is the area ratio that gives the largest Nubar for a given H/W. The spent gas must leave along the slots, through an outflow area large enough that S*H/(W*L) > 1, L the slot length. For fixed H, the best array has 2*W near 0.2*H and S near 1.4*H."
+assumptions = ["parallel slot nozzles, normal to the surface", "spent gas leaves along the slots", "uniform surface temperature", "gas jets"]
+range = ["1500 <= Re <= 4e4", "2 <= H/W <= 80", "0.008 <= A_r <= 2.5*(60 + 4*(H/(2*W) - 2)**2)**(-1/2)"]
+references = [{ key = "Martin1977" }]
+see_also = ["martin_slot_nozzle", "martin_round_nozzle_array"]
+examples = [
+  { given = { Re = 1e4, Pr = 0.7, A_r = 0.05, H = "50 mm", W = "5 mm" }, expect = { Nubar = 41.113 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+surface = "isothermal"
+
+[symbols]
+Nubar = { quantity = "average Nusselt number, based on twice the slot width", latex = '\overline{\mathrm{Nu}}', positive = true }
+Re = { quantity = "Reynolds number at the nozzle exit, based on twice the slot width", latex = '\mathrm{Re}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+A_r = { quantity = "area ratio, slot width over slot pitch", latex = 'A_r', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+W = { quantity = "slot width", units = "m", positive = true }

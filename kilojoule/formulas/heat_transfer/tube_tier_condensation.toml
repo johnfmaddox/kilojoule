@@ -1,0 +1,26 @@
+schema = 1
+name = "Film condensation on a vertical tier of horizontal tubes"
+kind = "correlation"
+description = "Average condensation coefficient over a vertical tier of N horizontal tubes, from that of the top tube"
+equation = "hbar_DN = hbar_D*N**(-n)"
+output = "hbar_DN"
+note = "hbar_D is the coefficient of the top tube (radial_film_condensation). The lower tubes have thicker films, fed by the condensate from above."
+instructions = "Nusselt's analysis, with the film thickening from tube to tube, gives n = 1/4; an empirical n = 1/6 is often more appropriate."
+assumptions = ["continuous condensate sheet from tube to tube", "unfinned tubes"]
+references = [{ key = "Murase2006" }]
+see_also = ["radial_film_condensation"]
+
+examples = [
+  { given = { hbar_D = "5000 W/m^2/K", N = 10 }, expect = { hbar_DN = 2811.7 } },
+  { given = { hbar_D = "5000 W/m^2/K", N = 10, n = 0.16666667 }, expect = { hbar_DN = 3406.5 } },
+]
+
+[applies_to]
+phase = "film condensation"
+geometry = ["horizontal cylinder", "tube bank"]
+
+[symbols]
+hbar_DN = { quantity = "average coefficient over the N tubes", units = "W/m^2/K", latex = '\overline{h}_{D,N}', positive = true }
+hbar_D = { quantity = "coefficient of the top tube", units = "W/m^2/K", latex = '\overline{h}_D', positive = true }
+N = { quantity = "number of tubes in the tier", positive = true }
+n = { quantity = "exponent", positive = true, default = 0.25 }

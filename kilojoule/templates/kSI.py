@@ -1,21 +1,15 @@
 """
     kSI
     ~~~
-    :mod:`kilojoule.templates.SI`, re-scaled to kilo-prefixed SI units
-    (kPa, kJ, kJ/K, ...).
-"""
-from kilojoule.templates.SI import *
+    Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.kSI import *``
+    warns and does what these lines do::
 
-p.set_units("kPa")
-u.set_units("kJ/kg")
-h.set_units("kJ/kg")
-s.set_units("kJ/kg/K")
-X.set_units("kJ")
-Xdot.set_units("kW")
-phi.set_units("kJ/kg")
-psi.set_units("kJ/kg")
-M.set_units("kg/kmol")
-N.set_units("kmol")
-R.set_units("kJ/kg/K")
-c_v.set_units("kJ/kg/K")
-c_p.set_units("kJ/kg/K")
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI")
+
+    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
+"""
+from kilojoule.templates._shim import load
+
+__all__ = load(globals())

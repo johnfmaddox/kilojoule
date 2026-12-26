@@ -1,0 +1,33 @@
+schema = 1
+name = "Packed bed, outlet temperature"
+kind = "model"
+description = "Temperature of a gas leaving a packed bed whose particles are at a uniform temperature"
+equation = "T_o = T_s - (T_s - T_i)*exp(-hbar*A_p_t/(rho*V*A_c_b*c_p))"
+display = "(T_s - T_o)/(T_s - T_i) = exp(-hbar*A_p_t/(rho*V*A_c_b*c_p))"
+output = "T_o"
+note = "A_p_t is the total surface area of the particles and A_c_b the bed's (channel's) cross-sectional area; rho and V are the gas density and velocity at the inlet."
+instructions = "The heat rate is then hbar*A_p_t*Delta_T_lm, with Delta_T_lm from surface_log_mean_temperature_difference."
+assumptions = ["particles at a uniform temperature", "steady flow", "constant properties"]
+references = [{ key = "Bird2002" }]
+see_also = ["packed_bed", "surface_log_mean_temperature_difference"]
+
+examples = [
+  { given = { T_s = "373.15 K", T_i = "298.15 K", hbar = "50 W/m^2/K", A_p_t = "0.5 m^2", rho = "1.1 kg/m^3", V = "0.5 m/s", A_c_b = "0.1 m^2", c_p = "1007 J/kg/K" }, expect = { T_o = 325.39 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+geometry = "packed bed"
+surface = "isothermal"
+
+[symbols]
+T_o = { quantity = "gas outlet temperature", units = "K", positive = true }
+T_s = { quantity = "particle surface temperature", units = "K", positive = true }
+T_i = { quantity = "gas inlet temperature", units = "K", positive = true }
+hbar = { quantity = "average convection coefficient", units = "W/m^2/K", latex = '\overline{h}', positive = true }
+A_p_t = { quantity = "total surface area of the particles", units = "m^2", latex = 'A_{p,t}', positive = true }
+rho = { quantity = "gas density at the inlet", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "gas velocity at the inlet", units = "m/s", positive = true }
+A_c_b = { quantity = "cross-sectional area of the bed", units = "m^2", latex = 'A_{c,b}', positive = true }
+c_p = { quantity = "gas specific heat", units = "J/kg/K", positive = true }

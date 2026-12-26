@@ -1,0 +1,23 @@
+schema = 1
+name = "Reynolds analogy"
+kind = "model"
+description = "Stanton number equal to half the friction coefficient, by the analogy between the velocity and thermal boundary layers at Pr = 1"
+equation = "St = C_f/2"
+output = "St"
+note = "Equivalently Nu = C_f*Re/2. Local or average values may be used, the same in both St and C_f."
+instructions = "It needs Pr near 1 and dp/dx = 0; the Chilton–Colburn analogy extends it to 0.6 <= Pr <= 60."
+assumptions = ["boundary layer approximations hold", "Pr = 1", "dp/dx = 0"]
+references = [{ key = "Colburn1933" }]
+see_also = ["chilton_colburn_analogy", "stanton_number"]
+
+[applies_to]
+mode = "convection"
+convection = "forced"
+
+[symbols]
+St = { quantity = "Stanton number", latex = '\mathrm{St}', positive = true }
+C_f = { quantity = "friction coefficient", latex = 'C_f', positive = true }
+
+[[examples]]
+given = { C_f = 0.004 }
+expect = { St = 0.002 }

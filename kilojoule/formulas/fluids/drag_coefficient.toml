@@ -1,0 +1,22 @@
+schema = 1
+name = "Drag coefficient"
+kind = "definition"
+description = "Dimensionless drag force on an object in a flow"
+equation = "C_D = F_D/(A_f*rho*V**2/2)"
+output = "C_D"
+note = "A_f is the object's frontal area, its projection normal to the flow (D*L for a cylinder in cross flow, pi*D**2/4 for a sphere); V is the free-stream velocity."
+see_also = ["stokes_drag", "skin_friction_coefficient"]
+
+examples = [
+  { given = { F_D = "0.6 N", A_f = "0.01 m^2", rho = "1.2 kg/m^3", V = "10 m/s" }, expect = { C_D = 1 } },
+]
+
+[applies_to]
+flow = "external"
+
+[symbols]
+C_D = { quantity = "drag coefficient", latex = 'C_D', positive = true }
+F_D = { quantity = "drag force", units = "N", latex = 'F_D', positive = true }
+A_f = { quantity = "frontal area", units = "m^2", latex = 'A_f', positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "free-stream velocity", units = "m/s", positive = true }

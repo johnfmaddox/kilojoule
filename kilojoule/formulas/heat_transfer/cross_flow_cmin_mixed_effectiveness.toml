@@ -1,0 +1,32 @@
+schema = 1
+name = "Effectiveness, cross flow, C_min mixed"
+aliases = ["cross-flow effectiveness, Cmin mixed"]
+kind = "model"
+description = "Effectiveness of a single-pass cross-flow heat exchanger in which the fluid with the smaller heat capacity rate is mixed and the other unmixed"
+output = "epsilon"
+note = "evaluate(\"NTU\", ...) gives NTU from epsilon."
+assumptions = ["single pass", "C_min fluid mixed, C_max fluid unmixed", "no heat transfer to the surroundings", "constant U and specific heats"]
+range = ["0 <= C_r <= 1"]
+references = [{ key = "Kays1984" }]
+see_also = ["cross_flow_cmax_mixed_effectiveness", "cross_flow_unmixed_effectiveness", "heat_exchanger_effectiveness", "number_of_transfer_units", "capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "cross flow"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+
+[[cases]]
+when = "C_r > 0"
+equation = "epsilon = 1 - exp(-1/C_r*(1 - exp(-C_r*NTU)))"
+
+[[cases]]
+when = "C_r <= 0"
+equation = "epsilon = 1 - exp(-NTU)"
+
+[[examples]]
+given = { NTU = 2, C_r = 0.5 }
+expect = { epsilon = 0.717546 }

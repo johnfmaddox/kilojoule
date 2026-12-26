@@ -1,0 +1,37 @@
+schema = 1
+name = "LMTD correction factor, one shell pass"
+aliases = ["F factor", "Bowman correction factor"]
+kind = "model"
+description = "Factor F that corrects the counterflow log mean temperature difference for a shell-and-tube heat exchanger with one shell pass and 2, 4, ... tube passes"
+output = "F"
+note = "Delta_T_lm = F*Delta_T_lm_CF. With T for the shell-side fluid and t for the tube-side fluid, P = (t_o - t_i)/(T_i - t_i) and R = (T_i - T_o)/(t_o - t_i). F is the same if the two fluids trade sides."
+instructions = "F is 1 when either fluid's temperature doesn't change (R = 0, or P = 0). Below about F = 0.75 a design is sensitive to small changes and another arrangement, or more shell passes, is used."
+assumptions = ["one shell pass", "an even number of tube passes", "constant U and specific heats", "well mixed across the shell"]
+range = ["0 < P < 1", "R >= 0", "P*R < 1"]
+references = [{ key = "Bowman1940" }]
+see_also = ["log_mean_temperature_difference", "lmtd_rate_equation", "shell_and_tube_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[symbols]
+F = { quantity = "LMTD correction factor", positive = true }
+P = { quantity = "temperature effectiveness of the tube-side fluid", positive = true }
+R = { quantity = "ratio of the tube-side to the shell-side heat capacity rate" }
+
+[[cases]]
+when = "R < 1 or R > 1"
+equation = "F = sqrt(R**2 + 1)*ln((1 - P)/(1 - P*R))/((R - 1)*ln((2 - P*(R + 1 - sqrt(R**2 + 1)))/(2 - P*(R + 1 + sqrt(R**2 + 1)))))"
+
+[[cases]]
+when = "R == 1"
+equation = "F = sqrt(2)*P/((1 - P)*ln((2 - P*(2 - sqrt(2)))/(2 - P*(2 + sqrt(2)))))"
+
+[[examples]]
+given = { P = 0.4, R = 1.5 }
+expect = { F = 0.803296 }
+
+[[examples]]
+given = { P = 0.4, R = 1 }
+expect = { F = 0.920937 }

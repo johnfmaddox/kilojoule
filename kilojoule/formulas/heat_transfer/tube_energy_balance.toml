@@ -1,0 +1,23 @@
+schema = 1
+name = "Tube flow, energy balance"
+kind = "law"
+description = "Heat transfer rate to a fluid flowing through a tube, from the rise in its mean temperature"
+equation = "q = mdot*c_p*(T_m_o - T_m_i)"
+output = "q"
+note = "T_m is the mean (bulk) temperature, the one a mixing cup at the section would read; q is positive into the fluid."
+assumptions = ["steady flow", "no phase change", "negligible kinetic and potential energy changes, viscous dissipation and axial conduction", "constant specific heat"]
+see_also = ["isothermal_surface_outlet_temperature", "isoflux_tube_mean_temperature"]
+
+examples = [
+  { given = { mdot = "0.05 kg/s", c_p = "4180 J/kg/K", T_m_i = "300 K", T_m_o = "330 K" }, expect = { q = 6270 } },
+]
+
+[applies_to]
+flow = "internal"
+
+[symbols]
+q = { quantity = "heat transfer rate to the fluid", units = "W" }
+mdot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }
+T_m_i = { quantity = "mean fluid temperature at the inlet", units = "K", latex = 'T_{m,i}', positive = true }
+T_m_o = { quantity = "mean fluid temperature at the outlet", units = "K", latex = 'T_{m,o}', positive = true }

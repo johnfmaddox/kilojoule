@@ -1,0 +1,28 @@
+schema = 1
+name = "Fin heat rate from its efficiency"
+aliases = ["fin efficiency (definition)"]
+kind = "definition"
+description = "Heat rate from a fin as its efficiency times what it would transfer were all of it at the base temperature"
+equation = "q_f = eta_f*h*A_f*theta_b"
+output = "q_f"
+see_also = ["fin_efficiency", "fin_surface_area", "fin_heat_rate"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+
+[symbols]
+q_f = { quantity = "heat rate from the fin", units = "W" }
+eta_f = { quantity = "fin efficiency", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_f = { quantity = "surface area of the fin", units = "m^2", positive = true }
+theta_b = { quantity = "excess temperature at the base, T_b - T_inf", units = "K", latex = "\\theta_b" }
+T_b = { quantity = "temperature at the fin's base", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[examples]]
+given = { eta_f = 0.8, h = 50, A_f = 0.01, T_b = 373.15, T_inf = 298.15 }
+expect = { q_f = 30 }

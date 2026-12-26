@@ -1,0 +1,47 @@
+schema = 1
+name = "Inclined cavity, critical tilt angle"
+kind = "correlation"
+description = "Tilt angle at which free convection in an inclined rectangular cavity heated from below changes from roll cells to a single cell"
+output = "tau_star"
+note = "tau is measured from the horizontal; H is the cavity length along the walls and L the distance between them. The equation gives the angle in radians, shown in degrees."
+instructions = "Catton tabulates tau* = 25, 53, 60 and 67 degrees for H/L = 1, 3, 6 and 12, and 70 degrees above 12; between those this interpolates linearly."
+assumptions = ["rectangular cavity with isothermal hot and cold walls", "heated from below"]
+range = ["H/L >= 1"]
+references = [{ key = "Catton1978" }]
+see_also = ["inclined_cavity", "hollands_inclined_cavity"]
+
+examples = [
+  { given = { H = "30 mm", L = "10 mm" }, expect = { tau_star = 53 } },
+  { given = { H = "45 mm", L = "10 mm" }, expect = { tau_star = 56.5 } },
+  { given = { H = "0.5 m", L = "20 mm" }, expect = { tau_star = 70 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = "rectangular cavity"
+
+[symbols]
+tau_star = { quantity = "critical tilt angle", units = "deg", latex = '\tau^*' }
+H = { quantity = "cavity length along the walls", units = "m", positive = true }
+L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }
+
+[[cases]]
+when = "1 <= H/L < 3"
+equation = "tau_star = (25 + 14*(H/L - 1))*pi/180"
+
+[[cases]]
+when = "3 <= H/L < 6"
+equation = "tau_star = (53 + 2.33333*(H/L - 3))*pi/180"
+
+[[cases]]
+when = "6 <= H/L < 12"
+equation = "tau_star = (60 + 1.16667*(H/L - 6))*pi/180"
+
+[[cases]]
+when = "H/L == 12"
+equation = "tau_star = 67*pi/180 + 0*H/L"
+
+[[cases]]
+when = "H/L > 12"
+equation = "tau_star = 70*pi/180 + 0*H/L"

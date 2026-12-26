@@ -1,0 +1,14 @@
+name = "Meet a target"
+category = "Design"
+order = 2
+description = "The design that brings a result to a value you want, or as near as a list of sizes allows."
+before = '''
+V_w = Quantity(1.5, 'm/s')
+Vdot_w = Quantity(0.8, 'L/s')
+'''
+code = '''
+%%showcalc
+${1:D} = kj.Design('${2:mm}', values=[${3:15, 20, 25, 32, 40, 50}])
+${4:Vel_pipe} = ${5:(Vdot_w/(pi/4*D**2)).to('m/s')}
+kj.target(${4:Vel_pipe}, ${6:V_w})$0
+'''

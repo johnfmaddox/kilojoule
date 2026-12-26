@@ -1,0 +1,55 @@
+schema = 1
+name = "Noncircular duct, laminar, fully developed"
+kind = "correlation"
+description = "Nusselt number for fully developed laminar flow between parallel plates and in an equilateral-triangle duct"
+output = "Nu_D"
+note = "Nu_D = h*D_h/k with the hydraulic diameter D_h = 4*A_c/P: 2*a for plates a apart, a/sqrt(3) for a triangle of side a. With one plate insulated, h is for the heated plate. The isoflux values have a uniform heat flux along the duct and a uniform wall temperature around each section."
+instructions = "For rectangular ducts use rectangular_duct_laminar; for circular tubes, laminar_isoflux_tube and laminar_isothermal_tube. For turbulent flow use the circular-tube correlations with D_h."
+assumptions = ["fully developed laminar flow", "constant properties"]
+references = [{ key = "Kays1993" }, { key = "Shah1978" }]
+see_also = ["rectangular_duct_laminar", "fluids.noncircular_duct_laminar_friction", "fluids.hydraulic_diameter"]
+
+examples = [
+  { given = { shape = "parallel plates", surface = "isoflux" }, expect = { Nu_D = 8.23 } },
+  { given = { shape = "parallel plates, one side insulated", surface = "isothermal" }, expect = { Nu_D = 4.86 } },
+  { given = { shape = "equilateral triangle", surface = "isothermal" }, expect = { Nu_D = 2.49 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "fully developed"
+geometry = ["noncircular duct", "parallel plates"]
+surface = ["isoflux", "isothermal"]
+
+[symbols]
+Nu_D = { quantity = "Nusselt number, based on the hydraulic diameter", latex = '\mathrm{Nu}_D', positive = true }
+
+[options]
+shape = ["parallel plates", "parallel plates, one side insulated", "equilateral triangle"]
+surface = ["isoflux", "isothermal"]
+
+[[cases]]
+when = { shape = "parallel plates", surface = "isoflux" }
+equation = "Nu_D = 8.23"
+
+[[cases]]
+when = { shape = "parallel plates", surface = "isothermal" }
+equation = "Nu_D = 7.54"
+
+[[cases]]
+when = { shape = "parallel plates, one side insulated", surface = "isoflux" }
+equation = "Nu_D = 5.39"
+
+[[cases]]
+when = { shape = "parallel plates, one side insulated", surface = "isothermal" }
+equation = "Nu_D = 4.86"
+
+[[cases]]
+when = { shape = "equilateral triangle", surface = "isoflux" }
+equation = "Nu_D = 3.11"
+
+[[cases]]
+when = { shape = "equilateral triangle", surface = "isothermal" }
+equation = "Nu_D = 2.49"

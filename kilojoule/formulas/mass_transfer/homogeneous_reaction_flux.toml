@@ -1,0 +1,27 @@
+schema = 1
+name = "Diffusion with a homogeneous first-order reaction"
+kind = "model"
+description = "Molar flux of a species entering a stagnant layer in which it is consumed by a first-order reaction, with the far side of the layer impermeable"
+equation = "N_A = D_AB*C_A_0*(k_1/D_AB)**(1/2)*tanh((k_1/D_AB)**(1/2)*L)"
+display = "N_A = D_AB*C_A_0*m*tanh(m*L)"
+output = "N_A"
+note = "m = (k_1/D_AB)**(1/2), with k_1 the volumetric reaction rate constant (1/s, consumption -k_1*C_A per unit volume). C_A_0 is the concentration at the open face; the layer is L thick with an impermeable back face."
+instructions = "The concentration falls as cosh(m*(L - x))/cosh(m*L), like the temperature in a fin with an adiabatic tip; for a layer held at a fixed concentration at its back, or very deep, use the other fin results."
+assumptions = ["one-dimensional, steady diffusion", "first-order homogeneous reaction", "constant D_AB", "impermeable back face"]
+references = [{ key = "Bird2002" }]
+see_also = ["catalytic_surface_reaction"]
+
+examples = [
+  { given = { D_AB = "2e-12 m^2/s", C_A_0 = "4e-3 kmol/m^3", k_1 = "0.1 1/s", L = "2e-5 m" }, expect = { N_A = 1.7884e-9 } },
+]
+
+[applies_to]
+mode = "diffusion"
+interface = "homogeneous reaction"
+
+[symbols]
+N_A = { quantity = "molar flux of A into the layer", units = "kmol/m^2/s", latex = "N''_{A,x}(0)" }
+D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }
+C_A_0 = { quantity = "molar concentration of A at the open face", units = "kmol/m^3", latex = 'C_{A,0}' }
+k_1 = { quantity = "first-order volumetric reaction rate constant", units = "1/s", latex = 'k_1', positive = true }
+L = { quantity = "layer thickness", units = "m", positive = true }

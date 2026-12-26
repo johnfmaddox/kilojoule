@@ -1,0 +1,25 @@
+name = "Fit a power law to data"
+category = "Data"
+order = 3
+description = "y = C x^n, which is a straight line on logarithmic axes, so a line is fitted to the logarithms."
+imports = ["numpy", "matplotlib"]
+before = '''
+V_air = Quantity([2, 4, 6, 8, 10], 'm/s')
+h_meas = Quantity([14.1, 20.3, 24.6, 28.9, 31.8], 'W/m^2/K')
+'''
+code = '''
+x_data = ${1:V_air}.to('${2:m/s}').magnitude
+y_data = ${3:h_meas}.to('${4:W/m^2/K}').magnitude
+n, ln_C = np.polyfit(np.log(x_data), np.log(y_data), 1)
+C = np.exp(ln_C)
+print(f"y = {C:.4g} x^{n:.3f}")
+
+x_fit = np.linspace(x_data.min(), x_data.max(), 50)
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.loglog(x_data, y_data, 'o', label='${5:measured}')
+ax.loglog(x_fit, C*x_fit**n, label=f'fit, n = {n:.2f}')
+ax.set_xlabel('${6:Air speed} (${2:m/s})')
+ax.set_ylabel('${7:Convection coefficient} (${8:W/m²·K})')
+ax.legend()
+plt.show()$0
+'''

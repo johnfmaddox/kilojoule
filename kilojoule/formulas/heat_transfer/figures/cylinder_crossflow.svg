@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" font-family="Helvetica, Arial, sans-serif" font-size="16">
+  <title>A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_infinity</title>
+  <defs>
+    <marker id="kj-cylinder-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+    <marker id="kj-cylinder-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/>
+    </marker>
+  </defs>
+  <rect width="480" height="240" fill="#fff"/>
+  <!-- streamlines around the cylinder -->
+  <g fill="none" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-cylinder-flow)">
+    <path d="M30,40 L130,40 C220,40 220,30 290,30 S380,40 450,40"/>
+    <path d="M30,80 L130,80 C200,80 220,48 290,48 S390,80 450,80"/>
+    <path d="M30,160 L130,160 C200,160 220,192 290,192 S390,160 450,160"/>
+    <path d="M30,200 L130,200 C220,200 220,210 290,210 S380,200 450,200"/>
+  </g>
+  <g stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-cylinder-flow)">
+    <line x1="30" y1="120" x2="200" y2="120"/>
+  </g>
+  <text x="34" y="112" fill="#1f5fa8"><tspan font-style="italic">V</tspan><tspan>, </tspan><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4">∞</tspan></text>
+  <!-- cylinder -->
+  <circle cx="290" cy="120" r="60" fill="#f4dcd8" stroke="#b03a2e" stroke-width="2"/>
+  <line x1="232" y1="120" x2="348" y2="120" stroke="#222" stroke-width="1.5" marker-start="url(#kj-cylinder-arrow)" marker-end="url(#kj-cylinder-arrow)"/>
+  <text x="284" y="112" font-style="italic">D</text>
+  <line x1="332" y1="162" x2="372" y2="188" stroke="#b03a2e" stroke-width="1"/>
+  <text x="376" y="196" fill="#b03a2e"><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4" font-style="italic">s</tspan></text>
+</svg>

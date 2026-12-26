@@ -1,0 +1,68 @@
+schema = 1
+name = "Annulus, laminar, one surface isothermal"
+kind = "correlation"
+description = "Nusselt number for fully developed laminar flow in a concentric tube annulus with one surface at a uniform temperature and the other insulated"
+output = "Nu"
+note = "Nu = h*D_h/k with the hydraulic diameter D_h = D_o - D_i; h is for the heated surface, and its heat flux is h*(T_s - T_m)."
+instructions = "Kays and Perkins tabulate Nu for D_i/D_o = 0, 0.05, 0.10, 0.25, 0.50 and 1 (inner heated: 17.46, 11.56, 7.37, 5.74, 4.86; outer heated: 3.66, 4.06, 4.11, 4.23, 4.43, 4.86); between those this interpolates linearly. For turbulent flow, use Dittus–Boelter with D_h and take the inner and outer coefficients as equal."
+assumptions = ["fully developed laminar flow", "one surface isothermal, the other insulated", "constant properties"]
+references = [{ key = "Kays1985" }]
+see_also = ["annulus_laminar_isoflux", "fluids.hydraulic_diameter"]
+
+examples = [
+  { given = { D_i = "25 mm", D_o = "100 mm", heated = "inner" }, expect = { Nu = 7.37 } },
+  { given = { D_i = "50 mm", D_o = "100 mm", heated = "outer" }, expect = { Nu = 4.43 } },
+  { given = { D_i = "75 mm", D_o = "100 mm", heated = "inner" }, expect = { Nu = 5.30 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "fully developed"
+geometry = "annulus"
+surface = "isothermal"
+
+[symbols]
+Nu = { quantity = "Nusselt number of the heated surface, based on D_o - D_i", latex = '\mathrm{Nu}', positive = true }
+D_i = { quantity = "inner tube outside diameter", units = "m", latex = 'D_i', positive = true }
+D_o = { quantity = "outer tube inside diameter", units = "m", latex = 'D_o', positive = true }
+
+[options]
+heated = ["inner", "outer"]
+
+[[cases]]
+when = { heated = "inner", condition = "0.05 <= D_i/D_o < 0.1" }
+equation = "Nu = 17.46 + -118*(D_i/D_o - 0.05)"
+
+[[cases]]
+when = { heated = "inner", condition = "0.1 <= D_i/D_o < 0.25" }
+equation = "Nu = 11.56 + -27.9333*(D_i/D_o - 0.1)"
+
+[[cases]]
+when = { heated = "inner", condition = "0.25 <= D_i/D_o < 0.5" }
+equation = "Nu = 7.37 + -6.52*(D_i/D_o - 0.25)"
+
+[[cases]]
+when = { heated = "inner", condition = "0.5 <= D_i/D_o <= 1" }
+equation = "Nu = 5.74 + -1.76*(D_i/D_o - 0.5)"
+
+[[cases]]
+when = { heated = "outer", condition = "0 <= D_i/D_o < 0.05" }
+equation = "Nu = 3.66 + 8*(D_i/D_o - 0)"
+
+[[cases]]
+when = { heated = "outer", condition = "0.05 <= D_i/D_o < 0.1" }
+equation = "Nu = 4.06 + 1*(D_i/D_o - 0.05)"
+
+[[cases]]
+when = { heated = "outer", condition = "0.1 <= D_i/D_o < 0.25" }
+equation = "Nu = 4.11 + 0.8*(D_i/D_o - 0.1)"
+
+[[cases]]
+when = { heated = "outer", condition = "0.25 <= D_i/D_o < 0.5" }
+equation = "Nu = 4.23 + 0.8*(D_i/D_o - 0.25)"
+
+[[cases]]
+when = { heated = "outer", condition = "0.5 <= D_i/D_o <= 1" }
+equation = "Nu = 4.43 + 0.86*(D_i/D_o - 0.5)"

@@ -1,0 +1,286 @@
+---
+title: Matrices, vectors, index notation and vector calculus
+status: draft
+updated: 2026-12-26
+---
+
+# Matrices, vectors, index notation and vector calculus
+
+`kj.vector` and `kj.matrix` make vectors and matrices with units. A `%%showcalc` line shows them in matrix notation, and the [solver](solver.md) takes a matrix equation as it's written:
+
+```python
+%%showcalc --solve
+K = kj.matrix([[2, -1], [-1, 2]], 'kN/mm')
+F = kj.vector([3, 0], 'kN')
+K @ d == F
+```
+
+> [!example] Output
+> $K = \begin{pmatrix}2 & -1\\ -1 & 2\end{pmatrix}\ \mathrm{kN/mm}$
+>
+> $F = \begin{pmatrix}3\\ 0\end{pmatrix}\ \mathrm{kN}$
+>
+> $K\,d = F$, with the numbers substituted, and ✓
+>
+> **Solved** line 4 for $d$, as a linear system:
+> $d = \begin{pmatrix}2\\ 1\end{pmatrix}\ \mathrm{mm}$
+
+`@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\,n_j$, is written with indices: `sigma[i, j]*n[j]`. [Vector calculus](#vector-calculus), $\nabla T$, has functions: `kj.grad(T, xy)`.
+
+## Making them
+
+| Written | Gives |
+| --- | --- |
+| `kj.vector([3, 0], 'kN')` | a vector, in the units given |
+| `kj.vector([3*kN, 0, F_3])` | a vector of quantities: a plain 0 takes the others' units |
+| `kj.matrix([[2, -1], [-1, 2]], 'kN/mm')` | a matrix, a list for each row |
+| `kj.vector(x)`, `kj.matrix(A)` | a vector or a matrix from an array you already have |
+
+A `Quantity` holding a list, `Quantity([20, 30], 'degC')`, is still a list of values, shown in a row. Arithmetic on a vector gives a vector.
+
+### Elements with different units
+
+A beam's stiffness matrix has forces per length, forces and moments in it. Leave the units off, and each element keeps its own:
+
+```python
+K = kj.matrix([[12*EI/L**3, -6*EI/L**2],
+               [-6*EI/L**2,  4*EI/L   ]])
+F = kj.vector([-5*kN, 0*kN*m])
+```
+
+The units must fit one matrix, so that every product in a row can be added. If they don't, the error names the element.
+
+## In notation
+
+| Written | Shown |
+| --- | --- |
+| `K @ d` | $K\,d$ |
+| `d @ K @ d` | $d^{\mathsf{T}} K\,d$ |
+| `K.T` | $K^{\mathsf{T}}$ |
+| `kj.inv(K)` | $K^{-1}$ |
+| `kj.det(K)` | $\left\lvert K \right\rvert$ |
+| `kj.norm(F)` | $\lVert F \rVert$ |
+| `kj.dot(a, b)`, or `a @ b` | $a \cdot b$ |
+| `kj.cross(r, F)` | $r \times F$ |
+| `d[0]`, `K[0, 1]` | $d_0$, $K_{0,1}$ |
+
+NumPy's own functions (`np.linalg.inv`, `np.linalg.solve`, `np.cross` and so on) are shown the same way. A vector is shown as a column, and one with more than 10 elements as a transposed row.
+
+Two settings change the symbols:
+
+| Setting | Values |
+| --- | --- |
+| `display.vectors` | `"plain"` (default); `"bold"`, $\boldsymbol{K}\,\boldsymbol{d}$; `"arrow"`, $\boldsymbol{K}\,\vec{d}$ |
+| `display.index_start` | `0` (default), or `1` to show `d[0]` as $d_1$, as most textbooks number them. The code still counts from 0 |
+
+```python
+kj.setup("thermo", display={"vectors": "bold", "index_start": 1})
+```
+
+## Matrix equations
+
+An undefined name multiplied by a known matrix is a vector to solve for. Its size comes from the matrix, and its units from the rest of the equation. Declare it to choose its units, or to give a starting guess:
+
+```python
+d = Unknown('mm', size=2)
+X = Unknown('mm/kN', size=(2, 2))   # a matrix
+```
+
+A vector can have both known and unknown elements. Here a bar is fixed at one end, so its displacement is 0 there and the force is the reaction:
+
+```python
+%%showcalc --solve
+d = kj.vector([0, Unknown('mm'), Unknown('mm')])
+R_1 = Unknown('kN')
+F = kj.vector([R_1, 0, 5*kN])
+K @ d == F
+```
+
+This gives `d`, `F` and `R_1` together.
+
+- An equation for one element, `d[0] == 2*mm`, or for all of them, `kj.norm(d) == 5*mm`, works with the matrix equations.
+- A linear system is solved directly, whatever its size. Any other is solved as [the solver](solver.md#how-it-solves) solves scalar equations.
+- With more equations than unknowns, the solver checks that they agree.
+- A singular matrix is reported as one: the equations have no solution, or more than one.
+- [`kj.solve`](solver.md#in-plain-python) takes a matrix equation as text: `kj.solve("K @ d == F")`.
+
+## Index notation
+
+`kj.Index` names the indices. An index that's in a product twice is summed over (Einstein's convention), and any other is free:
+
+```python
+%%showcalc
+i, j, k = kj.Index("i j k")
+delta = kj.kronecker
+sigma = kj.tensor([[80, 30, 0], [30, 40, 0], [0, 0, 0]], 'MPa')
+n = kj.vector([0.6, 0.8, 0])
+t[i] = sigma[i, j]*n[j]
+sigma_m = sigma[k, k]/3
+s[i, j] = sigma[i, j] - sigma_m*delta[i, j]
+```
+
+> [!example] Output
+> $t_i = \sigma_{ij}\,n_j$, with the numbers substituted, and $\begin{pmatrix}72\\ 50\\ 0\end{pmatrix}_i\ \mathrm{MPa}$
+>
+> $\sigma_m = \dfrac{\sigma_{kk}}{3} = 40\ \mathrm{MPa}$
+>
+> $s_{ij} = \sigma_{ij} - \sigma_m\,\delta_{ij}$, and its matrix
+
+- `t[i] = …` makes the whole array `t`, new each time the line runs. The indices on the left are the free indices on the right.
+- With no free index left, the expression is an ordinary quantity: `sigma[k, k]`, `sigma[i, j]*sigma[i, j]`.
+- A number can stand for an index: `sigma[i, 0]` is the first column.
+- With numbers only, `sigma[0, 1]` is an element of the array, as before.
+
+| Written | Shown | |
+| --- | --- | --- |
+| `kj.tensor([[…], […]], 'MPa')` | the array | an array of any number of dimensions, from nested lists |
+| `kj.kronecker[i, j]` | $\delta_{ij}$ | 1 where $i = j$, else 0 |
+| `kj.levi_civita[i, j, k]` | $\varepsilon_{ijk}$ | 1, −1 or 0: `kj.levi_civita[i, j, k]*r[j]*F[k]` is $r \times F$ |
+
+Give either symbol a short name, as with `delta` above. The Kronecker delta takes its size from the arrays it's used with. With none to take it from, it's 3 by 3.
+
+An array of three or more dimensions, such as the stiffness $C_{ijkl}$, is shown by its symbol alone, or by its size where it's made.
+
+### Equations
+
+A `==` between two expressions with the same free indices is a check, or an equation for the solver:
+
+```python
+%%showcalc --solve
+K[i, j]*d[j] == F[i]
+```
+
+An undefined `d` gets its size from the other arrays with its index, and its units from the equation, as it does in `K @ d == F`. An array whose size nothing else gives has to be declared: `tau = Unknown('MPa', size=(2, 2))`.
+
+### Writing the sums out
+
+`#[expand]` adds each element's sum, with its numbers:
+
+```python
+t[i] = sigma[i, j]*n[j]   #[expand]
+```
+
+> [!example] Output
+> $t_i = \sigma_{ij}\,n_j$ and its matrices, then
+>
+> $t_0 = \sigma_{0,0}\,n_0 + \sigma_{0,1}\,n_1 + \sigma_{0,2}\,n_2 = 80\ \mathrm{MPa}\cdot 0.6 + 30\ \mathrm{MPa}\cdot 0.8 + 0\ \mathrm{MPa}\cdot 0 = 72\ \mathrm{MPa}$
+>
+> and the same for $t_1$ and $t_2$
+
+Terms that $\delta_{ij}$ or $\varepsilon_{ijk}$ makes 0 are left out. With `display.index_start` 1 the elements are numbered from 1. A line with more than 100 terms isn't written out, with a warning.
+
+### In plain Python
+
+`t[i] = …` can only fill an array that exists already, so make a new one with `kj.tensor`, giving the indices in the order of the array's dimensions:
+
+```python
+t = kj.tensor(sigma[i, j]*n[j], i)
+C = kj.tensor(lam*delta[i, j]*delta[k, l], i, j, k, l)
+```
+
+`kj.solve("K[i, j]*d[j] == F[i]")` takes an equation as text.
+
+### What's an error
+
+- An index in one product three times, or terms with different free indices.
+- An index that takes a different number of values in two arrays.
+- `t = sigma[i, j]*n[j]`, with a free index and none on the left. The message gives the form to write.
+- `sigma[i, j]**2`: write `sigma[i, j]*sigma[i, j]`.
+- `T[i] = …` where `T` is a table's column. Use another name.
+- A plain NumPy array with an index. Make it a tensor first, `A = kj.tensor(A)`.
+
+### Derivatives
+
+`kj.d(V[i])/kj.d(X[j])` is $\partial V_i/\partial X_j$, with `X` the coordinates, `X = kj.Cartesian(x, y)` (see [Vector calculus](#vector-calculus)). An index in both is summed:
+
+| Written | Shown |
+| --- | --- |
+| `kj.d(V[i])/kj.d(X[i]) == 0` | $\dfrac{\partial V_i}{\partial X_i} = 0$ |
+| `a[i] = V[j]*kj.d(V[i])/kj.d(X[j])` | $a_i = V_j\,\dfrac{\partial V_i}{\partial X_j}$ |
+| `D[i, j] = (kj.d(V[i])/kj.d(X[j]) + kj.d(V[j])/kj.d(X[i]))/2` | $D_{ij} = \dfrac{1}{2}\left(\dfrac{\partial V_i}{\partial X_j} + \dfrac{\partial V_j}{\partial X_i}\right)$, as one fraction |
+
+There's no difference between upper and lower indices ($A^i{}_j$): the components are Cartesian.
+
+## Vector calculus
+
+`kj.grad`, `kj.div`, `kj.curl` and `kj.laplacian` take a field and its coordinates:
+
+```python
+%%showcalc
+x = kj.Variable('m')
+y = kj.Variable('m')
+xy = kj.Cartesian(x, y)
+T = Quantity(300, 'K') + a*x**2 + 2*a*x*y
+q = -k*kj.grad(T, xy)
+e = kj.div(q, xy)
+```
+
+| Written | Shown | Gives |
+| --- | --- | --- |
+| `kj.grad(T, xy)` | $\nabla T$ | a vector |
+| `kj.div(q, xy)` | $\nabla \cdot q$ | a scalar. Of a tensor, the vector $\partial \sigma_{ji}/\partial x_j$ |
+| `kj.curl(V, xy)` | $\nabla \times V$ | a vector of three components, whatever the number of coordinates |
+| `kj.laplacian(T, xy)` | $\nabla^2 T$ | a scalar, or a vector for a vector field |
+| `V @ kj.grad(T, xy)` | $V \cdot \nabla T$ | a scalar |
+
+A field is an expression of the variables, such as `T` above, or an unknown function of them. A vector field is a `kj.vector` with a component for each coordinate given.
+
+### Coordinates
+
+| System | Coordinates |
+| --- | --- |
+| `kj.Cartesian(x, y, z)` | or `(x, y)`, or `(x)` |
+| `kj.Cylindrical(r, theta, z)` | or `(r)`, `(r, theta)`, or `(r, z=z)` |
+| `kj.Spherical(r, theta, phi)` | or `(r)`, `(r, theta)`; θ is measured from the z axis, and φ around it |
+
+- Leave a coordinate out if nothing depends on it and the field has no component along it.
+- The angles are in `'rad'` or `'deg'`. A gradient's component along an angle is $\frac{1}{r}\frac{\partial T}{\partial \theta}$, in K/m.
+- The components of a vector are along the coordinates' own directions: $V_r$, $V_\theta$, $V_z$.
+- The coordinates are always given, since the same field has different derivatives in different systems.
+
+### Written out
+
+`#[expand]` adds the operator written out in its coordinates:
+
+```python
+L = kj.laplacian(T, kj.Cylindrical(r, theta, z))   #[expand]
+```
+
+> [!example] Output
+> $L = \nabla^2 T = \dfrac{1}{r}\dfrac{\partial}{\partial r}\left(r\,\dfrac{\partial T}{\partial r}\right) + \dfrac{1}{r^2}\dfrac{\partial^2 T}{\partial \theta^2} + \dfrac{\partial^2 T}{\partial z^2}$, and its value
+
+The Laplacian of a vector and the divergence of a tensor stay as they are.
+
+### At a point, and for a plot
+
+`kj.at` takes a value for each variable:
+
+```python
+q_1 = kj.at(q, x=1*m, y=50*cm)
+```
+
+With arrays it gives arrays, for a contour or a quiver plot. A vector's components come first: `kj.at(q, x=X, y=Y)[0]` is $q_x$ at each point.
+
+### Equations
+
+`kj.div(V, xy) == 0` checks a known field, everywhere at once. With one coordinate, an unknown field is solved as [any differential equation](solver.md#differential-equations) is:
+
+```python
+%%showcalc --solve
+r = kj.Variable('m')
+rod = kj.Cylindrical(r)
+T = Unknown('degC', of=r)
+k*kj.laplacian(T, rod) + qdot == 0
+kj.at(r*kj.d(T)/kj.d(r), r=0) == 0
+T(R) == T_s
+```
+
+An undefined `T` in `kj.grad(T, xy)` or `kj.laplacian(T, xy)` is made a function of the coordinates. An equation with more than one coordinate is shown, but not solved. For steady conduction in two dimensions, use [`kj.conduction.Grid`](conduction.md).
+
+## Not supported yet
+
+- The [optimizer](optimizer.md) can't solve a matrix equation for each trial of the design variables, and says so.
+- Partial differential equations, which the solver doesn't solve.
+- The operators on a function the solver found numerically. Use `kj.d(T)/kj.d(r)` for its derivative.
+- The comma notation for a derivative, $\sigma_{ij,j}$: write $\partial \sigma_{ij}/\partial x_j$.
+- A name that's a table's column, such as `u` or `T`, can't be an undefined vector. Declare it first, or use another name.

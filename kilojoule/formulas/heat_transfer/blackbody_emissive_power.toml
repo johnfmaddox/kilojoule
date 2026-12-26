@@ -1,0 +1,25 @@
+schema = 1
+name = "Blackbody emissive power"
+aliases = ["Stefan-Boltzmann law", "total emissive power of a blackbody"]
+kind = "law"
+description = "Radiation a blackbody emits per unit area, over all wavelengths and directions"
+equation = "E_b = sigma*T**4"
+output = "E_b"
+note = "The irradiation from large surroundings at T_sur (or the sky at T_sky) is sigma T_sur^4 too."
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["surface_emissive_power", "planck_distribution", "blackbody_band_fraction"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["blackbody"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+E_b = { quantity = "emissive power of a blackbody", units = "W/m^2", latex = "E_b" }
+T = { quantity = "absolute temperature of the surface", units = "K", positive = true }
+
+[[examples]]
+given = { T = 1000 }
+expect = { E_b = 56703.744 }

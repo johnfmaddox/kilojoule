@@ -1,0 +1,31 @@
+schema = 1
+name = "Martin, array of round nozzles"
+aliases = ["Martin impinging jet array", "jet impingement, round nozzle array"]
+kind = "correlation"
+description = "Average Nusselt number over a surface cooled or heated by a regular array of round gas jets"
+equation = "Nubar_D = Pr**0.42*0.5*(1 + ((H/D)/(0.6/A_r**(1/2)))**6)**(-0.05)*2*A_r**(1/2)*(1 - 2.2*A_r**(1/2))/(1 + 0.2*(H/D - 6)*A_r**(1/2))*Re_D**(2/3)"
+display = "Nubar_D = Pr**0.42*0.5*K*G*Re_D**(2/3)"
+output = "Nubar_D"
+note = "D is the nozzle diameter, which Nubar_D and Re_D are based on (Re_D = V_e*D/nu, V_e the jets' exit velocity); H is the distance from the nozzles to the surface. A_r is the nozzle area over the surface area each nozzle serves: pi*D**2/(4*S**2) for an in-line (square) array of pitch S, pi*D**2/(2*sqrt(3)*S**2) for a staggered (triangular) one."
+instructions = "G = 2*A_r**(1/2)*(1 - 2.2*A_r**(1/2))/(1 + 0.2*(H/D - 6)*A_r**(1/2)) is the single-nozzle function (martin_round_nozzle), and K = (1 + ((H/D)/(0.6/A_r**(1/2)))**6)**(-0.05) accounts for the array's faster decay with H/D when H/D > 0.6/A_r**(1/2). For fixed H, the best array has D near 0.2*H and S near 1.4*H."
+assumptions = ["round nozzles, normal to the surface", "uniform surface temperature", "gas jets"]
+range = ["2000 <= Re_D <= 1e5", "2 <= H/D <= 12", "0.004 <= A_r <= 0.04"]
+references = [{ key = "Martin1977" }]
+see_also = ["martin_round_nozzle", "martin_slot_nozzle_array"]
+examples = [
+  { given = { Re_D = 1e4, Pr = 0.7, A_r = 0.01, H = "10 mm", D = "2 mm" }, expect = { Nubar_D = 31.348 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number, based on the nozzle diameter", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+A_r = { quantity = "area ratio, nozzle area over the surface area per nozzle", latex = 'A_r', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }

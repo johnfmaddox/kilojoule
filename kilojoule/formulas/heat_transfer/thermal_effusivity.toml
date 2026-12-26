@@ -1,0 +1,22 @@
+schema = 1
+name = "Thermal effusivity"
+aliases = ["effusivity", "thermal inertia"]
+kind = "definition"
+description = "How readily a material exchanges heat at a surface suddenly brought to another temperature: the weighting of each side's temperature in a contact temperature"
+equation = "e = sqrt(k*rho*c_p)"
+output = "e"
+see_also = ["contact_temperature", "semi_infinite_surface_heat_flux"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+
+[symbols]
+e = { quantity = "thermal effusivity", units = "W*s^0.5/m^2/K", positive = true }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+
+[[examples]]
+given = { k = 0.37, rho = 1100, c_p = 3500 }
+expect = { e = 1193.52 }

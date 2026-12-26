@@ -1,0 +1,32 @@
+schema = 1
+name = "Flat plate, laminar, boundary layer thickness"
+aliases = ["Blasius boundary layer thickness"]
+kind = "correlation"
+description = "Thickness of a laminar velocity boundary layer on a flat plate in parallel flow"
+equation = "delta = 5*x/Re_x**(1/2)"
+output = "delta"
+note = "delta is where the velocity reaches 99% of u_inf. x is measured from the leading edge, and Re_x = u_inf*x/nu."
+instructions = "From Blasius's similarity solution, which reaches 0.992 u_inf at this thickness. The thermal boundary layer is thinner by Pr**(1/3)."
+assumptions = ["laminar boundary layer", "zero pressure gradient", "steady, incompressible flow", "constant properties"]
+range = ["Re_x <= 5e5"]
+references = [{ key = "Blasius1908" }]
+see_also = ["heat_transfer.flat_plate_laminar_thermal_boundary_layer", "flat_plate_laminar_friction_local", "flat_plate_turbulent_boundary_layer"]
+examples = [
+  { given = { x = "1 m", Re_x = 1e5 }, expect = { delta = "0.015811 m" } },
+]
+
+[applies_to]
+flow = "external"
+regime = "laminar"
+geometry = "flat plate"
+
+[symbols]
+delta = { quantity = "velocity boundary layer thickness", units = "m", latex = '\delta', positive = true }
+x = { quantity = "distance from the leading edge", units = "m", positive = true }
+Re_x = { quantity = "local Reynolds number", latex = '\mathrm{Re}_x', positive = true }
+
+[[figures]]
+file = "figures/flat_plate.svg"
+symbols = ["x", "Re_x"]
+caption = "Parallel flow over a flat plate of length L at T_s, free stream u_inf and T_inf: x is measured from the leading edge, and the boundary layer turns turbulent at x_c"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,29 @@
+schema = 1
+name = "Dimensionless conduction heat rate"
+aliases = ["q*_ss"]
+kind = "definition"
+description = "Steady heat rate from an isothermal object to an infinite medium, made dimensionless with the object's area and the characteristic length sqrt(A_s/(4 pi))"
+equation = "q_ss = q*L_c/(k*A_s*(T_1 - T_2))"
+output = "q_ss"
+references = [{ key = "Yovanovich1998" }]
+see_also = ["infinite_medium_conduction", "conduction_shape_factor"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["two-dimensional"]
+
+[intermediates]
+L_c = "sqrt(A_s/(4*pi))"
+
+[symbols]
+q_ss = { quantity = "dimensionless conduction heat rate", latex = "q^*_{ss}", positive = true }
+q = { quantity = "heat rate from the object to the medium", units = "W" }
+L_c = { quantity = "characteristic length, sqrt(A_s/(4 pi))", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the medium", units = "W/m/K", positive = true }
+A_s = { quantity = "active surface area of the object", units = "m^2", positive = true }
+T_1 = { quantity = "temperature of the object", units = "K" }
+T_2 = { quantity = "temperature of the medium far from the object", units = "K" }
+
+[[examples]]
+given = { q = 31.4159265, A_s = 0.0314159265, k = 1, T_1 = 350, T_2 = 300 }
+expect = { q_ss = 1 }

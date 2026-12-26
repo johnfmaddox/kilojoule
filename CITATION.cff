@@ -1,0 +1,27 @@
+# How to cite kiloJoule (Citation File Format, https://citation-file-format.github.io).
+# GitHub's "Cite this repository" button and Zenodo read this file, and so
+# does kj.Sources(); the build copies it into the package (setup.py).
+#
+# With each release, update version and date-released.
+#
+# kiloJoule began in September 2020; its first release on PyPI was version
+# 0.1.0, on 2021-01-23. CFF has no field for a first release.
+cff-version: 1.2.0
+message: "If you use kiloJoule, please cite it as below."
+type: software
+title: "kiloJoule"
+abstract: "A Python package for engineering calculations in Jupyter notebooks, with units, property data and worked solutions, for fluid mechanics, thermodynamics and heat transfer."
+authors:
+  - family-names: "Maddox"
+    given-names: "John F."
+version: "0.7.0"
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/johnfmaddox/kilojoule"
+keywords:
+  - thermodynamics
+  - heat transfer
+  - fluid mechanics
+  - engineering education
+  - units
+  - Jupyter

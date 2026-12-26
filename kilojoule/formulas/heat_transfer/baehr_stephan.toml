@@ -1,0 +1,31 @@
+schema = 1
+name = "Baehr–Stephan, combined entry"
+aliases = ["Baehr-Stephan"]
+kind = "correlation"
+description = "Average Nusselt number for laminar flow in the combined (hydrodynamic and thermal) entry region of a circular tube with a uniform surface temperature"
+equation = "Nubar_D = (3.66/tanh(2.264*Gz_D**(-1/3) + 1.7*Gz_D**(-2/3)) + 0.0499*Gz_D*tanh(1/Gz_D))/tanh(2.432*Pr**(1/6)*Gz_D**(-1/6))"
+output = "Nubar_D"
+note = "Properties at the average mean temperature, (T_m_i + T_m_o)/2. Gz_D = (D/x)*Re_D*Pr is the Graetz number, with x the distance from the inlet over which Nubar_D is averaged (L for the whole tube)."
+instructions = "As Pr grows the denominator goes to 1 and the numerator is the thermal entry solution, within 3 percent of Hausen. For liquids with large property variation, correct with laminar_viscosity_correction."
+assumptions = ["laminar flow", "uniform surface temperature", "velocity and temperature profiles both developing from the inlet", "constant properties"]
+range = ["Pr >= 0.1"]
+references = [{ key = "Baehr2006" }]
+see_also = ["hausen", "graetz_number", "sieder_tate_laminar", "laminar_viscosity_correction"]
+
+examples = [
+  { given = { Gz_D = 50, Pr = 0.7 }, expect = { Nubar_D = 7.0551 } },
+  { given = { Gz_D = 200, Pr = 5 }, expect = { Nubar_D = 10.345 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "combined entry"
+geometry = "circular tube"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number from the inlet to x", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Gz_D = { quantity = "Graetz number", latex = '\mathrm{Gz}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

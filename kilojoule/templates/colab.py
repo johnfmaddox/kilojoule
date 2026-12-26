@@ -1,13 +1,15 @@
 """
     colab
     ~~~~~
-    Combined notebook environment template for Google Colab: stacks
-    :mod:`kilojoule.templates.kSI`, `thermo`, `ht`, and `fluids`.
-"""
-from kilojoule.templates.kSI import *
-from kilojoule.templates.thermo import *
-from kilojoule.templates.ht import *
-from kilojoule.templates.fluids import *
+    Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.colab import *``
+    warns and does what these lines do::
 
-global _in_colab_
-_in_colab_ = True
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI")
+
+    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
+"""
+from kilojoule.templates._shim import load
+
+__all__ = load(globals())

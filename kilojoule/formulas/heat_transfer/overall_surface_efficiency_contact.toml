@@ -1,0 +1,31 @@
+schema = 1
+name = "Overall surface efficiency, fins with a contact resistance"
+kind = "model"
+description = "Overall surface efficiency of an array of fins attached to their base with a thermal contact resistance"
+equation = "eta_oc = 1 - N*A_f/A_t*(1 - eta_f/C_1)"
+output = "eta_oc"
+note = "Without a contact resistance (fins integral with the base), C_1 = 1 and this is overall_surface_efficiency."
+assumptions = ["the same convection coefficient on the fins and the base"]
+see_also = ["overall_surface_efficiency", "fin_array_resistance", "finned_surface_area"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[intermediates]
+C_1 = "1 + eta_f*h*A_f*R_tc/A_cb"
+
+[symbols]
+eta_oc = { quantity = "overall surface efficiency, with the contact resistance", positive = true, latex = "\\eta_{o(c)}" }
+N = { quantity = "number of fins", positive = true }
+A_f = { quantity = "surface area of one fin", units = "m^2", positive = true }
+A_t = { quantity = "total surface area, fins and exposed base", units = "m^2", positive = true }
+eta_f = { quantity = "efficiency of one fin", positive = true }
+C_1 = { quantity = "contact resistance factor", positive = true, latex = "C_1" }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+R_tc = { quantity = "contact resistance per unit area", units = "m^2*K/W", latex = "R''_{t,c}" }
+A_cb = { quantity = "cross-sectional area of a fin at its base", units = "m^2", positive = true, latex = "A_{c,b}" }
+
+[[examples]]
+given = { N = 100, A_f = 0.001, A_t = 0.12, eta_f = 0.9, h = 100, R_tc = 1e-4, A_cb = 1e-5 }
+expect = { eta_oc = 0.561404 }

@@ -1,0 +1,28 @@
+schema = 1
+name = "Blackbody band fraction"
+aliases = ["blackbody radiation function", "F(0-lambda)", "fraction of blackbody emission in a band", "band emission"]
+kind = "law"
+description = "Fraction of a blackbody's emission between wavelengths lambda_1 and lambda_2, which depends on lambda T alone"
+equation = "F = blackbody_fraction(lambda_2*T) - blackbody_fraction(lambda_1*T)"
+output = "F"
+note = "Leave out lambda_1 for the band from 0, F(0 to lambda_2), as Table 12.2 lists it. blackbody_fraction(lambda*T), from kilojoule.symbols, is Planck's distribution integrated from 0 to lambda; the band's emission is F sigma T^4."
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["planck_distribution", "two_band_total_emissivity", "blackbody_emissive_power"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["blackbody"]
+
+[symbols]
+F = { quantity = "fraction of the blackbody's emission in the band", latex = "F_{(\\lambda_1 \\rightarrow \\lambda_2)}" }
+lambda_1 = { quantity = "shorter wavelength of the band", units = "um", default = "0 um", latex = "\\lambda_1" }
+lambda_2 = { quantity = "longer wavelength of the band", units = "um", positive = true, latex = "\\lambda_2" }
+T = { quantity = "absolute temperature of the blackbody", units = "K", positive = true }
+
+[[examples]]
+given = { lambda_1 = 0.4, lambda_2 = 0.7, T = 5800 }
+expect = { F = 0.367658 }
+
+[[examples]]
+given = { lambda_2 = 2, T = 1000 }
+expect = { F = 0.066730 }

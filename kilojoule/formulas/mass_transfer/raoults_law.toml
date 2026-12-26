@@ -1,0 +1,24 @@
+schema = 1
+name = "Raoult's law"
+kind = "law"
+description = "Partial pressure of a species in the gas at a liquid or solid surface, from its mole fraction in the liquid or solid"
+equation = "p_A = x_A*p_A_sat"
+output = "p_A"
+note = "x_A is the mole fraction of A in the liquid or solid, and p_A_sat its saturation pressure at the surface temperature. For a pure liquid or solid (x_A = 1), p_A = p_A_sat."
+instructions = "It applies when the gas phase is ideal and the liquid or solid is mostly species A."
+assumptions = ["ideal gas phase", "high concentration of A in the liquid or solid"]
+references = [{ key = "Bird2002" }]
+see_also = ["henrys_law", "stefan_tube_evaporation"]
+
+examples = [
+  { given = { x_A = 0.9, p_A_sat = "3170 Pa" }, expect = { p_A = 2853 } },
+]
+
+[applies_to]
+mode = "diffusion"
+interface = "evaporation"
+
+[symbols]
+p_A = { quantity = "partial pressure of A in the gas at the surface", units = "Pa", latex = 'p_A(0)' }
+x_A = { quantity = "mole fraction of A in the liquid or solid", latex = 'x_A(0)' }
+p_A_sat = { quantity = "saturation pressure of A at the surface temperature", units = "Pa", latex = 'p_{A,\mathrm{sat}}', positive = true }

@@ -1,0 +1,35 @@
+schema = 1
+name = "Lumped capacitance, temperature"
+aliases = ["lumped capacitance method", "Newtonian cooling of a solid", "lumped system analysis"]
+kind = "model"
+description = "Temperature in time of a solid at a uniform temperature, initially T_i, suddenly exposed to a fluid at T_inf"
+equation = "T = T_inf + (T_i - T_inf)*exp(-t/tau_t)"
+output = "T"
+function_of = "t"
+note = "Leave out t to get T as a function of time. Check Bi = h (V/A_s)/k < 0.1 first: biot_number with L_c = V/A_s."
+assumptions = ["uniform temperature in the solid (Bi = h (V/A_s)/k < 0.1)", "constant properties and h", "fluid temperature constant from t = 0", "no heat generation or radiation"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["lumped_time_constant", "lumped_capacitance_heat_transfer", "biot_number", "one_term_center_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "lumped"]
+
+[intermediates]
+tau_t = "rho*V*c_p/(h*A_s)"
+
+[symbols]
+T = { quantity = "temperature of the solid at time t", units = "K" }
+t = { quantity = "time since the exposure", units = "s" }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+tau_t = { quantity = "thermal time constant, rho V c_p/(h A_s)", units = "s", positive = true, latex = "\\tau_t" }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_s = { quantity = "surface area exposed to the fluid", units = "m^2", positive = true }
+
+[[examples]]
+given = { rho = 8000, V = 1e-6, c_p = 500, h = 100, A_s = 6e-4, T_i = 500, T_inf = 300, t = 60 }
+expect = { T = 381.314 }

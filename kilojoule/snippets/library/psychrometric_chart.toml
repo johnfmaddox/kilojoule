@@ -1,0 +1,19 @@
+name = "Psychrometric chart"
+category = "Diagrams"
+order = 2
+description = "Moist-air states and the processes between them on a psychrometric chart."
+preset = "humid air"
+before = '''
+humid_air = kj.humidair.Properties()
+p[1] = p[2] = Quantity(1, 'atm')
+T[1], rel_hum[1] = Quantity(32, 'degC'), 0.6
+kj.states.fix(1, humid_air)
+T[2], rel_hum[2] = Quantity(14, 'degC'), 0.95
+kj.states.fix(2, humid_air)
+'''
+code = '''
+chart = ${1:humid_air}.psychrometric_chart()
+for i in ${2:[1, 2]}:
+    chart.plot_state(kj.states[i])
+chart.plot_process(kj.states[${3:1}], kj.states[${4:2}], path='${5:straight}');$0
+'''

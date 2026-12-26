@@ -1,0 +1,174 @@
+# The VS Code extension
+
+kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing, and takes homework from the course's files to what you turn in. It has four views:
+
+- **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
+- **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
+- **Homework** has the steps for a course's homework, each run with a click.
+- **Settings** shows the `kilojoule.toml` files that apply to the notebook, and helps to write them.
+
+## Installing it
+
+It isn't on the Marketplace yet. From a clone of kiloJoule's repository:
+
+```bash
+python tools/build_vscode.py
+code --install-extension dist/kilojoule-0.5.0.vsix
+```
+
+or choose **Install from VSIX…** in the Extensions view's `…` menu. The same command makes `kilojoule-instructor-0.2.0.vsix`, a second extension for instructors: see [building and publishing](#building-and-publishing).
+
+It needs the Python and Jupyter extensions, and a Python with kiloJoule in it. It uses the one chosen with **Python: Select Interpreter**, or a `.venv` in the notebook's folder or one above it, as a [course folder](course-files.md) has. To use another, set `kilojoule.pythonPath`.
+
+## Finding a formula
+
+Click the kiloJoule icon in the activity bar, or **Find a Formula** in the notebook's toolbar.
+
+- **Words** search names, descriptions, symbols and sources, as `kj.formulas.search()` does.
+- **Narrow the list** has a drop-down for each way the formulas differ (the flow, the geometry …), and takes a value: `Re_D = 2e4` keeps the formulas whose range admits it.
+- The formula picked is shown below, with its equation, figures, range, assumptions, symbols and sources. A formula under **See also** opens there too.
+
+If the notebook's `kj.setup()` names a textbook, or a profile that does, the sources give that book's equation numbers. A course's own formulas are listed with the rest.
+
+## Inserting it
+
+| Button | Keys | What it does |
+|---|---|---|
+| **Insert cell** | Enter, or a double click | a new cell below the one selected, or the one selected if it's empty |
+| **At cursor** | Ctrl+Enter | where you were typing, in a cell or a Python file |
+| **Copy** | | the call, to paste |
+| **Copy as plain Python** | | the formula as code that runs without kiloJoule |
+
+Each argument is filled in with its symbol's own name, `T_inf=T_inf`. Tab goes from one to the next. An option, such as a geometry, is a list to pick from. If you pick it in the view before inserting, the arguments that choice doesn't use are left out. **find** changes which symbol the call works out.
+
+**Comments** puts each argument on its own line with its meaning and units. **%%showcalc** starts the new cell with it.
+
+## Starting from a snippet
+
+Open **Snippets** under the formulas, or click **Find a Snippet** in the notebook's toolbar. Each snippet is shown with what it gives, its code, and the data its example uses.
+
+- **Insert cell**, **At cursor** and **Copy** work as they do for a formula. Tab goes from one part to fill in to the next. A name or a unit used twice, such as a plot's units and its axis label's, is filled in once.
+- **With example data** puts a cell above it that defines the example's values, so it runs as it is. Run it, see what it does, then put your own names in.
+- The imports it needs are added if the notebook doesn't have them.
+
+In any notebook, without the extension, `kj.snippets.search("plot")` lists them and `kj.snippets.get("line_plot")` shows one to copy.
+
+### Your own snippets
+
+Put a file for each in a `snippets` folder beside the course's `kilojoule.toml`, or beside your own settings file:
+
+```toml
+name = "Report plot"
+category = "Plots"
+description = "A plot as the lab report asks for it."
+imports = ["matplotlib"]          # numpy, matplotlib or pandas; kilojoule is seen from the code
+before = '''
+x = Quantity([0, 10, 20], 'mm')
+T_x = Quantity([80, 65, 57], 'degC')
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(${1:x}.to('${2:mm}').magnitude, ${3:T_x}.to('${4:degC}').magnitude, 'k-')
+ax.set_xlabel('${5:Position} (${2:mm})')
+plt.show()$0
+'''
+```
+
+- `code` is what's inserted. `${1:x}` is a part to fill in, starting as `x`; the same number again repeats it. `${2|left,right|}` is a list to pick from, and `$0` is where the cursor ends. Write a `$` as `\$`.
+- `before` is the example data. Leave it out if the code runs without any.
+- `order = 1` puts it first in its category.
+- A picture with the same name beside it (`report_plot.png`) is shown as what it gives.
+- One with the same file name as one of kiloJoule's replaces it.
+
+A file with a mistake in it is left out, and the view says what's wrong with it.
+
+## Checking and turning in homework
+
+Open **Homework** under the other views, with the notebook you're working on open. Click a step to run it. It runs in the terminal, where you can read what it did. The mark beside a step says how it stands:
+
+| Mark | Meaning |
+|---|---|
+| green check | done, and nothing has changed since |
+| yellow triangle | it ran, and there's something to look at: an answer that isn't right, a cell that stops |
+| clock | something has changed since it ran |
+| empty circle | not run yet |
+| red cross | it didn't finish: the terminal says why |
+
+**Course files**, when the notebook is in a [course folder](course-files.md):
+
+- **Set up the software** installs what the course uses (`uv sync`), and marks itself out of date when your instructor changes it.
+- **Get the latest files** brings in what your instructor has added or changed, and keeps your work.
+
+**The notebook:**
+
+- **Check my answers** runs a copy from the top, and says which cells stop and which answers are right.
+- **Add hand work…** takes a PDF of the worksheet with your hand work on it. Its X takes it out again.
+- **Make the files to turn in** checks the notebook the same way, then puts it, and a PDF or a page anyone can open, in a `Submission` folder. [The course says which](homework.md#what-a-course-takes), or you can, with `kilojoule.homework.format`. A PDF needs LaTeX, and the step says so if it isn't there.
+- **Show the files** opens that folder, to upload them from.
+- **Turn them in…** opens the folder and the web page to upload them to, such as the assignment's on Canvas, if [your course says where](homework.md#what-a-course-takes). You upload them there, signed in as yourself.
+
+**The whole assignment**, when the notebook is one of an assignment's, makes the files for every problem you've started.
+
+**Run all**, beside each heading, runs the steps that aren't done, in order, and stops if one doesn't finish. Your notebook is saved before a step reads it, and only you change what's in it. [Checking and turning in homework](homework.md) says more about what the last steps do, and how to run them yourself.
+
+To get a course's files the first time, choose **Clone the Course's Files** in the empty view, or **Git: Clone** in the command palette, and paste the address your instructor gave you. Then open a notebook in the folder, and **Run all** under **Course files**. The step needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and says so if it isn't there.
+
+## Settings files
+
+Open **Settings** at the bottom of the side bar. It shows which profile the notebook uses, each setting that isn't at its default, and what each `kilojoule.toml` above it sets. Click a line to go to it in its file.
+
+A line with a yellow triangle or a red cross has something wrong with it, and pointing at it says what. **Make my own…** starts a settings file of your own, for how results look in every notebook, and **Open My Settings File** in the command palette opens it.
+
+While you edit a `kilojoule.toml`, a problem bank's `bank.toml` or `problem.toml`, or a grading folder's `grading.toml`:
+
+- mistakes are underlined, and the message says what to write instead
+- Ctrl+Space lists what can go where the cursor is
+- pointing at a setting says what it's for, and its default
+
+[Settings files](settings.md) says what goes in each.
+
+## Building and publishing
+
+A second extension, **kiloJoule for Instructors**, builds what students and graders get, publishes it, and helps [grade what comes back](#grading). It has its own icon in the activity bar, so students never see its buttons. Install it after the first one, from its own `.vsix`.
+
+Its steps work as the Homework view's do: click one to run it in the terminal, the mark says how it stands, and **Run all** does those that are out of date. Your open files are saved before a step reads them.
+
+**Build** is about the notebook or assignment file you used last:
+
+- **This problem**, for a notebook in a [problem folder](assignments.md#problem-folders): **Build it** makes the student version, worksheet, solution, rubric and answers. What the build found to check is listed under it. **Run it from the top, then build** runs the notebook first, and saves it. For a notebook alone in a folder that isn't a problem folder yet, **Run it, and build it as a problem** makes it one.
+- **Versions**, for a problem with [varied givens](problems.md#versions-of-a-problem): each one made so far, and **Make another version…**.
+- **The assignment**: each [assignment](assignments.md#an-assignment) that lists the problem, with its problems, its own build, and **Numbered copies for a class list…**.
+
+**Course** follows a [course file](course-files.md#publishing-a-course). It finds the one in or above the folder you're working in, or choose another with the button at the top.
+
+- **Build what's out of date** builds everything it lists that needs it. **Out of date**, below, has each one with the reason, to build by itself.
+- **Get a copy of the students' repository** clones it, the first time.
+- **See what would be published…** lists it for a date you choose, and writes nothing.
+- **Publish** says how many files it would add, update and remove, and asks. It writes to the copy on your computer, and commits it there.
+- **Push to the students** asks, then sends that copy to the web. Until then, students get nothing.
+- **Coming up** lists the release dates ahead. Click one to go to its line in the course file.
+
+Mistakes in a course file or an assignment file are underlined as you write it: a folder that isn't there, a date that can't be read, a misspelled option. Until a course file's errors are fixed, the view shows them and nothing else.
+
+Everything it does is a command you can type: [`kilojoule.assignments build`](assignments.md#from-a-terminal), and [`kilojoule.course build` and `publish`](course-files.md#building-whats-out-of-date).
+
+## Grading
+
+The instructor's extension also has a **Grade** view, which follows a [grading folder](grading.md) from students' scans and notebooks to a PDF for each to get back.
+
+To start one, choose **Start Grading** in the empty view, or the **+** at the top. It asks for the assignment file or problem, then for the folder to grade in, and writes a `grading.toml` there. The folder holds student records, so choose one apart from the course's files. If it's in a git repository, the view says so.
+
+After that, put the scans in `Scans` and the notebooks in `Submissions/<student>`, and work down the list:
+
+- **Get it ready:** sort the scans, check the notebooks, make the score sheet, score the correct answers, and build a packet for each problem. **Run all** does those that need it, and stops at one that fails.
+- **Type in the names…**, for numbered copies, opens the covers and asks for each copy's name. With a class list, type part of a name and pick it. **Run all** stops here until every copy has one.
+- **Mark:** click **Mark the packets** or **Enter the scores** to open the files in the programs you use for them. The view counts what's finished when you come back to VS Code.
+- **Give it back:** fill in the rubrics, make the PDFs to return, and put the names back.
+
+What a step found to check is listed under it. When a student's work comes in late, the steps it changes are marked out of date. **Open…**, at the end of a group, has the files its steps made.
+
+The view follows the `grading.toml` you opened last, or the one above the file you're working in. The folder button at the top chooses another.
+
+## Where they go
+
+The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas or Snippets opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.

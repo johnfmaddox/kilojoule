@@ -1,0 +1,22 @@
+schema = 1
+name = "Heat capacity rate ratio"
+aliases = ["capacity ratio"]
+kind = "definition"
+description = "Ratio of the smaller to the larger of a heat exchanger's two heat capacity rates"
+equation = "C_r = C_min/C_max"
+output = "C_r"
+note = "0 <= C_r <= 1. C_r = 0 when one stream boils or condenses, since its heat capacity rate is then infinite."
+range = ["C_min <= C_max"]
+see_also = ["heat_capacity_rate", "number_of_transfer_units", "counterflow_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+C_min = { quantity = "smaller heat capacity rate", units = "W/K", positive = true }
+C_max = { quantity = "larger heat capacity rate", units = "W/K", positive = true }
+
+[[examples]]
+given = { C_min = 3000, C_max = 6000 }
+expect = { C_r = 0.5 }

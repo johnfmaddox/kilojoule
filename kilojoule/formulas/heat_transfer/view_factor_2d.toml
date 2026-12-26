@@ -1,0 +1,102 @@
+schema = 1
+name = "View factor, two-dimensional geometries"
+aliases = ["configuration factor", "shape factor (radiation)", "angle factor", "view factors for long surfaces"]
+kind = "model"
+description = "Fraction of the radiation leaving surface i that reaches surface j, for long surfaces (two-dimensional geometries): parallel plates, inclined and perpendicular plates, a three-sided enclosure, parallel cylinders, a cylinder and a parallel strip, a plane and a row of cylinders"
+output = "F_ij"
+note = "The surfaces are infinitely long normal to the page. Widths, radii and spacings need only be in the same units; the view factor is a ratio. F_ji follows by reciprocity."
+assumptions = ["diffuse surfaces, uniform radiosity", "surfaces infinitely long normal to the page"]
+references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
+see_also = ["view_factor_3d", "view_factor_reciprocity", "blackbody_exchange"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+geometry = ["parallel plates"]
+
+[options]
+geometry = ["parallel plates", "inclined plates", "perpendicular plates", "three-sided enclosure", "parallel cylinders", "cylinder and parallel strip", "plane and row of cylinders"]
+
+[[cases]]
+when = { geometry = "parallel plates" }
+intermediates = { W_i = "w_i/L", W_j = "w_j/L" }
+equation = "F_ij = (sqrt((W_i + W_j)**2 + 4) - sqrt((W_j - W_i)**2 + 4))/(2*W_i)"
+
+[[cases]]
+when = { geometry = "inclined plates" }
+equation = "F_ij = 1 - sin(alpha/2)"
+
+[[cases]]
+when = { geometry = "perpendicular plates" }
+equation = "F_ij = (1 + w_j/w_i - sqrt(1 + (w_j/w_i)**2))/2"
+
+[[cases]]
+when = { geometry = "three-sided enclosure" }
+equation = "F_ij = (w_i + w_j - w_k)/(2*w_i)"
+
+[[cases]]
+when = { geometry = "parallel cylinders" }
+intermediates = { R = "r_j/r_i", S = "s/r_i", C = "1 + R + S" }
+equation = "F_ij = (pi + sqrt(C**2 - (R + 1)**2) - sqrt(C**2 - (R - 1)**2) + (R - 1)*arccos(R/C - 1/C) - (R + 1)*arccos(R/C + 1/C))/(2*pi)"
+
+[[cases]]
+when = { geometry = "cylinder and parallel strip" }
+equation = "F_ij = r/(s_1 - s_2)*(arctan(s_1/L) - arctan(s_2/L))"
+
+[[cases]]
+when = { geometry = "plane and row of cylinders" }
+equation = "F_ij = 1 - sqrt(1 - (D/s)**2) + D/s*arctan(sqrt((s**2 - D**2)/D**2))"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+w_i = { quantity = "width of plate i", units = "m", positive = true }
+w_j = { quantity = "width of plate j", units = "m", positive = true }
+w_k = { quantity = "width of the third side, k", units = "m", positive = true }
+L = { quantity = "distance between the plates (parallel plates); from the cylinder's axis to the strip's plane", units = "m", positive = true }
+W_i = { quantity = "w_i/L", positive = true }
+W_j = { quantity = "w_j/L", positive = true }
+alpha = { quantity = "angle between the plates", units = "deg", latex = "\\alpha" }
+r_i = { quantity = "radius of cylinder i", units = "m", positive = true }
+r_j = { quantity = "radius of cylinder j", units = "m", positive = true }
+s = { quantity = "gap between the cylinders' surfaces (parallel cylinders); center-to-center spacing of the row (row of cylinders)", units = "m", positive = true }
+R = { quantity = "r_j/r_i", positive = true }
+S = { quantity = "s/r_i", positive = true }
+C = { quantity = "1 + R + S", positive = true }
+r = { quantity = "radius of the cylinder, j", units = "m", positive = true }
+s_1 = { quantity = "position of one edge of strip i, along it from the foot of the cylinder's axis", units = "m" }
+s_2 = { quantity = "position of the other edge (s_2 < s_1)", units = "m" }
+D = { quantity = "diameter of the cylinders, j", units = "m", positive = true }
+
+[[figures]]
+file = "figures/view_factors_2d.svg"
+symbols = ["w_i", "w_j", "w_k", "L", "alpha", "r_i", "r_j", "s", "r", "s_1", "s_2", "D", "geometry"]
+caption = "The two-dimensional geometries, surface i to surface j, each infinitely long normal to the page"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { w_i = 1, w_j = 1, L = 1, geometry = "parallel plates" }
+expect = { F_ij = 0.414214 }
+
+[[examples]]
+given = { alpha = 60, geometry = "inclined plates" }
+expect = { F_ij = 0.5 }
+
+[[examples]]
+given = { w_i = 1, w_j = 2, geometry = "perpendicular plates" }
+expect = { F_ij = 0.381966 }
+
+[[examples]]
+given = { w_i = 1, w_j = 1, w_k = 1, geometry = "three-sided enclosure" }
+expect = { F_ij = 0.5 }
+
+[[examples]]
+given = { r_i = 1, r_j = 1, s = 1, geometry = "parallel cylinders" }
+expect = { F_ij = 0.110696 }
+
+[[examples]]
+given = { r = 0.1, s_1 = 1, s_2 = -1, L = 1, geometry = "cylinder and parallel strip" }
+expect = { F_ij = 0.0785398 }
+
+[[examples]]
+given = { D = 1, s = 2, geometry = "plane and row of cylinders" }
+expect = { F_ij = 0.657573 }

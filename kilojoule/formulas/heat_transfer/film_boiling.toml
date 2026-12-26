@@ -1,0 +1,45 @@
+schema = 1
+name = "Film pool boiling, cylinder or sphere"
+aliases = ["Bromley", "film boiling"]
+kind = "correlation"
+description = "Average Nusselt number for convection across the vapor film in film pool boiling on a horizontal cylinder or a sphere"
+equation = "Nubar_D = C*(g*(rho_l - rho_v)*(h_fg + 0.80*c_pv*(T_s - T_sat))*D**3/(nu_v*k_v*(T_s - T_sat)))**(1/4)"
+output = "Nubar_D"
+note = "Nubar_D = h_conv*D/k_v. Vapor properties (rho_v, c_pv, nu_v, k_v) at the film temperature T_f = (T_s + T_sat)/2; rho_l and h_fg at T_sat. The term 0.80*c_pv*(T_s - T_sat) adds the sensible energy that superheats the vapor in the film to the latent heat (the corrected latent heat h'_fg)."
+instructions = "At surface temperatures of about 300 °C and above, radiation across the film adds to h_conv: combine them with film_boiling_radiation. C = 0.62 for horizontal cylinders and 0.67 for spheres."
+assumptions = ["stable film boiling of a saturated liquid", "laminar vapor film"]
+references = [{ key = "Bromley1950" }, { key = "Lienhard1987" }]
+see_also = ["film_boiling_radiation", "minimum_heat_flux"]
+
+examples = [
+  { given = { rho_l = "957.9 kg/m^3", rho_v = "0.4902 kg/m^3", h_fg = "2257 kJ/kg", c_pv = "1980 J/kg/K", T_s = "528.15 K", T_sat = "373.15 K", D = "5 mm", nu_v = "3.1110e-5 m^2/s", k_v = "0.0299 W/m/K", geometry = "horizontal cylinder" }, expect = { Nubar_D = 41.652 } },
+  { given = { rho_l = "957.9 kg/m^3", rho_v = "0.4902 kg/m^3", h_fg = "2257 kJ/kg", c_pv = "1980 J/kg/K", T_s = "528.15 K", T_sat = "373.15 K", D = "5 mm", nu_v = "3.1110e-5 m^2/s", k_v = "0.0299 W/m/K", geometry = "sphere" }, expect = { Nubar_D = 45.012 } },
+]
+
+[applies_to]
+phase = "pool boiling"
+geometry = ["horizontal cylinder", "sphere"]
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number of the vapor film, h_conv*D/k_v", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+c_pv = { quantity = "specific heat of the vapor", units = "J/kg/K", latex = 'c_{p,v}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+D = { quantity = "diameter", units = "m", positive = true }
+nu_v = { quantity = "kinematic viscosity of the vapor", units = "m^2/s", latex = '\nu_v', positive = true }
+k_v = { quantity = "thermal conductivity of the vapor", units = "W/m/K", latex = 'k_v', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[options]
+geometry = ["horizontal cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "horizontal cylinder" }
+C = 0.62
+
+[[cases]]
+when = { geometry = "sphere" }
+C = 0.67

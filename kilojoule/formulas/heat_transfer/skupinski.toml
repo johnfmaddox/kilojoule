@@ -1,0 +1,31 @@
+schema = 1
+name = "Skupinski, liquid metal, uniform heat flux"
+aliases = ["Skupinski-Tortel-Vautrey"]
+kind = "correlation"
+description = "Nusselt number for fully developed turbulent flow of a liquid metal in a smooth circular tube with a uniform surface heat flux"
+equation = "Nu_D = 4.82 + 0.0185*Pe_D**0.827"
+output = "Nu_D"
+note = "Properties at the mean temperature. Pe_D = Re_D*Pr is the Peclet number."
+instructions = "The ordinary turbulent correlations (Dittus–Boelter, Gnielinski) don't apply to liquid metals."
+assumptions = ["fully developed turbulent flow", "smooth circular tube", "uniform surface heat flux", "liquid metal"]
+range = ["3.6e3 <= Re_D <= 9.05e5", "3e-3 <= Pr <= 5e-2", "1e2 <= Pe_D <= 1e4"]
+references = [{ key = "Skupinski1965" }]
+see_also = ["seban_shimazaki"]
+
+examples = [
+  { given = { Pe_D = 1000, Re_D = 1e5, Pr = 0.01 }, expect = { Nu_D = 10.420 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = "isoflux"
+
+[symbols]
+Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+Pe_D = { quantity = "Peclet number, Re_D*Pr", latex = '\mathrm{Pe}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }

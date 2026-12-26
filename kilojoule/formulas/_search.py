@@ -1,0 +1,394 @@
+"""Finding formulas (roadmap feature 15, D53)::
+
+    formulas.search("Nusselt")
+    formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")
+    formulas.search("Nusselt").where(Re_D=2e4, Pr=0.7)
+
+:func:`kilojoule.formulas.search` matches words against each formula's
+name, aliases, ID, output, description, ``applies_to`` values and
+assumptions, and gives a :class:`FormulaList`. ``.where(key=value)`` keeps
+the formulas that apply to that value of an ``applies_to`` key; ``.where(symbol=value)`` keeps those whose range admits
+the value, and says which case applies. Under its table a list says which
+``applies_to`` keys and ranges are left to narrow it by.
+"""
+
+import difflib
+import unicodedata
+from collections import Counter
+
+from ._formula import _format_value, _markdown_text, _render_latex
+
+
+def _loose(text):
+    """`text` compared loosely: case, accents and the kind of dash ignored"""
+    text = unicodedata.normalize("NFKD", str(text))
+    text = "".join(c for c in text if not unicodedata.combining(c)).lower()
+    for dash in "–—‐":
+        text = text.replace(dash, "-")
+    return text
+
+
+def _haystack(formula):
+    """What a search looks in, for `formula`: ``(name part, the rest)``"""
+    name = " ".join([formula.id, formula.qualified_id, formula.name, *formula.aliases])
+    output = formula.symbols[formula.output].label if formula.output else ""
+    applies = [v for values in formula.applies_to.values() for v in values]
+    rest = " ".join([output, formula.description, *applies, *formula.assumptions])
+    return _loose(name), _loose(rest)
+
+
+def _as_tuple(value):
+    return tuple(value) if isinstance(value, (list, tuple, set, frozenset)) else (value,)
+
+
+class FormulaList:
+    """Formulas a search found: a list that can be indexed and iterated,
+    whose formulas are also reached by ID (``found.hilpert``), and that
+    narrows with :meth:`where` and :meth:`search`
+
+    Shown, it's a table of the formulas, what they apply to, their ranges and sources,
+    with what's left to narrow by under it.
+
+    :ivar query: the words searched for
+    :ivar applies_to: ``applies_to`` key -> the values asked for, from :meth:`where`
+    :ivar given: symbol -> the value asked for, from :meth:`where`
+    :ivar left_out: ``(formula, why)`` for each formula :meth:`where`
+        dropped because of its range or units
+    """
+
+    def __init__(self, formulas, query="", applies_to=None, given=None, left_out=None):
+        self._formulas = list(formulas)
+        self.query = query
+        self.applies_to = dict(applies_to or {})
+        self.given = dict(given or {})
+        self.left_out = list(left_out or [])
+        self._status = {}  # qualified ID -> what applies for `given`
+        if self.given:
+            self._formulas, dropped = self._judge(self._formulas)
+            self.left_out += dropped
+
+    def _derived(self, formulas, **changes):
+        fields = dict(query=self.query, applies_to=self.applies_to, given=self.given, left_out=self.left_out)
+        fields.update(changes)
+        return FormulaList(formulas, **fields)
+
+    # ------------------------------------------------------------- the list
+
+    def __iter__(self):
+        return iter(self._formulas)
+
+    def __len__(self):
+        return len(self._formulas)
+
+    def __bool__(self):
+        return bool(self._formulas)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return self._derived(self._formulas[index])
+        if isinstance(index, str):
+            return self._by_id(index)
+        return self._formulas[index]
+
+    def __contains__(self, item):
+        if isinstance(item, str):
+            return any(item in (f.id, f.qualified_id) for f in self)
+        return item in self._formulas
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        try:
+            return self._by_id(name)
+        except KeyError as error:
+            raise AttributeError(error.args[0]) from None
+
+    def __dir__(self):
+        return [*super().__dir__(), *(f.id for f in self)]
+
+    def _by_id(self, name):
+        found = [f for f in self if name in (f.id, f.qualified_id)]
+        if len(found) == 1:
+            return found[0]
+        if found:
+            raise KeyError(f"{name!r} is in more than one set: "
+                           + ", ".join(f.qualified_id for f in found))
+        hint = difflib.get_close_matches(name, [f.id for f in self], n=1)
+        raise KeyError(f"these formulas don't include {name!r}"
+                       + (f"; did you mean {hint[0]!r}?" if hint else ""))
+
+    @property
+    def ids(self):
+        """Each formula's full ID, ``"set.id"``"""
+        return [f.qualified_id for f in self]
+
+    # ------------------------------------------------------------ narrowing
+
+    def search(self, text=""):
+        """The formulas whose name, aliases, ID, output, description,
+        ``applies_to`` values or assumptions have every word of `text`, in any order,
+        case and accents ignored; those that match in their name first"""
+        words = [_loose(w) for w in str(text).split()]
+        if not words:
+            return self
+        scored = []
+        for formula in self:
+            name, rest = _haystack(formula)
+            if all(w in name or w in rest for w in words):
+                scored.append((-sum(w in name for w in words), formula))
+        scored.sort(key=lambda item: item[0])  # stable: the library's order otherwise
+        query = " ".join(filter(None, [self.query, str(text).strip()]))
+        return self._derived([f for _, f in scored], query=query)
+
+    def where(self, **conditions):
+        """The formulas that fit `conditions`
+
+        - ``key=value`` for an ``applies_to`` key (``flow="external"``)
+          keeps those that apply to that value;
+          a list of values keeps those with any of them. A value the sets
+          don't have raises ``ValueError``, with a suggestion.
+        - ``symbol=value`` (``Re_D=2e4``, ``D=Quantity(2, "cm")``) keeps
+          those whose range admits the value, in their own units, and
+          shows which case applies. A formula whose range doesn't mention
+          the symbol stays, marked "range not stated"; one that doesn't
+          use the symbol is dropped, and one where it has other units is
+          left out, saying so.
+        """
+        vocabulary = self.vocabulary()
+        symbols = {n for f in self for n in f.symbols}
+        applies, given = dict(self.applies_to), dict(self.given)
+        kept = list(self._formulas)
+        for key, value in conditions.items():
+            if key in vocabulary:
+                values = _as_tuple(value)
+                for v in values:
+                    if v not in vocabulary[key]:
+                        hint = difflib.get_close_matches(str(v), [str(c) for c in vocabulary[key]], n=1)
+                        raise ValueError(
+                            f"{key}={v!r}: the values of {key} are {', '.join(map(repr, vocabulary[key]))}"
+                            + (f"; did you mean {hint[0]!r}?" if hint else ""))
+                applies[key] = values
+                kept = [f for f in kept if set(f.applies_to.get(key, ())) & set(values)]
+            elif key in symbols:
+                given[key] = value
+                kept = [f for f in kept if key in f.symbols]
+            else:
+                choices = sorted(vocabulary) + sorted(symbols)
+                hint = difflib.get_close_matches(key, choices, n=1)
+                raise ValueError(
+                    f"{key!r} is neither an applies_to key nor a symbol of these formulas; applies_to keys: "
+                    f"{', '.join(sorted(vocabulary)) or 'none'}"
+                    + (f". Did you mean {hint[0]!r}?" if hint else ""))
+        return self._derived(kept, applies_to=applies, given=given)
+
+    def _judge(self, formulas):
+        """``(kept, left out)`` for `self.given`, and each kept formula's
+        status: the case that applies, ranges not stated or not checked"""
+        kept, dropped = [], []
+        for formula in formulas:
+            values, why = {}, None
+            for name, value in self.given.items():
+                if name not in formula.symbols:
+                    continue
+                try:
+                    values[name] = formula._convert(name, value)
+                except TypeError as error:
+                    why = str(error).removeprefix(f"{formula.name}: ")
+                    break
+            if why is None:
+                magnitudes = formula._magnitudes(formula.with_defaults(values))
+                failed = [c for c in formula.range if c.holds(magnitudes) is False]
+                if failed:
+                    why = "outside its range: " + "; ".join(f"${c.latex(formula._latex_names())}$" for c in failed)
+            status = []
+            if why is None and formula.cases:
+                # the cases the values allow; an option isn't given here
+                magnitudes = formula._magnitudes(formula.with_defaults(values))
+                possible = [c for c in formula.cases
+                            if c.condition is None or c.condition.holds(magnitudes) is not False]
+                if not possible:
+                    why = "no case applies: " + "; ".join(
+                        f"${c.condition.latex(formula._latex_names())}$" for c in formula.cases if c.condition)
+                elif len(possible) == 1 and possible[0].condition is not None:
+                    status.append(formula._case_latex(possible[0]))
+            if why is not None:
+                dropped.append((formula, why))
+                continue
+            for name in values:
+                about = [c for c in formula.range if name in c.names]
+                if not about:
+                    status.append(f"range of {_latex(formula, name)} not stated")
+                else:
+                    unchecked = [c for c in about
+                                 if c.holds(formula._magnitudes(formula.with_defaults(values))) is None]
+                    if unchecked:
+                        status.append("not checked: " + "; ".join(
+                            f"${c.latex(formula._latex_names())}$" for c in unchecked))
+            self._status[formula.qualified_id] = status
+            kept.append(formula)
+        return kept, dropped
+
+    # ----------------------------------------------------------- summaries
+
+    def vocabulary(self):
+        """``applies_to`` key -> the values it can take: those the formulas' sets
+        declare, then any others the formulas use"""
+        from ._sets import library
+
+        sets = library.sets()
+        vocabulary = {}
+        for formula in self:
+            declared = sets[formula.set].applies_to if formula.set in sets else {}
+            for key, values in declared.items():
+                vocabulary.setdefault(key, list(values))
+        for formula in self:
+            for key, values in formula.applies_to.items():
+                known = vocabulary.setdefault(key, [])
+                known += [v for v in values if v not in known]
+        return {k: tuple(v) for k, v in vocabulary.items()}
+
+    def applies_to_counts(self):
+        """``applies_to`` key -> Counter of the values these formulas have,
+        for the keys that would narrow the list (more than one value, or not on
+        every formula), in the sets' order"""
+        counts = {}
+        for key, values in self.vocabulary().items():
+            counter = Counter(v for f in self for v in f.applies_to.get(key, ()) if v in values)
+            have = sum(1 for f in self if f.applies_to.get(key))
+            if counter and (len(counter) > 1 or have < len(self)):
+                counts[key] = Counter({v: counter[v] for v in values if counter[v]})
+        return counts
+
+    @property
+    def figures(self):
+        """The figures of these formulas, each once, headed by the formulas
+        that have it: a cell's last line, they're shown"""
+        from ._figures import Figures
+
+        order, users = [], {}
+        for formula in self:
+            for figure in formula.figures:
+                if figure.path not in users:
+                    order.append(figure)
+                    users[figure.path] = []
+                users[figure.path].append(formula)
+        labels = ["**" + _markdown_text("; ".join(f.name for f in users[figure.path])) + "**"
+                  for figure in order]
+        return Figures(order, labels)
+
+    def ranges(self):
+        """The symbols these formulas state a range for, most used first:
+        what ``.where(symbol=value)`` can narrow by"""
+        counter = Counter()
+        for formula in self:
+            known = formula._magnitudes(formula.defaults)
+            names = {n for c in formula.range for n in c.names if any(c.bounds(n, known))}
+            names |= {n for case in formula.cases if case.condition for n in case.condition.names}
+            # a symbol with a default is set, not narrowed by
+            counter.update(names - set(self.given) - formula.defaults.keys())
+        return [n for n, _ in counter.most_common()]
+
+    def _heading(self):
+        what = f"{len(self)} formula{'s' if len(self) != 1 else ''}"
+        if self.query:
+            what += f' for "{self.query}"'
+        asked = [f"{k} = {' or '.join(map(str, v))}" for k, v in self.applies_to.items()]
+        asked += [f"{k} = {_format_value(v)}" for k, v in self.given.items()]
+        if asked:
+            what += ", where " + ", ".join(asked)
+        return what
+
+    def markdown(self, thumbnails=False):
+        """The table, with what's left to narrow by under it
+
+        :param thumbnails: give the table a column of small copies of each
+            formula's figures, as inline images (how a notebook shows it,
+            unless ``params["formulas.thumbnails"]`` is False)
+        """
+        lines = [f"**{_markdown_text(self._heading())}**", ""]
+        thumbnails = thumbnails and any(f.figures for f in self)
+        if self:
+            header = ["Formula", "Gives", "Applies to", "Range", "Source"]
+            if thumbnails:
+                header.insert(1, "Figure")
+            if self.given:
+                header.append("Here")
+            lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+            for f in self:
+                latex = f._latex_names()
+                row = [
+                    (f"[**{_cell(f.name)}**]({f.docs_url})" if f.docs_url else f"**{_cell(f.name)}**")
+                    + f" `{f.qualified_id}`",
+                    f"${_render_latex(f.output, latex)}$" if f.output else "—",
+                    _cell(", ".join(v for values in f.applies_to.values() for v in values)) or "—",
+                    "; ".join(f"${c.latex(latex)}$" for c in f.range) or "not stated",
+                    _cell(f.source) or "—",
+                ]
+                if thumbnails:
+                    row.insert(1, "<br>".join(figure.thumbnail() for figure in f.figures))
+                if self.given:
+                    row.append(_cell("; ".join(self._status.get(f.qualified_id, []))) or "in range")
+                lines.append("| " + " | ".join(row) + " |")
+            lines.append("")
+        hints = self._hints()
+        if hints:
+            lines += ["Narrow with `.where(…)`:", ""] + [f"- {_markdown_text(h)}" for h in hints] + [""]
+        drawn = len({figure.path for f in self for figure in f.figures})
+        if drawn:
+            which = "the figure" if drawn == 1 else f"the {drawn} figures"
+            lines += [f"`.figures` shows {which} of {'this formula' if len(self) == 1 else 'these formulas'}.", ""]
+        if self.left_out:
+            lines += ["Left out:", ""]
+            lines += [f"- {_cell(f.name)} (`{f.qualified_id}`): {_cell(why)}" for f, why in self.left_out]
+            lines.append("")
+        return "\n".join(lines).rstrip() + "\n"
+
+    def _hints(self, code=lambda text: f"`{text}`"):
+        hints = []
+        if len(self) < 2:
+            return hints
+        for key, counter in self.applies_to_counts().items():
+            hints.append(f"{key}: " + ", ".join(f"{v} ({n})" for v, n in counter.items()))
+        ranges = self.ranges()
+        if ranges:
+            hints.append(f"ranges: {', '.join(ranges)}, e.g. {code(f'.where({ranges[0]}=…)')}")
+        return hints
+
+    def _repr_markdown_(self):
+        from .._params import params
+
+        return self.markdown(thumbnails=params["formulas.thumbnails"])
+
+    def __str__(self):
+        return self.markdown()
+
+    def __repr__(self):
+        lines = [self._heading() + (":" if self else "")]
+        width = max((len(f.qualified_id) for f in self), default=0)
+        for f in self:
+            applies = ", ".join(v for values in f.applies_to.values() for v in values)
+            lines.append(f"  {f.qualified_id:<{width}}  {f.name}" + (f" ({applies})" if applies else ""))
+        hints = self._hints(code=str)
+        if hints:
+            lines.append("Narrow with .where(…):")
+            lines += [f"  {h}" for h in hints]
+        if self.left_out:
+            lines.append("Left out:")
+            lines += [f"  {f.qualified_id}: {why.replace('$', '')}" for f, why in self.left_out]
+        return "\n".join(lines)
+
+
+def _latex(formula, name):
+    return f"${_render_latex(name, formula._latex_names())}$"
+
+
+def _cell(text):
+    """`text` for a Markdown table cell"""
+    return _markdown_text(str(text)).replace("|", "\\|")
+
+
+def search(formulas, text="", **conditions):
+    """:class:`FormulaList` of `formulas` matching `text`, narrowed by
+    `conditions` (see :meth:`FormulaList.where`)"""
+    found = FormulaList(formulas).search(text)
+    return found.where(**conditions) if conditions else found

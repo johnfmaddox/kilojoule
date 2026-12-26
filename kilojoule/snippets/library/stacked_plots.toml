@@ -1,0 +1,20 @@
+name = "Two plots, one above the other"
+category = "Plots"
+order = 7
+description = "Two quantities with different units against the same x, their x axes lined up."
+imports = ["numpy", "matplotlib"]
+before = '''
+t = Quantity(np.linspace(0, 60, 121), 'min')
+T_tank = Quantity(20 + 40*(1 - np.exp(-t.magnitude/15)), 'degC')
+Qdot_loss = Quantity(0.6*(1 - np.exp(-t.magnitude/15)), 'kW')
+'''
+code = '''
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6, 5), sharex=True)
+ax1.plot(${1:t}.to('${2:min}').magnitude, ${3:T_tank}.to('${4:degC}').magnitude)
+ax1.set_ylabel('${5:Temperature} (${6:°C})')
+ax2.plot(${1:t}.to('${2:min}').magnitude, ${7:Qdot_loss}.to('${8:kW}').magnitude, color='C1')
+ax2.set_ylabel('${9:Heat loss} (${8:kW})')
+ax2.set_xlabel('${10:Time, \$t\$} (${2:min})')
+fig.tight_layout()
+plt.show()$0
+'''

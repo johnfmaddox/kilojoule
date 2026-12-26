@@ -1,0 +1,32 @@
+schema = 1
+name = "Churchill–Chu, horizontal cylinder"
+kind = "correlation"
+description = "Average Nusselt number for free convection from a long horizontal cylinder"
+equation = "Nubar_D = (0.60 + 0.387*Ra_D**(1/6)/(1 + (0.559/Pr)**(9/16))**(8/27))**2"
+output = "Nubar_D"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; the Rayleigh number uses the diameter D."
+instructions = "Morgan's power laws give the same quantity in pieces over 1e-10 <= Ra_D <= 1e12."
+assumptions = ["long isothermal cylinder", "quiescent surroundings"]
+range = ["1e-5 <= Ra_D <= 1e12"]
+references = [{ key = "Churchill1975b" }]
+see_also = ["morgan"]
+
+examples = [
+  { given = { Ra_D = 1e6, Pr = 0.7 }, expect = { Nubar_D = 14.510 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "horizontal cylinder"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Ra_D = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/horizontal_cylinder_free_convection.svg"
+symbols = ["Ra_D", "Nubar_D"]
+caption = "Free convection from a long horizontal cylinder of diameter D at T_s in still fluid at T_inf, in cross section (a hot cylinder shown): the boundary layer leaves the top as a plume, and Ra_D uses the diameter D"
+credit = "Drawn for kiloJoule, MIT license"

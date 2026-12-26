@@ -1,4 +1,4 @@
-"""kiloJoule magics module
+r"""kiloJoule magics module
 
 This module provides magics classes for parsing python code as text and
 formatting for display using \LaTeX. The primary use case is coverting
@@ -7,12 +7,53 @@ caculations from symbolic to final numeric solution in a multiline
 equation.
 """
 
+from argparse import ArgumentTypeError
+
+from ._params import SOLVER_METHODS
 from .display import Calculations
+from .rubric._markers import normalize_passes
 
 from IPython import get_ipython
+from IPython.core.error import UsageError
 from IPython.core.magic import Magics, magics_class, line_cell_magic, needs_local_scope
 from IPython.core.magic_arguments import argument, magic_arguments, parse_argstring
 
+
+def _refuse_repeat_flags(line):
+    """``--repeat-for`` and ``--repeat-n`` (``-r``, ``-n``) were removed:
+    say what replaces them, rather than that they're unknown"""
+    # imported here: `python -m kilojoule.migrate` imports kilojoule,
+    # and so this module, before it runs kilojoule.migrate
+    from .migrate import repeat_flags
+
+    try:
+        repeats, _ = repeat_flags(f"%%showcalc {line}")
+    except ValueError:
+        return
+    if repeats:
+        flag, value, kind = repeats[0]
+        loop = f"for {value.strip()}:" if kind == "for" else f"for _ in range({value.strip()}):"
+        raise UsageError(
+            f"%%showcalc {flag} was removed: write the loop in the cell instead, "
+            f"`{loop}` with the code indented below it. "
+            "python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells."
+        )
+
+
+def _solve(text):
+    """``--solve METHOD``: one of :data:`~kilojoule._params.SOLVER_METHODS`"""
+    if text not in SOLVER_METHODS:
+        raise ArgumentTypeError(
+            f"--solve takes no value, or one of {', '.join(SOLVER_METHODS)}, not {text!r}")
+    return text
+
+
+def _passes(text):
+    """``--passes``: a positive number or ``all``"""
+    try:
+        return normalize_passes(text)
+    except ValueError as e:
+        raise ArgumentTypeError(str(e)) from None
 
 @magics_class
 class ShowCalcMagics(Magics):
@@ -68,19 +109,59 @@ class ShowCalcMagics(Magics):
         help="Don't show extra output for debugging",
     )
     @argument(
-        "-r",
-        "--repeat-for",
-        dest="repeat_for",
-        default=False,
-        help="Repeat the calculations in the cell for the specified generator expression, i.e. 'x in range(4)'",
+        "--passes",
+        dest="passes",
+        type=_passes,
+        default=None,
+        metavar="N",
+        help=(
+            "How many passes of a loop to show: a number, or 'all'. A longer "
+            "loop shows the first ones, a vertical ellipsis and the last. Default: 5 "
+            "for a for loop, and the last pass of a while loop"
+        ),
     )
     @argument(
-        "-n",
-        "--repeat-n",
-        dest="repeat_n",
-        type=int,
+        "--strict",
         default=False,
-        help="Repeat the calculations in the cell the specified number of times",
+        action="store_true",
+        help=(
+            "Stop at the first undefined name, as Python does. Without it, an "
+            "undefined name is an unknown: lines that use it are shown with it "
+            "highlighted, and the cell ends with a list of its unknowns"
+        ),
+    )
+    @argument(
+        "--solve",
+        dest="solve",
+        default=None,
+        nargs="?",
+        const=True,
+        type=_solve,
+        metavar="METHOD",
+        help=(
+            "Solve this cell's equations for its unknowns, whatever the solver.enabled "
+            "setting says; with a METHOD (auto, symbolic or numeric), that way rather "
+            "than the solver.method setting's"
+        ),
+    )
+    @argument(
+        "--no-solve",
+        dest="solve",
+        default=None,
+        action="store_false",
+        help="Don't solve this cell's equations, whatever the solver.enabled setting says",
+    )
+    @argument(
+        "--rubric",
+        dest="rubric",
+        default=None,
+        metavar="LETTERS",
+        help=(
+            "How this cell's rubric-marked calculations (#[3] ...) appear in the "
+            "rubric: any of s (symbolic), n (numbers substituted), r (result), "
+            "e.g. '--rubric sr'. Default: the notebook-wide setting from "
+            "kilojoule.rubric.set_rubric_display(), else match the cell's own display"
+        ),
     )
     @needs_local_scope
     @line_cell_magic
@@ -90,8 +171,19 @@ class ShowCalcMagics(Magics):
 
         As a line magic (`%showcalc <code>`), formats `<code>` directly. As
         a cell magic (`%%showcalc [flags]`), parses `line` for the
-        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `-r`, `-n` flags registered above
-        and formats the cell body accordingly.
+        `-c`/-C`, `-p`/`-P`, `-v`/`-V`, `--passes`, `--strict`,
+        `--solve`/`--no-solve`, `--rubric` flags
+        registered above and formats the cell body accordingly.
+
+        A marker comment changes how one line of the cell is shown:
+        ``#[hide]`` runs it without showing it, ``#[box]`` boxes the
+        result, and ``#[show=sr]`` picks the stages shown (s symbolic, n
+        numbers substituted, r result), whatever ``-p``/``-P`` says. They
+        go at the end of the line or on the line above, and combine with a
+        rubric marker: ``#[3 show=r box] Compressor power``. On a ``for``
+        or ``while`` line, ``#[passes=8]`` or ``#[passes=all]`` sets how
+        many passes of the loop are shown, as ``--passes`` does for the
+        cell.
 
         :param line: for a line magic, the code to format; for a cell
             magic, the flag string (Default value = None)
@@ -101,6 +193,7 @@ class ShowCalcMagics(Magics):
         if cell is None:
             Calculations(execute=True, namespace=local_ns, input_string=line)
         else:
+            _refuse_repeat_flags(line)
             args = parse_argstring(self.showcalc, line)
             Calculations(namespace=local_ns, input_string=cell, **vars(args))
 

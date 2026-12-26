@@ -1,0 +1,34 @@
+schema = 1
+name = "Laminar thermal entry length"
+kind = "correlation"
+description = "Distance from the start of heating in a circular tube to where laminar flow is thermally fully developed"
+equation = "x_fd_t = 0.05*Re_D*Pr*D"
+output = "x_fd_t"
+note = "Re_D = u_m*D/nu, with u_m the mean velocity. It is the hydrodynamic entry length times Pr."
+instructions = "0.05 is a round, slightly long value: exact solutions reach the fully developed Nusselt number within a few percent somewhat sooner, a little sooner for a uniform surface temperature than for a uniform heat flux. With Pr > 1 the velocity profile develops first, so a thermal entry correlation such as Hausen's suits the flow; with Pr < 1 the temperature profile develops first. For turbulent flow the thermal entry length is about 10 diameters, nearly independent of Re_D and Pr."
+assumptions = ["laminar flow", "constant properties"]
+range = ["Re_D < 2300"]
+references = [{ key = "Shah1978" }]
+see_also = ["fluids.laminar_hydrodynamic_entry_length", "hausen"]
+examples = [
+  { given = { Re_D = 1000, Pr = 7, D = "10 mm" }, expect = { x_fd_t = "3.5 m" } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = ["developing", "thermal entry"]
+geometry = "circular tube"
+
+[symbols]
+x_fd_t = { quantity = "thermal entry length", units = "m", latex = 'x_{\mathrm{fd},t}', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D", "Re_D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

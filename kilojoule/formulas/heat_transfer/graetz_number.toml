@@ -1,0 +1,23 @@
+schema = 1
+name = "Graetz number"
+kind = "definition"
+description = "Graetz number for laminar flow through a tube of length L, the inverse of the dimensionless distance from the start of heating"
+equation = "Gz_D = (D/L)*Re_D*Pr"
+output = "Gz_D"
+note = "A large Gz_D means a short tube, where the thermal entry region covers much of the length; as Gz_D falls the flow approaches thermally fully developed."
+see_also = ["hausen"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+
+[symbols]
+Gz_D = { quantity = "Graetz number", latex = '\mathrm{Gz}_D', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+L = { quantity = "tube length", units = "m", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[examples]]
+given = { D = 0.05, L = 25, Re_D = 1000, Pr = 7 }
+expect = { Gz_D = 14.0 }

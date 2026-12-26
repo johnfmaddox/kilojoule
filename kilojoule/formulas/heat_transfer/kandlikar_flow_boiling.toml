@@ -1,0 +1,53 @@
+schema = 1
+name = "Kandlikar, saturated flow boiling in a tube"
+aliases = ["Kandlikar", "flow boiling", "two-phase flow boiling"]
+kind = "correlation"
+description = "Heat transfer coefficient of saturated flow boiling inside horizontal and vertical tubes"
+output = "h"
+note = "h_sp is the single-phase coefficient of liquid alone flowing at the same mass flux (Gnielinski or Dittus-Boelter with liquid properties). Bo = q_flux/(m_flux*h_fg) is the boiling number and Fr = (m_flux/rho_l)**2/(g*D) the Froude number. Properties at T_sat."
+instructions = "h is h_sp times the larger of two forms, one for convective boiling and one for nucleate boiling. G_sf depends on the fluid and the tube (kandlikar_surface_fluid_parameter): 1 for stainless steel. f(Fr) = 1 for vertical tubes and for horizontal tubes with Fr >= 0.04, and 2.63*Fr**0.3 for horizontal tubes with Fr < 0.04. The mean vapor mass fraction X follows from an energy balance (isoflux_tube_quality)."
+assumptions = ["saturated flow boiling", "conventional tube (Confinement number below about 1/2)"]
+range = ["X <= 0.8"]
+references = [{ key = "Kandlikar1990" }, { key = "Kandlikar1999" }]
+see_also = ["kandlikar_surface_fluid_parameter", "isoflux_tube_quality", "gnielinski", "dittus_boelter"]
+
+examples = [
+  { given = { h_sp = "3000 W/m^2/K", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", X = 0.2, q_flux = "100 kW/m^2", m_flux = "200 kg/s/m^2", h_fg = "2257 kJ/kg", G_sf = 1, D = "10 mm", orientation = "vertical" }, expect = { h = 33764 } },
+  { given = { h_sp = "3000 W/m^2/K", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", X = 0.2, q_flux = "100 kW/m^2", m_flux = "200 kg/s/m^2", h_fg = "2257 kJ/kg", G_sf = 1, D = "10 mm", orientation = "horizontal" }, expect = { h = 33764 } },
+  { given = { h_sp = "3000 W/m^2/K", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", X = 0.2, q_flux = "100 kW/m^2", m_flux = "50 kg/s/m^2", h_fg = "2257 kJ/kg", G_sf = 1, D = "20 mm", orientation = "horizontal" }, expect = { h = 33461 } },
+  { given = { h_sp = "3000 W/m^2/K", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", X = 0.02, q_flux = "500 kW/m^2", m_flux = "200 kg/s/m^2", h_fg = "2257 kJ/kg", G_sf = 1, D = "10 mm", orientation = "vertical" }, expect = { h = 28863 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+phase = "flow boiling"
+geometry = "circular tube"
+
+[symbols]
+h = { quantity = "flow boiling heat transfer coefficient", units = "W/m^2/K", positive = true }
+h_sp = { quantity = "single-phase coefficient of the liquid alone", units = "W/m^2/K", latex = 'h_{\mathrm{sp}}', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+X = { quantity = "mean vapor mass fraction (quality)", latex = '\overline{X}', positive = true }
+q_flux = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s", positive = true }
+m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+G_sf = { quantity = "surface-fluid parameter", latex = 'G_{s,f}', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[options]
+orientation = ["vertical", "horizontal"]
+
+[[cases]]
+when = { orientation = "vertical" }
+equation = "h = h_sp*((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*1 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*1 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + abs((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*1 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) - (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*1 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf)))/2"
+
+[[cases]]
+when = { orientation = "horizontal", condition = "(m_flux/rho_l)**2/(g*D) >= 0.04" }
+equation = "h = h_sp*((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*1 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*1 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + abs((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*1 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) - (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*1 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf)))/2"
+
+[[cases]]
+when = { orientation = "horizontal", condition = "(m_flux/rho_l)**2/(g*D) < 0.04" }
+equation = "h = h_sp*((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + abs((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) - (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf)))/2"

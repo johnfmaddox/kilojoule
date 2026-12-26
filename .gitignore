@@ -4,6 +4,8 @@ kilojoule-imports
 **/Cengel*Data/
 **/Bergman*Data/
 kilojoule/_version.py
+# written by the kilojoule.formulas._sphinx extension each docs build
+docs/formulas/
 
 
 # Temporary and binary files

@@ -1,0 +1,68 @@
+schema = 1
+name = "Exact series solution, temperature"
+aliases = ["exact solution of transient conduction", "infinite series solution", "Fourier series solution, plane wall, cylinder, sphere"]
+kind = "model"
+description = "Temperature at a position in a plane wall, long cylinder or sphere, initially at T_i, after it's suddenly exposed to a fluid at T_inf, by the full series: good at any time, where the one-term solution needs Fo > 0.2"
+output = "T"
+note = "theta* sums the series to convergence: for the plane wall, theta* = sum of C_n exp(-zeta_n^2 Fo) cos(zeta_n x/L), each zeta_n a root of zeta_n tan(zeta_n) = Bi and C_n = 4 sin(zeta_n)/(2 zeta_n + sin(2 zeta_n)); J_0(zeta_n r/r_o) for the cylinder and sin(zeta_n r/r_o)/(zeta_n r/r_o) for the sphere."
+instructions = "x is measured from the midplane of the wall, r from the center. For a surface suddenly held at T_s, give Bi = inf (or a very large h) and T_s for T_inf. one_term_temperature gives the same within 2% for Fo > 0.2, and semi_infinite_solid_temperature near the surface for Fo < 0.2."
+assumptions = ["one-dimensional transient conduction", "constant properties and h", "uniform initial temperature", "fluid temperature constant from t = 0"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["one_term_temperature", "exact_series_heat_transfer", "product_solution_temperature", "semi_infinite_solid_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane wall", "cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+intermediates = { Bi = "h*L/k", Fo = "alpha*t/L**2", theta = "plane_wall_theta(Bi, Fo, x/L)" }
+equation = "T = T_inf + (T_i - T_inf)*theta"
+
+[[cases]]
+when = { geometry = "cylinder" }
+intermediates = { Bi = "h*r_o/k", Fo = "alpha*t/r_o**2", theta = "cylinder_theta(Bi, Fo, r/r_o)" }
+equation = "T = T_inf + (T_i - T_inf)*theta"
+
+[[cases]]
+when = { geometry = "sphere" }
+intermediates = { Bi = "h*r_o/k", Fo = "alpha*t/r_o**2", theta = "sphere_theta(Bi, Fo, r/r_o)" }
+equation = "T = T_inf + (T_i - T_inf)*theta"
+
+[symbols]
+T = { quantity = "temperature at x (or r) and time t", units = "K" }
+theta = { quantity = "dimensionless temperature, (T - T_inf)/(T_i - T_inf), the sum of the series", latex = "\\theta^*" }
+x = { quantity = "distance from the midplane of the wall", units = "m" }
+r = { quantity = "distance from the center (the axis of a cylinder)", units = "m" }
+Bi = { quantity = "Biot number, h L/k or h r_o/k", latex = "\\mathrm{Bi}", positive = true }
+Fo = { quantity = "Fourier number, alpha t/L^2 or alpha t/r_o^2", latex = "\\mathrm{Fo}", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the exposure", units = "s", positive = true }
+L = { quantity = "half-thickness of the plane wall", units = "m", positive = true }
+r_o = { quantity = "radius of the cylinder or sphere", units = "m", positive = true }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["L", "x", "r", "r_o", "T_inf", "T_i", "h", "geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 20, L = 0.02, T_i = 500, T_inf = 300, x = 0.01, geometry = "plane wall" }
+expect = { T = 440.5195 }
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 2, r_o = 0.02, T_i = 500, T_inf = 300, r = 0.018, geometry = "cylinder" }
+expect = { T = 467.9029 }
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 20, r_o = 0.02, T_i = 500, T_inf = 300, r = 0, geometry = "sphere" }
+expect = { T = 374.1555 }

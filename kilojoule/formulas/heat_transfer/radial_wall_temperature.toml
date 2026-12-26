@@ -1,0 +1,50 @@
+schema = 1
+name = "Cylindrical or spherical wall, temperature"
+aliases = ["temperature distribution in a cylindrical wall", "temperature distribution in a spherical wall", "radial temperature profile"]
+kind = "model"
+description = "Steady temperature through a cylindrical or spherical wall with its surfaces at T_1 (r_1) and T_2 (r_2)"
+output = "T"
+function_of = "r"
+note = "Leave out r to get T as a function of radius. Logarithmic in r for a cylinder, linear in 1/r for a sphere."
+assumptions = ["one-dimensional steady conduction", "constant thermal conductivity", "no heat generation"]
+range = ["r_1 <= r <= r_2"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["wall_conduction_heat_rate", "plane_wall_temperature", "radial_generation_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady"]
+geometry = ["cylindrical wall", "spherical wall"]
+
+[options]
+geometry = ["cylindrical wall", "spherical wall"]
+
+[[cases]]
+when = { geometry = "cylindrical wall" }
+equation = "T = (T_1 - T_2)*log(r/r_2)/log(r_1/r_2) + T_2"
+
+[[cases]]
+when = { geometry = "spherical wall" }
+equation = "T = T_1 - (T_1 - T_2)*(1 - r_1/r)/(1 - r_1/r_2)"
+
+[symbols]
+T = { quantity = "temperature at radius r", units = "K" }
+r = { quantity = "radius", units = "m", positive = true }
+r_1 = { quantity = "inner radius", units = "m", positive = true }
+r_2 = { quantity = "outer radius", units = "m", positive = true }
+T_1 = { quantity = "temperature of the inner surface", units = "K" }
+T_2 = { quantity = "temperature of the outer surface", units = "K" }
+
+[[figures]]
+file = "figures/conduction_walls.svg"
+symbols = ["r_1", "r_2", "T_1", "T_2", "geometry"]
+caption = "A plane wall of thickness L and area A, and cylindrical (length L) and spherical walls between radii r_1 and r_2, their surfaces at T_1 and T_2"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { T_1 = 400, T_2 = 300, r_1 = 0.1, r_2 = 0.2, r = 0.15, geometry = "cylindrical wall" }
+expect = { T = 341.504 }
+
+[[examples]]
+given = { T_1 = 400, T_2 = 300, r_1 = 0.1, r_2 = 0.2, r = 0.15, geometry = "spherical wall" }
+expect = { T = 333.333 }

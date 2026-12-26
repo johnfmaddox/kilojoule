@@ -1,0 +1,27 @@
+schema = 1
+name = "Film condensation parameter P"
+kind = "definition"
+description = "Dimensionless parameter that gives the film condensation coefficient on a vertical plate without the film Reynolds number"
+equation = "P = k_l*L*(T_sat - T_s)/(mu_l*h_fg_mod*(nu_l**2/g)**(1/3))"
+output = "P"
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; h_fg_mod from condensation_modified_latent_heat."
+see_also = ["vertical_plate_condensation_p", "film_condensation_reynolds_number"]
+
+examples = [
+  { given = { k_l = "0.668 W/m/K", L = "1 m", T_sat = "373.15 K", T_s = "323.15 K", mu_l = "375e-6 Pa*s", h_fg_mod = "2399.562 kJ/kg", nu_l = "3.84497e-7 m^2/s" }, expect = { P = 1502.5 } },
+]
+
+[applies_to]
+phase = "film condensation"
+geometry = "vertical plate"
+
+[symbols]
+P = { quantity = "film condensation parameter", positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+L = { quantity = "plate height", units = "m", positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+nu_l = { quantity = "kinematic viscosity of the liquid", units = "m^2/s", latex = '\nu_l', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }

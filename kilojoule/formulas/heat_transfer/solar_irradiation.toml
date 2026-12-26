@@ -1,0 +1,24 @@
+schema = 1
+name = "Extraterrestrial solar irradiation"
+aliases = ["solar constant", "solar flux outside the atmosphere"]
+kind = "model"
+description = "Solar irradiation of a surface outside the earth's atmosphere, from the solar constant and the zenith angle"
+equation = "G_S = S_c*f*cos(theta)"
+output = "G_S"
+note = "S_c = 1368 W/m^2 is the value Bergman uses; later measurements give 1361 W/m^2 (Kopp and Lean 2011). f corrects for the earth's elliptical orbit: 0.97 to 1.03 over a year."
+references = [{ key = "KoppLean2011" }]
+see_also = ["net_radiative_flux", "two_band_total_emissivity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[symbols]
+G_S = { quantity = "solar irradiation of the surface", units = "W/m^2", latex = "G_{S,o}" }
+S_c = { quantity = "solar constant: the flux normal to the sun's rays at the mean earth-sun distance", units = "W/m^2", default = "1368 W/m^2", latex = "S_c" }
+f = { quantity = "correction for the earth's orbit", default = 1, positive = true }
+theta = { quantity = "zenith angle: from the surface's normal to the sun's rays", units = "deg", latex = "\\theta" }
+
+[[examples]]
+given = { theta = 30 }
+expect = { G_S = 1184.7228 }

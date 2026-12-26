@@ -7,12 +7,14 @@ can then check their solutions against the stored hashes to verify
 accuracy.
 """
 
+from ._logging import verbose_logging
 from .common import get_caller_namespace
 from .units import Quantity
 from .display import numeric_to_string, to_latex, Latex
 from IPython.display import display, Markdown
 
 import hashlib
+import logging
 import json
 from os.path import exists
 from pathlib import Path
@@ -21,10 +23,13 @@ import sys
 import shutil
 import os
 
+from ._showcalc.unknowns import contains_unknown
 from sigfig import round
 import warnings
 import re
 from numpy import unique
+
+logger = logging.getLogger(__name__)
 
 default_hash_filename = ".solution_hashes"
 default_student_dir = "student/"
@@ -110,9 +115,7 @@ def quiet_hook(kind, message, traceback):
     :param traceback: the traceback object
     """
     if QuietError in kind.__bases__:
-        print(
-            "{0}: {1}".format(kind.__name__, message)
-        )  # Only print Error Type and Message
+        print(f"{kind.__name__}: {message}", file=sys.stderr)  # type and message only
     else:
         sys.__excepthook__(
             kind, message, traceback
@@ -122,6 +125,7 @@ def quiet_hook(kind, message, traceback):
 sys.excepthook = quiet_hook
 
 
+@verbose_logging
 def hashq(
     obj, units=None, sigfigs=None, round_machine_zero=True, verbose=True, **kwargs
 ):
@@ -139,7 +143,8 @@ def hashq(
     :param units: units to report alongside the hash if `obj` is not itself a Quantity (Default value = None)
     :param sigfigs: number of significant figures to round to before hashing (Default value = None, no rounding)
     :param round_machine_zero: snap magnitudes below `default_machine_zero` to exactly `0` (Default value = True)
-    :param verbose: print the value/magnitude/rounding/hash at each step (Default value = True)
+    :param verbose: show debug messages with the value, magnitude, rounding
+        and hash at each step (Default value = True)
     :param **kwargs: currently unused
     :returns: `(hash_hex, rounded_str_rep, hash_dict)` where `hash_dict` is
         `{"hash": ..., "units": ..., "sigfigs": ...}`
@@ -151,8 +156,7 @@ def hashq(
     else:
         base = base_mag = obj
         base_units = units
-    if verbose:
-        print(f"{base_mag=}; {base_units=}")
+    logger.debug("base_mag=%r; base_units=%r", base_mag, base_units)
     if round_machine_zero:
         try:
             if abs(base_mag) < default_machine_zero:
@@ -184,15 +188,12 @@ def hashq(
     encoded_str = str_rep.encode()
     hash_obj = hashlib.md5(encoded_str)
     hexa_value = hash_obj.hexdigest()
-    if verbose:
-        if isinstance(obj, Quantity):
-            print(
-                f"value:{obj:~} ->  base units:{base:~} -> magnitude:{base_mag} -> rounded:{str_rep}-> hash:{hexa_value}"
-            )
-        else:
-            print(
-                f"value:{obj} ->  base units:{base} -> magnitude:{base_mag} -> rounded:{str_rep}-> hash:{hexa_value}"
-            )
+    if logger.isEnabledFor(logging.DEBUG):
+        spec = "~" if isinstance(obj, Quantity) else ""
+        logger.debug(
+            f"value: {obj:{spec}} -> base units: {base:{spec}} -> magnitude: {base_mag}"
+            f" -> rounded: {str_rep} -> hash: {hexa_value}"
+        )
     if units is not None:
         str_rep += f" {base_units}"
     hash_dict = dict(
@@ -203,15 +204,31 @@ def hashq(
     return hexa_value, str_rep, hash_dict
 
 
-def str_to_sol_list(sol_list):
+def _is_column(value):
+    """Whether `value` is a whole table column, such as ``Wdot`` from
+    ``from kilojoule.symbols import *`` before the notebook gives it a value"""
+    from .organization import Column
+
+    return isinstance(value, Column)
+
+
+def str_to_sol_list(sol_list, namespace=None):
     """Split a delimited string of variable names into a list, if given one
 
     Tries comma, then semicolon, then space as the delimiter (first one
-    found in the string wins). Passes non-string input through unchanged.
+    found in the string wins). A column's range (``h[1:4]``), alone or in
+    a list, gives its entries' names (D37). Passes other input through
+    unchanged.
 
-    :param sol_list: a delimited string of names, or an already-built list/dict
+    :param sol_list: a delimited string of names, a column's range, or an
+        already-built list/dict
+    :param namespace: where to find a range's column name (Default value = None)
     :returns: a list of name strings (or `sol_list` unchanged if not a string)
     """
+    from .organization import ColumnRange, entry_names
+
+    if isinstance(sol_list, (ColumnRange, list, tuple)):
+        return entry_names(sol_list, namespace)
     # if the first argument is a string rather than a list, convert it to a list of variable names by splitting
     # on delimeters in the order: comma (","), semicolon (";"), or space (" ")
     if isinstance(sol_list, str):
@@ -246,7 +263,7 @@ def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
     kwargs["namespace"] = namespace
     n = 1
     result_str = r"\begin{align} "
-    sol_list = str_to_sol_list(sol_list)
+    sol_list = str_to_sol_list(sol_list, namespace)
     used_kinds = set()
     for sol in sol_list:
         if isinstance(sol, str):
@@ -275,6 +292,7 @@ def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
         display(Latex(build_legend(used_kinds | {"correct"})))
 
 
+@verbose_logging
 def check_solution(
     name,
     value=None,
@@ -305,7 +323,8 @@ def check_solution(
     :param namespace: namespace to evaluate `name` in (Default value = None, uses the caller's namespace)
     :param prefix: prefix added to `name` to form the hash database key (Default value = "")
     :param filename: hash database file to read (Default value = ".solution_hashes")
-    :param verbose: print debug information, including on a missing/mismatched hash (Default value = False)
+    :param verbose: show debug messages for this call, including a missing
+        or mismatched hash (Default value = False)
     :param raise_error: raise `IncorrectValueError` on mismatch, or re-raise
         `KeyError` if `name` isn't in the database, instead of just
         displaying the indicator (Default value = False)
@@ -323,13 +342,14 @@ def check_solution(
 
     # If no value was provided, evaluate the variable name in the namespace
     try:
-        value = value or eval(name, namespace)
+        if value is None:  # not `value or ...`: a temperature in degC has no truth value
+            value = eval(name, namespace)
+            if _is_column(value) or contains_unknown(value):
+                raise NameError(name)  # Wdot from the import, or Unknown("kW"): not yet a value
     except (NameError, KeyError):
         # NameError if undefined variable
         # KeyError if undefined index in a dict
         value = "??"
-    # if verbose:
-    #     print(f"key={key}; value={value:sigfigs}")
     try:
         result_str_body = f"{to_latex(name)} &= {numeric_to_string(value)} && "
     except:
@@ -358,8 +378,7 @@ def check_solution(
                 verbose=verbose,
                 **kwargs,
             )
-            if verbose:
-                print(f"hash: {hash_value} <-> target: {target_hashes}")
+            logger.debug("hash: %s <-> target: %s", hash_value, target_hashes)
             assert hash_value in target_hashes
             result_str_body += sol_symbols["correct"]
             kind = "correct"
@@ -369,10 +388,11 @@ def check_solution(
                 first_sigfig_hash_value, str_rep, hash_dict = hashq(
                     value, units=units, sigfigs=1, verbose=verbose, **kwargs
                 )
-                if verbose:
-                    print(
-                        f"first sigfig hash: {first_sigfig_hash_value} <-> target: {firt_sigfig_hashes}"
-                    )
+                logger.debug(
+                    "first sigfig hash: %s <-> target: %s",
+                    first_sigfig_hash_value,
+                    firt_sigfig_hashes,
+                )
                 assert first_sigfig_hash_value in firt_sigfig_hashes
                 result_str_body += sol_symbols["partial"]
                 kind = "partial"
@@ -383,8 +403,7 @@ def check_solution(
                 if raise_error:
                     raise IncorrectValueError(msg)
     except KeyError as err:
-        if verbose:
-            print(f"{name} not in hash database")
+        logger.debug("%s not in hash database", name)
         if raise_error:
             raise err
     if single_check:
@@ -422,6 +441,12 @@ def store_solutions(
     """Store a batch of solution hashes, via :func:`store_solution`, then
     distribute the resulting hash file to the student-facing locations
 
+    A name that isn't defined (a variable that doesn't exist, or a state a
+    property table doesn't have, such as the quality ``x[2]`` of a
+    compressed liquid) is skipped: the others are still stored, and a
+    warning lists the ones that weren't, as :func:`check_solution` shows
+    them as ``??``.
+
     :param sol_list: a delimited string of variable names (see
         :func:`str_to_sol_list`), or a list whose items are each either a
         variable name string or a dict of kwargs for :func:`store_solution`
@@ -438,12 +463,27 @@ def store_solutions(
     namespace = namespace or get_caller_namespace()
     kwargs["namespace"] = namespace
     kwargs["filename"] = filename
-    sol_list = str_to_sol_list(sol_list)
+    sol_list = str_to_sol_list(sol_list, namespace)
+    missing = []
     for sol in sol_list:
-        if isinstance(sol, str):
-            store_solution(sol, **kwargs)
-        elif isinstance(sol, dict):
-            store_solution(**sol, **kwargs)
+        item = {"name": sol} if isinstance(sol, str) else dict(sol)
+        if item.get("value") is None:
+            try:
+                item["value"] = eval(item["name"], namespace)
+                if _is_column(item["value"]) or contains_unknown(item["value"]):
+                    raise NameError(item["name"])
+            except (NameError, KeyError):
+                missing.append(item["name"])
+                continue
+        store_solution(**item, **kwargs)
+    if missing:
+        warnings.warn(
+            f"store_solutions stored the other solutions, but not these, which "
+            f"aren't defined: {', '.join(missing)}",
+            stacklevel=2,
+        )
+    if not exists(filename):  # nothing was stored, so there's nothing to copy
+        return
     if copy_to_student:
         os.makedirs(student_dir, exist_ok=True)
         shutil.copy2(filename, student_dir)
@@ -454,6 +494,7 @@ def store_solutions(
         shutil.copy2(filename, dest)
 
 
+@verbose_logging
 def store_solution(
     name,
     value=None,
@@ -478,18 +519,17 @@ def store_solution(
     """
     namespace = namespace or get_caller_namespace()
     # If no value was provided, evaluate the variable name in the namespace
-    value = value or eval(name, namespace)
+    if value is None:  # not `value or ...`: a temperature in degC has no truth value
+        value = eval(name, namespace)
     if units is not None:
         value = value.to(units)
     if isinstance(value, Quantity):
         units = value.units
     key = prefix + name
-    if verbose:
-        print(f"key={key}; value={value}")
+    logger.debug("key=%s; value=%s", key, value)
     # Read in existing hash database
     hash_db = read_solution_hashes(filename)
     if isinstance(value, list):
-        #         print('isinstance of list')
         hashes = [
             str(hashq(i, units, sigfigs, verbose=verbose, **kwargs)[0]) for i in value
         ]
@@ -501,22 +541,19 @@ def store_solution(
             if round_machine_zero and val < default_machine_zero:
                 round_machine_zero = False
     else:
-        #         print('isnotinstance of list')
         hashes = [str(hashq(value, units, sigfigs, verbose=verbose, **kwargs)[0])]
         first_sigfig_hashes = [
             str(hashq(value, units, sigfigs=1, verbose=verbose, **kwargs)[0])
         ]
-        # print(value)
         try:
             if round_machine_zero and value.magnitude < default_machine_zero:
                 round_machine_zero = False
-        except TypeError:
+        except (TypeError, AttributeError):  # a plain number has no magnitude
             pass
     if append:
         hashes.extend(hash_db[key]["hashes"])
         first_sigfig_hashes.extend(hash_db[key]["first_sigfig_hashes"])
 
-    #     print(f'{hashes}')
     hash_db[key] = dict(
         hashes=list(unique(hashes)),
         first_sigfig_hashes=list(unique(first_sigfig_hashes)),

@@ -3,10 +3,13 @@
     ~~~~~~
     Shared utilities used across the package: standard/normal
     temperature-pressure constants, symbol/unit-type/unit-system
-    lookup tables, `AmbiguousUnitsError`, and `get_caller_namespace`.
+    lookup tables, `AmbiguousUnitsError`, `AmbiguousSubstanceWarning`,
+    `KilojouleDeprecationWarning`, `MissingDataFileError`,
+    `MissingPropertyError`, and `get_caller_namespace`.
 """
 from . import units
 import inspect
+import warnings
 
 STP = {"T": units.Quantity(0, "degC"), "p": units.Quantity(1, "bar")}
 NTP = {"T": units.Quantity(20, "degC"), "p": units.Quantity(1, "atm")}
@@ -19,17 +22,62 @@ class AmbiguousUnitsError(Exception):
     pass
 
 
-class MissingDataFileError(FileNotFoundError):
-    """Raised when a textbook property-table CSV (e.g. under `Cengel Data/`
-    or `Bergman Data/`) is not present locally.
+class AmbiguousSubstanceWarning(UserWarning):
+    """Warned when a lookup names a substance ambiguously -- a formula
+    shared by several isomers, or a substance listed in more than one
+    phase -- and a default was used. The message names the default and
+    how to choose another."""
 
-    These data files are not distributed with kilojoule for copyright
-    reasons -- they must be obtained separately (e.g. from your course
-    materials) and placed in the corresponding directory alongside the
-    installed `kilojoule` package.
+
+class KilojouleDeprecationWarning(DeprecationWarning):
+    """Warned when a notebook uses a feature kilojoule will remove. The
+    message says what to use instead.
+
+    Python hides a `DeprecationWarning` unless it comes from code in
+    ``__main__``. kilojoule shows this one always, because the people who
+    must act on it are the notebook's authors, whatever module the call
+    comes from.
+    """
+
+
+class ProfileNotFoundWarning(UserWarning):
+    """Warned by ``kj.setup(profile=...)`` when no settings file defines
+    the profile, e.g. a notebook copied away from its course's
+    ``kilojoule.toml``. setup() goes on with the preset's defaults; the
+    message says where kiloJoule looked."""
+
+
+class OutOfRangeWarning(UserWarning):
+    """Warned when a state lies beyond the range a property model was
+    fitted to, e.g. above a real fluid's ``T_max``, where the model is
+    extrapolated and its values may be far off. The message names the
+    limit."""
+
+
+# Shown every time, not once per line, so a re-run cell warns again.
+warnings.filterwarnings("always", category=AmbiguousSubstanceWarning)
+warnings.filterwarnings("always", category=OutOfRangeWarning)
+warnings.filterwarnings("always", category=KilojouleDeprecationWarning)
+warnings.filterwarnings("always", category=ProfileNotFoundWarning)
+
+
+class MissingDataFileError(FileNotFoundError):
+    """Raised when a textbook property table is not available: a table
+    of Cengel and Boles's, or of Bergman et al.'s, that kilojoule has no
+    public replacement for.
+
+    Textbook data files are not distributed with kilojoule for copyright
+    reasons. The message says what to use instead, or how to read a copy
+    obtained separately (e.g. from your course materials).
     """
 
     pass
+
+
+class MissingPropertyError(LookupError):
+    """Raised when kilojoule has no public data for a property of a
+    material, e.g. the specific heat of gold in :mod:`kilojoule.solid`.
+    The message names the property and the material."""
 
 
 def invert_dict(original_dict, replace_empty_string=True):
@@ -221,43 +269,7 @@ predefined_unit_systems = {
         "velocity": "m/s",
         "conductivity": "W/m/K",
         "viscosity": "Pa*s",
-        "dry air specific volume": "m^3/kg_dry_air",
-        "humid air specific volume": "m^3/kg_humid_air",
-        "dry air specific energy": "J/kg_dry_air",
-        "humid air specific energy": "J/kg_humid_air",
-        "dry air specific heat": "J/kg_dry_air/K",
-        "humid air specific heat": "J/kg_humid_air/K",
-        "dry air specific entropy": "J/kg_dry_air/K",
-        "humid air specific entropy": "J/kg_humid_air/K",
-        "water mole fraction": "mole_water/mole_humid_air",
-        "humidity ratio": "kg_water/kg_dry_air",
-        "dimensionless": " ",
-    },
-    "SI_C": {
-        "temperature": "degC",
-        "pressure": "Pa",
-        "specific volume": "m^3/kg",
-        "volume": "m^3",
-        "density": "kg/m^3",
-        "molar density": "mol/m^3",
-        "molar specific volume": "m^3/mol",
-        "specific energy": "J/kg",
-        "molar specific energy": "J/mol",
-        "energy": "J",
-        "specific entropy": "J/kg/K",
-        "molar specific entropy": "J/mol/K",
-        "entropy": "J/K",
-        "vapor quality": " ",
-        "mass": "kg",
-        "molar mass": "kg/kmol",
-        "mass flow rate": "kg/s",
-        "volumetric flow rate": "m^3/s",
-        "string": " ",
-        "specific heat": "J/kg/K",
-        "molar specific heat": "J/mol/K",
-        "velocity": "m/s",
-        "conductivity": "W/m/K",
-        "viscosity": "Pa*s",
+        "surface tension": "N/m",
         "dry air specific volume": "m^3/kg_dry_air",
         "humid air specific volume": "m^3/kg_humid_air",
         "dry air specific energy": "J/kg_dry_air",
@@ -295,6 +307,7 @@ predefined_unit_systems = {
         "velocity": "m/s",
         "conductivity": "W/m/K",
         "viscosity": "Pa*s",
+        "surface tension": "N/m",
         "dry air specific volume": "m^3/kg_dry_air",
         "humid air specific volume": "m^3/kg_humid_air",
         "dry air specific energy": "kJ/kg_dry_air",
@@ -305,79 +318,6 @@ predefined_unit_systems = {
         "humid air specific entropy": "kJ/kg_humid_air/K",
         "water mole fraction": "mole_water/mole_humid_air",
         "humidity ratio": "kg_water/kg_dry_air",
-        "dimensionless": " ",
-    },
-    "kSI_C": {
-        "temperature": "degC",
-        "pressure": "kPa",
-        "specific volume": "m^3/kg",
-        "volume": "m^3",
-        "density": "kg/m^3",
-        "molar density": "kmol/m^3",
-        "molar specific volume": "m^3/kmol",
-        "specific energy": "kJ/kg",
-        "molar specific energy": "kJ/kmol",
-        "energy": "kJ",
-        "specific entropy": "kJ/kg/delta_degC",
-        "molar specific entropy": "kJ/kmol/delta_degC",
-        "entropy": "kJ/delta_degC",
-        "vapor quality": " ",
-        "mass": "kg",
-        "molar mass": "kg/kmol",
-        "mass flow rate": "kg/s",
-        "volumetric flow rate": "m^3/s",
-        "string": " ",
-        "specific heat": "kJ/kg/delta_degC",
-        "molar specific heat": "kJ/kmol/delta_degC",
-        "velocity": "m/s",
-        "conductivity": "W/m/delta_degC",
-        "viscosity": "Pa*s",
-        "dry air specific volume": "m^3/kg_dry_air",
-        "humid air specific volume": "m^3/kg_humid_air",
-        "dry air specific energy": "kJ/kg_dry_air",
-        "humid air specific energy": "kJ/kg_humid_air",
-        "dry air specific heat": "kJ/kg_dry_air/delta_degC",
-        "humid air specific heat": "kJ/kg_humid_air/delta_degC",
-        "dry air specific entropy": "kJ/kg_dry_air/delta_degC",
-        "humid air specific entropy": "kJ/kg_humid_air/delta_degC",
-        "water mole fraction": "mole_water/mole_humid_air",
-        "humidity ratio": "kg_water/kg_dry_air",
-        "dimensionless": " ",
-    },
-    "USCS_F": {
-        "temperature": "degF",
-        "pressure": "psi",
-        "specific volume": "ft^3/lb",
-        "volume": "ft^3",
-        "density": "lb/ft^3",
-        "molar density": "lbmol/ft^3",
-        "molar specific volume": "ft^3/lbmol",
-        "specific energy": "Btu/lb",
-        "molar specific energy": "Btu/lbmol",
-        "energy": "Btu",
-        "specific entropy": "Btu/lb/delta_degF",
-        "entropy": "Btu/delta_degF",
-        "vapor quality": " ",
-        "mass": "lb",
-        "molar mass": "lb/lbmol",
-        "mass flow rate": "lb/s",
-        "volumetric flow rate": "m^3/s",
-        "string": " ",
-        "specific heat": "Btu/lb/delta_degF",
-        "molar specific heat": "Btu/lbmol/delta_degF",
-        "velocity": "ft/s",
-        "conductivity": "Btu/hr/ft/delta_degF",
-        "viscosity": "lbf*s/ft^2",
-        "dry air specific volume": "ft^3/lb_dry_air",
-        "humid air specific volume": "ft^3/lb_humid_air",
-        "dry air specific energy": "Btu/lb_dry_air",
-        "humid air specific energy": "Btu/lb_humid_air",
-        "dry air specific heat": "Btu/lb_dry_air/delta_degF",
-        "humid air specific heat": "Btu/lb_humid_air/delta_degF",
-        "dry air specific entropy": "Btu/lb_dry_air/delta_degF",
-        "humid air specific entropy": "Btu/lb_humid_air/delta_degF",
-        "water mole fraction": "mole_water/mole_humid_air",
-        "humidity ratio": "lb_water/lb_dry_air",
         "dimensionless": " ",
     },
     "USCS_R": {
@@ -404,6 +344,7 @@ predefined_unit_systems = {
         "velocity": "ft/s",
         "conductivity": "Btu/hr/ft/degR",
         "viscosity": "lbf*s/ft^2",
+        "surface tension": "lbf/ft",
         "dry air specific volume": "ft^3/lb_dry_air",
         "humid air specific volume": "ft^3/lb_humid_air",
         "dry air specific energy": "Btu/lb_dry_air",
@@ -417,6 +358,13 @@ predefined_unit_systems = {
         "dimensionless": " ",
     },
 }
+# A unit system with temperatures shown in degC or degF gives the same
+# values as its absolute twin: temperatures in K (degR), and specific heats,
+# entropies and conductivities per K (degR). Only how temperatures are
+# shown differs (feature 10; see DISPLAY_TEMPERATURES).
+predefined_unit_systems["SI_C"] = predefined_unit_systems["SI"]
+predefined_unit_systems["kSI_C"] = predefined_unit_systems["kSI"]
+predefined_unit_systems["USCS_F"] = predefined_unit_systems["USCS_R"]
 predefined_unit_systems["English_F"] = predefined_unit_systems["USCS_F"]
 predefined_unit_systems["English_R"] = predefined_unit_systems["USCS_R"]
 predefined_unit_systems["Metric_C"] = predefined_unit_systems["kSI_C"]
@@ -452,6 +400,46 @@ def preferred_units_from_symbol(symbol, unit_system="SI_C"):
     return predefined_unit_systems[unit_system][predefined_unit_types[symbol]]
 
 
+#: The unit each unit system shows absolute temperatures in, where that
+#: isn't the unit they're stored in
+DISPLAY_TEMPERATURES = {
+    "SI_C": "degC",
+    "kSI_C": "degC",
+    "Metric_C": "degC",
+    "USCS_F": "degF",
+    "English_F": "degF",
+}
+
+
+def display_temperature(unit_system):
+    """The unit `unit_system` shows temperatures in, ``"degC"`` or
+    ``"degF"``, or ``None`` if it shows them as stored (K, degR)
+
+    :raises KeyError: for an unknown unit system
+    """
+    predefined_unit_systems[unit_system]
+    return DISPLAY_TEMPERATURES.get(unit_system)
+
+
+def input_units_from_type(quantity_type, unit_system="SI_C"):
+    """The units a plain number given for a `quantity_type` is read in:
+    the unit system's units, with temperatures in the unit they're shown
+    in (a plain ``T=30`` in a degC system is 30 degC)"""
+    if quantity_type == "temperature" and display_temperature(unit_system):
+        return display_temperature(unit_system)
+    return preferred_units_from_type(quantity_type, unit_system)
+
+
+def to_preferred(quantity, quantity_type, unit_system):
+    """`quantity` in `unit_system`'s units for `quantity_type`, an absolute
+    temperature marked with the unit the system shows it in (see
+    :func:`kilojoule.units.mark_temperature`)"""
+    from .units import mark_temperature
+
+    result = quantity.to(preferred_units_from_type(quantity_type, unit_system))
+    return mark_temperature(result, display_temperature(unit_system))
+
+
 def preferred_units_from_type(quantity_type, unit_system="SI_C"):
     """Get preferred units from a quantity type
 
@@ -468,12 +456,31 @@ def preferred_units_from_type(quantity_type, unit_system="SI_C"):
 
 # Adapted from: https://stackoverflow.com/questions/6618795/get-locals-from-calling-namespace-in-python
 def get_caller_namespace(n=2):
-    """Get the local variables in the caller's frame."""
+    """Get the local variables in the caller's frame, `n` frames up.
+
+    At a notebook cell's top level this is the notebook's own globals
+    dict, so names a calculation assigns land in the notebook. Inside a
+    function, Python 3.13+ returns a live ``FrameLocalsProxy`` instead
+    (PEP 667), which ``eval``/``exec`` reject as a namespace ("globals
+    must be a real dict"), so it's copied to a plain dict -- the same
+    snapshot earlier Pythons returned.
+
+    Frames of :func:`kilojoule._logging.verbose_logging`'s wrapper aren't
+    counted, so a decorated function sees its own caller. A ``%%showcalc``
+    statement's lenient local namespace gives the notebook's namespace
+    behind it.
+    """
     frame = inspect.currentframe()
     try:
-        command = f"frame.{'.'.join(['f_back' for i in range(n)])}.f_locals"
-        # print(command)
-        result = eval(command)
+        for _ in range(n):
+            frame = frame.f_back
+            while frame.f_globals.get("__name__") == "kilojoule._logging":
+                frame = frame.f_back
+        result = frame.f_locals
     finally:
         del frame
-    return result
+    if not isinstance(result, dict) and type(result).__name__ == "FrameLocalsProxy":
+        result = dict(result)
+    # a %%showcalc statement with unknowns runs with a lenient local
+    # namespace in front of the notebook's (kilojoule._showcalc.unknowns)
+    return getattr(result, "kilojoule_namespace", result)

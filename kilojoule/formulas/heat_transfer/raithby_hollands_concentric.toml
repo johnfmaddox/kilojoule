@@ -1,0 +1,39 @@
+schema = 1
+name = "Raithby–Hollands, concentric cylinders and spheres"
+aliases = ["Raithby-Hollands", "effective conductivity, annulus"]
+kind = "correlation"
+description = "Effective thermal conductivity of the fluid in the gap between long horizontal concentric cylinders, or concentric spheres, in free convection"
+output = "k_eff"
+note = "Ra is g*beta*(T_i - T_o)*L**3/(alpha*nu) with L the length scale L_c (cylinders) or L_s (spheres) from raithby_hollands_length_scale; properties at (T_i + T_o)/2. The heat rate then follows from conduction through the gap with k_eff for k (concentric_gap_heat_rate)."
+instructions = "k_eff/k is 0.386*(Pr/(0.861 + Pr))**(1/4)*Ra_c**(1/4) for cylinders and 0.74*(Pr/(0.861 + Pr))**(1/4)*Ra_s**(1/4) for spheres. The heat rate can't fall below conduction: use k_eff = k if k_eff/k comes out below 1. Kuehn and Goldstein give a correlation that accounts for eccentric cylinders."
+assumptions = ["long horizontal cylinders (no end effects), or spheres", "isothermal surfaces"]
+references = [{ key = "Raithby1975" }]
+see_also = ["raithby_hollands_length_scale", "concentric_gap_heat_rate"]
+
+examples = [
+  { given = { k = "0.03 W/m/K", Pr = 0.7, Ra = 1e4, geometry = "cylinders" }, expect = { k_eff = 0.094762 } },
+  { given = { k = "0.03 W/m/K", Pr = 0.7, Ra = 1e4, geometry = "spheres" }, expect = { k_eff = 0.18167 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = ["concentric cylinders", "concentric spheres"]
+surface = "isothermal"
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = 'k_{\mathrm{eff}}', positive = true }
+k = { quantity = "fluid thermal conductivity", units = "W/m/K", positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+Ra = { quantity = "Rayleigh number, based on L_c (cylinders) or L_s (spheres)", latex = '\mathrm{Ra}', positive = true }
+
+[options]
+geometry = ["cylinders", "spheres"]
+
+[[cases]]
+when = { geometry = "cylinders", condition = "0.7 <= Pr <= 6000 and Ra <= 1e7" }
+equation = "k_eff = k*0.386*(Pr/(0.861 + Pr))**(1/4)*Ra**(1/4)"
+
+[[cases]]
+when = { geometry = "spheres", condition = "0.7 <= Pr <= 4000 and Ra <= 1e4" }
+equation = "k_eff = k*0.74*(Pr/(0.861 + Pr))**(1/4)*Ra**(1/4)"

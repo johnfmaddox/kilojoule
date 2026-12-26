@@ -1,0 +1,20 @@
+schema = 1
+name = "Heat capacity rate"
+kind = "definition"
+description = "Heat capacity rate of a stream: its mass flow rate times its specific heat"
+equation = "C = mdot*c_p"
+output = "C"
+note = "Written C_h for the hot fluid and C_c for the cold. The smaller of the two is C_min, the larger C_max."
+see_also = ["capacity_rate_ratio", "heat_exchanger_energy_balance", "number_of_transfer_units"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+C = { quantity = "heat capacity rate", units = "W/K", positive = true }
+mdot = { quantity = "mass flow rate", units = "kg/s", positive = true }
+c_p = { quantity = "specific heat at constant pressure", units = "J/kg/K", positive = true }
+
+[[examples]]
+given = { mdot = 2, c_p = 4180 }
+expect = { C = 8360 }

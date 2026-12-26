@@ -1,0 +1,34 @@
+schema = 1
+name = "Circular cylinder, forward stagnation point"
+kind = "correlation"
+description = "Local Nusselt number at the forward stagnation point of a circular cylinder in cross flow"
+equation = "Nu_D = 1.15*Re_D**(1/2)*Pr**(1/3)"
+output = "Nu_D"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Nu_D = h*D/k with h the local coefficient at theta = 0, where the flow meets the cylinder."
+instructions = "A laminar boundary layer analysis, most accurate at low Reynolds numbers. For the average over the cylinder, use Churchill–Bernstein, Zukauskas or Hilpert."
+assumptions = ["laminar boundary layer", "uniform surface temperature", "smooth circular cylinder"]
+range = ["Pr >= 0.6"]
+references = [{ key = "Kays2005" }]
+see_also = ["churchill_bernstein", "zukauskas", "hilpert"]
+
+examples = [
+  { given = { Re_D = 1e4, Pr = 0.7 }, expect = { Nu_D = 102.11 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+regime = "laminar"
+geometry = "circular cylinder"
+surface = "isothermal"
+
+[symbols]
+Nu_D = { quantity = "local Nusselt number at the forward stagnation point", latex = '\mathrm{Nu}_D(\theta = 0)', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/cylinder_crossflow.svg"
+symbols = ["Re_D", "Nu_D"]
+caption = "A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_inf (Re_D = V D/nu)"
+credit = "Drawn for kiloJoule, MIT license"

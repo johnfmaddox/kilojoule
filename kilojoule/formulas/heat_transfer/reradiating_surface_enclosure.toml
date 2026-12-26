@@ -1,0 +1,34 @@
+schema = 1
+name = "Enclosure with a reradiating surface"
+aliases = ["three-surface enclosure with an insulated surface", "reradiating surface"]
+kind = "model"
+description = "Net radiation from surface 1 to surface 2 of an enclosure whose third surface, R, is insulated (reradiating)"
+equation = "q_1 = sigma*(T_1**4 - T_2**4)/((1 - epsilon_1)/(epsilon_1*A_1) + 1/(A_1*F_12 + 1/(1/(A_1*F_1R) + 1/(A_2*F_2R))) + (1 - epsilon_2)/(epsilon_2*A_2))"
+output = "q_1"
+note = "q_2 = -q_1. The reradiating surface's radiosity, and so its temperature, lies between J_1 and J_2 as its two space resistances divide the difference. Its emissivity doesn't matter."
+assumptions = ["opaque, diffuse, gray surfaces", "each isothermal, with uniform radiosity", "surface R insulated, with no convection", "no participating medium"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["two_surface_enclosure", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q_1 = { quantity = "net radiation leaving surface 1", units = "W", latex = "q_1" }
+T_1 = { quantity = "temperature of surface 1", units = "K", positive = true }
+T_2 = { quantity = "temperature of surface 2", units = "K", positive = true }
+epsilon_1 = { quantity = "emissivity of surface 1", positive = true, latex = "\\varepsilon_1" }
+epsilon_2 = { quantity = "emissivity of surface 2", positive = true, latex = "\\varepsilon_2" }
+A_1 = { quantity = "area of surface 1", units = "m^2", positive = true }
+A_2 = { quantity = "area of surface 2", units = "m^2", positive = true }
+F_12 = { quantity = "view factor from 1 to 2", latex = "F_{12}" }
+F_1R = { quantity = "view factor from 1 to the reradiating surface", positive = true, latex = "F_{1R}" }
+F_2R = { quantity = "view factor from 2 to the reradiating surface", positive = true, latex = "F_{2R}" }
+
+[[examples]]
+given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.8, A_1 = 1, A_2 = 1, F_12 = 0.5, F_1R = 0.5, F_2R = 0.5 }
+expect = { q_1 = 1682.5547 }

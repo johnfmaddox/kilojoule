@@ -1,0 +1,25 @@
+schema = 1
+name = "Fin effectiveness, infinitely long fin"
+kind = "model"
+description = "Effectiveness of an infinitely long fin of uniform cross section: the most any length of it gives"
+equation = "epsilon_f = sqrt(k*P/(h*A_c))"
+output = "epsilon_f"
+note = "An effectiveness of 2 or more needs kP/(hA_c) of 4 or more."
+assumptions = ["the same convection coefficient on the fin as on the base without it", "steady, one-dimensional conduction along the fin"]
+references = [{ key = "Harper1922" }]
+see_also = ["fin_effectiveness", "fin_heat_rate"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin"]
+
+[symbols]
+epsilon_f = { quantity = "fin effectiveness", positive = true }
+k = { quantity = "thermal conductivity of the fin", units = "W/m/K", positive = true }
+P = { quantity = "perimeter of the fin's cross section", units = "m", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_c = { quantity = "cross-sectional area of the fin", units = "m^2", positive = true }
+
+[[examples]]
+given = { k = 398, P = 0.015707963, h = 100, A_c = 1.9634954e-5 }
+expect = { epsilon_f = 56.43 }

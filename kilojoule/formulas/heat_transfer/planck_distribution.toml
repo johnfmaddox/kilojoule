@@ -1,0 +1,28 @@
+schema = 1
+name = "Planck distribution"
+aliases = ["Planck's law", "spectral emissive power of a blackbody", "blackbody spectrum"]
+kind = "law"
+description = "Spectral emissive power of a blackbody at a wavelength and temperature"
+equation = "E_lambda_b = C_1/(lambda_**5*(exp(C_2/(lambda_*T)) - 1))"
+output = "E_lambda_b"
+function_of = "lambda_"
+note = "Leave out lambda_ to get the spectrum as a function of wavelength, to plot or integrate. Its peak is at lambda_max = C_3/T (wien_displacement); its integral over all wavelengths is sigma T^4."
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["wien_displacement", "blackbody_band_fraction", "blackbody_emissive_power"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["blackbody"]
+
+[constants]
+C_1 = "3.741771852e8 W*um^4/m^2"
+C_2 = "1.438776877e4 um*K"
+
+[symbols]
+E_lambda_b = { quantity = "spectral emissive power of a blackbody", units = "W/m^2/um", latex = "E_{\\lambda,b}" }
+lambda_ = { quantity = "wavelength", units = "um", positive = true, latex = "\\lambda" }
+T = { quantity = "absolute temperature of the surface", units = "K", positive = true }
+
+[[examples]]
+given = { lambda_ = 0.5, T = 5800 }
+expect = { E_lambda_b = 8.44529e7 }

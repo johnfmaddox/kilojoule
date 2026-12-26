@@ -1,0 +1,29 @@
+schema = 1
+name = "Net radiation from a gray surface"
+aliases = ["net radiation leaving a surface of an enclosure"]
+kind = "model"
+description = "Net radiation leaving an opaque, diffuse, gray surface of an enclosure, from its temperature and radiosity"
+equation = "q = (sigma*T**4 - J)/((1 - epsilon)/(epsilon*A))"
+output = "q"
+note = "Not for a blackbody (epsilon = 1), whose radiosity is sigma T^4. A reradiating (insulated) surface has q = 0 and J = sigma T^4."
+assumptions = ["opaque, diffuse, gray surface", "uniform radiosity"]
+references = [{ key = "SiegelHowell1968" }]
+see_also = ["surface_radiative_resistance", "radiosity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["enclosures"]
+
+[constants]
+sigma = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+q = { quantity = "net radiation leaving the surface", units = "W" }
+T = { quantity = "temperature of the surface", units = "K", positive = true }
+J = { quantity = "radiosity of the surface", units = "W/m^2" }
+epsilon = { quantity = "emissivity", positive = true, latex = "\\varepsilon" }
+A = { quantity = "area of the surface", units = "m^2", positive = true }
+
+[[examples]]
+given = { T = 500, J = 3000, epsilon = 0.8, A = 2 }
+expect = { q = 4351.8745 }

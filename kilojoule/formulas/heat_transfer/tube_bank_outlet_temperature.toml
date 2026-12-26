@@ -1,0 +1,35 @@
+schema = 1
+name = "Tube bank, outlet temperature"
+kind = "model"
+description = "Temperature of a fluid leaving a bank of tubes at a uniform surface temperature"
+equation = "T_o = T_s - (T_s - T_i)*exp(-pi*D*N*hbar/(rho*V*N_T*S_T*c_p))"
+display = "(T_s - T_o)/(T_s - T_i) = exp(-pi*D*N*hbar/(rho*V*N_T*S_T*c_p))"
+output = "T_o"
+note = "N is the total number of tubes and N_T the number in each row across the flow; V is the velocity approaching the bank and rho, c_p are at the inlet (rho*V*N_T*S_T is the mass flow per unit tube length)."
+instructions = "The heat rate per unit tube length is then N*hbar*pi*D*Delta_T_lm, with Delta_T_lm from surface_log_mean_temperature_difference (tube_bank_heat_rate)."
+assumptions = ["uniform tube surface temperature", "steady flow", "constant properties"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["tube_bank_heat_rate", "surface_log_mean_temperature_difference", "zukauskas_tube_bank"]
+
+examples = [
+  { given = { T_s = "343.15 K", T_i = "288.15 K", D = "10 mm", N = 100, hbar = "135 W/m^2/K", rho = "1.217 kg/m^3", V = "6 m/s", N_T = 10, S_T = "30 mm", c_p = "1007 J/kg/K" }, expect = { T_o = 297.77 } },
+]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "tube bank"
+surface = "isothermal"
+
+[symbols]
+T_o = { quantity = "fluid outlet temperature", units = "K", positive = true }
+T_s = { quantity = "tube surface temperature", units = "K", positive = true }
+T_i = { quantity = "fluid inlet temperature", units = "K", positive = true }
+D = { quantity = "tube outside diameter", units = "m", positive = true }
+N = { quantity = "total number of tubes", positive = true }
+hbar = { quantity = "average convection coefficient", units = "W/m^2/K", latex = '\overline{h}', positive = true }
+rho = { quantity = "fluid density at the inlet", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "velocity approaching the bank", units = "m/s", positive = true }
+N_T = { quantity = "number of tubes in each row across the flow", latex = 'N_T', positive = true }
+S_T = { quantity = "transverse pitch", units = "m", latex = 'S_T', positive = true }
+c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }

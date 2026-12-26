@@ -1,0 +1,28 @@
+schema = 1
+name = "Fin effectiveness"
+kind = "definition"
+description = "Heat rate from a fin over the heat rate from the base area it covers, without the fin"
+equation = "epsilon_f = q_f/(h*A_cb*theta_b)"
+output = "epsilon_f"
+note = "Fins are rarely worth adding unless the effectiveness is 2 or more."
+see_also = ["infinite_fin_effectiveness", "fin_heat_rate", "fin_resistance"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+
+[symbols]
+epsilon_f = { quantity = "fin effectiveness", positive = true }
+q_f = { quantity = "heat rate from the fin", units = "W" }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_cb = { quantity = "cross-sectional area of the fin at its base", units = "m^2", positive = true, latex = "A_{c,b}" }
+theta_b = { quantity = "excess temperature at the base, T_b - T_inf", units = "K", latex = "\\theta_b" }
+T_b = { quantity = "temperature at the fin's base", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[examples]]
+given = { q_f = "8.3 W", h = 100, A_cb = 1.9634954e-5, T_b = 373.15, T_inf = 298.15 }
+expect = { epsilon_f = 56.36 }

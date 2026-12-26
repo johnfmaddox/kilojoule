@@ -1,0 +1,35 @@
+schema = 1
+name = "Swamee–Jain"
+aliases = ["Swamee-Jain"]
+kind = "correlation"
+description = "Explicit approximation to the Colebrook equation for the Darcy friction factor"
+equation = "f = 0.25/log10(epsilon/(3.7*D) + 5.74/Re_D**0.9)**2"
+output = "f"
+note = "Within about 1 % of Colebrook over its range."
+assumptions = ["fully developed", "turbulent"]
+range = ["5000 <= Re_D <= 1e8", "1e-6 <= epsilon/D <= 1e-2"]
+references = [{ key = "Swamee1976" }]
+see_also = ["moody_friction_factor", "haaland"]
+
+examples = [
+  { given = { Re_D = 1e5, epsilon = 5e-5, D = 0.05 }, expect = { f = 0.022342 } },
+]
+
+[applies_to]
+flow = "internal"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = "rough"
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+epsilon = { quantity = "roughness height", units = "m" }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+symbols = ["D", "epsilon", "Re_D"]
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,66 @@
+schema = 1
+name = "Exact series solution, heat transferred"
+aliases = ["exact energy transfer in transient conduction", "infinite series solution, heat transferred"]
+kind = "model"
+description = "Heat transferred from a plane wall, long cylinder or sphere to the fluid between t = 0 and t, after it's suddenly exposed to a fluid at T_inf, by the full series: good at any time, where the one-term solution needs Fo > 0.2"
+output = "Q"
+function_of = "t"
+note = "Q is positive when the solid cools (T_i > T_inf). Q_ratio, Q/Q_o, sums the series to convergence: for the plane wall, 1 - sum of C_n sin(zeta_n)/zeta_n exp(-zeta_n^2 Fo). Leave out t to get Q as a function of time."
+instructions = "V is the volume of the solid, or for a wall its volume per unit of face area (2L) to get Q per unit area. For a surface suddenly held at T_s, give Bi = inf (or a very large h) and T_s for T_inf."
+assumptions = ["one-dimensional transient conduction", "constant properties and h", "uniform initial temperature", "fluid temperature constant from t = 0"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["one_term_heat_transfer", "exact_series_temperature", "lumped_capacitance_heat_transfer"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane wall", "cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+intermediates = { Bi = "h*L/k", Fo = "alpha*t/L**2", Q_ratio = "plane_wall_Q_ratio(Bi, Fo)" }
+equation = "Q = rho*c_p*V*(T_i - T_inf)*Q_ratio"
+
+[[cases]]
+when = { geometry = "cylinder" }
+intermediates = { Bi = "h*r_o/k", Fo = "alpha*t/r_o**2", Q_ratio = "cylinder_Q_ratio(Bi, Fo)" }
+equation = "Q = rho*c_p*V*(T_i - T_inf)*Q_ratio"
+
+[[cases]]
+when = { geometry = "sphere" }
+intermediates = { Bi = "h*r_o/k", Fo = "alpha*t/r_o**2", Q_ratio = "sphere_Q_ratio(Bi, Fo)" }
+equation = "Q = rho*c_p*V*(T_i - T_inf)*Q_ratio"
+
+[symbols]
+Q = { quantity = "heat transferred to the fluid from t = 0", units = "J" }
+Q_ratio = { quantity = "Q/Q_o, the fraction of the most it can exchange, rho c_p V (T_i - T_inf)", latex = "Q/Q_o" }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+Bi = { quantity = "Biot number, h L/k or h r_o/k", latex = "\\mathrm{Bi}", positive = true }
+Fo = { quantity = "Fourier number, alpha t/L^2 or alpha t/r_o^2", latex = "\\mathrm{Fo}", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the exposure", units = "s", positive = true }
+L = { quantity = "half-thickness of the plane wall", units = "m", positive = true }
+r_o = { quantity = "radius of the cylinder or sphere", units = "m", positive = true }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["L", "r_o", "T_inf", "T_i", "h", "geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 20, L = 0.02, T_i = 500, T_inf = 300, rho = 8000, c_p = 500, V = 1e-3, geometry = "plane wall" }
+expect = { Q = 255116.3 }
+
+[[examples]]
+given = { h = 500, k = 10, alpha = 1e-5, t = 2, r_o = 0.02, T_i = 500, T_inf = 300, rho = 8000, c_p = 500, V = 1e-3, geometry = "sphere" }
+expect = { Q = 99814.94 }

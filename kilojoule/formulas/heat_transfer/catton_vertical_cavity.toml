@@ -1,0 +1,37 @@
+schema = 1
+name = "Catton, vertical cavity"
+kind = "correlation"
+description = "Average Nusselt number for free convection across a vertical rectangular cavity with one side wall hot and the other cold, aspect ratio 1 to 10"
+output = "Nubar_L"
+note = "L is the distance between the hot and cold walls and H the cavity height; Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The heat flux is q = hbar*(T_1 - T_2)."
+instructions = "Below Ra_L of about 1e3 the flow is weak and Nubar_L = 1 (conduction). For taller cavities (H/L of 10 to 40) use MacGregor–Emery."
+assumptions = ["vertical cavity with isothermal side walls", "insulated top and bottom", "w/L large"]
+range = ["1 <= H/L <= 10", "Pr <= 1e5"]
+references = [{ key = "Catton1978" }]
+see_also = ["macgregor_emery_tall_cavity", "macgregor_emery_cavity", "globe_dropkin"]
+
+examples = [
+  { given = { Ra_L = 1e6, Pr = 0.7, H = "50 mm", L = "10 mm" }, expect = { Nubar_L = 6.5633 } },
+  { given = { Ra_L = 1e6, Pr = 0.7, H = "15 mm", L = "10 mm" }, expect = { Nubar_L = 9.1965 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = "rectangular cavity"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number, based on the wall spacing", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number, based on the wall spacing", latex = '\mathrm{Ra}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+H = { quantity = "cavity height", units = "m", positive = true }
+L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }
+
+[[cases]]
+when = "2 <= H/L <= 10 and 1e3 <= Ra_L <= 1e10"
+equation = "Nubar_L = 0.22*(Pr/(0.2 + Pr)*Ra_L)**0.28*(H/L)**(-1/4)"
+
+[[cases]]
+when = "1 <= H/L < 2 and Ra_L*Pr/(0.2 + Pr) >= 1e3 and Pr >= 1e-3"
+equation = "Nubar_L = 0.18*(Pr/(0.2 + Pr)*Ra_L)**0.29"

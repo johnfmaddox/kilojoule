@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 250" width="540" height="250" font-family="Helvetica, Arial, sans-serif" font-size="16">
+  <title>A fin of uniform cross section: base at T_b on a wall, length L, cross-sectional area A_c and perimeter P, x measured from the base, in a fluid at T_inf with convection coefficient h</title>
+  <defs>
+    <marker id="kj-fin-uniform-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+    <pattern id="kj-fin-uniform-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#777" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <rect width="540" height="250" fill="#fff"/>
+  <!-- wall -->
+  <rect x="40" y="30" width="40" height="190" fill="url(#kj-fin-uniform-hatch)" stroke="#555" stroke-width="1.5"/>
+  <!-- fin -->
+  <rect x="80" y="105" width="330" height="40" fill="#f3d9c9" stroke="#b03a2e" stroke-width="2"/>
+  <!-- cross section, at the right -->
+  <ellipse cx="410" cy="125" rx="9" ry="20" fill="#e8bfa8" stroke="#b03a2e" stroke-width="1.5"/>
+  <text x="430" y="112" font-style="italic">A<tspan font-size="11" dy="4">c</tspan><tspan dy="-4" font-style="normal">, </tspan>P</text>
+  <text x="430" y="136" font-size="13">tip</text>
+  <!-- base temperature -->
+  <text x="88" y="98" fill="#b03a2e"><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4" font-style="italic">b</tspan></text>
+  <!-- convection -->
+  <g stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-fin-uniform-arrow)">
+    <line x1="160" y1="100" x2="160" y2="62"/>
+    <line x1="250" y1="100" x2="250" y2="62"/>
+    <line x1="340" y1="100" x2="340" y2="62"/>
+    <line x1="160" y1="150" x2="160" y2="188"/>
+    <line x1="250" y1="150" x2="250" y2="188"/>
+    <line x1="340" y1="150" x2="340" y2="188"/>
+  </g>
+  <text x="270" y="50" fill="#1f5fa8"><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4">∞</tspan><tspan dy="-4">, </tspan><tspan font-style="italic">h</tspan></text>
+  <!-- x -->
+  <line x1="80" y1="125" x2="200" y2="125" stroke="#222" stroke-width="1.5" marker-end="url(#kj-fin-uniform-arrow)"/>
+  <text x="204" y="131" font-style="italic">x</text>
+  <!-- length -->
+  <line x1="80" y1="150" x2="80" y2="232" stroke="#222" stroke-width="1"/>
+  <line x1="410" y1="150" x2="410" y2="232" stroke="#222" stroke-width="1"/>
+  <line x1="82" y1="222" x2="408" y2="222" stroke="#222" stroke-width="1.5" marker-start="url(#kj-fin-uniform-arrow)" marker-end="url(#kj-fin-uniform-arrow)"/>
+  <text x="240" y="242" font-style="italic">L</text>
+</svg>

@@ -1,13 +1,13 @@
 """
     kilojoule
-    ~~~~
+    ~~~~~~~~~
     kilojoule is a Python module/package to provide convenience functions
     for performing thermodynamic and heat transfer calculations.  The
     primary use case for these functions is in scripts written to solve
     specific problems.  To that end, simplicity of syntax for variables
     and readability of output are prioritized over speed.  Wrapper
     functions are provided to pull thermodynamic properties from multiple
-    sources (CoolProp for real fluids and PYroMat for ideal gases) using
+    sources (CoolProp for real fluids and NASA's fits for ideal gases) using
     a consistent syntax regardless of the source and including units
     (supplied by the Pint library) as an integral part of all calculations.
     Variable names are chosen to be consistent with those commonly used in
@@ -24,145 +24,147 @@ except ImportError:
     # checkout that hasn't been installed (e.g. `pip install -e .`).
     __version__ = "unknown"
 
+# A notebook starts with two lines (D56):
+#
+#     import kilojoule as kj
+#     from kilojoule.symbols import *    # math, Quantity, qty, Unknown, every column
+#
+# A name used inside calculations comes in bare; everything else is
+# reached as kj.<name> (kj.setup, kj.states, kj.Summary, kj.realfluid).
+# ``from kilojoule import *`` gives the functions and constants only,
+# without the columns (__all__ below).
 import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
-from kilojoule.organization import QuantityTable
-from kilojoule.display import Calculations, Summary, set_latex
-from kilojoule.units import ureg, Quantity
+import kilojoule.humidair as humidair
+import kilojoule.solid as solid
+import kilojoule.diffusion as diffusion
+import kilojoule.constants as constants
+from kilojoule import aliases
+from kilojoule.organization import QuantityTable, ProcessTable
+from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
+from kilojoule._sources import Sources
+from kilojoule._showcalc.unknowns import Design, Unknown
+from kilojoule._cancel import cancel
+from kilojoule._fields import Cartesian, Cylindrical, Spherical, curl, div, grad, laplacian
+from kilojoule._index import Index, kronecker, levi_civita, tensor
+from kilojoule._matrix import cross, det, dot, inv, matrix, norm, vector
+# an independent variable, a derivative and a value at a point (kj.Variable,
+# kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name
+from kilojoule._showcalc.calculus import Integral, Variable, at, d
+from kilojoule._optimize import Front, maximize, minimize, target, tradeoff
+from kilojoule._plain import Solution, solve
+from kilojoule._logging import debug_logging
+from kilojoule._params import params, ParameterError
+from kilojoule.styles import Style
+from kilojoule._setup import setup
+from kilojoule.units import ureg, Quantity, qty
 import kilojoule.magics
-from kilojoule.solution_hash import check_solutions, name_and_date
+from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
+import kilojoule.formulas as formulas
+import kilojoule.snippets as snippets
+from kilojoule.formulas import Formula
+from kilojoule.mixtures import Mixture
 from IPython.display import Image
 import numpy as np
-import matplotlib.pyplot as plt
 
-ureg.setup_matplotlib(True)
-# Math imports
-from numpy import (
-    pi,
-    log,
-    log10,
-    sqrt,
-    sin,
-    cos,
-    tan,
-    arcsin,
-    arccos,
-    arctan,
-    sinh,
-    cosh,
-    tanh,
-    arcsinh,
-    arccosh,
-    arctanh,
-    exp,
-)
-from math import e
+# matplotlib and scipy load on first use; kilojoule's plot defaults and
+# pint's unit support are applied whenever matplotlib is first imported
+# (see kilojoule.plotting._configure_matplotlib)
+from kilojoule._lazy import pyplot as plt, scipy
 
-ln = log
+# the math functions and constants (pi, sqrt, ln, sec, the Bessel
+# functions ...), which both star imports give
+from kilojoule._math import *
+from kilojoule import _math
 
-# Bessel Functions
-import scipy.special
+# Variable names with their own LaTeX (dTdx, Re_D_h, ...) are
+# display.DEFAULT_NAME_LATEX, restored by params.reset() and setup()
 
-I_0 = lambda x: scipy.special.iv(0, x.to("").magnitude)
-I_1 = lambda x: scipy.special.iv(1, x.to("").magnitude)
-I_2 = lambda x: scipy.special.iv(2, x.to("").magnitude)
-K_0 = lambda x: scipy.special.kv(0, x.to("").magnitude)
-K_1 = lambda x: scipy.special.kv(1, x.to("").magnitude)
-J_0 = lambda x: scipy.special.jv(0, x.to("").magnitude)
-J_1 = lambda x: scipy.special.jv(1, x.to("").magnitude)
+# The states table, with a column for every name any preset uses (kj.T
+# works, but notebooks take the columns bare from kilojoule.symbols); setup()
+# chooses the columns shown and their units. Before setup() it's the thermo
+# table in kSI units with T in K, as kilojoule.templates.default had.
+from kilojoule._setup import make_states as _make_states
 
-# Common Variable Name Formatting
-set_latex(
-    {
-        "dTdx": r"{\frac{dT}{dx}}",
-        "dTdy": r"{\frac{dT}{dy}}",
-        "dTdz": r"{\frac{dT}{dz}}",
-        "dTdr": r"{\frac{dT}{dr}}",
-        "dTdtheta": r"{\frac{dT}{d\theta}}",
-        "Nu_D_h": r"{Nu_{D_h}}",
-        "Nu_bar_D_h": r"{\overline{Nu}_{D_h}}",
-        "Re_D_h": r"{Re_{D_h}}",
-        "effectiveness": r"{\varepsilon}",
-        "gamma": r"{\gamma}",
-        "Gamma": r"{\Gamma}",
-    }
-)
+states = _make_states()
+# written out so editors (Pylance) see each name; tests check the list
+# against kilojoule._setup.COLUMNS
+(
+    T, p, v, u, h, s, x, phase, m, mdot, Vol, Vdot, Vel, X, Xdot, phi, psi, y, mf, M, N, R,
+    c_v, c_p, gamma, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
+    density, volume, p_i, h_molar, s_molar, g_molar,
+) = (states.dict[_name] for _name in (
+    "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
+    "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
+    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
+    "p_i", "h_molar", "s_molar", "g_molar",
+))
+# the Gibbs function column, g[2] (D65): kj.g only, never in a star
+# import, which would replace a notebook's gravity g when re-run
+# (kilojoule._setup.UNEXPORTED_COLUMNS)
+g = states.dict["g"]
 
-#     r"\bd([uvw])d([xyz])_":r"{\\left.\\frac{d\g<1>}{d\g<2>}\\right|}_",
-#     r"\bd([uvw])d([xyz])":r"{\\frac{d\g<1>}{d\g<2>}}"
+# The processes table (D57): heat transfer and work by process, q[2, 3]
+# for 2->3, Wdot['comp'] for a named one; setup() chooses its columns too.
+from kilojoule._setup import make_processes as _make_processes
 
-properties_dict = {
-    "T": "K",  # Temperature
-    "p": "Pa",  # pressure
-    "v": "m^3/kg",  # specific volume
-    "density": "kg/m^3", # density
-    "u": "J/kg",  # specific internal energy
-    "h": "J/kg",  # specific enthalpy
-    "s": "J/kg/K",  # specific entropy
-    "x": "",  # quality
-    "phase": "",  # phase
-    "m": "kg",  # mass
-    "mdot": "kg/s",  # mass flow rate
-    "Vol": "m^3",  # volume
-    "volume": "m^3", # volume
-    "Vdot": "m^3/s",  # volumetric flow rate
-    "Vel": "m/s",  # velocity
-    "X": "J",  # exergy
-    "Xdot": "W",  # exergy flow rate
-    "phi": "J/kg",  # specific exergy
-    "psi": "J/kg",  # specific flow exergy
-    "y": "",  # mole fraction
-    "mf": "",  # mass fraction
-    "M": "g/mol",  # molar mass
-    "N": "mol",  # quantity
-    "R": "J/kg/K",  # quantity
-    "c_v": "J/kg/K",  # constant volume specific heat
-    "c_p": "J/kg/K",  # constant pressure specific heat
-    "k": "",  # specific heat ratio
-}
+processes = _make_processes(states)
+# written out for editors, as above; tests check the list against
+# kilojoule._setup.PROCESS_COLUMNS
+q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W", "Qdot", "Wdot"))
+# the change over a process in each states column with units, other than
+# a substance's constants M, R, c_v and c_p (D60):
+# Delta_h[2, 3] is h[3] - h[2]; tests check the list against
+# kilojoule._setup.DIFFERENCE_COLUMNS
+(
+    Delta_T, Delta_p, Delta_v, Delta_u, Delta_h, Delta_s, Delta_m, Delta_mdot, Delta_Vol,
+    Delta_Vdot, Delta_Vel, Delta_X, Delta_Xdot, Delta_phi, Delta_psi, Delta_N, Delta_m_a,
+    Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
+    Delta_omega, Delta_density, Delta_volume, Delta_h_molar, Delta_s_molar,
+    Delta_g_molar, Delta_g,
+    # flow-weighted, over a process's streams (FLOW_COLUMNS, D65)
+    Delta_U, Delta_H, Delta_S, Delta_G, Delta_Udot, Delta_Hdot, Delta_Sdot, Delta_Gdot,
+    H_in, H_out, Hdot_in, Hdot_out,
+) = (processes.dict[_name] for _name in (
+    "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
+    "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
+    "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
+    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
+    "Delta_h_molar", "Delta_s_molar", "Delta_g_molar", "Delta_g",
+    "Delta_U", "Delta_H", "Delta_S", "Delta_G", "Delta_Udot", "Delta_Hdot", "Delta_Sdot",
+    "Delta_Gdot", "H_in", "H_out", "Hdot_in", "Hdot_out",
+))
 
-states = QuantityTable(properties_dict, unit_system="kSI", add_to_namespace=True)
+# the settings' defaults, then the display settings of the user's own
+# kilojoule.toml, if there is one
+params.reset()
 
-__all__ = [
-    "realfluid",
-    "idealgas",
-    "QuantityTable",
-    "Calculations",
-    "Summary",
-    "set_latex",
-    "ureg",
-    "Quantity",
-    "check_solutions",
-    "name_and_date",
-    "Image",
-    "np",
-    "plt",
-    "pi",
-    "log",
-    "log10",
-    "sqrt",
-    "sin",
-    "cos",
-    "tan",
-    "arcsin",
-    "arccos",
-    "arctan",
-    "sinh",
-    "cosh",
-    "tanh",
-    "arcsinh",
-    "arccosh",
-    "arctanh",
-    "exp",
-    "e",
-    "I_0",
-    "I_1",
-    "I_2",
-    "K_0",
-    "K_1",
-    "J_0",
-    "J_1",
-    "log",
-    "properties_dict",
-    "states",
-]
+# ``from kilojoule import *``: the functions and constants, no variable
+# names (D56), as ``from sympy import *`` defines no ``x``. The columns
+# come from ``from kilojoule.symbols import *``; the rest is kj.<name>.
+__all__ = ["Quantity", "qty", "Unknown", "cancel"]
+__all__ += _math.__all__  # a form editors (Pylance) follow
+
+
+def __getattr__(name):
+    """kj.reactions and kj.equilibrium (D67), kj.conduction and
+    kj.radiation, load on first use, since they bring in scipy;
+    kj.problems (feature 22) too"""
+    if name == "problems":
+        import kilojoule.problems as problems
+
+        return problems
+    if name == "conduction":
+        import kilojoule.conduction as conduction
+
+        return conduction
+    if name == "radiation":
+        import kilojoule.radiation as radiation
+
+        return radiation
+    if name in ("reactions", "equilibrium"):
+        import kilojoule.reactions as reactions
+
+        globals()["equilibrium"] = reactions.equilibrium
+        return globals()[name]
+    raise AttributeError(f"module 'kilojoule' has no attribute {name!r}")

@@ -1,0 +1,24 @@
+schema = 1
+name = "Heat exchanger rate equation (LMTD)"
+aliases = ["LMTD method", "log mean temperature difference method"]
+kind = "model"
+description = "Heat transfer rate of a heat exchanger from its UA product and the log mean temperature difference"
+equation = "q = U*A*Delta_T_lm"
+output = "q"
+note = "For parallel flow and counterflow use their own Delta_T_lm. For shell-and-tube and cross-flow exchangers, Delta_T_lm is the counterflow value times a correction factor F."
+assumptions = ["no heat transfer to the surroundings", "constant U", "constant specific heats"]
+see_also = ["log_mean_temperature_difference", "lmtd_correction_factor", "heat_exchanger_energy_balance"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+q = { quantity = "heat transfer rate", units = "W" }
+U = { quantity = "overall heat transfer coefficient", units = "W/m^2/K", positive = true }
+A = { quantity = "heat transfer area", units = "m^2", positive = true }
+Delta_T_lm = { quantity = "log mean temperature difference", units = "K" }
+
+[[examples]]
+given = { U = 131.8, A = 50, Delta_T_lm = 10.9229 }
+expect = { q = 71982 }
+tolerance = 0.001

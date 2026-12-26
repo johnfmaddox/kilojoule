@@ -47,6 +47,8 @@ def standalone():
 # future maintainer would reasonably expect on both sides.)
 _SHARED_NAMES = [
     "escape_latex",
+    "shorten_long_matrices",
+    "escape_latex_outside_math",
     "captioned_block",
     "html_table_to_latex",
     "html_figure_to_latex",
@@ -57,6 +59,16 @@ _SHARED_NAMES = [
     "sanitize_notebook_outputs",
     "split_progression_row",
     "_top_level_equals_positions",
+    "_alignment_tab_positions",
+    "_alignment_tab_count",
+    "_alignment_cells",
+    "_is_multicolumn_row",
+    "_is_multicolumn_block",
+    "_pair_count",
+    "_grid_rows",
+    "_grid_candidates",
+    "_aligned_snippet",
+    "wrap_multicolumn_block",
     "_top_level_term_positions",
     "_top_level_cdot_positions",
     "_row_terms",
@@ -68,6 +80,8 @@ _SHARED_NAMES = [
     "convert_long_rows_to_multiline",
     "convert_notebook_long_rows",
     "ensure_blank_lines_before_lists",
+    "fix_double_subscripts",
+    "restore_equation_labels",
     "patch_cancel_package",
     "patch_table_captions",
     "patch_margins",
@@ -77,6 +91,8 @@ _SHARED_NAMES = [
     "pick_latex_engine",
     "compile_latex",
     "_TABLE_CAPTION_FALLBACK",
+    "_GREEK_IN_TEXT",
+    "_micro_signs",
 ]
 
 
@@ -128,9 +144,47 @@ def test_ensure_blank_lines_before_lists_matches(standalone):
     assert nb_a == nb_b
 
 
-def test_split_progression_row_matches(standalone):
-    row = "x &= a = b = c"
+def test_fix_double_subscripts_matches(standalone):
+    nb_a = {
+        "cells": [
+            {"cell_type": "markdown", "source": "Text eta_II_DL and $x_a_b + T_1$\n"},
+            {
+                "cell_type": "code",
+                "outputs": [{"data": {"text/markdown": [
+                    "\\begin{align}{ \\eta_{II,DL} }&={ eta_II_DL }\\end{align}\n"
+                ]}}],
+            },
+        ]
+    }
+    nb_b = json.loads(json.dumps(nb_a))
+    assert module_impl.fix_double_subscripts(nb_a) == standalone.fix_double_subscripts(nb_b) == 2
+    assert nb_a == nb_b
+
+
+def test_multi_subscript_regex_matches_display():
+    from kilojoule import display
+
+    assert module_impl._MULTI_SUBSCRIPT_NAME_RE.pattern == display._MULTI_SUBSCRIPT_NAME_RE.pattern
+
+
+@pytest.mark.parametrize(
+    "row", ["x &= a = b = c", "a &= 1 = 2 & b &= 3", r"x &= \text{R\&D} = \begin{matrix} 1 & 2 \end{matrix}"]
+)
+def test_split_progression_row_matches(standalone, row):
     assert module_impl.split_progression_row(row) == standalone.split_progression_row(row)
+    assert module_impl._alignment_tab_count(row) == standalone._alignment_tab_count(row)
+
+
+def test_multicolumn_wrapping_matches(standalone):
+    text = r"\begin{align} a &= 1 & b &= 2 & c &= 3 \\ d &= 4 & e &= 5 \end{align}"
+    nb = {"cells": [{"cell_type": "markdown", "source": text}]}
+    requests = module_impl.collect_width_measurement_requests(nb)
+    assert requests == standalone.collect_width_measurement_requests(nb)
+    widths = dict(zip(requests, [300.0, 200.0, 100.0]))
+    for row_width in (400.0, 250.0, 50.0):
+        assert module_impl.convert_long_rows_to_multiline(
+            text, widths, row_width
+        ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
 
 
 def test_top_level_term_positions_matches(standalone):
@@ -159,3 +213,19 @@ def test_patch_cancel_package_matches(standalone, tmp_path):
     module_impl.patch_cancel_package(tex_a)
     standalone.patch_cancel_package(tex_b)
     assert tex_a.read_text(encoding="utf-8") == tex_b.read_text(encoding="utf-8")
+
+
+def test_restore_equation_labels_matches(standalone):
+    math = "\\begin{align}\n  a &= b \\tag{2} %kilojoule-label{eq:energy}\n\\end{align}\n"
+    text = "From <!--kilojoule-eqref{eq:energy}-->(2)<!--/kilojoule-eqref-->, ..."
+    nb_a = {
+        "cells": [
+            {"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": [math, text]}}]},
+            {"cell_type": "markdown", "source": "See \\eqref{eq:energy}."},
+        ]
+    }
+    nb_b = json.loads(json.dumps(nb_a))
+    assert module_impl.restore_equation_labels(nb_a) == standalone.restore_equation_labels(nb_b) == 2
+    assert nb_a == nb_b
+    restored = "".join(nb_a["cells"][0]["outputs"][0]["data"]["text/markdown"])
+    assert "a &= b \\label{eq:energy}\n" in restored and "From \\eqref{eq:energy}, ..." in restored

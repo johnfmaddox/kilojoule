@@ -1,0 +1,25 @@
+schema = 1
+name = "Lumped thermal time constant"
+aliases = ["thermal time constant", "time constant"]
+kind = "definition"
+description = "Time constant of a solid cooled or heated by convection as a lumped capacitance: its thermal capacitance times its convection resistance"
+equation = "tau_t = rho*V*c_p/(h*A_s)"
+output = "tau_t"
+note = "After one time constant the temperature difference T - T_inf has fallen to 36.8% of its initial value; after five, to under 1%."
+see_also = ["lumped_capacitance_temperature", "lumped_capacitance_heat_transfer", "biot_number"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "lumped"]
+
+[symbols]
+tau_t = { quantity = "thermal time constant", units = "s", positive = true, latex = "\\tau_t" }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_s = { quantity = "surface area exposed to the fluid", units = "m^2", positive = true }
+
+[[examples]]
+given = { rho = 8000, V = 1e-6, c_p = 500, h = 100, A_s = 6e-4 }
+expect = { tau_t = 66.6667 }

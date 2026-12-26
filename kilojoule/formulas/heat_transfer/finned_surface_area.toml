@@ -1,0 +1,21 @@
+schema = 1
+name = "Finned surface area"
+kind = "definition"
+description = "Total surface area of an array of fins and the exposed base between them"
+equation = "A_t = N*A_f + A_b"
+output = "A_t"
+see_also = ["overall_surface_efficiency", "fin_array_resistance", "fin_surface_area"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[symbols]
+A_t = { quantity = "total surface area, fins and exposed base", units = "m^2", positive = true }
+N = { quantity = "number of fins", positive = true }
+A_f = { quantity = "surface area of one fin", units = "m^2", positive = true }
+A_b = { quantity = "area of the exposed base (the prime surface)", units = "m^2", positive = true }
+
+[[examples]]
+given = { N = 10, A_f = 0.002, A_b = 0.03 }
+expect = { A_t = 0.05 }

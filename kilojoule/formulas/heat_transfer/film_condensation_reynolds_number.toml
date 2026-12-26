@@ -1,0 +1,23 @@
+schema = 1
+name = "Film condensation Reynolds number"
+aliases = ["Re_delta", "condensate film Reynolds number"]
+kind = "definition"
+description = "Reynolds number of a condensate film, from its mass flow rate per unit width"
+equation = "Re_delta = 4*m_dot/(mu_l*b)"
+output = "Re_delta"
+note = "m_dot is the condensate's mass flow rate at the bottom of the surface and b its width (pi*D for a vertical tube). It equals 4*rho_l*u_m*delta/mu_l, with the film thickness delta as the length."
+instructions = "The film is laminar and wave-free for Re_delta <= 30, laminar and wavy up to 1800, and turbulent above. In terms of the parameter P (condensation_parameter), Re_delta = 4*P*hbar_L*(nu_l**2/g)**(1/3)/k_l."
+see_also = ["vertical_plate_condensation", "condensation_parameter"]
+
+examples = [
+  { given = { m_dot = "0.01 kg/s", mu_l = "375e-6 Pa*s", b = "0.25 m" }, expect = { Re_delta = 426.67 } },
+]
+
+[applies_to]
+phase = "film condensation"
+
+[symbols]
+Re_delta = { quantity = "film Reynolds number", latex = '\mathrm{Re}_\delta', positive = true }
+m_dot = { quantity = "condensate mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+b = { quantity = "width of the surface", units = "m", positive = true }

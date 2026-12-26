@@ -1,0 +1,24 @@
+schema = 1
+name = "Helical coil, critical Reynolds number"
+kind = "correlation"
+description = "Reynolds number at which flow in a helically coiled tube turns turbulent"
+equation = "Re_D_c_h = Re_D_c*(1 + 12*(D/C)**0.5)"
+output = "Re_D_c_h"
+note = "D is the tube diameter and C the coil diameter. Re_D_c is the critical Reynolds number of a straight tube, 2300."
+instructions = "The secondary flow in a tightly wound coil delays transition. Pressure drop and heat transfer depend little on the coil pitch."
+references = [{ key = "Shah1987" }]
+see_also = ["heat_transfer.helical_coil_laminar", "helical_coil_friction"]
+
+examples = [
+  { given = { D = "20 mm", C = "200 mm" }, expect = { Re_D_c_h = 11028 } },
+]
+
+[applies_to]
+flow = "internal"
+geometry = "helical coil"
+
+[symbols]
+Re_D_c_h = { quantity = "critical Reynolds number of the coiled tube", latex = '\mathrm{Re}_{D,c,h}', positive = true }
+Re_D_c = { quantity = "critical Reynolds number of a straight tube", latex = '\mathrm{Re}_{D,c}', positive = true, default = 2300 }
+D = { quantity = "tube diameter", units = "m", positive = true }
+C = { quantity = "coil diameter", units = "m", positive = true }

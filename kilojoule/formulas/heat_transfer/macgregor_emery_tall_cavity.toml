@@ -1,0 +1,31 @@
+schema = 1
+name = "MacGregor–Emery, tall vertical cavity, laminar"
+aliases = ["MacGregor-Emery"]
+kind = "correlation"
+description = "Average Nusselt number for free convection across a tall vertical rectangular cavity with one side wall hot and the other cold, in the laminar boundary layer regime"
+equation = "Nubar_L = 0.42*Ra_L**(1/4)*Pr**0.012*(H/L)**(-0.3)"
+output = "Nubar_L"
+note = "L is the distance between the hot and cold walls and H the cavity height; Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2."
+instructions = "For higher Rayleigh numbers (1e6 to 1e9) use macgregor_emery_cavity; for H/L below 10, Catton."
+assumptions = ["vertical cavity with isothermal side walls", "insulated top and bottom"]
+range = ["10 <= H/L <= 40", "1 <= Pr <= 2e4", "1e4 <= Ra_L <= 1e7"]
+references = [{ key = "MacGregor1969" }]
+see_also = ["macgregor_emery_cavity", "catton_vertical_cavity"]
+
+examples = [
+  { given = { Ra_L = 1e6, Pr = 5, H = "0.2 m", L = "10 mm" }, expect = { Nubar_L = 5.5122 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+regime = "laminar"
+geometry = "rectangular cavity"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number, based on the wall spacing", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number, based on the wall spacing", latex = '\mathrm{Ra}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+H = { quantity = "cavity height", units = "m", positive = true }
+L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }

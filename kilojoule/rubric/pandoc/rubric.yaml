@@ -1,0 +1,30 @@
+# pandoc defaults file for exam rubrics.
+#
+# Ships with kilojoule, which renders through it:
+#   python -m kilojoule.rubric render Some-Rubric.md [--author "Last, First"]
+#
+# Or use pandoc directly (from any directory):
+#   pandoc -d path/to/rubric.yaml  Some-Rubric.md  -o Some-Rubric.pdf
+#   pandoc -d path/to/rubric.yaml  Some-Rubric.md  -o Out.pdf  -M author="Last, First"
+#
+# ${.} is the directory containing this file, so the template and filter are
+# found no matter where pandoc is run from.
+from: markdown
+to: pdf
+pdf-engine: pdflatex
+template: ${.}/rubric.latex
+filters:
+  - ${.}/rubric.lua
+
+variables:
+  fontsize: 11pt
+  geometry:
+    - margin=0.6in
+  accent-color: 1F4E79
+
+# Literal text substitutions (plain text only, not math) can be listed under
+# `replacements:` in the rubric's YAML header or in a --metadata-file, e.g.
+#   replacements:
+#     - from: "kj"
+#       to: "kJ"
+# (Don't set it here: metadata in a defaults file overrides --metadata-file.)

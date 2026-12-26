@@ -1,0 +1,389 @@
+{
+  "name": "kilojoule",
+  "displayName": "kiloJoule",
+  "description": "Search kiloJoule's formulas and snippets, insert them into a notebook, check and turn in homework, and edit settings",
+  "version": "0.5.0",
+  "publisher": "johnfmaddox",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/johnfmaddox/kilojoule.git",
+    "directory": "vscode"
+  },
+  "icon": "media/icon.png",
+  "categories": [
+    "Notebooks",
+    "Education",
+    "Data Science"
+  ],
+  "keywords": [
+    "thermodynamics",
+    "heat transfer",
+    "fluid mechanics",
+    "jupyter",
+    "engineering"
+  ],
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onNotebook:jupyter-notebook",
+    "onLanguage:toml"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "kiloJoule runs the notebook's Python to search its formulas."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "kiloJoule runs the notebook's Python, which needs its folder on disk."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kilojoule",
+          "title": "kiloJoule",
+          "icon": "media/kj.svg"
+        }
+      ]
+    },
+    "views": {
+      "kilojoule": [
+        {
+          "type": "webview",
+          "id": "kilojoule.formulas",
+          "name": "Formulas",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Formulas"
+        },
+        {
+          "type": "webview",
+          "id": "kilojoule.snippets",
+          "name": "Snippets",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Snippets",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "kilojoule.homework",
+          "name": "Homework",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Homework"
+        },
+        {
+          "id": "kilojoule.settings",
+          "name": "Settings",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Settings",
+          "visibility": "collapsed"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "kilojoule.formulas.open",
+        "title": "Find a Formula",
+        "category": "kiloJoule",
+        "icon": "$(symbol-operator)"
+      },
+      {
+        "command": "kilojoule.formulas.openWindow",
+        "title": "Open Formulas in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.formulas.openTab",
+        "title": "Open Formulas in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.snippets.open",
+        "title": "Find a Snippet",
+        "category": "kiloJoule",
+        "icon": "$(symbol-snippet)"
+      },
+      {
+        "command": "kilojoule.snippets.openWindow",
+        "title": "Open Snippets in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.snippets.openTab",
+        "title": "Open Snippets in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.homework.open",
+        "title": "Show the Homework Steps",
+        "category": "kiloJoule",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "kilojoule.homework.run",
+        "title": "Run This Step",
+        "category": "kiloJoule",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kilojoule.homework.runAll",
+        "title": "Run All",
+        "category": "kiloJoule",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "kilojoule.homework.clear",
+        "title": "Remove",
+        "category": "kiloJoule",
+        "icon": "$(close)"
+      },
+      {
+        "command": "kilojoule.homework.refresh",
+        "title": "Refresh",
+        "category": "kiloJoule",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kilojoule.settings.open",
+        "title": "Show the Settings Files",
+        "category": "kiloJoule",
+        "icon": "$(settings)"
+      },
+      {
+        "command": "kilojoule.settings.own",
+        "title": "Open My Settings File",
+        "category": "kiloJoule",
+        "icon": "$(account)"
+      },
+      {
+        "command": "kilojoule.settings.refresh",
+        "title": "Refresh",
+        "category": "kiloJoule",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kilojoule.insertSetup",
+        "title": "Insert the Setup Cell",
+        "category": "kiloJoule",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "kilojoule.restart",
+        "title": "Reload Formulas and Snippets",
+        "category": "kiloJoule",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kilojoule.choosePython",
+        "title": "Choose the Python to Use",
+        "category": "kiloJoule"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "kilojoule.formulas.openWindow",
+          "when": "view == kilojoule.formulas",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.formulas",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.formulas.openTab",
+          "when": "view == kilojoule.formulas",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.formulas",
+          "group": "2_insert"
+        },
+        {
+          "command": "kilojoule.snippets.openWindow",
+          "when": "view == kilojoule.snippets",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.snippets",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.snippets.openTab",
+          "when": "view == kilojoule.snippets",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.snippets",
+          "group": "2_insert"
+        },
+        {
+          "command": "kilojoule.homework.refresh",
+          "when": "view == kilojoule.homework",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.settings.refresh",
+          "when": "view == kilojoule.settings",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.settings.own",
+          "when": "view == kilojoule.settings",
+          "group": "navigation@1"
+        }
+      ],
+      "notebook/toolbar": [
+        {
+          "command": "kilojoule.formulas.open",
+          "when": "notebookType == 'jupyter-notebook' && isWorkspaceTrusted",
+          "group": "navigation/add@9"
+        },
+        {
+          "command": "kilojoule.snippets.open",
+          "when": "notebookType == 'jupyter-notebook' && isWorkspaceTrusted",
+          "group": "navigation/add@10"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "kilojoule.homework.runAll",
+          "when": "view == kilojoule.homework && viewItem == group",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule.homework.run",
+          "when": "view == kilojoule.homework && viewItem =~ /^run/",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule.homework.clear",
+          "when": "view == kilojoule.homework && viewItem =~ /clear/",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "kilojoule.homework.run",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule.homework.runAll",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule.homework.clear",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule.homework.refresh",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule.settings.refresh",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "kiloJoule",
+      "properties": {
+        "kilojoule.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The Python that has kiloJoule installed. Empty: the one chosen in the Python extension (**Python: Select Interpreter**), else a `.venv` in the notebook's folder or one above it."
+        },
+        "kilojoule.insert.comments": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Insert a formula with an argument on each line, and a comment saying what it is and its units. Off: the call on one line."
+        },
+        "kilojoule.insert.showcalc": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Start a new cell for a formula with `%%showcalc`, so running it shows the calculation."
+        },
+        "kilojoule.window.alwaysOnTop": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window** or **Open Snippets in a Window** opens it."
+        },
+        "kilojoule.homework.format": {
+          "type": "string",
+          "enum": [
+            "course",
+            "html",
+            "pdf",
+            "both"
+          ],
+          "enumDescriptions": [
+            "What the course takes, as its kilojoule.toml says (a page if it doesn't)",
+            "A page that opens in a browser",
+            "A PDF, which needs LaTeX",
+            "Both"
+          ],
+          "default": "course",
+          "markdownDescription": "What **Make the files to turn in** makes, beside the notebook as it ran."
+        }
+      }
+    },
+    "viewsWelcome": [
+      {
+        "view": "kilojoule.homework",
+        "contents": "Open a homework notebook to check its answers and make the files to turn in.\n\nTo get your course's files for the first time, copy the address your instructor gave you, then:\n[Clone the Course's Files](command:git.clone)"
+      },
+      {
+        "view": "kilojoule.settings",
+        "contents": "Open a notebook or a folder to see the settings files that apply to it."
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "kilojoule",
+        "required": [
+          "step"
+        ],
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The step in the Homework view"
+          }
+        }
+      }
+    ],
+    "languages": [
+      {
+        "id": "toml",
+        "aliases": [
+          "TOML"
+        ],
+        "filenames": [
+          "kilojoule.toml",
+          "bank.toml",
+          "problem.toml",
+          "grading.toml"
+        ],
+        "configuration": "./media/toml-language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "toml",
+        "scopeName": "source.toml",
+        "path": "./media/toml.tmLanguage.json"
+      }
+    ]
+  }
+}

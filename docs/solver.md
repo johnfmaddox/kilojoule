@@ -1,0 +1,279 @@
+---
+title: Solving equations
+status: draft
+updated: 2026-12-25
+---
+
+# Solving equations
+
+A `%%showcalc` cell can solve its equations for its unknowns. Write what you know in any order. When the equations with unknowns include a set that can be solved, kiloJoule solves it and shows what it combined and the values it found.
+
+The solver is off by default until kiloJoule 1.0. Turn it on for a notebook, or for one cell:
+
+```python
+kj.setup("thermo", solver={"enabled": True})
+```
+
+```python
+%%showcalc --solve
+h = c_p*(T_2 - T_1)
+h = Quantity(100, 'kJ/kg')
+```
+
+> [!example] Output
+> $h = c_p\,(T_2 - T_1) = 1.005\ \mathrm{kJ/kg\,K}\,(399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
+>
+> $h = 100\ \mathrm{kJ/kg}$
+>
+> **Solved** lines 2 and 3 for $T_2$, symbolically:
+> $T_2 = 126.35\ \mathrm{^\circ C}$
+
+Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)).
+
+## Equations
+
+The solver's equations are:
+
+- `lhs == rhs` statements with an unknown: `Qdot_in - Wdot_out - mdot*(h[2] - h[1]) == 0`.
+- Assignments whose right side uses an unknown: `h = c_p*(T_2 - T_1)` is the equation $h - c_p(T_2 - T_1) = 0$, in $h$ and $T_2$. A table entry works the same way: `h[2] = water.h(T=T[2], x=0)`.
+- An assignment of a value to a name that is an unknown from an earlier line. In the example above, line 3 doesn't replace line 2: both are equations, and together they give $T_2$. The report lists every line it combined, so a name reused for something else shows up there.
+
+A [matrix equation](matrices.md#matrix-equations), `K @ d == F`, is solved for the elements of its vectors, and so is one in [index notation](matrices.md#index-notation), `K[i, j]*d[j] == F[i]`.
+
+`#=` lines are shown, never solved. In plain Python, outside `%%showcalc`, a `==` statement does nothing, and an undefined name raises `NameError`: use [`kj.solve`](#in-plain-python) there.
+
+## When it solves
+
+After each statement, kiloJoule matches the equations to the unknowns and splits them into the smallest groups that can be solved one after another. A group is solved as soon as it has as many equations as unknowns, so later lines use the values it found as ordinary numbers. An equation left over once its unknowns are solved is checked like any `==` statement (✓, or ≠ with the residual).
+
+Equations from earlier cells count too. A cell can leave $T_2$ unknown, with its equation, and a later cell can supply the equation that completes it. The report names an equation by its `eq:` label's number, or else by its line, with its cell when that's another one: "line 2 of cell [4]".
+
+## How it solves
+
+`solver.method` chooses, for a notebook (`kj.setup(..., solver={"method": "numeric"})`) or a cell (`%%showcalc --solve numeric`):
+
+| Method | What it does |
+| --- | --- |
+| `"auto"` (default) | Symbolically first, with SymPy, for up to 5 seconds (`solver.time_limit`); numerically if there's no symbolic solution. |
+| `"symbolic"` | Symbolically only. A group with no symbolic solution stays unsolved, with a note saying why. |
+| `"numeric"` | Numerically only. |
+
+A `#[solve=…]` marker on one of the equations chooses for the group of equations solved with it, whatever the cell's method:
+
+```python
+%%showcalc
+h = c_p*(T_2 - T_1)   #[solve=numeric]
+h = 100*kJ/kg
+```
+
+The marker applies only to that group: other equations in the cell are solved the cell's way. If two equations of one group ask for different methods, the group isn't solved, and the report says which lines ask for which. A marker on a line that isn't an equation for the solver (it has no unknown) is warned about.
+
+`solver.time_limit` is how long, in seconds, SymPy may try before the group is solved numerically (`"auto"`) or left unsolved (`"symbolic"`): `kj.setup(..., solver={"time_limit": 20})`. A hard system can take SymPy a long time; the limit keeps a cell from hanging.
+
+A property call, such as `water.h(T=T[2], x=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
+
+A formula from the library called with an unknown is an expression of it, in the formula's output's units, even through the formula's `sinh`, `log`, `arccosh`, `erf` or Bessel functions:
+
+```python
+%%showcalc --solve
+z_max = Unknown('mm', bounds=(D, w))
+S_max = kj.formulas.conduction_shape_factor(system='row of buried cylinders', D=D, z=z_max, w=w, L=L)
+kj.formulas.shape_factor_heat_rate(S=S_max, k=k, T_1=T_tube, T_2=T_s)/(L*w) == q_pprime_target
+```
+
+`S_max` is in m, and the solver finds `z_max`. A formula whose case depends on the unknown's value (a square channel's `W/w` above or below 1.41) can't be written in terms of it: say which case applies with its option.
+
+## More than one solution
+
+kiloJoule never picks a solution without telling you. When a symbolic solution has more than one root, the group stays unsolved and the note lists the roots, unless a guess or bounds pick one:
+
+```python
+a = Unknown(guess=1)                     # the root nearest 1
+T_s = Unknown('degC', bounds=(0, 100))   # between 0 and 100 °C
+```
+
+Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `x[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them.
+
+A numeric solution starts from the guess, or a typical value for the unknown's kind (300 K, 1 atm), and tries a few other starting points if that fails. It finds one root, so give a guess where more than one is possible.
+
+## Earlier lines
+
+A line shown with unknowns is drawn again once the solver has given every one of them a value: as the cell would have shown it had they been known, with the values substituted and the result, and the solved values in the `solved` style. An `==` statement is drawn again checked (✓). The report stays where the solve happened, so the cell still says which lines gave which values. A line whose unknowns aren't all solved is left as it was.
+
+A line in an earlier cell is drawn again too, in that cell's output, which is updated where it is. The earlier cell's list of unknowns leaves out the ones solved, and its output ends with a note saying which cell's solve drew it again:
+
+> **Drawn again** with values solved in cell [5]: line 2
+
+The later cell's report names the earlier line as well ("line 2 of cell [4]"). If the values are cleared again, because a cell whose equations gave them runs again, the earlier line goes back to showing its unknowns, and is drawn again once they're solved again. The output saved in the notebook is the updated one.
+
+A line is drawn with the values its other names had when it ran. If a later line gives `c_p` a new value, an earlier line that read `c_p` still shows the old one, which is also the one its equation was solved with.
+
+Drawing a line again doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
+
+> [!note] Editors
+> Updating an earlier output uses Jupyter's display updates, which VS Code and JupyterLab support. An editor that doesn't support them leaves the earlier output as it was first shown; the later cell's report still says what was solved.
+
+## Solved values
+
+A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`T[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it's highlighted in the `solved` style ([Styles by role](styles.md)).
+
+kiloJoule keeps where each value came from: the equations, and so the cells. Running one of those cells again clears the value first, so the cell shows it as an unknown again and solves it again. A re-run gives the same output as the first run. When the value also took equations from another cell, the cleared cell says so: run that cell again to solve it.
+
+kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab send with it. CoCalc sends none, so there a cell is recognized by its statements: if you edit every statement of a cell, its old solved values stay until `kj.setup()` runs.
+
+`kj.setup()` clears every solved value, so a notebook run from the top starts clean.
+
+## Differential equations
+
+An unknown can be a function of an independent variable. Declare the variable with `kj.Variable(units)` and the function with `Unknown(units, of=...)`, then write its differential equation and its conditions as equations:
+
+```python
+%%showcalc
+t = kj.Variable("min")
+T = Unknown("degC", of=t)
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
+T(t_0) == T_0
+```
+
+- `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines.
+- `T(t_0)` is the function's value at a point. The point is a value of the variable, with its units.
+- `kj.at(kj.d(T)/kj.d(x), x=L)` is a derivative at a point, for a condition such as an insulated end: `kj.at(kj.d(T)/kj.d(x), x=L) == 0`. `kj.at` takes any expression of the function: the center of a cylinder, where the equation has $1/r$, takes `kj.at(r*kj.d(T)/kj.d(r), r=0) == 0` (no heat crosses r = 0). The point is put in after the solution, so `r*dT/dr` at r = 0 isn't 0 before T is known.
+- A bare 0 on one side of an equation has the other side's units: `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0`. It doesn't set a function's units (see [Functions and variables from calls](#functions-and-variables-from-calls)). In a check row, a side that agrees with an exact 0 is shown as 0, not as float noise.
+
+A differential equation of order n needs n conditions. Each condition is a line with its own number in the report. Conditions can be at one point (an initial-value problem) or at several points (a boundary-value problem, such as a fin with its base temperature and an insulated tip). An unknown in the differential equation, such as `UA` above when it isn't known, takes one more condition: `T(t_1) == T_1` gives it.
+
+The solver works on the function the same way it works on other unknowns. With method `auto` it tries SymPy's `dsolve` first and then uses the conditions to find the constants. `dsolve` gets the equation with each number a symbol, which is much faster than with the numbers themselves, then the numbers go back into its solution; if that gives complex exponentials (an oscillation), it solves again with the numbers, for the real form. The order counts derivatives of products, so `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)` is second order and takes two conditions. If that fails, it solves numerically by shooting: it integrates from the point of the first condition and adjusts the values there until every condition holds.
+
+The report gives the solution. A symbolic solution is shown in closed form, in the units the function is shown in, along with the variable's units:
+
+$$T(t) = \left( 20.0 + 65.0\, e^{-0.049214\, t} \right)\ \mathrm{°C} \quad (t \text{ in min})$$
+
+A numeric solution is reported as "solved numerically, from t = 0 min".
+
+The solved function is an ordinary function in the namespace:
+
+- `T(t_2)` gives its value at a point, and `T(times)` gives an array of values, for a plot.
+- `kj.d(T)/kj.d(t)` and `kj.at(...)` work on it too.
+- Equations that use it are solved after it: `T(t_drink) == T_drink` gives `t_drink`.
+- A numeric solution is integrated only as far as it's used, in either direction from its starting point, and the result is kept. Evaluating it further away extends it.
+- In arithmetic it's a function too: `q = UA*(T - T_inf)` is a function of t, shown in closed form, so a line reads the same before and after T is solved. A function built on a numeric solution is shown as "a function of t, from a numeric solution".
+
+The line with the differential equation keeps its unknowns after the solve, because the report gives its solution. A condition line is drawn again with the values.
+
+### Systems
+
+Several unknown functions of one variable whose differential equations hold each other are solved together, as a system. Write one differential equation for each function:
+
+```python
+%%showcalc
+t = kj.Variable("min")
+T_1 = Unknown("degC", of=t)
+T_2 = Unknown("degC", of=t)
+kj.d(T_1)/kj.d(t) == -k*(T_1 - T_2)
+kj.d(T_2)/kj.d(t) == k*(T_1 - T_2)
+T_1(t_0) == T_10
+T_2(t_0) == T_20
+```
+
+The system needs a condition for each order of each function: here one each. Until it has an equation for each function, it waits. More equations than functions, or an equation with no derivative of a function in it (`T_2 == T_1 - dT`), is reported as not solved. The report gives each function's closed form, or says it was solved numerically.
+
+### Equations with no derivative
+
+A name given an expression of unknown functions is an unknown function too, of the same variable, with no declaration:
+
+```python
+%%showcalc
+t = kj.Variable("min")
+T = Unknown("degC", of=t)
+q = UA*(T - T_inf)
+m*c_p*kj.d(T)/kj.d(t) == -q
+T(t_0) == T_0
+```
+
+Here q is a function of t, solved with T: q(t) = 78.0 e^(−0.049214 t) W. An equation of unknown functions with no derivative in it, such as `q = ...` above or `T_2 == T_1 - dT`, is solved for the function that has no derivative anywhere. SymPy rearranges it and puts it into the differential equations, which are then solved as before, and the function follows from their solution. It needs one such equation for each function that has no derivative. When SymPy can't rearrange it, or it has more than one solution (`y**2 == z`), the report says so.
+
+### Functions and variables from calls
+
+A call of a name that isn't defined makes it an unknown function, and a name in the call that isn't defined becomes its variable. Nothing has to be declared:
+
+```python
+%%showcalc
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
+T(t=t_0) == T_0
+```
+
+- `T(t)` makes t an independent variable and T an unknown function of it. `T(t)` is T itself, so `q = UA*(T(t) - T_inf)` and `q = UA*(T - T_inf)` are the same.
+- `kj.d(T)/kj.d(t)` makes them too.
+- A keyword gives a point: `q(r=R_o)` makes r a variable and q a function of r, and it is q at r = R_o. It's shown as $q(R_o)$.
+- Once T is a function, `T(t_0)` and `T(t=t_0)` are both its value at a point. Before T exists, `T(t_0)` is an error: it doesn't say what T's variable is called. Write `T(t=t_0)` or `T(t)` instead.
+
+A variable takes the units of the first value the cell gives it with units (`t_0` above, in min). If the cell gives none, it takes its `solver.variables` setting: t in s, and x, y, z and r in m, unless a profile says otherwise:
+
+```toml
+[profiles.me325.solver.variables]
+t = "min"
+```
+
+A function takes the units its name gives (T in K, shown in °C, as `T[2]` does) when they fit the first equation it's in. Otherwise it takes that equation's units: `q(r=R_o) == h*(T_s - T_inf)` gives q in W/m², not the processes table's kJ/kg. A function whose name gives no units (θ) also takes the equation's.
+
+`from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would. The cell's list says so, and `T[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
+
+A function of more than one variable is made the same way: `T(t, x)`, or `Unknown(units, of=(t, x))`. Its derivatives are partial, $\partial T/\partial t$. `T(t=0, x=x)` and `T(t, x=0)` are its values at a point, shown as $T(0, x)$ and $T(t, 0)$. The solver keeps its equations and reports that a partial differential equation isn't solved yet.
+
+> [!note] Not solved yet
+> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a partial differential equation (a function of more than one variable), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
+
+## Integrals
+
+`kj.Integral(f, (t, a, b))` is the integral of `f` from `t = a` to `t = b`, where `t` is a variable made with `kj.Variable`. It's shown as on a `#=` line, with its limits:
+
+```python
+%%showcalc
+Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
+```
+
+- When everything in it is known, it's a value, worked out numerically.
+- When it has an unknown, it's an equation for the solver. The unknown can be a limit (`Q == kj.Integral(q, (t, t_0, t_x))` gives `t_x`), a value in the integrand, or an unknown function. The line above can come before T is solved: it's solved after T. As a condition, `Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` can give an unknown in T's differential equation.
+- `kj.Integral(f, t)`, with no limits, is the antiderivative: a function of t that is 0 at t = 0, called like a solved function. It's in closed form when SymPy finds one in time, else worked out numerically. Its integrand can't have an unknown in it yet.
+
+## In plain Python
+
+`kj.solve` solves equations in a script, a function or an ordinary cell. Python works out `x + y == L` and throws the answer away, so give each equation as text:
+
+```python
+x = Unknown("m")
+y = Unknown("m")
+found = kj.solve("x + y = L", "x - y = dL")
+found["x"]
+```
+
+- An equation is Python on either side of `=` (`==` works too), with the names your code has where you make the call. `a = b = c` is two equations.
+- The unknowns are names declared with `Unknown(...)`, names with no value that an equation gives (`"Q = m*c_p*dT"`), and undefined names whose units kiloJoule knows from the name (`T_2`). The order of the equations doesn't matter.
+- Everything on this page works in the text: property calls with an unknown in them, formulas, differential equations. `method="numeric"` chooses how to solve.
+- Nothing is displayed. `print(found)` lists the values and how they were found, and a notebook cell that ends with `found` shows the equations and the report, as `%%showcalc` does.
+- What isn't solved gives a warning, and `found["z"]` is an error that says why.
+
+The values are written to their names and tables too, as a `%%showcalc` cell writes them. In a function, only `found` has the names' values, though table entries are written.
+
+To solve for the same unknowns again with other equations, declare them again first. A call that's run again, in a loop or a re-run cell, starts over by itself.
+
+### Equation objects
+
+`kj.solve` takes `kj.Equation` objects as well as text, so an equation you show can be the one you solve:
+
+```python
+energy = kj.Equation("Qdot = mdot*c_p*(T_out - T_in)")
+kj.solve(energy, "Qdot = Quantity(5, 'kW')")
+```
+
+Showing an equation doesn't hand it to the solver. `solve=True` does: it keeps the equation, and `kj.solve()` solves all those kept, as does a later `%%showcalc` cell with the solver on.
+
+```python
+kj.Equation("Qdot = mdot*c_p*(T_out - T_in)", solve=True)
+kj.Equation("Qdot = UA*dT_lm", solve=True)
+kj.solve()
+```
+
+## What isn't solved yet
+
+- Integral equations, partial differential equations, and equations with no derivative that SymPy can't rearrange.

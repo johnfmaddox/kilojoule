@@ -1,0 +1,37 @@
+schema = 1
+name = "Modified latent heat of condensation"
+aliases = ["h'_fg", "corrected latent heat"]
+kind = "correlation"
+description = "Latent heat corrected for the subcooling of the condensate film"
+output = "h_fg_mod"
+note = "The term C*c_pl*(T_sat - T_s) adds the sensible energy released as the condensate cools below T_sat; with Ja = c_pl*(T_sat - T_s)/h_fg it's h_fg*(1 + C*Ja). c_pl at the film temperature T_f = (T_sat + T_s)/2, h_fg at T_sat."
+instructions = "C = 0.68 for a falling film (Rohsenow), as on plates and the outside of tubes and spheres; 0.375 for the stratified film at low vapor velocity inside a horizontal tube (Dobson and Chato)."
+assumptions = ["laminar condensate film"]
+references = [{ key = "Rohsenow1956" }, { key = "Dobson1998" }]
+see_also = ["jakob_number", "nusselt_film_condensation", "radial_film_condensation"]
+
+examples = [
+  { given = { h_fg = "2257 kJ/kg", c_pl = "4193 J/kg/K", T_sat = "373.15 K", T_s = "323.15 K", film = "falling film" }, expect = { h_fg_mod = 2.3996e6 } },
+  { given = { h_fg = "2257 kJ/kg", c_pl = "4193 J/kg/K", T_sat = "373.15 K", T_s = "323.15 K", film = "inside a horizontal tube, low vapor velocity" }, expect = { h_fg_mod = 2.3356e6 } },
+]
+
+[applies_to]
+phase = "film condensation"
+
+[symbols]
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+c_pl = { quantity = "specific heat of the liquid", units = "J/kg/K", latex = 'c_{p,l}', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+
+[options]
+film = ["falling film", "inside a horizontal tube, low vapor velocity"]
+
+[[cases]]
+when = { film = "falling film" }
+equation = "h_fg_mod = h_fg + 0.68*c_pl*(T_sat - T_s)"
+
+[[cases]]
+when = { film = "inside a horizontal tube, low vapor velocity" }
+equation = "h_fg_mod = h_fg + 0.375*c_pl*(T_sat - T_s)"

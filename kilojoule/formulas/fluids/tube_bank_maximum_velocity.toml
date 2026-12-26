@@ -1,0 +1,42 @@
+schema = 1
+name = "Tube bank, maximum velocity"
+kind = "model"
+description = "Largest fluid velocity in a bank of tubes, in the narrowest gap between tubes, from conservation of mass"
+output = "V_max"
+note = "V is the velocity approaching the bank. In an aligned bank, and in a staggered bank whose diagonal pitch S_D = sqrt(S_L**2 + (S_T/2)**2) is at least (S_T + D)/2, the fluid is fastest in the transverse gap, S_T - D wide; otherwise it is fastest in the two diagonal gaps, each S_D - D wide."
+instructions = "Use V_max in Re_D_max = V_max*D/nu for the Zukauskas tube-bank correlation."
+assumptions = ["incompressible flow", "circular tubes"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["heat_transfer.zukauskas_tube_bank", "heat_transfer.tube_bank_row_correction"]
+
+examples = [
+  { given = { V = "6 m/s", S_T = "30 mm", S_L = "20 mm", D = "10 mm", arrangement = "aligned" }, expect = { V_max = 9 } },
+  { given = { V = "6 m/s", S_T = "30 mm", S_L = "20 mm", D = "10 mm", arrangement = "staggered" }, expect = { V_max = 9 } },
+  { given = { V = "6 m/s", S_T = "30 mm", S_L = "10 mm", D = "10 mm", arrangement = "staggered" }, expect = { V_max = 11.211 } },
+]
+
+[applies_to]
+flow = "external"
+geometry = "tube bank"
+
+[symbols]
+V_max = { quantity = "maximum velocity in the bank", units = "m/s", latex = 'V_{\max}', positive = true }
+V = { quantity = "velocity approaching the bank", units = "m/s", positive = true }
+S_T = { quantity = "transverse pitch", units = "m", latex = 'S_T', positive = true }
+S_L = { quantity = "longitudinal pitch", units = "m", latex = 'S_L', positive = true }
+D = { quantity = "tube outside diameter", units = "m", positive = true }
+
+[options]
+arrangement = ["aligned", "staggered"]
+
+[[cases]]
+when = { arrangement = "aligned" }
+equation = "V_max = S_T/(S_T - D)*V"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "(S_L**2 + (S_T/2)**2)**(1/2) >= (S_T + D)/2" }
+equation = "V_max = S_T/(S_T - D)*V"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "(S_L**2 + (S_T/2)**2)**(1/2) < (S_T + D)/2" }
+equation = "V_max = S_T/(2*((S_L**2 + (S_T/2)**2)**(1/2) - D))*V"

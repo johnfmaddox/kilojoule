@@ -1,0 +1,23 @@
+schema = 1
+name = "Jakob number"
+aliases = ["Ja"]
+kind = "definition"
+description = "Ratio of the sensible energy absorbed by the liquid (or vapor) to the latent energy absorbed in boiling (or condensation)"
+equation = "Ja = c_p*Delta_T/h_fg"
+output = "Ja"
+note = "Delta_T is the excess temperature T_s - T_sat in boiling, or the subcooling T_sat - T_s in condensation, and c_p is the specific heat of the phase that's heated or cooled."
+instructions = "In most applications Ja is small: the sensible energy is much less than the latent energy."
+see_also = ["bond_number", "condensation_modified_latent_heat"]
+
+examples = [
+  { given = { c_p = "4217 J/kg/K", Delta_T = "10 K", h_fg = "2257 kJ/kg" }, expect = { Ja = 0.018684 } },
+]
+
+[applies_to]
+phase = ["pool boiling", "flow boiling", "film condensation", "dropwise condensation"]
+
+[symbols]
+Ja = { quantity = "Jakob number", latex = '\mathrm{Ja}' }
+c_p = { quantity = "specific heat of the liquid (or vapor)", units = "J/kg/K", latex = 'c_p', positive = true }
+Delta_T = { quantity = "temperature difference between the surface and saturation", units = "K", latex = '\Delta T' }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }

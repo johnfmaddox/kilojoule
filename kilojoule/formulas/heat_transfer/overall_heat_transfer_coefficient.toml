@@ -1,0 +1,32 @@
+schema = 1
+name = "Overall heat transfer coefficient"
+aliases = ["UA", "overall thermal resistance"]
+kind = "model"
+description = "UA product of a heat exchanger from the convection, fouling and wall resistances in series between the hot and cold fluids, with finned or unfinned surfaces"
+equation = "UA = 1/(1/(eta_o_c*h_c*A_c) + Rprimeprime_f_c/(eta_o_c*A_c) + R_w + Rprimeprime_f_h/(eta_o_h*A_h) + 1/(eta_o_h*h_h*A_h))"
+display = "1/UA = 1/(eta_o_c*h_c*A_c) + Rprimeprime_f_c/(eta_o_c*A_c) + R_w + Rprimeprime_f_h/(eta_o_h*A_h) + 1/(eta_o_h*h_h*A_h)"
+output = "UA"
+note = "UA = U_c*A_c = U_h*A_h: U depends on which side's area it's based on, UA doesn't. eta_o is the overall surface efficiency of a finned surface (1 without fins), and R_w the wall's conduction resistance."
+instructions = "Leave out the fouling factors for clean surfaces and eta_o for unfinned ones. For a plain tube, tube_overall_heat_transfer_coefficient writes out the wall and areas."
+assumptions = ["resistances in series", "uniform h and fouling factor on each side"]
+see_also = ["tube_overall_heat_transfer_coefficient", "overall_surface_efficiency", "number_of_transfer_units", "lmtd_rate_equation"]
+
+[applies_to]
+equipment = "heat exchanger"
+mode = ["conduction", "convection"]
+
+[symbols]
+UA = { quantity = "overall heat transfer coefficient times area", units = "W/K", positive = true }
+h_c = { quantity = "cold side convection coefficient", units = "W/m^2/K", positive = true }
+h_h = { quantity = "hot side convection coefficient", units = "W/m^2/K", positive = true }
+A_c = { quantity = "cold side surface area", units = "m^2", positive = true }
+A_h = { quantity = "hot side surface area", units = "m^2", positive = true }
+R_w = { quantity = "wall conduction resistance", units = "K/W" }
+Rprimeprime_f_c = { quantity = "cold side fouling factor", units = "m^2*K/W", default = 0 }
+Rprimeprime_f_h = { quantity = "hot side fouling factor", units = "m^2*K/W", default = 0 }
+eta_o_c = { quantity = "cold side overall surface efficiency", positive = true, default = 1 }
+eta_o_h = { quantity = "hot side overall surface efficiency", positive = true, default = 1 }
+
+[[examples]]
+given = { h_c = 50, A_c = 10, eta_o_c = 0.8, Rprimeprime_f_c = 0.0002, R_w = 0.001, h_h = 1000, A_h = 2, Rprimeprime_f_h = 0.0001 }
+expect = { UA = 245.398773 }

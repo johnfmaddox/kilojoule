@@ -1,0 +1,93 @@
+schema = 1
+name = "Finite-difference node, transient 2-D conduction"
+aliases = ["explicit finite-difference equation", "implicit finite-difference equation", "transient nodal equation", "forward difference", "backward difference"]
+kind = "model"
+description = "Energy balance on a node of a square grid (Delta x = Delta y) over a time step, for transient two-dimensional conduction without generation: the node's temperature at the next step, T_mn_next, from its own and its neighbors'"
+output = "T_mn_next"
+note = "Explicit: the neighbors are at the present step, and the result is stable only for Fo <= 1/4 (interior node, or a surface with a heat flux), Fo (3 + Bi) <= 3/4 (internal corner), Fo (2 + Bi) <= 1/2 (plane surface) or Fo (1 + Bi) <= 1/4 (external corner), Bi = h Delta_x/k. Implicit: the neighbors are at the next step too, so the equations of all the nodes are solved together, stable for any step. kj.conduction.Grid(...).transient(...) does either for a whole grid."
+instructions = "The figure shows where each node's neighbors are; a symmetry plane is an insulated surface (h = 0 or q_s = 0). T_mn is the node's temperature at the present step. With method = \"explicit\" the neighbors' temperatures are the present step's; with \"implicit\", the next step's."
+assumptions = ["two-dimensional transient conduction", "constant properties", "square grid, Delta x = Delta y", "no heat generation"]
+see_also = ["finite_difference_node", "fourier_number", "biot_number"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["two-dimensional", "transient", "numerical"]
+
+[options]
+node = ["interior", "internal corner, convection", "plane surface, convection", "external corner, convection", "plane surface, heat flux"]
+method = ["explicit", "implicit"]
+
+[intermediates]
+Fo = "alpha*Delta_t/Delta_x**2"
+Bi = "h*Delta_x/k"
+
+[[cases]]
+when = { node = "interior", method = "explicit" }
+equation = "T_mn_next = Fo*(T_left + T_right + T_above + T_below) + (1 - 4*Fo)*T_mn"
+
+[[cases]]
+when = { node = "interior", method = "implicit" }
+equation = "(1 + 4*Fo)*T_mn_next - Fo*(T_left + T_right + T_above + T_below) = T_mn"
+
+[[cases]]
+when = { node = "internal corner, convection", method = "explicit" }
+equation = "T_mn_next = 2/3*Fo*(2*T_left + 2*T_above + T_right + T_below + 2*Bi*T_inf) + (1 - 4*Fo - 4/3*Bi*Fo)*T_mn"
+
+[[cases]]
+when = { node = "internal corner, convection", method = "implicit" }
+equation = "(1 + 4*(1 + Bi/3)*Fo)*T_mn_next - 2/3*Fo*(2*T_left + 2*T_above + T_right + T_below) = T_mn + 4/3*Bi*Fo*T_inf"
+
+[[cases]]
+when = { node = "plane surface, convection", method = "explicit" }
+equation = "T_mn_next = Fo*(2*T_left + T_above + T_below + 2*Bi*T_inf) + (1 - 4*Fo - 2*Bi*Fo)*T_mn"
+
+[[cases]]
+when = { node = "plane surface, convection", method = "implicit" }
+equation = "(1 + 2*Fo*(2 + Bi))*T_mn_next - Fo*(2*T_left + T_above + T_below) = T_mn + 2*Bi*Fo*T_inf"
+
+[[cases]]
+when = { node = "external corner, convection", method = "explicit" }
+equation = "T_mn_next = 2*Fo*(T_left + T_below + 2*Bi*T_inf) + (1 - 4*Fo - 4*Bi*Fo)*T_mn"
+
+[[cases]]
+when = { node = "external corner, convection", method = "implicit" }
+equation = "(1 + 4*Fo*(1 + Bi))*T_mn_next - 2*Fo*(T_left + T_below) = T_mn + 4*Bi*Fo*T_inf"
+
+[[cases]]
+when = { node = "plane surface, heat flux", method = "explicit" }
+equation = "T_mn_next = Fo*(2*T_left + T_above + T_below + 2*q_s*Delta_x/k) + (1 - 4*Fo)*T_mn"
+
+[[cases]]
+when = { node = "plane surface, heat flux", method = "implicit" }
+equation = "(1 + 4*Fo)*T_mn_next - Fo*(2*T_left + T_above + T_below) = T_mn + 2*Fo*q_s*Delta_x/k"
+
+[symbols]
+T_mn_next = { quantity = "temperature of the node at the next time step", units = "K", latex = "T_{m,n}^{p+1}" }
+T_mn = { quantity = "temperature of the node at the present time step", units = "K", latex = "T_{m,n}^{p}" }
+T_left = { quantity = "temperature of the node to the left", units = "K", latex = "T_{m-1,n}" }
+T_right = { quantity = "temperature of the node to the right", units = "K", latex = "T_{m+1,n}" }
+T_above = { quantity = "temperature of the node above", units = "K", latex = "T_{m,n+1}" }
+T_below = { quantity = "temperature of the node below", units = "K", latex = "T_{m,n-1}" }
+Fo = { quantity = "grid Fourier number, alpha Delta_t/Delta_x^2", latex = "\\mathrm{Fo}", positive = true }
+Bi = { quantity = "grid Biot number, h Delta_x/k", latex = "\\mathrm{Bi}" }
+h = { quantity = "convection coefficient", units = "W/m^2/K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+Delta_x = { quantity = "grid spacing, Delta x = Delta y", units = "m", positive = true }
+Delta_t = { quantity = "time step", units = "s", positive = true }
+q_s = { quantity = "heat flux into the surface", units = "W/m^2", latex = "q''_s" }
+
+[[figures]]
+file = "figures/finite_difference_nodes.svg"
+symbols = ["T_mn", "T_mn_next", "T_left", "T_right", "T_above", "T_below", "h", "T_inf", "q_s", "Delta_x", "node"]
+caption = "The five nodes: each node's neighbors, its control volume (shaded), and the surface it's on"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { T_mn = 300, T_above = 310, T_below = 300, T_right = 320, T_left = 290, alpha = 1e-5, Delta_t = 0.2, Delta_x = 0.01, k = 10, node = "interior", method = "explicit" }
+expect = { T_mn_next = 300.4 }
+
+[[examples]]
+given = { T_mn = 400, T_above = 390, T_below = 390, T_left = 380, h = 100, T_inf = 300, alpha = 1e-5, Delta_t = 1, Delta_x = 0.01, k = 10, node = "plane surface, convection", method = "implicit" }
+expect = { T_mn_next = 394.3662 }

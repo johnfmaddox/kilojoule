@@ -1,0 +1,4 @@
+schema = 1
+title = "Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 8th ed."
+description = "Each file adds the book's equation number to a formula's sources."
+version = "2026.12"

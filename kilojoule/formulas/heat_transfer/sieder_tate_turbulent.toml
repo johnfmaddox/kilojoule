@@ -1,0 +1,40 @@
+schema = 1
+name = "Sieder–Tate, turbulent"
+aliases = ["Sieder-Tate"]
+kind = "correlation"
+description = "Local Nusselt number for fully developed turbulent flow in a smooth circular tube with large property variations"
+equation = "Nu_D = 0.027*Re_D**(4/5)*Pr**(1/3)*(mu/mu_s)**0.14"
+output = "Nu_D"
+note = "Properties at the mean temperature T_m, except mu_s at the surface temperature."
+instructions = "Prefer it to Dittus–Boelter when the viscosity changes much between the mean and surface temperatures. Errors can reach 25 %; Gnielinski is more accurate."
+assumptions = ["fully developed", "smooth tube"]
+range = ["Re_D >= 1e4", "0.7 <= Pr <= 16700", "L/D >= 10"]
+references = [{ key = "Sieder1936" }]
+see_also = ["dittus_boelter", "gnielinski", "sieder_tate_laminar"]
+
+examples = [
+  { given = { Re_D = 5e4, Pr = 5, mu = 1.5e-3, mu_s = 1e-3 }, expect = { Nu_D = 280.66 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+surface = ["isothermal", "isoflux"]
+
+[symbols]
+Nu_D = { quantity = "Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+mu = { quantity = "dynamic viscosity at the mean temperature", units = "Pa*s", positive = true }
+mu_s = { quantity = "dynamic viscosity at the surface temperature", units = "Pa*s", positive = true }
+L = { quantity = "tube length", units = "m", positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D", "L", "Re_D", "Nu_D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

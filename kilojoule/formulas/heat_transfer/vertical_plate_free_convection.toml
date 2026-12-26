@@ -1,0 +1,39 @@
+schema = 1
+name = "Vertical plate, free convection, power law"
+aliases = ["McAdams vertical plate"]
+kind = "correlation"
+description = "Average Nusselt number for free convection from an isothermal vertical plate, as a power of the Rayleigh number"
+equation = "Nubar_L = C*Ra_L**n"
+output = "Nubar_L"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; L is the plate height."
+instructions = "C = 0.59, n = 1/4 for a laminar boundary layer and C = 0.10, n = 1/3 for a turbulent one, where hbar doesn't depend on L. Churchill–Chu covers the whole range with one equation and is generally preferred."
+assumptions = ["uniform surface temperature", "quiescent surroundings"]
+range = ["1e4 <= Ra_L <= 1e13"]
+references = [{ key = "McAdams1954" }, { key = "Warner1968" }, { key = "Bayley1955" }]
+see_also = ["churchill_chu_vertical_plate", "churchill_chu_vertical_plate_laminar"]
+
+cases = [
+  { when = "1e4 <= Ra_L <= 1e9", C = 0.59, n = 0.25 },
+  { when = "1e9 < Ra_L <= 1e13", C = 0.10, n = 0.3333333333333333 },
+]
+
+examples = [
+  { given = { Ra_L = 1e8 }, expect = { Nubar_L = 59 } },
+  { given = { Ra_L = 1e11 }, expect = { Nubar_L = 464.16 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "vertical plate"
+regime = ["laminar", "turbulent"]
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_L', positive = true }
+
+[[figures]]
+file = "figures/vertical_plate_free_convection.svg"
+symbols = ["Ra_L", "Nubar_L"]
+caption = "Free convection from a vertical plate of height L at T_s in still fluid at T_inf (a hot plate shown): the boundary layer thickens as it rises, and Ra_L uses the height L"
+credit = "Drawn for kiloJoule, MIT license"

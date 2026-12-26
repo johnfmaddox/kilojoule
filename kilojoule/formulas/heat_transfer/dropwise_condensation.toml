@@ -1,0 +1,37 @@
+schema = 1
+name = "Dropwise condensation of steam on copper"
+aliases = ["Griffith dropwise condensation"]
+kind = "correlation"
+description = "Average heat transfer coefficient for dropwise condensation of steam on well-promoted copper surfaces"
+output = "hbar_dc"
+note = "The heat and condensation rates follow from Newton's law of cooling and condensation_rate, with h_fg_mod from condensation_modified_latent_heat. The effect of the subcooling, T_sat - T_s, is small."
+instructions = "Dropwise coefficients are about ten times film condensation's, so other resistances usually dominate. Noncondensable gases in the steam reduce it greatly, and a surface that conducts less well than copper or silver adds a constriction resistance."
+assumptions = ["steam on a well-promoted copper surface (wetting inhibited)", "no noncondensable gases"]
+range = ["T_sat >= 295.15"]
+references = [{ key = "Griffith1990" }]
+see_also = ["condensation_rate", "radial_film_condensation"]
+
+examples = [
+  { given = { T_sat = "323.15 K" }, expect = { hbar_dc = 153304 } },
+  { given = { T_sat = "400 K" }, expect = { hbar_dc = 255510 } },
+]
+
+[applies_to]
+phase = "dropwise condensation"
+
+[symbols]
+hbar_dc = { quantity = "average dropwise condensation coefficient", units = "W/m^2/K", latex = '\overline{h}_{\mathrm{dc}}', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+
+[[cases]]
+when = "T_sat < 373.15"
+equation = "hbar_dc = a + b*(T_sat - T_0)"
+a = "51104 W/m^2/K"
+b = "2044 W/m^2/K^2"
+T_0 = "273.15 K"
+
+[[cases]]
+when = "T_sat >= 373.15"
+equation = "hbar_dc = a + 0*T_sat*b"
+a = "255510 W/m^2/K"
+b = "1 W/m^2/K^2"

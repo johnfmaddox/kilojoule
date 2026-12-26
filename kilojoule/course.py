@@ -1,0 +1,422 @@
+r"""Keep a copy of a course's files up to date
+
+A course hands out its files as a git repository that students clone once.
+Students then run and edit those files in place, so a plain ``git pull`` of
+the instructor's later changes can stop with an error, or ask them to merge.
+:func:`update` brings the copy up to date without either::
+
+    python -m kilojoule.course update          # in the course folder
+    uv run python -m kilojoule.course update   # in a uv-managed course folder
+
+or, in a notebook::
+
+    from kilojoule.course import update
+    update()
+
+What it does:
+
+- A file the student changed that the instructor did not stays as the
+  student left it.
+- A file the instructor changed that the student did not is updated.
+- A file both changed is updated, and the student's version is kept beside
+  it, as ``name (mine).ipynb`` (``name (mine 2).ipynb`` if that exists).
+  The same goes for a file the student created where the instructor has now
+  added one with the same name.
+- A file the student deleted and the instructor changed comes back.
+- Commits the student made are undone into changes in the files, so nothing
+  in them is lost, and those files are then treated as above.
+
+Nothing the student wrote is ever overwritten or deleted. git must be
+installed: the course folder is a git repository, cloned with it.
+
+The instructor fills that repository from a course file, which lists what
+students get and when (see :func:`publish` and docs/course-files.md)::
+
+    python -m kilojoule.course build ME325-2027sp.md
+    python -m kilojoule.course publish ME325-2027sp.md
+    python -m kilojoule.course publish ME325-2027sp.md --dry-run --on 2027-03-01
+    python -m kilojoule.course versions ME325-2027sp.md --build
+"""
+
+import logging
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["update", "status", "UpdateResult", "CourseUpdateError", "publish", "build", "read_course_file"]
+
+# files whose change means the course's software changed
+_ENVIRONMENT_FILES = ("pyproject.toml", "uv.lock", "requirements.txt")
+
+
+class CourseUpdateError(RuntimeError):
+    """The course folder couldn't be updated; the message says why and what to do."""
+
+
+@dataclass
+class UpdateResult:
+    """What :func:`update` did, by path relative to the course folder."""
+
+    updated: list = field(default_factory=list)   # files the instructor changed
+    kept: dict = field(default_factory=dict)      # file -> the copy of the student's version
+    restored: list = field(default_factory=list)  # files the student had deleted
+    uncommitted: int = 0                          # student commits turned back into file changes
+    environment_changed: bool = False             # pyproject.toml, uv.lock or requirements.txt
+
+    @property
+    def up_to_date(self):
+        return not (self.updated or self.kept or self.restored)
+
+    def __str__(self):
+        if self.up_to_date:
+            return "The course files are already up to date."
+        lines = [f"Updated {len(self.updated)} file(s)."]
+        if self.kept:
+            lines.append("You had changed these too, so your versions were kept beside the new ones:")
+            lines += [f"  {new}  (yours: {mine})" for new, mine in self.kept.items()]
+        if self.restored:
+            lines.append("These files you had deleted were updated, so they are back:")
+            lines += [f"  {p}" for p in self.restored]
+        if self.uncommitted:
+            lines.append(f"Your {self.uncommitted} commit(s) are now changes in your files; nothing was lost.")
+        if self.environment_changed:
+            lines.append("The course's software changed. Run `uv sync` in the course folder, "
+                         "then restart any running notebooks (Restart Kernel).")
+        return "\n".join(lines)
+
+
+def _git(root, *args, check=True):
+    try:
+        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
+                           encoding="utf8", errors="replace")
+    except FileNotFoundError:
+        raise CourseUpdateError(
+            "git isn't installed, or isn't on the PATH. Install it (see the course's setup guide) "
+            "and try again.") from None
+    logger.debug("git %s -> %s\n%s%s", " ".join(args), r.returncode, r.stdout, r.stderr)
+    if check and r.returncode != 0:
+        raise CourseUpdateError(f"`git {' '.join(args)}` failed:\n{r.stderr.strip() or r.stdout.strip()}")
+    return r.stdout
+
+
+def _paths(output):
+    """Paths from git output separated by NUL bytes."""
+    return [p for p in output.split("\0") if p]
+
+
+def _mine(path):
+    """A free name for the student's copy of `path`: "name (mine).ext"."""
+    n = 1
+    while True:
+        tag = "mine" if n == 1 else f"mine {n}"
+        candidate = path.with_name(f"{path.stem} ({tag}){path.suffix}")
+        if not candidate.exists():
+            return candidate
+        n += 1
+
+
+def status(path="."):
+    """How a course folder stands, as of the last time it was updated: for
+    an editor to show. Nothing is fetched.
+
+    :param path: the course folder, or any folder inside it (Default value = ".")
+    :returns: ``None`` if it isn't a clone with an upstream branch, else a
+        dict: ``root``; ``behind``, the instructor's commits fetched and not
+        yet in it; ``ahead``, the commits made in it; and ``fetched``, when they were last asked for
+        (seconds since 1970; ``None`` for never since it was cloned)
+    """
+    try:
+        root = Path(_git(Path(path).resolve(), "rev-parse", "--show-toplevel").strip())
+        ahead, behind = map(int, _git(root, "rev-list", "--left-right", "--count", "HEAD...@{u}").split())
+        fetched = root / _git(root, "rev-parse", "--git-path", "FETCH_HEAD").strip()
+    except (CourseUpdateError, OSError):
+        return None
+    return {"root": str(root), "behind": behind, "ahead": ahead, "fetched": fetched.stat().st_mtime if fetched.exists() else None}
+
+
+def update(path=".", *, quiet=False):
+    """Bring a cloned course folder up to date with the instructor's copy,
+    keeping every change the student made (see the module's description).
+
+    :param path: the course folder, or any folder inside it (Default value = ".")
+    :param quiet: don't print the summary (Default value = False)
+    :returns: an :class:`UpdateResult`
+    :raises CourseUpdateError: when git is missing, the folder isn't a course
+        clone, or the instructor's copy can't be reached
+    """
+    start = Path(path).resolve()
+    if not start.exists():
+        raise CourseUpdateError(f"{start} doesn't exist.")
+    try:
+        root = Path(_git(start, "rev-parse", "--show-toplevel").strip())
+    except CourseUpdateError:
+        raise CourseUpdateError(
+            f"{start} isn't inside a course folder cloned with git. Open the course folder and try again."
+        ) from None
+    upstream = _git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False).strip()
+    if not upstream or upstream.startswith("fatal"):
+        raise CourseUpdateError("This folder isn't linked to the instructor's copy (it has no upstream branch).")
+    _git(root, "fetch", "--quiet")
+    result = UpdateResult()
+
+    # commits the student made: turn them back into changes in the files
+    ahead = int(_git(root, "rev-list", "--count", f"{upstream}..HEAD").strip() or 0)
+    if ahead:
+        base = _git(root, "merge-base", "HEAD", upstream).strip()
+        _git(root, "reset", "--quiet", "--mixed", base)
+        result.uncommitted = ahead
+
+    changed = set(_paths(_git(root, "diff", "--name-only", "--no-renames", "-z", "HEAD", upstream)))
+    if not changed:
+        if not quiet:
+            print(result)
+        return result
+
+    status = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
+    local = {}
+    for entry in _paths(status):
+        code, p = entry[:2], entry[3:]
+        local[p] = code
+    for p in sorted(changed & set(local)):
+        code = local[p]
+        file = root / p
+        if "D" in code and not file.exists():
+            _git(root, "checkout", "--quiet", "HEAD", "--", p, check=False)  # deleted: let it come back
+            result.restored.append(p)
+            continue
+        copy = _mine(file)
+        shutil.copy2(file, copy)
+        result.kept[p] = copy.relative_to(root).as_posix()
+        if code == "??":
+            file.unlink()  # untracked, where the instructor now adds a file of that name
+        else:
+            _git(root, "reset", "--quiet", "--", p, check=False)  # unstage, if staged
+            _git(root, "checkout", "--quiet", "HEAD", "--", p, check=False)
+    _git(root, "merge", "--ff-only", "--quiet", upstream)
+    result.updated = sorted(changed)
+    result.environment_changed = any(Path(p).name in _ENVIRONMENT_FILES for p in changed)
+    if not quiet:
+        print(result)
+    return result
+
+
+def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock=True, clone=None):
+    """Publish what a course file lists to the students' repository: a
+    local clone of it, committed but not pushed (the instructor's side;
+    see :mod:`kilojoule._course_publish`)
+
+    :param course_file: the course file (Markdown with front matter)
+    :param on: the date to publish as of (default: today)
+    :param write: ``False`` for a dry run, which only reports
+    :param commit: commit what changed
+    :param overwrite: replace files changed in the clone since they were
+        published, and files publishing didn't write
+    :param lock: run ``uv lock`` when ``pyproject.toml`` changed
+    :param clone: publish into this folder instead of the course file's
+        clone (to try it out)
+    :returns: a :class:`~kilojoule._course_publish.PublishResult`
+    """
+    from ._course_publish import publish as _publish
+
+    return _publish(course_file, on=on, write=write, commit=commit, overwrite=overwrite, lock=lock, clone=clone)
+
+
+def build(course_file, everything=False, quiet=False, **build_options):
+    """Build what a course file publishes, released or not, that isn't
+    built or whose files changed since: problems, versions and
+    assignments (:func:`~kilojoule.assignments.build_problem`,
+    :func:`~kilojoule.assignments.build_assignment`)
+
+    :param course_file: the course file
+    :param everything: build what's up to date too (Default value = False)
+    :param quiet: don't print what each gave (Default value = False)
+    :param build_options: ``pdf``, ``exports``
+    :returns: for each it built, ``(item, its status before, the build or
+        the error it stopped with)``
+    """
+    from ._course_build import build_course, course_items
+
+    if not quiet:
+        total = len(course_items(read_course_file(course_file)))
+        print(f"{Path(course_file).name}: {total} problems and assignments", flush=True)
+    done = []
+    for item, before, made in build_course(course_file, everything=everything, **build_options):
+        done.append((item, before, made))
+        if quiet:
+            continue
+        print(f"\n{before}", flush=True)
+        if isinstance(made, Exception):
+            print(f"  not built: {made}", flush=True)
+            continue
+        for warning in made.warnings:
+            print(f"  check: {warning}", flush=True)
+        print("  now built", flush=True)
+    return done
+
+
+def _build_main(argv):
+    import argparse
+
+    from ._course_build import course_builds
+    from ._course_publish import CourseFileError
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.course build",
+                                     description="Build what a course file publishes that isn't built or is out of "
+                                                 "date: problems, versions and assignments, released or not.")
+    parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
+    parser.add_argument("--dry-run", action="store_true", help="list what's out of date, build nothing")
+    parser.add_argument("--all", action="store_true", help="build what's up to date too")
+    parser.add_argument("--no-pdf", action="store_true", help="skip the worksheets' PDFs")
+    parser.add_argument("--no-exports", action="store_true", help="skip the solutions' PDF and HTML")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    try:
+        if args.dry_run:
+            found = course_builds(args.course_file)
+            due = [status for _, status in found if args.all or not status.current]
+            for status in due:
+                print(status)
+            print(f"{len(due)} of {len(found)} to build")
+            return 0
+        done = build(args.course_file, everything=args.all, pdf=not args.no_pdf, exports=not args.no_exports)
+    except (CourseFileError, ImportError, OSError, ValueError) as e:
+        print(f"{args.course_file}: {e}", file=sys.stderr)
+        return 1
+    failed = [str(item.name) for item, _, made in done if isinstance(made, Exception)]
+    if not done:
+        print("Everything is up to date.")
+    else:
+        print(f"\n{len(done) - len(failed)} built" + (f", {len(failed)} not: {', '.join(failed)}" if failed else ""))
+    return 1 if failed else 0
+
+
+def versions(course_file, build=False, **build_options):
+    """The versions of problems a course file publishes (``version:``,
+    ``vary: offering``; roadmap feature 22, D131), and whether each is
+    built; with `build`, build those that aren't or whose source changed
+    (:func:`~kilojoule.assignments.build_problem` with `build_options`)
+
+    :returns: ``(needed, built)``: each
+        :class:`~kilojoule._course_publish.NeededVersion`, and for each
+        one built, ``(needed, ProblemBuild or the error)``
+    """
+    from ._course_publish import course_versions
+
+    needed = course_versions(course_file)
+    built = []
+    if build:
+        from .assignments import build_problem
+
+        for item in needed:
+            if item.state == "built":
+                continue
+            try:
+                built.append((item, build_problem(item.problem.folder, version=item.letter, **build_options)))
+            except (ValueError, RuntimeError, OSError) as e:
+                built.append((item, e))
+    return needed, built
+
+
+def _versions_main(argv):
+    import argparse
+
+    from ._course_publish import CourseFileError
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.course versions",
+                                     description="List the versions of problems a course file publishes "
+                                                 "(version:, vary: offering), and build them.")
+    parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
+    parser.add_argument("--build", action="store_true", help="build those not built, or whose source changed")
+    parser.add_argument("--no-pdf", action="store_true", help="with --build: skip the worksheets' PDFs")
+    parser.add_argument("--no-exports", action="store_true",
+                        help="with --build: skip the solutions' PDF and HTML")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    try:
+        needed, built = versions(args.course_file, build=args.build, pdf=not args.no_pdf,
+                                 exports=not args.no_exports)
+    except (CourseFileError, ImportError, OSError, ValueError) as e:
+        print(f"{args.course_file}: {e}", file=sys.stderr)
+        return 1
+    if not needed:
+        print("The course file publishes no versions (version:, vary: offering).")
+        return 0
+    for item in needed:
+        print(item)
+    failed = 0
+    for item, outcome in built:
+        if isinstance(outcome, Exception):
+            failed += 1
+            print(f"{item.problem.folder.name}: version {item.letter} not built: {outcome}")
+        else:
+            print(outcome.report())
+    waiting = [i for i in needed if i.state != "built"] if not args.build else []
+    if waiting:
+        print("Build them with --build.")
+    return 1 if failed or waiting else 0
+
+
+def read_course_file(path):
+    """Read a course file: what it lists, and where it publishes to"""
+    from ._course_publish import read_course_file as _read
+
+    return _read(path)
+
+
+def _publish_main(argv):
+    import argparse
+
+    from ._course_publish import CourseFileError
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.course publish",
+                                     description="Publish what a course file lists to the students' repository "
+                                                 "(a local clone; committed, not pushed).")
+    parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
+    parser.add_argument("--dry-run", action="store_true", help="report what would change, write nothing")
+    parser.add_argument("--on", metavar="DATE", help="publish as of this date (default: today), e.g. 2027-03-01")
+    parser.add_argument("--no-commit", action="store_true", help="write the files but don't commit")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="replace files changed in the clone, and files publishing didn't write")
+    parser.add_argument("--no-lock", action="store_true", help="don't run uv lock")
+    parser.add_argument("--to", type=Path, metavar="FOLDER",
+                        help="publish into this folder instead of the course file's clone (to try it out)")
+    args = parser.parse_args(argv)
+    try:
+        result = publish(args.course_file, on=args.on, write=not args.dry_run, commit=not args.no_commit,
+                         overwrite=args.overwrite, lock=not args.no_lock, clone=args.to)
+    except (CourseFileError, ImportError, OSError, RuntimeError) as e:
+        print(f"{args.course_file}: not published: {e}", file=sys.stderr)
+        return 1
+    if hasattr(sys.stdout, "reconfigure"):  # a Windows console can't show every file name
+        sys.stdout.reconfigure(errors="replace")
+    print(result.report())
+    return 0
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["publish"]:
+        return _publish_main(argv[1:])
+    if argv[:1] == ["build"]:
+        return _build_main(argv[1:])
+    if argv[:1] == ["versions"]:
+        return _versions_main(argv[1:])
+    if not argv or argv[0] in ("-h", "--help") or argv[0] != "update":
+        print(__doc__)
+        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
+    try:
+        update(argv[1] if len(argv) > 1 else ".")
+    except CourseUpdateError as e:
+        print(e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

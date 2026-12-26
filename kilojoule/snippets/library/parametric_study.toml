@@ -1,0 +1,27 @@
+name = "Parametric study"
+category = "Plots"
+order = 4
+description = "How a result changes with one input: a function works it out, then runs over a range of values, with your design marked on the curve."
+imports = ["numpy", "matplotlib"]
+before = '''
+mdot_w = Quantity(0.5, 'kg/s')
+rho_w = Quantity(998, 'kg/m^3')
+L_p = Quantity(30, 'm')
+f_D = 0.02
+D = Quantity(25, 'mm')
+'''
+code = '''
+def ${1:pressure_drop}(${2:D}):
+    """${3:Pressure drop in the pipe for an inside diameter D}"""
+    ${4:Vel_w = mdot_w/(rho_w*np.pi/4*D**2)
+    return (f_D*L_p/D*rho_w*Vel_w**2/2).to('kPa')}
+
+${2:D}_range = Quantity(np.linspace(${5:15}, ${6:40}, 101), '${7:mm}')
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(${2:D}_range.magnitude, ${1:pressure_drop}(${2:D}_range).magnitude)
+ax.plot(${2:D}.to('${7:mm}').magnitude, ${1:pressure_drop}(${2:D}).magnitude, 'o', label='${8:this design}')
+ax.set_xlabel('${9:Inside diameter, \$D\$} (${7:mm})')
+ax.set_ylabel('${10:Pressure drop} (${11:kPa})')
+ax.legend()
+plt.show()$0
+'''

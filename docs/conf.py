@@ -8,6 +8,7 @@
 # serve to show the default.
 
 import os
+import re
 import sys
 import inspect
 import shutil
@@ -26,39 +27,16 @@ __location__ = os.path.join(
 sys.path.insert(0, os.path.join(__location__, ".."))
 
 # -- Run sphinx-apidoc -------------------------------------------------------
-# This hack is necessary since RTD does not issue `sphinx-apidoc` before running
-# `sphinx-build -b html . _build/html`. See Issue:
-# https://github.com/rtfd/readthedocs.org/issues/1139
-# DON'T FORGET: Check the box "Install your project inside a virtualenv using
-# setup.py install" in the RTD Advanced Settings.
-# Additionally it helps us to avoid running apidoc manually
+# Write the module reference pages (docs/api, not in git) on every build, so
+# Read the Docs and local builds need no separate apidoc step. autodoc then
+# imports kilojoule, so build in an environment where it is installed.
 
-try:  # for Sphinx >= 1.7
-    from sphinx.ext import apidoc
-except ImportError:
-    from sphinx import apidoc
+from sphinx.ext import apidoc
 
 output_dir = os.path.join(__location__, "api")
 module_dir = os.path.join(__location__, "../kilojoule")
-try:
-    shutil.rmtree(output_dir)
-except FileNotFoundError:
-    pass
-
-try:
-    import sphinx
-    from pkg_resources import parse_version
-
-    cmd_line_template = "sphinx-apidoc -f -o {outputdir} {moduledir}"
-    cmd_line = cmd_line_template.format(outputdir=output_dir, moduledir=module_dir)
-
-    args = cmd_line.split(" ")
-    if parse_version(sphinx.__version__) >= parse_version("1.7"):
-        args = args[1:]
-
-    apidoc.main(args)
-except Exception as e:
-    print("Running `sphinx-apidoc` failed!\n{}".format(e))
+shutil.rmtree(output_dir, ignore_errors=True)
+apidoc.main(["--force", "--module-first", "-o", output_dir, module_dir])
 
 # -- General configuration ---------------------------------------------------
 
@@ -78,13 +56,49 @@ extensions = [
     "sphinx.ext.ifconfig",
     "sphinx.ext.mathjax",
     "sphinx.ext.napoleon",
+    "myst_parser",
+    "sphinxcontrib.mermaid",
+    # a page per built-in formula set, written into formulas/ each build
+    "kilojoule.formulas._sphinx",
 ]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
 
-# The suffix of source filenames.
-source_suffix = ".rst"
+# Source files: reStructuredText, and Markdown read by MyST.
+source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
+
+# MyST: $...$ and $$...$$ as math, ::: fences for admonitions, and an anchor
+# on each heading down to level 4, so links like [Decisions](#decisions)
+# work. ```mermaid blocks, which GitHub and Obsidian draw, are drawn here too.
+myst_enable_extensions = ["dollarmath", "colon_fence"]
+myst_heading_anchors = 4
+myst_fence_as_directive = ["mermaid"]
+
+# The Markdown pages use GitHub/Obsidian callouts (> [!NOTE] ...), which MyST
+# would show as a plain quote. Turn each into an admonition as it is read.
+_CALLOUT = re.compile(r"^> ?\[!(\w+)\][+-]?([^\n]*)\n((?:>[^\n]*(?:\n|$))*)", re.M)
+_ADMONITIONS = {"attention", "caution", "danger", "error", "hint",
+                "important", "note", "tip", "warning", "seealso", "todo"}
+
+
+def _callout(match):
+    kind, title = match.group(1).lower(), match.group(2).strip()
+    body = re.sub(r"^> ?", "", match.group(3), flags=re.M)
+    if title or kind not in _ADMONITIONS:
+        head = f":::{{admonition}} {title or kind.capitalize()}\n:class: {kind}\n"
+    else:
+        head = f":::{{{kind}}}\n"
+    return f"{head}{body.rstrip()}\n:::\n"
+
+
+def _markdown_callouts(app, docname, source):
+    if str(app.env.doc2path(docname)).endswith(".md"):
+        source[0] = _CALLOUT.sub(_callout, source[0])
+
+
+def setup(app):
+    app.connect("source-read", _markdown_callouts)
 
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
@@ -93,7 +107,7 @@ source_suffix = ".rst"
 master_doc = "index"
 
 # General information about the project.
-project = "kilojoule"
+project = "kiloJoule"
 copyright = "2021, Jack Maddox"
 
 # The version info for the project you're documenting, acts as replacement for
@@ -151,8 +165,14 @@ html_theme = "alabaster"
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
-# documentation.
-html_theme_options = {"sidebar_width": "300px", "page_width": "1200px"}
+# documentation. Alabaster puts its ``logo`` (within the static path) at the
+# top of the sidebar, in place of the project name. The logo files are built
+# by tools/build_logo.py.
+html_theme_options = {
+    "sidebar_width": "300px",
+    "page_width": "1200px",
+    "logo": "logo/kilojoule-logo.svg",
+}
 
 # Add any paths that contain custom themes here, relative to this directory.
 # html_theme_path = []
@@ -173,10 +193,8 @@ else:
 # of the sidebar.
 # html_logo = ""
 
-# The name of an image file (within the static path) to use as favicon of the
-# docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32
-# pixels large.
-# html_favicon = None
+# The favicon of the docs (16, 32 and 48 px), relative to this directory.
+html_favicon = "_static/logo/favicon.ico"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
@@ -242,7 +260,7 @@ latex_elements = {
 # Grouping the document tree into LaTeX files. List of tuples
 # (source start file, target name, title, author, documentclass [howto/manual]).
 latex_documents = [
-    ("index", "user_guide.tex", "kilojoule Documentation", "Jack Maddox", "manual")
+    ("index", "user_guide.tex", "kiloJoule Documentation", "Jack Maddox", "manual")
 ]
 
 # The name of an image file (relative to this directory) to place at the top of

@@ -1,0 +1,27 @@
+schema = 1
+name = "Laminar tube flow, viscosity correction"
+kind = "correlation"
+description = "Correction to a laminar tube-flow Nusselt number for the variation of a liquid's viscosity with temperature"
+equation = "Nu_D_c = Nu_D*(mu/mu_s)**0.14"
+output = "Nu_D_c"
+note = "Nu_D is the constant-property value, local or average (laminar_isoflux_tube, laminar_isothermal_tube, hausen, baehr_stephan). Properties at the mean temperature, except mu_s at the surface temperature."
+instructions = "Mostly needed for liquids, oils above all; for gases the effect is usually small."
+assumptions = ["laminar flow", "liquid"]
+references = [{ key = "Kays2005" }]
+see_also = ["hausen", "baehr_stephan", "laminar_isothermal_tube", "laminar_isoflux_tube"]
+
+examples = [
+  { given = { Nu_D = 3.66, mu = "2e-3 Pa*s", mu_s = "1e-3 Pa*s" }, expect = { Nu_D_c = 4.0330 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+geometry = "circular tube"
+
+[symbols]
+Nu_D_c = { quantity = "Nusselt number corrected for property variation", latex = '\mathrm{Nu}_{D,c}', positive = true }
+Nu_D = { quantity = "constant-property Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+mu = { quantity = "viscosity at the mean temperature", units = "Pa*s", latex = '\mu', positive = true }
+mu_s = { quantity = "viscosity at the surface temperature", units = "Pa*s", latex = '\mu_s', positive = true }

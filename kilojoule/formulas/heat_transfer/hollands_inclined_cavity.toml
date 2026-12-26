@@ -1,0 +1,31 @@
+schema = 1
+name = "Hollands, inclined cavity"
+kind = "correlation"
+description = "Average Nusselt number for free convection across a tilted rectangular cavity of large aspect ratio, heated from below, at tilts up to the critical angle"
+equation = "Nubar_L = 1 + 1.44*((1 - 1708/(Ra_L*cos(tau))) + abs(1 - 1708/(Ra_L*cos(tau))))/2*(1 - 1708*sin(1.8*tau)**1.6/(Ra_L*cos(tau))) + (((Ra_L*cos(tau)/5830)**(1/3) - 1) + abs((Ra_L*cos(tau)/5830)**(1/3) - 1))/2"
+display = "Nubar_L = 1 + 1.44*max(0, 1 - 1708/(Ra_L*cos(tau)))*(1 - 1708*sin(1.8*tau)**1.6/(Ra_L*cos(tau))) + max(0, (Ra_L*cos(tau)/5830)**(1/3) - 1)"
+output = "Nubar_L"
+note = "tau is the tilt of the hot and cold walls from the horizontal (0 = horizontal, heated from below); L is the distance between them. Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The bracketed terms are set to zero when negative, so Nubar_L = 1 below the critical Ra_L = 1708/cos(tau)."
+instructions = "For tilts beyond the critical angle tau* (inclined_cavity_critical_angle), or H/L < 12, use inclined_cavity. Flat-plate solar collectors are the classic application."
+assumptions = ["rectangular cavity with isothermal hot and cold walls", "H/L >= 12", "heated from below"]
+range = ["H/L >= 12", "0 < tau <= 70"]
+references = [{ key = "Hollands1976" }]
+see_also = ["inclined_cavity", "inclined_cavity_critical_angle", "globe_dropkin"]
+
+examples = [
+  { given = { Ra_L = 1e5, tau = "30 deg", H = "0.5 m", L = "20 mm" }, expect = { Nubar_L = 3.8500 } },
+  { given = { Ra_L = 1e3, tau = "30 deg", H = "0.5 m", L = "20 mm" }, expect = { Nubar_L = 1 } },
+]
+
+[applies_to]
+flow = "enclosure"
+convection = "free"
+geometry = "rectangular cavity"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number, based on the wall spacing", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number, based on the wall spacing", latex = '\mathrm{Ra}_L', positive = true }
+tau = { quantity = "tilt from the horizontal", units = "deg", latex = '\tau' }
+H = { quantity = "cavity length along the walls", units = "m", positive = true }
+L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }

@@ -1,0 +1,20 @@
+name = "Conduction on a grid"
+category = "Solving"
+order = 5
+description = "Steady two-dimensional conduction in a rectangle: nodes a distance `dx` apart, a temperature or convection on each side, solved and drawn."
+imports = ["matplotlib"]
+before = '''
+k_block = Quantity(1.2, 'W/m/K')
+T_base = Quantity(150, 'degC')
+h, T_inf = Quantity(40, 'W/m^2/K'), Quantity(20, 'degC')
+'''
+code = '''
+grid = kj.conduction.Grid(width=Quantity(${1:80}, '${2:mm}'), height=Quantity(${3:40}, '${4:mm}'),
+                          dx=Quantity(${5:2}, '${6:mm}'), k=${7:k_block})
+base = grid.fix(${8:T_base}, '${9|left,right,top,bottom|}')
+air = grid.convection(${10:h}, ${11:T_inf}, '${12|top,bottom,left,right|}')   # the other sides are insulated
+grid.solve()
+grid.plot()
+plt.show()
+base.heat_rate   # into the block, per unit depth$0
+'''

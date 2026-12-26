@@ -1,0 +1,19 @@
+schema = 1
+name = "Film temperature"
+kind = "definition"
+description = "Mean of the surface and free-stream temperatures, where external-flow and free-convection correlations take their properties"
+equation = "T_f = (T_s + T_inf)/2"
+output = "T_f"
+
+[applies_to]
+mode = "convection"
+flow = "external"
+
+[symbols]
+T_f = { quantity = "film temperature", units = "K", positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_inf = { quantity = "free-stream temperature", units = "K", positive = true }
+
+[[examples]]
+given = { T_s = 350, T_inf = 300 }
+expect = { T_f = 325 }

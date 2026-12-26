@@ -1,0 +1,21 @@
+schema = 1
+name = "Nusselt number"
+kind = "definition"
+description = "Dimensionless convection coefficient: convection relative to conduction across a length L of fluid"
+equation = "Nu_L = h*L/k"
+output = "Nu_L"
+note = "k is the fluid's thermal conductivity. Use the length the correlation is based on: x, L, D or A_s/P."
+instructions = "A correlation gives Nu; solve this for h."
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+Nu_L = { quantity = "Nusselt number", latex = '\mathrm{Nu}_L', positive = true }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the fluid", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { h = 10, L = 0.5, k = 0.025 }
+expect = { Nu_L = 200 }

@@ -1,0 +1,22 @@
+schema = 1
+name = "Effectiveness, C_r = 0"
+aliases = ["boiler effectiveness", "condenser effectiveness", "evaporator effectiveness"]
+kind = "model"
+description = "Effectiveness of any heat exchanger in which one stream boils or condenses, or otherwise doesn't change temperature, so C_r = 0"
+equation = "epsilon = 1 - exp(-NTU)"
+output = "epsilon"
+note = "With C_r = 0 every flow arrangement gives the same effectiveness. evaluate(\"NTU\", ...) gives NTU = -ln(1 - epsilon)."
+assumptions = ["one stream at constant temperature", "no heat transfer to the surroundings", "constant U"]
+references = [{ key = "Kays1984" }]
+see_also = ["counterflow_effectiveness", "heat_exchanger_effectiveness", "number_of_transfer_units"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+
+[[examples]]
+given = { NTU = 2 }
+expect = { epsilon = 0.864665 }

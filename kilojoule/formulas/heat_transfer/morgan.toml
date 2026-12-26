@@ -1,0 +1,40 @@
+schema = 1
+name = "Morgan"
+kind = "correlation"
+description = "Average Nusselt number for free convection from a long horizontal cylinder, as power laws in the Rayleigh number"
+equation = "Nubar_D = C*Ra_D**n"
+output = "Nubar_D"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2; the Rayleigh number uses the diameter D."
+instructions = "Churchill–Chu gives the same quantity with one equation for Ra_D <= 1e12."
+assumptions = ["long isothermal cylinder", "quiescent surroundings"]
+range = ["1e-10 <= Ra_D <= 1e12"]
+references = [{ key = "Morgan1975" }]
+see_also = ["churchill_chu_horizontal_cylinder"]
+
+cases = [
+  { when = "1e-10 <= Ra_D < 1e-2", C = 0.675, n = 0.058 },
+  { when = "1e-2 <= Ra_D < 1e2",   C = 1.02,  n = 0.148 },
+  { when = "1e2 <= Ra_D < 1e4",    C = 0.850, n = 0.188 },
+  { when = "1e4 <= Ra_D < 1e7",    C = 0.480, n = 0.250 },
+  { when = "1e7 <= Ra_D <= 1e12",  C = 0.125, n = 0.333 },
+]
+
+examples = [
+  { given = { Ra_D = 1e5 }, expect = { Nubar_D = 8.5357 } },
+  { given = { Ra_D = 1e3 }, expect = { Nubar_D = 3.1147 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "horizontal cylinder"
+surface = "isothermal"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Ra_D = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_D', positive = true }
+
+[[figures]]
+file = "figures/horizontal_cylinder_free_convection.svg"
+symbols = ["Ra_D", "Nubar_D"]
+caption = "Free convection from a long horizontal cylinder of diameter D at T_s in still fluid at T_inf, in cross section (a hot cylinder shown): the boundary layer leaves the top as a plume, and Ra_D uses the diameter D"
+credit = "Drawn for kiloJoule, MIT license"

@@ -168,3 +168,90 @@ def test_check_solutions_no_legend_when_nothing_checkable(hash_db):
     items = [{"name": "not_stored", "value": Quantity(1, "m")}]
     sh.check_solutions(items, namespace=namespace, filename=".test_hashes", legend=True)
     assert len(captured) == 1
+
+
+def _states(**columns):
+    """columns like a notebook's T, x, ... with the given states"""
+    from kilojoule.organization import Column
+
+    namespace = {}
+    for symbol, (units, values) in columns.items():
+        prop = Column(symbol, units=units)
+        for state, value in values.items():
+            prop[state] = value
+        namespace[symbol] = prop
+    return namespace
+
+
+def test_store_solutions_skips_undefined_names_and_stores_the_rest(tmp_path, monkeypatch):
+    """A compressed liquid has no quality: x[2] used to stop store_solutions
+    there, so nothing after it in the list (or in the cell) was stored."""
+    monkeypatch.chdir(tmp_path)
+    namespace = _states(T=("K", {1: 300, 2: 400}), x=("", {1: 0.5}))
+    names = ["T[1]", "x[1]", "x[2]", "y", "T[2]"]
+    with pytest.warns(UserWarning, match=r"aren't defined: x\[2\], y$"):
+        sh.store_solutions(names, namespace=namespace, ext_hash_location=tmp_path / "none")
+    stored = sh.read_solution_hashes()
+    assert sorted(stored) == ["T[1]", "T[2]", "x[1]"]
+    assert sh.read_solution_hashes("student/.solution_hashes") == stored
+
+
+def test_store_solutions_with_nothing_defined_warns_and_copies_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.warns(UserWarning, match="aren't defined: a, b"):
+        sh.store_solutions("a b", namespace={}, ext_hash_location=tmp_path / "none")
+    assert not (tmp_path / ".solution_hashes").exists()
+    assert not (tmp_path / "student").exists()
+
+
+def test_store_solutions_with_everything_defined_does_not_warn(tmp_path, monkeypatch):
+    import warnings
+
+    monkeypatch.chdir(tmp_path)
+    namespace = _states(T=("K", {1: 300}))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        sh.store_solutions("T[1]", namespace=namespace, ext_hash_location=tmp_path / "none")
+    assert list(sh.read_solution_hashes()) == ["T[1]"]
+
+
+def test_store_and_check_a_temperature_in_degC(tmp_path, monkeypatch):
+    """A Quantity with an offset unit has no truth value: `value or eval(...)`
+    raised 'Boolean value of PlainQuantity with offset unit is ambiguous'."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sh, "display", lambda obj: None)
+    namespace = {"T_max": Quantity(35.0, "degC")}
+    sh.store_solutions("T_max", namespace=namespace, ext_hash_location=tmp_path / "none")
+    sh.store_solution("T_min", value=Quantity(5.0, "degC"), namespace={})
+    _, kind = sh.check_solution("T_max", namespace=namespace, single_check=False)
+    _, kind_given = sh.check_solution(
+        "T_min", value=Quantity(5.0, "degC"), namespace={}, single_check=False
+    )
+    assert (kind, kind_given) == ("correct", "correct")
+
+
+@pytest.mark.parametrize("value", [168, 31.6])
+def test_plain_numbers_store_and_check(tmp_path, monkeypatch, value):
+    """A plain int or float (no units) stores and checks: store_solution
+    used to raise AttributeError on its .magnitude."""
+    monkeypatch.chdir(tmp_path)
+    captured = []
+    monkeypatch.setattr(sh, "display", lambda obj: captured.append(obj))
+    sh.store_solution("n", value=value, namespace={}, filename=".h")
+    sh.check_solutions("n", namespace={"n": value}, filename=".h")
+    assert r"\checkmark" in str(captured[0].data)
+    sh.check_solutions("n", namespace={"n": value * 2}, filename=".h")
+    assert r"\times" in str(captured[1].data)
+
+
+def test_an_unknown_is_not_an_answer(tmp_path, monkeypatch):
+    from kilojoule import Unknown
+
+    monkeypatch.chdir(tmp_path)
+    with pytest.warns(UserWarning, match="aren't defined: q"):
+        sh.store_solutions("q P", namespace={"q": Unknown("W"), "P": Quantity(3, "W")}, copy_to_student=False,
+                          ext_hash_location=tmp_path / "none")
+    sh.store_solutions("q", namespace={"q": Quantity(5, "W")}, copy_to_student=False,
+                          ext_hash_location=tmp_path / "none")
+    shown, kind = sh.check_solution("q", namespace={"q": Unknown("W")}, single_check=False)
+    assert "??" in shown and kind == "incorrect"

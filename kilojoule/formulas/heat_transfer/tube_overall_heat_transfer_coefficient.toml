@@ -1,0 +1,44 @@
+schema = 1
+name = "Overall heat transfer coefficient, plain tube"
+aliases = ["U_o", "U_i"]
+kind = "model"
+description = "Overall heat transfer coefficient of an unfinned tube, based on its outer or inner surface, from the convection and fouling on each side and conduction through the wall"
+output = "U"
+note = "From 1/UA = 1/(h_i*A_i) + R''_f_i/A_i + ln(D_o/D_i)/(2*pi*k*L) + R''_f_o/A_o + 1/(h_o*A_o), divided by A_o = pi*D_o*L or A_i = pi*D_i*L, so the length cancels. U_o*A_o = U_i*A_i."
+instructions = "Leave out the fouling factors for clean surfaces. Either fluid can be inside."
+assumptions = ["unfinned tube", "resistances in series", "uniform h and fouling factor on each side"]
+see_also = ["overall_heat_transfer_coefficient", "lmtd_rate_equation", "number_of_transfer_units"]
+
+[applies_to]
+equipment = "heat exchanger"
+geometry = "circular tube"
+mode = ["conduction", "convection"]
+
+[symbols]
+U = { quantity = "overall heat transfer coefficient", units = "W/m^2/K", positive = true }
+h_i = { quantity = "inner surface convection coefficient", units = "W/m^2/K", positive = true }
+h_o = { quantity = "outer surface convection coefficient", units = "W/m^2/K", positive = true }
+D_i = { quantity = "tube inner diameter", units = "m", positive = true }
+D_o = { quantity = "tube outer diameter", units = "m", positive = true }
+k = { quantity = "tube wall thermal conductivity", units = "W/m/K", positive = true }
+Rprimeprime_f_i = { quantity = "inner surface fouling factor", units = "m^2*K/W", default = 0 }
+Rprimeprime_f_o = { quantity = "outer surface fouling factor", units = "m^2*K/W", default = 0 }
+
+[options]
+basis = ["outer surface", "inner surface"]
+
+[[cases]]
+when = { basis = "outer surface" }
+equation = "U = 1/(D_o/(D_i*h_i) + Rprimeprime_f_i*D_o/D_i + D_o*ln(D_o/D_i)/(2*k) + Rprimeprime_f_o + 1/h_o)"
+
+[[cases]]
+when = { basis = "inner surface" }
+equation = "U = 1/(1/h_i + Rprimeprime_f_i + D_i*ln(D_o/D_i)/(2*k) + Rprimeprime_f_o*D_i/D_o + D_i/(D_o*h_o))"
+
+[[examples]]
+given = { basis = "outer surface", h_i = 5000, h_o = 100, D_i = 0.022, D_o = 0.027, k = 15, Rprimeprime_f_i = 0.0004, Rprimeprime_f_o = 0.0002 }
+expect = { U = 89.92257 }
+
+[[examples]]
+given = { basis = "inner surface", h_i = 5000, h_o = 100, D_i = 0.022, D_o = 0.027, k = 15, Rprimeprime_f_i = 0.0004, Rprimeprime_f_o = 0.0002 }
+expect = { U = 110.359518 }

@@ -1,0 +1,25 @@
+schema = 1
+name = "Log mean temperature difference, uniform surface temperature"
+aliases = ["LMTD, isothermal surface"]
+kind = "definition"
+description = "Log mean of the surface-to-fluid temperature differences at the inlet and outlet of a tube, tube bank or packed bed at a uniform surface temperature"
+equation = "Delta_T_lm = ((T_s - T_o) - (T_s - T_i))/ln((T_s - T_o)/(T_s - T_i))"
+display = "Delta_T_lm = (Delta_T_o - Delta_T_i)/ln(Delta_T_o/Delta_T_i)"
+output = "Delta_T_lm"
+note = "T_i and T_o are the fluid's (mean) temperatures in and out. The heat rate is q = hbar*A_s*Delta_T_lm."
+instructions = "For a fluid heated or cooled by a second fluid at T_inf through a wall, use T_inf for T_s and U*A_s for hbar*A_s."
+see_also = ["isothermal_surface_outlet_temperature", "tube_bank_outlet_temperature", "packed_bed_outlet_temperature", "log_mean_temperature_difference"]
+
+examples = [
+  { given = { T_s = "343.15 K", T_i = "288.15 K", T_o = "297.77 K" }, expect = { Delta_T_lm = 50.036 } },
+]
+
+[applies_to]
+convection = "forced"
+surface = "isothermal"
+
+[symbols]
+Delta_T_lm = { quantity = "log mean temperature difference", units = "K", latex = '\Delta T_{\mathrm{lm}}' }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_i = { quantity = "fluid inlet temperature", units = "K", positive = true }
+T_o = { quantity = "fluid outlet temperature", units = "K", positive = true }

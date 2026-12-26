@@ -1,0 +1,48 @@
+schema = 1
+name = "Moody friction factor"
+aliases = ["Moody", "Colebrook", "Colebrook–White", "laminar friction factor", "Hagen–Poiseuille friction factor", "Darcy friction factor"]
+kind = "correlation"
+description = "Darcy friction factor for fully developed flow in a smooth or rough circular tube, laminar or turbulent"
+output = "f"
+note = "Laminar, f = 64/Re_D, up to the critical Reynolds number Re_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %."
+instructions = "From about Re_D = 2300 to 4000 the flow is transitional and neither form is reliable, so values between Re_cr and 4000 are outside the range. Give Re_cr to move the change from laminar to Colebrook (Re_cr = 2000, say). Moody's chart plots these two equations. Haaland and Swamee–Jain are explicit approximations to Colebrook."
+assumptions = ["fully developed", "circular tube (the hydraulic diameter for other ducts)"]
+range = ["Re_D <= Re_cr or Re_D >= 4000", "0 <= epsilon/D <= 0.05"]
+references = [{ key = "Moody1944" }, { key = "Colebrook1939" }]
+see_also = ["haaland", "swamee_jain"]
+
+examples = [
+  { given = { Re_D = 1000 }, expect = { f = 0.064 } },
+  { given = { Re_D = 25000, epsilon = 0, D = 0.05 }, expect = { f = 0.0245207 } },
+  { given = { Re_D = 1e5, epsilon = 0, D = 0.05 }, expect = { f = 0.0180 }, tolerance = 0.005 },
+  { given = { Re_D = 25000, epsilon = 0.001, D = 0.05 }, expect = { f = 0.0501568 } },
+  { given = { Re_D = 2500, Re_cr = 3000 }, expect = { f = 0.0256 }, note = "laminar to Re_cr = 3000" },
+]
+
+[applies_to]
+flow = "internal"
+regime = ["laminar", "turbulent"]
+development = "fully developed"
+geometry = "circular tube"
+surface = ["smooth", "rough"]
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+epsilon = { quantity = "roughness height", units = "m" }
+D = { quantity = "tube diameter", units = "m", positive = true }
+Re_cr = { quantity = "critical Reynolds number", latex = '\mathrm{Re}_{cr}', positive = true, default = 2300 }
+
+[[cases]]
+when = "Re_D <= Re_cr"
+equation = "f = 64/Re_D"
+
+[[cases]]
+when = "Re_D > Re_cr"
+equation = "1/sqrt(f) = -2.0*log10(epsilon/D/3.7 + 2.51/(Re_D*sqrt(f)))"
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+symbols = ["D", "epsilon", "Re_D"]
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

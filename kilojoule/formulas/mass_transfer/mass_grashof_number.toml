@@ -1,0 +1,26 @@
+schema = 1
+name = "Grashof number, density difference"
+kind = "definition"
+description = "Grashof number for free convection driven by a density difference, from temperature or concentration differences or both"
+equation = "Gr_L = g*abs(rho_s - rho_inf)*L**3/(rho*nu**2)"
+output = "Gr_L"
+note = "rho_s and rho_inf are the mixture densities at the surface and in the free stream (in a binary mixture, rho = rho_A + rho_B at each), and rho their average. The flow rises along the surface when rho_s < rho_inf and descends when rho_s > rho_inf."
+instructions = "With temperature differences alone it reduces to g*beta*(T_s - T_inf)*L**3/nu**2. Use it in Nu or Sh free convection correlations as long as Le is near 1."
+see_also = ["free_convection_sherwood", "heat_transfer.grashof_number"]
+
+examples = [
+  { given = { g = "9.81 m/s^2", rho_s = "1.16 kg/m^3", rho_inf = "1.18 kg/m^3", L = "0.5 m", rho = "1.17 kg/m^3", nu = "1.5e-5 m^2/s" }, expect = { Gr_L = 9.3162e7 } },
+]
+
+[applies_to]
+mode = "convection"
+convection = "free"
+
+[symbols]
+Gr_L = { quantity = "Grashof number", latex = '\mathrm{Gr}_L', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+rho_s = { quantity = "mixture density at the surface", units = "kg/m^3", latex = '\rho_s', positive = true }
+rho_inf = { quantity = "mixture density in the free stream", units = "kg/m^3", latex = '\rho_\infty', positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+rho = { quantity = "average mixture density", units = "kg/m^3", latex = '\rho', positive = true }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", latex = '\nu', positive = true }

@@ -1,0 +1,37 @@
+schema = 1
+name = "Noncircular duct, laminar friction factor"
+kind = "correlation"
+description = "Darcy friction factor for fully developed laminar flow between parallel plates and in an equilateral-triangle duct"
+output = "f"
+note = "Re_D = u_m*D_h/nu with the hydraulic diameter D_h = 4*A_c/P: 2*a for plates a apart, a/sqrt(3) for a triangle of side a."
+instructions = "For rectangular ducts use rectangular_duct_laminar_friction; for circular tubes, f = 64/Re_D (moody_friction_factor)."
+assumptions = ["fully developed laminar flow", "constant properties"]
+range = ["Re_D < 2300"]
+references = [{ key = "Kays1993" }, { key = "Shah1978" }]
+see_also = ["rectangular_duct_laminar_friction", "moody_friction_factor", "hydraulic_diameter"]
+
+examples = [
+  { given = { Re_D = 1000, shape = "parallel plates" }, expect = { f = 0.096 } },
+  { given = { Re_D = 1000, shape = "equilateral triangle" }, expect = { f = 0.053 } },
+]
+
+[applies_to]
+flow = "internal"
+regime = "laminar"
+development = "fully developed"
+geometry = ["noncircular duct", "parallel plates"]
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number, based on the hydraulic diameter", latex = '\mathrm{Re}_D', positive = true }
+
+[options]
+shape = ["parallel plates", "equilateral triangle"]
+
+[[cases]]
+when = { shape = "parallel plates" }
+equation = "f = 96/Re_D"
+
+[[cases]]
+when = { shape = "equilateral triangle" }
+equation = "f = 53/Re_D"

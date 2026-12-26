@@ -1,0 +1,27 @@
+schema = 1
+name = "Chilton–Colburn analogy, mass transfer"
+aliases = ["modified Reynolds analogy, mass transfer"]
+kind = "model"
+description = "Mass transfer Stanton number from the friction coefficient, by the analogy between the velocity and concentration boundary layers"
+equation = "St_m = C_f/2*Sc**(-2/3)"
+display = "St_m*Sc**(2/3) = C_f/2"
+output = "St_m"
+note = "St_m*Sc**(2/3) is the Colburn j factor j_m, equal to the heat transfer j_H. Local or average values may be used, the same in both St_m and C_f. With Sc = 1 it is the Reynolds analogy, St_m = C_f/2."
+instructions = "It holds for laminar flow only when dp/dx = 0 (a flat plate); for turbulent flow it is less sensitive to the pressure gradient."
+assumptions = ["boundary layer approximations hold", "dp/dx = 0 for laminar flow", "no form drag (friction drag only)", "low mass transfer rates"]
+range = ["0.6 <= Sc <= 3000"]
+references = [{ key = "Colburn1933" }, { key = "Chilton1934" }]
+see_also = ["heat_transfer.chilton_colburn_analogy", "mass_transfer_stanton_number", "colburn_j_factor_mass"]
+
+examples = [
+  { given = { C_f = 0.004, Sc = 0.6 }, expect = { St_m = 0.0028114 } },
+]
+
+[applies_to]
+mode = "convection"
+convection = "forced"
+
+[symbols]
+St_m = { quantity = "mass transfer Stanton number", latex = '\mathrm{St}_m', positive = true }
+C_f = { quantity = "friction coefficient", latex = 'C_f', positive = true }
+Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }

@@ -1,0 +1,27 @@
+schema = 1
+name = "Tube bank, pressure drop"
+kind = "correlation"
+description = "Pressure drop of a fluid flowing across a bank of tubes"
+equation = "Delta_p = N_L*chi*(rho*V_max**2/2)*f"
+output = "Delta_p"
+note = "N_L is the number of rows in the direction of flow; V_max is the largest velocity in the bank (tube_bank_maximum_velocity)."
+instructions = "Read the friction factor f and the correction factor chi from Zukauskas's charts against Re_D_max. The f charts are for a square aligned bank (S_L = S_T) and an equilateral-triangle staggered bank (S_T = S_D), where chi = 1; chi corrects f to other pitch ratios. The fan or pump power is Delta_p times the volume flow rate."
+assumptions = ["steady flow", "circular tubes"]
+references = [{ key = "Zukauskas1972" }]
+see_also = ["tube_bank_maximum_velocity", "heat_transfer.zukauskas_tube_bank"]
+
+examples = [
+  { given = { N_L = 7, chi = 1.1, rho = "1.2 kg/m^3", V_max = "9 m/s", f = 0.2 }, expect = { Delta_p = 74.844 } },
+]
+
+[applies_to]
+flow = "external"
+geometry = "tube bank"
+
+[symbols]
+Delta_p = { quantity = "pressure drop across the bank", units = "Pa", latex = '\Delta p' }
+N_L = { quantity = "number of rows in the direction of flow", latex = 'N_L', positive = true }
+chi = { quantity = "correction factor for the pitch ratios", latex = '\chi', positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+V_max = { quantity = "maximum velocity in the bank", units = "m/s", latex = 'V_{\max}', positive = true }
+f = { quantity = "friction factor", positive = true }

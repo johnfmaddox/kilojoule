@@ -1,0 +1,25 @@
+schema = 1
+name = "Stokes' law, sphere"
+aliases = ["creeping flow drag"]
+kind = "law"
+description = "Drag coefficient of a sphere in creeping flow"
+equation = "C_D = 24/Re_D"
+output = "C_D"
+note = "Re_D = V*D/nu with D the sphere diameter; the drag force is 3*pi*mu*V*D."
+assumptions = ["creeping flow", "smooth sphere"]
+range = ["Re_D <= 0.5"]
+references = [{ key = "Schlichting2000" }]
+see_also = ["drag_coefficient"]
+
+examples = [
+  { given = { Re_D = 0.1 }, expect = { C_D = 240 } },
+]
+
+[applies_to]
+flow = "external"
+regime = "laminar"
+geometry = "sphere"
+
+[symbols]
+C_D = { quantity = "drag coefficient", latex = 'C_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }

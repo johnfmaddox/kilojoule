@@ -1,0 +1,23 @@
+schema = 1
+name = "Fin array resistance"
+aliases = ["thermal resistance of a finned surface"]
+kind = "definition"
+description = "Thermal resistance of an array of fins and the exposed base between them, from the base temperature to the fluid"
+equation = "R_to = 1/(eta_o*h*A_t)"
+output = "R_to"
+note = "With fins attached with a contact resistance, use their overall surface efficiency eta_o(c) as eta_o."
+see_also = ["overall_surface_efficiency", "overall_surface_efficiency_contact", "finned_surface_area"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin", "annular fin"]
+
+[symbols]
+R_to = { quantity = "thermal resistance of the finned surface", units = "K/W", positive = true, latex = "R_{t,o}" }
+eta_o = { quantity = "overall surface efficiency", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+A_t = { quantity = "total surface area, fins and exposed base", units = "m^2", positive = true }
+
+[[examples]]
+given = { eta_o = 0.8, h = 50, A_t = 0.1 }
+expect = { R_to = 0.25 }

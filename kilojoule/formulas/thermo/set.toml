@@ -1,0 +1,11 @@
+schema = 1
+title = "Thermodynamics"
+description = "Balances, efficiencies and limits from introductory thermodynamics."
+version = "2026.12"
+
+[applies_to]
+law = ["first law", "second law"]
+system = ["closed system", "control volume"]
+operation = ["steady", "transient"]
+device = ["turbine", "compressor", "pump", "nozzle", "diffuser", "heat exchanger", "heat engine", "refrigerator", "heat pump"]
+substance = ["ideal gas", "incompressible"]

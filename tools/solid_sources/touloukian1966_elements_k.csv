@@ -1,0 +1,47 @@
+# source: Y. S. Touloukian (ed.), "Recommended Values of the Thermophysical Properties of Eight Alloys, Major Constituents and Their Oxides", NASA CR-71699, Thermophysical Properties Research Center, Purdue University (February 1966), Chapter I, Table I-2, p. 10. https://ntrs.nasa.gov/citations/19660014513 (NTRS: distribution public, "government public use permitted")
+# units: thermal conductivity in W cm^-1 K^-1, T in K
+# Beryllium: selected values for annealed 99.99+% pure beryllium with a residual resistivity of about 1.36 x 10^-8 ohm cm.
+# notation, normalized from the report's footnotes: [x] liquid state, the rows the report marks (l); (x) extrapolated (one asterisk); x! estimated (two asterisks). The row at the melting point, marked (s), is solid.
+# errata: the report's errata sheet (p. 550 of the NTRS file) changes the value at 1 K from 1.18 to 1.8, as here.
+# damaged cell: 900 K prints "1.0" and a damaged digit with the serif of a 1; read 1.01, which keeps the column's steps (1.09, 1.01, 0.94).
+# transcribed by hand from the scanned page (NTRS copy)
+T,Beryllium
+0,0
+0.1,(0.18)
+1,(1.8)
+5,(9)
+10,(18)
+15,(27)
+20,(35)
+25,42
+30,45
+35,45
+40,42
+45,39
+50,35
+60,27
+70,21
+80,16
+90,12.3
+100,9.6
+150,4.4
+200,3.0
+250,2.4
+273,2.2
+300,2.0
+350,1.8
+400,1.65
+450,1.54
+500,1.45
+600,1.30
+700,1.18
+800,1.09
+900,1.01
+1000,0.94
+1100,0.89
+1200,0.84
+1300,(0.80)
+1400,(0.77)
+1500,(0.74)
+1556,(0.72)
+1600,[0.36]!

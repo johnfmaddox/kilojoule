@@ -1,0 +1,27 @@
+schema = 1
+name = "Entropy change of an ideal gas, constant specific heats"
+kind = "model"
+description = "Specific entropy change of an ideal gas with constant specific heats, from temperatures and pressures"
+equation = "Delta_s = c_p*ln(T_2/T_1) - R*ln(p_2/p_1)"
+output = "Delta_s"
+note = "Temperatures and pressures are absolute. Use c_p at the average temperature."
+instructions = "When c_p varies much over the temperature range, use the s° form with tabulated values."
+assumptions = ["ideal gas", "constant specific heats"]
+see_also = ["ideal_gas_entropy_change_s0"]
+
+[applies_to]
+law = "second law"
+substance = "ideal gas"
+
+[symbols]
+Delta_s = { quantity = "specific entropy change, s_2 - s_1", latex = '\Delta s', units = "kJ/kg/K" }
+c_p = { quantity = "specific heat at constant pressure", units = "kJ/kg/K", positive = true }
+R = { quantity = "gas constant", units = "kJ/kg/K", positive = true }
+T_1 = { quantity = "temperature at state 1", units = "K", positive = true }
+T_2 = { quantity = "temperature at state 2", units = "K", positive = true }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+
+[[examples]]
+given = { c_p = 1.005, R = 0.287, T_1 = 300, T_2 = 600, p_1 = 100, p_2 = 500 }
+expect = { Delta_s = 0.23470 }

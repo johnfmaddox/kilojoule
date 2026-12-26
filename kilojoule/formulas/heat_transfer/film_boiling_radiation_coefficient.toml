@@ -1,0 +1,25 @@
+schema = 1
+name = "Film boiling radiation coefficient"
+kind = "model"
+description = "Effective radiation heat transfer coefficient across the vapor film in film boiling"
+equation = "h_rad = epsilon*sigma_SB*(T_s**4 - T_sat**4)/(T_s - T_sat)"
+output = "h_rad"
+note = "epsilon is the emissivity of the solid. The liquid is treated as a blackbody."
+see_also = ["film_boiling_radiation", "film_boiling"]
+
+examples = [
+  { given = { epsilon = 1, T_s = "528.15 K", T_sat = "373.15 K" }, expect = { h_rad = 21.372 } },
+]
+
+[applies_to]
+phase = "pool boiling"
+mode = "radiation"
+
+[constants]
+sigma_SB = "5.670374419e-8 W/m^2/K^4"
+
+[symbols]
+h_rad = { quantity = "radiation coefficient", units = "W/m^2/K", latex = 'h_{\mathrm{rad}}', positive = true }
+epsilon = { quantity = "emissivity of the surface", latex = '\varepsilon', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }

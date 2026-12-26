@@ -1,0 +1,23 @@
+schema = 1
+name = "Carnot COP, heat pump"
+kind = "law"
+description = "The highest coefficient of performance of a heat pump between two reservoirs"
+equation = "COP_HP_Carnot = T_H/(T_H - T_L)"
+output = "COP_HP_Carnot"
+note = "Temperatures are absolute."
+assumptions = ["reversible cycle", "two thermal reservoirs"]
+range = ["T_L < T_H"]
+see_also = ["carnot_cop_refrigerator", "carnot_efficiency"]
+
+[applies_to]
+law = "second law"
+device = "heat pump"
+
+[symbols]
+COP_HP_Carnot = { quantity = "Carnot coefficient of performance of a heat pump", latex = '\mathrm{COP}_{HP,\mathrm{Carnot}}', positive = true }
+T_L = { quantity = "temperature of the cold reservoir", units = "K", positive = true }
+T_H = { quantity = "temperature of the hot reservoir", units = "K", positive = true }
+
+[[examples]]
+given = { T_L = 270, T_H = 300 }
+expect = { COP_HP_Carnot = 10 }

@@ -1,0 +1,17 @@
+name = "Solve equations"
+category = "Solving"
+order = 2
+description = "Write the equations as they are, unknowns and all, and kiloJoule solves them. `==` states an equation."
+before = '''
+Qdot_wall = Quantity(500, 'W')
+T_i, T_o = Quantity(20, 'degC'), Quantity(-5, 'degC')
+A_wall = Quantity(12, 'm^2')
+h_i, h_o = Quantity(8, 'W/m^2/K'), Quantity(25, 'W/m^2/K')
+'''
+code = '''
+%%showcalc --solve
+${1:T_si} = Unknown('${2:degC}')
+${3:T_so} = Unknown('${4:degC}')
+${5:Qdot_wall == h_i*A_wall*(T_i - T_si)}
+${6:Qdot_wall == h_o*A_wall*(T_so - T_o)}$0
+'''

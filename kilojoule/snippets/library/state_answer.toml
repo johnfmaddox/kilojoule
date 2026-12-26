@@ -1,0 +1,12 @@
+name = "State the answer"
+category = "Solving"
+order = 6
+description = "A sentence with the results in it, their values and units filled in when the cell runs. `{Qdot=}` shows the symbol too."
+before = '''
+Qdot_out = Quantity(2.35, 'kW')
+T_out = Quantity(64.2, 'degC')
+'''
+code = '''
+%%showcalc
+t"""${1:The heater needs {Qdot_out=\} and the water leaves at {T_out=\}.}"""$0
+'''

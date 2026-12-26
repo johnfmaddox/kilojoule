@@ -1,0 +1,31 @@
+schema = 1
+name = "Minimum heat flux, film pool boiling"
+aliases = ["Leidenfrost point", "Zuber minimum heat flux"]
+kind = "correlation"
+description = "Minimum heat flux of film pool boiling (the Leidenfrost point) on a large horizontal plate"
+equation = "q_min = C*rho_v*h_fg*(g*sigma*(rho_l - rho_v)/(rho_l + rho_v)**2)**(1/4)"
+output = "q_min"
+note = "Properties at T_sat."
+instructions = "The constant C = 0.09 was found experimentally (Zuber's analysis gives 0.131). It's accurate to about 50% for most fluids at moderate pressures, and less accurate at higher pressures."
+assumptions = ["saturated liquid", "large horizontal plate"]
+references = [{ key = "Zuber1958" }, { key = "Berenson1961" }]
+see_also = ["critical_heat_flux", "film_boiling"]
+
+examples = [
+  { given = { h_fg = "2257 kJ/kg", rho_l = "957.9 kg/m^3", rho_v = "0.5955 kg/m^3", sigma = "58.9 mN/m" }, expect = { q_min = 18947 } },
+]
+
+[applies_to]
+phase = "pool boiling"
+geometry = "horizontal plate"
+
+[constants]
+C = 0.09
+
+[symbols]
+q_min = { quantity = "minimum heat flux", units = "W/m^2", latex = "q''_{\\min}", positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }

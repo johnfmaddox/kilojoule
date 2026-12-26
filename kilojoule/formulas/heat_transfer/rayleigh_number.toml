@@ -1,0 +1,28 @@
+schema = 1
+name = "Rayleigh number"
+kind = "definition"
+description = "Product of the Grashof and Prandtl numbers; free convection correlations use it"
+equation = "Ra_L = g*beta*abs(T_s - T_inf)*L**3/(nu*alpha)"
+output = "Ra_L"
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. For an ideal gas beta = 1/T_f, in absolute temperature."
+instructions = "Ra_L = Gr_L*Pr. Use the length the correlation is based on: the height of a vertical plate, A_s/P for a horizontal plate, D for a cylinder or sphere."
+see_also = ["grashof_number"]
+
+[applies_to]
+convection = "free"
+
+[constants]
+g = "9.80665 m/s^2"
+
+[symbols]
+Ra_L = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_L', positive = true }
+beta = { quantity = "volumetric thermal expansion coefficient", units = "1/K", positive = true }
+T_s = { quantity = "surface temperature", units = "K", positive = true }
+T_inf = { quantity = "fluid temperature", units = "K", positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true }
+
+[[examples]]
+given = { beta = 0.0033333333, T_s = 350, T_inf = 300, L = 0.5, nu = 1.6e-5, alpha = 2.2e-5 }
+expect = { Ra_L = 5.8041e8 }

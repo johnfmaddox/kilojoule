@@ -1,0 +1,45 @@
+schema = 1
+name = "Kandlikar surface-fluid parameter"
+aliases = ["G_sf"]
+kind = "correlation"
+description = "Surface-fluid parameter G_sf of the Kandlikar flow boiling correlation"
+output = "G_sf"
+instructions = "The values are for commercial copper tubing; for stainless steel tubing G_sf = 1 with any fluid."
+references = [{ key = "Kandlikar1990" }, { key = "Kandlikar1999" }]
+see_also = ["kandlikar_flow_boiling"]
+
+examples = [
+  { given = { tube = "copper, kerosene" }, expect = { G_sf = 0.488 } },
+  { given = { tube = "copper, R-134a" }, expect = { G_sf = 1.63 } },
+  { given = { tube = "stainless steel, any fluid" }, expect = { G_sf = 1.0 } },
+]
+
+[applies_to]
+phase = "flow boiling"
+geometry = "circular tube"
+
+[symbols]
+G_sf = { quantity = "surface-fluid parameter", latex = 'G_{s,f}', positive = true }
+
+[options]
+tube = ["copper, kerosene", "copper, R-134a", "copper, R-152a", "copper, water", "stainless steel, any fluid"]
+
+[[cases]]
+when = { tube = "copper, kerosene" }
+equation = "G_sf = 0.488"
+
+[[cases]]
+when = { tube = "copper, R-134a" }
+equation = "G_sf = 1.63"
+
+[[cases]]
+when = { tube = "copper, R-152a" }
+equation = "G_sf = 1.10"
+
+[[cases]]
+when = { tube = "copper, water" }
+equation = "G_sf = 1.00"
+
+[[cases]]
+when = { tube = "stainless steel, any fluid" }
+equation = "G_sf = 1"

@@ -1,10 +1,15 @@
 """
     kSI_K
     ~~~~~
-    Alias of :mod:`kilojoule.templates.kSI` (temperature in K, the
-    default). Used directly by course notebooks (`from
-    kilojoule.templates.kSI_K import *`) -- despite looking
-    unreferenced from within this package alone, do not remove
-    without checking notebook usage outside this repo.
+    Deprecated, and removed in kiloJoule 1.0: ``from kilojoule.templates.kSI_K import *``
+    warns and does what these lines do::
+
+        import kilojoule as kj
+        from kilojoule.symbols import *
+        kj.setup("thermo", units="kSI", T="K")
+
+    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
 """
-from kilojoule.templates.kSI import *
+from kilojoule.templates._shim import load
+
+__all__ = load(globals())

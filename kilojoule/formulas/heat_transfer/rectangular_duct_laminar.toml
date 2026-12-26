@@ -1,0 +1,82 @@
+schema = 1
+name = "Rectangular duct, laminar, fully developed"
+kind = "correlation"
+description = "Nusselt number for fully developed laminar flow in a rectangular duct, from square to infinitely wide"
+output = "Nu_D"
+note = "Nu_D = h*D_h/k with the hydraulic diameter D_h = 4*A_c/P = 2*a*b/(a + b); a is the short side and b the long side. h is averaged around the perimeter. The isoflux values have a uniform heat flux along the duct and a uniform wall temperature around each section (a highly conductive wall)."
+instructions = "From Kays and Crawford's table for b/a = 1, 1.43, 2, 3, 4 and 8, and infinitely wide plates (8.23 and 7.54); between those this interpolates linearly, in a/b beyond b/a = 8. For turbulent flow use the circular-tube correlations with D_h."
+assumptions = ["fully developed laminar flow", "all four walls heated", "constant properties"]
+range = ["b >= a"]
+references = [{ key = "Kays1993" }, { key = "Shah1978" }]
+see_also = ["noncircular_duct_laminar", "fluids.rectangular_duct_laminar_friction", "fluids.hydraulic_diameter"]
+
+examples = [
+  { given = { a = "10 mm", b = "10 mm", surface = "isoflux" }, expect = { Nu_D = 3.61 } },
+  { given = { a = "10 mm", b = "30 mm", surface = "isothermal" }, expect = { Nu_D = 3.96 } },
+  { given = { a = "10 mm", b = "25 mm", surface = "isoflux" }, expect = { Nu_D = 4.455 } },
+  { given = { a = "1 mm", b = "16 mm", surface = "isothermal" }, expect = { Nu_D = 6.57 } },
+]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "laminar"
+development = "fully developed"
+geometry = "noncircular duct"
+surface = ["isoflux", "isothermal"]
+
+[symbols]
+Nu_D = { quantity = "Nusselt number, based on the hydraulic diameter", latex = '\mathrm{Nu}_D', positive = true }
+a = { quantity = "short side of the duct", units = "m", positive = true }
+b = { quantity = "long side of the duct", units = "m", positive = true }
+
+[options]
+surface = ["isoflux", "isothermal"]
+
+[[cases]]
+when = { surface = "isoflux", condition = "1 <= b/a < 1.43" }
+equation = "Nu_D = 3.61 + 0.27907*(b/a - 1)"
+
+[[cases]]
+when = { surface = "isoflux", condition = "1.43 <= b/a < 2" }
+equation = "Nu_D = 3.73 + 0.684211*(b/a - 1.43)"
+
+[[cases]]
+when = { surface = "isoflux", condition = "2 <= b/a < 3" }
+equation = "Nu_D = 4.12 + 0.67*(b/a - 2)"
+
+[[cases]]
+when = { surface = "isoflux", condition = "3 <= b/a < 4" }
+equation = "Nu_D = 4.79 + 0.54*(b/a - 3)"
+
+[[cases]]
+when = { surface = "isoflux", condition = "4 <= b/a < 8" }
+equation = "Nu_D = 5.33 + 0.29*(b/a - 4)"
+
+[[cases]]
+when = { surface = "isoflux", condition = "b/a >= 8" }
+equation = "Nu_D = 8.23 - 13.92*(a/b)"
+
+[[cases]]
+when = { surface = "isothermal", condition = "1 <= b/a < 1.43" }
+equation = "Nu_D = 2.98 + 0.232558*(b/a - 1)"
+
+[[cases]]
+when = { surface = "isothermal", condition = "1.43 <= b/a < 2" }
+equation = "Nu_D = 3.08 + 0.54386*(b/a - 1.43)"
+
+[[cases]]
+when = { surface = "isothermal", condition = "2 <= b/a < 3" }
+equation = "Nu_D = 3.39 + 0.57*(b/a - 2)"
+
+[[cases]]
+when = { surface = "isothermal", condition = "3 <= b/a < 4" }
+equation = "Nu_D = 3.96 + 0.48*(b/a - 3)"
+
+[[cases]]
+when = { surface = "isothermal", condition = "4 <= b/a < 8" }
+equation = "Nu_D = 4.44 + 0.29*(b/a - 4)"
+
+[[cases]]
+when = { surface = "isothermal", condition = "b/a >= 8" }
+equation = "Nu_D = 7.54 - 15.52*(a/b)"

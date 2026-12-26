@@ -1,8 +1,8 @@
 """
     templates
     ~~~~~~~~~
-    Notebook environment templates: each submodule sets up a course-
-    and unit-system-specific namespace (property sources, a states
-    table, math/plotting imports) meant to be loaded wholesale via
-    `from kilojoule.templates.<name> import *`.
+    The old notebook set-ups, ``from kilojoule.templates.<name> import *``.
+    Deprecated, and removed in kiloJoule 1.0: each module now warns and
+    runs the ``setup()`` that replaces it (see :mod:`kilojoule._setup` and
+    ``docs/migrating.md``).
 """
