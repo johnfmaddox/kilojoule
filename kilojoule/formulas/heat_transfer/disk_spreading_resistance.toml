@@ -1,0 +1,42 @@
+schema = 1
+name = "Spreading resistance, circular source on a disk"
+aliases = ["constriction resistance", "heat spreader"]
+kind = "model"
+description = "Thermal spreading resistance of a circular heat source at the center of a disk of one or two layers, cooled on the far side"
+equation = "R_s = disk_spreading(r_s/r_o, h*r_o/k_1, t_1/r_o, k_2/k_1, t_2/r_o)/(4*k_1*r_s)"
+output = "R_s"
+note = "The source's average temperature is T_inf + q*(R_1D + R_s), with R_1D = (t_1/k_1 + t_2/k_2 + 1/h)/(pi*r_o**2) the resistance if the heat spread out at once. The function is the exact solution's series."
+instructions = "Leave out k_2 and t_2 for one layer. A square source on a square plate is close to the disk with the same areas. In a very large and thick disk R_s is 8/(3*pi**2*k_1*r_s), a uniform flux on a half space. A layer that conducts differently in its plane (k_xy) and through it (k_z) is one with k = sqrt(k_xy*k_z) and a thickness of t*sqrt(k_xy/k_z). For fins on the far side, h is their overall coefficient on the plate's area."
+assumptions = ["steady conduction", "uniform flux over the source, the rest of that face adiabatic", "adiabatic edge", "uniform h on the far side", "perfect contact between the layers"]
+range = ["r_s <= r_o"]
+references = [{ key = "Muzychka2004" }, { key = "Muzychka2003" }]
+see_also = ["contact_resistance", "rectangle_spreading_resistance"]
+
+[applies_to]
+mode = "conduction"
+conduction = ["three-dimensional", "steady"]
+geometry = ["heat spreader", "disk"]
+
+[symbols]
+R_s = { quantity = "spreading resistance, from the source's average temperature", units = "K/W", latex = 'R_s', positive = true }
+r_s = { quantity = "radius of the source", units = "m", latex = 'r_s', positive = true }
+r_o = { quantity = "radius of the disk", units = "m", latex = 'r_o', positive = true }
+h = { quantity = "convection coefficient on the far side, on the area of the plate", units = "W/m^2/K", positive = true }
+k_1 = { quantity = "thermal conductivity of the layer the source is on", units = "W/m/K", latex = 'k_1', positive = true }
+t_1 = { quantity = "thickness of the layer the source is on", units = "m", latex = 't_1', positive = true }
+k_2 = { quantity = "thermal conductivity of the second layer", units = "W/m/K", latex = 'k_2', positive = true, default = "1 W/m/K" }
+t_2 = { quantity = "thickness of the second layer", units = "m", latex = 't_2', default = "0 m" }
+
+[[figures]]
+file = "figures/heat_spreaders.svg"
+symbols = ["r_s", "r_o", "h", "k_1", "t_1", "k_2", "t_2"]
+caption = "Heat spreaders with adiabatic edges and a convection coefficient h on the far side. Left, a plate a by b with a source c by d centered at (x_c, y_c); right, a disk of radius r_o with a source of radius r_s; below, the section, of one or two layers"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r_s = "5 mm", r_o = "25 mm", h = "400 W/m^2/K", k_1 = "150 W/m/K", t_1 = "10 mm" }
+expect = { R_s = 0.278688 }
+
+[[examples]]
+given = { r_s = "5 mm", r_o = "25 mm", h = "400 W/m^2/K", k_1 = "150 W/m/K", t_1 = "10 mm", k_2 = "20 W/m/K", t_2 = "5 mm" }
+expect = { R_s = 0.276894 }

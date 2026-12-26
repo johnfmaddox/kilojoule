@@ -1,0 +1,47 @@
+schema = 1
+name = "Muzychka and Yovanovich, laminar friction in a duct of any shape"
+kind = "correlation"
+description = "Darcy friction factor for laminar flow in a duct of almost any cross section, fully developed or developing from the entrance"
+output = "f"
+note = "The length in Re_A is the square root of the flow's cross-sectional area A, not the hydraulic diameter: on it, ducts of every shape nearly fall on one curve. epsilon is the duct's short side over its long side: b/a for a rectangle, an ellipse, a trapezoid or a slot with round ends, 1 for a circle or a regular polygon, and (1 - r*)/(pi*(1 + r*)) for an annulus whose radii have the ratio r*."
+instructions = "It's within about 10 % of the exact solutions; where the duct has a formula or a table of its own, that's better. Get the pressure drop from darcy_weisbach with the hydraulic diameter, 4*A/P. The paper gives the Fanning friction factor, a quarter of this one. For developing flow, f includes the entrance's extra pressure drop."
+assumptions = ["laminar flow", "constant properties", "uniform velocity at the entrance"]
+range = ["0.01 <= epsilon <= 1"]
+references = [{ key = "MuzychkaYovanovich2002" }, { key = "MuzychkaYovanovich2009" }]
+see_also = ["darcy_weisbach", "duct_hydrodynamic_entry_length", "heat_transfer.muzychka_yovanovich_duct", "noncircular_duct_laminar_friction", "rectangular_duct_laminar_friction"]
+
+[applies_to]
+flow = "internal"
+regime = "laminar"
+geometry = ["noncircular duct", "circular tube", "annulus", "parallel plates"]
+development = ["fully developed", "developing"]
+
+[options]
+flow = ["fully developed", "developing"]
+
+[intermediates]
+fRe = "12/(epsilon**(1/2)*(1 + epsilon)*(1 - 192*epsilon/pi**5*tanh(pi/(2*epsilon))))"
+
+[[cases]]
+when = { flow = "fully developed" }
+equation = "f = 4*fRe/Re_A"
+
+[[cases]]
+when = { flow = "developing" }
+equation = "f = 4*(fRe**2 + 3.44**2*A**(1/2)*Re_A/L)**(1/2)/Re_A"
+
+[symbols]
+f = { quantity = "Darcy friction factor; for developing flow the apparent one, averaged from the entrance", positive = true }
+Re_A = { quantity = "Reynolds number based on the square root of the area, u_m*sqrt(A)/nu", latex = '\mathrm{Re}_{\sqrt{A}}', positive = true }
+epsilon = { quantity = "aspect ratio of the duct, short side over long side", latex = '\epsilon', positive = true }
+L = { quantity = "length of the duct from its entrance", units = "m", positive = true }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+fRe = { quantity = "Fanning friction factor times the Reynolds number, fully developed", latex = '\left(f\,\mathrm{Re}\right)_{\sqrt{A}}', positive = true }
+
+[[examples]]
+given = { Re_A = 500, epsilon = 1.0, flow = "fully developed" }
+expect = { f = 0.113056 }
+
+[[examples]]
+given = { Re_A = 500, epsilon = 0.5, L = "2 m", A = "25 cm^2", flow = "developing" }
+expect = { f = 0.163709 }

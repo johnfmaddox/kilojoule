@@ -1,0 +1,49 @@
+schema = 1
+name = "Khan et al., elliptical cylinder in cross flow"
+kind = "correlation"
+description = "Average Nusselt number for an elliptical cylinder with its long axis along the flow, from a circular cylinder to a flat plate"
+output = "Nubar_D"
+note = "Nubar_D and Re_D are based on ellipse_equivalent_diameter, the diameter of the circle with the ellipse's perimeter; V is the free stream's velocity. Properties at the film temperature."
+instructions = "From boundary-layer theory: for a circle it gives 0.593*Re_D**(1/2)*Pr**(1/3), which takes no account of the turbulent wake, so expect it to be low at high Reynolds numbers (compare churchill_bernstein for a circle)."
+assumptions = ["smooth elliptical cylinder, long axis along the flow", "laminar boundary layer", "steady, incompressible flow"]
+range = ["b <= a", "Pr >= 0.71"]
+references = [{ key = "Khan2005" }]
+see_also = ["churchill_bernstein", "ellipse_equivalent_diameter", "fluids.khan_elliptical_cylinder_drag", "noncircular_cylinder"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "noncircular cylinder"
+surface = ["isothermal", "isoflux"]
+
+[options]
+surface = ["isothermal", "isoflux"]
+
+[[cases]]
+when = { surface = "isothermal" }
+equation = "Nubar_D = (0.75 - 0.16*exp(-0.018/(b/a)**3.1))*Re_D**(1/2)*Pr**(1/3)"
+
+[[cases]]
+when = { surface = "isoflux" }
+equation = "Nubar_D = (0.91 - 0.31*exp(-0.09/(b/a)**1.79))*Re_D**(1/2)*Pr**(1/3)"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number, based on the equivalent diameter", latex = '\overline{\mathrm{Nu}}_{D_e}', positive = true }
+Re_D = { quantity = "Reynolds number based on the equivalent diameter, V*D_e/nu", latex = '\mathrm{Re}_{D_e}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+a = { quantity = "half the axis along the flow", units = "m", positive = true }
+b = { quantity = "half the axis across the flow", units = "m", positive = true }
+
+[[figures]]
+file = "figures/elliptical_cylinder.svg"
+symbols = ["a", "b"]
+caption = "A cylinder of elliptical cross section, half-axes a along the flow and b across it, in a free stream of velocity V and temperature T_inf"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_D = 10000.0, Pr = 0.71, a = "20 mm", b = "10 mm", surface = "isothermal" }
+expect = { Nubar_D = 54.676 }
+
+[[examples]]
+given = { Re_D = 10000.0, Pr = 0.71, a = "20 mm", b = "10 mm", surface = "isoflux" }
+expect = { Nubar_D = 60.9234 }

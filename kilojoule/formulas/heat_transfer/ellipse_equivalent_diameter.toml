@@ -1,0 +1,33 @@
+schema = 1
+name = "Equivalent diameter of an ellipse"
+kind = "definition"
+description = "Diameter of the circle whose perimeter is an ellipse's, the length khan_elliptical_cylinder is based on"
+equation = "D_e = 4*a*ellipe(1 - (b/a)**2)/pi"
+output = "D_e"
+note = "E is the complete elliptic integral of the second kind, here of the parameter m = 1 - (b/a)**2, the square of the eccentricity. The surface area of a cylinder of length L is pi*D_e*L."
+assumptions = []
+range = ["b <= a"]
+references = [{ key = "Khan2005" }]
+see_also = ["khan_elliptical_cylinder"]
+
+[applies_to]
+geometry = "noncircular cylinder"
+
+[symbols]
+D_e = { quantity = "equivalent diameter", units = "m", latex = 'D_e', positive = true }
+a = { quantity = "half the axis along the flow", units = "m", positive = true }
+b = { quantity = "half the axis across the flow", units = "m", positive = true }
+
+[[figures]]
+file = "figures/elliptical_cylinder.svg"
+symbols = ["a", "b"]
+caption = "A cylinder of elliptical cross section, half-axes a along the flow and b across it, in a free stream of velocity V and temperature T_inf"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { a = "20 mm", b = "10 mm" }
+expect = { D_e = 0.0308393 }
+
+[[examples]]
+given = { a = "10 mm", b = "10 mm" }
+expect = { D_e = 0.02 }

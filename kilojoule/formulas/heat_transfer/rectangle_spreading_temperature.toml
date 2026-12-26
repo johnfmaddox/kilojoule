@@ -1,0 +1,49 @@
+schema = 1
+name = "Temperature of a plate with a rectangular source"
+aliases = ["heat sink base temperature", "several heat sources"]
+kind = "model"
+description = "Temperature rise at any point of the heated face of a plate of one or two layers with a rectangular heat source on it, cooled on the far side"
+equation = "DeltaT = q*((t_1/k_1 + t_2/k_2 + 1/h)/(a*b) + rectangle_spreading_at(c/a, d/a, b/a, x_c/a, y_c/a, h*a/k_1, t_1/a, k_2/k_1, t_2/a, x/a, y/a)/(k_1*a))"
+output = "DeltaT"
+note = "The point can be on the source or off it. The first terms are the plate's average, and the function the exact solution's double series."
+instructions = "Conduction is linear, so several sources add up: the temperature at a point is T_inf plus every source's DeltaT there. A source of another shape can be made of rectangles. Leave out k_2 and t_2 for one layer. A layer that conducts differently in its plane (k_xy) and through it (k_z) is one with k = sqrt(k_xy*k_z) and a thickness of t*sqrt(k_xy/k_z). For fins on the far side, h is their overall coefficient on the plate's area."
+assumptions = ["steady conduction", "uniform flux over the source, the rest of that face adiabatic", "adiabatic edges", "uniform h on the far side", "perfect contact between the layers"]
+range = ["c <= a", "d <= b", "0 <= x/a <= 1", "0 <= y/b <= 1"]
+references = [{ key = "Muzychka2003", where = "Eqs. 36-41" }]
+see_also = ["disk_spreading_resistance", "rectangle_spreading_resistance"]
+
+[applies_to]
+mode = "conduction"
+conduction = ["three-dimensional", "steady"]
+geometry = "heat spreader"
+
+[symbols]
+DeltaT = { quantity = "temperature at (x, y) less the fluid's, from this source", units = "K", latex = '\Delta T' }
+q = { quantity = "heat rate of the source", units = "W" }
+a = { quantity = "side of the plate along x", units = "m", positive = true }
+b = { quantity = "side of the plate along y", units = "m", positive = true }
+c = { quantity = "side of the source along x", units = "m", positive = true }
+d = { quantity = "side of the source along y", units = "m", positive = true }
+x_c = { quantity = "center of the source, from the corner", units = "m", latex = 'x_c', positive = true }
+y_c = { quantity = "center of the source, from the corner", units = "m", latex = 'y_c', positive = true }
+x = { quantity = "position of the point, from the same corner", units = "m" }
+y = { quantity = "position of the point, from the same corner", units = "m" }
+h = { quantity = "convection coefficient on the far side, on the area of the plate", units = "W/m^2/K", positive = true }
+k_1 = { quantity = "thermal conductivity of the layer the source is on", units = "W/m/K", latex = 'k_1', positive = true }
+t_1 = { quantity = "thickness of the layer the source is on", units = "m", latex = 't_1', positive = true }
+k_2 = { quantity = "thermal conductivity of the second layer", units = "W/m/K", latex = 'k_2', positive = true, default = "1 W/m/K" }
+t_2 = { quantity = "thickness of the second layer", units = "m", latex = 't_2', default = "0 m" }
+
+[[figures]]
+file = "figures/heat_spreaders.svg"
+symbols = ["a", "b", "c", "d", "x_c", "y_c", "h", "k_1", "t_1", "k_2", "t_2"]
+caption = "Heat spreaders with adiabatic edges and a convection coefficient h on the far side. Left, a plate a by b with a source c by d centered at (x_c, y_c); right, a disk of radius r_o with a source of radius r_s; below, the section, of one or two layers"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { q = "20 W", c = "10 mm", d = "10 mm", a = "50 mm", b = "50 mm", x_c = "12.5 mm", y_c = "37.5 mm", h = "400 W/m^2/K", k_1 = "150 W/m/K", t_1 = "10 mm", x = "12.5 mm", y = "37.5 mm" }
+expect = { DeltaT = 28.6006 }
+
+[[examples]]
+given = { q = "20 W", c = "10 mm", d = "10 mm", a = "50 mm", b = "50 mm", x_c = "12.5 mm", y_c = "37.5 mm", h = "400 W/m^2/K", k_1 = "150 W/m/K", t_1 = "10 mm", x = "40 mm", y = "10 mm" }
+expect = { DeltaT = 18.3136 }

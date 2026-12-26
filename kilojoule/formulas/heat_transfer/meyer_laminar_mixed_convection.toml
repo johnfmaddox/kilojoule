@@ -1,0 +1,54 @@
+schema = 1
+name = "Meyer et al., laminar flow in a horizontal tube with free convection"
+kind = "correlation"
+description = "Average Nusselt number for laminar flow in a horizontal tube with a uniform heat flux, developing and with the secondary flow of free convection"
+equation = "Nu_D = 4.36 + (-0.84*Pr**(-0.2)*L_t + 0.72*(Re_D*D)**0.54*Pr**0.34*L_t**0.46)/L + (0.207*Gr_D**0.305 - 1.19)*Pr**0.42*(Re_D*D/D_0)**(-0.08)*(L - L_t)/L"
+output = "Nu_D"
+note = "Properties at the mean fluid temperature. 4.36 is fully developed laminar flow without free convection; the second term is the entrance's and the third free convection's, past the entrance length L_t."
+instructions = "Free convection matters more than one expects: with water in an ordinary heated tube it often doubles the 4.36 of forced convection alone."
+assumptions = ["smooth, horizontal tube", "uniform heat flux", "laminar"]
+range = ["48 <= Re_D <= 3217", "2.9 <= Pr <= 282", "5.5 <= Gr_D <= 4.51e5"]
+references = [{ key = "Meyer2019" }]
+see_also = ["gnielinski", "meyer_transitional", "meyer_tube", "meyer_turbulent"]
+
+[applies_to]
+flow = "internal"
+geometry = "circular tube"
+convection = ["forced", "mixed"]
+regime = "laminar"
+development = ["fully developed", "developing"]
+surface = "isoflux"
+
+[constants]
+D_0 = "1 m"
+
+[[cases]]
+when = "2.4*Re_D*Pr**0.6*D/Gr_D**0.57 < L"
+intermediates = { L_t = "2.4*Re_D*Pr**0.6*D/Gr_D**0.57" }
+
+[[cases]]
+when = "2.4*Re_D*Pr**0.6*D/Gr_D**0.57 >= L"
+intermediates = { L_t = "L + 0*D" }
+
+[symbols]
+Nu_D = { quantity = "average Nusselt number", latex = '\mathrm{Nu}_D', positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+Gr_D = { quantity = "Grashof number, g*beta*(T_s - T_m)*D**3/nu**2 at the mean fluid temperature", latex = '\mathrm{Gr}_D', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+L = { quantity = "heated length of the tube", units = "m", positive = true }
+L_t = { quantity = "thermal entrance length, with free convection, at most the tube's length", units = "m", latex = 'L_t', positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D", "L", "Re_D", "Nu_D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_D = 1000, Pr = 6.0, Gr_D = 20000.0, D = "10 mm", L = "4 m" }
+expect = { Nu_D = 9.98491 }
+
+[[examples]]
+given = { Re_D = 1500, Pr = 6.0, Gr_D = 100, D = "20 mm", L = "2 m" }
+expect = { Nu_D = 9.48768 }

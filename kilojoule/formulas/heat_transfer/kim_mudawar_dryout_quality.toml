@@ -1,0 +1,43 @@
+schema = 1
+name = "Kim and Mudawar, dryout quality in small channels"
+kind = "correlation"
+description = "Quality where the liquid film starts to dry out in saturated flow boiling in a small channel, and the heat transfer coefficient begins to drop"
+equation = "X_di = 1.4*We_lo**0.03*p_r**0.08 - 15.0*(Bo*P_ratio)**0.15*Ca**0.35*(rho_v/rho_l)**0.06"
+output = "X_di"
+note = "Properties at the saturation temperature."
+instructions = "Keep the outlet quality below X_di, with a margin: the surface's temperature rises sharply past it."
+assumptions = ["saturated flow boiling", "smooth channel"]
+range = ["0.51e-3 <= D_h <= 6e-3", "29 <= m_flux <= 2303", "0.31e-4 <= Bo <= 44.3e-4", "0.005 <= p_r <= 0.78"]
+references = [{ key = "KimMudawar2013c" }]
+see_also = ["critical_heat_flux", "kim_mudawar_flow_boiling"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+phase = "flow boiling"
+geometry = ["circular tube", "noncircular duct"]
+
+[intermediates]
+We_lo = "m_flux**2*D_h/(rho_l*sigma)"
+Bo = "q_flux/(m_flux*h_fg)"
+Ca = "mu_l*m_flux/(rho_l*sigma)"
+
+[symbols]
+X_di = { quantity = "quality where the dryout begins", latex = 'X_{di}', positive = true }
+m_flux = { quantity = "mass flux of both phases, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+q_flux = { quantity = "heat flux on the heated perimeter", units = "W/m^2", latex = "q''_s", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+P_ratio = { quantity = "heated perimeter over the wetted perimeter (1 if heated all around)", latex = 'P_H/P_F', positive = true, default = 1 }
+We_lo = { quantity = "Weber number with all the flow liquid", latex = '\mathrm{We}_{lo}', positive = true }
+Bo = { quantity = "boiling number", latex = '\mathrm{Bo}', positive = true }
+Ca = { quantity = "capillary number", latex = '\mathrm{Ca}', positive = true }
+
+[[examples]]
+given = { m_flux = "300 kg/s/m^2", D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", sigma = "8.03 mN/m", q_flux = "30 kW/m^2", h_fg = "178 kJ/kg", p_r = 0.164 }
+expect = { X_di = 0.638319 }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 240" width="520" height="240" font-family="Helvetica, Arial, sans-serif" font-size="16">
+  <title>An elliptical cylinder in cross flow, seen along its axis: half-axis a along the free stream and half-axis b across it</title>
+  <defs>
+    <marker id="kj-ell-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker>
+    <marker id="kj-ell-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker>
+    <marker id="kj-ell-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker>
+  </defs>
+  <rect width="520" height="240" fill="#fff"/>
+  <line x1="30" y1="60" x2="110" y2="60" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-ell-f)"/>
+  <line x1="30" y1="100" x2="110" y2="100" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-ell-f)"/>
+  <line x1="30" y1="140" x2="110" y2="140" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-ell-f)"/>
+  <line x1="30" y1="180" x2="110" y2="180" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-ell-f)"/>
+  <text x="68" y="212" fill="#1f5fa8" text-anchor="middle" font-style="italic">V, T</text>
+  <text x="91" y="216" fill="#1f5fa8" text-anchor="middle">∞</text>
+  <ellipse cx="300" cy="120" rx="130" ry="65" fill="#f4dcd8" stroke="#b03a2e" stroke-width="2"/>
+  <line x1="300" y1="120" x2="429" y2="120" stroke="#222" stroke-width="1.3" marker-start="url(#kj-ell-d)" marker-end="url(#kj-ell-d)"/>
+  <text x="370" y="113" fill="#222" text-anchor="middle" font-style="italic">a</text>
+  <line x1="300" y1="120" x2="300" y2="56" stroke="#222" stroke-width="1.3" marker-start="url(#kj-ell-d)" marker-end="url(#kj-ell-d)"/>
+  <text x="288" y="92" fill="#222" text-anchor="middle" font-style="italic">b</text>
+  <text x="238" y="150" fill="#b03a2e" text-anchor="middle" font-style="italic">T<tspan font-size="11" dy="4">s</tspan></text>
+</svg>

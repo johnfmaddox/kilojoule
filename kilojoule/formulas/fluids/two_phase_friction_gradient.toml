@@ -1,0 +1,27 @@
+schema = 1
+name = "Lockhart–Martinelli, two-phase friction"
+aliases = ["Lockhart-Martinelli", "separated flow model"]
+kind = "correlation"
+description = "Frictional pressure gradient of a two-phase flow from those of its liquid and its vapor flowing alone"
+equation = "dp_dz = dp_dz_l + C*(dp_dz_l*dp_dz_v)**(1/2) + dp_dz_v"
+output = "dp_dz"
+note = "The same as (dp/dz)_l*phi_l**2 with the multiplier phi_l**2 = 1 + C/X_LM + 1/X_LM**2, where X_LM is the Martinelli parameter, X_LM**2 = dp_dz_l/dp_dz_v."
+instructions = "C is from kim_mudawar_chisholm_parameter, or kim_mudawar_boiling_chisholm with boiling. It's the friction alone: with a changing quality the acceleration, and in a vertical channel gravity, add to it."
+assumptions = ["separated flow of a liquid and its vapor or a gas"]
+references = [{ key = "KimMudawar2012" }]
+see_also = ["heat_transfer.kim_mudawar_condensation", "kim_mudawar_boiling_chisholm", "kim_mudawar_chisholm_parameter", "single_phase_friction_gradient"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+geometry = ["circular tube", "noncircular duct"]
+
+[symbols]
+dp_dz = { quantity = "frictional pressure gradient (a pressure drop per length)", units = "Pa/m", latex = 'dp/dz', positive = true }
+dp_dz_l = { quantity = "frictional pressure gradient of the liquid flowing alone", units = "Pa/m", latex = '\left(dp/dz\right)_l', positive = true }
+dp_dz_v = { quantity = "frictional pressure gradient of the vapor flowing alone", units = "Pa/m", latex = '\left(dp/dz\right)_v', positive = true }
+C = { quantity = "Chisholm's parameter, the interaction of the phases" }
+
+[[examples]]
+given = { dp_dz_l = "1 kPa/m", dp_dz_v = "4 kPa/m", C = 10 }
+expect = { dp_dz = 25000.0 }

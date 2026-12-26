@@ -1,0 +1,51 @@
+schema = 1
+name = "Chan et al., slot jet on a convex surface, stagnation line"
+aliases = ["slot jet on a cylinder, stagnation"]
+kind = "correlation"
+description = "Nusselt number at the stagnation line of a slot jet, from a short contoured nozzle, impinging on a convex cylindrical surface"
+equation = "Nu_0 = C*Re_W**m*(H/W)**n"
+output = "Nu_0"
+note = "W is the slot's width, which Nu_0 = h_0*W/k and Re_W = V_e*W/nu are based on: not twice the width, as in Martin's slot correlations. H is the distance from the nozzle to the surface."
+instructions = "The average over the surface near the jet is chan_slot_convex_average."
+assumptions = ["single slot nozzle, contoured", "convex cylindrical surface", "air"]
+range = ["5600 <= Re_W <= 13200", "2 <= H/W <= 10"]
+references = [{ key = "Chan2002" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["chan_slot_convex_average", "gori_bossi_slot_cylinder", "martin_slot_nozzle"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single slot"
+
+[[cases]]
+when = "H/W <= 8"
+C = 0.514
+m = 0.50
+n = 0.124
+
+[[cases]]
+when = "H/W > 8"
+C = 1.175
+m = 0.54
+n = -0.401
+
+[symbols]
+Nu_0 = { quantity = "Nusselt number at the stagnation line, based on the slot width", latex = '\mathrm{Nu}_0', positive = true }
+Re_W = { quantity = "Reynolds number at the nozzle exit, based on the slot width", latex = '\mathrm{Re}_W', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+W = { quantity = "slot width", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["H", "W", "Re_W"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_W = 1e4, H = "20 mm", W = "5 mm" }
+expect = { Nu_0 = 61.0406 }
+
+[[examples]]
+given = { Re_W = 1e4, H = "50 mm", W = "5 mm" }
+expect = { Nu_0 = 67.4587 }

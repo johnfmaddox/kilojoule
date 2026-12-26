@@ -1,0 +1,35 @@
+schema = 1
+name = "Area enlargement of a corrugated plate"
+kind = "model"
+description = "Surface area of a sinusoidally corrugated plate over its projected area"
+equation = "Phi = (1 + (1 + X_w**2)**(1/2) + 4*(1 + X_w**2/2)**(1/2))/6"
+output = "Phi"
+note = "The hydraulic diameter of a channel between two such plates is D_h = 4*a_hat/Phi. The heat transfer area is Phi times the projected one."
+instructions = "For ordinary plates it's 1.1 to 1.3; use the maker's value where there is one."
+assumptions = ["sinusoidal corrugations"]
+references = [{ key = "Martin1996" }, { key = "Martin1999" }]
+see_also = ["hydraulic_diameter", "martin_chevron_friction"]
+
+[applies_to]
+flow = "internal"
+geometry = "chevron plate"
+equipment = "heat exchanger"
+
+[intermediates]
+X_w = "2*pi*a_hat/Lambda"
+
+[symbols]
+Phi = { quantity = "area enlargement factor", latex = '\Phi', positive = true }
+a_hat = { quantity = "amplitude of the corrugations, half their depth", units = "m", latex = '\hat{a}', positive = true }
+Lambda = { quantity = "wavelength of the corrugations", units = "m", latex = '\Lambda', positive = true }
+X_w = { quantity = "wave number of the corrugations", latex = 'X_w', positive = true }
+
+[[figures]]
+file = "figures/chevron_plate.svg"
+symbols = ["a_hat", "Lambda"]
+caption = "A chevron plate: corrugations at the angle phi to the main flow, and their section, of amplitude a_hat and wavelength Lambda"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { a_hat = "1.6 mm", Lambda = "13 mm" }
+expect = { Phi = 1.13718 }

@@ -1,0 +1,47 @@
+schema = 1
+name = "Cooper, nucleate pool boiling"
+aliases = ["Cooper"]
+kind = "correlation"
+description = "Heat transfer coefficient in nucleate pool boiling from the heat flux, the reduced pressure, the molar mass and the surface's roughness: no surface-fluid coefficient"
+equation = "h = C*(q_s/q_0)**0.67*(M/M_0)**(-0.5)*p_r**(0.12 - 0.2*log10(R_p/R_0))*(-log10(p_r))**(-0.55)"
+output = "h"
+note = "q_s = h*(T_s - T_sat). It needs only the fluid's critical pressure and molar mass, so it's the usual choice where rohsenow_nucleate_boiling has no surface-fluid coefficient. R_p is 1 micrometer where it isn't known; Cooper suggests 0.3 for commercial tubes."
+instructions = "Most of its data are between 1 and 100 kW/m^2; with R134a it reads high above 250 kW/m^2 (Ji et al.). Check the heat flux against critical_heat_flux. Cooper's paper is hard to get, so the equation is as Ahmad et al. and Ji et al. restate it: Ahmad et al. print the exponent of q_s with a minus sign, a misprint."
+assumptions = ["nucleate pool boiling of a saturated liquid", "clean surface"]
+range = ["0.001 <= p_r <= 0.9", "2 <= M <= 200"]
+references = [{ key = "Cooper1984" }, { key = "Ahmad2024", where = "Table 3" }, { key = "Ji2015", where = "Eq. 1" }]
+see_also = ["critical_heat_flux", "rohsenow_nucleate_boiling"]
+
+[applies_to]
+phase = "pool boiling"
+
+[options]
+heater = ["general", "horizontal copper cylinder"]
+
+[constants]
+q_0 = "1 W/m^2"
+M_0 = "1 kg/kmol"
+R_0 = "1 um"
+
+[[cases]]
+when = { heater = "general" }
+C = "55 W/m^2/K"
+
+[[cases]]
+when = { heater = "horizontal copper cylinder" }
+C = "90 W/m^2/K"
+
+[symbols]
+h = { quantity = "nucleate boiling heat transfer coefficient, q_s/(T_s - T_sat)", units = "W/m^2/K", positive = true }
+q_s = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s", positive = true }
+p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+M = { quantity = "molar mass of the fluid", units = "kg/kmol", positive = true }
+R_p = { quantity = "roughness of the surface (the largest peak height, DIN 4762)", units = "um", latex = 'R_p', positive = true, default = "1 um" }
+
+[[examples]]
+given = { q_s = "50 kW/m^2", p_r = 0.1, M = "102.03 kg/kmol", R_p = "1 um", heater = "general" }
+expect = { h = 5811.77 }
+
+[[examples]]
+given = { q_s = "50 kW/m^2", p_r = 0.0892, M = "102.03 kg/kmol", R_p = "0.3 um", heater = "horizontal copper cylinder" }
+expect = { h = 7094.06 }

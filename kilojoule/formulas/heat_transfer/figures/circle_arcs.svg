@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 340" width="420" height="340" font-family="Helvetica, Arial, sans-serif" font-size="16">
+  <title>A circle, the section of a long cylinder, with two isothermal arcs: one at T_1 of central angle alpha, one at T_2 of central angle beta, and the gap gamma between them; the rest is adiabatic</title>
+  <defs>
+    <marker id="kj-arc-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker>
+    <marker id="kj-arc-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker>
+    <marker id="kj-arc-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker>
+  </defs>
+  <rect width="420" height="340" fill="#fff"/>
+  <circle cx="210" cy="170" r="115" fill="#e4e4e4" stroke="#222" stroke-width="1.5"/>
+  <path d="M170.7,61.9 A115,115 0 0 0 96.7,190.0" fill="none" stroke="#b03a2e" stroke-width="6"/>
+  <path d="M318.1,209.3 A115,115 0 0 0 298.1,96.1" fill="none" stroke="#1f5fa8" stroke-width="6"/>
+  <line x1="210" y1="170" x2="170.7" y2="61.9" stroke="#222" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <line x1="210" y1="170" x2="96.7" y2="190.0" stroke="#222" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <line x1="210" y1="170" x2="318.1" y2="209.3" stroke="#222" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <line x1="210" y1="170" x2="298.1" y2="96.1" stroke="#222" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <path d="M193.6,124.9 A48,48 0 0 0 162.7,178.3" fill="none" stroke="#222" stroke-width="1.3" marker-start="url(#kj-arc-d)" marker-end="url(#kj-arc-d)"/>
+  <path d="M255.1,186.4 A48,48 0 0 0 246.8,139.1" fill="none" stroke="#222" stroke-width="1.3" marker-start="url(#kj-arc-d)" marker-end="url(#kj-arc-d)"/>
+  <path d="M246.8,139.1 A48,48 0 0 0 193.6,124.9" fill="none" stroke="#222" stroke-width="1.3" marker-start="url(#kj-arc-d)" marker-end="url(#kj-arc-d)"/>
+  <text x="155" y="143" fill="#222" text-anchor="middle" font-style="italic">α</text>
+  <text x="273" y="164" fill="#222" text-anchor="middle" font-style="italic">β</text>
+  <text x="227" y="111" fill="#222" text-anchor="middle" font-style="italic">γ</text>
+  <text x="85" y="100" fill="#b03a2e" text-anchor="middle" font-style="italic">T<tspan font-size="11" dy="4">1</tspan></text>
+  <text x="352" y="152" fill="#1f5fa8" text-anchor="middle" font-style="italic">T<tspan font-size="11" dy="4">2</tspan></text>
+  <text x="210" y="240" fill="#222" text-anchor="middle" font-style="italic">k</text>
+  <text x="210" y="320" fill="#222" text-anchor="middle">adiabatic elsewhere</text>
+</svg>

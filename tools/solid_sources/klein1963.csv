@@ -1,0 +1,19 @@
+# source: A. H. Klein, H. R. Shanks and G. C. Danielson, "Thermal Conductivity of Silicon and Iron from 300 to 1400 K", Ames Laboratory, Iowa State University, IS-835 (1963), Figure 3 (a US Atomic Energy Commission report)
+# units: thermal conductivity in W cm^-1 K^-1, T in K
+# read by eye from the measured points of the figure, to about 3%. The points above 1100 K are left out: the report finds their departure from theory unexplained, perhaps errors in measurement. Its points below 600 K are only in Figure 2, as a residual resistivity whose isotope term isn't given.
+material,property,T K,value,where
+Silicon,k,615,0.55,"Figure 3"
+Silicon,k,667,0.533,"Figure 3"
+Silicon,k,692,0.5,"Figure 3"
+Silicon,k,718,0.472,"Figure 3"
+Silicon,k,745,0.452,"Figure 3"
+Silicon,k,772,0.43,"Figure 3"
+Silicon,k,795,0.408,"Figure 3"
+Silicon,k,820,0.393,"Figure 3"
+Silicon,k,843,0.367,"Figure 3"
+Silicon,k,875,0.345,"Figure 3"
+Silicon,k,900,0.33,"Figure 3"
+Silicon,k,950,0.325,"Figure 3"
+Silicon,k,1000,0.31,"Figure 3"
+Silicon,k,1050,0.292,"Figure 3"
+Silicon,k,1100,0.292,"Figure 3"

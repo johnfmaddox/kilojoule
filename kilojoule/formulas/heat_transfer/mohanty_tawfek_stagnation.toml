@@ -1,0 +1,72 @@
+schema = 1
+name = "Mohanty and Tawfek, stagnation point of a round jet"
+kind = "correlation"
+description = "Nusselt number at the stagnation point of a single round air jet from a pipe or a tapered nozzle, 6 to 58 diameters away"
+equation = "Nu_0 = C*Re_D**m*(H/D)**n"
+output = "Nu_0"
+note = "D is the nozzle's diameter, which Nu_0 = h_0*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface."
+instructions = "Four fits to four sets of tests, named with tests= by the distances each covers. Where they overlap they differ, by up to a factor of 2 between the first and the last two, and the review doesn't say how the tests differed, so take the result as an estimate."
+assumptions = ["single round nozzle, pipe or tapered", "gas jet, normal to the surface"]
+references = [{ key = "Mohanty1993" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["lytle_webb_stagnation", "tawfek_jet"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single round"
+
+[options]
+tests = ["H/D from 10 to 16.7", "H/D from 20 to 25", "H/D from 6 to 58", "H/D from 9 to 41.4"]
+
+[[cases]]
+when = { tests = "H/D from 10 to 16.7", condition = "10 <= H/D <= 16.7 and 4860 <= Re_D <= 15300" }
+C = 0.15
+m = 0.701
+n = -0.25
+
+[[cases]]
+when = { tests = "H/D from 20 to 25", condition = "20 <= H/D <= 25 and 4860 <= Re_D <= 15300" }
+C = 0.17
+m = 0.701
+n = -0.182
+
+[[cases]]
+when = { tests = "H/D from 6 to 58", condition = "6 <= H/D <= 58 and 6900 <= Re_D <= 24900" }
+C = 0.388
+m = 0.696
+n = -0.345
+
+[[cases]]
+when = { tests = "H/D from 9 to 41.4", condition = "9 <= H/D <= 41.4 and 7240 <= Re_D <= 34500" }
+C = 0.615
+m = 0.67
+n = -0.38
+
+[symbols]
+Nu_0 = { quantity = "Nusselt number at the stagnation point", latex = '\mathrm{Nu}_0', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "Re_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_D = 1e4, H = "120 mm", D = "10 mm", tests = "H/D from 10 to 16.7" }
+expect = { Nu_0 = 51.3211 }
+
+[[examples]]
+given = { Re_D = 1e4, H = "220 mm", D = "10 mm", tests = "H/D from 20 to 25" }
+expect = { Nu_0 = 61.6777 }
+
+[[examples]]
+given = { Re_D = 1e4, H = "120 mm", D = "10 mm", tests = "H/D from 6 to 58" }
+expect = { Nu_0 = 100.118 }
+
+[[examples]]
+given = { Re_D = 1e4, H = "120 mm", D = "10 mm", tests = "H/D from 9 to 41.4" }
+expect = { Nu_0 = 114.495 }

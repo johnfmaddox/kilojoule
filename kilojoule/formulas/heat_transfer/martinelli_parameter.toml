@@ -1,0 +1,27 @@
+schema = 1
+name = "Martinelli parameter, both phases turbulent"
+aliases = ["Lockhart-Martinelli parameter"]
+kind = "definition"
+description = "Ratio that says whether the liquid or the vapor sets the friction of a two-phase flow, with both phases turbulent"
+equation = "X_tt = (mu_l/mu_v)**0.1*((1 - X)/X)**0.9*(rho_v/rho_l)**0.5"
+output = "X_tt"
+note = "X_tt**2 is the pressure gradient of the liquid flowing alone over the vapor's, with friction factors that go as Re**(-0.2). Large X_tt is mostly liquid."
+assumptions = ["both phases turbulent"]
+references = [{ key = "KimMudawar2013a" }]
+see_also = ["dobson_chato", "kim_mudawar_condensation", "kim_mudawar_flow_boiling"]
+
+[applies_to]
+flow = "internal"
+phase = ["flow boiling", "film condensation"]
+
+[symbols]
+X_tt = { quantity = "Martinelli parameter with both phases turbulent", latex = 'X_{tt}', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+
+[[examples]]
+given = { X = 0.3, rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s" }
+expect = { X_tt = 0.465052 }

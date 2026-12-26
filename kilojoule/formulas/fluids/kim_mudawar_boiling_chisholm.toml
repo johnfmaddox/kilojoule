@@ -1,0 +1,58 @@
+schema = 1
+name = "Kim and Mudawar, two-phase friction with boiling in small channels"
+kind = "correlation"
+description = "Chisholm's parameter of the two-phase pressure drop in small channels with saturated flow boiling, from its value without boiling"
+equation = "C_boil = C*(1 + c*We_lo**i*(Bo*P_ratio)**j)"
+output = "C_boil"
+note = "C is from kim_mudawar_chisholm_parameter. Use C_boil in its place in two_phase_friction_gradient. The bubbles leaving the wall raise the friction."
+instructions = "For quality below the dryout's (heat_transfer.kim_mudawar_dryout_quality)."
+assumptions = ["saturated flow boiling, before dryout", "smooth channel"]
+range = ["0.349e-3 <= D_h <= 5.35e-3", "33 <= m_flux <= 2738"]
+references = [{ key = "KimMudawar2013b" }]
+see_also = ["heat_transfer.kim_mudawar_flow_boiling", "kim_mudawar_chisholm_parameter", "two_phase_friction_gradient"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+geometry = ["circular tube", "noncircular duct"]
+
+[intermediates]
+Re_l = "m_flux*(1 - X)*D_h/mu_l"
+We_lo = "m_flux**2*D_h/(rho_l*sigma)"
+Bo = "q_flux/(m_flux*h_fg)"
+
+[[cases]]
+when = "Re_l >= 2000"
+c = 60
+i = 0.32
+j = 0.78
+
+[[cases]]
+when = "Re_l < 2000"
+c = 530
+i = 0.52
+j = 1.09
+
+[symbols]
+C_boil = { quantity = "Chisholm's parameter with boiling", latex = 'C_{\mathrm{boil}}', positive = true }
+C = { quantity = "Chisholm's parameter without boiling", positive = true }
+m_flux = { quantity = "mass flux of both phases, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+q_flux = { quantity = "heat flux on the heated perimeter", units = "W/m^2", latex = "q''_s", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+P_ratio = { quantity = "heated perimeter over the wetted perimeter (1 if heated all around)", latex = 'P_H/P_F', positive = true, default = 1 }
+Re_l = { quantity = "Reynolds number of the liquid alone", latex = '\mathrm{Re}_l', positive = true }
+We_lo = { quantity = "Weber number with all the flow liquid", latex = '\mathrm{We}_{lo}', positive = true }
+Bo = { quantity = "boiling number", latex = '\mathrm{Bo}', positive = true }
+
+[[examples]]
+given = { C = 10, m_flux = "300 kg/s/m^2", X = 0.2, D_h = "1 mm", rho_l = "1206.7 kg/m^3", mu_l = "195 uPa*s", sigma = "8.03 mN/m", q_flux = "30 kW/m^2", h_fg = "178 kJ/kg" }
+expect = { C_boil = 14.8377 }
+
+[[examples]]
+given = { C = 10, m_flux = "1000 kg/s/m^2", X = 0.2, D_h = "1 mm", rho_l = "1206.7 kg/m^3", mu_l = "195 uPa*s", sigma = "8.03 mN/m", q_flux = "30 kW/m^2", h_fg = "178 kJ/kg" }
+expect = { C_boil = 13.0155 }

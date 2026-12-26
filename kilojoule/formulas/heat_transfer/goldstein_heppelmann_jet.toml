@@ -1,0 +1,51 @@
+schema = 1
+name = "Goldstein, Behbahani and Heppelmann, single round orifice jet"
+kind = "correlation"
+description = "Average Nusselt number under a single round air jet from an orifice, for a surface at a uniform temperature or with a uniform heat flux"
+equation = "Nubar_D = (24 - abs(H/D - 7.75))/(533 + 44*(r/D)**n)*Re_D**0.76"
+output = "Nubar_D"
+note = "D is the nozzle's diameter, which Nubar_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface. The average is over the circle of radius r under the jet."
+instructions = "The best distance is H = 7.75 D. With a uniform heat flux the average is the flux over the average temperature difference, which is lower. Jets from a pipe or an orifice, contoured or not, give different results at the same Reynolds number: the review's comparison has the pipe nozzles two to three times above the contoured ones and the orifices. Use one measured with a nozzle like yours."
+assumptions = ["single round nozzle, orifice", "gas jet, normal to the surface"]
+range = ["61000 <= Re_D <= 124000", "6 <= H/D <= 12"]
+references = [{ key = "Goldstein1986" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["goldstein_behbahani_jet", "lytle_webb_average", "martin_round_nozzle", "tawfek_jet", "wen_jang_jet"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single round"
+surface = ["isothermal", "isoflux"]
+
+[options]
+surface = ["isothermal", "isoflux"]
+
+[[cases]]
+when = { surface = "isothermal" }
+n = 1.285
+
+[[cases]]
+when = { surface = "isoflux" }
+n = 1.394
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number, based on the nozzle diameter", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+r = { quantity = "radius of the circle averaged over, centered under the jet", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "r", "Re_D", "Nubar_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_D = 8e4, H = "60 mm", r = "30 mm", D = "10 mm", surface = "isothermal" }
+expect = { Nubar_D = 166.06 }
+
+[[examples]]
+given = { Re_D = 8e4, H = "100 mm", r = "30 mm", D = "10 mm", surface = "isoflux" }
+expect = { Nubar_D = 157.266 }

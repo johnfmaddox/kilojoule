@@ -44,7 +44,7 @@ def mag(quantity, units):
 
 
 EMISSIVITY_ONLY = {"silica, polycrystalline"}
-NO_CONDUCTIVITY = {"silicon"}
+NO_CONDUCTIVITY = set()
 
 
 def test_every_material_has_conductivity_and_a_category():
@@ -688,9 +688,15 @@ def test_properties_without_a_source_raise_and_say_so():
         cork.alpha(K(300))
     with pytest.raises(MissingPropertyError, match="density of nylon"):
         solid.Properties("nylon").rho()
-    with pytest.raises(MissingPropertyError, match="conductivity of silicon"):
-        solid.Properties("silicon").k(K(300))
     assert "no public source" in cork.source
+
+
+def test_silicon_conductivity_covers_only_the_points_read_from_the_report():
+    si = solid.Properties("silicon")
+    assert mag(si.k(K(1000)), "W/m/K") == pytest.approx(31.0)
+    assert "read by eye" in si.source
+    with pytest.raises(ValueError, match="615 K to 1100 K"):
+        si.k(K(300))
 
 
 def test_other_names_for_the_same_properties():

@@ -1,0 +1,53 @@
+schema = 1
+name = "Florschuetz et al., array of round jets with cross flow"
+kind = "correlation"
+description = "Nusselt number under one row of an array of round air jets from orifices, with the spent air of the rows upstream flowing across it"
+output = "Nu_D"
+note = "The average is over one row's strip of the surface. D is the nozzles' diameter, which Nu_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jets' average exit velocity); H is the distance from the nozzles to the surface, S_x from one row to the next along the cross flow and S_y from one nozzle to the next along a row. G_c/G_j is the cross flow's mass flux in the channel over the jets', at that row: 0 at the first."
+instructions = "The spent air of all the rows leaves on one side, so G_c/G_j grows from row to row, and Nu_D falls; work the rows out one at a time. Where the jets all have the same flow, the cross flow under row i has passed i - 1 rows of jets: G_c/G_j = (i - 1)*pi*D**2/(4*S_y*H)."
+assumptions = ["array of round nozzles, orifices", "spent air leaves on one side", "air"]
+range = ["2500 <= Re_D <= 70000", "G_c/G_j <= 0.8", "1 <= H/D <= 3", "4 <= S_y/D <= 8", "0.625 <= S_x/S_y <= 3.75"]
+references = [{ key = "Florschuetz1981" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["goldstein_seol_jet_row", "huber_viskanta_jet_array", "martin_round_nozzle_array", "san_lai_jet_array"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "array of round"
+
+[options]
+arrangement = ["in-line", "staggered"]
+
+[[cases]]
+when = { arrangement = "in-line", condition = "5 <= S_x/D <= 15" }
+equation = "Nu_D = A*Re_D**m*(1 - B*(H/D*G_c/G_j)**n)*Pr**(1/3)"
+intermediates = { A = "1.18*(S_x/D)**(-0.944)*(S_y/D)**(-0.642)*(H/D)**(0.169)", m = "0.612*(S_x/D)**(0.059)*(S_y/D)**(0.032)*(H/D)**(-0.022)", B = "0.437*(S_x/D)**(-0.095)*(S_y/D)**(-0.219)*(H/D)**(0.275)", n = "0.092*(S_x/D)**(-0.005)*(S_y/D)**(0.599)*(H/D)**(1.04)" }
+
+[[cases]]
+when = { arrangement = "staggered", condition = "5 <= S_x/D <= 10" }
+equation = "Nu_D = A*Re_D**m*(1 - B*(H/D*G_c/G_j)**n)*Pr**(1/3)"
+intermediates = { A = "1.87*(S_x/D)**(-0.771)*(S_y/D)**(-0.999)*(H/D)**(-0.257)", m = "0.571*(S_x/D)**(0.028)*(S_y/D)**(0.092)*(H/D)**(0.039)", B = "1.03*(S_x/D)**(-0.243)*(S_y/D)**(-0.307)*(H/D)**(0.059)", n = "0.442*(S_x/D)**(0.098)*(S_y/D)**(-0.003)*(H/D)**(0.304)" }
+
+[symbols]
+Nu_D = { quantity = "Nusselt number averaged over one row's strip, based on the nozzle diameter", latex = '\mathrm{Nu}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+S_x = { quantity = "distance between rows, along the cross flow", units = "m", positive = true }
+S_y = { quantity = "distance between nozzles along a row", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+G_c = { quantity = "mass flux of the cross flow in the channel", units = "kg/m^2/s" }
+G_j = { quantity = "mass flux of the jets at the nozzle", units = "kg/m^2/s", positive = true }
+A = { quantity = "coefficient" }
+m = { quantity = "exponent of the Reynolds number" }
+B = { quantity = "coefficient of the cross flow" }
+n = { quantity = "exponent of the cross flow" }
+
+[[examples]]
+given = { Re_D = 1e4, Pr = 0.7, H = "20 mm", S_x = "50 mm", S_y = "50 mm", D = "10 mm", G_c = "10 kg/m^2/s", G_j = "50 kg/m^2/s", arrangement = "in-line" }
+expect = { Nu_D = 45.1982 }
+
+[[examples]]
+given = { Re_D = 1e4, Pr = 0.7, H = "20 mm", S_x = "50 mm", S_y = "50 mm", D = "10 mm", G_c = "10 kg/m^2/s", G_j = "50 kg/m^2/s", arrangement = "staggered" }
+expect = { Nu_D = 42.5426 }

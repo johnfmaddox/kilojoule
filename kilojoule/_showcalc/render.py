@@ -46,6 +46,9 @@ _SPECIAL_FUNCTIONS = {
     "cylinder_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{cyl}}",
     "sphere_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{sph}}",
     "erfcx": "\\operatorname{erfcx}",
+    # spreading resistance and the elliptic integrals (kilojoule._spreading)
+    "rectangle_spreading": "\\psi_{\\mathrm{rect}}", "rectangle_spreading_at": "\\psi_{\\mathrm{rect}}",
+    "disk_spreading": "\\psi_{\\mathrm{disk}}", "ellipk": "K", "ellipe": "E",
 }
 
 # pint's methods that give a quantity in other units

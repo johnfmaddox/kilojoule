@@ -74,8 +74,9 @@
       Wrought iron, gray cast iron and a high-carbon steel: Shelton's
       measurements (NBS, 1934) from 100 degC to 500 degC.
     - Graphite (ATJ and pyrolytic): NSRDS-NBS 16 and NASA's specific heat.
-      Ice: the fits of CRREL Report 81-10 (Yen, 1981). Silicon has no
-      public conductivity yet.
+      Ice: the fits of CRREL Report 81-10 (Yen, 1981). Silicon's
+      conductivity is Ames Laboratory's (IS-835, 1963), from 615 K to
+      1100 K only.
     - Specific heats NASA has no fit for: USGS Bulletin 2131 (1995) for
       gold, platinum, diamond and thorium dioxide, and the NIST-JANAF
       tables for fused quartz and silicon.

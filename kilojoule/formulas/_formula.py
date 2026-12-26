@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from . import _charts, _figures
-from .. import _broadcast, _math, _sources, _transient
+from .. import _broadcast, _math, _sources, _spreading, _transient
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +84,11 @@ FUNCTIONS = {
     # the grammar only, not star-exported
     **{name: (function, None, None) for name, function in _transient.FUNCTIONS.items()},
     "erfcx": (_transient.erfcx, None, None),
+    # the series of thermal spreading resistance and the complete elliptic
+    # integrals (kilojoule._spreading), likewise
+    **{name: (function, None, None) for name, function in _spreading.FUNCTIONS.items()},
+    "ellipk": (_spreading.ellipk, None, None),
+    "ellipe": (_spreading.ellipe, None, None),
 }
 
 #: the functions sympy and copied code don't spell as Python's math does:
@@ -124,7 +129,13 @@ SPECIAL_FUNCTIONS = {
        for name, function in _transient.FUNCTIONS.items()},
     # exp(x**2) erfc(x), written out for sympy
     "erfcx": (lambda sympy: lambda x: sympy.exp(x**2)*sympy.erfc(x), "from scipy.special import erfcx"),
+    **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _spreading.CODE)
+       for name, function in _spreading.FUNCTIONS.items()},
+    # both of the parameter m = k**2, as sympy's are
+    "ellipk": (lambda sympy: sympy.elliptic_k, "from scipy.special import ellipk"),
+    "ellipe": (lambda sympy: sympy.elliptic_e, "from scipy.special import ellipe"),
 }
+
 
 def _implemented(name, function):
     """A sympy function `name` that sympy can't simplify but evaluates

@@ -139,3 +139,54 @@ def test_kandlikar_takes_the_larger_form():
         convective = 0.6683 * ratio**0.1 * X**0.16 * (1 - X)**0.64 + 1058 * bo**0.7 * (1 - X)**0.8
         nucleate = 1.136 * ratio**0.45 * X**0.72 * (1 - X)**0.08 + 667.2 * bo**0.7 * (1 - X)**0.8
         assert h == pytest.approx(3000 * max(convective, nucleate), rel=1e-6)
+
+
+# Zuckerman and Lior's review of impinging jets: values read off its own
+# charts, Figs. A.1 and A.3 (air, Pr = 0.71), to the nearest few percent
+
+@pytest.mark.parametrize("name, value, given", [
+    ("tawfek_jet", 80, dict(Re_D=1e4, Pr=0.71, r="60 mm")),
+    ("tawfek_jet", 210, dict(Re_D=4e4, Pr=0.71, r="60 mm")),
+    ("wen_jang_jet", 80, dict(Re_D=1e4, Pr=0.71, r="60 mm")),
+    ("goldstein_heppelmann_jet", 145, dict(Re_D=1e5, r="60 mm", surface="isothermal")),
+])
+def test_single_jets_match_the_reviews_chart(name, value, given):
+    formula = getattr(F.heat_transfer, name)
+    assert _value(formula, "Nubar_D", H="60 mm", D="10 mm", **given) == pytest.approx(value, rel=0.04)
+
+
+def test_goldstein_behbahani_matches_the_reviews_chart():
+    formula = F.heat_transfer.goldstein_behbahani_jet
+    value = _value(formula, "Nubar_D", Re_D=1e5, r="60 mm", D="10 mm", spacing="H/D = 6")
+    assert value == pytest.approx(162, rel=0.04)
+
+
+def test_jet_arrays_match_the_reviews_chart():
+    given = dict(Re_D=2e4, Pr=0.71, H="30 mm", D="10 mm")
+    huber = _value(F.heat_transfer.huber_viskanta_jet_array, "Nubar_D", S="50 mm", **given)
+    assert huber == pytest.approx(78, rel=0.04)
+    row = _value(F.heat_transfer.florschuetz_jet_array, "Nu_D", S_x="50 mm", S_y="50 mm",
+                 G_c="0 kg/m^2/s", G_j="50 kg/m^2/s", arrangement="in-line", **given)
+    assert row == pytest.approx(93, rel=0.04)
+
+
+def test_cross_flow_lowers_a_rows_nusselt_number():
+    formula = F.heat_transfer.florschuetz_jet_array
+    for arrangement in ("in-line", "staggered"):
+        rows = [_value(formula, "Nu_D", Re_D=2e4, Pr=0.71, H="20 mm", S_x="50 mm", S_y="50 mm",
+                       D="10 mm", G_c=f"{g} kg/m^2/s", G_j="50 kg/m^2/s", arrangement=arrangement)
+                for g in (0, 10, 20, 40)]
+        assert rows == sorted(rows, reverse=True) and rows[-1] > 0
+
+
+def test_san_lai_fits_nearly_meet():
+    formula = F.heat_transfer.san_lai_jet_array
+    below, above = (_value(formula, "Nu_0", Re_D=2e4, H=H, S="80 mm", D="10 mm")
+                    for H in ("35 mm", "35.01 mm"))
+    assert below == pytest.approx(above, rel=0.05)
+
+
+def test_jets_are_found_by_what_blows_them():
+    names = {f.id for f in F.search("impinging").where(jet="array of round")}
+    assert names == {"florschuetz_jet_array", "huber_viskanta_jet_array", "martin_round_nozzle_array",
+                     "san_lai_jet_array"}

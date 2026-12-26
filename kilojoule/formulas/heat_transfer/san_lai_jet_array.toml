@@ -1,0 +1,53 @@
+schema = 1
+name = "San and Lai, stagnation point in a staggered array of jets"
+kind = "correlation"
+description = "Nusselt number at the stagnation point of the middle jet of a staggered array of round air jets from orifices"
+output = "Nu_0"
+note = "D is the nozzles' diameter, which Nu_0 = h_0*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzles to the surface, and S from one nozzle to the next, center to center."
+instructions = "Measured under the middle one of five jets, with the spent air free to leave in every direction. The review states the range of H/D as 2 to 5 for the whole and up to 6 for two of its fits."
+assumptions = ["staggered array of round nozzles, orifices", "orifice as long as its diameter", "gas jet, normal to the surface"]
+range = ["10000 <= Re_D <= 30000"]
+references = [{ key = "San2001" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["florschuetz_jet_array", "goldstein_seol_jet_row", "huber_viskanta_jet_array", "martin_round_nozzle_array"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "array of round"
+
+[[cases]]
+when = "2 <= H/D <= 3.5 and 6 <= S/D <= 16"
+equation = "Nu_0 = S/D*exp(a_1 + a_2*S/D)*Re_D**0.6"
+intermediates = { a_1 = "-0.504 - 1.662*(H/D) + 0.233*(H/D)**2", a_2 = "-0.281 + 0.116*(H/D) - 0.017*(H/D)**2" }
+
+[[cases]]
+when = "3.5 < H/D <= 6 and 4 <= S/D <= 8"
+equation = "Nu_0 = S/D*exp(a_1 + a_2*S/D)*Re_D**0.4"
+intermediates = { a_1 = "-2.627 + 0.546*(H/D) - 0.049*(H/D)**2", a_2 = "0.132 - 0.093*(H/D) + 0.008*(H/D)**2" }
+
+[[cases]]
+when = "3.5 < H/D <= 6 and 8 < S/D <= 16"
+equation = "Nu_0 = S/D*exp(a_1 + a_2*S/D)*Re_D**0.5"
+intermediates = { a_1 = "-4.752 + 1.007*(H/D) - 0.103*(H/D)**2", a_2 = "0.229 - 0.132*(H/D) + 0.013*(H/D)**2" }
+
+[symbols]
+Nu_0 = { quantity = "Nusselt number at the stagnation point", latex = '\mathrm{Nu}_0', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+S = { quantity = "distance between neighboring nozzles, center to center", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+a_1 = { quantity = "coefficient of the distance" }
+a_2 = { quantity = "coefficient of the spacing" }
+
+[[examples]]
+given = { Re_D = 2e4, H = "20 mm", S = "80 mm", D = "10 mm" }
+expect = { Nu_0 = 65.992 }
+
+[[examples]]
+given = { Re_D = 2e4, H = "50 mm", S = "60 mm", D = "10 mm" }
+expect = { Nu_0 = 46.2081 }
+
+[[examples]]
+given = { Re_D = 2e4, H = "50 mm", S = "120 mm", D = "10 mm" }
+expect = { Nu_0 = 48.0696 }

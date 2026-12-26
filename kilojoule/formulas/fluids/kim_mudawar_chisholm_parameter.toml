@@ -1,0 +1,82 @@
+schema = 1
+name = "Kim and Mudawar, two-phase friction in small channels"
+kind = "correlation"
+description = "Chisholm's parameter C of the two-phase pressure drop in small channels, without boiling: adiabatic or condensing flow"
+equation = "C = c*Re_lo**i*Su_vo**j*(rho_l/rho_v)**n"
+output = "C"
+note = "C goes into two_phase_friction_gradient with the two single_phase_friction_gradient values. The four cases are the liquid and the vapor each laminar or turbulent."
+instructions = "Fitted to 7115 measurements with 17 fluids. For boiling, correct it with kim_mudawar_boiling_chisholm."
+assumptions = ["adiabatic or condensing flow", "smooth channel"]
+range = ["0.0695e-3 <= D_h <= 6.22e-3", "4 <= m_flux <= 8528", "3.9 <= Re_lo <= 89798"]
+references = [{ key = "KimMudawar2012" }]
+see_also = ["kim_mudawar_boiling_chisholm", "single_phase_friction_gradient", "two_phase_friction_gradient"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+geometry = ["circular tube", "noncircular duct"]
+
+[intermediates]
+Re_l = "m_flux*(1 - X)*D_h/mu_l"
+Re_v = "m_flux*X*D_h/mu_v"
+Re_lo = "m_flux*D_h/mu_l"
+Su_vo = "rho_v*sigma*D_h/mu_v**2"
+
+[[cases]]
+when = "Re_l >= 2000 and Re_v >= 2000"
+c = 0.39
+i = 0.03
+j = 0.1
+n = 0.35
+
+[[cases]]
+when = "Re_l >= 2000 and Re_v < 2000"
+c = 0.00087
+i = 0.17
+j = 0.5
+n = 0.14
+
+[[cases]]
+when = "Re_l < 2000 and Re_v >= 2000"
+c = 0.0015
+i = 0.59
+j = 0.19
+n = 0.36
+
+[[cases]]
+when = "Re_l < 2000 and Re_v < 2000"
+c = 3.5e-05
+i = 0.44
+j = 0.5
+n = 0.48
+
+[symbols]
+C = { quantity = "Chisholm's parameter", positive = true }
+m_flux = { quantity = "mass flux of both phases, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+Re_l = { quantity = "Reynolds number of the liquid alone", latex = '\mathrm{Re}_l', positive = true }
+Re_v = { quantity = "Reynolds number of the vapor alone", latex = '\mathrm{Re}_v', positive = true }
+Re_lo = { quantity = "Reynolds number with all the flow liquid", latex = '\mathrm{Re}_{lo}', positive = true }
+Su_vo = { quantity = "Suratman number", latex = '\mathrm{Su}_{vo}', positive = true }
+
+[[examples]]
+given = { m_flux = "1000 kg/s/m^2", X = 0.3, D_h = "2 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m" }
+expect = { C = 8.3066 }
+
+[[examples]]
+given = { m_flux = "1000 kg/s/m^2", X = 0.01, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m" }
+expect = { C = 8.49892 }
+
+[[examples]]
+given = { m_flux = "300 kg/s/m^2", X = 0.5, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m" }
+expect = { C = 6.53363 }
+
+[[examples]]
+given = { m_flux = "100 kg/s/m^2", X = 0.1, D_h = "0.5 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m" }
+expect = { C = 2.22342 }

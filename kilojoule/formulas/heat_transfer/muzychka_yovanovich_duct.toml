@@ -1,0 +1,135 @@
+schema = 1
+name = "Muzychka and Yovanovich, laminar flow in a duct of any shape"
+kind = "correlation"
+description = "Nusselt number for laminar flow in a duct of almost any cross section, developing or fully developed, for any Prandtl number above 0.1"
+equation = "Nu_A = (((C_2*C_3*(fRe/L_star)**(1/3))**5 + (C_1*fRe/(8*pi**(1/2)*epsilon**gamma))**5)**(m/5) + (C_4*f_Pr/L_star**(1/2))**m)**(1/m)"
+output = "Nu_A"
+note = "The length in Re_A is the square root of the flow's cross-sectional area A, not the hydraulic diameter: on it, ducts of every shape nearly fall on one curve. So h = Nu_A*k/sqrt(A). epsilon is the duct's short side over its long side: b/a for a rectangle, an ellipse, a trapezoid or a slot with round ends, 1 for a circle or a regular polygon, and (1 - r*)/(pi*(1 + r*)) for an annulus whose radii have the ratio r*. Properties at the mean fluid temperature."
+instructions = "value = average is the average from the entrance to L, and local the value at L. For fully developed flow, give a long L. Sharp corners are those under 90 degrees, as a triangle's: the fluid there hardly moves, so they transfer less. It's within about 15 % of the exact solutions; use a duct's own table where there is one (rectangular_duct_laminar, noncircular_duct_laminar)."
+assumptions = ["laminar flow", "constant properties", "velocity and temperature both uniform at the entrance"]
+range = ["Pr >= 0.1", "0.01 <= epsilon <= 1"]
+references = [{ key = "MuzychkaYovanovich2002" }, { key = "MuzychkaYovanovich2004" }]
+see_also = ["churchill_ozoe_flat_plate", "fluids.muzychka_yovanovich_friction", "noncircular_duct_laminar", "rectangular_duct_laminar", "sieder_tate_laminar"]
+
+[applies_to]
+flow = "internal"
+regime = "laminar"
+geometry = ["noncircular duct", "circular tube", "annulus", "parallel plates"]
+convection = "forced"
+development = ["fully developed", "developing", "combined entry"]
+surface = ["isothermal", "isoflux"]
+
+[options]
+surface = ["isothermal", "isoflux"]
+value = ["local", "average"]
+shape = ["rectangle or ellipse", "sharp corners"]
+
+[intermediates]
+fRe = "12/(epsilon**(1/2)*(1 + epsilon)*(1 - 192*epsilon/pi**5*tanh(pi/(2*epsilon))))"
+L_star = "L/(A**(1/2)*Re_A*Pr)"
+f_Pr = "a/(1 + (b*Pr**(1/6))**(9/2))**(2/9)"
+m = "2.27 + 1.65*Pr**(1/3)"
+
+[[cases]]
+when = { surface = "isothermal", value = "local", shape = "rectangle or ellipse" }
+C_1 = 3.01
+C_2 = 1
+C_3 = 0.409
+C_4 = 1
+gamma = 0.1
+a = 0.564
+b = 1.664
+
+[[cases]]
+when = { surface = "isothermal", value = "local", shape = "sharp corners" }
+C_1 = 3.01
+C_2 = 1
+C_3 = 0.409
+C_4 = 1
+gamma = -0.3
+a = 0.564
+b = 1.664
+
+[[cases]]
+when = { surface = "isothermal", value = "average", shape = "rectangle or ellipse" }
+C_1 = 3.01
+C_2 = 1.5
+C_3 = 0.409
+C_4 = 2
+gamma = 0.1
+a = 0.564
+b = 1.664
+
+[[cases]]
+when = { surface = "isothermal", value = "average", shape = "sharp corners" }
+C_1 = 3.01
+C_2 = 1.5
+C_3 = 0.409
+C_4 = 2
+gamma = -0.3
+a = 0.564
+b = 1.664
+
+[[cases]]
+when = { surface = "isoflux", value = "local", shape = "rectangle or ellipse" }
+C_1 = 3.66
+C_2 = 1
+C_3 = 0.501
+C_4 = 1
+gamma = 0.1
+a = 0.886
+b = 1.909
+
+[[cases]]
+when = { surface = "isoflux", value = "local", shape = "sharp corners" }
+C_1 = 3.66
+C_2 = 1
+C_3 = 0.501
+C_4 = 1
+gamma = -0.3
+a = 0.886
+b = 1.909
+
+[[cases]]
+when = { surface = "isoflux", value = "average", shape = "rectangle or ellipse" }
+C_1 = 3.66
+C_2 = 1.5
+C_3 = 0.501
+C_4 = 2
+gamma = 0.1
+a = 0.886
+b = 1.909
+
+[[cases]]
+when = { surface = "isoflux", value = "average", shape = "sharp corners" }
+C_1 = 3.66
+C_2 = 1.5
+C_3 = 0.501
+C_4 = 2
+gamma = -0.3
+a = 0.886
+b = 1.909
+
+[symbols]
+Nu_A = { quantity = "Nusselt number based on the square root of the area, h*sqrt(A)/k", latex = '\mathrm{Nu}_{\sqrt{A}}', positive = true }
+Re_A = { quantity = "Reynolds number based on the square root of the area, u_m*sqrt(A)/nu", latex = '\mathrm{Re}_{\sqrt{A}}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+epsilon = { quantity = "aspect ratio of the duct, short side over long side", latex = '\epsilon', positive = true }
+L = { quantity = "distance from the duct's entrance", units = "m", positive = true }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+fRe = { quantity = "Fanning friction factor times the Reynolds number, fully developed", latex = '\left(f\,\mathrm{Re}\right)_{\sqrt{A}}', positive = true }
+L_star = { quantity = "dimensionless distance from the entrance", latex = 'L^*', positive = true }
+f_Pr = { quantity = "function of the Prandtl number", latex = 'f(\mathrm{Pr})', positive = true }
+m = { quantity = "blending exponent", positive = true }
+
+[[examples]]
+given = { Re_A = 500, Pr = 0.7, epsilon = 0.5, L = "2 m", A = "25 cm^2", surface = "isothermal", value = "average", shape = "rectangle or ellipse" }
+expect = { Nu_A = 4.12891 }
+
+[[examples]]
+given = { Re_A = 500, Pr = 0.7, epsilon = 0.5, L = "2 m", A = "25 cm^2", surface = "isoflux", value = "local", shape = "rectangle or ellipse" }
+expect = { Nu_A = 4.62517 }
+
+[[examples]]
+given = { Re_A = 500, Pr = 0.7, epsilon = 0.5, L = "2 m", A = "25 cm^2", surface = "isothermal", value = "local", shape = "sharp corners" }
+expect = { Nu_A = 2.98071 }

@@ -483,6 +483,47 @@ kiloJoule now needs Python 3.14.
     ``pypdf``, and ``pypdfium2`` or ``pdftoppm`` for HTML.
   - ``python -m kilojoule.migrate`` has an ``nbgrader`` rule, which turns
     CoCalc's nbgrader metadata into ``#[student]`` markers.
+- 15 correlations for impinging jets in ``heat_transfer``, from the
+  review by Zuckerman and Lior (2006), each citing its own source too:
+  single round jets (Goldstein and Behbahani; Goldstein, Behbahani and
+  Heppelmann; Tawfek; Wen and Jang; Lytle and Webb and Mohanty and
+  Tawfek at the stagnation point), slots on a convex surface or a
+  cylinder (Chan et al.; Gori and Bossi), and rows and arrays
+  (Goldstein and Seol; Huber and Viskanta; San and Lai; Florschuetz et
+  al., with the cross flow of the spent air). ``applies_to`` gains
+  ``jet`` ("single round", "array of round", ...). Martin's four say
+  how to use them for a sharp-edged orifice. Goldstein and Seol's has
+  the distance from the row where the review misprints the nozzle's
+  height.
+- 30 newer correlations and exact solutions than the textbooks', each
+  tested against numbers its paper prints:
+
+  - Huang and El-Genk's round jet, with an exponent the paper misprints
+    (-0.0904) corrected to the one that gives its own figures (-0.904);
+  - Lienhard's flat plate from laminar through transition to turbulent
+    (2020), local and average;
+  - Meyer et al.'s smooth tubes (2019): laminar with free convection,
+    transitional, turbulent, and all three in one;
+  - Muzychka and Yovanovich's laminar friction, entry length and Nusselt
+    number in a duct of any shape;
+  - Khan et al.'s tube banks, and elliptical cylinders with their drag;
+  - thermal spreading resistance, exactly, of a rectangular source
+    anywhere on a plate and a circular one on a disk, with one or two
+    layers, and the plate's temperature at any point, so that several
+    sources add up;
+  - the shape factor between two arcs of a cylinder, inside or outside,
+    which is a regular polygon's too (McKee and Lienhard, 2024);
+  - Cooper's nucleate pool boiling;
+  - Kim and Mudawar's two-phase flow in small channels: friction with and
+    without boiling, condensation, flow boiling and its dryout;
+  - Martin's friction and heat transfer in chevron plate heat exchangers.
+
+- ``kilojoule.solid``: silicon has a conductivity, from 615 K to 1100 K,
+  read from a figure of Klein, Shanks and Danielson (Ames Laboratory
+  IS-835, 1963).
+- A formula file's equation can call ``rectangle_spreading``,
+  ``rectangle_spreading_at``, ``disk_spreading``, ``ellipk`` and
+  ``ellipe``.
 - The correlations of Bergman et al., Fundamentals of Heat and Mass
   Transfer, chapters 6 to 11 and 14, in the formula library: 127 new
   formulas, each citing the papers and books the textbook cites.

@@ -6,10 +6,10 @@ description = "Average Nusselt number over a circular area centered under a sing
 equation = "Nubar_D = Pr**0.42*2*A_r**(1/2)*(1 - 2.2*A_r**(1/2))/(1 + 0.2*(H/D - 6)*A_r**(1/2))*2*Re_D**(1/2)*(1 + 0.005*Re_D**0.55)**(1/2)"
 output = "Nubar_D"
 note = "D is the nozzle diameter, which Nubar_D and Re_D are based on (Re_D = V_e*D/nu, V_e the jet's exit velocity); H is the distance from the nozzle to the surface. A_r is the nozzle's area over the heated area, D**2/(4*r**2) for a disk of radius r."
-instructions = "The average is over the disk of radius r under the jet. For arrays of round nozzles, a single slot and arrays of slots, see martin_round_nozzle_array, martin_slot_nozzle and martin_slot_nozzle_array."
+instructions = "The average is over the disk of radius r under the jet. For arrays of round nozzles, a single slot and arrays of slots, see martin_round_nozzle_array, martin_slot_nozzle and martin_slot_nozzle_array. For a sharp-edged orifice, whose jet contracts to C_c of its area, put the contracted jet in the correlation: D*sqrt(C_c) for D, V_e/C_c for V_e and A_r*C_c for A_r, in Nubar_D = hbar*D/k too."
 assumptions = ["single round nozzle, normal to the surface", "uniform surface temperature", "gas jet"]
 range = ["2000 <= Re_D <= 4e5", "2 <= H/D <= 12", "0.004 <= A_r <= 0.04"]
-references = [{ key = "Martin1977" }]
+references = [{ key = "Martin1977" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
 see_also = ["martin_round_nozzle_array", "martin_slot_nozzle", "martin_slot_nozzle_array"]
 examples = [
   { given = { Re_D = 1e4, Pr = 0.7, A_r = 0.01, H = "10 mm", D = "2 mm" }, expect = { Nubar_D = 36.694 } },
@@ -19,6 +19,7 @@ examples = [
 flow = "external"
 convection = "forced"
 geometry = "impinging jet"
+jet = "single round"
 surface = "isothermal"
 
 [symbols]
@@ -28,3 +29,9 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 A_r = { quantity = "area ratio, nozzle area over heated area", latex = 'A_r', positive = true }
 H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
 D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "A_r", "Re_D", "Nubar_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"

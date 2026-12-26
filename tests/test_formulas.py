@@ -1364,7 +1364,8 @@ def test_a_formula_list_shows_what_narrows_it():
     internal, external = (sum(v in flow for flow in flows) for v in ("internal", "external"))
     assert f'**{len(found)} formulas for "Nusselt"**' in text
     assert f"- flow: internal ({internal}), external ({external})" in text
-    assert "ranges: Pr, Re\\_D" in text
+    ranges = text.split("ranges: ")[1].split(", e.g.")[0].split(", ")
+    assert {"Pr", "Re\\_D"} <= set(ranges)
     assert f"flow: internal ({internal}), external ({external})" in repr(found)
     # a value every formula shares is nothing to narrow by
     assert "flow:" not in formulas.search("Nusselt").where(flow="internal").markdown()
@@ -1510,7 +1511,7 @@ def test_a_calculation_never_shows_figures(notebook):
 
 
 def test_search_results_show_their_formulas_figures(shown):
-    found = formulas.search("nusselt cylinder").where(convection="forced")
+    found = formulas.search("nusselt cylinder").where(convection="forced", geometry="circular cylinder")
     figures = found.figures
     assert len(figures) == 1  # four formulas share it
     assert figures.labels == (

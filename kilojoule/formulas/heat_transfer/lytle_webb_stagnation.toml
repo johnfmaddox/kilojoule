@@ -1,0 +1,60 @@
+schema = 1
+name = "Lytle and Webb, close round jet, stagnation point"
+kind = "correlation"
+description = "Nusselt number at the stagnation point of a round air jet from a pipe less than one diameter from the surface"
+equation = "Nu_0 = C*Re_D**m*(H/D)**n"
+output = "Nu_0"
+note = "D is the nozzle's diameter, which Nu_0 = h_0*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface."
+instructions = "The three fits are for H/D up to 1, 0.5 and 0.25; the one for the narrowest range that holds H/D is used. For a nozzle this close to the surface, the flow speeds up as it turns outward, and the Nusselt number has a second, ring-shaped peak: see lytle_webb_peak_radius."
+assumptions = ["single round nozzle, pipe", "gas jet, normal to the surface"]
+range = ["3700 <= Re_D <= 30000", "0.1 <= H/D <= 1"]
+references = [{ key = "Lytle1994" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["lytle_webb_average", "lytle_webb_peak_radius", "mohanty_tawfek_stagnation"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single round"
+
+[[cases]]
+when = "H/D <= 0.25"
+C = 0.821
+m = 0.5
+n = -0.288
+
+[[cases]]
+when = "0.25 < H/D <= 0.5"
+C = 0.663
+m = 0.53
+n = -0.248
+
+[[cases]]
+when = "0.5 < H/D <= 1"
+C = 0.726
+m = 0.53
+n = -0.191
+
+[symbols]
+Nu_0 = { quantity = "Nusselt number at the stagnation point", latex = '\mathrm{Nu}_0', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "Re_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_D = 1e4, H = "2 mm", D = "10 mm" }
+expect = { Nu_0 = 130.511 }
+
+[[examples]]
+given = { Re_D = 1e4, H = "4 mm", D = "10 mm" }
+expect = { Nu_0 = 109.699 }
+
+[[examples]]
+given = { Re_D = 1e4, H = "8 mm", D = "10 mm" }
+expect = { Nu_0 = 99.8726 }

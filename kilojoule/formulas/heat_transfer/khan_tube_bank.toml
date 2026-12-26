@@ -1,0 +1,46 @@
+schema = 1
+name = "Khan et al., tube bank"
+kind = "correlation"
+description = "Average Nusselt number for a tube deep in a bank in cross flow, aligned or staggered, with both pitches in the formula"
+equation = "Nubar_D = C_1*Re_D_max**(1/2)*Pr**(1/3)"
+output = "Nubar_D"
+note = "Properties at the mean of the inlet and outlet temperatures. Re_D_max uses the largest velocity in the bank, in the narrowest gap between tubes (tube_bank_maximum_velocity)."
+instructions = "From boundary-layer theory for the fourth row, not fitted to one set of tubes, so it covers any pitches. It rises as the square root of the Reynolds number, so it falls behind the measurements, and zukauskas_tube_bank, where the flow over the tubes turns turbulent."
+assumptions = ["circular tubes", "uniform surface temperature", "cross flow, laminar boundary layer on the tubes", "fourth row or deeper"]
+range = ["1.05 <= S_T/D <= 3", "1.05 <= S_L/D <= 3", "Pr >= 0.71"]
+references = [{ key = "Khan2006" }]
+see_also = ["fluids.tube_bank_maximum_velocity", "tube_bank_outlet_temperature", "zukauskas_tube_bank"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "tube bank"
+surface = "isothermal"
+
+[options]
+arrangement = ["aligned", "staggered"]
+
+[[cases]]
+when = { arrangement = "aligned" }
+intermediates = { C_1 = "(0.25 + exp(-0.55*S_L/D))*(S_T/D)**0.285*(S_L/D)**0.212" }
+
+[[cases]]
+when = { arrangement = "staggered" }
+intermediates = { C_1 = "0.61*(S_T/D)**0.091*(S_L/D)**0.053/(1 - 2*exp(-1.09*S_L/D))" }
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number of a tube", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D_max = { quantity = "Reynolds number at the largest velocity in the bank", latex = '\mathrm{Re}_{D,\max}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+S_T = { quantity = "transverse pitch", units = "m", latex = 'S_T', positive = true }
+S_L = { quantity = "longitudinal pitch", units = "m", latex = 'S_L', positive = true }
+D = { quantity = "outer diameter of the tubes", units = "m", positive = true }
+C_1 = { quantity = "coefficient of the arrangement and the pitches", latex = 'C_1', positive = true }
+
+[[examples]]
+given = { Re_D_max = 10000.0, Pr = 0.71, S_T = "24 mm", S_L = "20 mm", D = "10 mm", arrangement = "aligned" }
+expect = { Nubar_D = 77.2984 }
+
+[[examples]]
+given = { Re_D_max = 10000.0, Pr = 0.71, S_T = "24 mm", S_L = "20 mm", D = "10 mm", arrangement = "staggered" }
+expect = { Nubar_D = 78.9967 }

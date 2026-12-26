@@ -150,6 +150,13 @@ REFERENCES = (
         doi="10.6028/jres.012.042", access=_PUBLIC, note="Research Paper RP669",
     ),
     Reference(
+        key="Klein1963", authors=("A. H. Klein", "H. R. Shanks", "G. C. Danielson"), year=1963,
+        title="Thermal Conductivity of Silicon and Iron from 300 to 1400 K",
+        publication="Ames Laboratory, Iowa State University, U.S. Atomic Energy Commission",
+        volume="IS-835", url="https://digital.library.unt.edu/ark:/67531/metadc1201591/",
+        access=_PUBLIC,
+    ),
+    Reference(
         key="Glass2021", authors=("S. V. Glass", "S. L. Zelinka"), year=2021,
         title="Moisture Relations and Physical Properties of Wood",
         publication="Ch. 4 of Wood Handbook: Wood as an Engineering Material, U.S. Forest "
@@ -464,6 +471,251 @@ REFERENCES = (
         title="Heat and Mass Transfer between Impinging Gas Jets and Solid Surfaces",
         publication="Adv. Heat Transfer", volume="13", pages="1-60",
         doi="10.1016/S0065-2717(08)70221-1", access=_PAYWALLED,
+    ),
+    Reference(
+        key="ZuckermanLior2006", authors=("N. Zuckerman", "N. Lior"), year=2006,
+        title="Jet Impingement Heat Transfer: Physics, Correlations, and Numerical Modeling",
+        publication="Adv. Heat Transfer", volume="39", pages="565-631",
+        doi="10.1016/S0065-2717(06)39006-5", access=_PAYWALLED,
+    ),
+    # ---- newer correlations and exact solutions
+    Reference(
+        key="HuangElGenk1994", authors=("L. Huang", "M. S. El-Genk"), year=1994,
+        title="Heat Transfer of an Impinging Jet on a Flat Surface",
+        publication="Int. J. Heat Mass Transfer", volume="37", pages="1915-1923",
+        doi="10.1016/0017-9310(94)90331-X", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Lienhard2020", authors=("J. H. Lienhard V",), year=2020,
+        title="Heat Transfer in Flat-Plate Boundary Layers: A Correlation for Laminar, "
+              "Transitional, and Turbulent Flow",
+        publication="J. Heat Transfer", volume="142", pages="061805",
+        doi="10.1115/1.4046795", access=_PAYWALLED,
+    ),
+    Reference(
+        key="LienhardLienhard2024", authors=("J. H. Lienhard V", "J. H. Lienhard IV"), year=2024,
+        title="A Heat Transfer Textbook, 6th ed.", publication="Phlogiston Press, Cambridge, MA",
+        url="https://ahtt.mit.edu", access="free to read",
+    ),
+    Reference(
+        key="Meyer2019",
+        authors=("J. P. Meyer", "M. Everts", "N. Coetzee", "K. Grote", "M. Steyn"), year=2019,
+        title="Heat Transfer Coefficients of Laminar, Transitional, Quasi-Turbulent and "
+              "Turbulent Flow in Circular Tubes",
+        publication="Int. Commun. Heat Mass Transfer", volume="105", pages="84-106",
+        doi="10.1016/j.icheatmasstransfer.2019.03.016", access=_PAYWALLED,
+    ),
+    Reference(
+        key="MuzychkaYovanovich2002", authors=("Y. S. Muzychka", "M. M. Yovanovich"), year=2002,
+        title="Laminar Flow Friction and Heat Transfer in Non-Circular Ducts and Channels, "
+              "Parts I and II",
+        publication="Compact Heat Exchangers: A Festschrift on the 60th Birthday of Ramesh K. "
+                    "Shah, Grenoble",
+        url="https://www.mhtlab.uwaterloo.ca", access="free to read",
+    ),
+    Reference(
+        key="MuzychkaYovanovich2004", authors=("Y. S. Muzychka", "M. M. Yovanovich"), year=2004,
+        title="Laminar Forced Convection Heat Transfer in the Combined Entry Region of "
+              "Non-Circular Ducts",
+        publication="J. Heat Transfer", volume="126", pages="54-61",
+        doi="10.1115/1.1643752", access=_PAYWALLED,
+    ),
+    Reference(
+        key="MuzychkaYovanovich2009", authors=("Y. S. Muzychka", "M. M. Yovanovich"), year=2009,
+        title="Pressure Drop in Laminar Developing Flow in Noncircular Ducts: A Scaling and "
+              "Modeling Approach",
+        publication="J. Fluids Eng.", volume="131", pages="111105",
+        doi="10.1115/1.4000377", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Khan2005", authors=("W. A. Khan", "J. R. Culham", "M. M. Yovanovich"), year=2005,
+        title="Fluid Flow Around and Heat Transfer From Elliptical Cylinders: Analytical Approach",
+        publication="J. Thermophys. Heat Transfer", volume="19", pages="178-185",
+        doi="10.2514/1.10456", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Khan2006", authors=("W. A. Khan", "J. R. Culham", "M. M. Yovanovich"), year=2006,
+        title="Convection Heat Transfer from Tube Banks in Crossflow: Analytical Approach",
+        publication="Int. J. Heat Mass Transfer", volume="49", pages="4831-4838",
+        doi="10.1016/j.ijheatmasstransfer.2006.05.042", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Muzychka2003", authors=("Y. S. Muzychka", "J. R. Culham", "M. M. Yovanovich"), year=2003,
+        title="Thermal Spreading Resistance of Eccentric Heat Sources on Rectangular Flux Channels",
+        publication="J. Electron. Packag.", volume="125", pages="178-185",
+        doi="10.1115/1.1568125", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Muzychka2004", authors=("Y. S. Muzychka", "M. M. Yovanovich", "J. R. Culham"), year=2004,
+        title="Thermal Spreading Resistance in Compound and Orthotropic Systems",
+        publication="J. Thermophys. Heat Transfer", volume="18", pages="45-51",
+        doi="10.2514/1.1267", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Lienhard2019", authors=("J. H. Lienhard V",), year=2019,
+        title="Exterior Shape Factors From Interior Shape Factors",
+        publication="J. Heat Transfer", volume="141", pages="061301",
+        doi="10.1115/1.4042912", access=_PAYWALLED,
+    ),
+    Reference(
+        key="McKeeLienhard2024", authors=("K. I. McKee", "J. H. Lienhard V"), year=2024,
+        title="Symmetry Criteria for the Equality of Interior and Exterior Shape Factors",
+        publication="ASME J. Heat Mass Transfer", volume="146", pages="111401",
+        doi="10.1115/1.4065741", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Cooper1984", authors=("M. G. Cooper",), year=1984,
+        title="Saturation Nucleate Pool Boiling: A Simple Correlation",
+        publication="1st UK National Heat Transfer Conf., IChemE Symp. Ser.", volume="86",
+        pages="785-793", doi="10.1016/B978-0-85295-175-0.50013-8", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Ahmad2024",
+        authors=("F. Ahmad", "S. Kim", "M. Meyer", "J. Hartwig", "I. Mudawar"), year=2024,
+        title="Saturated Nucleate Pool Boiling of Cryogenic Fluids: Review of Databases, "
+              "Assessment of Existing Models and Correlations, and Development of New Universal "
+              "Correlation",
+        publication="Int. J. Heat Mass Transfer", volume="231", pages="125807",
+        doi="10.1016/j.ijheatmasstransfer.2024.125807", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Ji2015", authors=("W.-T. Ji", "C.-Y. Zhao", "Y.-L. He", "W.-Q. Tao"), year=2015,
+        title="Experimental Validation of Cooper Correlation at Higher Heat Flux",
+        publication="Int. J. Heat Mass Transfer", volume="90", pages="1241-1243",
+        doi="10.1016/j.ijheatmasstransfer.2015.05.107", access=_PAYWALLED,
+    ),
+    Reference(
+        key="KimMudawar2012", authors=("S.-M. Kim", "I. Mudawar"), year=2012,
+        title="Universal Approach to Predicting Two-Phase Frictional Pressure Drop for Adiabatic "
+              "and Condensing Mini/Micro-Channel Flows",
+        publication="Int. J. Heat Mass Transfer", volume="55", pages="3246-3261",
+        doi="10.1016/j.ijheatmasstransfer.2012.02.047", access=_PAYWALLED,
+    ),
+    Reference(
+        key="KimMudawar2013a", authors=("S.-M. Kim", "I. Mudawar"), year=2013,
+        title="Universal Approach to Predicting Heat Transfer Coefficient for Condensing "
+              "Mini/Micro-Channel Flow",
+        publication="Int. J. Heat Mass Transfer", volume="56", pages="238-250",
+        doi="10.1016/j.ijheatmasstransfer.2012.09.032", access=_PAYWALLED,
+    ),
+    Reference(
+        key="KimMudawar2013b", authors=("S.-M. Kim", "I. Mudawar"), year=2013,
+        title="Universal Approach to Predicting Two-Phase Frictional Pressure Drop for "
+              "Mini/Micro-Channel Saturated Flow Boiling",
+        publication="Int. J. Heat Mass Transfer", volume="58", pages="718-734",
+        doi="10.1016/j.ijheatmasstransfer.2012.11.045", access=_PAYWALLED,
+    ),
+    Reference(
+        key="KimMudawar2013c", authors=("S.-M. Kim", "I. Mudawar"), year=2013,
+        title="Universal Approach to Predicting Saturated Flow Boiling Heat Transfer in "
+              "Mini/Micro-Channels, Part I. Dryout Incipience Quality",
+        publication="Int. J. Heat Mass Transfer", volume="64", pages="1226-1238",
+        doi="10.1016/j.ijheatmasstransfer.2013.04.016", access=_PAYWALLED,
+    ),
+    Reference(
+        key="KimMudawar2013d", authors=("S.-M. Kim", "I. Mudawar"), year=2013,
+        title="Universal Approach to Predicting Saturated Flow Boiling Heat Transfer in "
+              "Mini/Micro-Channels, Part II. Two-Phase Heat Transfer Coefficient",
+        publication="Int. J. Heat Mass Transfer", volume="64", pages="1239-1256",
+        doi="10.1016/j.ijheatmasstransfer.2013.04.014", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Martin1996", authors=("H. Martin",), year=1996,
+        title="A Theoretical Approach to Predict the Performance of Chevron-Type Plate Heat "
+              "Exchangers",
+        publication="Chem. Eng. Process.", volume="35", pages="301-310",
+        doi="10.1016/0255-2701(95)04129-X", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Martin1999", authors=("H. Martin",), year=1999,
+        title="Economic Optimization of Compact Heat Exchangers",
+        publication="EF-Conf. on Compact Heat Exchangers and Enhancement Technology for the "
+                    "Process Industries, Banff",
+        url="https://publikationen.bibliothek.kit.edu/1000034866", access="free to read",
+    ),
+    Reference(
+        key="Chan2002",
+        authors=("T. L. Chan", "C. W. Leung", "K. Jambunathan", "S. Ashforth-Frost",
+                 "Y. Zhou", "M. H. Liu"), year=2002,
+        title="Heat Transfer Characteristics of a Slot Jet Impinging on a Semi-Circular "
+              "Convex Surface",
+        publication="Int. J. Heat Mass Transfer", volume="45", pages="993-1006",
+        doi="10.1016/S0017-9310(01)00217-4", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Florschuetz1981",
+        authors=("L. W. Florschuetz", "C. R. Truman", "D. E. Metzger"), year=1981,
+        title="Streamwise Flow and Heat Transfer Distributions for Jet Array Impingement "
+              "with Crossflow",
+        publication="J. Heat Transfer", volume="103", pages="337-342",
+        doi="10.1115/1.3244463", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Goldstein1982", authors=("R. J. Goldstein", "A. I. Behbahani"), year=1982,
+        title="Impingement of a Circular Jet with and without Cross Flow",
+        publication="Int. J. Heat Mass Transfer", volume="25", pages="1377-1382",
+        doi="10.1016/0017-9310(82)90131-4", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Goldstein1986",
+        authors=("R. J. Goldstein", "A. I. Behbahani", "K. K. Heppelmann"), year=1986,
+        title="Streamwise Distribution of the Recovery Factor and the Local Heat Transfer "
+              "Coefficient to an Impinging Circular Air Jet",
+        publication="Int. J. Heat Mass Transfer", volume="29", pages="1227-1235",
+        doi="10.1016/0017-9310(86)90155-9", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Goldstein1991", authors=("R. J. Goldstein", "W. S. Seol"), year=1991,
+        title="Heat Transfer to a Row of Impinging Circular Air Jets Including the Effect "
+              "of Entrainment",
+        publication="Int. J. Heat Mass Transfer", volume="34", pages="2133-2147",
+        doi="10.1016/0017-9310(91)90223-2", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Gori2003", authors=("F. Gori", "L. Bossi"), year=2003,
+        title="Optimal Slot Height in the Jet Cooling of a Circular Cylinder",
+        publication="Appl. Therm. Eng.", volume="23", pages="859-870",
+        doi="10.1016/S1359-4311(03)00025-5", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Huber1994", authors=("A. M. Huber", "R. Viskanta"), year=1994,
+        title="Effect of Jet-Jet Spacing on Convective Heat Transfer to Confined, Impinging"
+              " Arrays of Axisymmetric Air Jets",
+        publication="Int. J. Heat Mass Transfer", volume="37", pages="2859-2869",
+        doi="10.1016/0017-9310(94)90340-9", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Lytle1994", authors=("D. Lytle", "B. W. Webb"), year=1994,
+        title="Air Jet Impingement Heat Transfer at Low Nozzle-Plate Spacings",
+        publication="Int. J. Heat Mass Transfer", volume="37", pages="1687-1697",
+        doi="10.1016/0017-9310(94)90059-0", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Mohanty1993", authors=("A. K. Mohanty", "A. A. Tawfek"), year=1993,
+        title="Heat Transfer Due to a Round Jet Impinging Normal to a Flat Surface",
+        publication="Int. J. Heat Mass Transfer", volume="36", pages="1639-1647",
+        doi="10.1016/S0017-9310(05)80073-0", access=_PAYWALLED,
+    ),
+    Reference(
+        key="San2001", authors=("J.-Y. San", "M.-D. Lai"), year=2001,
+        title="Optimum Jet-to-Jet Spacing of Heat Transfer for Staggered Arrays of "
+              "Impinging Air Jets",
+        publication="Int. J. Heat Mass Transfer", volume="44", pages="3997-4007",
+        doi="10.1016/S0017-9310(01)00043-6", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Tawfek1996", authors=("A. A. Tawfek",), year=1996,
+        title="Heat Transfer and Pressure Distributions of an Impinging Jet on a Flat "
+              "Surface",
+        publication="Heat Mass Transfer", volume="32", pages="49-54",
+        doi="10.1007/s002310050090", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Wen2003", authors=("M.-Y. Wen", "K.-J. Jang"), year=2003,
+        title="An Impingement Cooling on a Flat Surface by Using Circular Jet with "
+              "Longitudinal Swirling Strips",
+        publication="Int. J. Heat Mass Transfer", volume="46", pages="4657-4667",
+        doi="10.1016/S0017-9310(03)00302-8", access=_PAYWALLED,
     ),
     Reference(
         key="Whitaker1972", authors=("S. Whitaker",), year=1972,

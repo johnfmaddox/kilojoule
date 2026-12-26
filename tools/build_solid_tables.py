@@ -151,6 +151,7 @@ USGS = "Robie1995"  # USGS Bulletin 2131
 MIL = "MILHDBK5J"  # MIL-HDBK-5J
 NCSTAR = "Banovic2005"  # NIST NCSTAR 1-3E
 SHELTON = "Shelton1934"  # RP669
+KLEIN = "Klein1963"  # IS-835
 FPL = "Glass2021"  # Wood Handbook, chapter 4
 GROSS = "Gross1985"  # NBSIR 85-3223
 YEN = "Yen1981"  # CRREL Report 81-10
@@ -211,6 +212,8 @@ ROW_TABLES = {
                      "read by eye from the figure's curve, to about 2%"),
     "Shelton": (SHELTON, "shelton1934.csv", "C", {"k": Decimal(100)},
                 "one specimen, within 2% of the lead standard it was measured against"),
+    "Klein": (KLEIN, "klein1963.csv", "K", {"k": Decimal(100)},
+              "read by eye from the figure's measured points, to about 3%"),
     "Gross": (GROSS, "gross1985.csv", "C", {"k": Decimal(1), "c": Decimal(1)}, ""),
 }
 T_ICE_POINT = 273.15  # K
@@ -650,8 +653,9 @@ MATERIALS = [
     Material("zirconium", ("Zr",), "metal", "polycrystalline zirconium, 99.95% pure",
              ("NBS16 2b", "Zirconium"), ("Zr(a)", "Zr(b)"), (6505, C539, "vol. 2, p. 12"), "Zr"),
     Material("silicon", ("Si",), "metal", "crystalline silicon (a semiconductor)",
-             None, ("JANAF c_p", "Silicon"), (2330, USGS, "p. 108, from the molar volume, 12.056 cm^3"), "Si",
-             "kiloJoule has no public source for the conductivity of silicon yet."),
+             Rows("Klein", "Silicon", "k"), ("JANAF c_p", "Silicon"), (2330, USGS, "p. 108, from the molar volume, 12.056 cm^3"), "Si",
+             "The conductivity runs from 615 K to 1100 K only: kiloJoule has no public source for it "
+             "near room temperature yet."),
     # Engineering alloys
     Material("aluminum 2219-T852", ("2219-T852 aluminum", "Al 2219-T852", "2219-T852"), "alloy",
              "aluminum alloy 2219 (6.3% Cu) in the T852 temper",
@@ -1335,7 +1339,8 @@ def rows_record(material, spec):
     for r in found:
         t = float(r[f"T {unit}"])
         value, flags = parse_cell(r["value"])
-        points.append((round((t + 459.67) / 1.8 if unit == "F" else t + 273.15, 2),
+        kelvin = {"F": (t + 459.67) / 1.8, "C": t + 273.15, "K": t}[unit]
+        points.append((round(kelvin, 2),
                        float(f"{value * factors[spec.prop]:.5g}"), flags))
     points.sort(key=lambda p: p[0])
     notes = [note]
