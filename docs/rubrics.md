@@ -395,6 +395,8 @@ python -m kilojoule.rubric fill    ME321-26Fa-FinalExam-Rubric.md Scores.xlsx -o
 
 Grade one problem at a time for the whole class, enter scores in one spreadsheet, and let kilojoule write each student's rubric and the PDF to return.
 
+[Grading from a folder](grading.md) does all of this a step at a time, with a command or a button for each. The functions it uses are below, for a class whose files are arranged another way.
+
 ```python
 from kilojoule.rubric import (build_grading_packets, write_score_sheet,
                               fill_rubrics, split_grading_packets)
@@ -466,6 +468,7 @@ link_scores(copies, totals="Totals.csv", output="Totals-Names.csv",
 - **The notebook loses the name.** A student's notebook names them, in its `Name = '...'` cell and what that cell shows. With `copies=`, `combine_handwork()` finds each notebook by `{name}` and exports a copy of it with the name replaced by `Copy 11254`, in every cell's text and output (as typed in the notebook, and as on the cover, also as `First Last` for `Last, First`). The copy is written beside the notebook under a name without theirs and deleted after. A cell where a part of the name is still found (`by J. Doe`) is listed, to check before the packets go to a grader.
 - **The number the student typed** (`Copy = 48217`, which a numbered exam's notebook asks for) is checked against the cover's: a notebook with no number typed in, or another copy's number, is listed. A notebook the pattern doesn't find by name (a student filed under another name) is found by the number typed in it, and listed. The combined PDF, the packets, the score sheet and the rubrics are all by number.
 - **Linking** comes after grading: `link_scores()` writes the totals by name (a `name` column, then `copy`, the problems and the total, sorted by name, for the gradebook), and copies each file to return to one named for the student, with their cover first when `covers_pdf=` is given. It lists copies with scores and no name, and students with no scores.
+- **Sorting again keeps the names** already typed into `covers.csv`.
 - From a terminal: `python -m kilojoule.rubric sheet Exam-Rubric.md --students Sorted/covers.csv -o Scores.xlsx` (the copy numbers, names typed in or not), and `python -m kilojoule.rubric link Sorted/covers.csv --totals Totals.csv -o Totals-Names.csv --file "Return/{student}.pdf=Return_Named/{name}.pdf" --covers-pdf Sorted/covers.pdf`.
 
 #### Copies with different versions

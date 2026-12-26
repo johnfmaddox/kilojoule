@@ -304,6 +304,80 @@ def write_score_sheet(rubric, students, output, codes=None, key=None, overwrite=
     return rows
 
 
+def add_students(rubric, students, scores) -> List[str]:
+    """Add a column to a score sheet for each of `students` it doesn't
+    have, such as one who turned their work in late, and leave the scores
+    entered in it as they are
+
+    :param rubric: the rubric the sheet was made from
+    :param students: student names; those with a column are passed over
+    :param scores: the score sheet ``.xlsx`` (closed in Excel)
+    :returns: the students added
+    :raises ValueError: if the sheet doesn't match the rubric
+    """
+    scores = _xlsx.check_suffix(scores)
+    have = set(read_score_sheet(scores, score_rows(rubric_text(rubric))).students)
+    new = [s for s in dict.fromkeys(str(s).strip() for s in students) if s not in have]
+    if new:
+        _xlsx.add_students(scores, new)
+    return new
+
+
+@dataclass
+class Progress:
+    """How far grading has come, from a score sheet (:func:`sheet_progress`)
+
+    :ivar students: the sheet's student columns
+    :ivar finished: problem label (``P1``) -> the students whose every item has a score
+    :ivar started: problem label -> those with something entered and something still to fix
+    :ivar of: problem label -> how many students have the problem
+    """
+
+    students: List[str]
+    finished: Dict[str, List[str]] = field(default_factory=dict)
+    started: Dict[str, List[str]] = field(default_factory=dict)
+    of: Dict[str, int] = field(default_factory=dict)
+
+    @property
+    def complete(self) -> bool:
+        """Whether every problem of every student has its scores"""
+        return bool(self.students) and all(len(self.finished[p]) == n for p, n in self.of.items())
+
+    def __str__(self):
+        return ", ".join(f"{p}: {len(self.finished[p])} of {n}" for p, n in self.of.items())
+
+
+def sheet_progress(rubric, scores, codes=None) -> Progress:
+    """How many students have all their scores for each problem, in a score
+    sheet as last saved. A problem with only some of its scores, such as
+    the ones :func:`score_checks` entered, isn't finished.
+
+    :raises ValueError: if the sheet or the codes can't be read
+    """
+    rows = score_rows(rubric_text(rubric))
+    sheet = read_score_sheet(scores, rows)
+    code_book = read_codes(codes, rows) if codes and Path(codes).exists() else {}
+    own = _copies_rubrics(rubric, rows, sheet, [])
+    result = Progress(sheet.students)
+    for r in rows:
+        label = f"P{_number(r.problem)}"
+        for kept in (result.finished, result.started):
+            kept.setdefault(label, [])
+        result.of.setdefault(label, 0)
+    for student in sheet.students:
+        mine = own[student][1] if student in own else rows
+        for n in dict.fromkeys(r.problem for r in mine):
+            label, errors = f"P{_number(n)}", []
+            _, totals, _ = _grade(student, [r for r in mine if r.problem == n], sheet.entries[student], code_book, None,
+                                  [], errors)
+            result.of[label] += 1
+            if errors:
+                result.started[label].append(student)
+            elif totals[n] is not None:
+                result.finished[label].append(student)
+    return result
+
+
 @dataclass
 class _Sheet:
     students: List[str]

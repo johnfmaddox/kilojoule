@@ -246,6 +246,104 @@ test("a course file with a mistake says what, and offers nothing to do until it'
   }
 });
 
+const work = path.join(folder, "records", "Homework 1"); // apart from the course
+
+test("grading starts from an assignment, in a folder of its own", async () => {
+  await openText(path.join(course, "Homework", "Homework 1.md"));
+  await vscode.commands.executeCommand("kilojoule-instructor.grade.open");
+  const { view } = api.grade;
+  assert.deepStrictEqual(view.groups, []);
+  fs.mkdirSync(work, { recursive: true });
+  fs.writeFileSync(path.join(work, "Roster.csv"), "name\n\"Doe, Jane\"\n\"Roe, Rick\"\n");
+  await answering("showOpenDialog", [[vscode.Uri.file(path.join(course, "Homework", "Homework 1.md"))], [vscode.Uri.file(work)]],
+    () => vscode.commands.executeCommand("kilojoule-instructor.grade.start"));
+  const file = path.join(work, "grading.toml");
+  assert.match(fs.readFileSync(file, "utf8"), /^assignment = "..\/..\/me 999\/Homework\/Homework 1.md"\r?\nstudents = "Roster.csv"/m);
+  await until(() => vscode.window.activeTextEditor?.document.uri.fsPath.endsWith("grading.toml"), "the grading file");
+  await group(view, "Homework 1");
+  assert.deepStrictEqual(view.groups.map((g) => g.label), ["Homework 1", "Get it ready", "Mark", "Give it back"]);
+  assert.strictEqual(labeled(await group(view, "Get it ready"), "Check the notebooks").note, "no notebooks yet");
+});
+
+test("notebooks are checked and the score sheet made, a step at a time", async () => {
+  const { view } = api.grade;
+  // one who answered right, and one who didn't
+  const source = JSON.parse(fs.readFileSync(fin, "utf8"));
+  for (const [name, code] of [["Doe, Jane", "%%showcalc\nV_2 = 2*V"], ["Roe, Rick", "%%showcalc\nV_2 = 3*V"]]) {
+    fs.mkdirSync(path.join(work, "Submissions", name), { recursive: true });
+    source.cells[7].source = code;
+    fs.writeFileSync(path.join(work, "Submissions", name, "Fin-123.ipynb"), JSON.stringify(source));
+  }
+  // the solution was built without being run, so its answer has no value yet
+  fs.appendFileSync(path.join(path.dirname(fin), "Instructor", "Fin-Answers.toml"), "value.V_2 = \"30 m/s\"\n");
+  await view.refresh();
+  let g = await group(view, "Get it ready");
+  assert.deepStrictEqual(steps(g).slice(0, 2), [["Check the notebooks", "todo"], ["Make the score sheet", "todo"]]); // no scans, so nothing to sort
+  for (const label of ["Check the notebooks", "Make the score sheet", "Score correct answers"]) {
+    g = await group(view, "Get it ready", (g) => labeled(g, label));
+    assert.strictEqual(await view.run(labeled(g, label)), true, label);
+  }
+  g = await group(view, "Get it ready", (g) => /done|look/.test(labeled(g, "Score correct answers").state));
+  assert.match(labeled(g, "Open…").note, /Checks.*Scores\.xlsx/);
+  assert.match(fs.readFileSync(path.join(work, "Checks", "summary.csv"), "utf8"), /Doe, Jane/);
+  const mark = await group(view, "Mark");
+  assert.strictEqual(labeled(mark, "Enter the scores").note, "P1: 1 of 2"); // hers is all scored
+  assert.strictEqual(labeled(mark, "Mark the packets").note, "needs the packets");
+  assert.strictEqual(view.failed.size, 0);
+  await hold("grade");
+});
+
+test("files done by hand are opened in their own programs", async () => {
+  const { view } = api.grade;
+  const step = labeled(await group(view, "Mark"), "Enter the scores");
+  const [[offered]] = await answering("showQuickPick", [undefined], () => view.run(step));
+  assert.deepStrictEqual(offered.map((f) => f.label).slice(0, 2), ["Scores.xlsx", "Codes.csv"]);
+});
+
+test("numbered copies get their names from the class list, and Run all waits for them", async () => {
+  const { view } = api.grade;
+  const map = path.join(course, "Homework", "Homework 1-Worksheet.json");
+  const kept = fs.existsSync(map) ? fs.readFileSync(map, "utf8") : undefined;
+  fs.writeFileSync(map, JSON.stringify({ ...JSON.parse(kept ?? "{}"), copies: ["11254", "23944"] }));
+  fs.mkdirSync(path.join(work, "Sorted"), { recursive: true });
+  const covers = path.join(work, "Sorted", "covers.csv");
+  fs.writeFileSync(covers, "copy,name\n11254,\n23944,\n");
+  try {
+    await view.refresh();
+    let g = await group(view, "Get it ready", (g) => labeled(g, "Type in the names…"));
+    assert.strictEqual(labeled(g, "Type in the names…").note, "0 of 2");
+    // one is given, then Esc
+    const asked = await answering("showQuickPick", ["Roe, Rick", undefined], () => view.run(labeled(g, "Type in the names…")));
+    assert.match(asked[0][1].title, /copy 11254's cover \(1 of 2\)/);
+    assert.deepStrictEqual(asked.map(([names]) => names.length), [1, 1]); // the list is shortened as names are given
+    assert.match(fs.readFileSync(covers, "utf8"), /11254,"Roe, Rick"\r?\n23944,\r?\n/);
+    g = await group(view, "Get it ready", (g) => labeled(g, "Type in the names…")?.note === "1 of 2");
+    await answering("showQuickPick", ["Doe, Jane"], () => view.run(labeled(g, "Type in the names…")));
+    g = await group(view, "Get it ready", (g) => labeled(g, "Type in the names")?.state === "done");
+  } finally {
+    if (kept === undefined) fs.rmSync(map);
+    else fs.writeFileSync(map, kept);
+    fs.rmSync(path.join(work, "Sorted"), { recursive: true });
+  }
+});
+
+test("a mistake in the grading file is underlined, and listed in place of the steps", async () => {
+  const { view } = api.grade;
+  const file = path.join(work, "grading.toml");
+  const text = fs.readFileSync(file, "utf8");
+  try {
+    fs.writeFileSync(file, text.replace("Homework 1.md", "Homework 2.md"));
+    const editor = await openText(file);
+    await view.refresh(true);
+    const g = await group(view, "Homework 1", (g) => g.steps.some((s) => s.state === "problem"));
+    assert.strictEqual(view.groups.length, 1);
+    assert.match(g.steps[1].note, /Homework 2\.md doesn't exist/);
+    await until(() => vscode.languages.getDiagnostics(editor.document.uri).length, "the mistake to be marked", 60);
+  } finally {
+    fs.writeFileSync(file, text);
+  }
+});
+
 function makeCourse() {
   wire = problem("Examples", "Wire");
   fin = problem("Homework", "Fin", "V = Quantity(15, 'm/s')  #[vary=5,10,15,20]");

@@ -372,7 +372,8 @@
         "filenames": [
           "kilojoule.toml",
           "bank.toml",
-          "problem.toml"
+          "problem.toml",
+          "grading.toml"
         ],
         "configuration": "./media/toml-language.json"
       }

@@ -198,10 +198,11 @@ def _shown(record: dict):
     from ..units import Quantity
 
     units = record.get("units") or ""
-    if not record.get("base_units") or units == record.get("base_units"):
+    if units == (record.get("base_units") or ""):
         return record["base"]
     try:
-        shown = Quantity(np.asarray(record["base"], dtype=float), record["base_units"]).to(units).magnitude
+        # a percentage has units, but no base units
+        shown = Quantity(np.asarray(record["base"], dtype=float), record.get("base_units") or "").to(units).magnitude
     except Exception:
         return None
     return shown.tolist() if np.ndim(shown) else float(shown)

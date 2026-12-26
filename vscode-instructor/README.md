@@ -1,6 +1,6 @@
 # kiloJoule for Instructors
 
-Build what students and graders get from one notebook, and publish a course's files, without typing the commands. It adds to the [kiloJoule extension](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/editor.md), which it needs.
+Build what students and graders get from one notebook, publish a course's files, and grade what comes back, without typing the commands. It adds to the [kiloJoule extension](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/editor.md), which it needs.
 
 ## Build
 
@@ -22,8 +22,18 @@ The **Course** view follows a [course file](https://github.com/johnfmaddox/kiloj
 
 Mistakes in course and assignment files, such as a folder that isn't there or a date that can't be read, are underlined as you edit.
 
+## Grade
+
+The **Grade** view follows a [grading folder](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/grading.md), which you make with its **+** button and keep apart from the course's files.
+
+- **Get it ready:** sort scanned worksheets by their codes, run the notebooks, make a score sheet, score the answers that are correct, and build a PDF for each problem with the whole class's work on it.
+- **Mark:** open the packets and the score sheet, and see how many students are finished.
+- **Give it back:** a scored rubric and marked work in one PDF for each student, and everyone's totals.
+
+Exams printed as numbered copies are graded without names. Work that comes in late is added, and packets with marks on them are never built again. Checking a notebook runs the student's code on your computer.
+
 ## How it works
 
-Each step is one of kiloJoule's own commands, run in the terminal, so you see what it does and can type it yourself: `python -m kilojoule.assignments build` and `python -m kilojoule.course build` or `publish`. **Run all**, on a heading, does the steps that are out of date, and stops at one that fails.
+Each step is one of kiloJoule's own commands, run in the terminal, so you see what it does and can type it yourself: `python -m kilojoule.assignments build`, `python -m kilojoule.course build` or `publish`, and `python -m kilojoule.grading`. **Run all**, on a heading, does the steps that are out of date, and stops at one that fails.
 
-It uses the same Python as the kiloJoule extension. Building PDFs needs LaTeX, and publishing needs [git](https://git-scm.com/downloads).
+It uses the same Python as the kiloJoule extension. Building PDFs needs LaTeX, scored rubrics need [pandoc](https://pandoc.org/installing.html), grading needs `pip install "kilojoule[grading,scan]"`, and publishing needs [git](https://git-scm.com/downloads).

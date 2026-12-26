@@ -13,8 +13,8 @@ cursor is::
     python -m kilojoule.settings check ME325-2027sp.md
     python -m kilojoule.settings schema problem.toml > problem.schema.json
 
-:func:`check` also reads a problem bank's ``bank.toml`` and a problem's
-``problem.toml``. It uses the checks kiloJoule makes when it reads the
+:func:`check` also reads a problem bank's ``bank.toml``, a problem's
+``problem.toml`` and a grading folder's ``grading.toml``. It uses the checks kiloJoule makes when it reads the
 files, so it finds what :func:`kilojoule.setup` would stop at, and what
 kiloJoule passes over without a word: a ``[display]`` section in a course's
 file, for example, which applies only from a profile or your own file.
@@ -42,7 +42,7 @@ from ._params import (AUTO_SECTIONS, CONFIG_FILE, DEFINITION_SECTIONS, PROFILE_O
 __all__ = ["files", "check", "schema", "complete", "hover", "template", "SettingsFile", "Finding", "FILES"]
 
 #: the files this module knows
-FILES = (CONFIG_FILE, "bank.toml", "problem.toml")
+FILES = (CONFIG_FILE, "bank.toml", "problem.toml", "grading.toml")
 
 
 def _own(path):
@@ -114,8 +114,8 @@ class _Notes:
 
 
 def check(path, text=None) -> List[Finding]:
-    """What's wrong with a ``kilojoule.toml``, ``bank.toml`` or
-    ``problem.toml``, or with a course or assignment file, in the order
+    """What's wrong with a ``kilojoule.toml``, ``bank.toml``, ``problem.toml``
+    or ``grading.toml``, or with a course or assignment file, in the order
     it's in the file
 
     :param path: the file. It needn't exist if `text` is given: the
@@ -144,7 +144,8 @@ def check(path, text=None) -> List[Finding]:
     if path.name != CONFIG_FILE and data and not data.keys() & schema(path.name)["properties"].keys():
         return []  # another program's file of the same name
     note = _Notes()
-    {CONFIG_FILE: _check_settings, "bank.toml": _check_bank, "problem.toml": _check_problem}[path.name](data, path, note)
+    {CONFIG_FILE: _check_settings, "bank.toml": _check_bank, "problem.toml": _check_problem,
+     "grading.toml": _check_grading_folder}[path.name](data, path, note)
     return _placed(note, _toml.read(text), lines)
 
 
@@ -483,6 +484,12 @@ def _check_bank(data, path, note):
     _bank_notes(bank, found, note)
 
 
+def _check_grading_folder(data, path, note):
+    from .grading._folder import check_grading
+
+    check_grading(data, path, note)
+
+
 def _check_problem(data, path, note):
     from .problems._bank import enclosing_bank, read_bank, read_problem
     from .problems._vary import VaryError, _read_sets, _toml_spec
@@ -725,14 +732,15 @@ def schema(name=CONFIG_FILE, folder=None) -> dict:
     """What a settings file can have in it, as a JSON Schema, for an
     editor that checks TOML with one
 
-    :param name: ``"kilojoule.toml"``, ``"bank.toml"`` or ``"problem.toml"``
+    :param name: ``"kilojoule.toml"``, ``"bank.toml"``, ``"problem.toml"`` or
+        ``"grading.toml"``
     :param folder: where the file is, for what its course or its bank adds:
         a textbook, a facet (Default value = None)
     """
     from . import _settings_schema
 
     makers = {CONFIG_FILE: _settings_schema.settings_schema, "bank.toml": _settings_schema.bank_schema,
-              "problem.toml": _settings_schema.problem_schema}
+              "problem.toml": _settings_schema.problem_schema, "grading.toml": _settings_schema.grading_schema}
     if name not in makers:
         raise ValueError(f"there's no schema for {name!r}; there is for {', '.join(FILES)}")
     return makers[name](Path(folder).absolute() if folder else None)
@@ -1059,7 +1067,7 @@ def main(argv=None):
     listing.add_argument("folder", nargs="?", default=".", help="the folder (default: this one)")
     checking = commands.add_parser("check", help="check settings files")
     checking.add_argument("paths", nargs="*", metavar="PATH",
-                          help="kilojoule.toml, bank.toml, problem.toml, course or assignment files, or a folder, for "
+                          help="kilojoule.toml, bank.toml, problem.toml, grading.toml, course or assignment files, or a folder, for "
                                "the kilojoule.toml files that apply to it (default: this one)")
     making = commands.add_parser("schema", help="print a file's JSON Schema, for an editor that checks TOML with one")
     making.add_argument("name", nargs="?", default=CONFIG_FILE, choices=FILES)

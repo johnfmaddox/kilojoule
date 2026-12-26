@@ -48,7 +48,7 @@ from . import _markers
 from ._markers import DISPLAY_LETTERS, Marker, normalize_display, parse_marker
 from ._notebook import GENERATED_BY, RubricBuild, build_rubric, fmt_points
 from ._render import DEFAULTS_FILE, check_overwrite, combine_rubrics, has_scores, render_rubric
-from ._scores import FillResult, fill_rubrics, score_rows, write_score_sheet
+from ._scores import FillResult, Progress, add_students, fill_rubrics, score_rows, sheet_progress, write_score_sheet
 from ._packets import PacketResult, build_grading_packets, combine_handwork, split_grading_packets
 from ._anonymous import LinkResult, anonymized_notebook, link_scores, notebook_copy, read_covers
 from ._check import CheckResult, check_submissions, read_check
@@ -61,6 +61,8 @@ __all__ = [
     "render_rubric",
     "combine_rubrics",
     "write_score_sheet",
+    "add_students",
+    "sheet_progress",
     "score_rows",
     "fill_rubrics",
     "FillResult",

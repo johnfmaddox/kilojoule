@@ -1,8 +1,8 @@
 {
   "name": "kilojoule-instructor",
   "displayName": "kiloJoule for Instructors",
-  "description": "Build student versions, solutions and worksheets from one notebook, and publish a course's files",
-  "version": "0.1.0",
+  "description": "Build student versions, solutions and worksheets from one notebook, publish a course's files, and grade what comes back",
+  "version": "0.2.0",
   "publisher": "johnfmaddox",
   "license": "MIT",
   "repository": {
@@ -19,6 +19,7 @@
     "teaching",
     "homework",
     "exams",
+    "grading",
     "jupyter",
     "engineering"
   ],
@@ -31,7 +32,8 @@
   ],
   "activationEvents": [
     "onNotebook:jupyter-notebook",
-    "onLanguage:markdown"
+    "onLanguage:markdown",
+    "onLanguage:toml"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -66,6 +68,12 @@
           "name": "Course",
           "icon": "media/instructor.svg",
           "contextualTitle": "kiloJoule Course"
+        },
+        {
+          "id": "kilojoule-instructor.grade",
+          "name": "Grade",
+          "icon": "media/instructor.svg",
+          "contextualTitle": "kiloJoule Grade"
         }
       ]
     },
@@ -141,6 +149,48 @@
         "title": "Refresh",
         "category": "kiloJoule Instructor",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.open",
+        "title": "Show How Grading Stands",
+        "category": "kiloJoule Instructor",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.choose",
+        "title": "Choose the Folder to Grade In",
+        "category": "kiloJoule Instructor",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.start",
+        "title": "Start Grading an Assignment",
+        "category": "kiloJoule Instructor",
+        "icon": "$(add)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.run",
+        "title": "Run This Step",
+        "category": "kiloJoule Instructor",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.runAll",
+        "title": "Run All",
+        "category": "kiloJoule Instructor",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.clear",
+        "title": "Remove",
+        "category": "kiloJoule Instructor",
+        "icon": "$(close)"
+      },
+      {
+        "command": "kilojoule-instructor.grade.refresh",
+        "title": "Refresh",
+        "category": "kiloJoule Instructor",
+        "icon": "$(refresh)"
       }
     ],
     "menus": {
@@ -159,6 +209,21 @@
           "command": "kilojoule-instructor.course.again",
           "when": "view == kilojoule-instructor.course",
           "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule-instructor.grade.start",
+          "when": "view == kilojoule-instructor.grade",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule-instructor.grade.choose",
+          "when": "view == kilojoule-instructor.grade",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule-instructor.grade.refresh",
+          "when": "view == kilojoule-instructor.grade",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [
@@ -190,6 +255,16 @@
         {
           "command": "kilojoule-instructor.course.clear",
           "when": "view == kilojoule-instructor.course && viewItem =~ /clear/",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.grade.runAll",
+          "when": "view == kilojoule-instructor.grade && viewItem == group",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.grade.run",
+          "when": "view == kilojoule-instructor.grade && viewItem =~ /^run/",
           "group": "inline"
         }
       ],
@@ -229,6 +304,22 @@
         {
           "command": "kilojoule-instructor.course.refresh",
           "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.grade.run",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.grade.runAll",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.grade.clear",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.grade.refresh",
+          "when": "false"
         }
       ]
     },
@@ -240,6 +331,10 @@
       {
         "view": "kilojoule-instructor.course",
         "contents": "Open a course file, or a notebook in the course's folder, to see what's out of date and what students would get.\n\n[Choose the Course File](command:kilojoule-instructor.course.choose)"
+      },
+      {
+        "view": "kilojoule-instructor.grade",
+        "contents": "Grade an assignment step by step: sort the scans, run the notebooks, mark one problem at a time, and make a PDF for each student.\n\n[Start Grading](command:kilojoule-instructor.grade.start)\n\n[Choose a Folder](command:kilojoule-instructor.grade.choose)\n\nIts folder holds student records, so keep it out of the course's files."
       }
     ]
   }

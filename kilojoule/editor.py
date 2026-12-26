@@ -502,6 +502,70 @@ def _course_publishing(session, path, on=None):
     }
 
 
+# ------------------------------------------------------------ grading
+
+
+@_method("grading.files")
+def _grading_files(session, folder):
+    """The grading folders' files in and around a folder"""
+    from kilojoule.grading._folder import find_gradings
+
+    return {"files": [str(f) for f in find_gradings(folder)]}
+
+
+@_method("grading.new")
+def _new_grading(session, assignment, folder, students=None):
+    """Start a grading folder (:func:`kilojoule.grading.new_grading`)"""
+    from kilojoule.grading import new_grading
+
+    return {"path": str(new_grading(assignment, folder, students))}
+
+
+@_method("grading.show")
+def _show_grading(session, path):
+    """What a ``grading.toml`` grades and how each step stands
+    (:func:`kilojoule.grading.status`), by group"""
+    from pathlib import Path
+
+    from kilojoule import settings
+    from kilojoule.grading import GradingError, read_grading, status
+    from kilojoule.grading._status import GROUPS, in_repository
+
+    path = Path(path)
+    findings = settings.check(path)
+    repository = in_repository(path.parent)
+    found = {"path": str(path), "folder": str(path.parent), "name": path.parent.name, "assignment": None, "numbered": False,
+             "findings": [_finding(f) for f in findings], "groups": [],
+             "repository": str(repository) if repository else None, "unnamed": [], "names": []}
+    try:
+        grading = read_grading(path)
+        steps = status(grading)
+    except GradingError as error:
+        if not any(f.severity == "error" for f in findings):
+            found["findings"].append({"message": str(error), "severity": "error", "start": [0, 0], "end": [0, 0]})
+        return found
+    try:
+        used = {n.casefold() for n in grading.copies.values()}
+        found["unnamed"] = [c for c, n in grading.copies.items() if not n]
+        found["names"] = [n for n in grading.class_list if n.casefold() not in used] if grading.numbered else []
+    except (ValueError, OSError):
+        pass  # the names' step says what's wrong
+    found.update(name=grading.name, assignment=str(grading.assignment), numbered=grading.numbered, groups=[
+        {"id": id, "label": label, "steps": [
+            {**vars(s), "covers": [str(p) for p in s.covers], "open": [str(p) for p in s.open]}
+            for s in steps if s.group == id]} for id, label in GROUPS.items()])
+    return found
+
+
+@_method("grading.name")
+def _name_copy(session, path, copy, name):
+    """Write the name on a numbered copy's cover in the covers list"""
+    from kilojoule.grading import read_grading
+
+    read_grading(path).name_copy(copy, name)
+    return {}
+
+
 # ------------------------------------------------------------ settings
 
 

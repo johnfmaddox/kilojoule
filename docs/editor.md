@@ -16,7 +16,7 @@ python tools/build_vscode.py
 code --install-extension dist/kilojoule-0.5.0.vsix
 ```
 
-or choose **Install from VSIX…** in the Extensions view's `…` menu. The same command makes `kilojoule-instructor-0.1.0.vsix`, a second extension for instructors: see [building and publishing](#building-and-publishing).
+or choose **Install from VSIX…** in the Extensions view's `…` menu. The same command makes `kilojoule-instructor-0.2.0.vsix`, a second extension for instructors: see [building and publishing](#building-and-publishing).
 
 It needs the Python and Jupyter extensions, and a Python with kiloJoule in it. It uses the one chosen with **Python: Select Interpreter**, or a `.venv` in the notebook's folder or one above it, as a [course folder](course-files.md) has. To use another, set `kilojoule.pythonPath`.
 
@@ -119,7 +119,7 @@ Open **Settings** at the bottom of the side bar. It shows which profile the note
 
 A line with a yellow triangle or a red cross has something wrong with it, and pointing at it says what. **Make my own…** starts a settings file of your own, for how results look in every notebook, and **Open My Settings File** in the command palette opens it.
 
-While you edit a `kilojoule.toml`, or a problem bank's `bank.toml` or `problem.toml`:
+While you edit a `kilojoule.toml`, a problem bank's `bank.toml` or `problem.toml`, or a grading folder's `grading.toml`:
 
 - mistakes are underlined, and the message says what to write instead
 - Ctrl+Space lists what can go where the cursor is
@@ -129,7 +129,7 @@ While you edit a `kilojoule.toml`, or a problem bank's `bank.toml` or `problem.t
 
 ## Building and publishing
 
-A second extension, **kiloJoule for Instructors**, builds what students and graders get, and publishes it. It has its own icon in the activity bar, so students never see its buttons. Install it after the first one, from its own `.vsix`.
+A second extension, **kiloJoule for Instructors**, builds what students and graders get, publishes it, and helps [grade what comes back](#grading). It has its own icon in the activity bar, so students never see its buttons. Install it after the first one, from its own `.vsix`.
 
 Its steps work as the Homework view's do: click one to run it in the terminal, the mark says how it stands, and **Run all** does those that are out of date. Your open files are saved before a step reads them.
 
@@ -151,6 +151,23 @@ Its steps work as the Homework view's do: click one to run it in the terminal, t
 Mistakes in a course file or an assignment file are underlined as you write it: a folder that isn't there, a date that can't be read, a misspelled option. Until a course file's errors are fixed, the view shows them and nothing else.
 
 Everything it does is a command you can type: [`kilojoule.assignments build`](assignments.md#from-a-terminal), and [`kilojoule.course build` and `publish`](course-files.md#building-whats-out-of-date).
+
+## Grading
+
+The instructor's extension also has a **Grade** view, which follows a [grading folder](grading.md) from students' scans and notebooks to a PDF for each to get back.
+
+To start one, choose **Start Grading** in the empty view, or the **+** at the top. It asks for the assignment file or problem, then for the folder to grade in, and writes a `grading.toml` there. The folder holds student records, so choose one apart from the course's files. If it's in a git repository, the view says so.
+
+After that, put the scans in `Scans` and the notebooks in `Submissions/<student>`, and work down the list:
+
+- **Get it ready:** sort the scans, check the notebooks, make the score sheet, score the correct answers, and build a packet for each problem. **Run all** does those that need it, and stops at one that fails.
+- **Type in the names…**, for numbered copies, opens the covers and asks for each copy's name. With a class list, type part of a name and pick it. **Run all** stops here until every copy has one.
+- **Mark:** click **Mark the packets** or **Enter the scores** to open the files in the programs you use for them. The view counts what's finished when you come back to VS Code.
+- **Give it back:** fill in the rubrics, make the PDFs to return, and put the names back.
+
+What a step found to check is listed under it. When a student's work comes in late, the steps it changes are marked out of date. **Open…**, at the end of a group, has the files its steps made.
+
+The view follows the `grading.toml` you opened last, or the one above the file you're working in. The folder button at the top chooses another.
 
 ## Where they go
 

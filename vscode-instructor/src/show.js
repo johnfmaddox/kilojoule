@@ -43,8 +43,16 @@ async function openFile(file, line) {
   else await vscode.window.showTextDocument(uri, { selection: new vscode.Range(line, 0, line, 0) });
 }
 
-/** A step that offers the files a build made @param {string} id @param {{[name: string]: string}} files @param {string} folder */
-function openStep(id, files, folder) {
+/** Open a file or folder in the program the system has for it: Excel, a PDF reader @param {string} file */
+async function openOutside(file) {
+  if (!(await vscode.env.openExternal(vscode.Uri.file(file)))) await openFile(file);
+}
+
+/**
+ * A step that offers the files a build made
+ * @param {string} id @param {{[name: string]: string}} files @param {string} folder @param {(file: string) => any} open
+ */
+function openStep(id, files, folder, open = openFile) {
   const names = Object.keys(files);
   return {
     id, label: "Open…", icon: "folder-opened", note: names.join(", "), tooltip: `\`${folder}\``,
@@ -53,10 +61,10 @@ function openStep(id, files, folder) {
         ...names.map((name) => ({ label: name[0].toUpperCase() + name.slice(1), description: path.relative(folder, files[name]), file: files[name] })),
         { label: "Its folder", description: folder, file: "" }], { title: "Open" });
       if (!picked) return;
-      if (picked.file) await openFile(picked.file);
+      if (picked.file) await open(picked.file);
       else await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(Object.values(files)[0] ?? folder));
     },
   };
 }
 
-module.exports = { escaped, standing, toCheck, openStep, openFile, showText };
+module.exports = { escaped, standing, toCheck, openStep, openFile, openOutside, showText };

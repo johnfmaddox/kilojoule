@@ -567,7 +567,8 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
         ``"Submissions/{student}/{problem}.ipynb"``
     :param handwork: pattern for a student's hand work, e.g.
         ``"Paper_Submissions/{student}*.pdf"`` (``{problem}`` may be used
-        too, for hand work handed in by problem)
+        too, for hand work handed in by problem), or ``None`` when there
+        isn't any
     :param output: pattern for the combined PDF, e.g.
         ``"Combined/{student}-{problem}.pdf"``
     :param engine: the LaTeX engine (default: as ``export_pdf``)
@@ -601,7 +602,7 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
             if has is not None and (student, problem) not in has:
                 continue
             notebooks = _matches(notebook, problem=problem, **fields)
-            scans = _matches(handwork, problem=problem, **fields)
+            scans = _matches(handwork, problem=problem, **fields) if handwork else []
             if copies is not None:
                 notebooks = _check_copy_typed(notebooks, notebook, problem, student, problems_found)
             if not notebooks:
@@ -610,7 +611,7 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
                 continue
             if given is not None:
                 problems_found += _wrong_version(notebooks[0], given.hand(student).choice(problem), student, problem)
-            if len(scans) != 1:
+            if handwork and len(scans) != 1:
                 problems_found.append(
                     f"{student}, {problem}: {len(scans)} hand-work PDFs match "
                     f"{_fill(handwork, student=student, problem=problem)}, so the notebook is exported without "

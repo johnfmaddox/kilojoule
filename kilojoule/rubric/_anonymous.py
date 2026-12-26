@@ -71,8 +71,7 @@ def read_covers(path, require_names: bool = True) -> Dict[str, str]:
         rows = list(csv.DictReader(f))
     errors, copies, seen = [], {}, {}
     for n, row in enumerate(rows, start=2):
-        number = (row.get("copy") or "").strip()
-        name = (row.get("name") or "").strip()
+        number, name = (row.get("copy") or "").strip(), _typed_name(row)
         if not number and not name:
             continue
         if not valid_copy_number(number):
@@ -92,6 +91,13 @@ def read_covers(path, require_names: bool = True) -> Dict[str, str]:
     if errors:
         raise ValueError(f"{path.name} has entries to fix:\n  - " + "\n  - ".join(errors))
     return copies
+
+
+def _typed_name(row: dict) -> str:
+    """A covers list row's name, also when it was typed without the quotes
+    a comma needs (``48217,Doe, Jane``)"""
+    more = row.get(None) or [] if list(row)[:2] == ["copy", "name"] else []
+    return ",".join([row.get("name") or "", *more]).strip().rstrip(",").rstrip()
 
 
 def _copies(copies) -> Dict[str, str]:

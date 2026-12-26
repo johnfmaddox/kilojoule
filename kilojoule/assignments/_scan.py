@@ -713,12 +713,29 @@ def _sort_copies(scanned, known, output: Path, write: bool, inputs: set, result:
         result.covers = output / COVERS
     if write and any(s.copy for s in result.sorted):
         result.covers_list = output / COVERS_LIST
+        named = _names_typed(result.covers_list)
         with open(result.covers_list, "w", newline="", encoding="utf-8") as f:
             listing = csv.writer(f)
             listing.writerow(["copy", "name"])
-            listing.writerows([s.copy, ""] for s in result.sorted if s.copy)
+            found = [s.copy for s in result.sorted if s.copy]
+            listing.writerows([c, named.pop(c, "")] for c in found)
+            listing.writerows([c, name] for c, name in named.items() if name)  # not in these scans
     seen = {s.copy for s in result.sorted}
     result.unscanned = sorted({c for copies in printed.values() for c in copies} - seen)
+
+
+def _names_typed(path: Path) -> Dict[str, str]:
+    """The names typed into a covers list already there, by copy: sorting
+    the scans again keeps them"""
+    import csv
+
+    from ..rubric._anonymous import _typed_name
+
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            return {(row.get("copy") or "").strip(): _typed_name(row) for row in csv.DictReader(f)}
+    except (OSError, UnicodeDecodeError):
+        return {}
 
 
 def _scan_files(paths: Iterable[Path]) -> List[Path]:

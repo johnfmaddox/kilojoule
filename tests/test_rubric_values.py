@@ -185,6 +185,8 @@ def test_an_array_and_a_value_shown_in_base_units(monkeypatch):
     assert _answers.answer_line("T[1:3]", {"base": [300.0, 310.0], "base_units": "K", "units": "degC"}) == \
         'value."T[1:3]" = { value = [26.85, 36.85], units = "degC" }'
     assert _answers.answer_line("m", {"base": 2.0, "base_units": "kg", "units": "kg"}) == 'value.m = "2 kg"'
+    percent = _answers.value_record(Quantity(0.918353, "").to("percent"))
+    assert _answers.answer_line("f", percent) == 'value.f = "91.8353 %"'  # not "0.918353 %"
     assert _answers.answer_line("Re", {"base": 27483.123, "base_units": "", "units": ""}) == "value.Re = 27483.1"
 
 

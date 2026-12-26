@@ -15,7 +15,7 @@ const { StepsView } = require("./steps");
  * @typedef {import("./steps").Group} Group
  */
 
-const NAMES = ["kilojoule.toml", "bank.toml", "problem.toml"];
+const NAMES = ["kilojoule.toml", "bank.toml", "problem.toml", "grading.toml"];
 const FILES = NAMES.map((name) => ({ scheme: "file", pattern: `**/${name}` }));
 const KINDS = {
   table: vscode.CompletionItemKind.Module, key: vscode.CompletionItemKind.Property, value: vscode.CompletionItemKind.Value,

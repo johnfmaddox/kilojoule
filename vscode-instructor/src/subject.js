@@ -1,20 +1,21 @@
 // @ts-check
-// The file the views are about: the notebook used last, or an assignment or
-// course file opened since
+// The file the views are about: the notebook used last, or an assignment,
+// course or grading file opened since
 "use strict";
 
 const path = require("path");
 const vscode = require("vscode");
 
-/** The kind of file its front matter makes it @param {vscode.TextDocument} document @returns {"course" | "assignment" | ""} */
+/** The kind of file its front matter makes it @param {vscode.TextDocument} document @returns {"course" | "assignment" | "grading" | ""} */
 function kindOf(document) {
+  if (document.uri.scheme === "file" && path.basename(document.uri.fsPath) === "grading.toml") return "grading";
   if (document.uri.scheme !== "file" || !/\.md$/i.test(document.uri.fsPath)) return "";
   const front = /^---[ \t]*\r?\n([^]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(document.getText())?.[1] ?? "";
   return /^contents[ \t]*:/m.test(front) ? "course" : /^problems[ \t]*:/m.test(front) ? "assignment" : "";
 }
 
 /** @param {vscode.TextDocument} document */
-const courseOrAssignment = (document) => kindOf(document) !== "";
+const courseOrAssignment = (document) => /course|assignment/.test(kindOf(document));
 
 class Subject {
   /** @param {any} target the students' extension's: the notebook in use */
@@ -24,6 +25,8 @@ class Subject {
     this.assignment = undefined; // an assignment file used since the notebook was
     /** @type {string | undefined} */
     this.course = undefined; // a course file, likewise
+    /** @type {string | undefined} */
+    this.grading = undefined; // a grading file, likewise
     /** @type {string | undefined} */
     this.notebook = target.document?.uri.fsPath;
     this.changed = new vscode.EventEmitter();

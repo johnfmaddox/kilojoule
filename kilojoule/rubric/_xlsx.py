@@ -134,6 +134,37 @@ def write_sheet(path, rows, students):
         raise PermissionError(f"Can't write {Path(path).name}. If it's open in Excel, close it first.") from err
 
 
+def add_students(path, students):
+    """Add a blank column for each of `students` at the right of a score
+    sheet, leaving what's in it as it is"""
+    from copy import copy
+
+    openpyxl = _openpyxl()
+    from openpyxl.styles import PatternFill
+    from openpyxl.utils import get_column_letter
+
+    wb = openpyxl.load_workbook(path)
+    ws = wb[SHEET_NAME] if SHEET_NAME in wb.sheetnames else wb.active
+    model = 4  # the first student's column
+    column = max((c.column for c in ws[1] if c.value not in (None, "")), default=model - 1)
+    for n, student in enumerate(students, start=column + 1):
+        for r in range(1, ws.max_row + 1):
+            source, cell = ws.cell(row=r, column=model), ws.cell(row=r, column=n)
+            cell._style = copy(source._style)
+            if r > 1:  # not a score's own color
+                row_id = str(ws.cell(row=r, column=1).value or "")
+                kind = ("codes" if row_id.endswith(" codes") else ("problem", "part", "item")[row_id.count(".")]
+                        if row_id else "detail")
+                color = _style(kind)[2]
+                cell.fill = PatternFill("solid", start_color=color, end_color=color) if color else PatternFill()
+        ws.cell(row=1, column=n, value=student)
+        ws.column_dimensions[get_column_letter(n)].width = _STUDENT_WIDTH
+    try:
+        wb.save(path)
+    except PermissionError as err:
+        raise PermissionError(f"Can't write {Path(path).name}. If it's open in Excel, close it first.") from err
+
+
 def _text(value):
     if value is None:
         return ""

@@ -3,6 +3,7 @@
 ## 0.5.0
 
 - Shares its step lists and file checks with a second extension, kiloJoule for Instructors, which needs this version.
+- A grading folder's `grading.toml` is checked, completed and colored like the other settings files.
 
 ## 0.4.0
 

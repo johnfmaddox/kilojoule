@@ -15,7 +15,7 @@ A notebook reads every `kilojoule.toml` above it, the nearest first and your own
 - **Each file that applies**, with what it sets. A yellow triangle or a red cross marks a line with something wrong, and a crossed circle a section that does nothing where it is.
 - **Make one for this folder…** and **Make my own…**, when there's no such file yet. The new file has the usual settings in it, explained, with `#` in front of those to turn on.
 
-While you edit a `kilojoule.toml`, mistakes are underlined. Ctrl+Space lists the sections, settings and values that can go where the cursor is, and pointing at a setting says what it's for. A problem bank's `bank.toml` and `problem.toml` get the same help.
+While you edit a `kilojoule.toml`, mistakes are underlined. Ctrl+Space lists the sections, settings and values that can go where the cursor is, and pointing at a setting says what it's for. A problem bank's `bank.toml` and `problem.toml`, and a [grading folder's](grading.md) `grading.toml`, get the same help.
 
 After you save the file, run the notebook's `kj.setup()` cell again to use the change.
 
@@ -31,7 +31,7 @@ python -m kilojoule.settings check ME325-2027sp.md  # a course file or an assign
 
 `check` finds what `kj.setup()` would stop at, and what it passes over without a word, such as a `[display]` section in a course's file. It ends with an error if a file has a mistake in it, and not for a warning.
 
-For another editor that checks TOML with a JSON Schema, `python -m kilojoule.settings schema` writes one. Add `bank.toml` or `problem.toml` for theirs.
+For another editor that checks TOML with a JSON Schema, `python -m kilojoule.settings schema` writes one. Add `bank.toml`, `problem.toml` or `grading.toml` for theirs.
 
 ## What goes in a course's file
 

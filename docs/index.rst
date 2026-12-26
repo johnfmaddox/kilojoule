@@ -15,7 +15,7 @@ simple syntax and readable output come before speed.
 - ``%%showcalc`` displays a notebook cell's calculations as typeset
   equations, with the numbers substituted.
 - Grading rubrics written into solution notebooks, and tools to grade a
-  class with them (:doc:`rubrics`).
+  class with them (:doc:`rubrics`, :doc:`grading`).
 - Student versions of solution notebooks, from the cells marked for
   students (:doc:`assignments`).
 
@@ -54,6 +54,7 @@ notebooks.
    Optimizing a design <optimizer>
    Styles by role <styles>
    Grading rubrics <rubrics>
+   Grading from a folder <grading>
    Student versions <assignments>
    Course files <course-files>
    Checking and turning in homework <homework>

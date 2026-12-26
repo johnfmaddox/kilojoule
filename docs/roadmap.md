@@ -2602,7 +2602,7 @@ An extension can't open a page directly in a window or choose its size: it opens
 2. ~~**Snippets** (D167): a first set of plots (a line, a property plot with states and processes, a parametric study), tables, a solver cell, an optimizer cell.~~ (built 2026-12-25)
 3. ~~**Student workflow** (D166, D169–D171), before the spring term.~~ (built 2026-12-25)
 4. ~~**Settings** (D168, D172).~~ (built 2026-12-26)
-5. **Instructor's extension** (D165, D166, D198–D201): ~~building and publishing~~ (built 2026-12-26), then grading.
+5. **Instructor's extension** (D165, D166, D198–D201, D203–D206): ~~building and publishing~~, ~~grading~~ (built 2026-12-26).
 6. **Figures:** `figstyle.py` first becomes `kilojoule.figures` (still a prototype in `kilojoule/Figure style`), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
 
 #### Step 1, built 2026-12-25: formulas
@@ -2652,8 +2652,21 @@ An extension can't open a page directly in a window or choose its size: it opens
 - **`kilojoule/_course_build.py`** and `python -m kilojoule.course build` (D200): everything a course file publishes, in order, building only what's out of date; `course_status` for the editor, with the clone's commits to push and the dates ahead.
 - **`kilojoule/_course_check.py`** (D201): `settings.check` for course and assignment files, by the code that publishes and builds them, which now collects every mistake with its place.
 - **`vscode-instructor/`** (0.1.0): the Build and Course views, on the first extension's `StepsView`, `Checker` and `Kilojoule`, which it gets from that extension's `activate()` (`api: 1`). `tools/build_vscode.py` packages both.
-- Not yet: completion in course and assignment files; grading (sorting scans, checking notebooks, scoring, packets, rubrics, names).
+- Not yet: completion in course and assignment files.
 - Tests: `tests/test_course_build.py`, `vscode-instructor/test/suite.js` (9).
+
+#### Step 5, second part, built 2026-12-26: grading
+
+Documented in [grading.md](grading.md).
+
+- **`kilojoule/grading/`** (D203, D204): a grading folder and its `grading.toml` (`_folder.py`), what each step does (`_steps.py`, on the functions of `kilojoule.rubric` and `sort_scans`), and how each stands (`_status.py`), which the command line and the view both show, so they agree. `.kilojoule-grading.json` has each step's inputs by SHA-256.
+- **Late work:** `check` and `combine` do only new and changed notebooks and scans; `sheet` adds columns (`rubric.add_students`). `rubric.sheet_progress` counts who's finished.
+- **Marked packets** (D205) aren't built again.
+- **Every assignment is graded as dealt:** `Grading.given()` makes a `Dealt` for a class that all has the same problems, so there's one path for one problem, an assignment, numbered copies, and copies that differ.
+- **The view** (`vscode-instructor/src/grade.js`, 0.2.0) uses the assignment's Python, since the folder is kept apart from the course. Names are picked from the class list (D206).
+- **Fixed on the way:** sorting again blanked the names typed into `covers.csv`; an answer in percent was written as a fraction of one, and never scored.
+- Not yet: returning the PDFs and scores through Canvas; exporting several students' work at once, which takes about 20 s for each problem.
+- Tests: `tests/test_grading_folder.py`, `vscode-instructor/test/suite.js` (14).
 
 ### 25. Matrices, vectors and tensors
 
@@ -3113,6 +3126,10 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D200 | Building a whole course (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.course build`, only what's out of date, released or not, without running the notebooks. Considered: building as a part of `publish`, which would make a quick look slow and hide what a build says to check |
 | D201 | Checking course and assignment files as they're written (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.settings check` with the code that publishes and builds them, underlined in the editor. Considered: a schema with a YAML extension, which can't say that a folder isn't there |
 | D202 | How students turn in work (feature 24) | **Built** (2026-12-26, asked for by the user; the form is for review): kiloJoule opens the page and the files, and the student uploads them. Considered: uploading with each student's own Canvas key, which Canvas's API policy doesn't allow an application to ask for; that needs a developer key from the university |
+| D203 | Where grading happens (feature 24) | **Built** (2026-12-26, step 5; for review): one folder for each assignment, with a `grading.toml` that says what's graded, and fixed names for what the steps make. It's kept apart from the course, since it holds student records. Considered: a `grading:` section in the assignment file, which would put paths to student records in the course's files; settings for every name |
+| D204 | Commands for grading (feature 24) | **Built** (2026-12-26, step 5; for review): `python -m kilojoule.grading STEP`, run in that folder, over the functions there were. Considered: the view passing every path to `kilojoule.rubric`, whose commands would be too long to type or check |
+| D205 | Packets that have marks (feature 24) | **Built** (2026-12-26, step 5; for review): never built again, as marks are matched to students by page; work that comes later is marked by itself. Considered: building a second packet for late work |
+| D206 | Names of numbered copies (feature 24) | **Built** (2026-12-26, step 5; for review): the view asks for each copy's, picked from the class list, and **Run all** waits for them; `covers.csv` can still be typed in. Considered: reading the handwriting |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

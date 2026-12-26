@@ -317,3 +317,29 @@ def problem_schema(folder=None):
             facet["examples"] = facet.pop("enum")
     return {"$schema": DRAFT, "title": "A problem (problem.toml)", "type": "object", "additionalProperties": False,
             "required": ["id", "title"], "properties": {k: fields[k] for k in PROBLEM_FIELDS}}
+
+
+# ------------------------------------------------------------ grading
+
+
+def grading_schema(folder=None):
+    """The schema of a ``grading.toml``"""
+    from .grading._folder import KEYS, NOTEBOOKS
+
+    text = {"type": "string"}
+    fields = {
+        "assignment": {**text, "description": "what's graded: an assignment file, or a problem's folder"},
+        "students": {**text, "examples": ["Roster.csv", "names.txt"],
+                     "description": "the class list: names one a line, or a CSV file with a name column; or numbered "
+                                    "copies' list, with a copy column too"},
+        "notebooks": {"type": ["string", "boolean"], "default": NOTEBOOKS, "examples": [NOTEBOOKS],
+                      "description": "where each student's notebooks are, with {student} and {problem} for the names, or "
+                                     "false if there aren't any"},
+        "scans": {**text, "default": "Scans", "description": "the folder the scanned worksheets are in"},
+        "stack": {"type": "boolean", "default": False,
+                  "description": "whether a scan holds several students' worksheets"},
+        "timeout": {"type": "integer", "minimum": 1, "default": 60,
+                    "description": "the seconds a cell may take when a notebook is checked"},
+    }
+    return {"$schema": DRAFT, "title": "A grading folder (grading.toml)", "type": "object", "additionalProperties": False,
+            "required": ["assignment"], "properties": {k: fields[k] for k in KEYS}}

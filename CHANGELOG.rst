@@ -750,6 +750,23 @@ kiloJoule now needs Python 3.14.
   (``vscode-instructor/``, 0.1.0): a Build view for a problem, its
   versions and its assignments, and a Course view from what's out of
   date to publishing and pushing, which ask first. See docs/editor.md.
+- ``python -m kilojoule.grading`` (``kilojoule.grading``) grades an
+  assignment from one folder, whose ``grading.toml`` says what's graded:
+  sort the scans, check the notebooks, make the score sheet, score the
+  correct answers, build the packets, fill in the rubrics, and make each
+  student's PDF. It says how each step stands, does only what's new when
+  work comes in late, and never builds packets again once they're marked.
+  The instructor's VS Code extension has a Grade view for it (0.2.0). See
+  docs/grading.md.
+- ``kilojoule.rubric.add_students()`` adds columns to a score sheet that
+  has scores in it, and ``sheet_progress()`` counts who's finished.
+  ``combine_handwork(handwork=None)`` exports notebooks without hand work.
+- Sorting numbered copies' scans again keeps the names typed into
+  ``covers.csv``, which it used to blank, and a name with a comma may be
+  typed there without quotes.
+- Fixed: an answer in percent was written to a problem's answers file as
+  a fraction of one (``0.918 %`` for 91.8 %), so it was never scored
+  automatically. Build the problems that have one again.
 - Hand work on an assignment's worksheet goes to the right parts in each
   problem's notebook in a published course: publishing puts the
   assignment's page map beside its worksheet. It went at the start of
