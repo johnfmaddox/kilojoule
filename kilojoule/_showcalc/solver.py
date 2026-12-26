@@ -1441,7 +1441,8 @@ _SINGULAR = ("its matrix is singular: the equations have no solution, or more th
 def _timed(work):
     """``work()``'s result, a dict, worked out in a thread for at most
     `time_limit` seconds: ``None`` if it took longer, ``{"error": ...}``
-    if it raised"""
+    if it raised. A browser's Python (Pyodide) can't start threads: the work
+    is done here, with no limit"""
     outcome = {}
 
     def run():
@@ -1451,7 +1452,11 @@ def _timed(work):
             outcome["error"] = error
 
     thread = threading.Thread(target=run, daemon=True, name="kilojoule-solver")
-    thread.start()
+    try:
+        thread.start()
+    except RuntimeError:  # can't start new thread
+        run()
+        return outcome
     thread.join(time_limit)
     if thread.is_alive():
         return None

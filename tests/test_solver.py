@@ -726,6 +726,21 @@ def test_the_time_limit_setting_limits_the_symbolic_attempt(monkeypatch):
     assert "for $T_{2}$, numerically" in output
 
 
+def test_without_threads_the_solver_works_with_no_time_limit(monkeypatch):
+    # as in a browser's Python (Pyodide), where no thread can be started
+    import threading
+
+    def refused(self):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(threading.Thread, "start", refused)
+    params["solver.time_limit"] = 1e-9
+    namespace = _heating()
+    output = _calc(REASSIGNED, namespace, solve="symbolic").cell_output
+    assert "for $T_{2}$, symbolically" in output
+    assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100/1.005)
+
+
 def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
     # feature 23 (D137): x is unknown when its line runs; the solve that
     # follows gives it, and the find entry records the solved value
