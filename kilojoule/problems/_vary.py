@@ -45,6 +45,7 @@ import re
 import secrets
 import shutil
 import tempfile
+import threading
 import tokenize
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -1172,12 +1173,11 @@ def run_version(notebook, plan: Plan, kernel_name=None, timeout=600) -> RunResul
     client = NotebookClient(nb, kernel_name=kernel, timeout=timeout, allow_errors=True,
                             resources={"metadata": {"path": str(path.parent)}})
     result = RunResult()
-    previous = os.environ.get("KILOJOULE_NOTEBOOK")
-    os.environ["KILOJOULE_NOTEBOOK"] = str(path)
+    environment = {**os.environ, "KILOJOULE_NOTEBOOK": str(path)}  # the kernel's only: versions run side by side
     report_text, appended = None, False
     try:
         client.reset_execution_trackers()
-        with client.setup_kernel(stderr=subprocess.DEVNULL):  # the kernel's start-up notices
+        with client.setup_kernel(stderr=subprocess.DEVNULL, env=environment):  # the kernel's start-up notices
             for index, cell in enumerate(nb.cells):
                 client.execute_cell(cell, index, execution_count=client.code_cells_executed + 1)
             run = json.loads(nbformat.writes(nb))
@@ -1197,11 +1197,6 @@ def run_version(notebook, plan: Plan, kernel_name=None, timeout=600) -> RunResul
                         f"checking: {out.get('ename')}: {out.get('evalue', '')}")
     except (CellTimeoutError, DeadKernelError) as error:
         result.causes.setdefault("error", []).append(f"{type(error).__name__}: {str(error).splitlines()[0]}")
-    finally:
-        if previous is None:
-            os.environ.pop("KILOJOULE_NOTEBOOK", None)
-        else:
-            os.environ["KILOJOULE_NOTEBOOK"] = previous
     if appended:
         nb.cells.pop()
     nb.cells.pop(0)
@@ -1430,9 +1425,33 @@ def make_version(problem, letter: str, check: bool = True, kernel_name=None, tim
         attempt.causes = result.causes
     version.warnings += statement_warnings
     if version.values is not None:
-        _draw_figures(plan, version, pictures)
+        with _DRAWING:
+            _draw_figures(plan, version, pictures)
         _write_record(plan, version)
     return version
+
+
+#: one drawing at a time: matplotlib, which draws the labels, isn't thread-safe
+_DRAWING = threading.Lock()
+
+
+def make_versions(wanted, jobs: Optional[int] = None) -> List[Version]:
+    """Make several versions (:func:`make_version`), some at once: most of
+    a version's time is its kernel's
+
+    :param wanted: ``(problem, letter)`` for each
+    :param jobs: how many at once (default: one for every two of the
+        computer's processors, up to 8)
+    :returns: a :class:`Version` for each, in order
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    wanted = list(wanted)
+    jobs = jobs or min(8, max(1, (os.cpu_count() or 2) // 2))
+    if min(jobs, len(wanted)) < 2:
+        return [make_version(problem, letter) for problem, letter in wanted]
+    with ThreadPoolExecutor(jobs) as pool:
+        return list(pool.map(lambda item: make_version(*item), wanted))
 
 
 def _draw_figures(plan: Plan, version: Version, pictures: bool):

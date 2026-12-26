@@ -38,7 +38,9 @@ problems to the numbered copies (feature 22, D134,
 :mod:`kilojoule.assignments._dealt`). The copies then differ: each has its
 own body and, in the page map, what it was dealt; there's a rubric for
 each problem and version, and ``<name>-Key.pdf`` has the values and
-answers of each.
+answers of each. ``versions: unique`` gives every copy a different exam,
+and a folder to hand out, with its pages and its notebooks
+(:mod:`kilojoule.assignments._handouts`).
 
 Each problem gets its answers (feature 23, D137, D146): the instructor's
 ``<notebook>-Answers.toml`` beside its rubric (``Instructor/`` in the
@@ -51,6 +53,7 @@ otherwise.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from dataclasses import dataclass, field
@@ -59,7 +62,8 @@ from typing import Dict, List, Optional, Tuple
 
 from ..rubric._frontmatter import front_matter_value, split_front_matter
 from ._copies import copies_latex, copy_numbers
-from ._dealt import Choice, Deal, Hand, assignment_name, choice_record, plan_deal, relative
+from ._dealt import UNIQUE, Choice, Deal, Hand, assignment_name, choice_record, plan_deal, relative
+from ._handouts import HANDOUTS_SUFFIX, write_handouts
 from ._record import assignment_record, sha256
 from ._student import EditedByHandError, NbgraderMetadataError, StudentExport, export_student
 from ._worksheet import (
@@ -136,6 +140,8 @@ class AssignmentBuild:
     :ivar copies_pdf: the numbered copies, ``<name>-Copies.pdf`` (beside
         the roster, with one), or ``None``
     :ivar copies_list: with a roster, the list of copy numbers and names
+    :ivar handouts: the folder with a folder for each copy: its pages and
+        its notebooks (beside the roster, with one), or ``None``
     """
 
     manifest: Path
@@ -154,10 +160,21 @@ class AssignmentBuild:
     choices: List[Problem] = field(default_factory=list)
     deal: Optional[Deal] = None
     answer_key: Optional[Path] = None
+    handouts: Optional[Path] = None
 
     def report(self) -> str:
         out = [f"{self.manifest.name}: {len(self.problems)} problem" + ("" if len(self.problems) == 1 else "s")]
         for p in self.choices or self.problems:
+            if self.deal is not None and self.deal.unique and p.choice.varied:
+                same = [c for c in self.deal.choices if (c.number, c.entry) == (p.number, p.entry)]
+                if p.choice != same[0]:
+                    continue
+                if len(same) > 1:  # a line for the problem, not one for each student
+                    points = "" if p.points is None else f" ({_fmt(p.points)} points)"
+                    names = f"P{p.number}, {p.choice.id}" if p.choice.id else f"P{p.number}"
+                    out.append(f"  {names}: {p.title}{points}: {len(same)} versions, {same[0].version} to "
+                               f"{same[-1].version}, in Versions/")
+                    continue
             student = f", student version {p.student.path.parent.name}/{p.student.path.name}" if p.student else ""
             points = "" if p.points is None else f" ({_fmt(p.points)} points)"
             name = f"P{p.number}" if self.deal is None else self.deal.name(p.choice)
@@ -175,6 +192,8 @@ class AssignmentBuild:
                 out.append("  " + self._dealt())
         if self.answer_key:
             out.append(f"values and answers by version: {self.answer_key.name}")
+        if self.handouts:
+            out.append(f"a folder to hand out for each copy: {self.handouts}")
         for page in self.pages:
             out.append(f"  page {page['page']:2d}  {page['label']}")
         for w in self.warnings:
@@ -186,7 +205,9 @@ class AssignmentBuild:
         from collections import Counter
 
         said = []
-        if len(self.deal.letters) > 1:
+        if self.deal.unique:
+            said.append("every copy's exam is different")
+        elif len(self.deal.letters) > 1:
             counts = Counter(hand.version for hand in self.deal.hands)
             said.append("versions dealt: " + ", ".join(f"{v} to {counts[v]}" for v in self.deal.letters if counts[v]))
         for slot in self.deal.slots:
@@ -308,15 +329,20 @@ def _write_copies(latex, numbers, names, folder, base, roster, pdf, engine, page
 
 def _codes(front) -> bool:
     """The file's ``codes:`` (default yes)"""
-    value = front_matter_value(front, "codes")
+    return _yes(front, "codes", True)
+
+
+def _yes(front, name: str, default: bool) -> bool:
+    """The file's `name`, true or false"""
+    value = front_matter_value(front, name)
     if value in (None, ""):
-        return True
+        return default
     text = str(value).strip().lower()
     if text in ("true", "yes", "on"):
         return True
     if text in ("false", "no", "off"):
         return False
-    raise ValueError(f"codes: {value!r} should be true or false")
+    raise ValueError(f"{name}: {value!r} should be true or false")
 
 
 def _appendix_pages(path: Path) -> Optional[int]:
@@ -333,7 +359,7 @@ def _appendix_pages(path: Path) -> Optional[int]:
 
 def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=None, style=None, preamble=None,
                      engine=None, codes=None, extra=None, copies=None, roster=None, checks=None,
-                     versions=None) -> AssignmentBuild:
+                     versions=None, handouts=None) -> AssignmentBuild:
     """Build an assignment from its file: the student versions, the
     rubrics, the worksheet with its page map, and the assignment's rubric
 
@@ -369,15 +395,20 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     :param roster: a list of names (one a line, or a CSV file): a copy
         for each, with the name on its cover. The copies' PDF and the
         list of numbers and names (``<name>-Copies.csv``) are written
-        beside the roster, not with the course's files.
+        beside the roster, not with the course's files. Built again with
+        names added, each student keeps their copy.
     :param checks: ``find`` gives students the hashes of the answers
         they're asked for and a locked cell checking each part's answers
         (D86), ``none`` neither (default: the file's
         ``checks:``, else ``none`` for numbered copies and ``find``
         otherwise)
     :param versions: how many versions to deal to the copies, a list of
-        their letters, or ``"per-copy"`` (D134; default: the file's
-        ``versions:``, else version A for all)
+        their letters, or ``"unique"`` for a different exam on every
+        copy (D134; default: the file's ``versions:``, else version A for
+        all)
+    :param handouts: write a folder for each copy, ``<name>-Handouts/``:
+        its pages and its notebooks (default: the file's ``handouts:``,
+        else only with ``versions: unique``)
     :returns: an :class:`AssignmentBuild`
     """
     from ..rubric import write_rubric
@@ -396,6 +427,10 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     names = read_roster(roster) if roster is not None else None
     if names is not None and not names:
         raise ValueError(f"the roster {roster} has no names")
+    if names:
+        names, warned = _keep_places(names, Path(roster).resolve().parent / f"{base}-Copies.csv",
+                                     folder / f"{stem}.json")
+        warnings += warned
     copies = len(names) if names else (_count(front, "copies", "copies") if copies is None else int(copies))
     if copies and not codes:
         raise ValueError("numbered copies need the pages' QR codes: leave codes on")
@@ -406,13 +441,25 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
 
     # what each copy gets, and the versions of the problems in it (D134)
     deal = plan_deal(manifest, copies, versions, front)
+    if deal.unique and not copies:
+        raise ValueError(f"versions: {UNIQUE} gives each numbered copy a different exam: give copies: too, or a roster")
     if len(deal.letters) > 1 and not copies:
         raise ValueError(f"versions: deals {len(deal.letters)} versions to numbered copies: give copies: too (or "
                          "version: on a problem, for one version for everybody)")
     asked = versions if versions is not None else front_matter_value(front, "versions")
     if asked not in (None, "", [], "1", 1) and not any(c.varied for s in deal.slots for c in s.options):
         warnings.append("versions: but none of the problems has varied givens, so every copy has the same values")
-    warnings += _make_versions(deal)
+    made = _make_versions(deal)
+    while deal.unique:  # a version whose first draw was rejected has other values than it was dealt for
+        again = plan_deal(manifest, copies, versions, front)
+        if again.letters == deal.letters:
+            break
+        deal = again
+        made += _make_versions(deal)
+    warnings += made
+    handouts = _yes(front, "handouts", deal.unique) if handouts is None else bool(handouts)
+    if handouts and not copies:
+        raise ValueError("handouts: are a folder for each numbered copy: give copies: too, or a roster")
     read = {path: sha256(path) for path in [manifest, *(c.notebook for c in deal.choices if c.notebook is not None)]}
 
     # each problem's rubric (the cover's points come from them)
@@ -506,18 +553,21 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     tex = folder / f"{stem}.tex"
     also = "\n".join([deal.rules()] + [line for c in deal.choices if c in pages_of
                                        for line in pages_of[c].lines]) if deal.dealt else ""
+    map_path = folder / f"{stem}.json"
+    head = latex_head(style, preamble, GENERATED_BY)
+    digests = _digests(deal, pages_for, head)
     latex, key, code_warnings = with_codes(
-        "\n".join(latex_head(style, preamble, GENERATED_BY) + whole.lines + ["", "\\end{document}", ""]), codes,
-        also=also)
+        "\n".join(head + whole.lines + ["", "\\end{document}", ""]), codes, also=also,
+        key=_key_of_the_same(map_path, digests))
     warnings += code_warnings
     tex.write_text(latex, encoding="utf-8", newline="\n")
 
     worksheet_pdf, labels, positions = compile_worksheet(tex, engine, positions=True) if pdf else (None, [], {})
     pages, page_warnings = page_map(labels or whole.labels, whole.info, key, positions)
     warnings += page_warnings
-    map_path = folder / f"{stem}.json"
     numbers: List[str] = []
     copies_pdf = copies_list = None
+    copy_labels: List[str] = []
     previous: dict = {}
     copy_pages: Dict[Hand, List[dict]] = {deal.hands[0]: pages}
     if copies and key is None:
@@ -527,16 +577,20 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         if copies:
             numbers = copy_numbers(copies, keep=previous.get("copies") or [])
             bodies = ["\n".join(pages_for(hand).lines) for hand in deal.hands] if deal.dealt else None
-            copies_pdf, copies_list, labels, positions = _write_copies(
+            copies_pdf, copies_list, copy_labels, positions = _write_copies(
                 latex, numbers, names, folder, base, roster, pdf, engine, pages, warnings, bodies)
             if deal.dealt:
-                copy_pages, page_warnings = _copy_pages(deal, pages_for, labels, positions, key)
+                copy_pages, page_warnings = _copy_pages(deal, pages_for, copy_labels, positions, key)
                 warnings += [w for w in page_warnings if w not in warnings]
         else:
             numbers = list(previous.get("copies") or [])  # keep the numbers of copies printed before
     records = _records(first, problems, deal, folder)
-    dealt = _dealt_records(deal, numbers, pages, copy_pages) if copies and numbers and deal.dealt else \
+    dealt = _dealt_records(deal, numbers, pages, copy_pages, digests) if copies and numbers and deal.dealt else \
         {k: previous[k] for k in ("dealt", "page_lists") if k in previous and not copies}
+    if deal.unique:
+        dealt["unique"] = True
+    if handouts and numbers and names is None:  # with names, they're the roster's folder's: not the course's
+        dealt["handouts"] = f"{base}{HANDOUTS_SUFFIX}"
     map_path.write_text(json.dumps({
         "generated_by": GENERATED_BY,
         "assignment": manifest.name,
@@ -582,6 +636,13 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
                 if not error.expected:
                     warnings.append(f"{name}: student version, run: {error}")
 
+    handed_out = None
+    if handouts and numbers:
+        handed_out, more = write_handouts(
+            folder if roster is None else Path(roster).resolve().parent, base, numbers, deal.hands,
+            {p.choice: p.student for p in notebooks}, names, copies_pdf, tuple(copy_labels), checks == "find")
+        warnings += more
+
     rubric_pdf = answer_key = None
     if deal.dealt:
         from ._key import write_key
@@ -597,7 +658,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             warnings.append(f"the rubric wasn't rendered: {e}")
     build = AssignmentBuild(manifest, first, tex, worksheet_pdf, map_path, pages, rubric_pdf,
                             _said_once(warnings, deal), files,
-                            key, numbers if copies else [], copies_pdf, copies_list, problems, deal, answer_key)
+                            key, numbers if copies else [], copies_pdf, copies_list, problems, deal, answer_key,
+                            handed_out)
     assignment_record(build, read, [] if pdf else ["its PDFs"])
     return build
 
@@ -645,20 +707,16 @@ def _make_versions(deal: Deal) -> List[str]:
 
     :raises ValueError: if no draw of a version passes its checks
     """
-    from ..problems._vary import make_version, version_state
+    from ..problems._vary import make_versions, version_state
     from ._problem import find_problem
 
     warnings: List[str] = []
-    for choice in deal.choices:
-        if choice.version == "A":
-            continue
-        source = find_problem(choice.source)
-        if version_state(source, choice.version) == "built":
-            continue
-        made = make_version(choice.source, choice.version)
+    wanted = [c for c in deal.choices
+              if c.version != "A" and version_state(find_problem(c.source), c.version) != "built"]
+    for choice, made in zip(wanted, make_versions([(c.source, c.version) for c in wanted])):
         if not made.ok:
             raise ValueError(f"{deal.name(choice)}: {made.describe()}: python -m kilojoule.problems check "
-                             f"\"{choice.id or source.folder}\" says which givens' ranges lead to them")
+                             f"\"{choice.id or choice.source.parent}\" says which givens' ranges lead to them")
         warnings += [f"{deal.name(choice)}: {w}" for w in made.warnings]
     return warnings
 
@@ -675,8 +733,10 @@ def _values(deal: Deal, of: Dict[Choice, Problem]) -> List[str]:
         if choice.varied:
             problem.values = given_values(choice.source, choice.version)
             same.setdefault((choice.number, choice.entry, tuple(problem.values.items())), []).append(choice)
+    if deal.unique:
+        warnings += _shared(deal, same)
     for (number, *_), found in same.items():
-        if len(found) > 1:
+        if len(found) > 1 and not deal.unique:
             warnings.append(f"P{number}: versions {' and '.join(c.version for c in found)} of "
                             f"{found[0].id or found[0].name} came out with the same values: leave one out "
                             "(versions: [A, B, D]), or vary more")
@@ -687,6 +747,83 @@ def _values(deal: Deal, of: Dict[Choice, Problem]) -> List[str]:
                             "differ: " + ", ".join(f"{p.choice.label} {'none' if n is None else _fmt(n)}"
                                                    for n, p in points.items()))
     return warnings
+
+
+def _shared(deal: Deal, same: Dict[Tuple, List[Choice]]) -> List[str]:
+    """For a unique assignment, a line for each problem that some copies
+    have with the same values: the copies differ in their other problems"""
+    lines = []
+    for slot in deal.slots:
+        for option in slot.options:
+            name = f"P{slot.number}, {option.id or option.name}"
+            copies = sum(hand.choices[slot.number - 1].entry == option.entry for hand in deal.hands)
+            if copies < 2:
+                continue
+            if not option.varied or slot.version is not None:
+                why = "has no varied givens" if not option.varied else f"is version {slot.version} for everybody"
+                lines.append(f"{name} {why}, so it's the same on {copies} copies: they differ in their other problems")
+                continue
+            sets = sum(number == slot.number and entry == option.entry for number, entry, _ in same)
+            if sets < copies:
+                lines.append(f"{name} has only {sets} different sets of values for {copies} copies, so some share "
+                             "them: those differ in their other problems. Wider ranges or smaller steps give more")
+    return lines
+
+
+def _digests(deal: Deal, pages_for, head: List[str]) -> List[str]:
+    """For a unique assignment, a hash of each copy's pages: a later
+    build that adds copies keeps the key, and so the numbers, of those
+    already printed (:func:`_key_of_the_same`)"""
+    if not deal.unique:
+        return []
+    start = "\n".join([*head, deal.rules()])
+    return [hashlib.sha256("\n".join([start, *pages_for(hand).lines]).encode("utf-8")).hexdigest()[:16]
+            for hand in deal.hands]
+
+
+def _key_of_the_same(map_path: Path, digests: List[str]) -> Optional[str]:
+    """The key of the page map an earlier build wrote, if the copies it
+    has are the first of these, unchanged"""
+    try:
+        data = json.loads(map_path.read_text(encoding="utf-8"))
+        before = [data["dealt"][number]["digest"] for number in data["copies"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    n = min(len(before), len(digests))
+    return data.get("key") if n and before[:n] == digests[:n] else None
+
+
+def _keep_places(names: List[str], listing: Path, map_path: Path) -> Tuple[List[str], List[str]]:
+    """The roster's names in an earlier build's order, new ones last, so
+    each student keeps the copy they had; a student no longer in the
+    roster keeps a place too, or the others' copies would change
+
+    A list with fewer than half its names still in the roster is another
+    class's, and the roster is used as it is.
+
+    :returns: ``(names, warnings)``
+    """
+    import csv
+
+    try:
+        with open(listing, newline="", encoding="utf-8") as f:
+            rows = [(r["copy"], r["name"]) for r in csv.DictReader(f)]
+        printed = json.loads(map_path.read_text(encoding="utf-8"))["copies"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return names, []
+    if [number for number, _ in rows] != printed[:len(rows)]:
+        return names, []  # not this worksheet's
+    left, gone = list(names), []
+    for number, name in rows:
+        if name in left:
+            left.remove(name)
+        else:
+            gone.append(number)
+    if 2 * len(gone) >= len(rows):
+        return names, []
+    warnings = [f"copy {', '.join(gone)}: the student isn't in the roster now; still built, so the other copies "
+                f"stay as they are (delete {listing.name} to start over)"] if gone else []
+    return [name for _, name in rows] + left, warnings
 
 
 def _title_and_points(rubric: Path) -> tuple:
@@ -735,19 +872,22 @@ def _records(first: List[Problem], problems: List[Problem], deal: Deal, folder: 
     return records
 
 
-def _dealt_records(deal: Deal, numbers: List[str], pages: List[dict], copy_pages: Dict[Hand, List[dict]]) -> dict:
+def _dealt_records(deal: Deal, numbers: List[str], pages: List[dict], copy_pages: Dict[Hand, List[dict]],
+                   digests: List[str]) -> dict:
     """The page map's ``dealt``: each copy's version and problems, and for
     one whose pages aren't the worksheet's, which of ``page_lists`` has
     them"""
     lists: List[List[dict]] = []
     dealt = {}
-    for number, hand in zip(numbers, deal.hands):
+    for k, (number, hand) in enumerate(zip(numbers, deal.hands)):
         entry = {"version": hand.version or None, "problems": [c.label for c in hand.choices]}
         mine = copy_pages.get(hand, pages)
         if mine != pages:
             if mine not in lists:
                 lists.append(mine)
             entry["pages"] = lists.index(mine)
+        if digests:
+            entry["digest"] = digests[k]
         dealt[number] = entry
     return {"dealt": dealt, **({"page_lists": lists} if lists else {})}
 

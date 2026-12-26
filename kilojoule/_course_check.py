@@ -20,7 +20,7 @@ from .rubric._frontmatter import front_matter_value, split_front_matter
 
 #: an assignment file's keys
 ASSIGNMENT_KEYS = ("title", "date", "author", "profile", "problems", "appendix", "extra", "copies", "codes", "checks",
-                   "versions")
+                   "versions", "handouts")
 
 
 def kind(text: str) -> str:
@@ -147,6 +147,7 @@ def check_assignment(path: Path, text: str, note):
     copies = attempt(made._count, front, "copies", "copies", at=("copies",))
     attempt(made._extra, front, at=("extra",))
     attempt(made._codes, front, at=("codes",))
+    attempt(made._yes, front, "handouts", False, at=("handouts",))
     checks = front_matter_value(front, "checks")
     if checks and str(checks).strip().lower() not in CHECKS:
         note(f"{checks!r} isn't one of {', '.join(CHECKS)}", "checks")
@@ -166,6 +167,8 @@ def check_assignment(path: Path, text: str, note):
         return
     deal = attempt(plan_deal, path, copies or 0, None, front, at=("versions",) if front_matter_value(front, "versions") else
                    ("problems",))
-    if deal is not None and len(deal.letters) > 1 and not copies:
+    if deal is not None and deal.unique and not copies:
+        note("A different exam for every student needs copies: too, or a roster when it's built", "versions", severity="warning")
+    elif deal is not None and len(deal.letters) > 1 and not copies:
         note(f"This deals {len(deal.letters)} versions to numbered copies: give copies: too, or version: on a problem, "
              "for one version for everybody", "versions")

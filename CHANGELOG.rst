@@ -394,6 +394,15 @@ kiloJoule now needs Python 3.14.
     ``build_grading_packets(dealt=...)`` and
     ``combine_handwork(dealt=...)`` name and order the copies by
     version.
+  - A different exam for every student (roadmap feature 22, step 6):
+    ``versions: unique`` gives each numbered copy values no other copy
+    has, and stops if two exams would be the same.
+    ``<name>-Handouts/`` has a folder for each copy (or each student,
+    with a roster) with its PDF and its notebooks, the copy's number
+    typed in; ``handouts:`` makes them for any numbered copies. The key
+    has a row for each copy. Copies added later leave those already
+    printed as they are, and with a roster each student keeps their
+    copy. The build makes several versions at once.
   - A version's drawings show its values (roadmap feature 22, step 5):
     an SVG's labels that name a varied given (``m = 0.35 kg``), or have
     the ID ``given-NAME``, are filled in, matplotlib's labels drawn as

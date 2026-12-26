@@ -2279,7 +2279,7 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
   1. **Per offering.** A course file entry takes `version: C` or `vary: offering` (a letter picked from the repository's name). Each term's public repository then has its own numbers, so last term's posted solutions don't answer this term's homework. This is the gap D126 left.
   2. **Per copy, for numbered exams.** An assignment file takes `versions: 4`, and the copies are dealt versions so that neighbours differ. The copy number already on every page (D117) names the copy's versions.
   3. **Per student, for homework (later).** Each student needs a file of their own, handed out on Canvas rather than in the shared repository, and answer checking keyed by version. This waits until the first two are in use.
-  - *Recommended:* a few keyed versions per assignment rather than a fresh draw for every copy, so graders work from 4 keys rather than 40. `versions: per-copy` stays possible.
+  - *Recommended:* a few keyed versions per assignment rather than a fresh draw for every copy, so graders work from 4 keys rather than 40. `versions: per-copy` stays possible (`versions: unique` since step 6).
 
 - **D132, checking a draw.** Each version's solution is run headless (`build --execute`'s kernel), and the draw is rejected and redrawn (up to 20 tries) when:
   - it raises an error;
@@ -2375,7 +2375,16 @@ The user decided these 2026-12-24, taking each recommendation of the proposal: o
    - **Checked** on the 83 drawings of the HT examples and homework: with every given varied, 265 labels are filled as they are, and 138 values are in labels that would need an ID.
    - **`version.toml`** records each drawing's hash, so a changed drawing makes the version out of date.
    - **The pilot:** a three-copy exam in a scratch folder, with the travel mug and cold plate drawings filled, and a stove panel drawn to scale by a Given cell. A Given cell that was never run now gets a warning, since its figure is missing from the worksheet.
-6. **Per student** (D131, level 3), when wanted: a file per student and answer checking keyed by version.
+6. ~~**Per student** (D131, level 3): a different exam for every student, and a folder of files for each.~~ (done 2026-12-25, at the user's request: an option beside `versions: N`). `versions: unique` (`per-copy`, which only gave each copy its own letter, now means the same); see [a different exam for every student](assignments.md#a-different-exam-for-every-student). Choices made in building it:
+   - **Different is a guarantee**, not a likelihood: letters are dealt in order, passing over one whose values an earlier copy of the problem has (`_unique_letters`). A problem that runs out of values is shared, with a warning, while the whole exams still differ; else the build stops. A version whose first draw is rejected has other values than it was dealt for, so the deal is planned again once the versions are made.
+   - **Version A isn't dealt**: it's the bank's, and may have been seen.
+   - **Copies added keep the others' numbers.** The page map records a hash of each copy's pages; if those of the earlier build are unchanged, its key is kept. With a roster, students keep their places in `<name>-Copies.csv` and new names go last, which now holds for any roster build.
+   - **Handouts** (`_handouts.py`): `<name>-Handouts/<number>/`, or the student's name beside the roster, with the copy's PDF, split from the copies', and each problem's student version with `Copy = 48217` typed in. Publishing a course hands out these folders (`Copy 48217/`), or with names, none, with a warning.
+   - **Answer checking keyed by version** needed nothing new: each folder has its own version's hash file (`checks: find`).
+   - **The key** starts with a table a problem, a row a copy, and the build lists answers that copies share though their givens differ.
+   - **Versions are made side by side** (`make_versions`), one kernel for every two processors.
+   - **Pilot:** 20 copies of a scratch exam (HT-0003; one of HT-0037 and HT-0005 drawn), then 22: all different, each folder's PDF, notebooks and record agreeing, and the first 20 unchanged. 456 s for 20 from nothing, about 200 s of it compiling the copies.
+   - **Not yet:** a way to pass over the letters an earlier term's exam used; the same exam built again deals the same values.
 
 #### Step 1, done 2026-12-24: banks and IDs
 
@@ -3031,7 +3040,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D128 | `problem.toml` (feature 22) | **Decided** (2026-12-24, user): in `Solution/`: id, title, description, kind, `applies_to` facets from the bank's `bank.toml`, topics, minutes, `derived_from`, `[vary]`, `require`; `formulas` filled in by the build |
 | D129 | Varied givens (feature 22) | **Built** (2026-12-25, step 2; decided 2026-12-24, user): `#[vary=20..40 step=5]`, a list or strings on the given's line, in its units, the line's own value being version A; `[vary]` in `problem.toml` for labels, values that go together and distributions; one place per given |
 | D130 | Drawn values in the statement (feature 22) | **Built** (2026-12-25, step 2; decided 2026-12-24, user): a version is a rewritten copy of the solution notebook built as usual; `<!--[given D]-->` in Markdown and `%[given D]` in raw LaTeX replace the span before them; SVG labels that name the given or have the ID `given-D` filled (2026-12-25, step 5; not `{D}` placeholders, which version A would show); a warning when version A's value is left in the text or a drawing |
-| D131 | Versions (feature 22) | **Seeding, per offering and per copy built** (2026-12-25, steps 2–4; per student is step 6; decided 2026-12-24, user): letters seeded by ID, letter and a course-folder salt; used per offering (course file), per copy (`versions: N`, neighbours differ) and later per student; a few keyed versions recommended over a draw per copy |
+| D131 | Versions (feature 22) | **Built** (2026-12-25, steps 2–4 and 6; decided 2026-12-24, user): letters seeded by ID, letter and a course-folder salt; used per offering (course file), per copy (`versions: N`, neighbours differ) and per student (`versions: unique`, no two exams the same); a few keyed versions recommended over a draw per copy |
 | D132 | Checking a draw (feature 22) | **Built** (2026-12-25, step 2; decided 2026-12-24, user): run each version headless, redraw on errors, formula range warnings, solver failure, non-finite answers or failed `require` lines; `problems check ID --versions N` reports causes and givens that change no answer |
 | D133 | Where problems are found (feature 22) | **Decided** (2026-12-24, user): the formula library's four places, plus banks listed in `kilojoule.toml`; `kj.problems.search`/`get` and `python -m kilojoule.problems` |
 | D134 | Assignments from the bank (feature 22) | **Built** (2026-12-25, step 4; decided 2026-12-24, user): problems by ID or path, `draw: N` `from:` IDs or `where:` facets, `versions: N`; per-copy problems, versions, values and page lists in the map; rubrics by version and a key PDF |

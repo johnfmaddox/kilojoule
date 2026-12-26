@@ -35,7 +35,8 @@ commits. Pushing is left to you.
   exports and the files it needs. Never its source or ``Instructor/``.
 - An assignment file (Markdown listing ``problems:``) gets a folder with
   its worksheet and each problem folder it lists; with ``versions:``,
-  each version's in ``Version B/``.
+  each version's in ``Version B/``; with ``versions: unique``, each
+  copy's folder to hand out, in ``Copy 48217/``.
 - Anything else, a file or a folder, is copied as it is, except that
   problem folders inside a folder publish as problems, in their places.
 - ``solutions:`` and ``release:`` at the top are the defaults for every
@@ -494,6 +495,17 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None)
             if page_map.is_file():
                 files[(dest / f".{page_map.name}").as_posix()] = page_map
         dealt = read_dealt(entry.path)  # copies with different versions or problems: everything dealt
+        if dealt is not None and dealt.unique:  # each copy's folder, by its number
+            files.pop((dest / worksheet.name).as_posix(), None)  # the first copy's exam
+            if dealt.handouts is None:
+                warnings.append(f"{entry.written}: every copy is different, and the folders to hand out are named for "
+                                "the students, so none are published: hand them out one by one")
+                return files
+            for number in dealt.hands:
+                for src in sorted(p for p in (dealt.handouts / number).rglob("*") if p.is_file()):
+                    rel = src.relative_to(dealt.handouts).as_posix()
+                    files[(dest / f"Copy {rel}").as_posix()] = src
+            return files
         try:
             choices = dealt.choices if dealt is not None else [c for *_, c in rubric_items(entry.path)]
         except (ValueError, OSError) as e:

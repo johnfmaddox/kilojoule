@@ -279,7 +279,7 @@ versions: 4
 copies: 45
 ```
 
-- **`versions: 4`** deals versions A to D in turn, in printing order, so copies next to each other in the stack differ. A list picks the letters (`versions: [B, C, D]` keeps version A, the one in the bank, off the exam), and `versions: per-copy` gives each copy its own, which leaves nothing for a grader to compare between copies. `--versions` overrides it. A copy has one letter, printed on its cover beside its number, for all its problems; one with no varied givens is the same on every copy.
+- **`versions: 4`** deals versions A to D in turn, in printing order, so copies next to each other in the stack differ. A list picks the letters (`versions: [B, C, D]` keeps version A, the one in the bank, off the exam), and `versions: unique` gives every copy a [different exam](#a-different-exam-for-every-student). `--versions` overrides it. A copy has one letter, printed on its cover beside its number, for all its problems; one with no varied givens is the same on every copy.
 - **`draw: 2`** makes two problem numbers. The problems it draws from are split between them, so no copy gets one twice, and each is used about equally often, never on two copies in a row when there's a choice. The draw comes from the assignment's name and the course's salt, so building again deals the same, and asking for more copies adds to it.
 - **`from:`** lists IDs or paths; **`where:`** searches the banks as [`kj.problems.search()`](problems.md#searching) does. A search can find more problems as the bank grows, which changes the deal, so list the IDs for an exam once you've chosen.
 - **A version that isn't built**, or whose source changed since, is drawn and run first. `python -m kilojoule.problems check ID --versions 4` beforehand shows whether the ranges are good.
@@ -291,6 +291,37 @@ copies: 45
 - **`<name>-Worksheet.pdf`** is the first copy's exam, to look over.
 - **`<name>-Worksheet.json`** also lists every problem and version dealt (`choices`), each copy's (`dealt`), and the page lists of copies whose pages differ from the worksheet's.
 - **`<name>-Problems/<ID>/`**, for a problem listed by its ID: its student version, rubric and answers for this assignment, with version B's in `Versions/B/`. In the bank, only the versions made are added, in the problem's `Versions/`. A problem listed by path keeps its files in its own folder.
+
+#### A different exam for every student
+
+`versions: unique` deals each copy values of its own, so no two exams are the same:
+
+```yaml
+problems:
+  - HT-0117
+  - HT-0142
+versions: unique
+copies: 45
+```
+
+```
+python -m kilojoule.assignments build Exam1-Rubric.md                              # 45 copies, by number
+python -m kilojoule.assignments build Exam1-Rubric.md --roster ferpa/roster.csv    # one for each student, by name
+```
+
+- **What's different:** each copy's problems get values no other copy has. If a problem runs out (its ranges give 18 sets of values and there are 45 copies), some copies share its values but differ in another problem, and the build says so. It stops if two whole exams would be the same: vary more givens, or give them wider ranges or smaller steps. A problem with no varied givens is the same on every copy, which the build lists too.
+- **Different givens can have the same answer**, when a given cancels out of a part. The build lists the answers that copies share.
+- **Version A isn't dealt**, since it's the one in the bank.
+- **A folder to hand out for each copy**, `<name>-Handouts/48217/`, has that copy's exam as a PDF and its notebooks, with the copy number typed in (in a folder for each problem when there are several). With a roster, the folders are named for the students and go beside the roster. `handouts: true` (`--handouts`) makes them for any numbered copies, and `handouts: false` (`--no-handouts`) leaves them out.
+- **For homework**, add `checks: find`: each folder then has the check cells and its own version's hashes.
+- **Adding a copy later** (`copies: 46`, or a name added to the roster) leaves the copies already printed as they are, with their numbers, as long as the problems haven't changed. A student who leaves the roster keeps a copy, so nobody else's changes.
+- **The key** starts with tables of every copy's values and answers, a row a copy, in the order of the copy numbers. Each copy's [filled rubric](rubrics.md#copies-with-different-versions) has its own values, and correct answers are scored automatically against the copy's own version.
+- **The first build runs every version**, several at once, and draws its figures: about 8 minutes for 20 copies of two problems with their PDFs. Later builds run only what's new or changed.
+- **The same exam built again next term deals the same values.** They come from each problem's ID, the version's letter and the course's [salt](problems.md#building-a-version), so give a new term's exam other problems, or its course folder a new salt.
+
+A set number of versions is quicker to grade by hand, since a grader compares many copies with one page of the key; unique exams suit problems whose answers are mostly scored automatically.
+
+#### Sorting and grading them
 
 The scans sort as before, each copy by its own pages. Grading them by version is in [rubrics](rubrics.md#copies-with-different-versions).
 

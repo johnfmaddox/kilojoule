@@ -3,8 +3,9 @@
 
 ``<name>-Key.pdf`` is for the graders: a page for each problem and
 version dealt, with its given values and the answers of its rubric's
-items, then a list of the copies with what each was dealt. It has the
-answers and no names. A problem's values come from its varied givens, and
+items, then a list of the copies with what each was dealt. With
+``versions: unique`` it starts with tables of every copy's values and
+answers, a row a copy. It has the answers and no names. A problem's values come from its varied givens, and
 its answers from the answers file the build writes
 (``<name>-Answers.toml``).
 """
@@ -21,7 +22,7 @@ _PREAMBLE = r"""% Written by kilojoule.build_assignment; changes are lost when i
 \usepackage{iftex}
 \ifPDFTeX\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\usepackage{textcomp}\fi
 \usepackage[margin=0.9in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,longtable,array,multicol}
+\usepackage{amsmath,amssymb,booktabs,longtable,array,multicol,pdflscape}
 \usepackage[hidelinks]{hyperref}
 \IfFileExists{cancel.sty}{\usepackage{cancel}}{}
 \setlength{\parindent}{0pt}
@@ -65,17 +66,21 @@ def _figures(x: float) -> str:
     return f"{mantissa}\\times 10^{{{int(exponent)}}}" if e else text
 
 
-def _values_table(values: Dict[str, tuple]) -> List[str]:
-    from ._worksheet import _target_latex, _units_latex
+def _given(value: str, units: str) -> str:
+    """A given's value and units as LaTeX"""
+    from ._worksheet import _units_latex
 
-    rows = []
-    for name, (value, units) in values.items():
-        try:
-            float(value)
-            shown = f"${value}{f'\\ {_units_latex(units)}' if units else ''}$"
-        except ValueError:
-            shown = _escaped(value)
-        rows.append(f"${_target_latex(name)}$ & {shown}\\\\")
+    try:
+        float(value)
+    except ValueError:
+        return _escaped(value)
+    return f"${value}{f'\\ {_units_latex(units)}' if units else ''}$"
+
+
+def _values_table(values: Dict[str, tuple]) -> List[str]:
+    from ._worksheet import _target_latex
+
+    rows = [f"${_target_latex(name)}$ & {_given(*value)}\\\\" for name, value in values.items()]
     return ["\\subsection*{Given values}", "\\begin{tabular}{@{}l l@{}}", "\\toprule", *rows, "\\bottomrule",
             "\\end{tabular}"]
 
@@ -130,6 +135,75 @@ def _found_table(found: Dict[str, object]) -> List[str]:
             "\\begin{longtable}{@{}l l@{}}", "\\toprule", *rows, "\\bottomrule", "\\end{longtable}"]
 
 
+#: the most columns a table of the copies' values has, after the copy's number
+_COLUMNS = 7
+
+
+def _answers(choice) -> Dict[str, object]:
+    """The answers a choice asks for, or with none marked, its rubric
+    items' values"""
+    from ..rubric._answers import read_answers
+
+    items = {}
+    if choice.answers is not None and choice.answers.is_file():
+        items = read_answers(choice.answers)
+    asked = {t: v for e in items.values() for t, v in e["values"].items() if t in e["find"]}
+    return asked or _found(choice) or {t: v for e in items.values() for t, v in e["values"].items()}
+
+
+def _copies_tables(title: str, deal: Deal, problems, numbers: List[str]) -> tuple:
+    """For a unique assignment, each problem's values and answers, a row
+    a copy in the order of the copies' numbers
+
+    :returns: ``(LaTeX lines, warnings)``: a line for each problem with
+        answers that several copies share, though their givens differ
+    """
+    from ._worksheet import _inline_latex, _target_latex
+
+    of, lines, warnings = {p.choice: p for p in problems}, [], []
+    for slot in deal.slots:
+        for option in slot.options:
+            rows = [(number, hand.choices[slot.number - 1]) for number, hand in zip(numbers, deal.hands)
+                    if hand.choices[slot.number - 1].entry == option.entry]
+            if not rows or not option.varied or option.source is None:
+                continue
+            name = f"Problem {slot.number}: {_inline_latex(of[rows[0][1]].title)}"
+            values = {number: of[c].values for number, c in rows}
+            answers = {number: _answers(c) for number, c in rows}
+            warnings += _repeated(f"P{slot.number}, {option.id or option.name}", answers)
+            for heading, found in (("Given values", values), ("Answers", answers)):
+                columns = list(dict.fromkeys(name for number in found for name in found[number]))
+                for k in range(0, len(columns), _COLUMNS):
+                    some = columns[k:k + _COLUMNS]
+                    lines += [f"\\subsection*{{{name}: {heading.lower()}}}", "\\small",
+                              f"\\begin{{longtable}}{{@{{}}l{' l' * len(some)}@{{}}}}", "\\toprule",
+                              "Copy & " + " & ".join(f"${_target_latex(c)}$" for c in some) + "\\\\", "\\midrule",
+                              "\\endhead"]
+                    for number, _ in sorted(rows):
+                        shown = [_given(*found[number][c]) if heading == "Given values" else _quantity(found[number][c])
+                                 if c in found[number] else "" for c in some]
+                        lines.append(f"\\textbf{{{number}}} & " + " & ".join(shown) + "\\\\")
+                    lines += ["\\bottomrule", "\\end{longtable}", "\\normalsize"]
+    if not lines:
+        return [], []
+    return ["\\begin{landscape}", f"{{\\small {_inline_latex(title)}: key, for graders only}}\\par",
+            "\\section*{Every copy's values and answers}", *lines, "\\end{landscape}", "\\clearpage"], warnings
+
+
+def _repeated(name: str, answers: Dict[str, Dict[str, object]]) -> List[str]:
+    """A line if copies share an answer, to 4 figures, that a varied given
+    doesn't change (a mass that cancels, say)"""
+    found = {}
+    for target in dict.fromkeys(t for values in answers.values() for t in values):
+        shown = [_quantity(values[target]) for values in answers.values() if target in values]
+        if len(set(shown)) < len(shown):
+            found[target] = f"{target} ({len(set(shown))} different on {len(shown)} copies)"
+    if not found:
+        return []
+    return [f"{name}: no two copies have the same givens, but some have the same answer for "
+            f"{', '.join(found.values())}"]
+
+
 def key_latex(title: str, deal: Deal, problems, numbers: List[str]) -> tuple:
     """``(LaTeX, warnings)``: the key's document
 
@@ -141,11 +215,17 @@ def key_latex(title: str, deal: Deal, problems, numbers: List[str]) -> tuple:
     from ._worksheet import _inline_latex
 
     lines, warnings = [_PREAMBLE], []
+    if deal.unique and numbers:
+        tables, more = _copies_tables(title, deal, problems, numbers)
+        lines += tables
+        warnings += more
     for k, problem in enumerate(problems):
         choice = problem.choice
+        having = [number for number, hand in zip(numbers, deal.hands) if choice in hand.choices]
         about = [part for part in (
             f"Version {choice.version}" if choice.varied else "", choice.id,
-            f"{sum(choice in hand.choices for hand in deal.hands)} of {len(deal.hands)} copies" if numbers else "")
+            f"copy {having[0]}" if deal.unique and len(having) == 1 else
+            f"{len(having)} of {len(deal.hands)} copies" if numbers else "")
             if part]
         lines += ["\\clearpage" if k else "", f"{{\\small {_inline_latex(title)}: key, for graders only}}\\par\\medskip",
                   f"{{\\Large\\bfseries Problem {problem.number}: {_inline_latex(problem.title)}\\par}}",

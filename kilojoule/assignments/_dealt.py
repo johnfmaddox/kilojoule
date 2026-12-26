@@ -18,9 +18,11 @@ the numbered copies::
 - **A copy has one version letter.** ``versions: 4`` deals ``A``, ``B``,
   ``C``, ``D``, ``A`` ... in printing order, so the copies next to each
   other differ. Each of its problems is that version, or version A if
-  nothing in it varies. ``versions: [B, C, D]`` names the letters, and
-  ``versions: per-copy`` gives every copy one of its own. ``version: C``
-  on a problem gives it to every copy.
+  nothing in it varies. ``versions: [B, C, D]`` names the letters.
+  ``version: C`` on a problem gives it to every copy.
+- **Every copy can be different.** ``versions: unique`` gives each copy a
+  letter of its own, passing over letters that would repeat an earlier
+  copy's values, so no two exams are the same (:func:`_unique_letters`).
 - **A problem has one number.** ``draw: 2`` takes two of the exam's
   numbers and splits the problems it draws from between them, in turn, so
   a problem is Problem 1 on every copy that has it: one rubric, one
@@ -52,8 +54,10 @@ from ._layout import (INSTRUCTOR_FOLDER, RUBRIC_FOLDER, STUDENT_FOLDER, answers_
                       student_path)
 from ._problem import ProblemFolder
 
-#: ``versions:`` for a version of its own for each copy
-PER_COPY = "per-copy"
+#: ``versions:`` for a different exam on each copy
+UNIQUE = "unique"
+#: how many letters are looked at for each copy of a unique exam
+LOOK_AHEAD = 200
 #: the folder, after the assignment's name, of what's made for problems listed by ID
 PROBLEMS_SUFFIX = "-Problems"
 
@@ -228,11 +232,17 @@ class Deal:
     :ivar letters: the versions dealt in turn
     :ivar hands: a :class:`Hand` for each copy, in printing order (one,
         for an assignment without copies)
+    :ivar unique: whether each copy's exam is different (``versions:
+        unique``)
+    :ivar varied: for a unique one, what the versions are drawn from, as
+        text
     """
 
     slots: List[Slot]
     letters: List[str]
     hands: List[Hand]
+    unique: bool = False
+    varied: List[str] = field(default_factory=list)
 
     @property
     def choices(self) -> List[Choice]:
@@ -249,7 +259,7 @@ class Deal:
     def dealt(self) -> bool:
         """Whether copies can differ: versions, or more than one problem
         for a number"""
-        return len(self.letters) > 1 or any(len(s.options) > 1 for s in self.slots)
+        return self.unique or len(self.letters) > 1 or any(len(s.options) > 1 for s in self.slots)
 
     def name(self, choice: Choice) -> str:
         """What a report calls a choice: ``P1``, or ``P1, HT-0142 B``"""
@@ -262,7 +272,7 @@ class Deal:
         """The deal's rules, as text: part of what the worksheet's key is
         hashed from, so numbers are kept only for the same deal"""
         return json.dumps([[s.number, s.version, [c.id or c.entry for c in s.options]] for s in self.slots]
-                          + [self.letters])
+                          + [[UNIQUE, *self.varied] if self.unique else self.letters])
 
 
 # ------------------------------------------------------------ the file
@@ -280,9 +290,10 @@ def map_path(manifest) -> Path:
 
 
 def parse_versions(value, where: str = "versions") -> object:
-    """``versions:`` as a list of letters, or :data:`PER_COPY`
+    """``versions:`` as a list of letters, or :data:`UNIQUE`
 
-    :param value: a count, ``per-copy``, or a list of letters
+    :param value: a count, ``unique`` (``per-copy`` means the same), or a
+        list of letters
     :raises ValueError: for anything else
     """
     from ..problems._vary import letters
@@ -297,11 +308,11 @@ def parse_versions(value, where: str = "versions") -> object:
             raise ValueError(f"{where}: a version is listed twice: {', '.join(found)}")
         return found
     text = str(value).split(" #")[0].strip()
-    if text.lower().replace(" ", "-") == PER_COPY:
-        return PER_COPY
+    if text.lower().replace(" ", "-") in (UNIQUE, "per-copy"):
+        return UNIQUE
     if not text.isdigit() or int(text) < 1:
         raise ValueError(f"{where}: {text!r} should be how many versions to deal, a list of letters "
-                         f"([B, C, D]), or {PER_COPY}")
+                         f"([B, C, D]), or {UNIQUE} for a different exam on every copy")
     return letters(int(text), start=0)
 
 
@@ -454,8 +465,10 @@ def plan_deal(manifest, count: int = 0, versions=None, front=None) -> Deal:
     """What each of `count` copies gets
 
     :param versions: instead of the file's ``versions:``
+    :raises ValueError: when ``versions: unique`` can't give every copy a
+        different exam
     """
-    from ..problems._vary import find_salt, letters, seed
+    from ..problems._vary import find_salt, seed
     from ..rubric._frontmatter import front_matter_value, split_front_matter
 
     manifest = Path(manifest).resolve()
@@ -463,20 +476,111 @@ def plan_deal(manifest, count: int = 0, versions=None, front=None) -> Deal:
         front = split_front_matter(manifest.read_text(encoding="utf-8"))[0]
     slots = read_slots(manifest, front)
     turn = parse_versions(front_matter_value(front, "versions") if versions is None else versions)
-    if turn == PER_COPY:
-        turn = letters(max(count, 1), start=0)
-    if not any(option.varied and slot.version is None for slot in slots for option in slot.options):
-        turn = turn[:1]  # nothing to deal versions of
+    unique, drawn = turn == UNIQUE, None
     salt = find_salt(manifest.parent)[0]
     columns = []
     for slot in slots:
         rng = random.Random(seed(assignment_name(manifest), f"draw {slot.number}", 0, salt))
         columns.append(_deal_options(len(slot.options), max(count, 1), rng))
-    several = len(turn) > 1
+    if unique:
+        drawn = DrawnValues()
+        turn = _unique_letters(slots, columns, max(count, 1), manifest, drawn)
+    elif not any(option.varied and slot.version is None for slot in slots for option in slot.options):
+        turn = turn[:1]  # nothing to deal versions of
+    several = unique or len(turn) > 1
     hands = [Hand(turn[k % len(turn)] if several else "",
                   tuple(slot.choice(column[k], turn[k % len(turn)]) for slot, column in zip(slots, columns)))
              for k in range(max(count, 1))]
-    return Deal(slots, turn, hands)
+    return Deal(slots, turn, hands, unique, drawn.describe(slots) if unique else [])
+
+
+class DrawnValues:
+    """The values of problems' versions, to tell which are the same: a
+    version's own if it's built, else its first draw's (which its checks
+    may still reject, so a deal is planned again once they're built)"""
+
+    def __init__(self):
+        self._plans: Dict[Path, object] = {}
+        self._values: Dict[Tuple[Path, str], tuple] = {}
+
+    def plan(self, source: Path):
+        from ..problems._vary import read_plan
+
+        if source not in self._plans:
+            self._plans[source] = read_plan(source)
+        return self._plans[source]
+
+    def __call__(self, choice: Choice) -> tuple:
+        """A choice's problem and values, which another with the same
+        ones equals"""
+        key = (choice.source or choice.rubric, choice.version if choice.varied else "A")
+        if key not in self._values:
+            self._values[key] = (str(key[0]), *(self._drawn(choice) if choice.varied else ()))
+        return self._values[key]
+
+    def _drawn(self, choice: Choice) -> tuple:
+        from ..problems._vary import TRIES, VERSIONS_FOLDER, read_record, version_state
+        from ._problem import find_problem
+
+        plan, a = self.plan(choice.source), {}
+        for name, value in plan.version_a().items():
+            a[name] = value.value
+        found = a
+        if choice.version != "A":
+            if version_state(find_problem(choice.source), choice.version) == "built":
+                found = read_record(choice.source.parent / VERSIONS_FOLDER / choice.version).get("values") or {}
+            else:
+                for attempt in range(TRIES):
+                    found = {n: v.value for n, v in plan.draw(choice.version, attempt).items()}
+                    if any(found[n] != a[n] for n in found):
+                        break
+        return tuple(sorted((n, float(v) if isinstance(v, (int, float)) else v) for n, v in found.items()))
+
+    def describe(self, slots: List[Slot]) -> List[str]:
+        """What the versions of the slots' problems are drawn from"""
+        return [line for slot in slots for option in slot.options if option.varied
+                for line in self.plan(option.source).describe()]
+
+
+def _unique_letters(slots: List[Slot], columns: List[List[int]], count: int, manifest: Path,
+                    values: DrawnValues) -> List[str]:
+    """A letter for each copy, so that no two copies' exams are the same
+
+    Version A, the notebook as written, isn't dealt: it may be in a bank
+    others have seen. Each copy gets the first letter, of the next
+    :data:`LOOK_AHEAD`, whose problems all have values no earlier copy
+    has, or the one with the fewest that do. More copies continue the
+    same letters.
+
+    :raises ValueError: when a copy's exam would be an earlier one's
+    """
+    from ..problems._vary import letters
+
+    used, exams, dealt, start = set(), {}, [], 1
+    for k in range(count):
+        best = None
+        for n, letter in enumerate(letters(LOOK_AHEAD, start), start):
+            hand = [(slot, slot.choice(column[k], letter)) for slot, column in zip(slots, columns)]
+            exam = tuple(values(choice) for _, choice in hand)
+            if exam not in exams:
+                # a problem given in one version, or with nothing varied, is meant to be shared
+                shared = sum(v in used for v, (slot, c) in zip(exam, hand) if c.varied and slot.version is None)
+                if best is None or shared < best[0]:
+                    best = (shared, n, letter, exam)
+                if not shared:
+                    break
+            if not any(c.varied and slot.version is None for slot, c in hand):
+                break  # every letter gives the same exam
+        if best is None:
+            raise ValueError(f"{manifest.name}: versions: {UNIQUE}: only {k} different exam{'s' * (k != 1)} can be "
+                             f"dealt, not {count}: vary more givens (#[vary=...]), or give them wider ranges or "
+                             "smaller steps")
+        _, n, letter, exam = best
+        used.update(exam)
+        exams[exam] = k
+        dealt.append(letter)
+        start = n + 1
+    return dealt
 
 
 def _deal_options(options: int, count: int, rng: random.Random) -> List[int]:
@@ -533,11 +637,16 @@ class Dealt:
     :ivar map: the page map
     :ivar choices: every problem and version dealt, by number
     :ivar hands: copy number -> its :class:`Hand`
+    :ivar unique: whether every copy's exam is different
+    :ivar handouts: the folder of the copies' folders to hand out, or
+        ``None`` (none, or named for the students, beside their roster)
     """
 
     map: Path
     choices: List[Choice] = field(default_factory=list)
     hands: Dict[str, Hand] = field(default_factory=dict)
+    unique: bool = False
+    handouts: Optional[Path] = None
 
     @property
     def options(self) -> Dict[int, List[Choice]]:
@@ -583,7 +692,8 @@ def read_dealt(path) -> Optional[Dealt]:
         return None
     if not isinstance(data, dict) or not data.get("dealt"):
         return None
-    result = Dealt(path)
+    result = Dealt(path, unique=bool(data.get("unique")),
+                   handouts=path.parent / data["handouts"] if data.get("handouts") else None)
     labels = {}
     for problem in data.get("problems") or []:
         for record in problem.get("choices") or []:

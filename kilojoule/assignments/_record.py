@@ -231,6 +231,8 @@ def assignment_record(build, inputs, skipped=()) -> None:
     outputs = [build.tex, build.pdf, build.map, build.rubric, build.answer_key, *students]
     if build.copies_list is None:  # else they're with the roster, to be moved or deleted
         outputs.append(build.copies_pdf)
+        if build.handouts is not None:  # this build's folders, not one left from an earlier build
+            outputs += [p for number in build.copies for p in (build.handouts / number).rglob("*")]
     write_record(assignment_record_path(build.manifest), folder, inputs, outputs, build.warnings,
                  skipped=list(skipped), students={_relative(s, folder): sha256(s) for s in students})
 

@@ -164,8 +164,12 @@ def write_summary(path, matches, rows, versions=None) -> Path:
     :param versions: for copies that differ, student -> problem ->
         ``version B``: adds each item's count by version, since an item
         everyone with one version misses is usually that version's error
+        (left out when every student has a version of their own)
     """
     versions = versions or {}
+    pairs = [(n, text) for problems in versions.values() for n, text in problems.items() if _letter(text)]
+    if len(set(pairs)) == len(pairs):
+        versions = {}  # one student each: nothing to compare
     results: Dict[str, Dict[str, str]] = {}
     for student, problems in matches.items():
         for items in problems.values():

@@ -95,13 +95,14 @@ from ._bank import (
     roots,
 )
 from ._bank import record_use as _record_use
-from ._vary import CheckReport, Version, VaryError, check_versions, make_salt, make_version, read_plan
+from ._vary import (CheckReport, Version, VaryError, check_versions, make_salt, make_version, make_versions,
+                    read_plan)
 
 __all__ = ["get", "search", "browse", "all", "banks", "variants", "reload", "validate", "new_problem",
            "refresh_formulas", "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList",
            "ProblemFileWarning",
            "NewProblem", "Provenance", "Use", "Term", "BANK_FILE", "PROBLEM_FILE", "KINDS", "USE_KINDS", "ORIGINS",
-           "make_version", "check_versions", "read_plan", "make_salt", "Version", "CheckReport", "VaryError"]
+           "make_version", "make_versions", "check_versions", "read_plan", "make_salt", "Version", "CheckReport", "VaryError"]
 
 _library = Library()
 

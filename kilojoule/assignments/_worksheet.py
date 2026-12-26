@@ -673,12 +673,13 @@ def qrcode_available() -> bool:
     return bool(found.stdout.strip())
 
 
-def with_codes(latex: str, codes=True, also: str = "") -> tuple:
+def with_codes(latex: str, codes=True, also: str = "", key: Optional[str] = None) -> tuple:
     """`latex` with ``\\kjcodes{key}`` after ``\\usepackage{kjworksheet}``,
     which prints the pages' QR codes
 
     :param also: text the key is hashed from too: what the copies have
         that this worksheet doesn't (other versions, other problems)
+    :param key: the key to use instead: an earlier build's
     :returns: ``(latex, key, warnings)``: the key is ``None`` and the
         LaTeX as it was when `codes` is off or TeX has no ``qrcode.sty``
     """
@@ -686,7 +687,7 @@ def with_codes(latex: str, codes=True, also: str = "") -> tuple:
         return latex, None, []
     if not qrcode_available():
         return latex, None, ["TeX has no qrcode.sty (the qrcode package), so the pages have no QR codes"]
-    key = worksheet_key(latex + also)
+    key = key or worksheet_key(latex + also)
     assert latex.count(_KJWORKSHEET_LINE) == 1
     latex = latex.replace(_KJWORKSHEET_LINE, f"{_KJWORKSHEET_LINE}\n\\kjcodes{{{key}}}")
     return latex, key, []

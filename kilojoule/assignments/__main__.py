@@ -95,7 +95,11 @@ def main(argv=None) -> int:
                             "the copies and the list of numbers and names are written beside FILE")
     build.add_argument("--versions", metavar="N",
                        help="an assignment: deal N versions of its problems to the numbered copies, or the "
-                            "versions listed (A,C,D), or per-copy (default: the file's versions:)")
+                            "versions listed (A,C,D), or unique for a different exam on every copy (default: the "
+                            "file's versions:)")
+    build.add_argument("--handouts", action=argparse.BooleanOptionalAction, default=None,
+                       help="an assignment: write a folder for each copy, <name>-Handouts/: its pages and its "
+                            "notebooks (default: the file's handouts:, else only with versions: unique)")
     build.add_argument("--execute", action="store_true",
                        help="a problem: run its source first, in place, and save it")
     build.add_argument("--no-exports", action="store_true",
@@ -172,7 +176,7 @@ def main(argv=None) -> int:
                                       codes=False if args.no_codes else None, extra=args.extra,
                                       copies=args.copies, roster=args.roster, checks=args.checks,
                                       versions=args.versions.split(",") if args.versions and "," in args.versions
-                                      else args.versions)
+                                      else args.versions, handouts=args.handouts)
         except (RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1

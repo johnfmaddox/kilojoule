@@ -109,10 +109,11 @@ def test_entries_are_strings_or_have_options():
         front_matter_items("problems:\n  - A.ipynb\n    stray\n", "problems", ENTRY_OPTIONS)
 
 
-def test_versions_are_a_count_letters_or_per_copy():
+def test_versions_are_a_count_letters_or_unique():
     assert parse_versions(None) == ["A"] and parse_versions("4") == ["A", "B", "C", "D"]
     assert parse_versions("2  # two") == ["A", "B"]
-    assert parse_versions(["b", "D"]) == ["B", "D"] and parse_versions("per-copy") == "per-copy"
+    assert parse_versions(["b", "D"]) == ["B", "D"]
+    assert parse_versions("unique") == parse_versions("per-copy") == "unique"
     for bad in ("many", "0", ["B", "B"], ["1"]):
         with pytest.raises(ValueError, match="versions"):
             parse_versions(bad)
@@ -161,8 +162,9 @@ def test_a_problem_drawn_has_one_number(course):
 def test_a_version_for_everybody_and_one_for_each_copy(course):
     deal = plan_deal(_manifest(course, "  - problem: HT-0001\n    version: C\n"), 3)
     assert {h.choices[0].version for h in deal.hands} == {"C"} and not deal.dealt and deal.letters == ["A"]
-    deal = plan_deal(_manifest(course, "  - HT-0001\n", "versions: per-copy\n"), 3)
-    assert [h.version for h in deal.hands] == ["A", "B", "C"]
+    deal = plan_deal(_manifest(course, "  - HT-0001\n", "versions: unique\n"), 3)
+    # version A isn't dealt, and C, which drew B's value, is passed over
+    assert [h.version for h in deal.hands] == ["B", "D", "E"]
 
 
 # ------------------------------------------------------------ building
@@ -677,3 +679,225 @@ def test_checks_of_numbered_copies_leave_the_name_out(course, ran, capsys):
     assert check.anonymous and check.errors[0].value == f"Copy {jane}"
     assert "Doe" not in check.errors[0].first_line and "Jane" not in check.errors[0].first_line
     assert not any("Doe" in text for _, text in _lines(jane, "Rod", [], check, {}, "version A"))
+
+
+# ------------------------------------------------------------- unique
+
+
+UNIQUE = "versions: unique\ncopies: {}\n"
+
+
+def _exam(saved, number):
+    """A copy's problems and given values"""
+    found = []
+    for problem, label in zip(saved["problems"], saved["dealt"][number]["problems"]):
+        choice = next(c for c in problem["choices"] if c["label"] == label)
+        found.append((choice["entry"], tuple(choice["values"].items())))
+    return tuple(found)
+
+
+def test_no_two_copies_of_a_unique_exam_are_the_same(course):
+    # x takes 5 values besides version A's
+    deal = plan_deal(_manifest(course, "  - HT-0001\n", "versions: unique\n"), 5)
+    drawn = _vary.read_plan(course / "Bank" / "Rod")
+    assert len({drawn.draw(h.version)["x"].text for h in deal.hands}) == 5
+    assert "A" not in deal.letters and deal.dealt
+    with pytest.raises(ValueError, match="only 5 different exams can be dealt, not 6"):
+        plan_deal(_manifest(course, "  - HT-0001\n", "versions: unique\n"), 6)
+    with pytest.raises(ValueError, match="only 1 different exam can"):
+        plan_deal(_manifest(course, "  - HT-0003\n", "versions: unique\n"), 2)
+    # two problems give more: when one runs out of values, the exams differ in the other
+    two = _manifest(course, "  - HT-0001\n  - HT-0002\n", "versions: unique\n")
+    many = plan_deal(two, 15)
+    assert len(set(many.letters)) == 15
+    assert plan_deal(two, 20).hands[:15] == many.hands  # more copies continue the deal
+
+
+@needs_pandoc
+def test_a_unique_exam_as_built(course):
+    _, result, saved = _built(course, "  - HT-0001\n  - HT-0002\n  - HT-0003\n", UNIQUE.format(8))
+    assert len({_exam(saved, n) for n in result.copies}) == 8 and saved["unique"]
+    assert any("HT-0001 has only 5 different sets of values for 8 copies" in w for w in result.warnings)
+    assert any("HT-0003 has no varied givens, so it's the same on 8 copies" in w for w in result.warnings)
+    assert "every copy's exam is different" in result.report() and "P1, HT-0001: Rod (4 points): " in result.report()
+    key = result.answer_key.read_text(encoding="utf-8")
+    assert "Every copy's values and answers" in key and f"copy {result.copies[0]}" in key
+    with pytest.raises(ValueError, match="give copies: too"):
+        _built(course, "  - HT-0001\n", "versions: unique\n")
+
+
+@needs_pandoc
+def test_how_a_unique_exam_stands(course):
+    """Its build record (roadmap feature 24, step 5) has its handouts"""
+    from kilojoule.assignments._record import assignment_record_path, assignment_status, read_record
+
+    manifest, result, _ = _built(course, "  - HT-0001\n  - HT-0002\n", UNIQUE.format(3))
+    record = read_record(assignment_record_path(manifest))
+    handed = [f for f in record["outputs"] if f.startswith("Exam-Handouts/")]
+    assert {f.split("/")[1] for f in handed} == set(result.copies)
+    assert "made without" in assignment_status(manifest).why  # its PDFs
+    shutil.rmtree(result.handouts / result.copies[0])
+    path = assignment_record_path(manifest)
+    path.write_text(json.dumps({**record, "skipped": []}), encoding="utf-8")
+    status = assignment_status(manifest)
+    assert status.state == "stale" and "missing" in status.why
+
+
+def test_a_unique_exams_file_is_checked(course):
+    from kilojoule import settings
+
+    def said(extra):
+        manifest = _manifest(course, "  - HT-0001\n  - HT-0002\n", extra)
+        return [(f.severity, f.message) for f in settings.check(manifest)]
+
+    assert said(UNIQUE.format(3) + "handouts: false\n") == []
+    [(severity, message)] = said("versions: unique\n")
+    assert severity == "warning" and "needs copies: too, or a roster" in message
+    [(severity, message)] = said(UNIQUE.format(3) + "handouts: maybe\n")
+    assert severity == "error" and "should be true or false" in message
+    assert "only 25 different exams" in said(UNIQUE.format(90))[0][1]
+
+
+@needs_pandoc
+def test_copies_added_to_a_unique_exam_leave_the_others_as_they_are(course):
+    problems = "  - HT-0001\n  - HT-0002\n"
+    _, result, saved = _built(course, problems, UNIQUE.format(4))
+    _, more, again = _built(course, problems, UNIQUE.format(6))
+    assert more.key == result.key and more.copies[:4] == result.copies and len(more.copies) == 6
+    assert {n: again["dealt"][n] for n in result.copies} == saved["dealt"]
+    # a changed statement is another exam, with other numbers
+    source = course / "Bank" / "Rod" / "Rod.ipynb"
+    source.write_text(source.read_text(encoding="utf-8").replace("long.", "long, or so."), encoding="utf-8")
+    _, other, _ = _built(course, problems, UNIQUE.format(6))
+    assert other.key != result.key and not set(other.copies) & set(more.copies)
+
+
+@needs_pandoc
+def test_a_rejected_draw_is_dealt_again(course, monkeypatch):
+    """A version whose first draw fails its checks has other values than
+    it was dealt for; the exams are still all different"""
+    def run(path, plan, **kw):
+        bad = "Quantity(7," in path.read_text(encoding="utf-8")
+        return _vary.RunResult(causes={"require": ["x"]} if bad else {})
+
+    monkeypatch.setattr(_vary, "run_version", run)
+    _, result, saved = _built(course, "  - HT-0001\n", UNIQUE.format(4))
+    values = [_exam(saved, n) for n in result.copies]
+    assert len(set(values)) == 4 and "7 m" not in str(values)
+
+
+@needs_pandoc
+def test_each_copy_has_a_folder_to_hand_out(course):
+    _, result, saved = _built(course, "  - HT-0001\n  - HT-0002\n", UNIQUE.format(3))
+    root = course / "Exam" / "Exam-Handouts"
+    assert result.handouts == root and sorted(p.name for p in root.iterdir()) == sorted(result.copies)
+    for number in result.copies:
+        text = (root / number / "P1 Rod" / "Rod.ipynb").read_text(encoding="utf-8")
+        nb = json.loads(text)
+        assert f"Copy = {number}  # your exam's copy number" in text and "Copy = 0" not in text
+        x = dict(_exam(saved, number)[0][1])["x"].split()[0]
+        cells = "\n".join("".join(c["source"]) for c in nb["cells"])
+        assert f"The rod is ${x}\\ " in cells and "vary" not in cells
+        assert (root / number / "P2 Fin" / "Fin.ipynb").is_file()
+        assert not list((root / number).rglob(".solution_hashes"))  # an exam: no answer checks
+    # with checks, each folder has its own version's hashes
+    _, result, _ = _built(course, "  - HT-0001\n", UNIQUE.format(3) + "checks: find\n")
+    hashes = {(root / n / ".solution_hashes").is_file() for n in result.copies}
+    assert hashes == {True}
+    assert any("of an earlier build" in w for w in result.warnings)
+    # a set number of versions can have folders too, but only asked for
+    assert _built(course)[1].handouts is None
+    assert _built(course, extra="versions: 2\ncopies: 2\nhandouts: true\n")[1].handouts == root
+    with pytest.raises(ValueError, match="handouts"):
+        _built(course, "  - HT-0001\n", "handouts: true\n")
+
+
+@needs_pandoc
+def test_with_a_roster_a_student_added_changes_nobodys_exam(course, tmp_path):
+    roster = tmp_path / "ferpa" / "roster.txt"
+    roster.parent.mkdir()
+    roster.write_text("Doe, Jane\nRoe, Rick\nZoe, Zed\n", encoding="utf-8")
+    problems, extra = "  - HT-0001\n  - HT-0002\n", "versions: unique\n"
+    _, result, saved = _built(course, problems, extra, roster=roster)
+    folder = roster.parent / "Exam-Handouts"
+    assert result.handouts == folder and not (course / "Exam" / "Exam-Handouts").exists()
+    assert sorted(p.name for p in folder.iterdir()) == ["Doe, Jane", "Roe, Rick", "Zoe, Zed"]
+    assert "Doe" not in result.map.read_text(encoding="utf-8") and "handouts" not in saved
+
+    def listed():
+        with open(roster.parent / "Exam-Copies.csv", newline="", encoding="utf-8") as f:
+            return {r["name"]: r["copy"] for r in csv.DictReader(f)}
+
+    before = listed()
+    roster.write_text("Doe, Jane\nPoe, Ann\nZoe, Zed\n", encoding="utf-8")  # one added in the middle, one left
+    _, result, again = _built(course, problems, extra, roster=roster)
+    after = listed()
+    assert {n: after[n] for n in before} == before and after["Poe, Ann"] not in before.values()
+    assert all(_exam(again, n) == _exam(saved, n) for n in before.values())
+    gone = next(w for w in result.warnings if "isn't in the roster now" in w)
+    assert before["Roe, Rick"] in gone and "Roe" not in gone
+    # another class's roster starts over
+    roster.write_text("Coe, Cat\nMoe, Max\nDoe, Jane\n", encoding="utf-8")
+    _built(course, problems, extra, roster=roster)
+    assert list(listed()) == ["Coe, Cat", "Moe, Max", "Doe, Jane"]
+
+
+def test_folder_names_are_file_names():
+    from kilojoule.assignments._handouts import folder_names
+
+    assert folder_names(["12345", "23456"]) == ["12345", "23456"]
+    assert folder_names(["1", "2", "3", "4"], ["Doe, Jane", "doe, jane", "A/B: C.", "Roe"]) == [
+        "Doe, Jane 1", "doe, jane 2", "A B C", "Roe"]
+
+
+@needs_pandoc
+def test_publishing_a_unique_exam_hands_out_each_copy(course, tmp_path):
+    import datetime
+
+    from kilojoule._course_publish import _entry_files, read_course_file
+
+    _, result, _ = _built(course, "  - HT-0001\n  - HT-0002\n", UNIQUE.format(3))
+    (course / "C.md").write_text("---\ntitle: C\nrepo: https://x.org/me/C\ncontents:\n  .:\n    - Exam/Exam-Rubric.md\n"
+                                 "---\n", encoding="utf-8")
+    entry = read_course_file(course / "C.md").entries[0]
+    files = _entry_files(entry, datetime.date(2027, 1, 1), [], {})
+    assert all(f"Exam/Copy {n}/P1 Rod/Rod.ipynb" in files for n in result.copies)
+    assert not any("Version" in f or "Answers" in f or f.endswith("Exam-Worksheet.pdf") for f in files)
+    roster = tmp_path / "ferpa" / "roster.txt"
+    roster.parent.mkdir()
+    roster.write_text("Doe, Jane\nRoe, Rick\n", encoding="utf-8")
+    _built(course, "  - HT-0001\n  - HT-0002\n", "versions: unique\n", roster=roster)
+    warnings = []
+    files = _entry_files(entry, datetime.date(2027, 1, 1), warnings, {})
+    assert not any("Rod" in f or "Doe" in f for f in files) and any("one by one" in w for w in warnings)
+
+
+@needs_pandoc
+@needs_latex
+def test_each_copys_pdf_has_its_own_pages(course):
+    pypdf = pytest.importorskip("pypdf")
+    manifest = _manifest(course, "  - HT-0001\n  - HT-0002\n", UNIQUE.format(2))
+    result = build_assignment(manifest)
+    for number in result.copies:
+        reader = pypdf.PdfReader(result.handouts / number / "Exam.pdf")
+        assert reader.page_labels[:2] == ["Cover", "P1 Statement"]
+        assert all(number in page.extract_text() for page in reader.pages)
+
+
+def test_the_summary_leaves_out_versions_of_one_student_each(tmp_path):
+    from types import SimpleNamespace
+
+    from kilojoule.rubric._notes import write_summary
+
+    rows = [SimpleNamespace(id="P1.a.1", points=2, label="q", problem=1)]
+    for letters, has in (("BB", True), ("BC", False)):
+        path = write_summary(tmp_path / "s.csv", {"1": {}, "2": {}}, rows,
+                             {n: {1: f"version {v}"} for n, v in zip("12", letters)})
+        assert ("by version" in path.read_text(encoding="utf-8-sig")) == has
+
+
+def test_versions_run_side_by_side_come_back_in_order(tmp_path, monkeypatch):
+    folder = _problem(tmp_path, "Rod")
+    monkeypatch.setattr(_vary, "run_version", lambda path, plan, **kw: _vary.RunResult())
+    made = _vary.make_versions([(folder, letter) for letter in "BCDE"], jobs=3)
+    assert [v.letter for v in made] == list("BCDE") and all(v.ok for v in made)

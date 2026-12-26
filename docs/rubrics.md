@@ -480,7 +480,7 @@ build_grading_packets(list(copies), ["P1", "P2"], "Packets", combined="Combined/
 ```
 
 - **`dealt=`** takes the assignment file or its page map. `"P1"` is whichever problem 1 a copy has; a problem's ID or name gives a packet of only the copies dealt it.
-- **Packets are ordered by version**, with the version in each page's header, so all of version B is marked against one page of `<name>-Key.pdf`. `by_version=False` keeps the order of the list.
+- **Packets are ordered by version**, with the version in each page's header, so all of version B is marked against one page of `<name>-Key.pdf`. `by_version=False` keeps the order of the list. With `versions: unique`, the key's tables at the front have a row for each copy.
 - **The score sheet** has one set of rows for a problem's versions, since only the values differ. A number drawn from several problems has each one's rows, `P1-1`, `P1-2` …, and a copy is scored on the rows of the one it got; a score anywhere else is an error.
 - **`fill_rubrics()`** fills in each copy's own rubric, with its version's values. The totals' "possible" row is blank where the copies' points differ.
 - **`combine_rubrics("Exam-Rubric.md", copy="48217")`** gives one copy's rubric. Without `copy=`, a number drawn from several has them all, as `## Problem 1 (2 of 3): <title>`.
