@@ -20,7 +20,7 @@
       ``blackbody_fraction``, the fraction of a blackbody's emission
       below a wavelength, a function of λT
     - ``Quantity``, its short name ``qty`` (D61), ``Unknown``, and
-      ``cancel``, a term struck through and left out (D176)
+      ``cancel``, a term struck through and left out (D177)
     - every table column, whatever the preset: the ``states`` columns
       (``T``, ``p``, ``h``, ...), the ``processes`` columns (``q``, ``w``,
       ``Q``, ``W``, ``Qdot``, ``Wdot``) and their ``Delta_`` columns (D60)

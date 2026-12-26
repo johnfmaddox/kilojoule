@@ -1,4 +1,4 @@
-"""``cancel(x)`` in a calculation (roadmap D176): struck through on a
+"""``cancel(x)`` in a calculation (roadmap D177): struck through on a
 ``%%showcalc`` line, and left out of what runs"""
 
 import numpy as np

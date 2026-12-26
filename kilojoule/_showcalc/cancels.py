@@ -1,5 +1,5 @@
 """``cancel(x)`` on a calculated line: a term struck through and left out
-of the calculation (roadmap D176)::
+of the calculation (roadmap D177)::
 
     %%showcalc
     Q_in = m*(u[2] - u[1]) + cancel(Delta_KE) + cancel(W_out, 0, "rigid tank")

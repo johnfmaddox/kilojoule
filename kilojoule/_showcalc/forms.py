@@ -107,7 +107,7 @@ def render(renderer, node, name) -> Rendered:
 
 
 def _wrong(name) -> TypeError:
-    where = "" if name == "cancel" else "on a #= line, "  # cancel works in a calculation too (D176)
+    where = "" if name == "cancel" else "on a #= line, "  # cancel works in a calculation too (D177)
     return TypeError(f"{where}{name}(...) is written {_USAGE[name]}")
 
 
