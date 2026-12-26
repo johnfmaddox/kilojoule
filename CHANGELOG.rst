@@ -32,6 +32,13 @@ kiloJoule now needs Python 3.14.
   ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` take the objective
   as text, with its equations and limits after it, or as a function of
   the design variables. See docs/solver.md and docs/optimizer.md.
+- ``cancel(x)`` works in a calculation and a ``==`` statement, as well as
+  on a ``#=`` line: the term is struck through, and the line runs without
+  it, as 0 in a sum and 1 in a product, or with the value given in
+  ``cancel(x, v)``. It's also a function in plain Python, ``kj.cancel``.
+  A canceled base or exponent is left out too (``a*cancel(m)**2`` is
+  ``a``); a ``#=`` line's substituted form had 0 for it. See
+  docs/rubrics.md.
 - An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
   ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
   as an unknown, and nothing solved it.

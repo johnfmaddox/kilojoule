@@ -20,6 +20,8 @@ import pint
 from pint import UnitRegistry
 from pint.util import UnitsContainer as _UnitsContainer
 
+from ._cancel import Canceled as _Canceled
+
 # The inverse hyperbolic functions give a plain number, not an angle as
 # pint has it (arccosh(3) in rad), so a shape factor 2 pi L/arccosh(2z/D)
 # is in m, with no 1 rad/1 shown converting it
@@ -335,6 +337,8 @@ class TemperatureQuantity(UnitRegistry.Quantity):
             raise
 
     def __pow__(self, other):
+        if isinstance(other, _Canceled):
+            return self
         try:
             return super().__pow__(other)
         except pint.OffsetUnitCalculusError as error:
@@ -978,6 +982,8 @@ class SubstanceQuantity(TemperatureQuantity):
         raise sympy.SympifyError(self)
 
     def _add_sub(self, other, op):
+        if isinstance(other, _Canceled):
+            return NotImplemented
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)
             if a is not self:
@@ -989,6 +995,8 @@ class SubstanceQuantity(TemperatureQuantity):
             raise
 
     def _iadd_sub(self, other, op):
+        if isinstance(other, _Canceled):
+            return NotImplemented
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)
             if a is not self:  # changes units: not in place
@@ -1000,6 +1008,8 @@ class SubstanceQuantity(TemperatureQuantity):
             raise
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        if isinstance(other, _Canceled):
+            return NotImplemented
         sign = _sign(units_op or magnitude_op)
         a = self
         if sign == 1:
@@ -1010,6 +1020,8 @@ class SubstanceQuantity(TemperatureQuantity):
         return super()._mul_div(other, magnitude_op, units_op, **kwargs)
 
     def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        if isinstance(other, _Canceled):
+            return NotImplemented
         sign = _sign(units_op or magnitude_op)
         a = self
         if sign == 1:

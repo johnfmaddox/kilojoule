@@ -107,7 +107,8 @@ def render(renderer, node, name) -> Rendered:
 
 
 def _wrong(name) -> TypeError:
-    return TypeError(f"on a #= line, {name}(...) is written {_USAGE[name]}")
+    where = "" if name == "cancel" else "on a #= line, "  # cancel works in a calculation too (D176)
+    return TypeError(f"{where}{name}(...) is written {_USAGE[name]}")
 
 
 def _is_text(node) -> bool:
@@ -172,7 +173,8 @@ def cancel_parts(node) -> tuple:
 
 def _cancel(renderer, node, name):
     term, value, reason = cancel_parts(node)
-    shown = renderer.render(term)
+    with renderer.canceled(term):
+        shown = renderer.render(term)
     symbolic, numeric = f"\\cancel{{ {shown.symbolic} }}", shown.numeric
     if value is not None:
         # \cancelto isn't in KaTeX, which draws a notebook's math in VS
@@ -454,6 +456,19 @@ def _strip(node):
                 return left
             node.left = left if left is not None else _constant(1, node.left)
             node.right = right
+            return node
+        case ast.BinOp(op=ast.Pow()):
+            left, right = _strip(node.left), _strip(node.right)
+            if left is None or right is None:
+                return left
+            node.left, node.right = left, right
+            return node
+        case ast.Call(func=ast.Attribute(value=value, attr="to")):
+            # a conversion of what's left
+            value = _strip(value)
+            if value is None:
+                return None
+            node.func.value = value
             return node
         case ast.UnaryOp(op=ast.USub() | ast.UAdd()):
             operand = _strip(node.operand)

@@ -44,6 +44,7 @@ from kilojoule.organization import QuantityTable, ProcessTable
 from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
 from kilojoule._sources import Sources
 from kilojoule._showcalc.unknowns import Design, Unknown
+from kilojoule._cancel import cancel
 # an independent variable, a derivative and a value at a point (kj.Variable,
 # kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name
 from kilojoule._showcalc.calculus import Integral, Variable, at, d
@@ -138,7 +139,7 @@ params.reset()
 # ``from kilojoule import *``: the functions and constants, no variable
 # names (D56), as ``from sympy import *`` defines no ``x``. The columns
 # come from ``from kilojoule.symbols import *``; the rest is kj.<name>.
-__all__ = ["Quantity", "qty", "Unknown"]
+__all__ = ["Quantity", "qty", "Unknown", "cancel"]
 __all__ += _math.__all__  # a form editors (Pylance) follow
 
 

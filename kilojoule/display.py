@@ -35,6 +35,7 @@ from ._showcalc import (
     debug_logging,
     parse_cell,
 )
+from ._showcalc import cancels as _cancels
 from ._showcalc import conversions as _conversions
 from ._showcalc import equations as _equations
 from ._showcalc import formulas as _formulas
@@ -944,6 +945,7 @@ def _optimizer_latex(node, value) -> str:
 def _source_note(node, source):
     """Exception note pointing at a failing statement, numbered as cell
     lines (the ``%%showcalc`` line is line 1)"""
+    source = getattr(node, "kilojoule_source", source)  # with its canceled terms
     numbered = "\n".join(
         f"{node.lineno + i + 1}\t{line}" for i, line in enumerate(source.split("\n"))
     )
@@ -1000,6 +1002,7 @@ class FormatCalculation:
         tex=None,
         factors=None,
         solver_source=None,
+        canceled=None,
         **kwargs,
     ):
         """
@@ -1042,8 +1045,12 @@ class FormatCalculation:
             unknown the line makes (the solver's), from its node, when
             that isn't ``ast.unparse`` (a formula expanded, see
             :mod:`kilojoule._showcalc.formulas`) (Default value = None)
+        :param canceled: the right side with its canceled terms
+            (:mod:`kilojoule._showcalc.cancels`), for the symbolic form;
+            `input_node` doesn't have them (Default value = None)
         :param **kwargs: unused
         """
+        self.canceled = canceled
         self.namespace = get_caller_namespace() if namespace is None else namespace
         self.lenient = lenient
         self.unknown = False
@@ -1102,11 +1109,16 @@ class FormatCalculation:
             return shown  # the substituted step already reads 250 K
         return f"{absolute} = {shown}"
 
-    def _with_tex(self, rhs):
+    def _with_tex(self, rhs, renderer=None):
         """The rendered right side `rhs`, with a ``#[tex.symbolic="…"]``
-        marker's LaTeX as its symbolic form"""
+        marker's LaTeX as its symbolic form, or its canceled terms struck
+        through in it"""
         if self.tex.get("symbolic"):
             return Rendered(self.tex["symbolic"], rhs.numeric)
+        if self.canceled is not None and renderer is not None:
+            symbolic, compound = _cancels.symbolic(self.canceled, self.namespace, self.lenient, self.input_lines)
+            renderer.iscomplex = renderer.iscomplex or compound
+            return Rendered(symbolic, rhs.numeric)
         return rhs
 
     def _tex_parts(self) -> dict:
@@ -1165,7 +1177,7 @@ class FormatCalculation:
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
-        rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)))
+        rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)), renderer)
         if (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)
                 and renderer.process_entry(node.targets[0]) is not None):
             # processes[1, 2, 'path'] = 'isentropic': the path as text (D59)
@@ -1284,7 +1296,7 @@ class FormatCalculation:
                 renderer.plan = _conversions.plan(evaluator, self.namespace)
                 renderer.plan.add(value_node, renderer.plan.wanted_units(node.value))
             rhs = renderer.displayed(value_node, renderer.render(value_node))
-        rhs = self._with_tex(rhs)
+        rhs = self._with_tex(rhs, renderer)
         source = None if declaration else self.solver_source(node.value)
         for target in node.targets:
             self._make_unknown(evaluator, target, value, depends, source)
@@ -2546,6 +2558,7 @@ class Calculations:
         lenient = self.lenient
         if lenient is None:
             return False
+        node = _cancels.without(node, self.namespace)
         lenient.begin(node.lineno + 1, node)
         missing = lenient.missing(node, assigned_inside=True)
         if not missing:
@@ -2599,16 +2612,22 @@ class Calculations:
         """
         from .formulas._formula import range_notes
 
-        expansion = _formulas.expand(node, self.namespace, self.input_lines)
+        canceled = self._canceled(node, source_code)
+        if canceled is None:
+            expansion = _formulas.expand(node, self.namespace, self.input_lines)
+        else:
+            # it runs, and is shown but for its symbolic form, without them
+            node, source_code = canceled.node, canceled.source
+            expansion = _cancels.expand(canceled, self.namespace, self.input_lines)
         # in a loop or an if, a range warning stays a warning: a loop's
         # lines don't show the notes under a statement
         collect = contextlib.nullcontext([]) if self._in_compound else range_notes()
         with collect as outside:
             if expansion is None:
-                markdown, value = self._format_plain(node, source_code, options)
+                markdown, value = self._format_plain(node, source_code, options, canceled=canceled)
             else:
                 with expansion.bound():
-                    markdown, value = self._format_plain(node, source_code, options, expansion)
+                    markdown, value = self._format_plain(node, source_code, options, expansion, canceled)
         shown_with = isinstance(value, (FormatCalculation, Equation))
         notes = (expansion.notes() if expansion is not None and shown_with else [])
         notes += [note.markdown for note in outside]
@@ -2618,6 +2637,16 @@ class Calculations:
             for note in outside:
                 note.warn()
         return markdown, value
+
+    def _canceled(self, node, source_code):
+        """Statement `node` with its canceled terms (``cancel(x)``) and
+        without, a :class:`~kilojoule._showcalc.cancels.Statement`, or
+        ``None`` if it cancels nothing"""
+        try:
+            return _cancels.read(node, source_code, self.namespace)
+        except (TypeError, ValueError) as e:
+            e.add_note(_source_note(node, source_code))
+            raise
 
     @staticmethod
     def _with_notes(markdown, value, notes):
@@ -2632,10 +2661,10 @@ class Calculations:
             return value.output_string
         return f"{markdown}\n\n{text}" if markdown else markdown
 
-    def _format_plain(self, node, source_code, options=None, expansion=None):
+    def _format_plain(self, node, source_code, options=None, expansion=None, canceled=None):
         """:meth:`_format_statement`, with the formula calls in `expansion`
         (an :class:`~kilojoule._showcalc.formulas.Expansion`) shown
-        expanded, if given"""
+        expanded, if given, and the terms `canceled` struck through"""
         lenient = None if self._in_compound else self.lenient
         call = self._optimization_call(node)
         if call is not None:
@@ -2648,7 +2677,7 @@ class Calculations:
                                            or _equations.is_limit(node.value)):
             # lhs == rhs: an equation, checked when its values are known;
             # x >= 0.88: a limit, checked the same way
-            equation = self._comparison(node, source_code, lenient, options, expansion)
+            equation = self._comparison(node, source_code, lenient, options, expansion, canceled)
             return ("" if equation.hide else equation.markdown()), equation
         if isinstance(node, ast.Expr):
             if lenient is not None and isinstance(node.value, ast.TemplateStr):
@@ -2716,8 +2745,15 @@ class Calculations:
                 equation = Evaluator(self.namespace).outcome(target).value
                 return ("" if equation.hide else equation.markdown()), equation
         shown = node if expansion is None else expansion.node
+        written = None
+        if canceled is not None:
+            written = canceled.written
+            written = (as_assignment(written) if isinstance(written, ast.AugAssign) else written).value
+        assignment = as_assignment(shown) if isinstance(shown, ast.AugAssign) else shown
+        if hasattr(shown, "kilojoule_source"):
+            assignment.kilojoule_source = shown.kilojoule_source
         formatted_calc = FormatCalculation(
-            as_assignment(shown) if isinstance(shown, ast.AugAssign) else shown,
+            assignment,
             namespace=self.namespace,
             progression=self.progression,
             verbose=self.verbose,
@@ -2731,13 +2767,14 @@ class Calculations:
             emph=options is not None and options.emph,
             tex=options.tex if options is not None else None,
             factors=options.factors if options is not None else None,
+            canceled=written,
             raise_errors=False,
             lenient=lenient,
             **self.kwargs,
         )
         return formatted_calc.output_string, formatted_calc
 
-    def _comparison(self, node, source_code, lenient, options=None, expansion=None):
+    def _comparison(self, node, source_code, lenient, options=None, expansion=None, canceled=None):
         """A ``lhs == rhs`` statement (or a chain, ``a == b == c``) as a
         :class:`_CheckedEquation`
 
@@ -2778,6 +2815,11 @@ class Calculations:
             for side in shown:
                 renderer.plan.add(side, renderer.plan.value_units(side))
         rendered = [renderer.displayed(side, renderer.render(side)) for side in shown]
+        if canceled is not None:
+            compared = canceled.written.value
+            lines = self.input_lines if expansion is None else expansion.lines
+            rendered = [Rendered(_cancels.symbolic(side, self.namespace, lenient, lines)[0], r.numeric)
+                        for side, r in zip([compared.left, *compared.comparators], rendered)]
         values = None
         if bare and not unknown:
             # the values the call gives (a Balance), in the formula's units
@@ -3229,6 +3271,9 @@ class Calculations:
     def _run_statement(self, node, source_code):
         """Run an assignment or expression without formatting it (in a
         pass of a loop that isn't shown)"""
+        canceled = self._canceled(node, source_code)
+        if canceled is not None:
+            node, source_code = canceled.node, canceled.source
         try:
             if isinstance(node, ast.Expr):
                 eval(source_code, self.namespace)

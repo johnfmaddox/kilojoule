@@ -895,7 +895,8 @@ def test_cancel():
      "Limit(f, x)", "Limit(f, x, 0, 'up')", "underbrace(x)", "tex.vec(x, n=1)", "tex.my_macro(x)"],
 )
 def test_a_display_form_written_otherwise_is_an_error(text):
-    with pytest.raises(TypeError, match="on a #= line"):
+    match = r"^cancel\(\.\.\.\) is written" if text.startswith("cancel") else "on a #= line"
+    with pytest.raises(TypeError, match=match):
         _calc(f"#= y = {text}\n")
 
 
@@ -1039,9 +1040,10 @@ def test_tex_commands():
 
 
 def test_display_forms_are_rendered_only_on_equation_lines():
-    output = _calc("x = 2\ny = cancel(x)\n").cell_output
-    assert r"\cancel" not in output and r"\mathrm{ cancel }" in output
-    assert "if it's meant as `cancel(…)`, a display form, write it on a `#=` line" in output
+    # (cancel is one in a calculation too: test_cancel.py)
+    output = _calc("x = 2\ny = Sum(x)\n").cell_output
+    assert r"\sum" not in output and r"\mathrm{ Sum }" in output
+    assert "if it's meant as `Sum(…)`, a display form, write it on a `#=` line" in output
 
 
 def test_a_display_forms_variables_outside_it_are_values():

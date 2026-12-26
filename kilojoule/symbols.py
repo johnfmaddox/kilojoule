@@ -19,7 +19,8 @@
       ``exp1``, the exponential integral $E_1$; and
       ``blackbody_fraction``, the fraction of a blackbody's emission
       below a wavelength, a function of λT
-    - ``Quantity``, its short name ``qty`` (D61), and ``Unknown``
+    - ``Quantity``, its short name ``qty`` (D61), ``Unknown``, and
+      ``cancel``, a term struck through and left out (D176)
     - every table column, whatever the preset: the ``states`` columns
       (``T``, ``p``, ``h``, ...), the ``processes`` columns (``q``, ``w``,
       ``Q``, ``W``, ``Qdot``, ``Wdot``) and their ``Delta_`` columns (D60)
@@ -35,7 +36,7 @@
 
 from kilojoule import _math
 from kilojoule._math import *
-from kilojoule import Quantity, qty, Unknown
+from kilojoule import Quantity, qty, Unknown, cancel
 
 # the states columns (kilojoule._setup.COLUMNS)
 from kilojoule import (
@@ -59,7 +60,7 @@ from kilojoule import (
 )
 
 __all__ = [
-    "Quantity", "qty", "Unknown",
+    "Quantity", "qty", "Unknown", "cancel",
     # states columns
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
     "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",

@@ -329,6 +329,27 @@ class Renderer:
         finally:
             self._bound, self._form_bound = saved
 
+    @contextlib.contextmanager
+    def canceled(self, term):
+        """Render `term`, a canceled one: a calculated line doesn't read
+        its names, so one that isn't defined is a symbol rather than an
+        unknown, and it may have display forms (``cancel(d(E)/d(t))``)
+        whose names the notebook doesn't use"""
+        if self.forms or getattr(self.evaluator, "lenient", None) is None:
+            yield
+            return
+        from . import forms
+        from .evaluate import Evaluator
+
+        namespace = self.evaluator.namespace
+        used = {(forms.form_name(node) or "").split(".")[0] for node in ast.walk(term)}
+        saved = self.evaluator, self.forms
+        self.evaluator, self.forms = Evaluator(namespace), not any(name in namespace for name in used)
+        try:
+            yield
+        finally:
+            self.evaluator, self.forms = saved
+
     def _mentions_bound(self, node) -> bool:
         """Whether `node` reads a variable a display form binds"""
         return bool(self._form_bound) and any(
@@ -1127,7 +1148,13 @@ class Renderer:
         """``"d"`` or ``"at"`` for a call of ``kj.d`` or ``kj.at`` (the
         kilojoule module under any name), which a code line shows as a
         ``#=`` line shows ``d`` and ``at`` (roadmap feature 4, D100,
-        D102); else ``None``"""
+        D102), or ``"cancel"`` for a canceled term (:mod:`.cancels`); else
+        ``None``"""
+        if getattr(self.evaluator, "cancels", False) and isinstance(node, ast.Call):
+            from . import forms
+
+            if forms.form_name(node) == "cancel":
+                return "cancel"
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in ("d", "at", "Integral") and isinstance(node.func.value, ast.Name)):
             return None

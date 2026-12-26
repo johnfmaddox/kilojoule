@@ -1719,7 +1719,9 @@ class Session:
                 if isinstance(name, str) and _is_display_form(name):
                     # cancel(x) on a calculation: a #= line's display form
                     call = "tex.NAME(…)" if name == "tex" else f"{name}(…)"
-                    text += f"; if it's meant as `{call}`, a display form, write it on a `#=` line"
+                    where = ("an assignment or an equation, or use `kj.cancel`" if name == "cancel"
+                             else "a `#=` line")
+                    text += f"; if it's meant as `{call}`, a display form, write it on {where}"
             elif entry.kind == "placeholder":
                 text = f"{symbol(name)} is still to do, in an earlier cell; used on {lines(used_on)}"
             else:

@@ -175,7 +175,20 @@ A `#=` line is never run, so it can show what Python can't write: a canceled ter
 - `Sum`, `Product`, `Integral` and `Limit` take sympy's arguments, in sympy's order.
 - A side that's a comparison (`#= Integral(delta(Q)/T, closed=True) <= 0`) has no parentheses around it.
 - A form written another way (`cancel()`, `Limit(f, x)`) is an error that shows how it's written.
-- Display forms work only on `#=` lines and in `kj.Equation("…")`. On a calculation or a `==` statement they're ordinary calls: plain Python raises `NameError`, and `%%showcalc` lists the name as undefined, with a note to write it on a `#=` line.
+- Display forms work only on `#=` lines and in `kj.Equation("…")`, except `cancel`, which works in calculations too (below). On a calculation or a `==` statement the others are ordinary calls: plain Python raises `NameError`, and `%%showcalc` lists the name as undefined, with a note to write it on a `#=` line.
+
+**Canceled terms in a calculation.** `cancel(…)` is written the same way in an assignment or a `==` statement. The term is struck through in the symbolic form, and the line runs without it:
+
+```python
+%%showcalc
+Q_in = m*(u[2] - u[1]) + cancel(Delta_KE) + cancel(W_out, 0, "rigid tank")
+cancel(d(E_cv)/d(t)) == Qdot - Wdot     # the solver has 0 == Qdot - Wdot
+```
+
+- `cancel(x)` counts as 0 in a sum and 1 in a product, and `cancel(x, v)` as `v`, as on a `#=` line. `x` isn't read, so `Delta_KE` doesn't have to be defined, and a misspelled name inside `cancel` isn't reported.
+- A right side that's canceled whole has no value to give: `W = cancel(m*w)` is an error, and `W = cancel(m*w, 0)` is 0.
+- `cancel` is also a function in plain Python (`kj.cancel`, and `from kilojoule.symbols import *` has it), with the same value: `5*kW + cancel(b)` is 5 kW. There `b` has to be defined, as in any call. An `if`'s condition and a function's body in a `%%showcalc` cell use it this way.
+- If a notebook uses the name `cancel` for something else, that's what it means there; `kj.cancel(…)` still works.
 
 **Raw LaTeX in an equation.** `$…$` inside a side is shown as written, on both lines: `#= q = $-k\nabla T$`. A whole line of it, `#= $\oint \frac{\delta Q}{T} \le 0$`, takes markers (`box`, labels, rubric points, `tex.*`), which a raw string can't. It has no values to substitute, so `show=n` on it shows it as written, with a warning. An `=` or a `#` inside `$…$` is part of the LaTeX. A `$…$` that's an argument of `tex.NAME` is passed as written: `tex.textcolor($gray$, x)`. The LaTeX has to work in KaTeX (VS Code) and in LaTeX (the PDF), as for [raw LaTeX options](#raw-latex).
 
