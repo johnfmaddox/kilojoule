@@ -5,6 +5,7 @@ plain Python and in ``%%showcalc``."""
 
 import math
 
+import numpy as np
 import pytest
 import sympy
 
@@ -334,6 +335,21 @@ def test_a_definite_integral_of_known_values_is_a_value():
     assert distance.to("m").magnitude == pytest.approx(9.0, rel=1e-12)
     constant = kj.Integral(Quantity(5, "W"), (t, Quantity(0, "s"), Quantity(1, "min")))
     assert constant.to("J").magnitude == pytest.approx(300.0, rel=1e-12)
+
+
+@pytest.mark.parametrize("function, exact", [
+    (lambda t: np.exp(-t / Quantity(35, "min")), 35 * (1 - math.exp(-60 / 35))),
+    (lambda t: np.exp(-t / Quantity(1, "hr")), 60 * (1 - math.exp(-1))),
+    (lambda t: np.sin(2 * np.pi * t / Quantity(2, "hr")), 120 / math.pi),
+    (lambda t: np.sqrt(t / Quantity(1, "min")), 60**1.5 / 1.5),
+    (lambda t: np.log(1 + t / Quantity(60, "min")), 60 * (2 * math.log(2) - 1)),
+    (lambda t: np.arctan(t / Quantity(60, "min")), 60 * (math.pi / 4 - math.log(2) / 2)),
+])
+def test_a_math_function_of_a_variable_is_integrated(function, exact):
+    t = kj.Variable("min")
+    limits = Quantity(0, "min"), Quantity(60, "min")
+    assert kj.Integral(function(t), (t, *limits)).to("min").magnitude == pytest.approx(exact, rel=1e-10)
+    assert kj.Integral(function(t), t)(limits[1]).to("min").magnitude == pytest.approx(exact, rel=1e-8)
 
 
 @pytest.mark.parametrize("wrong, message", [

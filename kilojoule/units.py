@@ -912,6 +912,37 @@ def _sign(op):
     return -1 if op in _DIVISIONS or "div" in getattr(op, "__name__", "") else 1
 
 
+#: numpy's name for a function -> sympy's
+_SYMPY_NAMES = {"arcsin": "asin", "arccos": "acos", "arctan": "atan",
+                "arcsinh": "asinh", "arccosh": "acosh", "arctanh": "atanh",
+                **{n: n for n in ("exp", "log", "sin", "cos", "tan", "sinh", "cosh", "tanh")}}
+
+
+def _of_a_variable(name, quantity):
+    """numpy's function `name` of a quantity whose magnitude is an
+    expression in a ``kj.Variable``, as an expression: ``exp(-t/tau)`` in
+    ``kj.Integral(Qdot_0*exp(-t/tau), (t, t_0, t_1))``. ``None`` for any
+    other quantity (an unknown's is left to the solver) or function."""
+    magnitude = quantity._magnitude
+    if isinstance(magnitude, (float, int)) or "sympy" not in _sys.modules:
+        return None
+    import sympy
+
+    from ._showcalc.unknowns import is_unknown
+
+    if not isinstance(magnitude, sympy.Basic) or is_unknown(quantity):
+        return None
+    if name == "sqrt":
+        return quantity**0.5
+    if name == "log10":
+        value = sympy.log(quantity.to("").magnitude, 10)
+    elif name in _SYMPY_NAMES:
+        value = getattr(sympy, _SYMPY_NAMES[name])(quantity.to("").magnitude)
+    else:
+        return None
+    return quantity.__class__(value, "")
+
+
 class SubstanceQuantity(TemperatureQuantity):
     """kiloJoule's Quantity: :class:`TemperatureQuantity`, with substance
     units
@@ -1007,6 +1038,10 @@ class SubstanceQuantity(TemperatureQuantity):
 
     def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
         name = getattr(ufunc, "__name__", "")
+        if method == "__call__" and len(inputs) == 1 and not kwargs:
+            symbolic = _of_a_variable(name, inputs[0])
+            if symbolic is not None:
+                return symbolic
         if method == "__call__" and len(inputs) == 2 and all(
                 isinstance(q, pint.Quantity) for q in inputs):
             if name in ("add", "subtract"):
