@@ -81,6 +81,7 @@ Shortcuts marked * are the adjustable defaults. Specific values in `humidair` ar
 | `thermal_diffusivity`               | `alpha`                           | thermal diffusivity                                 | realfluid, liquids, solid                     |
 | `prandtl_number`                    | `Pr`                              | Prandtl number                                      | realfluid, liquids                            |
 | `surface_tension`                   | `sigma`                           | surface tension of a liquid against its vapor       | realfluid                                     |
+| `mass_diffusivity`                  | `D_AB`                            | binary diffusion coefficient of a pair of gases     | diffusion                                     |
 | `total_hemispherical_emissivity`    | `emissivity`*, `epsilon`*         | total hemispherical emissivity                      | solid                                         |
 | `total_normal_emissivity`           | `emissivity`, `epsilon`           | total normal emissivity                             | solid.Surface                                 |
 | `solar_absorptivity`                | `alpha_s`                         | solar absorptivity                                  | solid.Surface                                 |

@@ -79,6 +79,7 @@ _NAMES = {
     "thermal_diffusivity": ("thermal diffusivity", ("alpha",)),
     "prandtl_number": ("Prandtl number", ("Pr",)),
     "surface_tension": ("surface tension of a liquid against its vapor", ("sigma",)),
+    "mass_diffusivity": ("binary diffusion coefficient of a pair of gases", ("D_AB",)),
     # radiation
     "total_hemispherical_emissivity": ("total hemispherical emissivity", ()),
     "total_normal_emissivity": ("total normal emissivity", ()),

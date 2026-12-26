@@ -37,6 +37,7 @@ import kilojoule.realfluid as realfluid
 import kilojoule.idealgas as idealgas
 import kilojoule.humidair as humidair
 import kilojoule.solid as solid
+import kilojoule.diffusion as diffusion
 import kilojoule.constants as constants
 from kilojoule import aliases
 from kilojoule.organization import QuantityTable, ProcessTable

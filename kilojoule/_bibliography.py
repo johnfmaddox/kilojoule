@@ -166,6 +166,13 @@ REFERENCES = (
         note="rounded values selected from the sources the report lists",
     ),
     Reference(
+        key="MarreroMason1972", authors=("T. R. Marrero", "E. A. Mason"), year=1972,
+        title="Gaseous Diffusion Coefficients",
+        publication="J. Phys. Chem. Ref. Data", volume="1", pages="3-118",
+        doi="10.1063/1.3253094", url="https://srd.nist.gov/JPCRD/jpcrd1.pdf",
+        access="free at srd.nist.gov",
+    ),
+    Reference(
         key="Yen1981", authors=("Y.-C. Yen",), year=1981,
         title="Review of Thermal Properties of Snow, Ice and Sea Ice",
         publication="U.S. Army Cold Regions Research and Engineering Laboratory, Hanover, NH",

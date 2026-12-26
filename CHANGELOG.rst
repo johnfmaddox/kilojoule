@@ -598,6 +598,13 @@ kiloJoule now needs Python 3.14.
   ``kj.Sources()``). In N/m, lbf/ft in English units. CoolProp's
   incompressible liquids say they have none. The deprecated
   ``tables.water.sigma_f`` calls it.
+- ``kj.diffusion``: the diffusion coefficients of 64 pairs of gases, for
+  mass-transfer problems. ``kj.diffusion.Properties("H2O", "air")`` takes
+  the gases by any name and in either order, and ``.D_AB(T=T, p=p)`` (or
+  ``.mass_diffusivity(...)``) gives the correlations of Marrero and
+  Mason's review (1972). A temperature outside a pair's data raises
+  ``ValueError``. ``kj.diffusion.pairs()`` lists the pairs, and
+  ``pairs("air")`` those with air. See docs/heat-transfer-properties.md.
 - More transient conduction in ``heat_transfer``: 10 formulas from
   Bergman's chapter 5 and the sources it cites (Carslaw and Jaeger 1959,
   Schneider 1955, Lavine and Bergman 2008):

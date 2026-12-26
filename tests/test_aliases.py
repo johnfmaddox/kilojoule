@@ -7,7 +7,7 @@ the session or for one object."""
 
 import pytest
 
-from kilojoule import aliases, humidair, idealgas, realfluid, solid
+from kilojoule import aliases, diffusion, humidair, idealgas, realfluid, solid
 from kilojoule.units import Quantity
 
 T = Quantity(300, "K")
@@ -33,6 +33,7 @@ def objects():
         "humidair": humidair.Properties(),
         "solid": solid.Properties("copper"),
         "liquid": realfluid.Properties("mercury"),
+        "diffusion": diffusion.Properties("H2O", "air"),
     }
 
 
@@ -55,7 +56,7 @@ def test_every_full_name_is_described_and_short_names_are_unique():
     ("realfluid", "prandtl_number", "Pr"), ("realfluid", "heat_capacity_ratio", "heat_ratio"),
     ("idealgas", "specific_entropy", "s"), ("idealgas", "heat_capacity_ratio", "heat_ratio"),
     ("humidair", "relative_humidity", "phi"), ("humidair", "humidity_ratio", "omega"),
-    ("solid", "thermal_diffusivity", "alpha"), ("liquid", "isobaric_expansion_coefficient", "beta"),
+    ("solid", "thermal_diffusivity", "alpha"), ("diffusion", "mass_diffusivity", "D_AB"), ("liquid", "isobaric_expansion_coefficient", "beta"),
 ])
 def test_a_short_name_is_the_same_method_as_the_full_name(objects, module, full, short):
     obj = objects[module]

@@ -4,6 +4,7 @@ kiloJoule gives the properties heat-transfer problems need from public sources, 
 
 - **Fluids**: `kilojoule.realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
 - **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 158 materials: pure metals, engineering alloys (carbon, low-alloy and stainless steels, irons, aluminum, nickel, titanium and copper alloys), ceramics, graphite, ice, glasses, polymers, G-10CR, woods, and insulation and building materials. For 18 of them it also gives the emissivity of an ideal surface, and `solid.Surface` gives the emissivity and solar absorptivity of 62 real ones (paints, coatings, finished and oxidized metals).
+- **Diffusion of gases**: `kilojoule.diffusion` gives the diffusion coefficient of 64 pairs of gases, water vapor in air among them, for mass-transfer problems.
 
 They replace `kilojoule.tables.Bergman`, which read copies of the textbook's tables (see "Moving from `Bergman.Properties`" below).
 
@@ -93,6 +94,28 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 - Fits for polar and many-atom gases agree within 7% for viscosity and, at worst, 23% for conductivity (R23).
 
 `uv run tools/build_gas_transport.py --check` prints the comparison.
+
+## Diffusion coefficients of gases
+
+`kj.diffusion.Properties` opens a pair of gases, by any name `kilojoule.substances` knows and in either order (the coefficient of A in B is that of B in A). The second gas is air unless you name another:
+
+```python
+vapor = kj.diffusion.Properties("H2O", "air")
+vapor.D_AB(T=Quantity(25, "degC"), p=Quantity(1, "atm"))   # 2.505e-5 m²/s; also .mass_diffusivity(T=T, p=p)
+print(vapor.source)                                        # the correlation, its range and its uncertainty
+
+kj.diffusion.pairs()          # every pair
+kj.diffusion.pairs("air")     # the gases it has in air
+```
+
+`p` is the total pressure. The coefficients are the recommended correlations of Marrero and Mason's review of the measurements (1972): 64 pairs of He, Ne, Ar, Kr, Xe, H₂, N₂, O₂, air, CO, CO₂, N₂O, H₂O, CH₄, C₃H₈ and SF₆. In air: argon, carbon dioxide, carbon monoxide, helium, hydrogen, methane, sulfur hexafluoride and water vapor.
+
+- They are for gases at low density, where D_AB varies as 1/p: up to several bar for most gases near room temperature.
+- They are for an equal mix of the two gases. With other compositions D_AB changes by a few percent at most for most pairs.
+- The uncertainty the review gives is 1% to 3% at 300 K for most pairs, and 5% to 10% for water vapor in air.
+- A temperature outside a pair's data is an error: 9 °C to 797 °C for water vapor in air. To go a little past it, scale from the nearest value with `kj.formulas.mass_diffusivity_scaling` and say so.
+
+The Schmidt and Lewis numbers follow from `kj.formulas.schmidt_number` and `kj.formulas.lewis_number`. Diffusion coefficients in liquids and solids aren't in the library: give them in the problem, with their source.
 
 ## Solids
 
@@ -210,6 +233,7 @@ references.all_references()                     # every source kiloJoule uses
 | Ethylene glycol                          | Mebelli et al. (2021) for density, viscosity and conductivity; Zábranský et al. (2001) for specific heat                                                     |
 | Glycerin                                 | Volk and Kähler (2018) for density, Cheng (2008) for viscosity, Berger Bioucas et al. (2024) for conductivity, Zábranský et al. (2001) for specific heat |
 | Gases CoolProp has no transport model for | NASA TM-4647 (Svehla, 1995), dilute-gas fits of viscosity and conductivity, as distributed with NASA CEA (`trans.inp`) |
+| Diffusion coefficients of gases          | Marrero and Mason (1972), J. Phys. Chem. Ref. Data 1, recommended correlations; free at NIST |
 | Engine oils                              | NBS Circular 154 (1925) and NBS Miscellaneous Publication 97 (1929) for density, specific heat and conductivity; the Walther equation (ASTM D341) for viscosity, through the oils' specifications (Chybowski 2023) |
 
 The government reports are public domain or released for unlimited public use, and the journal papers are open access or hosted by a government laboratory, except Cheng (2008), whose equation is also written out in Volk and Kähler's open code. ASTM D341 is a standard sold by ASTM; kiloJoule uses only the form of its equation.
