@@ -2602,7 +2602,7 @@ An extension can't open a page directly in a window or choose its size: it opens
 2. ~~**Snippets** (D167): a first set of plots (a line, a property plot with states and processes, a parametric study), tables, a solver cell, an optimizer cell.~~ (built 2026-12-25)
 3. ~~**Student workflow** (D166, D169–D171), before the spring term.~~ (built 2026-12-25)
 4. ~~**Settings** (D168, D172).~~ (built 2026-12-26)
-5. **Instructor's extension** (D165, D166, D198–D201, D203–D206): ~~building and publishing~~, ~~grading~~ (built 2026-12-26).
+5. **Instructor's extension** (D165, D166, D198–D201, D203–D207): ~~building and publishing~~, ~~grading~~ (built 2026-12-26).
 6. **Figures:** `figstyle.py` first becomes `kilojoule.figures` (still a prototype in `kilojoule/Figure style`), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
 
 #### Step 1, built 2026-12-25: formulas
@@ -3130,6 +3130,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D204 | Commands for grading (feature 24) | **Built** (2026-12-26, step 5; for review): `python -m kilojoule.grading STEP`, run in that folder, over the functions there were. Considered: the view passing every path to `kilojoule.rubric`, whose commands would be too long to type or check |
 | D205 | Packets that have marks (feature 24) | **Built** (2026-12-26, step 5; for review): never built again, as marks are matched to students by page; work that comes later is marked by itself. Considered: building a second packet for late work |
 | D206 | Names of numbered copies (feature 24) | **Built** (2026-12-26, step 5; for review): the view asks for each copy's, picked from the class list, and **Run all** waits for them; `covers.csv` can still be typed in. Considered: reading the handwriting |
+| D207 | Answer checks and exam problems (feature 24) | **Built** (2026-12-26, asked for by the user for the Build view; the form is for review): when nobody says, a problem whose `problem.toml` says only `kind = ["exam"]` gets `checks: none`, in every kind of build, and changing `kind` puts its build out of date. If the file can't be read the build stops. Considered: a switch in the Build view, which leaves the command line and the course build as they were |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

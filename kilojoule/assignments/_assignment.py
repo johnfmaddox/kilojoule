@@ -47,8 +47,9 @@ Each problem gets its answers (feature 23, D137, D146): the instructor's
 layout), with every scored rubric item's values in plain text, and the
 students' ``.solution_hashes`` in the student folder, with the ``find``
 answers' hashes. ``checks: none`` leaves the students' file out, as for
-an exam; it's the default for numbered copies, and ``checks: find``
-otherwise.
+an exam; it's the default for numbered copies and for a problem whose
+``problem.toml`` says only ``kind = ["exam"]`` (D207), and
+``checks: find`` otherwise.
 """
 
 from __future__ import annotations
@@ -64,6 +65,7 @@ from ..rubric._frontmatter import front_matter_value, split_front_matter
 from ._copies import copies_latex, copy_numbers
 from ._dealt import UNIQUE, Choice, Deal, Hand, assignment_name, choice_record, plan_deal, relative
 from ._handouts import HANDOUTS_SUFFIX, write_handouts
+from ._layout import default_checks
 from ._record import assignment_record, sha256
 from ._student import EditedByHandError, NbgraderMetadataError, StudentExport, export_student
 from ._worksheet import (
@@ -400,8 +402,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     :param checks: ``find`` gives students the hashes of the answers
         they're asked for and a locked cell checking each part's answers
         (D86), ``none`` neither (default: the file's
-        ``checks:``, else ``none`` for numbered copies and ``find``
-        otherwise)
+        ``checks:``, else ``none`` for numbered copies and for each
+        problem that's only for exams (D207), and ``find`` otherwise)
     :param versions: how many versions to deal to the copies, a list of
         their letters, or ``"unique"`` for a different exam on every
         copy (D134; default: the file's ``versions:``, else version A for
@@ -435,8 +437,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     if copies and not codes:
         raise ValueError("numbered copies need the pages' QR codes: leave codes on")
     if checks is None:
-        checks = str(front_matter_value(front, "checks") or ("none" if copies else "find")).strip().lower()
-    if checks not in CHECKS:
+        checks = str(front_matter_value(front, "checks") or ("none" if copies else "")).strip().lower() or None
+    if checks is not None and checks not in CHECKS:
         raise ValueError(f"checks: {checks!r} isn't one of {', '.join(CHECKS)}")
 
     # what each copy gets, and the versions of the problems in it (D134)
@@ -602,6 +604,20 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         **dealt,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
+    # what students can check: each problem's own default, if the file doesn't say (D207)
+    chosen: Dict[Path, str] = {}
+    if checks is None:
+        for problem in notebooks:
+            try:
+                chosen[problem.notebook] = default_checks(problem.notebook)
+            except ValueError as e:
+                chosen[problem.notebook] = "none"
+                warnings.append(f"{deal.name(problem.choice)}: no answer checks for students: {e}")
+        if len(set(chosen.values())) > 1:
+            without = sorted({f"{deal.name(p.choice)} ({p.choice.source.stem})" for p in notebooks if chosen[p.notebook] == "none"})
+            warnings.append(f"no answer checks for students in {', '.join(without)}: only for exams, though "
+                            "the others have them: checks: find or checks: none in the file says it for all of them")
+
     # each problem's student version, carrying the page map for its hand work
     for problem in notebooks:
         choice, name = problem.choice, deal.name(problem.choice)
@@ -611,9 +627,10 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             carried["numbered"] = True  # a numbered exam: the student version asks for the copy number
         if choice.varied and (deal.dealt or choice.version != "A"):
             carried["version"] = choice.version  # to check the copy's against when grading
+        its_checks = checks or chosen[problem.notebook]
         try:
             problem.student = export_student(problem.notebook, output=choice.student, overwrite=overwrite,
-                                             worksheet=carried, checks=checks)
+                                             worksheet=carried, checks=its_checks)
             warnings += [f"{name}: {w}" for w in problem.student.warnings]
         except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
             warnings.append(f"{name}: student version not written: {e}")
@@ -624,8 +641,8 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             student_folder = problem.student.path.parent
             try:
                 made = write_answers(problem.notebook, answers=choice.answers, title=problem.title or "",
-                                     hashes=[student_folder] if checks == "find" else [],
-                                     remove=[student_folder] if checks == "none" else [])
+                                     hashes=[student_folder] if its_checks == "find" else [],
+                                     remove=[student_folder] if its_checks == "none" else [])
                 warnings += [f"{name}: answers: {w}" for w in made.warnings]
             except (OSError, ValueError) as e:
                 warnings.append(f"{name}: answers not written: {e}")
@@ -660,7 +677,7 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
                             _said_once(warnings, deal), files,
                             key, numbers if copies else [], copies_pdf, copies_list, problems, deal, answer_key,
                             handed_out)
-    assignment_record(build, read, [] if pdf else ["its PDFs"])
+    assignment_record(build, read, [] if pdf else ["its PDFs"], chosen)
     return build
 
 

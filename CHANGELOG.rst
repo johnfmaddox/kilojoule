@@ -39,6 +39,10 @@ kiloJoule now needs Python 3.14.
   A canceled base or exponent is left out too (``a*cancel(m)**2`` is
   ``a``); a ``#=`` line's substituted form had 0 for it. See
   docs/rubrics.md.
+- A problem whose ``problem.toml`` says only ``kind = ["exam"]`` is built
+  without answer checks for students, from the command line, VS Code, a
+  course file or an assignment file. ``--checks find`` or ``checks:
+  find`` adds them. See docs/assignments.md.
 - Matrices and vectors (roadmap feature 25). ``kj.vector`` and
   ``kj.matrix`` make them with units, the same for every element or, as
   in a beam's stiffness matrix, each its own. ``%%showcalc`` shows

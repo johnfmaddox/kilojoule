@@ -79,7 +79,8 @@ class Build {
       {
         id: `build:${folder}`, label: "Build it", ...this.standing(status),
         tooltip: "Makes the student version, the worksheet, the solution with its PDF and page, the rubric and the answers, from the "
-          + "notebook with the outputs it has. The notebook is saved first.",
+          + "notebook with the outputs it has. The notebook is saved first.\n\nIf its `problem.toml` says only `kind = [\"exam\"]`, "
+          + "students get no answer checks.",
         command: this.command(folder),
       },
       ...toCheck(`build:${folder}`, status.state === "built" ? status.warnings : [], () => openFile(files.source)),

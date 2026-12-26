@@ -109,8 +109,8 @@ def main(argv=None) -> int:
                             "Versions/LETTER/ (roadmap feature 22, D129-D132)")
     build.add_argument("--checks", choices=("find", "none"),
                        help="what students can check: the hashes of the answers they're asked for (find), or "
-                            "none, for an exam (default: find for a problem; the file's checks:, else none for "
-                            "numbered copies, for an assignment)")
+                            "none, for an exam (default: an assignment file's checks:, else none for numbered copies "
+                            "and for a problem whose problem.toml says only kind = [\"exam\"], and find otherwise)")
     layout = commands.add_parser(
         "layout", help="move a notebook into a problem folder's layout: <name>.ipynb at the folder's top with "
                        "its files, the generated files removed (then build it); or a folder in the older layout "
@@ -158,7 +158,7 @@ def main(argv=None) -> int:
             result = build_problem(args.manifest, pdf=not args.no_pdf, exports=not args.no_exports,
                                    run=args.run, execute=args.execute, overwrite=args.overwrite,
                                    profile=args.profile, style=args.style, engine=args.engine,
-                                   codes=not args.no_codes, extra=args.extra or 0, checks=args.checks or "find",
+                                   codes=not args.no_codes, extra=args.extra or 0, checks=args.checks,
                                    version=args.version)
         except (NbgraderMetadataError, EditedByHandError, RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")

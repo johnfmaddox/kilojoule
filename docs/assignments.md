@@ -97,7 +97,7 @@ eta_T = ...    # []
 
 ### Check cells
 
-A build whose checks are `find` (the default, except for numbered copies, whose default is `none`) puts a locked cell after each part's scaffold that checks the part's answers against the hash file (roadmap D86):
+A build whose checks are `find` (the default, except for numbered copies and problems that are only for exams, whose default is `none`) puts a locked cell after each part's scaffold that checks the part's answers against the hash file (roadmap D86):
 
 ```python
 # Check your answers: each is compared with the solution's, to 3 significant figures
@@ -131,7 +131,7 @@ tol = "5%"
 value.T = "25 degC"  # 298.15 K
 ```
 
-For an exam, `checks: none` in the assignment file (or `build --checks none`) leaves the students' hash file out, so the answers can't be checked during the exam; it's the default when the assignment prints numbered copies, and `checks: find` otherwise. The answers are written either way, and so is the solution's hash file, which students get only with the solution.
+For an exam, `checks: none` in the assignment file (or `build --checks none`) leaves the students' hash file out, so the answers can't be checked during the exam; it's the default when the assignment prints numbered copies, and for a problem whose `problem.toml` says only `kind = ["exam"]`; it's `checks: find` otherwise. What you say, in the file or with `--checks`, goes before these. The answers are written either way, and so is the solution's hash file, which students get only with the solution.
 
 A hash of a value rounded to 3 figures can be undone by trying every 3-figure number, so the hash file hides the answers only from a student who doesn't try. That's why it holds only the answers students are asked for.
 
@@ -426,7 +426,7 @@ build_problem("Cylinder in Crossflow")
 
 It writes:
 
-- **`Student/`**: the student version with the files it shows or reads, the worksheet's PDF, and the `find` answers' [hash file](#the-answers-and-their-hashes) (left out with `--checks none`).
+- **`Student/`**: the student version with the files it shows or reads, the worksheet's PDF, and the `find` answers' [hash file](#the-answers-and-their-hashes) (left out with `--checks none`, and for a problem that's only for exams).
 - **`Solution/`**: the solution handed out. It's the source with its outputs, less what's only for grading: rubric, `find` and `student` markers (display options such as `#[box]` stay), rubric-only lines such as `#[+] Accept 600-605 K`, Markdown comments (hidden points and grader notes), cells that write answers or build (`store_solutions()`, `export_rubric()`, ...), and the rubric's record in the outputs' metadata. Beside it: its PDF and HTML, the worksheet's PDF, the hash file, and the files it shows, includes or names in code (`Figures/`, `Tables/`, ...).
 - **`Instructor/`**: the [answers](#the-answers-and-their-hashes), and in `Rubric/` the rubric (if the notebook has rubric markers) and the worksheet's LaTeX and page map.
 - **Markdown** of each notebook, beside it (D147): `Student/<name>.md`, `Solution/<name>-Solution.md` and `Instructor/<name>.md`, the last with every marker, to read without Jupyter. Outputs come out as display math, HTML and images (in `Markdown_files/` beside each, short, so a long title doesn't make the paths long); raw LaTeX cells are left out.

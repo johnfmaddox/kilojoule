@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ._layout import (GENERATED_FOLDERS, INSTRUCTOR_FOLDER, SOLUTION_FOLDER, SOLUTION_SUFFIX, STUDENT_FOLDER,
-                      answers_path, in_layout, rubric_folder, rubric_path, solution_path, source_of, student_path)
+                      answers_path, default_checks, in_layout, rubric_folder, rubric_path, solution_path, source_of, student_path)
 from ._record import problem_record, sha256
 from ._run import RunError, run_notebook
 from ._student import StudentExport, export_student
@@ -151,6 +151,8 @@ class ProblemBuild:
     :ivar run_errors: errors from running the student version (``run=True``)
     :ivar version: the version built (``version="B"``), a
         :class:`~kilojoule.problems._vary.Version`
+    :ivar unchecked: students can't check their answers, since it's only
+        an exam problem (D207)
     :ivar warnings: anything to check
     """
 
@@ -164,6 +166,7 @@ class ProblemBuild:
     exports: List[Path] = field(default_factory=list)
     run_errors: List[RunError] = field(default_factory=list)
     version: Optional[object] = None
+    unchecked: bool = False
     warnings: List[str] = field(default_factory=list)
 
     def report(self) -> str:
@@ -178,6 +181,8 @@ class ProblemBuild:
         if self.student is not None:
             lines.append(f"  student version: {rel(self.student.path)}")
             lines += [f"  copied: {rel(c)}" for c in self.student.files]
+        if self.unchecked:
+            lines.append("  no answer checks for students: it's an exam problem (--checks find adds them)")
         if self.solution is not None:
             removed = f" ({self.solution.removed} cell{'s' * (self.solution.removed != 1)} left out)" \
                 if self.solution.removed else ""
@@ -248,7 +253,7 @@ def execute_in_place(notebook, kernel_name=None, timeout=600) -> List[str]:
 
 def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execute=False, overwrite=False,
                   profile=None, style=None, preamble=None, engine=None, codes=True, extra=0,
-                  checks="find", version=None) -> ProblemBuild:
+                  checks=None, version=None) -> ProblemBuild:
     """Make a problem folder's ``Student``, ``Solution`` and ``Instructor``
     folders from its source notebook (see the module's description)
 
@@ -279,13 +284,16 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     :param checks: ``find`` gives students the hashes of the answers they're
         asked for (``Student/.solution_hashes``) and a locked cell after
         each part's scaffold that checks them (D86); ``none`` gives them
-        neither, for an exam (roadmap feature 23, D137). The answers of every rubric
+        neither, for an exam (roadmap feature 23, D137). By default a
+        problem whose ``problem.toml`` says only ``kind = ["exam"]`` gets
+        ``none``, and any other ``find`` (D207). The answers of every rubric
         item go into ``Instructor/<name>-Answers.toml`` either way (D146).
     :param version: build this version of the problem (``"B"``): its
         varied givens drawn, written into a copy in ``Versions/B/``, run
         and checked (roadmap feature 22, D129-D132), and that copy built
     :returns: a :class:`ProblemBuild`
-    :raises ValueError: if no draw of `version` passes its checks
+    :raises ValueError: if no draw of `version` passes its checks, or
+        `checks` isn't given and ``problem.toml`` can't be read
     """
     from ..rubric import write_rubric
     from ..rubric._answers import CHECKS, write_answers
@@ -293,7 +301,7 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     from ._markdown import MARKDOWN_FILES, export_markdown
     from ._solution import export_solution
 
-    if checks not in CHECKS:
+    if checks is not None and checks not in CHECKS:
         raise ValueError(f"checks={checks!r}: it's one of {', '.join(CHECKS)}")
     made = None
     if version is not None:
@@ -310,7 +318,10 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
                 "; python -m kilojoule.problems check says which givens' ranges lead to them")
         problem, execute = made.notebook, False  # the version is run as it's drawn
     found = find_problem(problem)
-    result = ProblemBuild(found, version=made)
+    by_default = checks is None
+    if by_default:
+        checks = default_checks(found.notebook)
+    result = ProblemBuild(found, version=made, unchecked=by_default and checks == "none")
     if made is not None:
         result.warnings += [f"version {made.letter}: {w}" for w in made.warnings]
     found.instructor.mkdir(parents=True, exist_ok=True)  # which puts the source in the layout
@@ -376,5 +387,6 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     except (OSError, ValueError) as e:
         result.warnings.append(f"problem.toml's formulas not written: {e}")
     problem_record(found, read, result, [what for what, made_ in (("the worksheet's PDF", pdf),
-                                                                  ("the solution's PDF and HTML", exports)) if not made_])
+                                                                  ("the solution's PDF and HTML", exports)) if not made_],
+                   checks if by_default else "asked for")
     return result

@@ -285,7 +285,7 @@ def problem_schema(folder=None):
         "id": {**text, "pattern": r"^[A-Z]{2,4}-\d{4,}$", "description": "its bank's prefix and its number, as HT-0142"},
         "title": {**text, "description": "the problem's own title, not a course's number for it"},
         "description": {**text, "description": "what it's about, for lists and search"},
-        "kind": {"type": ["array", "string"], "items": {"enum": list(KINDS)}, "description": "what it suits, for search"},
+        "kind": {"type": ["array", "string"], "items": {"enum": list(KINDS)}, "description": "what it suits, for search; only \"exam\": students get no answer checks"},
         "topics": {**_TEXTS, "description": "words to search by"},
         "minutes": {"type": "number", "exclusiveMinimum": 0, "description": "about how long it takes a student"},
         "derived_from": {**text, "pattern": r"^[A-Z]{2,4}-\d{4,}$",

@@ -77,7 +77,7 @@ convection = "forced"
 
 - **`id`**: the bank's prefix and the problem's number.
 - **`title`**, **`description`**: for lists and search. Give the problem's own title, not a course's numbering ("Cylinder in Crossflow", not "Example 7.2").
-- **`kind`**: what it suits, `example`, `homework` or `exam`, for search. The build doesn't depend on it: any problem builds the same way.
+- **`kind`**: what it suits, `example`, `homework` or `exam`, for search. A problem that's only for exams, `kind = ["exam"]`, is built without answer checks for students, unless you ask for them ([more](assignments.md#the-answers-and-their-hashes)). To use an old exam problem as homework or an example, add that: `kind = ["exam", "homework"]`. Nothing else in the build depends on it.
 - **`topics`**: free words to search by. **`minutes`**: about how long it takes a student.
 - **`derived_from`**: the problem this one is a variant of (other unknowns, another geometry). Search lists a variant right after its problem.
 - **`formulas`**: the library formulas the solution calls, written by `python -m kilojoule.assignments build`, so you can find every problem that uses a correlation.

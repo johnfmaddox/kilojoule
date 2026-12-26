@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from ._layout import INSTRUCTOR_FOLDER
+from ._layout import INSTRUCTOR_FOLDER, default_checks
 
 #: a problem's record, in ``Instructor/``
 RECORD = ".kilojoule-build.json"
@@ -127,6 +127,19 @@ def _changed(record: dict, folder: Path) -> str:
     return _some([Path(name).name for name in gone]) + (" is missing" if len(gone) == 1 else " are missing") if gone else ""
 
 
+def _other_checks(notebook: Path, had: str) -> str:
+    """Whether a build that chose the students' checks from the problem's
+    ``kind`` (`had`) would now choose others (D207)"""
+    try:
+        now = default_checks(notebook)
+    except ValueError:
+        return "its problem.toml can't be read"
+    if now == had:
+        return ""
+    return "it's an exam problem, but students can check its answers" if now == "none" else \
+        "it's not only an exam problem now, so students can check its answers"
+
+
 def _some(names: List[str]) -> str:
     return names[0] if len(names) == 1 else f"{names[0]} and {len(names) - 1} more"
 
@@ -163,6 +176,9 @@ def problem_status(problem, versions: bool = True) -> BuildStatus:
         status.when, status.warnings = record.get("when", ""), list(record.get("warnings", ()))
         if status.state != "stale":
             status.why = _changed(record, found.folder)
+            had = record.get("checks", "find")  # what every build did before it was recorded
+            if not status.why and had != "asked for":
+                status.why = _other_checks(found.notebook, had)
             status.state = "stale" if status.why else "built"
     elif found.student.is_file() and status.state != "stale":
         made = _made_from(found.student)
@@ -193,10 +209,11 @@ def _text_sha(notebook: Path) -> str:
     return sha256(notebook) or ""  # the student version's is of the same bytes
 
 
-def problem_record(problem, inputs, build, skipped=()) -> None:
+def problem_record(problem, inputs, build, skipped=(), checks="asked for") -> None:
     """Write a problem's record, once it's built (`build`, a
     :class:`~kilojoule.assignments.ProblemBuild`); `skipped` names what
-    it was told not to make"""
+    it was told not to make, and `checks` is what students can check when
+    its ``kind`` chose that"""
     folder = problem.folder
     used = dict(inputs)
     for export in (build.student, build.solution):
@@ -210,7 +227,8 @@ def problem_record(problem, inputs, build, skipped=()) -> None:
                build.answers.answers if build.answers is not None else None]
     if build.worksheet is not None and build.worksheet.pdf is not None:
         outputs.append(build.worksheet.pdf)
-    write_record(problem.instructor / RECORD, folder, used, outputs, build.warnings, skipped=list(skipped))
+    write_record(problem.instructor / RECORD, folder, used, outputs, build.warnings, skipped=list(skipped),
+                 checks=checks)
 
 
 # ---------------------------------------------------------------- assignments
@@ -223,9 +241,10 @@ def assignment_record_path(manifest) -> Path:
     return manifest.with_name(f".{assignment_name(manifest)}-Build.json")
 
 
-def assignment_record(build, inputs, skipped=()) -> None:
+def assignment_record(build, inputs, skipped=(), checks=None) -> None:
     """Write an assignment's record, once it's built (`build`, an
-    :class:`~kilojoule.assignments.AssignmentBuild`)"""
+    :class:`~kilojoule.assignments.AssignmentBuild`); `checks` is what
+    students can check in each source notebook whose ``kind`` chose that"""
     folder = build.manifest.parent
     students = [p.student.path for p in build.choices or build.problems if p.student is not None]
     outputs = [build.tex, build.pdf, build.map, build.rubric, build.answer_key, *students]
@@ -234,7 +253,8 @@ def assignment_record(build, inputs, skipped=()) -> None:
         if build.handouts is not None:  # this build's folders, not one left from an earlier build
             outputs += [p for number in build.copies for p in (build.handouts / number).rglob("*")]
     write_record(assignment_record_path(build.manifest), folder, inputs, outputs, build.warnings,
-                 skipped=list(skipped), students={_relative(s, folder): sha256(s) for s in students})
+                 skipped=list(skipped), students={_relative(s, folder): sha256(s) for s in students},
+                 checks={_relative(n, folder): c for n, c in (checks or {}).items()})
 
 
 def assignment_files(manifest) -> Dict[str, Path]:
@@ -274,7 +294,9 @@ def assignment_status(manifest) -> BuildStatus:
     folder = manifest.parent
     if record is not None:
         status.when, status.warnings = record.get("when", ""), list(record.get("warnings", ()))
-        status.why = _changed(record, folder) or _rebuilt(record, folder)
+        status.why = _changed(record, folder) or _rebuilt(record, folder) or next(
+            (f"{Path(name).stem}: {why}" for name, had in record.get("checks", {}).items()
+             if (why := _other_checks(folder / name, had))), "")
         status.state = "stale" if status.why else "built"
     elif manifest.with_name(f"{status.name}-Worksheet.json").is_file():  # built before there was a record
         made = manifest.with_name(f"{status.name}-Worksheet.json").stat().st_mtime

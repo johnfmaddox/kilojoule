@@ -31,6 +31,7 @@ rubric and worksheet beside it).
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 from typing import Optional
 
@@ -55,6 +56,30 @@ def in_layout(notebook) -> bool:
     ``Instructor`` folder or a ``problem.toml`` is beside it"""
     folder = Path(notebook).parent
     return (folder / INSTRUCTOR_FOLDER).is_dir() or (folder / PROBLEM_FILE).is_file()
+
+
+def default_checks(notebook) -> str:
+    """What students can check in the problem of source `notebook` when
+    nobody says: ``"none"`` if its ``problem.toml`` says it's only for
+    exams (``kind = ["exam"]``), else ``"find"`` (D207). A version's is
+    its problem's: the copy in ``Versions/B/`` has no ``problem.toml``
+
+    :raises ValueError: if the file can't be read, so an exam problem
+        doesn't get checks because of a typing mistake in it
+    """
+    folder = Path(notebook).resolve().parent
+    if folder.parent.name == "Versions" and not (folder / PROBLEM_FILE).is_file():
+        folder = folder.parent.parent
+    file = folder / PROBLEM_FILE
+    if not file.is_file():
+        return "find"
+    try:
+        kind = tomllib.loads(file.read_text(encoding="utf-8")).get("kind")
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{file} can't be read, so whether it's an exam problem, without answer checks, isn't known: "
+                         f"{error}; correct it, or say which with --checks") from error
+    kinds = [kind] if isinstance(kind, str) else kind if isinstance(kind, list) else []
+    return "none" if kinds and all(k == "exam" for k in kinds) else "find"
 
 
 def student_path(notebook) -> Path:
