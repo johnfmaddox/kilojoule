@@ -91,6 +91,8 @@ _SHARED_NAMES = [
     "pick_latex_engine",
     "compile_latex",
     "_TABLE_CAPTION_FALLBACK",
+    "_GREEK_IN_TEXT",
+    "_micro_signs",
 ]
 
 

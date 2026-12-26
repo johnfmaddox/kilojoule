@@ -2,13 +2,15 @@
 """Tests for kilojoule._pdf_export -- the table/figure/equation/list fixups
 export_pdf() applies to a notebook before/after nbconvert --to latex.
 
-These exercise pure string/data transforms only; nothing here shells out to
-an actual LaTeX engine (see test_measure_latex_widths_* for how that's
+These exercise pure string/data transforms; only the test of Greek letters in
+units, skipped without the engine, shells out to an actual LaTeX engine (see test_measure_latex_widths_* for how that's
 tested without one).
 """
 
 import base64
 import json
+import shutil
+import subprocess
 
 import pytest
 
@@ -696,6 +698,36 @@ def test_patch_cancel_package_adds_both_packages(tmp_path):
     assert r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{}" in content
     assert r"\setcounter{MaxMatrixCols}{20}" in content
     assert r"\@ifundefined{c@none}{\newcounter{none}}{}" in content
+
+
+def test_micro_signs_replace_the_greek_letter_but_not_in_image_names():
+    assert pdfx._micro_signs("1.5\\ \\mathrm{\u03bcm}") == "1.5\\ \\mathrm{\u00b5m}"
+    image = "\\includegraphics[width=3in]{5 \u03bcm.png}"
+    assert pdfx._micro_signs(image) == image
+
+
+@pytest.mark.parametrize("engine", ["xelatex", "lualatex"])
+def test_greek_letters_in_units_are_in_the_pdfs_fonts(tmp_path, engine):
+    if shutil.which(engine) is None:
+        pytest.skip(f"{engine} isn't installed")
+    from kilojoule.units import Quantity
+
+    units = ["delta_degC", "delta_degF", "W/m^2/delta_degC", "um", "uW", "ohm"]
+    math = [f"${Quantity(1.5, u):~L}$" for u in units]
+    math += [r"$\Delta{}T_\Delta$", r"$x_{\Delta,\mathrm{\Delta p}}$", r"$\mu\Omega\ \mathrm{\mu m}$", "$\u03bc$", "\u03bcm"]
+    tex = _write_tex(tmp_path, "\n".join([
+        r"\documentclass{article}",
+        r"\usepackage{amsmath} % Equations",
+        r"\usepackage{fontspec}\usepackage{unicode-math}",
+        r"\begin{document}",
+        "\n\n".join(math),
+        r"\end{document}",
+    ]))
+    pdfx.patch_cancel_package(tex)
+    run = subprocess.run([engine, "-interaction=nonstopmode", tex.name], cwd=tmp_path, capture_output=True)
+    log = (tmp_path / "doc.log").read_text(encoding="utf-8", errors="replace")
+    assert run.returncode == 0, log[-2000:]
+    assert "Missing character" not in log
 
 
 def test_shorten_long_matrices_keeps_the_ends_of_a_long_row_or_column(tmp_path):

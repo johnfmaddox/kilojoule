@@ -123,6 +123,9 @@ kiloJoule now needs Python 3.14.
 - ``build --execute`` gives the kernel the notebook's path
   (``KILOJOULE_NOTEBOOK``), so a ``kj.export_html()`` cell works there as
   it does in Jupyter, instead of saving an error.
+- ``export_pdf`` prints the Greek letters in units. With xelatex and lualatex
+  the text font has none, so they were left out: a difference of 5 Δ°C read
+  5 °C, and 1.5 μm read 1.5 m. PDFs with either need exporting again.
 - ``export_pdf`` loads ``wrapfig`` when it's installed, so a raw LaTeX
   cell's ``wrapfigure`` compiles, and leaves out the worksheet's
   statement laid out by hand (a raw LaTeX cell in the Given section),

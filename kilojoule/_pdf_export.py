@@ -922,6 +922,36 @@ def _parse_latex_dimen(s):
     return float(s)
 
 
+#: Greek letters in upright text, ``\mathrm{\Delta {}^{\circ}C}`` or
+#: ``\mathrm{\mu m}``: unicode-math sets ``\mathrm`` in the text font, which has
+#: none of them, so xelatex and lualatex drop them with only a line in the log,
+#: and a temperature difference in Δ°C reads as a temperature. There the letter
+#: is set upright from the math font. Elsewhere (``\fam`` is -1 in plain math)
+#: it stays as it was. A micro sign in math is ``\mu`` (:func:`_micro_signs`).
+#: pdflatex, without unicode-math, needs none of this.
+_GREEK_IN_TEXT = (
+    r"\makeatletter\ifdefined\AddToHook\AddToHook{begindocument/end}{\ifdefined\symup"
+    r"\@for\kj@g:=Gamma,Delta,Theta,Lambda,Xi,Pi,Sigma,Upsilon,Phi,Psi,Omega,mu\do{"
+    r"\expandafter\let\csname kj@\kj@g\expandafter\endcsname\csname\kj@g\endcsname"
+    r"\expandafter\edef\csname\kj@g\endcsname{\noexpand\ifnum\noexpand\fam=-1 "
+    r"\expandafter\noexpand\csname kj@\kj@g\endcsname\noexpand\else{\noexpand\fam=-1 "
+    r"\noexpand\symup{\expandafter\noexpand\csname kj@\kj@g\endcsname}}\noexpand\fi}}"
+    r'\begingroup\lccode`\~="B5 \lowercase{\endgroup\def~}{\mu}\mathcode"B5="8000 '
+    r"\fi}\fi\makeatother"
+)
+
+
+def _micro_signs(latex):
+    """`latex` with the Greek letter μ (U+03BC), which kiloJoule's units have
+    (``\\mathrm{μm}``), as the micro sign µ (U+00B5). The text fonts have only
+    the micro sign, so 1.5 μm printed as 1.5 m. File names of images are kept."""
+    return re.sub(
+        r"(\\includegraphics(?:\[[^\]]*\])?\{[^{}]*\})|\u03bc",
+        lambda m: m.group(1) or "\u00b5",
+        latex,
+    )
+
+
 def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
     """Compile a minimal standalone document that measures the real
     rendered width of each string in `snippets` (each treated as
@@ -977,6 +1007,7 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
         r"  \usepackage{fontspec}",
         r"  \usepackage{unicode-math}",
         r"\fi",
+        _GREEK_IN_TEXT,
         r"\newlength{\kjmeasuredlen}",
         r"\begin{document}",
         r"\typeout{KJ-TEXTWIDTH=\the\textwidth}",
@@ -999,7 +1030,7 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
         # `aligned` of a multi-column layout, a matrix) or an escaped
         # "\&" is real content.
         measured_snippet = "".join(_alignment_cells(snippet))
-        lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % measured_snippet)
+        lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % _micro_signs(measured_snippet))
         lines.append(r"\typeout{KJ-WIDTH-%d=\the\kjmeasuredlen}" % i)
     lines.append(r"\end{document}")
 
@@ -1545,7 +1576,8 @@ def patch_cancel_package(tex_path):
     also lets a ``pmatrix`` row hold an array's values past amsmath's 10,
     and defines the ``none`` counter that pandoc 3's uncaptioned tables
     name (``\\def\\LTcaptype{none}``), which pandoc's own template defines
-    but nbconvert's doesn't."""
+    but nbconvert's doesn't. Greek letters in units print too: see
+    ``_GREEK_IN_TEXT`` and :func:`_micro_signs`."""
     content = tex_path.read_text(encoding="utf-8")
     anchor = r"\usepackage{amsmath} % Equations"
     if anchor not in content:
@@ -1565,8 +1597,10 @@ def patch_cancel_package(tex_path):
         + "\n    " + r"\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{} % wrapfigure in raw LaTeX cells"
         + "\n    " + r"\setcounter{MaxMatrixCols}{20} % an array's values in one pmatrix row (amsmath's limit is 10)"
         + "\n    " + r"\makeatletter\@ifundefined{c@none}{\newcounter{none}}{}\makeatother % pandoc 3's uncaptioned tables"
+        + "\n    " + _GREEK_IN_TEXT + " % Greek letters in units"
     )
-    tex_path.write_text(content.replace(anchor, replacement, 1), encoding="utf-8")
+    content = _micro_signs(content.replace(anchor, replacement, 1))
+    tex_path.write_text(content, encoding="utf-8")
 
 
 def shorten_long_matrices(tex_path, keep=4):
