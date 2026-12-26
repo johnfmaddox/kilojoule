@@ -10,6 +10,7 @@ cursor is::
     python -m kilojoule.settings files "Homework 3"
     python -m kilojoule.settings check              # check those files
     python -m kilojoule.settings check HT/bank.toml
+    python -m kilojoule.settings check ME325-2027sp.md
     python -m kilojoule.settings schema problem.toml > problem.schema.json
 
 :func:`check` also reads a problem bank's ``bank.toml`` and a problem's
@@ -114,7 +115,8 @@ class _Notes:
 
 def check(path, text=None) -> List[Finding]:
     """What's wrong with a ``kilojoule.toml``, ``bank.toml`` or
-    ``problem.toml``, in the order it's in the file
+    ``problem.toml``, or with a course or assignment file, in the order
+    it's in the file
 
     :param path: the file. It needn't exist if `text` is given: the
         folder it's in still counts
@@ -123,14 +125,18 @@ def check(path, text=None) -> List[Finding]:
     :raises ValueError: if it isn't one of :data:`FILES`
     """
     path = Path(path).absolute()
-    if path.name not in FILES:
-        raise ValueError(f"{path.name} isn't a settings file kiloJoule checks: they are {', '.join(FILES)}")
+    markdown = path.suffix.lower() == ".md"
+    if path.name not in FILES and not markdown:
+        raise ValueError(f"{path.name} isn't a settings file kiloJoule checks: they are {', '.join(FILES)}, and course "
+                         "and assignment files (.md)")
     if text is None:
         try:
             text = path.read_text(encoding="utf-8")
         except FileNotFoundError:
             raise ValueError(f"There's no file {str(path)!r}") from None
     lines = _Lines(text)
+    if markdown:
+        return _check_markdown(path, text, lines)
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
@@ -139,7 +145,43 @@ def check(path, text=None) -> List[Finding]:
         return []  # another program's file of the same name
     note = _Notes()
     {CONFIG_FILE: _check_settings, "bank.toml": _check_bank, "problem.toml": _check_problem}[path.name](data, path, note)
-    entries = _toml.read(text)
+    return _placed(note, _toml.read(text), lines)
+
+
+def _check_markdown(path, text, lines):
+    """A course file or an assignment file, by its front matter"""
+    from . import _course_check
+
+    kind = _course_check.kind(text)
+    if not kind:
+        raise ValueError(f"{path.name} isn't a course file (contents:) or an assignment file (problems:)")
+    broken = _course_check.yaml_error(text)
+    if broken:
+        message, offset = broken
+        line = lines.place(offset)[0]
+        return [Finding(message, "error", (line, 0), lines.place(_line_end(text, lines.starts[line])))]
+    note = _Notes()
+    (_course_check.check_course if kind == "course" else _course_check.check_assignment)(path, text, note)
+    return _placed(note, _course_check.entries(text), lines)
+
+
+def places(path) -> dict:
+    """The line, from 0, of each key and list item of a course or
+    assignment file's front matter, by its path"""
+    from . import _course_check
+
+    text = Path(path).read_text(encoding="utf-8")
+    lines = _Lines(text)
+    return {entry.path: lines.place(entry.key[0])[0] for entry in _course_check.entries(text)}
+
+
+def _line_end(text, start):
+    end = text.find("\n", start)
+    return start + len(text[start:end if end >= 0 else len(text)].rstrip())
+
+
+def _placed(note, entries, lines) -> List[Finding]:
+    """What was noted, by where it is in the file"""
     found = []
     for message, at, severity, part in note.found:
         entry = _toml.find(entries, at)
@@ -154,8 +196,7 @@ def _syntax(error, text, lines):
     at = min(getattr(error, "pos", 0), len(text))
     line, _ = lines.place(at)
     start = lines.starts[line]
-    end = text.find("\n", start)
-    shown = text[start:end if end >= 0 else len(text)].rstrip()
+    shown = text[start:_line_end(text, start)]
     message = getattr(error, "msg", str(error))
     hint = ""
     if re.match(r"\s*[\w.\"-]+\s*=\s*(True|False)\b", shown):
@@ -1008,8 +1049,8 @@ def main(argv=None):
     listing.add_argument("folder", nargs="?", default=".", help="the folder (default: this one)")
     checking = commands.add_parser("check", help="check settings files")
     checking.add_argument("paths", nargs="*", metavar="PATH",
-                          help="kilojoule.toml, bank.toml or problem.toml files, or a folder, for those that apply to it "
-                               "(default: this one)")
+                          help="kilojoule.toml, bank.toml, problem.toml, course or assignment files, or a folder, for "
+                               "the kilojoule.toml files that apply to it (default: this one)")
     making = commands.add_parser("schema", help="print a file's JSON Schema, for an editor that checks TOML with one")
     making.add_argument("name", nargs="?", default=CONFIG_FILE, choices=FILES)
     args = parser.parse_args(argv)

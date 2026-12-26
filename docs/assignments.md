@@ -226,7 +226,7 @@ from kilojoule.assignments import build_assignment
 build_assignment("ME321-26Fa-Exam1-Rubric.md")
 ```
 
-Paths are relative to the file. A problem in a [bank](problems.md) can be listed by its ID, and copies can get different problems and versions: see [versions and drawn problems](#versions-and-drawn-problems). Run and save each notebook first. For each notebook, `build` writes:
+Paths are relative to the file. A path is a problem's notebook, its [folder](#problem-folders), or a hand-written rubric for a problem without a notebook. A problem in a [bank](problems.md) can be listed by its ID, and copies can get different problems and versions: see [versions and drawn problems](#versions-and-drawn-problems). Run and save each notebook first. For each notebook, `build` writes:
 
 - its student version, in the `student` folder beside it, as `export_student()` does;
 - its rubric, `<notebook>-Rubric.md` beside it, as `export_rubric()` does. A rubric kiloJoule didn't write, or one with scores typed in, is kept, with a warning; `--overwrite` replaces it.
@@ -400,7 +400,7 @@ It writes:
 - **`Instructor/`**: the [answers](#the-answers-and-their-hashes), and in `Rubric/` the rubric (if the notebook has rubric markers) and the worksheet's LaTeX and page map.
 - **Markdown** of each notebook, beside it (D147): `Student/<name>.md`, `Solution/<name>-Solution.md` and `Instructor/<name>.md`, the last with every marker, to read without Jupyter. Outputs come out as display math, HTML and images (in `Markdown_files/` beside each, short, so a long title doesn't make the paths long); raw LaTeX cells are left out.
 
-`--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's PDF and HTML, `--run` runs the student version and reports its errors. `--execute` runs the source in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()`, `export_worksheet()` and `export_rubric()` follow the layout by themselves for a source in it. In an assignment file, list the source (`Fin/Fin.ipynb`); its rubric is `Fin/Instructor/Rubric/Fin-Rubric.md`.
+`--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's PDF and HTML, `--run` runs the student version and reports its errors. `--execute` runs the source in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()`, `export_worksheet()` and `export_rubric()` follow the layout by themselves for a source in it. In an assignment file, list the source (`Fin/Fin.ipynb`) or its folder (`Fin`); its rubric is `Fin/Instructor/Rubric/Fin-Rubric.md`.
 
 To move a problem you already have into the layout:
 
@@ -417,6 +417,16 @@ A folder in the older layout, with its source in `Solution/<name>-Solution.ipynb
 `--version B` builds version B of the problem, its varied givens drawn, in `Versions/B/`: see [versions of a problem](problems.md#versions-of-a-problem).
 
 What students get, and when, is listed in the course file: see [publishing a course](course-files.md#publishing-a-course).
+
+Each build leaves a small record of the files it was made from (`Instructor/.kilojoule-build.json`, or `.<name>-Build.json` beside an assignment file), so kiloJoule can say what's out of date without building it. It's never published:
+
+```python
+from kilojoule.assignments import assignment_status, problem_status
+print(problem_status("Homework/Fin"))            # Fin: out of date (sketch.png changed)
+print(assignment_status("Homework/HW 7.md"))
+```
+
+In VS Code, [the instructor's extension](editor.md#building-and-publishing) shows this, and builds with a click. `python -m kilojoule.course build` builds [everything a course file lists](course-files.md#building-whats-out-of-date).
 
 ## From a terminal
 

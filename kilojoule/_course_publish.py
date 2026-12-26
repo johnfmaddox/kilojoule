@@ -57,8 +57,11 @@ from __future__ import annotations
 
 import datetime as _dt
 import fnmatch
+import functools
 import hashlib
 import json
+import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -74,9 +77,11 @@ MANIFEST = ".kilojoule-published.json"
 GENERATED_BY = "kilojoule.course.publish"
 #: never copied from a folder
 IGNORED = (".ipynb_checkpoints", "__pycache__", ".git", ".DS_Store", "Thumbs.db", "*.pyc", "*.synctex.gz",
-           "*.aux", "*.log", "*.fls", "*.fdb_latexmk", "*.out")
+           "*.aux", "*.log", "*.fls", "*.fdb_latexmk", "*.out", ".*-Build.json", ".kilojoule-build.json")
 #: entry options
 OPTIONS = {"path", "title", "release", "solutions", "exclude", "version", "vary"}
+#: the front matter's keys
+KEYS = ("title", "repo", "clone", "release", "solutions", "exclude", "version", "vary", "contents")
 #: ``vary:`` values
 VARY = ("offering", "none")
 
@@ -104,6 +109,7 @@ class Entry:
     :ivar offering: the offering's letter, from the repository's name
     :ivar explicit: whether ``version:`` or ``vary:`` is the entry's own,
         not the course file's default
+    :ivar at: its place in the course file, ``("contents", "Homework", 0)``
     """
 
     folder: str
@@ -117,6 +123,7 @@ class Entry:
     vary: bool = False
     offering: str = "B"
     explicit: bool = False
+    at: tuple = ()
 
     def as_written(self) -> "Entry":
         """It without versions: for an assignment file's problems, whose
@@ -195,6 +202,11 @@ def _solutions(value, where: str) -> Union[bool, _dt.date]:
     return _date(value, where)
 
 
+def _patterns(value) -> List[str]:
+    """``exclude:``, a name or a list of them"""
+    return [str(v) for v in ([value] if isinstance(value, str) else value or [])]
+
+
 def _folder(key, where: str) -> str:
     text = str(key).strip().replace("\\", "/").strip("/") or "."
     parts = PurePosixPath(text).parts
@@ -235,13 +247,33 @@ def _version_options(options: dict, where: str):
     return None, False
 
 
-def read_course_file(path) -> CourseFile:
+def read_course_file(path, text=None, note=None) -> CourseFile:
     """Read a course file (see the module's description)
 
+    :param text: what it says, if that isn't saved yet
+    :param note: called with each thing it can't follow, and the keys
+        that's at (``note(message, "contents", "Homework", 0, "release")``),
+        instead of stopping at the first: for :mod:`kilojoule.settings`
     :raises CourseFileError: for anything it can't follow
     """
     path = Path(path).resolve()
-    front, body = split_front_matter(path.read_text(encoding="utf-8"))
+
+    def fail(where, message, *at):
+        if note is None:
+            raise CourseFileError(f"{where}: {message}")
+        note(message, *at)
+
+    def value(function, given, where, *at, default=None):
+        """What `function` makes of a value, or `default` once it's noted"""
+        try:
+            return function(given, where)
+        except CourseFileError as e:
+            if note is None:
+                raise
+            note(str(e).removeprefix(f"{where}: "), *at)
+            return default
+
+    front, body = split_front_matter(path.read_text(encoding="utf-8") if text is None else text)
     if not front.strip():
         raise CourseFileError(f"{path.name} has no front matter (--- lines at the top)")
     data = _yaml(front, path.name)
@@ -252,58 +284,64 @@ def read_course_file(path) -> CourseFile:
     elif repo:
         clone = path.parent / repo.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
     else:
-        raise CourseFileError(f"{path.name}: give `repo:` (the repository's address) or `clone:` (the local "
-                              "clone to publish into)")
-    default_release = _date(data.get("release"), f"{path.name}: release")
-    default_solutions = _solutions(data.get("solutions", False), f"{path.name}: solutions")
-    default_exclude = list(data.get("exclude") or [])
-    default_version, default_vary = _version_options(data, path.name)
+        fail(path.name, "give `repo:` (the repository's address) or `clone:` (the local clone to publish into)")
+        clone = path.parent / path.stem
+    default_release = value(_date, data.get("release"), f"{path.name}: release", "release")
+    default_solutions = value(_solutions, data.get("solutions", False), f"{path.name}: solutions", "solutions",
+                              default=False)
+    default_exclude = _patterns(data.get("exclude"))
+    default_version, default_vary = value(_version_options, data, path.name,
+                                          "version" if "version" in data else "vary", default=(None, False))
     name = repo.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git") if repo else clone.name
     offering = offering_letter(name)
     contents = data.get("contents")
     if not isinstance(contents, dict) or not contents:
-        raise CourseFileError(f"{path.name}: `contents:` should map each folder of the repository to a list of "
-                              "what goes in it")
+        fail(path.name, "`contents:` should map each folder of the repository to a list of what goes in it", "contents")
+        contents = {}
     entries = []
     for key, items in contents.items():
-        folder = _folder(key, f"{path.name}: contents")
+        folder = value(_folder, key, f"{path.name}: contents", "contents", key, default=".")
         if items is None:
             continue
         if not isinstance(items, list):
             items = [items]
-        for item in items:
-            where = f"{path.name}: contents: {key}"
+        listed = isinstance(contents[key], list)
+        for n, item in enumerate(items):
+            where, at = f"{path.name}: contents: {key}", ("contents", key, n) if listed else ("contents", key)
             if isinstance(item, dict):
-                unknown = set(item) - OPTIONS
+                unknown = sorted(map(str, set(item) - OPTIONS))
                 if unknown:
-                    raise CourseFileError(f"{where}: an entry has {', '.join(sorted(map(str, unknown)))}, which "
-                                          f"isn't one of {', '.join(sorted(OPTIONS))}")
+                    fail(where, f"an entry has {', '.join(unknown)}, which isn't one of {', '.join(sorted(OPTIONS))}",
+                         *at, unknown[0])
                 if not item.get("path"):
-                    raise CourseFileError(f"{where}: an entry has no `path:`")
+                    fail(where, "an entry has no `path:`", *at)
+                    continue
                 options = item
             else:
                 options = {"path": item}
             written = str(options["path"])
             resolved = (path.parent / written).resolve()
             if not resolved.exists():
-                raise CourseFileError(f"{where}: {written} doesn't exist ({resolved})")
+                fail(where, f"{written} doesn't exist ({resolved})", *at, *["path"] * isinstance(item, dict))
+                continue
             shown = str(options.get("title") or resolved.name)
             if "/" in shown or "\\" in shown:
-                raise CourseFileError(f"{where}: the title {shown!r} should be a name, not a path")
+                fail(where, f"the title {shown!r} should be a name, not a path", *at, "title")
             explicit = "version" in options or "vary" in options
-            version, vary = (_version_options(options, f"{where}: {written}") if explicit
-                             else (default_version, default_vary))
+            said = "version" if "version" in options else "vary"
+            version, vary = (value(_version_options, options, f"{where}: {written}", *at, said, default=(None, False))
+                             if explicit else (default_version, default_vary))
             if explicit and (version or vary) and _is_assignment(resolved):
-                raise CourseFileError(f"{where}: {written}: an assignment file's versions are its own: give "
-                                      "`versions:`, or `version:` on a problem, there, not in the course file")
+                fail(f"{where}: {written}", "an assignment file's versions are its own: give `versions:`, or `version:` "
+                     "on a problem, there, not in the course file", *at, said)
             entries.append(Entry(
                 folder=folder, path=resolved, written=written, title=shown,
-                release=_date(options["release"], f"{where}: {written}: release") if "release" in options
-                else default_release,
-                solutions=_solutions(options["solutions"], f"{where}: {written}: solutions")
-                if "solutions" in options else default_solutions,
-                exclude=default_exclude + list(options.get("exclude") or []),
-                version=version, vary=vary, offering=offering, explicit=explicit,
+                release=value(_date, options["release"], f"{where}: {written}: release", *at, "release")
+                if "release" in options else default_release,
+                solutions=value(_solutions, options["solutions"], f"{where}: {written}: solutions", *at, "solutions",
+                                default=False) if "solutions" in options else default_solutions,
+                exclude=default_exclude + _patterns(options.get("exclude")),
+                version=version, vary=vary, offering=offering, explicit=explicit, at=at,
             ))
     return CourseFile(path, title, repo, clone, body.strip(), entries, offering)
 
@@ -311,20 +349,25 @@ def read_course_file(path) -> CourseFile:
 # ---------------------------------------------------------------- what goes where
 
 
+@functools.lru_cache
+def _ignoring(patterns: tuple):
+    return re.compile("|".join(fnmatch.translate(os.path.normcase(p)) for p in (*IGNORED, *patterns)))
+
+
 def _ignored(name: str, patterns) -> bool:
-    return any(fnmatch.fnmatch(name, p) for p in (*IGNORED, *patterns))
+    return bool(_ignoring(tuple(map(str, patterns))).match(os.path.normcase(name)))
 
 
 def _walk(folder: Path, exclude, skip=()) -> List[Path]:
-    """Files under `folder`, less ignored names and the folders `skip`"""
+    """Files under `folder`, less ignored names and those in the folders
+    `skip`"""
+    skip = {os.path.normcase(s) for s in skip}
     found = []
-    for path in sorted(folder.rglob("*")):
-        rel = path.relative_to(folder)
-        if any(_ignored(part, exclude) for part in rel.parts) or (rel.parts and rel.parts[0] in skip):
-            continue
-        if path.is_file():
-            found.append(path)
-    return found
+    for above, folders, names in os.walk(folder):
+        folders[:] = [f for f in folders if not _ignored(f, exclude)
+                      and os.path.normcase(os.path.join(above, f)) not in skip]
+        found += [Path(above, name) for name in names if not _ignored(name, exclude)]
+    return sorted(found)
 
 
 def _is_assignment(path: Path) -> bool:
@@ -474,9 +517,8 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None)
         # problem folders inside it publish as problems, in their places; the rest as it is
         problems = _inner_problems(entry)
         files = {}
-        for src in _walk(entry.path, entry.exclude):
-            if not any(src.is_relative_to(folder) for folder in problems):
-                files[(base / entry.title / src.relative_to(entry.path).as_posix()).as_posix()] = src
+        for src in _walk(entry.path, entry.exclude, skip=problems):
+            files[(base / entry.title / src.relative_to(entry.path).as_posix()).as_posix()] = src
         for folder in problems:
             dest = base / entry.title / folder.relative_to(entry.path).as_posix()
             files.update(_problem_files(find_problem(folder), dest, entry, on, warnings, versions))
@@ -491,11 +533,14 @@ def _inner_problems(entry: Entry) -> List[Path]:
     from .assignments._problem import is_problem
     from .problems._vary import VERSIONS_FOLDER
 
-    return sorted({path.parent for path in entry.path.rglob(INSTRUCTOR_FOLDER)
-                   if path.is_dir() and is_problem(path.parent)
-                   and VERSIONS_FOLDER not in path.parent.relative_to(entry.path).parts
-                   and not any(_ignored(part, entry.exclude)
-                               for part in path.parent.relative_to(entry.path).parts)})
+    found = []
+    for above, folders, _ in os.walk(entry.path):
+        folder = Path(above)
+        if INSTRUCTOR_FOLDER in folders and folder != entry.path and is_problem(folder):
+            found.append(folder)
+            folders.remove(INSTRUCTOR_FOLDER)
+        folders[:] = [f for f in folders if f != VERSIONS_FOLDER and not _ignored(f, entry.exclude)]
+    return sorted(found)
 
 
 def _entry_problems(entry: Entry) -> List:
@@ -651,6 +696,23 @@ def _names_home(rel: str, data: bytes, home: Path) -> bool:
     return any(form.lower() in lower for form in _home_forms(home))
 
 
+_already: Dict[tuple, tuple] = {}
+
+
+def _read(src: Union[Path, bytes], home: Path, rel: str = "") -> tuple:
+    """A file's SHA-256, and whether it names the home folder. One whose
+    size and time are the same as before isn't read again: an editor asks
+    how publishing stands over and over"""
+    if isinstance(src, bytes):
+        return _sha(src), _names_home(rel, src, home)
+    stat = src.stat()
+    key = (str(src), stat.st_size, stat.st_mtime_ns, str(home))
+    if key not in _already:
+        data = src.read_bytes()
+        _already[key] = _sha(data), _names_home(rel or src.name, data, home)
+    return _already[key]
+
+
 def _readme(course: CourseFile) -> bytes:
     text = f"# {course.title}\n" + (f"\n{course.body}\n" if course.body else "")
     return text.encode("utf-8")
@@ -711,13 +773,12 @@ def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock
     home = Path.home()
     naming_home = []
     for rel, src in sorted(wanted.items()):
-        data = src if isinstance(src, bytes) else src.read_bytes()
-        if _names_home(rel, data, home):
+        digest, names_home = _read(src, home, rel)
+        if names_home:
             naming_home.append(rel)
-        digest = _sha(data)
         target = clone / rel
         if target.is_file():
-            current = _sha(target.read_bytes())
+            current = _read(target, home)[0]
             if current == digest:
                 published[rel] = digest
                 continue
@@ -733,7 +794,9 @@ def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock
         published[rel] = digest
         if write:
             target.parent.mkdir(parents=True, exist_ok=True)
+            data = src if isinstance(src, bytes) else src.read_bytes()
             target.write_bytes(data)
+            published[rel] = _sha(data)
 
     too_long = [rel for rel in wanted if len(rel) > LONG_PATH]
     if too_long:

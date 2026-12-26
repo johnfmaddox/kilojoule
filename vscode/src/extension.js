@@ -2,12 +2,14 @@
 "use strict";
 
 const vscode = require("vscode");
-const { Kilojoule } = require("./backend");
+const { Kilojoule, findPython } = require("./backend");
+const { Checker } = require("./checks");
 const { Formulas } = require("./formulas");
 const { Homework } = require("./homework");
 const { Target } = require("./notebook");
 const { Settings } = require("./settings");
 const { Snippets } = require("./snippets");
+const { StepsView, ago, agreed } = require("./steps");
 const { Session } = require("./view");
 
 /** @param {vscode.ExtensionContext} context */
@@ -69,7 +71,11 @@ function activate(context) {
       if (changed) context.subscriptions.push(changed(() => soon(100)));
     }, () => {});
 
-  return { formulas, snippets, homework, settings, session, target, kilojoule }; // for the tests
+  return {
+    // for the instructor's extension (vscode-instructor/), which asks for this number
+    api: 1, StepsView, Checker, Kilojoule, findPython, ago, agreed, target,
+    formulas, snippets, homework, settings, session, kilojoule, // for the tests
+  };
 }
 
 function deactivate() {}

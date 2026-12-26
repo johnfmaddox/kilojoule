@@ -26,6 +26,7 @@ python -m kilojoule.settings                     # the files for this folder, an
 python -m kilojoule.settings files "Homework 3"  # for another folder
 python -m kilojoule.settings check               # check them
 python -m kilojoule.settings check HT/bank.toml  # check one file
+python -m kilojoule.settings check ME325-2027sp.md  # a course file or an assignment file
 ```
 
 `check` finds what `kj.setup()` would stop at, and what it passes over without a word, such as a `[display]` section in a course's file. It ends with an error if a file has a mistake in it, and not for a warning.

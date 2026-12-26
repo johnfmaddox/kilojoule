@@ -2,7 +2,7 @@
   "name": "kilojoule",
   "displayName": "kiloJoule",
   "description": "Search kiloJoule's formulas and snippets, insert them into a notebook, check and turn in homework, and edit settings",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "johnfmaddox",
   "license": "MIT",
   "repository": {

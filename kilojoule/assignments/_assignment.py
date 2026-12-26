@@ -60,6 +60,7 @@ from typing import Dict, List, Optional, Tuple
 from ..rubric._frontmatter import front_matter_value, split_front_matter
 from ._copies import copies_latex, copy_numbers
 from ._dealt import Choice, Deal, Hand, assignment_name, choice_record, plan_deal, relative
+from ._record import assignment_record, sha256
 from ._student import EditedByHandError, NbgraderMetadataError, StudentExport, export_student
 from ._worksheet import (
     _inline_latex,
@@ -412,6 +413,7 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     if asked not in (None, "", [], "1", 1) and not any(c.varied for s in deal.slots for c in s.options):
         warnings.append("versions: but none of the problems has varied givens, so every copy has the same values")
     warnings += _make_versions(deal)
+    read = {path: sha256(path) for path in [manifest, *(c.notebook for c in deal.choices if c.notebook is not None)]}
 
     # each problem's rubric (the cover's points come from them)
     problems: List[Problem] = []
@@ -480,6 +482,7 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
         if not path.exists():
             warnings.append(f"the appendix {entry} doesn't exist, so it isn't in the worksheet")
             continue
+        read[path] = sha256(path)
         last.lines += ["", f"\\kjappendix{{{label}}}{{{Path(os.path.relpath(path, folder)).as_posix()}}}"]
         last.info[label] = {"kind": "appendix", "problem": None, "question": None, "part": None}
         last.labels += [label] * (_appendix_pages(path) or 1)
@@ -592,9 +595,11 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
             warnings += [f"rubric: {w}" for w in render_warnings]
         except RuntimeError as e:
             warnings.append(f"the rubric wasn't rendered: {e}")
-    return AssignmentBuild(manifest, first, tex, worksheet_pdf, map_path, pages, rubric_pdf,
-                           _said_once(warnings, deal), files,
-                           key, numbers if copies else [], copies_pdf, copies_list, problems, deal, answer_key)
+    build = AssignmentBuild(manifest, first, tex, worksheet_pdf, map_path, pages, rubric_pdf,
+                            _said_once(warnings, deal), files,
+                            key, numbers if copies else [], copies_pdf, copies_list, problems, deal, answer_key)
+    assignment_record(build, read, [] if pdf else ["its PDFs"])
+    return build
 
 
 @dataclass

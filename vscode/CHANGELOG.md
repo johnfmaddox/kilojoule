@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Shares its step lists and file checks with a second extension, kiloJoule for Instructors, which needs this version.
+
 ## 0.4.0
 
 - The Settings view: the profile and settings a notebook uses, the `kilojoule.toml` files they come from, and what's wrong with those files. Click a line to go to it.

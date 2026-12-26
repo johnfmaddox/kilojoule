@@ -54,6 +54,8 @@ class StepsView {
     /** @type {Map<string, string>} */
     this.failed = new Map(); // the keys of steps that didn't finish: why
     this.batch = false;
+    /** @type {StepsView[]} */
+    this.beside = []; // views whose steps write the same files: one runs at a time
     /** @type {vscode.EventEmitter<undefined>} */
     this.changed = new vscode.EventEmitter();
     this.onDidChangeTreeData = this.changed.event;
@@ -150,7 +152,7 @@ class StepsView {
   }
 
   busy() {
-    if (!this.running && !this.batch) return false;
+    if (![this, ...this.beside].some((view) => view.running || view.batch)) return false;
     vscode.window.showInformationMessage("A step is running. Wait for it to finish, or end it in its terminal.");
     return true;
   }
@@ -255,4 +257,17 @@ class StepsView {
   }
 }
 
-module.exports = { StepsView };
+/** Ask before doing something @param {string} message @param {string} yes the button's words */
+async function agreed(message, yes) {
+  return (await vscode.window.showWarningMessage(message, { modal: true }, yes)) === yes;
+}
+
+/** A time in words @param {number} time */
+function ago(time) {
+  const then = new Date(time);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
+  const at = then.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return days <= 0 ? `today at ${at}` : days === 1 ? `yesterday at ${at}` : then.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+module.exports = { StepsView, ago, agreed };

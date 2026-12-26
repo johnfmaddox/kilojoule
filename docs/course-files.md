@@ -71,6 +71,23 @@ python -m kilojoule.course publish ME325-2027sp.md --to ../try-it               
 
 Publishing writes into a local clone of the repository: `clone:` in the front matter, or else a folder beside the course file named after `repo:`. It runs `uv lock` when `pyproject.toml` changed (if uv is installed), commits what changed and stops: push it yourself, after a look. A list of what it wrote, `.kilojoule-published.json`, lets it remove files that are no longer listed, and keeps it from replacing a file someone changed in the clone (`--overwrite` does). It commits only the files it manages. Before you push, read its **Check** list: it names files that mention your home folder (a saved output, such as a warning, from a run on your computer: run the notebook again with `build --execute`, or remove it) and paths over 160 characters, which Windows may refuse in a student's clone, as its limit is 260 with the folder they clone into. Publishing needs PyYAML (`pip install kilojoule[course]`); students don't.
 
+### Building what's out of date
+
+Publishing copies what's built, so build first:
+
+```
+python -m kilojoule.course build ME325-2027sp.md --dry-run   # list what's out of date, and why
+python -m kilojoule.course build ME325-2027sp.md
+```
+
+It builds each problem, version and assignment the course file lists, released or not, that isn't built or whose files have changed since. An assignment comes after its problems. If one can't be built, it goes on to the next, says so at the end, and exits with an error. `--all` builds everything again. `--no-pdf` and `--no-exports` skip the slow parts while you're trying things out, and what they leave out counts as out of date.
+
+It doesn't run your notebooks. A build uses the outputs each one was saved with, so run and save it first, or use `python -m kilojoule.assignments build FOLDER --execute`.
+
+`python -m kilojoule.settings check ME325-2027sp.md` finds mistakes in a course file or an assignment file, each with its line. [The instructor's VS Code extension](editor.md#building-and-publishing) underlines them as you write, and has a button for each step from here to pushing.
+
+### Versions
+
 A version has to be built before it's published, and publishing never puts version A in its place: it skips a version that isn't built and says so, and warns about one whose source changed since it was drawn. To list the versions a course file names, and build those that aren't built or are out of date:
 
 ```

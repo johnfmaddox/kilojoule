@@ -31,6 +31,7 @@ from typing import List, Optional
 
 from ._layout import (GENERATED_FOLDERS, INSTRUCTOR_FOLDER, SOLUTION_FOLDER, SOLUTION_SUFFIX, STUDENT_FOLDER,
                       answers_path, in_layout, rubric_folder, rubric_path, solution_path, source_of, student_path)
+from ._record import problem_record, sha256
 from ._run import RunError, run_notebook
 from ._student import StudentExport, export_student
 from ._worksheet import WorksheetExport, export_worksheet
@@ -315,6 +316,7 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     found.instructor.mkdir(parents=True, exist_ok=True)  # which puts the source in the layout
     if execute:
         result.warnings += [f"source: {e}" for e in execute_in_place(found.notebook)]
+    read = {found.notebook: sha256(found.notebook)}  # as it is now: saving it while this runs puts the build out of date
 
     result.worksheet = export_worksheet(found.notebook, pdf=pdf, profile=profile, style=style,
                                         preamble=preamble, engine=engine, codes=codes, extra=extra)
@@ -373,4 +375,6 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
         refresh_formulas(found.folder)
     except (OSError, ValueError) as e:
         result.warnings.append(f"problem.toml's formulas not written: {e}")
+    problem_record(found, read, result, [what for what, made_ in (("the worksheet's PDF", pdf),
+                                                                  ("the solution's PDF and HTML", exports)) if not made_])
     return result

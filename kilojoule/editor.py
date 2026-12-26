@@ -410,6 +410,98 @@ def _course(session, folder):
     return course.status(folder)
 
 
+# ------------------------------------------------------------ the instructor's
+
+
+def _build_status(status):
+    return {"name": status.name, "path": str(status.path), "state": status.state, "why": status.why, "when": status.when,
+            "warnings": status.warnings, "version": status.version,
+            "files": {name: str(path) for name, path in status.files.items()},
+            "problems": [_build_status(s) for s in status.problems],
+            "versions": [_build_status(s) for s in status.versions]}
+
+
+@_method("build.show")
+def _builds(session, path):
+    """How the builds of what a file belongs to stand: ``problem``, for a
+    notebook in a problem folder, and ``assignments``, those that list it
+    or the file itself (:mod:`kilojoule.assignments._record`). ``varied``
+    is whether the problem can have other versions, and ``folder`` the
+    problem folder a notebook alone in its folder would make, built"""
+    from pathlib import Path
+
+    from kilojoule import _course_check
+    from kilojoule.assignments import _record, assignment_status, find_problem, in_layout, problem_status
+    from kilojoule.problems import _vary
+
+    path = Path(path)
+    if path.suffix.lower() == ".md":
+        listed = _course_check.kind(path.read_text(encoding="utf-8")) == "assignment"
+        return {"problem": None, "varied": False, "folder": None, "assignments": [_build_status(assignment_status(path))] if listed else []}
+    try:
+        problem = find_problem(path)
+        if problem.folder.parent.name == "Versions":
+            problem = find_problem(problem.folder.parent.parent)
+    except ValueError:
+        return {"problem": None, "varied": False, "folder": None, "assignments": []}
+    try:
+        varied = _vary.has_varied_givens(problem.folder)
+    except ValueError:
+        varied = True  # it has some, with a mistake: making a version says what it is
+    assignments = [_build_status(assignment_status(a)) for a in _record.assignments_of(problem)]
+    ready = in_layout(problem.notebook)
+    try:
+        alone = not ready and find_problem(problem.folder).notebook == problem.notebook
+    except ValueError:
+        alone = False  # among other notebooks
+    return {"problem": _build_status(problem_status(problem.folder)) if ready else None, "varied": varied,
+            "folder": str(problem.folder) if alone else None, "assignments": assignments}
+
+
+@_method("course.files")
+def _course_files(session, folder):
+    """The course files in and around a folder"""
+    from kilojoule._course_build import find_course_files
+
+    return {"files": [str(f) for f in find_course_files(folder)]}
+
+
+@_method("course.builds")
+def _course_builds(session, path):
+    """How the build of each thing a course file publishes stands"""
+    from kilojoule._course_build import course_builds
+
+    return {"items": [{**_build_status(status), "assignment": item.assignment, "path": str(item.path),
+                       "folder": item.entry.folder} for item, status in course_builds(path)]}
+
+
+@_method("course.publishing")
+def _course_publishing(session, path, on=None):
+    """What publishing a course file would do now, and how its clone
+    stands (:func:`kilojoule._course_build.course_status`)"""
+    import datetime
+
+    from kilojoule import settings
+    from kilojoule._course_build import course_status
+
+    status = course_status(path, on=datetime.date.fromisoformat(on) if on else None)
+    result, clone, course = status["publish"], status["clone"], status["course"]
+
+    def name(entry):
+        return entry.folder if entry.title == "." else entry.title.removesuffix(".md").removesuffix("-Rubric")
+
+    places = settings.places(path)
+    return {
+        "title": course.title, "repo": course.repo, "clone": {**vars(clone), "folder": str(clone.folder)},
+        "added": result.added, "updated": result.updated, "removed": result.removed,
+        "kept": [f"{name}: {why}" for name, why in result.kept.items()], "warnings": result.warnings,
+        "coming": [{"date": date.isoformat(), "what": what, "folder": entry.folder,
+                    "name": name(entry),
+                    "line": places.get((*entry.at, what if what == "solutions" else "release"), places.get(entry.at, 0))}
+                   for date, what, entry in status["coming"]],
+    }
+
+
 # ------------------------------------------------------------ settings
 
 

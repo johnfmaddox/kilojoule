@@ -347,6 +347,14 @@ def _option(number: int, entry: str, manifest: Path, banks: _Banks) -> Choice:
 
     folder = manifest.parent
     path = (folder / entry).resolve()
+    if path.is_dir():  # a problem folder: its source notebook
+        from ._problem import find_problem
+
+        try:
+            path = find_problem(path).notebook
+        except ValueError as e:
+            raise ValueError(f"{manifest.name} lists {entry}: {e}") from None
+        entry = Path(os.path.relpath(path, folder)).as_posix()
     if path.suffix.lower() == ".ipynb":
         if not path.exists():
             raise FileNotFoundError(f"{manifest.name} lists {entry}, which doesn't exist ({path})")
@@ -355,6 +363,8 @@ def _option(number: int, entry: str, manifest: Path, banks: _Banks) -> Choice:
         problem = banks.get(entry.strip().upper(), manifest)
         source, pid, title = Path(problem.notebook).resolve(), problem.id, problem.title
         outputs = folder / f"{assignment_name(manifest)}{PROBLEMS_SUFFIX}" / pid
+    elif not path.exists():
+        raise FileNotFoundError(f"{manifest.name} lists {entry}, which doesn't exist ({path})")
     else:
         return Choice(number, entry, path)  # a hand-written rubric
     try:
@@ -374,25 +384,7 @@ def read_slots(manifest, front=None) -> List[Slot]:
     banks = _Banks(manifest.parent)
     slots: List[Slot] = []
     for item in problem_entries(manifest, front):
-        if isinstance(item, str):
-            item = {"problem": item}
-        unknown = [k for k in item if k not in ENTRY_OPTIONS]
-        if unknown:
-            raise ValueError(f"{manifest.name}: problems: doesn't know {', '.join(unknown)}: "
-                             f"(it takes {', '.join(ENTRY_OPTIONS)})")
-        version = item.get("version")
-        if version is not None:
-            version = parse_versions([version], f"{manifest.name}: version")[0]
-        if "draw" not in item:
-            if not item.get("problem") or "from" in item or "where" in item:
-                raise ValueError(f"{manifest.name}: an entry of problems: is a problem, or draw: with from: or "
-                                 "where:")
-            slot = Slot(len(slots) + 1, [_option(len(slots) + 1, str(item["problem"]), manifest, banks)], version)
-            if version not in (None, "A") and not slot.options[0].varied:
-                raise ValueError(f"{manifest.name}: version {version} of {item['problem']}: it has no varied givens")
-            slots.append(slot)
-            continue
-        slots += _drawn(item, version, len(slots) + 1, manifest, banks)
+        slots += _entry_slots(item, len(slots) + 1, manifest, banks)
     seen: Dict[Path, int] = {}
     for slot in slots:
         for option in slot.options:
@@ -408,6 +400,27 @@ def read_slots(manifest, front=None) -> List[Slot]:
             raise ValueError(f"{manifest.name}: problem {slot.number} draws from problems with the same name "
                              f"({', '.join(same)}): rename one, so reports and files can tell them apart")
     return slots
+
+
+def _entry_slots(item, first: int, manifest: Path, banks: _Banks) -> List[Slot]:
+    """The slots of one entry of ``problems:``, numbered from `first`"""
+    if isinstance(item, str):
+        item = {"problem": item}
+    unknown = [k for k in item if k not in ENTRY_OPTIONS]
+    if unknown:
+        raise ValueError(f"{manifest.name}: problems: doesn't know {', '.join(unknown)}: "
+                         f"(it takes {', '.join(ENTRY_OPTIONS)})")
+    version = item.get("version")
+    if version is not None:
+        version = parse_versions([version], f"{manifest.name}: version")[0]
+    if "draw" in item:
+        return _drawn(item, version, first, manifest, banks)
+    if not item.get("problem") or "from" in item or "where" in item:
+        raise ValueError(f"{manifest.name}: an entry of problems: is a problem, or draw: with from: or where:")
+    slot = Slot(first, [_option(first, str(item["problem"]), manifest, banks)], version)
+    if version not in (None, "A") and not slot.options[0].varied:
+        raise ValueError(f"{manifest.name}: version {version} of {item['problem']}: it has no varied givens")
+    return [slot]
 
 
 def _drawn(item: dict, version, first: int, manifest: Path, banks: _Banks) -> List[Slot]:

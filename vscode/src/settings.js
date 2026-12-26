@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const vscode = require("vscode");
+const { Checker, range } = require("./checks");
 const { StepsView } = require("./steps");
 
 /**
@@ -32,23 +33,17 @@ class Settings {
     this.kilojoule = session.kilojoule;
     this.target = session.target;
     this.view = new StepsView("kilojoule.settings", () => this.read(), session.kilojoule.log);
-    this.marks = vscode.languages.createDiagnosticCollection("kilojoule");
-    /** @type {Map<string, NodeJS.Timeout>} */
-    this.waiting = new Map();
+    this.checker = new Checker(ours, (document) => this.ask(document, "settings.check"));
     this.watching = [
-      this.view, this.marks,
+      this.view, this.checker,
       vscode.commands.registerCommand("kilojoule.settings.open", () => vscode.commands.executeCommand("kilojoule.settings.focus")),
       vscode.commands.registerCommand("kilojoule.settings.own", () => this.openOwn()),
       vscode.languages.registerCompletionItemProvider(FILES, {
         provideCompletionItems: (document, position) => this.complete(document, position),
       }, "[", ".", "\"", "'", "=", " ", "{"),
       vscode.languages.registerHoverProvider(FILES, { provideHover: (document, position) => this.hover(document, position) }),
-      vscode.workspace.onDidOpenTextDocument((document) => void this.check(document)),
-      vscode.workspace.onDidChangeTextDocument(({ document }) => ours(document) && this.soon(document)),
       vscode.workspace.onDidSaveTextDocument((document) => void (ours(document) && this.saved())),
-      vscode.workspace.onDidCloseTextDocument((document) => this.marks.delete(document.uri)),
     ];
-    this.checkAll();
   }
 
   // ------------------------------------------------------------- the view
@@ -145,32 +140,8 @@ class Settings {
     }
   }
 
-  /** Look a file over once the typing stops @param {vscode.TextDocument} document */
-  soon(document) {
-    const key = document.uri.toString();
-    clearTimeout(this.waiting.get(key));
-    this.waiting.set(key, setTimeout(() => {
-      this.waiting.delete(key);
-      this.check(document);
-    }, 400));
-  }
-
-  /** Mark what's wrong with it @param {vscode.TextDocument} document */
-  async check(document) {
-    if (!ours(document)) return;
-    const { version } = document;
-    const told = await this.ask(document, "settings.check");
-    if (!told || document.isClosed || document.version !== version) return;
-    this.marks.set(document.uri, told.findings.map(({ message, severity, start, end }) => {
-      const mark = new vscode.Diagnostic(range(start, end), message,
-        severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
-      mark.source = "kiloJoule";
-      return mark;
-    }));
-  }
-
   checkAll() {
-    return Promise.all(vscode.workspace.textDocuments.map((document) => this.check(document)));
+    return this.checker.checkAll();
   }
 
   /** What one says can matter to another, and to the notebook */
@@ -206,7 +177,6 @@ class Settings {
   }
 
   dispose() {
-    for (const w of this.waiting.values()) clearTimeout(w);
     for (const w of this.watching) w.dispose();
   }
 }
@@ -236,9 +206,6 @@ const escaped = (text) => text.replace(/[\\`*_{}[\]()#+.!|<>-]/g, "\\$&");
 
 /** A settings file by its folder's name @param {string} file */
 const short = (file) => `${path.basename(path.dirname(file))}/${path.basename(file)}`;
-
-/** @param {[number, number]} start @param {[number, number]} end */
-const range = (start, end) => new vscode.Range(start[0], start[1], end[0], end[1]);
 
 /** @param {vscode.TextDocument} document */
 const ours = (document) => document.uri.scheme === "file" && NAMES.includes(path.basename(document.uri.fsPath));

@@ -196,8 +196,15 @@ class Kilojoule {
     return done;
   }
 
-  /** @param {vscode.Uri | undefined} uri @param {string[]} cells */
-  async _use(uri, cells) {
+  /** Have this file's Python ready to ask, with no notebook read @param {vscode.Uri | undefined} uri */
+  start(uri) {
+    const done = this.last.then(() => this._start(uri));
+    this.last = done.catch(() => {});
+    return done;
+  }
+
+  /** @param {vscode.Uri | undefined} uri */
+  async _start(uri) {
     await this.paused;
     const python = await findPython(uri);
     let started = false;
@@ -212,6 +219,12 @@ class Kilojoule {
             ? `kiloJoule ${this.hello.version} needs a newer kiloJoule extension.`
             : `kiloJoule ${this.hello.version} is too old for this extension.`, "retry");
     }
+    return { python, started };
+  }
+
+  /** @param {vscode.Uri | undefined} uri @param {string[]} cells */
+  async _use(uri, cells) {
+    const { python, started } = await this._start(uri);
     const folder = uri?.scheme === "file" ? path.dirname(uri.fsPath) : vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
     const context = await this.backend.ask("context", { folder, cells });
     return { ...context, changed: context.changed || started, python, version: this.hello.version };

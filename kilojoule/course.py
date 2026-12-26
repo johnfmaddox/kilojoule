@@ -32,6 +32,7 @@ installed: the course folder is a git repository, cloned with it.
 The instructor fills that repository from a course file, which lists what
 students get and when (see :func:`publish` and docs/course-files.md)::
 
+    python -m kilojoule.course build ME325-2027sp.md
     python -m kilojoule.course publish ME325-2027sp.md
     python -m kilojoule.course publish ME325-2027sp.md --dry-run --on 2027-03-01
     python -m kilojoule.course versions ME325-2027sp.md --build
@@ -46,7 +47,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["update", "status", "UpdateResult", "CourseUpdateError", "publish", "read_course_file"]
+__all__ = ["update", "status", "UpdateResult", "CourseUpdateError", "publish", "build", "read_course_file"]
 
 # files whose change means the course's software changed
 _ENVIRONMENT_FILES = ("pyproject.toml", "uv.lock", "requirements.txt")
@@ -224,6 +225,76 @@ def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock
     return _publish(course_file, on=on, write=write, commit=commit, overwrite=overwrite, lock=lock, clone=clone)
 
 
+def build(course_file, everything=False, quiet=False, **build_options):
+    """Build what a course file publishes, released or not, that isn't
+    built or whose files changed since: problems, versions and
+    assignments (:func:`~kilojoule.assignments.build_problem`,
+    :func:`~kilojoule.assignments.build_assignment`)
+
+    :param course_file: the course file
+    :param everything: build what's up to date too (Default value = False)
+    :param quiet: don't print what each gave (Default value = False)
+    :param build_options: ``pdf``, ``exports``
+    :returns: for each it built, ``(item, its status before, the build or
+        the error it stopped with)``
+    """
+    from ._course_build import build_course, course_items
+
+    if not quiet:
+        total = len(course_items(read_course_file(course_file)))
+        print(f"{Path(course_file).name}: {total} problems and assignments", flush=True)
+    done = []
+    for item, before, made in build_course(course_file, everything=everything, **build_options):
+        done.append((item, before, made))
+        if quiet:
+            continue
+        print(f"\n{before}", flush=True)
+        if isinstance(made, Exception):
+            print(f"  not built: {made}", flush=True)
+            continue
+        for warning in made.warnings:
+            print(f"  check: {warning}", flush=True)
+        print("  now built", flush=True)
+    return done
+
+
+def _build_main(argv):
+    import argparse
+
+    from ._course_build import course_builds
+    from ._course_publish import CourseFileError
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.course build",
+                                     description="Build what a course file publishes that isn't built or is out of "
+                                                 "date: problems, versions and assignments, released or not.")
+    parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
+    parser.add_argument("--dry-run", action="store_true", help="list what's out of date, build nothing")
+    parser.add_argument("--all", action="store_true", help="build what's up to date too")
+    parser.add_argument("--no-pdf", action="store_true", help="skip the worksheets' PDFs")
+    parser.add_argument("--no-exports", action="store_true", help="skip the solutions' PDF and HTML")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    try:
+        if args.dry_run:
+            found = course_builds(args.course_file)
+            due = [status for _, status in found if args.all or not status.current]
+            for status in due:
+                print(status)
+            print(f"{len(due)} of {len(found)} to build")
+            return 0
+        done = build(args.course_file, everything=args.all, pdf=not args.no_pdf, exports=not args.no_exports)
+    except (CourseFileError, ImportError, OSError, ValueError) as e:
+        print(f"{args.course_file}: {e}", file=sys.stderr)
+        return 1
+    failed = [str(item.name) for item, _, made in done if isinstance(made, Exception)]
+    if not done:
+        print("Everything is up to date.")
+    else:
+        print(f"\n{len(done) - len(failed)} built" + (f", {len(failed)} not: {', '.join(failed)}" if failed else ""))
+    return 1 if failed else 0
+
+
 def versions(course_file, build=False, **build_options):
     """The versions of problems a course file publishes (``version:``,
     ``vary: offering``; roadmap feature 22, D131), and whether each is
@@ -332,6 +403,8 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["publish"]:
         return _publish_main(argv[1:])
+    if argv[:1] == ["build"]:
+        return _build_main(argv[1:])
     if argv[:1] == ["versions"]:
         return _versions_main(argv[1:])
     if not argv or argv[0] in ("-h", "--help") or argv[0] != "update":

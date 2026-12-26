@@ -43,6 +43,7 @@ from ._layout import (INSTRUCTOR_FOLDER, RUBRIC_FOLDER, SOLUTION_FOLDER, SOLUTIO
 from ._markdown import MarkdownExport, export_markdown, notebook_markdown
 from ._solution import SolutionExport, export_solution, solution_notebook
 from ._problem import ProblemBuild, ProblemFolder, build_problem, find_problem, is_problem
+from ._record import BuildStatus, assignment_status, problem_status
 from ._relayout import Relayout, move_into_layout
 from ._run import RunError, run_notebook
 from ._scan import PageMap, ScanPage, ScanSort, SortedScan, load_maps, read_scan, sort_scans
@@ -83,6 +84,9 @@ __all__ = [
     "check_copy",
     "copy_numbers",
     "build_problem",
+    "problem_status",
+    "assignment_status",
+    "BuildStatus",
     "export_student",
     "export_worksheet",
     "find_problem",

@@ -1,0 +1,246 @@
+{
+  "name": "kilojoule-instructor",
+  "displayName": "kiloJoule for Instructors",
+  "description": "Build student versions, solutions and worksheets from one notebook, and publish a course's files",
+  "version": "0.1.0",
+  "publisher": "johnfmaddox",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/johnfmaddox/kilojoule.git",
+    "directory": "vscode-instructor"
+  },
+  "icon": "media/icon.png",
+  "categories": [
+    "Notebooks",
+    "Education"
+  ],
+  "keywords": [
+    "teaching",
+    "homework",
+    "exams",
+    "jupyter",
+    "engineering"
+  ],
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "main": "./src/extension.js",
+  "extensionDependencies": [
+    "johnfmaddox.kilojoule"
+  ],
+  "activationEvents": [
+    "onNotebook:jupyter-notebook",
+    "onLanguage:markdown"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "kiloJoule runs the notebook's Python to build and publish."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "kiloJoule runs the notebook's Python, which needs its folder on disk."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kilojoule-instructor",
+          "title": "kiloJoule for Instructors",
+          "icon": "media/instructor.svg"
+        }
+      ]
+    },
+    "views": {
+      "kilojoule-instructor": [
+        {
+          "id": "kilojoule-instructor.build",
+          "name": "Build",
+          "icon": "media/instructor.svg",
+          "contextualTitle": "kiloJoule Build"
+        },
+        {
+          "id": "kilojoule-instructor.course",
+          "name": "Course",
+          "icon": "media/instructor.svg",
+          "contextualTitle": "kiloJoule Course"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "kilojoule-instructor.build.open",
+        "title": "Show What to Build",
+        "category": "kiloJoule Instructor",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "kilojoule-instructor.course.open",
+        "title": "Show the Course",
+        "category": "kiloJoule Instructor",
+        "icon": "$(mortar-board)"
+      },
+      {
+        "command": "kilojoule-instructor.course.choose",
+        "title": "Choose the Course File",
+        "category": "kiloJoule Instructor",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "kilojoule-instructor.build.run",
+        "title": "Run This Step",
+        "category": "kiloJoule Instructor",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kilojoule-instructor.build.runAll",
+        "title": "Run All",
+        "category": "kiloJoule Instructor",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "kilojoule-instructor.build.clear",
+        "title": "Remove",
+        "category": "kiloJoule Instructor",
+        "icon": "$(close)"
+      },
+      {
+        "command": "kilojoule-instructor.course.run",
+        "title": "Run This Step",
+        "category": "kiloJoule Instructor",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kilojoule-instructor.course.runAll",
+        "title": "Run All",
+        "category": "kiloJoule Instructor",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "kilojoule-instructor.course.clear",
+        "title": "Remove",
+        "category": "kiloJoule Instructor",
+        "icon": "$(close)"
+      },
+      {
+        "command": "kilojoule-instructor.build.refresh",
+        "title": "Refresh",
+        "category": "kiloJoule Instructor",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kilojoule-instructor.course.again",
+        "title": "Refresh",
+        "category": "kiloJoule Instructor",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kilojoule-instructor.course.refresh",
+        "title": "Refresh",
+        "category": "kiloJoule Instructor",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "kilojoule-instructor.build.refresh",
+          "when": "view == kilojoule-instructor.build",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule-instructor.course.choose",
+          "when": "view == kilojoule-instructor.course",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule-instructor.course.again",
+          "when": "view == kilojoule-instructor.course",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "kilojoule-instructor.build.runAll",
+          "when": "view == kilojoule-instructor.build && viewItem == group",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.build.run",
+          "when": "view == kilojoule-instructor.build && viewItem =~ /^run/",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.build.clear",
+          "when": "view == kilojoule-instructor.build && viewItem =~ /clear/",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.course.runAll",
+          "when": "view == kilojoule-instructor.course && viewItem == group",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.course.run",
+          "when": "view == kilojoule-instructor.course && viewItem =~ /^run/",
+          "group": "inline"
+        },
+        {
+          "command": "kilojoule-instructor.course.clear",
+          "when": "view == kilojoule-instructor.course && viewItem =~ /clear/",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "kilojoule-instructor.build.run",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.build.runAll",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.build.clear",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.course.run",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.course.runAll",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.course.clear",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.build.refresh",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.course.again",
+          "when": "false"
+        },
+        {
+          "command": "kilojoule-instructor.course.refresh",
+          "when": "false"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "kilojoule-instructor.build",
+        "contents": "Open a problem's notebook or an assignment file to build what students and graders get from it."
+      },
+      {
+        "view": "kilojoule-instructor.course",
+        "contents": "Open a course file, or a notebook in the course's folder, to see what's out of date and what students would get.\n\n[Choose the Course File](command:kilojoule-instructor.course.choose)"
+      }
+    ]
+  }
+}

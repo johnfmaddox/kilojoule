@@ -13,10 +13,10 @@ It isn't on the Marketplace yet. From a clone of kiloJoule's repository:
 
 ```bash
 python tools/build_vscode.py
-code --install-extension dist/kilojoule-0.4.0.vsix
+code --install-extension dist/kilojoule-0.5.0.vsix
 ```
 
-or choose **Install from VSIX…** in the Extensions view's `…` menu.
+or choose **Install from VSIX…** in the Extensions view's `…` menu. The same command makes `kilojoule-instructor-0.1.0.vsix`, a second extension for instructors: see [building and publishing](#building-and-publishing).
 
 It needs the Python and Jupyter extensions, and a Python with kiloJoule in it. It uses the one chosen with **Python: Select Interpreter**, or a `.venv` in the notebook's folder or one above it, as a [course folder](course-files.md) has. To use another, set `kilojoule.pythonPath`.
 
@@ -125,6 +125,31 @@ While you edit a `kilojoule.toml`, or a problem bank's `bank.toml` or `problem.t
 - pointing at a setting says what it's for, and its default
 
 [Settings files](settings.md) says what goes in each.
+
+## Building and publishing
+
+A second extension, **kiloJoule for Instructors**, builds what students and graders get, and publishes it. It has its own icon in the activity bar, so students never see its buttons. Install it after the first one, from its own `.vsix`.
+
+Its steps work as the Homework view's do: click one to run it in the terminal, the mark says how it stands, and **Run all** does those that are out of date. Your open files are saved before a step reads them.
+
+**Build** is about the notebook or assignment file you used last:
+
+- **This problem**, for a notebook in a [problem folder](assignments.md#problem-folders): **Build it** makes the student version, worksheet, solution, rubric and answers. What the build found to check is listed under it. **Run it from the top, then build** runs the notebook first, and saves it. For a notebook alone in a folder that isn't a problem folder yet, **Run it, and build it as a problem** makes it one.
+- **Versions**, for a problem with [varied givens](problems.md#versions-of-a-problem): each one made so far, and **Make another version…**.
+- **The assignment**: each [assignment](assignments.md#an-assignment) that lists the problem, with its problems, its own build, and **Numbered copies for a class list…**.
+
+**Course** follows a [course file](course-files.md#publishing-a-course). It finds the one in or above the folder you're working in, or choose another with the button at the top.
+
+- **Build what's out of date** builds everything it lists that needs it. **Out of date**, below, has each one with the reason, to build by itself.
+- **Get a copy of the students' repository** clones it, the first time.
+- **See what would be published…** lists it for a date you choose, and writes nothing.
+- **Publish** says how many files it would add, update and remove, and asks. It writes to the copy on your computer, and commits it there.
+- **Push to the students** asks, then sends that copy to the web. Until then, students get nothing.
+- **Coming up** lists the release dates ahead. Click one to go to its line in the course file.
+
+Mistakes in a course file or an assignment file are underlined as you write it: a folder that isn't there, a date that can't be read, a misspelled option. Until a course file's errors are fixed, the view shows them and nothing else.
+
+Everything it does is a command you can type: [`kilojoule.assignments build`](assignments.md#from-a-terminal), and [`kilojoule.course build` and `publish`](course-files.md#building-whats-out-of-date).
 
 ## Where they go
 

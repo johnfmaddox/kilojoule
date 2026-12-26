@@ -9,7 +9,7 @@ const os = require("os");
 const path = require("path");
 const vscode = require("vscode");
 const { findPython, venvPython } = require("./backend");
-const { StepsView } = require("./steps");
+const { StepsView, ago, agreed } = require("./steps");
 
 /**
  * @typedef {import("./steps").Step} Step
@@ -267,19 +267,6 @@ function openStep(id, file) {
     id, label: "Show the files", icon: "folder-opened", tooltip: `Opens the folder to upload them from: \`${path.dirname(file)}\``,
     act: () => vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(file)),
   };
-}
-
-/** @param {string} message @param {string} yes */
-async function agreed(message, yes) {
-  return (await vscode.window.showWarningMessage(message, { modal: true }, yes)) === yes;
-}
-
-/** A time in words @param {number} time */
-function ago(time) {
-  const then = new Date(time);
-  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
-  const at = then.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return days <= 0 ? `today at ${at}` : days === 1 ? `yesterday at ${at}` : then.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 /** @param {string} file */

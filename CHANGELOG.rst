@@ -702,6 +702,19 @@ kiloJoule now needs Python 3.14.
 - The VS Code extension's Settings view (0.4.0): the settings a notebook
   uses, and the file and line each is from. Settings files are checked,
   completed and explained as they're edited.
+- ``python -m kilojoule.course build`` builds the problems, versions and
+  assignments a course file lists that aren't built or whose files
+  changed since (``--dry-run`` lists them). Each build leaves a record of
+  what it was made from, which ``problem_status()`` and
+  ``assignment_status()`` in ``kilojoule.assignments`` compare.
+- ``python -m kilojoule.settings check`` takes a course file or an
+  assignment file too, and lists every mistake with its line.
+- An assignment file can list a problem's folder, not only its notebook,
+  and a listed file that isn't there is said by name.
+- A second VS Code extension, kiloJoule for Instructors
+  (``vscode-instructor/``, 0.1.0): a Build view for a problem, its
+  versions and its assignments, and a Course view from what's out of
+  date to publishing and pushing, which ask first. See docs/editor.md.
 - Hand work on an assignment's worksheet goes to the right parts in each
   problem's notebook in a published course: publishing puts the
   assignment's page map beside its worksheet. It went at the start of

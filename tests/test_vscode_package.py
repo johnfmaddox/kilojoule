@@ -50,3 +50,32 @@ def test_the_files_package_json_names_are_there(package):
         assert f"extension/{name.removeprefix('./')}" in files
         if name.endswith(".json"):
             json.loads(files[f"extension/{name.removeprefix('./')}"])
+
+
+@pytest.fixture
+def instructor(package, tmp_path):
+    tool, _ = package
+    made = tool.build(tmp_path, tool.SOURCES[1])
+    assert made.name.startswith("kilojoule-instructor-")
+    with zipfile.ZipFile(made) as z:
+        return {name: z.read(name) for name in z.namelist()}
+
+
+def test_the_instructors_extension_needs_the_first_and_names_what_it_has(instructor):
+    data = json.loads(instructor["extension/package.json"])
+    manifest = instructor["extension.vsixmanifest"].decode()
+    assert re.search(r'ExtensionDependencies" Value="johnfmaddox\.kilojoule"', manifest)
+    contributes = data["contributes"]
+    icons = [data["icon"], *(v["icon"] for v in contributes["views"]["kilojoule-instructor"]),
+             *(c["icon"] for c in contributes["viewsContainers"]["activitybar"])]
+    assert all(f"extension/{icon}" in instructor for icon in icons)
+    commands = {c["command"] for c in contributes["commands"]}
+    used = {item["command"] for menu in contributes["menus"].values() for item in menu}
+    used |= set(re.findall(r"\(command:([\w.-]+)\)", json.dumps(contributes["viewsWelcome"])))
+    assert used <= commands
+    # its code asks the first extension for these
+    first = (ROOT / "vscode" / "src" / "extension.js").read_text(encoding="utf-8")
+    needed = set(re.findall(r"\b(?:shared|this\.kit)\.(StepsView|Checker|Kilojoule|findPython|ago|agreed|target)\b",
+                            "".join(instructor[n].decode() for n in instructor if n.endswith(".js"))))
+    given = re.search(r"api: 1, ([^\n]+),", first)[1]
+    assert needed and needed <= set(given.split(", "))

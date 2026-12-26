@@ -1,4 +1,4 @@
-"""Package the VS Code extension (vscode/) as a .vsix, with no Node needed
+"""Package the VS Code extensions (vscode/ and vscode-instructor/) as .vsix files, with no Node needed
 
     python tools/build_vscode.py [-o FOLDER]
 
@@ -15,8 +15,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "vscode"
-#: what goes in, relative to vscode/ (the tests stay out)
+SOURCES = (ROOT / "vscode", ROOT / "vscode-instructor")
+#: what goes in, relative to its folder (the tests stay out)
 FILES = ("package.json", "README.md", "CHANGELOG.md", "src/*.js", "media/*", "snippets/*")
 #: where the readme's pictures (vscode/images/) are on the web: they aren't in the
 #: package, and the Marketplace shows only pictures with an https address
@@ -73,11 +73,11 @@ def content_types(names):
             f'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{rows}</Types>\n')
 
 
-def build(output=ROOT / "dist"):
-    """Write the .vsix to the folder `output`, and return its path"""
-    package = json.loads((SOURCE / "package.json").read_text(encoding="utf-8"))
-    files = {f"extension/{f.relative_to(SOURCE).as_posix()}": f.read_bytes()
-             for pattern in FILES for f in sorted(SOURCE.glob(pattern)) if f.is_file()}
+def build(output=ROOT / "dist", source=SOURCES[0]):
+    """Write the .vsix of the extension in `source` to the folder `output`, and return its path"""
+    package = json.loads((source / "package.json").read_text(encoding="utf-8"))
+    files = {f"extension/{f.relative_to(source).as_posix()}": f.read_bytes()
+             for pattern in FILES for f in sorted(source.glob(pattern)) if f.is_file()}
     files["extension/README.md"] = readme(files["extension/README.md"].decode()).encode()
     files["extension/LICENSE.txt"] = (ROOT / "LICENSE.txt").read_bytes()
     files["extension.vsixmanifest"] = manifest(package).encode()
@@ -94,7 +94,9 @@ def build(output=ROOT / "dist"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("-o", "--output", type=Path, default=ROOT / "dist", help="the folder to write in (default: dist)")
-    print(build(parser.parse_args().output))
+    output = parser.parse_args().output
+    for source in SOURCES:
+        print(build(output, source))
 
 
 if __name__ == "__main__":

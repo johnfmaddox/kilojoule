@@ -2593,7 +2593,7 @@ An extension can't open a page directly in a window or choose its size: it opens
 2. ~~**Snippets** (D167): a first set of plots (a line, a property plot with states and processes, a parametric study), tables, a solver cell, an optimizer cell.~~ (built 2026-12-25)
 3. ~~**Student workflow** (D166, D169–D171), before the spring term.~~ (built 2026-12-25)
 4. ~~**Settings** (D168, D172).~~ (built 2026-12-26)
-5. **Instructor's extension** (D165, D166): building and publishing, then grading.
+5. **Instructor's extension** (D165, D166, D198–D201): ~~building and publishing~~ (built 2026-12-26), then grading.
 6. **Figures:** `figstyle.py` first becomes `kilojoule.figures` (still a prototype in `kilojoule/Figure style`), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
 
 #### Step 1, built 2026-12-25: formulas
@@ -2635,6 +2635,15 @@ An extension can't open a page directly in a window or choose its size: it opens
 - **The extension** (0.4.0): `src/settings.js`, on step 3's `src/steps.js`, and colors for the three files, as VS Code knows no TOML by itself. A notebook hidden by its settings file is still the one in use.
 - Not yet: course and assignment files (Markdown with YAML front matter), which `kilojoule.course publish` and `kilojoule.assignments build` check. They go with the instructor's extension.
 - Tests: `tests/test_settings.py`, `tests/test_toml.py`, `tests/test_editor.py`, `vscode/test/suite.js` (29).
+
+#### Step 5, first part, built 2026-12-26: building and publishing
+
+- **`kilojoule/assignments/_record.py`** (D199): what a build read and wrote, and `problem_status`, `assignment_status`. A folder built before there was a record is judged by its student version, which names its source's SHA-256.
+- **`kilojoule/_course_build.py`** and `python -m kilojoule.course build` (D200): everything a course file publishes, in order, building only what's out of date; `course_status` for the editor, with the clone's commits to push and the dates ahead.
+- **`kilojoule/_course_check.py`** (D201): `settings.check` for course and assignment files, by the code that publishes and builds them, which now collects every mistake with its place.
+- **`vscode-instructor/`** (0.1.0): the Build and Course views, on the first extension's `StepsView`, `Checker` and `Kilojoule`, which it gets from that extension's `activate()` (`api: 1`). `tools/build_vscode.py` packages both.
+- Not yet: completion in course and assignment files; grading (sorting scans, checking notebooks, scoring, packets, rubrics, names).
+- Tests: `tests/test_course_build.py`, `vscode-instructor/test/suite.js` (9).
 
 ### 25. Matrices, vectors and tensors
 
@@ -3053,6 +3062,10 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D182 | Indices shown from 0 or 1 (feature 25) | **Built** (2026-12-26; for review): from 0, as in the code; `display.index_start` 1 changes only the display. Considered: from 1 by default, as textbooks do, which wouldn't match `d[0]` in the same cell |
 | D183 | How vectors' symbols look (feature 25) | **Built** (2026-12-26; for review): plain by default; `display.vectors` for bold or arrows. An element's symbol is always plain |
 | D184 | Names of the matrix functions (D56, feature 25) | **Built** (2026-12-26; for review): only with `kj.`, not in `from kilojoule import *`, as `inv`, `norm` and `matrix` are names a notebook uses |
+| D198 | The instructor's extension beside the students' (D165, feature 24) | **Built** (2026-12-26, step 5; for review): its own icon and its own Python process, so looking a course over doesn't hold up the formulas; its views' code is the first extension's. Considered: more views under the first icon, six or more in one column |
+| D199 | How kiloJoule knows a build is out of date (feature 24) | **Built** (2026-12-26, step 5; for review): a record each build leaves, with the SHA-256 of every file it read. Considered: file times, which copying, syncing and git change |
+| D200 | Building a whole course (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.course build`, only what's out of date, released or not, without running the notebooks. Considered: building as a part of `publish`, which would make a quick look slow and hide what a build says to check |
+| D201 | Checking course and assignment files as they're written (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.settings check` with the code that publishes and builds them, underlined in the editor. Considered: a schema with a YAML extension, which can't say that a folder isn't there |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
