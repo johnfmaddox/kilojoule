@@ -720,11 +720,12 @@ def test_extends_adds_notes_and_references(tmp_path, monkeypatch):
 @pytest.fixture
 def setup_undone():
     """For a test that calls kj.setup(): kiloJoule's settings and the states
-    table as they were, after it, as test_setup's own tests leave them"""
+    and processes tables as they were, after it"""
     saved = params._snapshot()
     yield
     params._restore(saved)
     kj._setup.configure_states(kj.states, "thermo", "kSI", "K")
+    kj._setup.configure_processes(kj.processes, "thermo", "kSI", "K")
 
 
 def test_a_textbook_is_cited_only_in_a_notebook_that_names_it(setup_undone):

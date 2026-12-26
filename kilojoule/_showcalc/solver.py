@@ -786,6 +786,10 @@ class Solved:
     """for a value the optimizer gave (roadmap feature 14), the unknown's
     registry entry, put back when the value is cleared: a design variable
     is one again"""
+    before: object = None
+    """for a value the solver found, the unknown's registry entry until
+    then: put back when another cell than the one that made it clears the
+    value, so the unknown keeps the units, guess and bounds it had"""
 
 
 @dataclass
@@ -2078,8 +2082,8 @@ def _write(block, namespace, registry, known, cell, add_column=None):
                 block.given.append(gave)
     for name, value in block.values.items():
         stored = _store(name, value, namespace, add_column)
-        registry.entries.pop(name, None)
-        registry.solved[name] = Solved(name, stored, provenance, block.method, cell)
+        before = registry.entries.pop(name, None)
+        registry.solved[name] = Solved(name, stored, provenance, block.method, cell, before=before)
         logger.debug("solved %s = %s (%s)", name, value, block.method)
 
 
@@ -2154,7 +2158,9 @@ def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
     """Before `cell` runs again: take away the values solved with its
     relations, or given by them (D31), and drop its relations. The values
     other cells' relations took part in are cleared too, and those
-    relations dropped until their cells run again.
+    relations dropped until their cells run again. An unknown another
+    cell made is that unknown again, as it was before it was solved, so
+    `cell` finds what it found on its first run.
 
     :param given: take the values its assignments gave unknowns (D31)
         away too, so it shows them as unknowns, as on its first run: only
@@ -2174,9 +2180,14 @@ def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
     for name, solved in list(registry.solved.items()):
         if name not in entered and not any(mine(rel) for rel in solved.relations):
             continue
-        if holds(name, solved, namespace):
+        held = holds(name, solved, namespace)
+        if held:
             clear(name, namespace)
         del registry.solved[name]
+        before = solved.before
+        if held and before is not None and before.cell is not None and not cell.reruns(before.cell):
+            # an earlier cell's unknown again, in the units that cell gave it
+            registry.entries.setdefault(name, before)
         if solved.entry is not None:
             # the optimizer's value: an unknown (a design variable) again,
             # and the other cells' equations still hold

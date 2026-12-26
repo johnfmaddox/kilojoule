@@ -611,6 +611,9 @@ class Entry:
     declaration: Declaration | None = None
     """for a declared unknown, the guess and bounds ``Unknown(...)`` gave,
     or ``None`` if it gave neither"""
+    cell: object = None
+    """the run of a ``%%showcalc`` cell that made it (a
+    :class:`~kilojoule._showcalc.solver.CellRef`)"""
 
 
 class Cell(str):

@@ -2215,6 +2215,9 @@ class Calculations:
         if lenient is None:
             return
         registry = lenient.registry
+        for entry in registry.entries.values():
+            if entry.cell is None:
+                entry.cell = self._cell  # the statement made it
         problems = []
         method = options.solve if options is not None else None
         if method is not None and not any(rel.given is None for rel in lenient.pending):

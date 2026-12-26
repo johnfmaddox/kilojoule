@@ -117,7 +117,7 @@ Drawing a line again doesn't run its assignment again: a solved value stays the 
 
 A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`T[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it's highlighted in the `solved` style ([Styles by role](styles.md)).
 
-kiloJoule keeps where each value came from: the equations, and so the cells. Running one of those cells again clears the value first, so the cell shows it as an unknown again and solves it again. A re-run gives the same output as the first run. When the value also took equations from another cell, the cleared cell says so: run that cell again to solve it.
+kiloJoule keeps where each value came from: the equations, and so the cells. Running one of those cells again clears the value first, so the cell shows it as an unknown again and solves it again. A re-run gives the same output as the first run: an unknown an earlier cell declared or used still has the units, guess and bounds that cell gave it. When the value also took equations from another cell, the cleared cell says so: run that cell again to solve it.
 
 kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab send with it. CoCalc sends none, so there a cell is recognized by its statements: if you edit every statement of a cell, its old solved values stay until `kj.setup()` runs.
 

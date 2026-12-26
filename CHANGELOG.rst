@@ -32,6 +32,10 @@ kiloJoule now needs Python 3.14.
   ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` take the objective
   as text, with its equations and limits after it, or as a function of
   the design variables. See docs/solver.md and docs/optimizer.md.
+- Fixed: running a solving cell again could leave its unknown unsolved,
+  with "its sides' units don't match". An unknown declared in an earlier
+  ``%%showcalc`` cell, or given its units by an equation there, keeps
+  its units, guess and bounds when a later cell solves it again.
 - ``cancel(x)`` works in a calculation and a ``==`` statement, as well as
   on a ``#=`` line: the term is struck through, and the line runs without
   it, as 0 in a sum and 1 in a product, or with the value given in

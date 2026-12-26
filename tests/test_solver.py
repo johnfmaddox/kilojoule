@@ -544,6 +544,53 @@ def test_a_later_cells_line_is_drawn_again_when_an_earlier_cell_re_solves(shown)
     assert "\\checkmark" in later.cell_output
 
 
+@pytest.mark.parametrize("earlier, later", [
+    ("y = Unknown('kJ/kg')\n", "y == Quantity(50, 'kJ/kg')\n"),  # its units declared
+    ("y = c_p*(T_2 - T_1)\n", "y == Quantity(50, 'kJ/kg')\n"),  # from its equation
+    ("y = Unknown('kJ/kg', guess=-3)\n", "y**2 == Quantity(4, 'kJ^2/kg^2')\n"),  # its guess picks the root
+    ("y = Unknown('kJ/kg', bounds=(None, 0))\n", "y**2 == Quantity(4, 'kJ^2/kg^2')\n"),
+])
+def test_a_cell_run_again_keeps_what_an_earlier_cell_said_of_its_unknown(earlier, later):
+    namespace = _heating()
+    _calc(earlier, namespace)
+    _calc(later, namespace)
+    first = namespace["y"]
+    assert first.to("kJ/kg").magnitude == pytest.approx(-2 if "**" in later else 50)
+    for _ in range(2):
+        output = _calc(later, namespace).cell_output
+        assert "Not used by the solver" not in output
+        assert namespace["y"].units == first.units
+        assert namespace["y"].magnitude == pytest.approx(first.magnitude)
+
+
+def test_a_later_cell_runs_again_after_a_heat_transfer_setup():
+    # q has no units of its own in this preset: they come from the earlier cell
+    try:
+        kilojoule.setup("heat transfer", quiet=True)
+        namespace = _heating()
+        _calc(EARLIER, namespace)
+        for _ in range(2):
+            _calc(LATER, namespace)
+            assert namespace["q"].to("kJ/kg").magnitude == pytest.approx(50)
+        _calc(EARLIER, namespace)
+        assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 50 / 1.005)
+    finally:
+        kilojoule.setup("thermo", T="K", quiet=True)
+
+
+def test_an_edited_cell_starts_its_own_unknowns_over(monkeypatch):
+    # y was this cell's own: its old units don't hold it back
+    import ast
+
+    monkeypatch.setattr(solver, "current_cell", lambda tree: solver.CellRef(
+        "a", 1, frozenset(ast.unparse(node) for node in tree.body)))
+    namespace = _heating()
+    _calc("y = Unknown('m')\ny == Quantity(4, 'm')\n", namespace)
+    assert namespace["y"].to("m").magnitude == pytest.approx(4)
+    _calc("y == 5\n", namespace)
+    assert float(namespace["y"]) == pytest.approx(5)
+
+
 def test_the_cleared_note_goes_once_the_value_is_solved_again(shown):
     namespace = _heating()
     earlier = _calc(EARLIER, namespace)
