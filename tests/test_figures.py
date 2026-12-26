@@ -1,0 +1,243 @@
+# -*- coding: utf-8 -*-
+"""Tests for kilojoule.figures, the figure style (feature 24, step 6)"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pytest
+import schemdraw
+
+import kilojoule as kj
+from kilojoule import figures as fs
+from kilojoule import fonts
+from kilojoule.schemdraw import thermo
+from kilojoule.units import Quantity
+
+
+@pytest.fixture(autouse=True)
+def style():
+    with matplotlib.rc_context():
+        fs.use_style()
+        yield
+        fs.use_style()
+        plt.close("all")
+
+
+def test_reached_as_kj_figures():
+    assert kj.figures is fs
+
+
+def test_importing_it_changes_nothing_in_matplotlib():
+    code = (
+        "import matplotlib, matplotlib.pyplot as plt, kilojoule\n"
+        "before, backend = dict(plt.rcParams), matplotlib.get_backend()\n"
+        "import kilojoule.figures\n"
+        "assert dict(plt.rcParams) == before and matplotlib.get_backend() == backend\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_every_exported_name_exists():
+    assert all(hasattr(fs, name) for name in fs.__all__)
+
+
+def test_the_tokens_are_colors_and_patterns_matplotlib_knows():
+    from matplotlib.colors import is_color_like
+
+    colors = [fs.INK, fs.INK2, fs.RULE, fs.HATCH, *fs.ROLE.values(), *fs.FLUID.values(), *fs.SERIES]
+    colors += [m["fill"] for m in fs.MATERIALS.values()]
+    assert all(is_color_like(c) for c in colors)
+    assert len(set(fs.SERIES)) == len(fs.SERIES)
+
+
+def test_an_unknown_engine_is_an_error():
+    with pytest.raises(ValueError, match="mathtext"):
+        fs.use_style("tex")
+
+
+@pytest.mark.parametrize("draw", [lambda: fs.canvas(2, 2), lambda: fs.plot_axes("half"), lambda: fs.drawing()])
+def test_drawing_without_the_style_warns(draw):
+    plt.rcParams["font.serif"] = ["DejaVu Serif"]
+    with pytest.warns(UserWarning, match="use_style"):
+        draw()
+
+
+# text -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("q, digits, text", [
+    (Quantity(20, "degC"), None, "20$\\,$°C"),
+    (Quantity(-10, "degC"), None, "−10$\\,$°C"),
+    (Quantity(18.64, "degC"), 1, "18.6$\\,$°C"),
+    (Quantity(25, "W/m^2/K"), None, "25$\\,$W/(m$^{2}$·K)"),
+    (Quantity(5.67e-8, "W/m^2/K^4"), None, "5.67×10$^{-8}$$\\,$W/(m$^{2}$·K$^{4}$)"),
+    (Quantity(-2e7, "Pa"), None, "−2×10$^{7}$$\\,$Pa"),
+    (Quantity(2, "L"), None, "2$\\,$L"),
+    (Quantity(0.8, ""), None, "0.8"),
+    (Quantity(3, "1/s"), None, "3$\\,$1/s"),
+])
+def test_qty(q, digits, text):
+    assert fs.qty(q, digits) == text
+
+
+def test_labels():
+    fig, ax = fs.canvas(4, 4)
+    assert fs.label(ax, (1, 1), "T_s").get_text() == "$T_s$"
+    assert fs.label(ax, (1, 1), "T_s", Quantity(20, "degC")).get_text() == "$T_s$ = 20$\\,$°C"
+    assert fs.label(ax, (1, 1), "L", "2 m").get_text() == "$L$ = 2 m"
+    assert fs.label(ax, (1, 1), text="indoor air").get_color() == fs.INK2
+
+
+def test_an_unknown_is_black_with_a_question_mark():
+    fig, ax = fs.canvas(4, 4)
+    t = fs.label(ax, (1, 1), "T_s", role="unknown")
+    assert t.get_text() == "$T_s$ = ?" and t.get_color() == fs.INK
+
+
+def test_a_label_and_a_dimension_pass_a_gid_on():
+    fig, ax = fs.canvas(4, 4)
+    assert fs.label(ax, (1, 1), "b", gid="given-b").get_gid() == "given-b"
+    fs.dimension(ax, (1, 1), (3, 1), 0.5, "L", Quantity(2, "m"), gid="given-L")
+    assert ax.texts[-1].get_gid() == "given-L"
+
+
+# shapes ---------------------------------------------------------------------
+
+
+def test_a_canvas_is_its_size_in_drawing_units_and_trim_keeps_the_scale():
+    fig, ax = fs.canvas(6, 4)
+    assert tuple(fig.get_size_inches()) == (6 * fs.UNIT, 4 * fs.UNIT)
+    fs.trim(fig, ax, left=1, top=0.5)
+    assert tuple(fig.get_size_inches()) == (5 * fs.UNIT, 3.5 * fs.UNIT)
+    assert ax.get_xlim() == (1, 6) and ax.get_ylim() == (0, 3.5)
+
+
+@pytest.mark.parametrize("kind", fs.MATERIALS)
+def test_each_material(kind):
+    fig, ax = fs.canvas(6, 4)
+    patch = fs.material(ax, 0, 0, 2, 1, kind)
+    slope = fs.material_polygon(ax, [(3, 0), (5, 0), (5, 1)], kind)
+    fs.tube(ax, (3, 3), 1, material_kind=kind)
+    for p in (patch, slope):
+        assert matplotlib.colors.to_hex(p.get_facecolor()) == fs.MATERIALS[kind]["fill"]
+
+
+def test_a_material_there_isnt_lists_those_there_are():
+    fig, ax = fs.canvas(4, 4)
+    with pytest.raises(ValueError, match="steel.*metal"):
+        fs.material(ax, 0, 0, 1, 1, "steel")
+
+
+def test_a_dimension_line_is_offset_to_the_left_of_its_direction():
+    fig, ax = fs.canvas(4, 4)
+    q1, q2 = fs.dimension(ax, (1, 1), (3, 1), 0.5, "L")
+    assert tuple(q1) == (1, 1.5) and tuple(q2) == (3, 1.5)
+
+
+def test_resistor_chain():
+    fig, ax = fs.canvas(6, 2)
+    assert fs.resistor_chain(ax, [1, 3, 5], 1) == [(2, 1), (4, 1)]
+    assert {line.get_linewidth() for line in ax.lines} == {fs.LW["network"]}
+    assert {line.get_color() for line in ax.lines} == {fs.INK}
+
+
+def test_save_writes_three_files_and_closes_the_figure(tmp_path):
+    fig, ax = fs.canvas(4, 2)
+    fs.sun(ax, (1, 1))
+    fs.radiation_arrow(ax, (1.5, 1), (3, 1))
+    fs.save(fig, "sun", tmp_path / "attachments")
+    assert sorted(p.name for p in (tmp_path / "attachments").iterdir()) == ["sun.pdf", "sun.png", "sun.svg"]
+    assert not plt.fignum_exists(fig.number)
+
+
+# schemdraw and the cycle components -------------------------------------------
+
+
+def cycle(d):
+    d.add(thermo.Turbine().label("turbine"))
+    return d.add(thermo.Pipe("E2").state_label("1"))
+
+
+def test_a_drawing_has_the_styles_line_ink_and_type():
+    d = fs.drawing(show=False)
+    cycle(d)
+    ax = d.draw(show=False).ax
+    assert {t.get_fontsize() for t in ax.texts} == {fs.FONT["size"]}
+    assert {t.get_fontfamily()[0] for t in ax.texts} == {fonts.FAMILY}
+    assert {line.get_color() for line in ax.lines} == {fs.INK}
+    assert fs.LW["outline"] in {line.get_linewidth() for line in ax.lines}
+    circle = next(p for p in ax.patches if isinstance(p, plt.Circle))
+    assert circle.get_linewidth() == fs.LW["outline"] / 2
+
+
+def test_the_state_circle_fits_the_drawings_type():
+    def radius(d):
+        cycle(d)
+        return next(p for p in d.draw(show=False).ax.patches if isinstance(p, plt.Circle)).radius
+
+    assert radius(fs.drawing(show=False)) < radius(schemdraw.Drawing(show=False))
+
+
+def test_a_plain_drawing_is_as_it_was():
+    d = schemdraw.Drawing(show=False)
+    cycle(d)
+    ax = d.draw(show=False).ax
+    assert {t.get_fontsize() for t in ax.texts} == {14}
+    circle = next(p for p in ax.patches if isinstance(p, plt.Circle))
+    assert circle.get_linewidth() == 1
+
+
+def test_a_with_block_draws_on_the_canvas():
+    fig, ax = fs.canvas(8, 4)
+    with fs.drawing(ax) as d:
+        d.add(thermo.Pump().at((1, 2)))
+    assert ax.lines and tuple(fig.get_size_inches()) == (8 * fs.UNIT, 4 * fs.UNIT)
+    n = len(ax.lines)
+    assert fs._drawing_figure(d) is fig and len(ax.lines) == n  # not drawn twice
+
+
+def test_save_takes_a_drawing(tmp_path):
+    d = fs.drawing(show=False)
+    cycle(d)
+    fs.save(d, "cycle", tmp_path)
+    svg = (tmp_path / "cycle.svg").read_text(encoding="utf-8")
+    width = float(re.search(r'width="([\d.]+)pt"', svg)[1])
+    box = d.get_bbox()
+    assert width == pytest.approx((box.xmax - box.xmin + 0.26) * fs.UNIT * 72, rel=0.01)
+
+
+@pytest.mark.parametrize("make", [lambda: fs.drawing(show=False), lambda: schemdraw.Drawing(show=False)])
+@pytest.mark.parametrize("text", ["1", "12", "$5$"])
+def test_the_state_circle_goes_around_its_number(make, text):
+    d = make()
+    d.add(thermo.Pipe("E2").state_label(text))
+    ax = d.draw(show=False).ax
+    ax.figure.canvas.draw()
+    circle = next(p for p in ax.patches if isinstance(p, plt.Circle)).get_window_extent()
+    number = ax.texts[0].get_window_extent()
+    assert circle.x0 < number.x0 and number.x1 < circle.x1
+    assert circle.y0 < number.y0 and number.y1 < circle.y1
+
+
+def test_a_pipe_follows_the_drawings_line_weight():
+    d = schemdraw.Drawing(show=False)
+    d.config(lw=0.7, color="green")
+    d.add(thermo.Pipe("E2").flow_arrow())
+    lines = d.draw(show=False).ax.lines
+    assert {(line.get_linewidth(), line.get_color()) for line in lines} == {(0.7, "green")}
+
+
+def test_the_docs_examples_run_and_have_their_pictures(tmp_path, monkeypatch):
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    page = (docs / "figures.md").read_text(encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    exec("\n".join(re.findall(r"```python\n(.*?)```", page, re.S)), {})
+    assert (tmp_path / "attachments" / "plate.svg").is_file() and (tmp_path / "attachments" / "turbine.svg").is_file()
+    for picture in re.findall(r"!\[.*?\]\((.*?)\)", page):
+        assert (docs / picture).is_file(), picture

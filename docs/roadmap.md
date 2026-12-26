@@ -2603,7 +2603,7 @@ An extension can't open a page directly in a window or choose its size: it opens
 3. ~~**Student workflow** (D166, D169–D171), before the spring term.~~ (built 2026-12-25)
 4. ~~**Settings** (D168, D172).~~ (built 2026-12-26)
 5. **Instructor's extension** (D165, D166, D198–D201, D203–D207): ~~building and publishing~~, ~~grading~~ (built 2026-12-26).
-6. **Figures:** `figstyle.py` first becomes `kilojoule.figures` (still a prototype in `kilojoule/Figure style`), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
+6. **Figures:** ~~`figstyle.py` becomes `kilojoule.figures`~~ (D208–D210; built 2026-12-26), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
 
 #### Step 1, built 2026-12-25: formulas
 
@@ -2667,6 +2667,15 @@ Documented in [grading.md](grading.md).
 - **Fixed on the way:** sorting again blanked the names typed into `covers.csv`; an answer in percent was written as a fraction of one, and never scored.
 - Not yet: returning the PDFs and scores through Canvas; exporting several students' work at once, which takes about 20 s for each problem.
 - Tests: `tests/test_grading_folder.py`, `vscode-instructor/test/suite.js` (14).
+
+#### Step 6, first part, built 2026-12-26: the figures module
+
+- **`kilojoule/figures.py`** is the prototype `figstyle.py` with its tokens and parts unchanged. New: `drawing()`, `save()` for a schemdraw drawing, powers of ten in `qty()`, a warning when `use_style()` wasn't called, and an error that lists the materials for one that isn't there. It no longer switches matplotlib to `Agg`, which would stop a notebook's plots from showing.
+- **Checked:** the 147 figures of the 15 `figures.py` files that use the prototype, drawn with it and with the module: every SVG and PNG identical.
+- **`kilojoule.schemdraw.thermo`:** a `Pipe` replaced the dictionary schemdraw's `params` look through, so it never saw its drawing's settings; and its state circles were sized for the padding older schemdraw put around text. An ME321 cycle diagram changes only in its circles.
+- **Pictures** for [figures.md](figures.md): `python tools/build_figure_docs.py`. Tests: `tests/test_figures.py`.
+- **Next:** the prototype's `figstyle.py` becomes a few lines that hand over to this module, once it's in the course's kiloJoule; then the gallery.
+- **Open (user):** tints, material patterns, heat arrows, and `.pgf` or PDF for LaTeX (the figure style spec's open decisions).
 
 ### 25. Matrices, vectors and tensors
 
@@ -3131,6 +3140,8 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D205 | Packets that have marks (feature 24) | **Built** (2026-12-26, step 5; for review): never built again, as marks are matched to students by page; work that comes later is marked by itself. Considered: building a second packet for late work |
 | D206 | Names of numbered copies (feature 24) | **Built** (2026-12-26, step 5; for review): the view asks for each copy's, picked from the class list, and **Run all** waits for them; `covers.csv` can still be typed in. Considered: reading the handwriting |
 | D207 | Answer checks and exam problems (feature 24) | **Built** (2026-12-26, asked for by the user for the Build view; the form is for review): when nobody says, a problem whose `problem.toml` says only `kind = ["exam"]` gets `checks: none`, in every kind of build, and changing `kind` puts its build out of date. If the file can't be read the build stops. Considered: a switch in the Build view, which leaves the command line and the course build as they were |
+| D208 | Where the figure style lives (feature 24) | **Built** (2026-12-26, step 6; for review): `kilojoule.figures`, one module, reached as `kj.figures` and loaded on first use. `use_style()` is called by the figure's author and changes matplotlib's defaults for the session; drawing without it warns. Considered: applying the style at import or in `canvas()`, which would change a notebook's other plots without being asked |
+| D209 | The cycle components and the style (feature 24) | **Built** (2026-12-26, step 6; for review): they follow their drawing, and `figures.drawing()` is a drawing in the style, so existing diagrams keep schemdraw's look. Considered: the style as the components' own default, which would restyle every ME321 diagram at its next run |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

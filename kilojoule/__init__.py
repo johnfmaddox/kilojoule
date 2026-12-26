@@ -149,7 +149,12 @@ __all__ += _math.__all__  # a form editors (Pylance) follow
 def __getattr__(name):
     """kj.reactions and kj.equilibrium (D67), kj.conduction and
     kj.radiation, load on first use, since they bring in scipy;
-    kj.problems (feature 22) too"""
+    kj.problems (feature 22) and kj.figures, which brings in matplotlib,
+    too"""
+    if name == "figures":
+        import kilojoule.figures as figures
+
+        return figures
     if name == "problems":
         import kilojoule.problems as problems
 

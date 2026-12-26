@@ -1,0 +1,90 @@
+---
+title: Figures
+status: draft
+updated: 2026-12-26
+---
+
+# Figures
+
+`kj.figures` draws course schematics and plots in one style. Colors, line weights, type sizes and material patterns are named tokens, and the parts (cut solids, fluids, arrows, dimensions, labels, networks, plot axes) are drawn with those tokens, so a figure never needs a color or a width of its own.
+
+![The style's arrows, materials, fluids, labels and plot colors](_static/figures/style-card.svg)
+
+```python
+import kilojoule as kj
+from kilojoule import Quantity
+
+fs = kj.figures
+fs.use_style()
+
+fig, ax = fs.canvas(8, 4.6)
+fs.fluid(ax, 0, 1.2, 3, 2.4, "hot")
+fs.material(ax, 3, 1.2, 1.5, 2.4, "metal")
+fs.heat_arrow(ax, (1.8, 2), (5.8, 2))
+fs.label(ax, (6.3, 2), "q''", role="unknown", ha="left")
+fs.label(ax, (0.2, 3.1), r"T_\infty", Quantity(80, "degC"), ha="left")
+fs.dimension(ax, (3, 1.2), (4.5, 1.2), -0.5, "L", Quantity(12, "mm"))
+fs.save(fig, "plate", "attachments")
+```
+
+![A metal plate between a hot fluid and the surroundings](_static/figures/plate.svg)
+
+`use_style()` sets matplotlib's defaults for the session, so call it once, before drawing. Other plots drawn afterward in the same notebook use the style too. Importing `kj.figures` changes nothing by itself, and drawing without the style gives a warning.
+
+## Size
+
+A schematic is drawn in drawing units: 1 u is half an inch at the figure's printed size, which is schemdraw's own scale. `canvas(13, 8)` is 6.5 in wide, a full page's text width. `trim(fig, ax, left=1)` cuts an empty margin and keeps the scale.
+
+`plot_axes("full", 3.4)` gives a plot's axes: the width is `"full"` (6.5 in), `"two-thirds"`, `"half"` or a number of inches, and the height is in inches.
+
+`save(fig, name, folder)` writes an SVG (for notebooks), a PDF (for LaTeX) and a PNG, all with a transparent background.
+
+## Labels
+
+| Call | Shows |
+| --- | --- |
+| `label(ax, xy, "T_s")` | the symbol; write LaTeX math without the `$` |
+| `label(ax, xy, "T_s", Quantity(20, "degC"))` | the symbol and its value, with units |
+| `label(ax, xy, "T_s", role="unknown")` | a quantity to find: the symbol and "= ?" |
+| `label(ax, xy, text="indoor air", size="small")` | a caption in gray |
+
+Give values as quantities, not text, so the units are always set the same way. `qty(q, 1)` rounds to one decimal place. Other keywords (`ha`, `va`, `color`, `bbox`, `gid`) go to matplotlib's `ax.text`; `bbox=caption_box()` puts white behind a label over a pattern.
+
+## Parts
+
+| Part | Draws |
+| --- | --- |
+| `material(ax, x, y, w, h, kind)`, `material_polygon(ax, points, kind)` | a cut solid: `metal`, `masonry`, `board`, `wood`, `insulation` or `glass` |
+| `tube(ax, center, D)` | a tube in cross-section |
+| `fluid(ax, x, y, w, h, kind)` | a fluid region: `hot`, `cold` or `neutral` |
+| `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin), radiation (wavy) |
+| `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2` |
+| `center_mark(ax, center, r)`, `guide(ax, p1, p2)` | a circle's center, a dotted alignment line |
+| `marker(ax, xy, 1)` | a number in a circle, for a location the problem asks about |
+| `sun(ax, center)` | the sun, as a source of radiation |
+| `resistor_chain(ax, xs, y)` | thermal resistances in series, with a node at each `x` |
+
+For anything else, draw with matplotlib and the tokens: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
+
+Each arrow and material differs from the others by its shape or pattern as well as its color, so a figure still reads when it's printed in grayscale.
+
+## Cycle diagrams
+
+`drawing()` gives a [schemdraw](https://schemdraw.readthedocs.io) drawing in the style, for circuits and for kiloJoule's cycle components:
+
+```python
+from kilojoule.schemdraw import thermo
+
+with kj.figures.drawing(show=False) as d:
+    turbine = d.add(thermo.Turbine().label("turbine"))
+    d.add(thermo.Pipe().at(turbine.botlarge).shape("S E").state_label("2"))
+kj.figures.save(d, "turbine", "attachments")
+```
+
+![A turbine with a pipe and a numbered state](_static/figures/turbine.svg)
+
+In a notebook, leave out `show=False` to see the drawing under the cell. `drawing(ax)` draws on a canvas, beside the parts above. A plain `schemdraw.Drawing()` keeps schemdraw's own look (2 pt black lines, 14 pt sans-serif).
+
+## Text set by LaTeX
+
+`use_style("latex")` has LuaLaTeX set the text, for figures that go into a LaTeX document. It needs a TeX installation and `pdftocairo` (part of poppler), and takes about 5 s for each figure. `save` then also writes a `.pgf` file: `\input` it, and the labels are set in the document's own fonts. The same labels work with both.

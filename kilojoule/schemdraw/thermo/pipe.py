@@ -288,6 +288,12 @@ class Pipe(Element):
         self._userparams["flow arrows"].append(flow_arrow)
         return self
 
+    def _text_style(self):
+        """The drawing's type, for the labels a Pipe places itself:
+        SegmentText is 14 pt sans-serif unless told otherwise"""
+        style = {k: self._dwgparams.get(k) for k in ("fontsize", "font", "mathfont")}
+        return {k: v for k, v in style.items() if v is not None}
+
     def _place_line_labels(self):
         """Add state labels to the marked segments"""
         # for state_label in self._userparams.get("state labels", None):
@@ -305,19 +311,17 @@ class Pipe(Element):
                     pos=(0, 0),
                     label=line_label["label"],
                     align=("center", "center"),
+                    **self._text_style(),
                 )
                 bbox = txt.get_bbox()
-                # Note: the SegmentText.get_bbox() method subtracts 0.2 from the min and adds 0.4 to the max
-                # the calculations below correct for that padding before calculating the radius
-                txt_dx = bbox.xmax - 0.4 - bbox.xmin - 0.2
-                txt_dy = bbox.ymax - 0.4 - bbox.ymin + 0.2
+                # room around the text, in proportion to it: 0.2 u at 14 pt
+                pad = 0.4 * txt.fontsize / 14
+                txt_dx = bbox.xmax - bbox.xmin
+                txt_dy = bbox.ymax - bbox.ymin + pad
                 radius_scale = line_label.get(
                     "radius_scale", default_style["state label radius scale"]
                 )
-                radius = radius_scale * max(
-                    (bbox.xmax + 0.2 - bbox.xmin - 0.4) / 2,
-                    (bbox.ymax + 0.2 - bbox.ymin - 0.4) / 2,
-                )
+                radius = radius_scale * (max(txt_dx, bbox.ymax - bbox.ymin) + pad) / 2
             else:
                 radius = 0
             loc = line_label.get("loc", None) or None
@@ -465,13 +469,14 @@ class Pipe(Element):
                     align=(halign, valign),
                     rotation=rotate,
                     rotation_mode="anchor",
+                    **self._text_style(),
                 )
             )
 
             # Draw circle/ellipse around state text label
             if outline:
                 # default to half the drawing line width for the state outline
-                lw = line_label.get("lw", default_style["lw"]) / 2
+                lw = line_label.get("lw", self._dwgparams.get("lw", default_style["lw"])) / 2
                 label_shape = line_label.get(
                     "shape", default_style["state label shape"]
                 )
@@ -543,11 +548,13 @@ class Pipe(Element):
                 )
             )
             self.segments.append(
+                # the bar across the tip: a line, since schemdraw draws an
+                # arrow's "|" 2 pt wide whatever the drawing's line weight
                 Segment(
-                    [p0, p2],
-                    arrow="|-",
-                    arrowwidth=arrowwidth,
-                    arrowlength=arrowlength,
+                    [
+                        (p0[0] - arrowwidth / 2 * sintheta, p0[1] + arrowwidth / 2 * costheta),
+                        (p0[0] + arrowwidth / 2 * sintheta, p0[1] - arrowwidth / 2 * costheta),
+                    ]
                 )
             )
 
@@ -715,7 +722,9 @@ class Pipe(Element):
 
     def _place(self, dwgxy: XY, dwgtheta: float, **dwgparams) -> tuple[Point, float]:
         """Calculate absolute placement of Element"""
-        self._dwgparams = dwgparams
+        # in place: self.params is a ChainMap over this very dict
+        self._dwgparams.clear()
+        self._dwgparams.update(dwgparams)
 
         self.params["theta"] = 0
         xy = self.dwgxy = self.params.get("at", dwgxy)
@@ -950,10 +959,7 @@ class StateLabelInline(Element2Term):
         )
         self.segments.append(
             Segment(
-                [(arrowlength, 0), (2 * arrowlength, 0)],
-                arrow="|-",
-                arrowwidth=arrowwidth,
-                arrowlength=arrowlength,
+                [(arrowlength, arrowwidth / 2), (arrowlength, -arrowwidth / 2)],
             )
         )
         self.anchors["center"] = (arrowlength, 0)

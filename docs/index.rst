@@ -52,6 +52,7 @@ notebooks.
    Solving equations <solver>
    Matrices and vectors <matrices>
    Optimizing a design <optimizer>
+   Figures <figures>
    Styles by role <styles>
    Grading rubrics <rubrics>
    Grading from a folder <grading>

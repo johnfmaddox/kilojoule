@@ -2,6 +2,20 @@
 Changelog
 =========
 
+Unreleased
+==========
+- ``kj.figures`` draws course schematics and plots in one style: cut
+  solids, fluids, heat, flow and radiation arrows, dimensions, labels
+  that take quantities, tubes, resistances and plot axes, with their
+  colors, line weights and type as named tokens. ``kj.figures.drawing()``
+  is a schemdraw drawing in the same style, for circuits and for the
+  cycle components of ``kilojoule.schemdraw.thermo``. See docs/figures.md.
+- The circle of a ``thermo.Pipe`` state label goes around its number
+  again; with current schemdraw it was drawn small, across the number.
+- ``thermo.Pipe`` follows its drawing's line weight, color and type
+  (``d.config(lw=1, color="gray", fontsize=10)``), as the other
+  components do; it was always 2 pt black with 14 pt labels.
+
 Version 0.7.0
 =============
 Notebooks start with a new header: ``import kilojoule as kj``, ``from
