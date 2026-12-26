@@ -244,6 +244,27 @@ def test_a_boundary_value_problem_a_fin(method):
     assert namespace["theta_L"].to("delta_degC").magnitude == pytest.approx(60 / math.cosh(2.0), rel=1e-6)
 
 
+@pytest.mark.parametrize("m", [5, 20, 35, 60])
+def test_a_condition_equal_to_zero_is_met_within_rounding(m):
+    # the slope left at the tip is rounding, 1e-12 or 1e-10 K/m, next to a
+    # slope of hundreds at the base: it was compared with itself, and refused
+    import math
+
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "m_fin": Quantity(m, "1/m"),
+                 "theta_b": Quantity(60, "delta_degC"), "L": Quantity(0.1, "m"), "x_0": Quantity(0, "m")}
+    output = Calculations(namespace=namespace, input_string=FIN.replace("METHOD", "numeric"), solve=True).cell_output
+    assert "**Solved**" in output
+    assert namespace["theta_L"].to("delta_degC").magnitude == pytest.approx(60 / math.cosh(m * 0.1), rel=1e-6)
+
+
+def test_an_equation_with_no_solution_is_still_not_solved():
+    namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "a": Quantity(1e-3, "m^2")}
+    output = Calculations(namespace=namespace, input_string="""y = Unknown("m")
+y**2 + a == Quantity(0, "m^2")  #[solve=numeric]
+""", solve=True).cell_output
+    assert "**Solved**" not in output
+
+
 def test_a_cell_run_again_solves_again():
     namespace = _mug()
     first = Calculations(namespace=namespace, input_string=MUG, solve=True).cell_output

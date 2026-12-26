@@ -1619,7 +1619,12 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         except Exception as error:
             last_error = error
             continue
-        if all(abs(d) <= display.check_tolerance * max(size, 1e-300) or abs(d) < 1e-12 for d, size in final):
+        # A side that is zero (d(theta)/d(x) == 0 at a fin's tip) says nothing
+        # of how large the equation's terms are: how far the unknowns move it
+        # does. Only rounding is allowed for: 1e-6 of 300 K would be too much
+        terms = np.abs(result.jac) @ np.abs(result.x) * scales
+        if all(abs(d) <= max(display.check_tolerance * size, 1e-10 * term, 1e-300) or abs(d) < 1e-12
+               for (d, size), term in zip(final, terms)):
             return trials(result.x), None
     if last_error is not None:
         return None, f"no numeric solution found ({type(last_error).__name__}: {last_error})"

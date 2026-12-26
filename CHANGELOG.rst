@@ -84,6 +84,9 @@ kiloJoule now needs Python 3.14.
   ending its line asks for (``m = (...).to('g')``, not the kg its name
   suggests), and an absolute temperature shown in °C stays in °C
   (``T_b = 74.4 °C``, not 347.6 K, in the report and in a limit's row).
+- Fixed: the numeric solver could find a solution and still say "no
+  numeric solution found" when a condition's side is zero, such as
+  ``dθ/dx = 0`` at a fin's insulated tip.
 - Fixed: a name used as an unknown after an ``Unknown(...)`` or
   ``Design(...)`` of the same name, in another cell or after
   ``setup()``, no longer takes that declaration's guess and bounds
