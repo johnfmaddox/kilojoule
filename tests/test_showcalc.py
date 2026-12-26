@@ -280,6 +280,24 @@ def test_a_negative_operand_after_an_operator_is_in_parentheses(source, symbolic
     assert _rhs(source, namespace) == (symbolic, numeric)
 
 
+@pytest.mark.parametrize(
+    "source, symbolic",
+    [
+        ("x = (a + b).to('kg')**2", r"{\left(a + b\right)}^{2}"),
+        ("x = (a*b).to('kg^2')**(1/2)", r"{\left( a \cdot b \right)}^{\frac{ 1 }{ 2 }}"),
+        ("x = a*(a + b).to('kg')", r"a \cdot \left( a + b \right)"),
+        ("x = a - (a - b).to('kg')", r"a - \left( a - b \right)"),
+        ("x = a.to('kg')**2", r"{a}^{2}"),
+        ("x = a*(a*b).to('kg^2')", r"a \cdot a \cdot b"),
+    ],
+)
+def test_a_converted_operand_is_in_parentheses(source, symbolic):
+    """The conversion isn't shown, so (a + b).to('kg')**2 read as a + b²"""
+    shown, numeric = _rhs(source)
+    assert shown == symbolic
+    assert ("\\left" in shown) <= ("\\left" in numeric)
+
+
 def test_list_comprehension_values_that_are_strings_are_not_run_as_code():
     """The values went through to_numeric, which evaluates a string, so
     ["a", "b"] showed the values of a and b"""

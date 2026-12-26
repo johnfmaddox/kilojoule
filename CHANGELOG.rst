@@ -182,6 +182,9 @@ kiloJoule now needs Python 3.14.
   drawn the same way as its value, so ``L + [2]`` reads
   $\left[1\right] + \left[2\right]$. An array of integers no longer
   stops ``%%showcalc`` with a ``ValueError``.
+- Fixed: a converted expression keeps its parentheses in a larger one:
+  ``(a + b).to('cm')**2`` was shown as a + b², ``a - (a - b).to('m')`` as
+  a − a − b, and ``c*(a + b).to('m')`` as c · a + b. The results were right.
 - Fixed: a long equation with an arrow in a name, such as the blackbody
   band fraction's ``F_{0 \rightarrow \lambda}``, no longer stops the PDF
   export. It was split inside its parentheses.

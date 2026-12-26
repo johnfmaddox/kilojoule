@@ -116,12 +116,13 @@ def _reduction(node: ast.AST) -> tuple | None:
 
 def _is_sum(node: ast.AST) -> bool:
     """Whether `node` is shown as terms added together, so it needs
-    parentheses as a factor"""
-    match node:
+    parentheses as a factor; ``(a + b).to('cm')`` is, since the conversion
+    isn't shown"""
+    match without_conversion(node):
         case ast.BinOp(op=ast.Add() | ast.Sub()):
             return True
         case ast.Call():
-            reduction = _reduction(node)
+            reduction = _reduction(without_conversion(node))
             return reduction is not None and reduction[0] == "\\sum"
     return False
 
@@ -163,6 +164,7 @@ _BOOL_OPERATORS = {ast.And: "\\ \\mathrm{and}\\ ", ast.Or: "\\ \\mathrm{or}\\ "}
 def _is_operation(node: ast.AST) -> bool:
     """Whether `node` is a binary operation other than a power (which is
     shown as a superscript, so never needs parentheses)"""
+    node = without_conversion(node)
     return isinstance(node, ast.BinOp) and not isinstance(node.op, ast.Pow)
 
 
@@ -770,7 +772,8 @@ class Renderer:
             case ast.Div():
                 return Rendered(f"\\frac{{ {ls} }}{{ {rs} }}", f"\\frac{{ {ln} }}{{ {rn} }}")
             case ast.Pow():
-                if isinstance(node.left, ast.BinOp):
+                # the base under a conversion: (a + b).to('cm')**2 is (a + b)²
+                if isinstance(without_conversion(node.left), ast.BinOp):
                     ls = f"\\left({ls}\\right)"
                     ln = f"\\left({ln}\\right)"
                 else:
