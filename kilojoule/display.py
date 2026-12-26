@@ -41,6 +41,7 @@ from ._showcalc import conversions as _conversions
 from ._showcalc import equations as _equations
 from ._showcalc import formulas as _formulas
 from . import _optimize
+from ._showcalc import indices as _indices
 from ._showcalc import labels as _labels
 from ._showcalc import text as _text
 from ._showcalc import calculus as _calculus
@@ -59,7 +60,7 @@ from ._showcalc.render import (
     with_index_values,
     without_conversion,
 )
-from . import _matrix
+from . import _index, _matrix
 from .common import get_caller_namespace
 from .organization import Column, ProcessTable, QuantityTable
 from .rubric import _answers as _rubric_answers
@@ -453,6 +454,10 @@ def numeric_to_string(numeric, absolute=False):
         return f" {numeric} "
     if isinstance(numeric, _matrix.MixedArray):
         return array_latex(numeric)
+    if isinstance(numeric, _index.Indexed):
+        return _indices.value_latex(numeric)
+    if isinstance(numeric, _index.Kronecker | _index.LeviCivita):
+        return f"\\text{{{numeric.title}}}"  # delta = kj.kronecker
     if type(numeric) in (tuple, list, dict, set, frozenset):
         # only these exact types: a named tuple or a dict subclass (scipy's
         # results, ...) shows its own text, with its field names
@@ -482,7 +487,12 @@ def numeric_to_string(numeric, absolute=False):
         # scalar's number is
         from pint.delegates.formatter.latex import ndarray_to_latex
 
-        text = ndarray_to_latex(magnitude, _number_latex)
+        if np.ndim(magnitude) > 2:
+            # there's no way to write one on paper: its size
+            sizes = " \\times ".join(str(size) for size in magnitude.shape)
+            text = f"\\left[ {sizes}\\text{{ array}} \\right]"
+        else:
+            text = ndarray_to_latex(magnitude, _number_latex)
         units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
         return f"{text}\\ {units}" if units else text
     if isinstance(numeric, Quantity):
@@ -513,10 +523,13 @@ def numeric_to_string(numeric, absolute=False):
 _COLUMN = 10
 
 
-def array_latex(value):
+def array_latex(value, indices=""):
     """A vector or a matrix as LaTeX: a vector as a column (a row on the
     left of a matrix product), with its units after it, or each element
-    with its own if they differ. Unknown elements are their symbols."""
+    with its own if they differ. Unknown elements are their symbols.
+
+    :param indices: LaTeX for a subscript, its indices in index notation
+    """
     from ._showcalc import unknowns
 
     if not isinstance(value, _matrix.MixedArray) and (shown := display_units(value)) \
@@ -547,6 +560,8 @@ def array_latex(value):
     else:
         rows = "\\\\ \n".join(" & ".join(texts[i, j] for j in range(shape[1])) for i in range(shape[0]))
     text = f"\\begin{{pmatrix}}{rows}\\end{{pmatrix}}{transposed}"
+    if indices:  # a list of components: which way it's laid out says nothing
+        text = f"\\begin{{pmatrix}}{rows}\\end{{pmatrix}}_{{ {indices} }}"
     units = ""
     if isinstance(value, Quantity):
         shown = display_units(value) if unknowns.is_unknown(value) else None
@@ -1069,6 +1084,7 @@ class FormatCalculation:
         show=None,
         box=False,
         emph=False,
+        expand=False,
         raise_errors=True,
         lenient=None,
         tex=None,
@@ -1123,6 +1139,8 @@ class FormatCalculation:
         :param **kwargs: unused
         """
         self.canceled = canceled
+        self.indexed = None
+        """the target of a line in index notation, ``t[i]``"""
         self.namespace = get_caller_namespace() if namespace is None else namespace
         self.lenient = lenient
         self.unknown = False
@@ -1138,6 +1156,7 @@ class FormatCalculation:
         self.show = show
         self.box = box
         self.emph = emph
+        self.expand = expand
         self.tex = dict(tex or {})
         self.factors = conversion_factors if factors is None else factors
         self.solver_source = solver_source or ast.unparse
@@ -1211,8 +1230,19 @@ class FormatCalculation:
         lenient = self.lenient
         evaluator = Evaluator(self.namespace, lenient)
         renderer = Renderer(evaluator, self.input_lines)
+        written, run = node, self.source
+        try:
+            _indices.check(node.value, self.namespace)
+            self.indexed = _indices.target(node, self.namespace)
+        except (TypeError, ValueError) as error:
+            error.add_note(_source_note(node, self.source))
+            raise
+        if self.indexed is not None:
+            # t[i] = sigma[i, j]*n[j]: the line gives t (feature 25)
+            node, run = _indices.as_name(node, self.indexed)
+            self.input_node, self.factors = node, False
         if lenient is not None:
-            lenient.begin(node.lineno + 1, node)
+            lenient.begin(node.lineno + 1, written)
             if is_placeholder(node) and self._placeholder(evaluator, renderer):
                 return
             missing = lenient.missing(node.value)
@@ -1241,6 +1271,7 @@ class FormatCalculation:
                 statement = ast.unparse(node)
                 for target in node.targets:
                     self._add_column(evaluator, target, outcome.value, statement)
+        self._check_indices(evaluator, written)
         # a conversion ending the right side (x.to('kPa')) shows in the
         # result, so the substituted form has the value before it
         value_node = without_conversion(node.value)
@@ -1257,7 +1288,7 @@ class FormatCalculation:
             rhs = Rendered(text, text)
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
-        error = evaluator.execute(self.source)
+        error = evaluator.execute(run)
         if error and lenient is not None and (lenient.supplied or lenient.families):
             # the target uses an undefined name that couldn't be a column
             # (no states table, a value that isn't a number)
@@ -1279,7 +1310,7 @@ class FormatCalculation:
                 if isinstance(target, ast.Subscript) and (cell := self._target_cell(evaluator, target)) is not None:
                     # (an unknown of an equation: this line is one too, D31)
                     lenient.forget(cell)
-        lhs = renderer.target(node.targets[0])
+        lhs = renderer.target(self.indexed or node.targets[0])
         if renderer.plan is not None and not error:
             # a conversion the plan couldn't foresee (a table column's)
             final = _conversions.final_factor(renderer.plan, value_node, evaluator.outcome(node.targets[0]).value)
@@ -1290,6 +1321,9 @@ class FormatCalculation:
         if not error and renderer.row and len(_matrix.shape(evaluator.outcome(node.targets[0]).value)) == 1:
             with _matrix.laid_out("row"):
                 lhs_numeric = numeric_to_string(evaluator.outcome(node.targets[0]).value)
+        if not error and self.indexed is not None:
+            # (one of 3 or more dimensions is only its symbol: nothing to add)
+            lhs_numeric = lhs.numeric if lhs.numeric != lhs.symbolic else ""
         mid_symbolic = "".join(renderer.target(t).symbolic + " = " for t in node.targets[1:])
         self.iscomplex = renderer.iscomplex
         self.output_string = assemble_equation(
@@ -1304,6 +1338,8 @@ class FormatCalculation:
             tex=self.tex,
             emph=self.emph,
         )
+        if self.expand and not error:
+            self.output_string = _with_rows(self.output_string, self._expanded(evaluator, node.value, lhs.symbolic))
         # each stage separately, so a rubric can show any subset of them
         # (see kilojoule.rubric)
         self.rubric_parts = {
@@ -1323,6 +1359,56 @@ class FormatCalculation:
                     enable_mathjax_colab()
                 display(Markdown(self.output_string))
                 raise error
+
+    def _expanded(self, evaluator, value_node, symbol) -> list:
+        """The rows ``#[expand]`` adds: each element of the line's array
+        (or its one value) with the sums written out, the numbers put in,
+        and its value"""
+        names, target = [], None
+        if self.indexed is not None:
+            names = _indices.order(self.indexed, self.namespace)
+            target = self.namespace.get(self.indexed.value.id)
+        rows = []
+        stages = self.show or ("snr" if self.progression else "sr")
+        for index, (symbolic, numeric) in _expansion(
+                [value_node], names, self.namespace, self.lenient, evaluator, self.input_node.lineno + 1):
+            left, result = symbol, None
+            if self.indexed is not None:
+                left = subscript_base(name_to_latex(self.indexed.value.id))
+                left = f"{{{left}}}_{{ {element_subscript(index)} }}"
+                if self.unknown:
+                    left = _unknowns.styled(left, None)
+                else:
+                    result = target[index if len(index) > 1 else index[0]]
+            elif not self.unknown:
+                result = evaluator.outcome(value_node).value
+            forms = [symbolic]
+            if "n" in stages and not self.unknown:
+                forms.append(numeric)
+            if "r" in stages and not self.unknown:
+                forms.append(numeric_to_string(result))
+            kept = [f for k, f in enumerate(forms) if not k or f.replace(" ", "") != forms[k - 1].replace(" ", "")]
+            row = f"{left} &= {kept[0].strip()}"
+            if len(kept) == 3:  # the numbers on a line of their own
+                row += f" \\\\\n    &= {kept[1].strip()} = {kept[2].strip()}"
+            elif len(kept) == 2:
+                row += f" = {kept[1].strip()}"
+            rows.append(row)
+        return rows
+
+    def _check_indices(self, evaluator, node):
+        """Raise ``TypeError`` for ``t = sigma[i, j]*n[j]``: the right side
+        is an array with an index, which only ``t[i]`` says"""
+        if self.indexed is not None or not _indices.uses(node.value, self.namespace):
+            return
+        value = evaluator.outcome(node.value).value
+        if isinstance(value, _index.Indexed):
+            names = ", ".join(dict.fromkeys(value.free))
+            target = ast.unparse(node.targets[0])
+            error = TypeError(f"the right side isn't summed over {names}: write {target}[{names}] = ... for the "
+                              "whole array")
+            error.add_note(_source_note(node, self.source))
+            raise error
 
     def _variable_assignment(self, evaluator, renderer):
         """``t = kj.Variable("min")``: an independent variable, named
@@ -1356,7 +1442,11 @@ class FormatCalculation:
         """
         node = self.input_node
         lenient = self.lenient
+        self._check_indices(evaluator, node)
         value = outcome.value if outcome is not None and outcome.ok else None
+        if self.indexed is not None and value is not None:
+            value = _index.ordered(value, _indices.order(self.indexed, self.namespace)) if isinstance(
+                value, _index.Indexed) else None
         depends = set(lenient.supplied)
         value_node = without_conversion(node.value)
         declaration = _unknowns.is_declaration(value)
@@ -1375,9 +1465,14 @@ class FormatCalculation:
             rhs = renderer.displayed(value_node, renderer.render(value_node))
         rhs = self._with_tex(rhs, renderer)
         source = None if declaration else self.solver_source(node.value)
+        if self.indexed is not None and value is None:
+            source = None  # t[i] = tau[i, j]*n[j] with no tau: nothing says how many elements it has
         for target in node.targets:
             self._make_unknown(evaluator, target, outcome.value if declaration else value, depends, source)
-        targets = [_unknowns.styled(renderer.target(t).symbolic, value) for t in node.targets]
+        if self.indexed is not None:
+            targets = [renderer.target(self.indexed).symbolic]
+        else:
+            targets = [_unknowns.styled(renderer.target(t).symbolic, value) for t in node.targets]
         lhs_symbolic = targets[0]
         mid_symbolic = "".join(t + " = " for t in targets[1:])
         result = ""
@@ -1398,6 +1493,8 @@ class FormatCalculation:
             tex=self.tex,
             emph=self.emph,
         )
+        if self.expand and not declaration:
+            self.output_string = _with_rows(self.output_string, self._expanded(evaluator, node.value, lhs_symbolic))
         self.rubric_parts = {
             "lhs": lhs_symbolic,
             "mid": mid_symbolic,
@@ -1477,7 +1574,8 @@ class FormatCalculation:
         lenient = self.lenient
         match target:
             case ast.Name(id=name):
-                self._relate(target, lenient.make_unknown(name, value, depends, source), value, depends, source)
+                self._relate(self.indexed or target, lenient.make_unknown(name, value, depends, source), value,
+                             depends, source)
             case ast.Tuple(elts=elements) | ast.List(elts=elements):
                 values = value if isinstance(value, (tuple, list)) and len(value) == len(elements) else None
                 for i, element in enumerate(elements):
@@ -1556,6 +1654,38 @@ class FormatCalculation:
         if not index.ok or _unknowns.contains_unknown(index.value):
             return None
         return _unknowns.table_cell(self.namespace[target.value.id], index.value, target.value.id)
+
+
+def _expansion(sides, names, namespace, lenient, evaluator, line) -> list:
+    """For ``#[expand]``: each element of a line in index notation, its
+    index and the LaTeX of each of its `sides`, the sums written out, then
+    of each with its values put in; none, with a warning, if the line has
+    no index notation or is too long"""
+    def value(node):
+        return evaluator.outcome(node).value
+
+    if not any(_indices.uses(side, namespace) for side in sides):
+        logger.warning("%%%%showcalc cell, line %d: `expand` writes out a line in index notation, and this "
+                       "isn't one", line)
+        return []
+    try:
+        found = _indices.written_out(sides, names, namespace, value)
+    except ValueError as error:
+        logger.warning("%%%%showcalc cell, line %d: `expand` leaves the line as it is: %s", line, error)
+        return []
+    rows = []
+    for index, codes in found:
+        rendered = [Renderer(Evaluator(namespace, lenient), [code]).render(ast.parse(code, mode="eval").body)
+                    for code in codes]
+        rows.append((index, [r.symbolic for r in rendered] + [r.numeric for r in rendered]))
+    return rows
+
+
+def _with_rows(markdown, rows) -> str:
+    """Math block `markdown` with `rows` added at its end"""
+    end = markdown.rfind("\n\\end{")
+    return markdown if end < 0 or not rows else (
+        markdown[:end] + "".join(f"\\\\\n  {row}" for row in rows) + markdown[end:])
 
 
 def _units_text(value):
@@ -2051,7 +2181,10 @@ class Calculations:
         found = []
         for assignment in assignments:
             for target in _flat_targets(assignment):
-                found.append((target, self._target_value(target), ast.unparse(target) in finds))
+                find = ast.unparse(target) in finds
+                if _indices.is_indexed(target, self.namespace) and isinstance(target.value, ast.Name):
+                    target = target.value  # t[i] = ... gives t
+                found.append((target, self._target_value(target), find))
         return found or None
 
     def _after_statement(self, options):
@@ -2248,6 +2381,8 @@ class Calculations:
                 case ast.Tuple(elts=elements) | ast.List(elts=elements):
                     for element in elements:
                         visit(element)
+                case ast.Subscript(value=ast.Name(id=base)) if _indices.is_indexed(target, self.namespace):
+                    found.append((base, _solver.current(base, self.namespace)))  # t[i] = ... gives t
                 case ast.Subscript(value=ast.Name(id=base)) if base in self.namespace:
                     index = evaluator.outcome(target.slice)
                     cell = _unknowns.table_cell(self.namespace[base], index.value, base) if index.ok else None
@@ -2821,6 +2956,15 @@ class Calculations:
                 return _labels.references(inspect.cleandoc(result), self._labels), result
             return str(result), result
         match node:
+            case ast.Assign() if _indices.names_index(node.value, self.namespace):
+                # i, j = kj.Index("i j") and delta = kj.kronecker: names for
+                # the notation, with nothing to show
+                try:
+                    exec(source_code, self.namespace)
+                except Exception as e:
+                    e.add_note(_source_note(node, source_code))
+                    raise
+                return "", None
             case ast.Assign(targets=[target]) if self._makes_equation(node.value):
                 # e = Equation("..."): shown as the equation, not a calculation
                 try:
@@ -2851,6 +2995,7 @@ class Calculations:
             show=options.show if options is not None else None,
             box=options is not None and options.box,
             emph=options is not None and options.emph,
+            expand=options is not None and options.expand,
             tex=options.tex if options is not None else None,
             factors=options.factors if options is not None else None,
             canceled=written,
@@ -2931,9 +3076,17 @@ class Calculations:
                 failed.error.add_note(_source_note(node, source_code))
                 raise failed.error
             else:
-                values = [o.value for o in outcomes]
-                unknown = unknown or any(_unknowns.contains_unknown(v) for v in values)
+                try:
+                    for side in sides:
+                        _indices.check(side, self.namespace)
+                    values = _index.aligned([o.value for o in outcomes])
+                except (TypeError, ValueError) as error:
+                    if not unknown:
+                        error.add_note(_source_note(node, source_code))
+                        raise
+                unknown = unknown or any(_unknowns.contains_unknown(v) for v in values or ())
         limit = _equations.is_limit(compare)
+        sides_values = [o.value for o in outcomes] if values is not None and not bare else []
         if unknown and lenient is not None and not limit and not bare:
             # lhs == rhs with unknowns: an equation for the solver
             written = [node.value.left, *node.value.comparators]
@@ -2971,12 +3124,22 @@ class Calculations:
             stages or default,
             box=options is not None and options.box,
             emph=options is not None and options.emph,
+            expanded=self._expanded(node, sides, sides_values, evaluator, lenient)
+            if options is not None and options.expand and not bare and not limit else (),
             operators=[_equations.LIMITS[type(op)] for op in compare.ops] if limit else None,
         )
         equation.unknown = unknown
         # whether it holds, if it was checked
         equation.holds = all(r.holds for r in relations) if check is not None else None
         return equation
+
+    def _expanded(self, node, sides, values, evaluator, lenient) -> list:
+        """The rows ``#[expand]`` adds to equation `node`: each element's,
+        with its sums written out"""
+        first = next((value for value in values if isinstance(value, _index.Indexed)), None)
+        names = list(dict.fromkeys(first.free)) if first is not None else []
+        return [" &= ".join(texts[:2]) for _, texts in _expansion(
+            sides, names, self.namespace, lenient, evaluator, node.lineno + 1)]
 
     def _formula_equation(self, node, source_code, lenient, options, expansion):
         """A bare call of a formula giving every symbol
@@ -3664,8 +3827,11 @@ class _CheckedEquation(Equation):
 
     LETTERS = "snr"
 
-    def __init__(self, text, symbolic, numeric, check, stages, box=False, emph=False, operators=None):
+    def __init__(self, text, symbolic, numeric, check, stages, box=False, emph=False, operators=None, expanded=()):
         self.text = text
+        self.expanded = expanded
+        """rows with the elements of an equation in index notation written
+        out (``#[expand]``)"""
         self.operators = operators or ["="] * (len(symbolic) - 1)
         """the relation between each pair of sides, as LaTeX: ``=``, or a
         limit's ``\\le``"""
@@ -3714,7 +3880,7 @@ class _CheckedEquation(Equation):
 
     def markdown(self, show=None, box=None, emph=None) -> str:
         stages = self._stages_for(show) if show is not None else None
-        return self._block(self._plain_rows(stages), box, emph)
+        return _with_rows(self._block(self._plain_rows(stages), box, emph), self.expanded)
 
     def __repr__(self):
         return f"<equation {self.text}>"

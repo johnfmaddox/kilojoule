@@ -51,6 +51,14 @@ kiloJoule now needs Python 3.14.
   ``display.vectors`` (``"bold"``, ``"arrow"``) and
   ``display.index_start``. ``np.linalg.inv`` works on a quantity. See
   docs/matrices.md.
+- Index (Einstein) notation: with ``i, j = kj.Index("i j")``,
+  ``t[i] = sigma[i, j]*n[j]`` in a ``%%showcalc`` cell sums over the
+  repeated index, makes ``t``, and is shown as it's written.
+  ``kj.kronecker`` and ``kj.levi_civita`` are the Kronecker delta and the
+  permutation symbol, and ``kj.tensor`` makes an array of any number of
+  dimensions. An equation such as ``K[i, j]*d[j] == F[i]`` is checked or
+  solved, and ``#[expand]`` writes out each element's sum. See
+  docs/matrices.md.
 - An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
   ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
   as an unknown, and nothing solved it. ``store_solutions`` skips a name

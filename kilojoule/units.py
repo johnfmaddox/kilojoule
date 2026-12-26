@@ -21,6 +21,7 @@ from pint import UnitRegistry
 from pint.util import UnitsContainer as _UnitsContainer
 
 from ._cancel import Canceled as _Canceled
+from . import _index
 from ._matrix import MixedArray as _MixedArray, is_marked as _is_marked, mark as _mark
 
 # The inverse hyperbolic functions give a plain number, not an angle as
@@ -983,7 +984,7 @@ class SubstanceQuantity(TemperatureQuantity):
         raise sympy.SympifyError(self)
 
     def _add_sub(self, other, op):
-        if isinstance(other, (_Canceled, _MixedArray)):
+        if isinstance(other, (_Canceled, _MixedArray, _index.Indexed)):
             return NotImplemented
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)
@@ -994,6 +995,17 @@ class SubstanceQuantity(TemperatureQuantity):
         except pint.DimensionalityError as error:
             _note_sum(error, self, other)
             raise
+
+    def __getitem__(self, key):
+        if _index.has_index(key):  # sigma[i, j], in index notation
+            return _index.at(self, key)
+        return super().__getitem__(key)
+
+    def __setitem__(self, key, value):
+        if _index.has_index(key):
+            _index.put(self, key, value)
+        else:
+            super().__setitem__(key, value)
 
     def __matmul__(self, other):
         if isinstance(other, _MixedArray):
@@ -1014,7 +1026,7 @@ class SubstanceQuantity(TemperatureQuantity):
         return _as_matrix(super().to(other, *contexts, **ctx_kwargs), self)
 
     def _iadd_sub(self, other, op):
-        if isinstance(other, (_Canceled, _MixedArray)):
+        if isinstance(other, (_Canceled, _MixedArray, _index.Indexed)):
             return NotImplemented
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)
@@ -1027,7 +1039,7 @@ class SubstanceQuantity(TemperatureQuantity):
             raise
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
-        if isinstance(other, (_Canceled, _MixedArray)):
+        if isinstance(other, (_Canceled, _MixedArray, _index.Indexed)):
             return NotImplemented
         sign = _sign(units_op or magnitude_op)
         a = self
@@ -1040,7 +1052,7 @@ class SubstanceQuantity(TemperatureQuantity):
         return _as_matrix(super()._mul_div(other, magnitude_op, units_op, **kwargs), self, other)
 
     def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
-        if isinstance(other, (_Canceled, _MixedArray)):
+        if isinstance(other, (_Canceled, _MixedArray, _index.Indexed)):
             return NotImplemented
         sign = _sign(units_op or magnitude_op)
         a = self

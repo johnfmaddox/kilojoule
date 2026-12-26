@@ -45,6 +45,7 @@ from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
 from kilojoule._sources import Sources
 from kilojoule._showcalc.unknowns import Design, Unknown
 from kilojoule._cancel import cancel
+from kilojoule._index import Index, kronecker, levi_civita, tensor
 from kilojoule._matrix import cross, det, dot, inv, matrix, norm, vector
 # an independent variable, a derivative and a value at a point (kj.Variable,
 # kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name

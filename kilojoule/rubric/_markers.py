@@ -59,7 +59,7 @@ _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 #: themselves (``#[hide]``) or after a rubric item's tokens (``#[3 box]``).
 #: None of these words is a pint unit, so a unit comment such as
 #: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
-_FLAGS = ("hide", "box", "emph", "plot", "table")
+_FLAGS = ("hide", "box", "emph", "plot", "table", "expand")
 #: Words that keep a cell or statement in the student version
 #: (:mod:`kilojoule.assignments`), and lock it there. They aren't display
 #: options: showcalc and the rubric ignore them. Not pint units either.
@@ -237,6 +237,8 @@ class Marker:
     :ivar box: ``box``: box the calculation's result
     :ivar emph: ``emph``: put what ``box`` would box in the ``emphasis``
         style (:mod:`kilojoule.styles`)
+    :ivar expand: ``expand``: write out each element of a line in index
+        notation, with its sums (roadmap feature 25)
     :ivar plot: ``plot``: on an optimizer's call (``maximize(...)``,
         roadmap feature 14), plot the objective against a design variable
         (:mod:`kilojoule._showcalc.optimizer_views`)
@@ -288,6 +290,7 @@ class Marker:
     emph: bool = False
     plot: bool = False
     table: bool = False
+    expand: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
@@ -308,7 +311,8 @@ class Marker:
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
         return (
-            self.hide or self.box or self.emph or self.plot or self.table or self.show is not None
+            self.hide or self.box or self.emph or self.plot or self.table or self.expand
+            or self.show is not None
             or self.passes is not None or self.factors is not None or self.solve is not None
             or self.label is not None or bool(self.tex)
         )
@@ -1241,6 +1245,7 @@ class DisplayOptions:
     emph: bool = False
     plot: bool = False
     table: bool = False
+    expand: bool = False
     show: Optional[str] = None
     passes: Optional[int | str] = None
     label: Optional[str] = None
@@ -1388,6 +1393,7 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
         current.emph = current.emph or marker.emph
         current.plot = current.plot or marker.plot
         current.table = current.table or marker.table
+        current.expand = current.expand or marker.expand
         if marker.show is not None:
             if current.show is not None and current.show != marker.show:
                 problems.append((row, f"`show={marker.show}` replaces `show={current.show}` from an earlier marker"))

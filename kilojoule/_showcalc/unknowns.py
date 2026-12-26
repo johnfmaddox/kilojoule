@@ -76,7 +76,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .. import _matrix
+from .. import _index, _matrix
+from . import indices
 
 logger = logging.getLogger(__name__)
 
@@ -172,6 +173,8 @@ def is_unknown(value) -> bool:
     """
     from . import calculus
 
+    if isinstance(value, _index.Indexed):
+        value = value.array
     if _CLASSES is None and calculus.FunctionQuantity is None:
         # no unknown has been made
         return False
@@ -213,6 +216,8 @@ def unknown_names(value) -> set:
         return set().union(*(unknown_names(item) for item in value)) if value else set()
     if not is_unknown(value):
         return set()
+    if isinstance(value, _index.Indexed):
+        value = value.array
     magnitude = _magnitude(value)
     if _holds_objects(magnitude):
         return set().union(*(unknown_names(item) for _, item in _matrix.elements(magnitude)))
@@ -658,6 +663,9 @@ class Family:
         self.name = name
 
     def __getitem__(self, index):
+        if _index.has_index(index):
+            raise TypeError(f"{self.name} isn't defined, so its size isn't known: declare it, "
+                            f"{self.name} = Unknown('units', size=...)")
         if isinstance(index, (slice, list)) or contains_unknown(index):
             raise TypeError(f"{self.name} isn't defined: {self.name}[{index!r}] can't be an unknown")
         return self.session.supply(Indexed(self.name, index))
@@ -1141,6 +1149,10 @@ class Session:
         self.families = set()
         self.bound = _nested_bindings(node) if node is not None else frozenset()
         self.indexed = _indexed_only(node)
+        if self.indexed:
+            # sigma[i, j], i a kj.Index: one unknown, not one for each element
+            self.indexed -= {n.value.id for n in ast.walk(node)
+                             if indices.is_indexed(n, self.namespace) and isinstance(n.value, ast.Name)}
         self.refused = {}
         if node is not None:
             self._vectors(node)
@@ -1159,6 +1171,8 @@ class Session:
         :raises TypeError: for a table column's name (``u``, ``T``),
             which has to be declared first
         """
+        if indices.uses(node, self.namespace):
+            self._indexed_vectors(node)
         products = [n for n in ast.walk(node) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.MatMult)]
         if not products:
             return
@@ -1188,6 +1202,105 @@ class Session:
                 result = next((found for side in sides.get(product, ())
                                if (found := self._units_vector(side)) is not None), None)
                 self._undeclared_vector(name, matrix if after else matrix.T, result)
+
+    def _indexed_vectors(self, node):
+        """Make each undefined name with an index, the ``d`` of ``K[i,
+        j]*d[j] == F[i]``, an unknown array: its size is that of the known
+        arrays' indices, and its units those that make the equation
+        hold"""
+        sizes, undefined = {}, {}
+        for n in ast.walk(node):
+            if not (indices.is_indexed(n, self.namespace) and isinstance(n.ctx, ast.Load)
+                    and isinstance(n.value, ast.Name)):
+                continue
+            name, found = n.value.id, indices.parts(n)
+            entry = self.registry.entries.get(name)
+            if self.defined(name) or (entry is not None and _is_vector_entry(entry) and entry.kind != "undefined"):
+                self._check_vector(name)
+                whole = self.namespace[name] if self.defined(name) else entry.value
+                for part, size in zip(found, _matrix.shape(whole)):
+                    if isinstance(part, ast.Name):
+                        sizes.setdefault(part.id, size)
+            elif entry is None or entry.kind == "undefined":
+                undefined.setdefault(name, found)
+        for name, found in undefined.items():
+            shape = tuple(sizes.get(part.id) if isinstance(part, ast.Name) else None for part in found)
+            if name in self.bound or None in shape:
+                continue
+            units = self._units_in(node, name, shape)
+            units_from = "equation"
+            if units is None and len(shape) == 1 and (mixed := self._mixed_product(node, name)) is not None:
+                self._undeclared_vector(name, *mixed)
+                continue
+            if units is None:
+                units, _, units_from = _units_for(name)
+                units_from = units_from if units is not None else None
+            items = np.empty(shape, dtype=object)
+            for index in np.ndindex(*shape):
+                key = index[0] if len(index) == 1 else index
+                items[index] = _with_units(element_symbol(name, key), "" if units is None else units)
+            self.registry.entries[name] = Entry(
+                name, "undefined", _matrix.collected(items), units_from, line=self.line)
+
+    def _mixed_product(self, node, name):
+        """``(matrix, result)`` for undefined vector `name` multiplied by a
+        matrix whose elements have units of their own, in an equation with
+        a known vector: ``K[i, j]*u[j] == R[i]``. ``None`` if that isn't
+        the equation"""
+        from .equations import _terms
+
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Compare)):
+            return None
+        terms = [term for side in (node.value.left, *node.value.comparators) for term in _terms(side)]
+        matrix = result = None
+        for term in terms:
+            match term:
+                case ast.BinOp(op=ast.Mult(), left=ast.Subscript(value=a) as x, right=ast.Subscript(value=b) as y) if (
+                    name in (getattr(a, "id", None), getattr(b, "id", None))
+                ):
+                    whole, own = (x, y) if getattr(b, "id", None) == name else (y, x)
+                    known = self._known_matrix(whole.value)
+                    found = [getattr(part, "id", None) for part in indices.parts(whole)]
+                    summed = getattr(indices.parts(own)[0], "id", None)
+                    if known is not None and len(found) == 2 and summed in found:
+                        matrix = known if found[1] == summed else known.T
+                case ast.Subscript(value=value) if indices.is_indexed(term, self.namespace):
+                    known = self._known_matrix(value, dimensions=1)
+                    result = known if known is not None else result
+        return None if matrix is None or result is None else (matrix, result)
+
+    def _units_in(self, node, name, shape):
+        """The units undefined `name`, an array of `shape`, has in an
+        equation, for its terms to have the same: ``None`` if the others
+        don't say"""
+        from ..units import Quantity
+        from .equations import _terms
+
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Compare)):
+            return None
+
+        def units(term, extra):
+            names = {**self.namespace, **{key: entry.value for key, entry in self.registry.entries.items()
+                                          if isinstance(key, str) and entry.units_from is not None}, **extra}
+            value = eval(compile(ast.Expression(term), "<showcalc>", "eval"), names)
+            value = value.array if isinstance(value, _index.Indexed) else value
+            return Quantity(1, getattr(value, "units", ""))
+
+        mine, others = [], []
+        for side in (node.value.left, *node.value.comparators):
+            for term in _terms(side):
+                inside = any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(term))
+                (mine if inside else others).append(term)
+        if not only_calculates(node.value, self.namespace):
+            return None
+        for term in mine:
+            for other in others:
+                try:
+                    ratio = units(other, {})/units(term, {name: Quantity(np.ones(shape), "")})
+                    return ratio.to_reduced_units().units
+                except Exception:
+                    continue
+        return None
 
     def _check_vector(self, name):
         from ..organization import Column
@@ -1473,11 +1586,19 @@ class Session:
         bound = _nested_bindings(node)
         if assigned_inside:
             bound |= {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        # t[i] = ..., i a kj.Index, gives t: it doesn't read it
+        given = {id(n): n.value.id for n in ast.walk(node)
+                 if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store) and isinstance(n.value, ast.Name)
+                 and indices.is_indexed(n, self.namespace)}
+        if assigned_inside:
+            bound |= set(given.values())
         names = set()
         cells = set()
         indexed = _indexed_only(node)
 
         def visit(child):
+            if id(child) in given:
+                return
             match child:
                 case ast.Lambda(args=arguments):
                     for default in (*arguments.defaults, *arguments.kw_defaults):
@@ -2505,6 +2626,10 @@ def value_latex(value, significant_figures=5) -> str:
     units"""
     from ..display import name_to_latex
 
+    if isinstance(value, _index.Indexed):
+        from . import indices
+
+        return indices.value_latex(value)
     sympy = _sympy()
     magnitude = _magnitude(value)
     if _holds_objects(magnitude):

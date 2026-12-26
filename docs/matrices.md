@@ -1,10 +1,10 @@
 ---
-title: Matrices and vectors
+title: Matrices, vectors and index notation
 status: draft
 updated: 2026-12-26
 ---
 
-# Matrices and vectors
+# Matrices, vectors and index notation
 
 `kj.vector` and `kj.matrix` make vectors and matrices with units. A `%%showcalc` line shows them in matrix notation, and the [solver](solver.md) takes a matrix equation as it's written:
 
@@ -25,7 +25,7 @@ K @ d == F
 > **Solved** line 4 for $d$, as a linear system:
 > $d = \begin{pmatrix}2\\ 1\end{pmatrix}\ \mathrm{mm}$
 
-`@` is Python's matrix product. `*` multiplies element by element, as it does for any array.
+`@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\,n_j$, is written with indices: `sigma[i, j]*n[j]`.
 
 ## Making them
 
@@ -104,8 +104,95 @@ This gives `d`, `F` and `R_1` together.
 - A singular matrix is reported as one: the equations have no solution, or more than one.
 - [`kj.solve`](solver.md#in-plain-python) takes a matrix equation as text: `kj.solve("K @ d == F")`.
 
+## Index notation
+
+`kj.Index` names the indices. An index that's in a product twice is summed over (Einstein's convention), and any other is free:
+
+```python
+%%showcalc
+i, j, k = kj.Index("i j k")
+delta = kj.kronecker
+sigma = kj.tensor([[80, 30, 0], [30, 40, 0], [0, 0, 0]], 'MPa')
+n = kj.vector([0.6, 0.8, 0])
+t[i] = sigma[i, j]*n[j]
+sigma_m = sigma[k, k]/3
+s[i, j] = sigma[i, j] - sigma_m*delta[i, j]
+```
+
+> [!example] Output
+> $t_i = \sigma_{ij}\,n_j$, with the numbers substituted, and $\begin{pmatrix}72\\ 50\\ 0\end{pmatrix}_i\ \mathrm{MPa}$
+>
+> $\sigma_m = \dfrac{\sigma_{kk}}{3} = 40\ \mathrm{MPa}$
+>
+> $s_{ij} = \sigma_{ij} - \sigma_m\,\delta_{ij}$, and its matrix
+
+- `t[i] = …` makes the whole array `t`, new each time the line runs. The indices on the left are the free indices on the right.
+- With no free index left, the expression is an ordinary quantity: `sigma[k, k]`, `sigma[i, j]*sigma[i, j]`.
+- A number can stand for an index: `sigma[i, 0]` is the first column.
+- With numbers only, `sigma[0, 1]` is an element of the array, as before.
+
+| Written | Shown | |
+| --- | --- | --- |
+| `kj.tensor([[…], […]], 'MPa')` | the array | an array of any number of dimensions, from nested lists |
+| `kj.kronecker[i, j]` | $\delta_{ij}$ | 1 where $i = j$, else 0 |
+| `kj.levi_civita[i, j, k]` | $\varepsilon_{ijk}$ | 1, −1 or 0: `kj.levi_civita[i, j, k]*r[j]*F[k]` is $r \times F$ |
+
+Give either symbol a short name, as with `delta` above. The Kronecker delta takes its size from the arrays it's used with. With none to take it from, it's 3 by 3.
+
+An array of three or more dimensions, such as the stiffness $C_{ijkl}$, is shown by its symbol alone, or by its size where it's made.
+
+### Equations
+
+A `==` between two expressions with the same free indices is a check, or an equation for the solver:
+
+```python
+%%showcalc --solve
+K[i, j]*d[j] == F[i]
+```
+
+An undefined `d` gets its size from the other arrays with its index, and its units from the equation, as it does in `K @ d == F`. An array whose size nothing else gives has to be declared: `tau = Unknown('MPa', size=(2, 2))`.
+
+### Writing the sums out
+
+`#[expand]` adds each element's sum, with its numbers:
+
+```python
+t[i] = sigma[i, j]*n[j]   #[expand]
+```
+
+> [!example] Output
+> $t_i = \sigma_{ij}\,n_j$ and its matrices, then
+>
+> $t_0 = \sigma_{0,0}\,n_0 + \sigma_{0,1}\,n_1 + \sigma_{0,2}\,n_2 = 80\ \mathrm{MPa}\cdot 0.6 + 30\ \mathrm{MPa}\cdot 0.8 + 0\ \mathrm{MPa}\cdot 0 = 72\ \mathrm{MPa}$
+>
+> and the same for $t_1$ and $t_2$
+
+Terms that $\delta_{ij}$ or $\varepsilon_{ijk}$ makes 0 are left out. With `display.index_start` 1 the elements are numbered from 1. A line with more than 100 terms isn't written out, with a warning.
+
+### In plain Python
+
+`t[i] = …` can only fill an array that exists already, so make a new one with `kj.tensor`, giving the indices in the order of the array's dimensions:
+
+```python
+t = kj.tensor(sigma[i, j]*n[j], i)
+C = kj.tensor(lam*delta[i, j]*delta[k, l], i, j, k, l)
+```
+
+`kj.solve("K[i, j]*d[j] == F[i]")` takes an equation as text.
+
+### What's an error
+
+- An index in one product three times, or terms with different free indices.
+- An index that takes a different number of values in two arrays.
+- `t = sigma[i, j]*n[j]`, with a free index and none on the left. The message gives the form to write.
+- `sigma[i, j]**2`: write `sigma[i, j]*sigma[i, j]`.
+- `T[i] = …` where `T` is a table's column. Use another name.
+- A plain NumPy array with an index. Make it a tensor first, `A = kj.tensor(A)`.
+
+There's no difference between upper and lower indices ($A^i{}_j$): the components are Cartesian.
+
 ## Not supported yet
 
 - The [optimizer](optimizer.md) can't solve a matrix equation for each trial of the design variables, and says so.
-- Index notation ($\sigma_{ij} n_j$) and vector calculus ($\nabla T$).
+- Vector calculus ($\nabla T$), and derivatives in index notation ($\sigma_{ij,j}$).
 - A name that's a table's column, such as `u` or `T`, can't be an undefined vector. Declare it first, or use another name.

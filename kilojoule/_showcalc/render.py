@@ -18,8 +18,8 @@ from dataclasses import dataclass
 
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
-from . import calculus, unknowns
-from .. import _matrix
+from . import calculus, indices, unknowns
+from .. import _index, _matrix
 from .. import styles
 
 logger = logging.getLogger(__name__)
@@ -596,6 +596,8 @@ class Renderer:
         """``T[2]``: the base with the index as a subscript; ``A[i, j]``
         has the indices separated by commas"""
         display = self._display
+        if indices.is_indexed(node, self.evaluator.namespace):
+            return self._render_indexed(node)
         if self.forms and not isinstance(node.value, (ast.Name, ast.Subscript, ast.Attribute)):
             return self._render_held(node)
         entry = self.process_entry(node)
@@ -613,16 +615,16 @@ class Renderer:
                 base = self.render(node.value)
         finally:
             self.roles = roles
-        indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
-        species = self._species(node.value, indices)
+        found = indices.parts(node)
+        species = self._species(node.value, found)
         self._not_known += 1
         try:
-            if len(indices) == 2 and self._process_column(node.value) is not None:
+            if len(found) == 2 and self._process_column(node.value) is not None:
                 # q[2, 3]: process 2 -> 3 (D57)
-                subscript = display.process_subscript(*(self._index_latex(index) for index in indices))
+                subscript = display.process_subscript(*(self._index_latex(index) for index in found))
             elif species is not None:
                 # y[2, 'CO2']: a state's species, species first, y_{CO2,2} (D63)
-                subscript = f"{species},{self._index_latex(indices[0])}"
+                subscript = f"{species},{self._index_latex(found[0])}"
                 if isinstance(node.value, ast.Name) and node.value.id.endswith("_i") \
                         and len(node.value.id) > 2:
                     # p_i[2, 'CO2'], a partial pressure: p_{CO2,2}
@@ -633,9 +635,9 @@ class Renderer:
                 subscript = ",".join(
                     self._display.element_subscript((index.value,))
                     if isinstance(index, ast.Constant) and isinstance(index.value, int) else self._index_latex(index)
-                    for index in indices)
+                    for index in found)
             else:
-                subscript = ",".join(self._index_latex(index) for index in indices)
+                subscript = ",".join(self._index_latex(index) for index in found)
         finally:
             self._not_known -= 1
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
@@ -657,6 +659,42 @@ class Renderer:
             return Rendered(symbolic, symbolic)  # mdot[i] in Sum(mdot[i]*h[i], i)
         numeric = self.numeric_text(outcome, self.source(node), node)
         return Rendered(symbolic, numeric)
+
+    def _render_indexed(self, node):
+        """``sigma[i, j]``, in index notation: σ_ij, and its array with
+        the indices as a subscript"""
+        display = self._display
+        namespace = self.evaluator.namespace
+        whole = self.evaluator.outcome(node.value)
+        fixed = isinstance(whole.value, _index.Kronecker | _index.LeviCivita)
+        roles, self.roles = self.roles, False
+        try:
+            with _matrix.elementwise():
+                base = whole.value.symbol if fixed else self.render(node.value).symbolic
+        finally:
+            self.roles = roles
+        texts, key = [], []
+        for part in indices.parts(node):
+            value = self.evaluator.outcome(part).value
+            index = type(value) is _index.Index
+            key.append(slice(None) if index else value)
+            texts.append(display.name_to_latex(value.name) if index else display.element_subscript((value,)))
+        symbolic = f"{{{display.subscript_base(base)}}}_{{ {indices.subscript(texts)} }}"
+        if fixed:
+            return Rendered(symbolic, symbolic)
+        plain = symbolic
+        undefined = not whole.ok or isinstance(whole.value, unknowns.Family)
+        if self.roles and (undefined or unknowns.is_unknown(whole.value)):
+            symbolic = unknowns.styled(symbolic, None if undefined else whole.value)
+        elif self._is_known(whole):
+            symbolic = styles.apply(unknowns.known_role(namespace, whole.value), symbolic)
+        array = whole.value[tuple(key)] if whole.ok and _matrix.is_array(whole.value) and any(
+            k != slice(None) for k in key) else whole.value
+        if not whole.ok or not 0 < len(_matrix.shape(array)) < 3:
+            return Rendered(symbolic, symbolic if not whole.ok else plain)
+        left = [text for text, k in zip(texts, key) if k == slice(None)]
+        with _matrix.laid_out("columns"):
+            return Rendered(symbolic, display.array_latex(array, indices.subscript(left)))
 
     def _render_species_sum(self, node):
         """``H_in['burner']`` of a reacting process: Σ N_i h̄_i over its
@@ -805,6 +843,8 @@ class Renderer:
                 # a · (−b), not a · −b; a factor on the left needs none
                 rs, rn = self._unsigned(node.right, rs, rn)
                 times = self._display.multiplication_symbol
+                if indices.touch(node.left, node.right, self.evaluator.namespace):
+                    times = "\\,"  # σ_ij n_j
                 if self.forms:
                     from . import forms
 
@@ -907,7 +947,7 @@ class Renderer:
         """Whether `node` is a vector or a matrix written out as numbers,
         ``kj.vector([1, 2], "mm")``"""
         return (isinstance(node, ast.Call)
-                and _matrix.function_name(node, self.evaluator.namespace) in ("vector", "matrix")
+                and _matrix.function_name(node, self.evaluator.namespace) in ("vector", "matrix", "tensor")
                 and all(isinstance(n, ast.Constant | ast.List | ast.Tuple | ast.UnaryOp | ast.USub | ast.Load)
                         for a in node.args for n in ast.walk(a)))
 
@@ -918,7 +958,13 @@ class Renderer:
         rows = node.args[0] if node.args else None
         if self._written_out(node) or node.keywords or not isinstance(rows, ast.List | ast.Tuple):
             return Rendered(value, value)
-        if _matrix.function_name(node, self.evaluator.namespace) == "matrix":
+        lists = ast.List | ast.Tuple
+        name = _matrix.function_name(node, self.evaluator.namespace)
+        if name == "tensor" and rows.elts and isinstance(rows.elts[0], lists):
+            if any(isinstance(e, lists) for row in rows.elts if isinstance(row, lists) for e in row.elts):
+                return Rendered(value, value)  # 3 or more dimensions
+            name = "matrix"
+        if name == "matrix":
             if not all(isinstance(row, ast.List | ast.Tuple) for row in rows.elts):
                 return Rendered(value, value)
             text = " \\\\ ".join(" & ".join(self.render(e).symbolic for e in row.elts) for row in rows.elts)
@@ -935,7 +981,9 @@ class Renderer:
         ``kj.dot(a, b)``) as it's written by hand, or ``None`` for any
         other call, or one with other arguments"""
         name = _matrix.function_name(node, self.evaluator.namespace)
-        if name in ("vector", "matrix"):
+        if name == "tensor" and node.args and indices.uses(node.args[0], self.evaluator.namespace):
+            return self.render(node.args[0])  # kj.tensor(sigma[i, j]*n[j], i)
+        if name in ("vector", "matrix", "tensor"):
             return self._render_elements(node)
         if name is None or node.keywords or any(isinstance(a, ast.Starred) for a in node.args):
             return None

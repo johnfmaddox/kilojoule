@@ -34,6 +34,24 @@ def is_marked(value) -> bool:
     return isinstance(value, MixedArray) or bool(getattr(value, "__dict__", {}).get(_MARK))
 
 
+def _rebuilt(array, numbers):
+    """`numbers` as a quantity like `array`: in its units, and shown as it
+    is"""
+    from .units import display_units, mark_temperature
+
+    found = mark_temperature(type(array)(numbers, array.units), display_units(array))
+    return mark(found) if is_marked(array) else found
+
+
+def _times_units(numbers, a, b):
+    """`numbers` in the units of `a` times those of `b`"""
+    from .units import Quantity
+
+    if not (hasattr(a, "units") or hasattr(b, "units")):
+        return numbers
+    return mark(numbers*(Quantity(1, getattr(a, "units", ""))*Quantity(1, getattr(b, "units", ""))))
+
+
 def shape(value) -> tuple:
     """The shape of `value`: ``()`` for a number or a quantity of one"""
     return tuple(np.shape(getattr(value, "magnitude", value))) if not isinstance(value, MixedArray) else value.shape
@@ -89,6 +107,10 @@ class MixedArray:
         return len(self.items)
 
     def __getitem__(self, index):
+        from . import _index
+
+        if _index.has_index(index):  # sigma[i, j]
+            return _index.at(self, index)
         found = self.items[index]
         return collected(found) if isinstance(found, np.ndarray) else found
 
@@ -142,6 +164,9 @@ class MixedArray:
 
     def __pos__(self):
         return self
+
+    def __abs__(self):
+        return MixedArray(abs(self.items))
 
     def __repr__(self):
         def text(item):
@@ -428,10 +453,12 @@ layout = contextvars.ContextVar("kilojoule_matrix_layout", default=None)
 
 
 def _functions():
+    from . import _index
+
     return {id(np.linalg.inv): "inv", id(np.linalg.det): "det", id(np.linalg.norm): "norm",
             id(np.linalg.solve): "solve", id(np.dot): "dot", id(np.cross): "cross", id(np.transpose): "transpose",
             id(inv): "inv", id(det): "det", id(norm): "norm", id(dot): "dot", id(cross): "cross",
-            id(vector): "vector", id(matrix): "matrix"}
+            id(vector): "vector", id(matrix): "matrix", id(_index.tensor): "tensor"}
 
 
 def function_name(call, namespace):
@@ -459,6 +486,9 @@ def is_matrix_line(nodes, namespace) -> bool:
         for child in ast.walk(node):
             match child:
                 case ast.BinOp(op=ast.MatMult()):
+                    return True
+                case ast.Name(id=name) if name in namespace and type(namespace[name]).__name__ == "Index" \
+                        and type(namespace[name]).__module__ == "kilojoule._index":
                     return True
                 case ast.Call() if function_name(child, namespace) is not None:
                     return True

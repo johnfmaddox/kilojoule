@@ -2651,7 +2651,7 @@ Asked for by the user 2026-12-25: matrix notation and equations, then index (Ein
 
 1. ~~**Matrix notation**~~ (built 2026-12-26)
 2. ~~**Matrix equations in the solver**~~ (built 2026-12-26)
-3. **Index notation** (proposed): `i, j = kj.Index("i j")`, `sigma[i, j]*n[j]`, summed over a repeated index with `numpy.einsum`; `kj.tensor`, `kj.delta`, `kj.epsilon`; shown as written, with the sum written out on request.
+3. ~~**Index notation**~~ (built 2026-12-26)
 4. **Vector calculus** (proposed): `kj.grad`, `kj.div`, `kj.curl` and `kj.laplacian` of a function of `kj.Variable`s, in Cartesian, cylindrical or spherical coordinates, shown with ∇ and written out.
 
 #### Steps 1 and 2, built 2026-12-26
@@ -2662,6 +2662,17 @@ Asked for by the user 2026-12-25: matrix notation and equations, then index (Ein
 - **Checks:** `equations.scale` counts the size of a product's terms, |K| |d|, so rounding next to a 0 element isn't a difference.
 - Not yet: matrix equations in the optimizer (it says so); eigenvalues in notation; sparse matrices.
 - Tests: `tests/test_matrix.py`.
+
+#### Step 3, built 2026-12-26
+
+Documented in [matrices.md](matrices.md#index-notation).
+
+- **`kilojoule/_index.py`:** `Index`; `Indexed`, an array with the name of each dimension's index, which `sigma[i, j]` gives; `tensor`, `kronecker`, `levi_civita`. A product sums its repeated indices as it's worked out, and a sum lines its terms up by index. An `Indexed` with no index left becomes a quantity (D185). A Kronecker delta is kept aside until another array gives its size (D188).
+- **Lines:** `_showcalc/indices.py` reads and checks a line, and writes the sums out. `t[i] = …` runs as `t = kj.tensor(…, i)` (D186), and an error shows the line as written.
+- **Solved:** `unknowns._indexed_vectors` makes an undefined array from the equation it's in. The solver lines the two sides up by index, then treats the equation as a matrix equation.
+- **Shown:** `render._render_indexed`; the values are matrices with their indices as a subscript, and 3 or more dimensions only the symbol.
+- Not yet: derivatives, `sigma[i, j, "j"]` (step 4); upper and lower indices; index notation in the optimizer.
+- Tests: `tests/test_index_notation.py`.
 
 ## Refactoring
 
@@ -3062,6 +3073,12 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D182 | Indices shown from 0 or 1 (feature 25) | **Built** (2026-12-26; for review): from 0, as in the code; `display.index_start` 1 changes only the display. Considered: from 1 by default, as textbooks do, which wouldn't match `d[0]` in the same cell |
 | D183 | How vectors' symbols look (feature 25) | **Built** (2026-12-26; for review): plain by default; `display.vectors` for bold or arrows. An element's symbol is always plain |
 | D184 | Names of the matrix functions (D56, feature 25) | **Built** (2026-12-26; for review): only with `kj.`, not in `from kilojoule import *`, as `inv`, `norm` and `matrix` are names a notebook uses |
+| D185 | How index notation is worked out (feature 25) | **Built** (2026-12-26; for review): a subscript with a `kj.Index` in it gives an object that sums a repeated index in a product, so it works in plain Python too. Considered: strings, `kj.einsum("ij,j->i", sigma, n)`, which isn't how it's written; undeclared `i` and `j`, which clash with a loop's |
+| D186 | `t[i] = …` with no `t` (feature 25) | **Built** (2026-12-26; for review): on a `%%showcalc` line it makes the whole array, new each run. That isn't valid Python by itself when `t` is undefined, so plain Python has `t = kj.tensor(…, i)`. Considered: only `kj.tensor`, which hides the notation |
+| D187 | `t = sigma[i, j]*n[j]` (feature 25) | **Built** (2026-12-26; for review): an error that gives the form to write, since which index is which dimension isn't said |
+| D188 | Names and size of δ and ε (feature 25) | **Built** (2026-12-26; for review): `kj.kronecker` and `kj.levi_civita`, as `delta` is a difference and `epsilon` an emissivity or a strain in a notebook. δ takes the size of the arrays it's used with, else 3; ε is 3 by 3 by 3 |
+| D189 | Writing the sums out (feature 25) | **Built** (2026-12-26; for review): `#[expand]` on the line, after the notation and its matrices, without the terms δ or ε makes 0. Considered: always, which is 9 long rows for $\sigma_{ij}$; a cell flag |
+| D190 | Upper and lower indices (feature 25) | **Built** (2026-12-26; for review): no difference, Cartesian components only |
 | D198 | The instructor's extension beside the students' (D165, feature 24) | **Built** (2026-12-26, step 5; for review): its own icon and its own Python process, so looking a course over doesn't hold up the formulas; its views' code is the first extension's. Considered: more views under the first icon, six or more in one column |
 | D199 | How kiloJoule knows a build is out of date (feature 24) | **Built** (2026-12-26, step 5; for review): a record each build leaves, with the SHA-256 of every file it read. Considered: file times, which copying, syncing and git change |
 | D200 | Building a whole course (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.course build`, only what's out of date, released or not, without running the notebooks. Considered: building as a part of `publish`, which would make a quick look slow and hide what a build says to check |

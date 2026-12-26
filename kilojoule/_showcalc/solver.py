@@ -49,7 +49,7 @@ import math
 import threading
 from dataclasses import dataclass, field, replace
 
-from .. import _matrix
+from .. import _index, _matrix
 from . import calculus as _calculus
 from . import unknowns as _unknowns
 
@@ -1907,7 +1907,8 @@ def evaluate_codes(codes, bindings, namespace, known, trials=None, vectors=None)
             globals_[base] = _Family(base, values)
     token = _TRIAL.set((globals_, cells))
     try:
-        return [None if code is None else eval(code, globals_) for code in codes]
+        # the sides of an equation in index notation, element by element
+        return _index.aligned([None if code is None else eval(code, globals_) for code in codes])
     finally:
         _TRIAL.reset(token)
 

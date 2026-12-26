@@ -37,7 +37,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import unknowns
-from .. import _matrix, styles
+from .. import _index, _matrix, styles
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
 
@@ -580,6 +580,10 @@ def scale(evaluator, sides, values):
     for arrays), so ``Qdot - Wdot - mdot*(h[2] - h[1]) == 0`` is checked
     against the energies, not the zero"""
     units = getattr(values[0], "units", None)
+    first = next((found for side in sides
+                  if isinstance(found := evaluator.outcome(side).value, _index.Indexed)), None)
+    if first is not None:
+        evaluator = _InOrder(evaluator, first)
     if any(isinstance(value, _matrix.MixedArray) for value in values):
         return _element_sizes(evaluator, sides, values)
     sizes = []
@@ -605,6 +609,36 @@ def scale(evaluator, sides, values):
         return np.maximum.reduce(np.broadcast_arrays(*sizes))
     except ValueError:
         return None
+
+
+class _InOrder:
+    """Gives the values of terms in index notation as arrays with their
+    dimensions in the order of `first`'s, for :func:`scale`"""
+
+    def __init__(self, evaluator, first):
+        self.evaluator, self.first = evaluator, first
+        self.namespace = evaluator.namespace
+
+    def aligned(self, value):
+        try:
+            return _index.aligned([self.first, value])[1]
+        except ValueError:
+            return None
+
+    def outcome(self, node):
+        found = self.evaluator.outcome(node)
+        return Outcome(value=self.aligned(found.value)) if isinstance(found.value, _index.Indexed) else found
+
+
+def _indexed_size(evaluator, term):
+    """The size of a term in index notation, ``sigma[i, j]*n[j]``: that of
+    ``|sigma[i, j]|*|n[j]|``, as for :func:`_product_size`"""
+    match term:
+        case ast.BinOp(left=left, op=ast.Mult(), right=right):
+            return _indexed_size(evaluator, left)*_indexed_size(evaluator, right)
+        case ast.BinOp(left=left, op=ast.Div(), right=right):
+            return _indexed_size(evaluator, left)/_indexed_size(evaluator, right)
+    return abs(evaluator.outcome(term).value)
 
 
 def _element_sizes(evaluator, sides, values):
@@ -634,6 +668,11 @@ def _product_size(evaluator, term):
     """For a matrix product, ``K @ d``, the size of its terms: ``|K| @
     |d|``, so an element whose terms cancel to rounding is 0; else
     ``None``"""
+    if isinstance(evaluator, _InOrder):
+        try:
+            return evaluator.aligned(_indexed_size(evaluator.evaluator, term))
+        except Exception:
+            return None
     match term:
         case ast.BinOp(left=left, op=ast.MatMult(), right=right):
             sizes = [_product_size(evaluator, side) for side in (left, right)]
