@@ -185,6 +185,8 @@ kiloJoule now needs Python 3.14.
 - Fixed: a converted expression keeps its parentheses in a larger one:
   ``(a + b).to('cm')**2`` was shown as a + b², ``a - (a - b).to('m')`` as
   a − a − b, and ``c*(a + b).to('m')`` as c · a + b. The results were right.
+- Fixed: the note of ``film_boiling_radiation`` said that radiation thins the
+  vapor film; it thickens it.
 - Fixed: a long equation with an arrow in a name, such as the blackbody
   band fraction's ``F_{0 \rightarrow \lambda}``, no longer stops the PDF
   export. It was split inside its parentheses.

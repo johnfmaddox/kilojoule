@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Total heat transfer coefficient of film boiling, combining convection and radiation across the vapor film"
 equation = "h**(4/3) = h_conv**(4/3) + h_rad*h**(1/3)"
 output = "h"
-note = "h_conv is from film_boiling and h_rad from film_boiling_radiation_coefficient. The radiation enhances convection by thinning the vapor film, so the two don't simply add."
+note = "h_conv is from film_boiling and h_rad from film_boiling_radiation_coefficient. Radiation makes more vapor and thickens the film, which lowers the convection, so the two don't simply add."
 instructions = "If h_rad < h_conv, the explicit h = h_conv + (3/4)*h_rad is close."
 assumptions = ["stable film boiling"]
 references = [{ key = "Bromley1950" }]
