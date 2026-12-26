@@ -35,7 +35,7 @@ class Canceled:
     def __add__(self, other):
         return other
 
-    __radd__ = __rsub__ = __mul__ = __rmul__ = __rtruediv__ = __add__
+    __radd__ = __rsub__ = __mul__ = __rmul__ = __matmul__ = __rmatmul__ = __rtruediv__ = __add__
 
     def __sub__(self, other):
         return other if isinstance(other, Canceled) else -other

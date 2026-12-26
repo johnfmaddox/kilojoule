@@ -39,6 +39,18 @@ kiloJoule now needs Python 3.14.
   A canceled base or exponent is left out too (``a*cancel(m)**2`` is
   ``a``); a ``#=`` line's substituted form had 0 for it. See
   docs/rubrics.md.
+- Matrices and vectors (roadmap feature 25). ``kj.vector`` and
+  ``kj.matrix`` make them with units, the same for every element or, as
+  in a beam's stiffness matrix, each its own. ``%%showcalc`` shows
+  ``K @ d``, ``K.T``, ``kj.inv``, ``kj.det``, ``kj.norm``, ``kj.dot``,
+  ``kj.cross`` and NumPy's equivalents in matrix notation, with vectors
+  as columns; arrays on a line that calculates with matrices are shown
+  that way too. The solver takes a matrix equation, ``K @ d == F``: an
+  undefined ``d`` gets its size and units from the equation, and
+  ``Unknown(units, size=n)`` declares one. New settings
+  ``display.vectors`` (``"bold"``, ``"arrow"``) and
+  ``display.index_start``. ``np.linalg.inv`` works on a quantity. See
+  docs/matrices.md.
 - An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
   ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
   as an unknown, and nothing solved it. ``store_solutions`` skips a name

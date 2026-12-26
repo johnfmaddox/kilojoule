@@ -38,6 +38,8 @@ The solver's equations are:
 - Assignments whose right side uses an unknown: `h = c_p*(T_2 - T_1)` is the equation $h - c_p(T_2 - T_1) = 0$, in $h$ and $T_2$. A table entry works the same way: `h[2] = water.h(T=T[2], x=0)`.
 - An assignment of a value to a name that is an unknown from an earlier line. In the example above, line 3 doesn't replace line 2: both are equations, and together they give $T_2$. The report lists every line it combined, so a name reused for something else shows up there.
 
+A [matrix equation](matrices.md#matrix-equations), `K @ d == F`, is solved for the elements of its vectors.
+
 `#=` lines are shown, never solved. In plain Python, outside `%%showcalc`, a `==` statement does nothing, and an undefined name raises `NameError`: use [`kj.solve`](#in-plain-python) there.
 
 ## When it solves

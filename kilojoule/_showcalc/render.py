@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import calculus, unknowns
+from .. import _matrix
 from .. import styles
 
 logger = logging.getLogger(__name__)
@@ -307,6 +308,8 @@ class Renderer:
         # (degR), and whether anything else does
         self._absolute_leaves = set()
         self._absolute_other = False
+        #: whether a vector on the left of a matrix made the value a row
+        self.row = False
         #: the conversion factors to show (:mod:`.conversions`), or None
         self.plan = None
         self.forms = forms
@@ -560,6 +563,8 @@ class Renderer:
         code = self.source(node)
         outcome = self.evaluator.outcome(node)
         symbolic = self.name_latex(code, outcome)
+        if outcome.ok:
+            symbolic = self._display.matrix_symbol(symbolic, outcome.value)
         if self.roles and outcome.ok and unknowns.is_unknown(outcome.value):
             symbolic = unknowns.style(symbolic, outcome.value)
         elif node.id not in self._bound and self._is_known(outcome):
@@ -584,7 +589,7 @@ class Renderer:
         value = outcome.value
         if isinstance(value, bool) or unknowns.contains_unknown(value):
             return False
-        return isinstance(value, numbers.Number) or hasattr(value, "dtype") or (
+        return isinstance(value, numbers.Number | _matrix.MixedArray) or hasattr(value, "dtype") or (
             hasattr(value, "magnitude") and hasattr(value, "units"))
 
     def _render_subscript(self, node):
@@ -598,7 +603,16 @@ class Renderer:
             return self._render_process_entry(node, *entry)
         if (summed := self._render_species_sum(node)) is not None:
             return summed
-        base = self.render(node.value)
+        whole = self.evaluator.outcome(node.value)
+        vector = isinstance(node.value, ast.Name) and whole.ok and _matrix.is_array(whole.value)
+        # an element's symbol is plain, d_0, in any style of vectors, and
+        # its role is shown on all of it
+        roles, self.roles = self.roles, self.roles and not vector
+        try:
+            with _matrix.elementwise():
+                base = self.render(node.value)
+        finally:
+            self.roles = roles
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         species = self._species(node.value, indices)
         self._not_known += 1
@@ -614,6 +628,12 @@ class Renderer:
                     # p_i[2, 'CO2'], a partial pressure: p_{CO2,2}
                     symbol = display.name_to_latex(node.value.id[:-2])
                     base = Rendered(symbol, symbol)
+            elif display.index_start and _matrix.is_array(self._value_of(node.value)):
+                # A[0, 1] shown as A_{1,2}
+                subscript = ",".join(
+                    self._display.element_subscript((index.value,))
+                    if isinstance(index, ast.Constant) and isinstance(index.value, int) else self._index_latex(index)
+                    for index in indices)
             else:
                 subscript = ",".join(self._index_latex(index) for index in indices)
         finally:
@@ -631,7 +651,8 @@ class Renderer:
             isinstance(name, ast.Name) and name.id in self._bound for name in ast.walk(node)
         ):
             # y[i] in sum(y[i] for i in ...) has no one value
-            symbolic = styles.apply(unknowns.known_role(self.evaluator.namespace, outcome.value), symbolic)
+            symbolic = styles.apply(
+                unknowns.known_role(self.evaluator.namespace, whole.value if vector else outcome.value), symbolic)
         if self._mentions_bound(node):
             return Rendered(symbolic, symbolic)  # mdot[i] in Sum(mdot[i]*h[i], i)
         numeric = self.numeric_text(outcome, self.source(node), node)
@@ -755,6 +776,8 @@ class Renderer:
                 factor = Rendered(f"\\left( {factor.symbolic} \\right)", f"\\left( {factor.numeric} \\right)")
             return Rendered(f" {factor.symbolic} {times} {fraction.symbolic} ",
                             f" {factor.numeric} {times} {fraction.numeric} ")
+        if isinstance(node.op, ast.MatMult):
+            return self._render_matrix_product(node.left, node.right)
         left = self.render(node.left)
         right = self.render(node.right)
         if isinstance(node.op, (ast.Add, ast.Sub)):
@@ -811,7 +834,7 @@ class Renderer:
                     f"\\left\\lfloor \\frac{{ {ls} }}{{ {rs} }} \\right\\rfloor",
                     f"\\left\\lfloor \\frac{{ {ln} }}{{ {rn} }} \\right\\rfloor",
                 )
-            case ast.Mod() | ast.MatMult():
+            case ast.Mod():
                 # an operand that is a sum or any binary operation but a
                 # power is in parentheses: `a*b % c` would read as
                 # a*(b % c) without them
@@ -821,9 +844,7 @@ class Renderer:
                     rs, rn = f"\\left( {rs} \\right)", f"\\left( {rn} \\right)"
                 if rn.strip().startswith("-"):
                     rn = f"\\left( {rn} \\right)"
-                # the matrix product is written as the factors side by side
-                operator = "\\bmod" if isinstance(node.op, ast.Mod) else "\\,"
-                return Rendered(f" {ls} {operator} {rs} ", f" {ln} {operator} {rn} ")
+                return Rendered(f" {ls} \\bmod {rs} ", f" {ln} \\bmod {rn} ")
             case op if type(op) in _BIT_OPERATORS:
                 # these bind less tightly than arithmetic, so an arithmetic
                 # operand is in parentheses (as a comparison already is)
@@ -843,6 +864,104 @@ class Renderer:
                 )
                 code = _code_latex(self.source(node))
                 return Rendered(code, code)
+
+    def _render_matrix_product(self, left, right, operator=None):
+        """``K @ d``: the factors side by side, with a vector on the left
+        of a matrix transposed; ``a @ b`` of two vectors is their dot
+        product. An operand that is an operation but a power, or another
+        product, is in parentheses.
+
+        :param operator: ``"\\\\times"``, for a cross product
+        """
+        a, b = (_matrix.shape(self._value_of(node)) for node in (left, right))
+        chain = any(isinstance(node, ast.BinOp) and isinstance(node.op, ast.MatMult) for node in (left, right))
+        if operator is None and len(a) == 1 and len(b) == 1 and not chain:
+            operator = "\\cdot"
+        transposed = operator is None and len(a) == 1 and len(b) == 2
+
+        def factor(node):
+            shown = self.render(node)
+            # 2 K d needs none for 2 K
+            product = operator is None and isinstance(node, ast.BinOp) and (
+                isinstance(node.op, ast.MatMult) or (isinstance(node.op, ast.Mult) and node is left))
+            if (_is_sum(node) or _is_operation(node)) and not product:
+                return _parenthesized(shown)
+            if shown.numeric.strip().startswith("-"):
+                return Rendered(shown.symbolic, f"\\left( {shown.numeric} \\right)")
+            return shown
+
+        with _matrix.laid_out("row") if transposed else contextlib.nullcontext():
+            first = factor(left)
+        if transposed and self._written_out(left):
+            first = Rendered(first.numeric, first.numeric)  # its values, in a row
+        elif transposed:
+            first = Rendered(f"{{{first.symbolic}}}^{{\\mathsf{{T}}}}", first.numeric)
+        if (transposed or self.row) and not isinstance(right, ast.BinOp):
+            self.row = len(b) == 2  # a row times a matrix is a row
+        second = factor(right)
+        operator = operator or "\\,"
+        return Rendered(f" {first.symbolic} {operator} {second.symbolic} ",
+                        f" {first.numeric} {operator} {second.numeric} ")
+
+    def _written_out(self, node) -> bool:
+        """Whether `node` is a vector or a matrix written out as numbers,
+        ``kj.vector([1, 2], "mm")``"""
+        return (isinstance(node, ast.Call)
+                and _matrix.function_name(node, self.evaluator.namespace) in ("vector", "matrix")
+                and all(isinstance(n, ast.Constant | ast.List | ast.Tuple | ast.UnaryOp | ast.USub | ast.Load)
+                        for a in node.args for n in ast.walk(a)))
+
+    def _render_elements(self, node) -> Rendered:
+        """``kj.vector([R_1, 0, 5*kN])``: its elements as written, then its
+        value"""
+        value = self.numeric_text(self.evaluator.outcome(node), self.code(node))
+        rows = node.args[0] if node.args else None
+        if self._written_out(node) or node.keywords or not isinstance(rows, ast.List | ast.Tuple):
+            return Rendered(value, value)
+        if _matrix.function_name(node, self.evaluator.namespace) == "matrix":
+            if not all(isinstance(row, ast.List | ast.Tuple) for row in rows.elts):
+                return Rendered(value, value)
+            text = " \\\\ ".join(" & ".join(self.render(e).symbolic for e in row.elts) for row in rows.elts)
+        else:
+            text = " \\\\ ".join(self.render(e).symbolic for e in rows.elts)
+        units = ""
+        if len(node.args) == 2:
+            units = getattr(self.evaluator.outcome(node).value, "units", None)
+            units = f"\\ {units:~L}" if units is not None and f"{units:~L}" else ""
+        return Rendered(f"\\begin{{pmatrix}}{text}\\end{{pmatrix}}{units}", value)
+
+    def _render_matrix_call(self, node):
+        """A call of a matrix function (``np.linalg.inv(K)``,
+        ``kj.dot(a, b)``) as it's written by hand, or ``None`` for any
+        other call, or one with other arguments"""
+        name = _matrix.function_name(node, self.evaluator.namespace)
+        if name in ("vector", "matrix"):
+            return self._render_elements(node)
+        if name is None or node.keywords or any(isinstance(a, ast.Starred) for a in node.args):
+            return None
+        if len(node.args) != (2 if name in ("solve", "dot", "cross") else 1):
+            return None
+        if name in ("dot", "cross"):
+            return self._render_matrix_product(*node.args, operator="\\times" if name == "cross" else None)
+        first = self.render(node.args[0])
+        if name in ("det", "norm"):
+            opening, closing = ("|", "|") if name == "det" else ("\\lVert", "\\rVert")
+            return Rendered(*(f"\\left{opening} {text} \\right{closing}" for text in (first.symbolic, first.numeric)))
+        if _is_operation(node.args[0]) or _is_sum(node.args[0]):
+            first = _parenthesized(first)
+        elif "\\ " in first.numeric:
+            first = Rendered(first.symbolic, f"\\left( {first.numeric} \\right)")
+        if name == "transpose":
+            return Rendered(f"{{{first.symbolic}}}^{{\\mathsf{{T}}}}",
+                            self.numeric_text(self.evaluator.outcome(node), self.code(node)))
+        inverse = Rendered(*(f"{{{text}}}^{{-1}}" for text in (first.symbolic, first.numeric)))
+        if name == "inv":
+            return inverse
+        self.iscomplex = True
+        second = self.render(node.args[1])
+        if _is_operation(node.args[1]) or _is_sum(node.args[1]):
+            second = _parenthesized(second)
+        return Rendered(f"{inverse.symbolic} \\, {second.symbolic}", f"{inverse.numeric} \\, {second.numeric}")
 
     def _unsigned(self, node, symbolic, numeric):
         """An operand's symbolic and numeric forms, each in parentheses if
@@ -1092,6 +1211,8 @@ class Renderer:
             from . import forms
 
             return forms.render(self, node, name)
+        if (matrix := self._render_matrix_call(node)) is not None:
+            return matrix
         if (function := self._unknown_function_call(node)) is not None:
             return function
         if (net := self._render_net(node)) is not None:
@@ -1295,6 +1416,13 @@ class Renderer:
         return text + (f"\\ {units}" if units else "")
 
     def _render_attribute(self, node, nested_attr, in_fn_call):
+        if node.attr == "T" and not nested_attr and not in_fn_call and _matrix.is_array(self._value_of(node.value)):
+            # K.T, the transpose; kj.T and states.T are columns
+            base = self.render(node.value)
+            if _is_operation(node.value) or _is_sum(node.value):
+                base = _parenthesized(base)
+            return Rendered(f"{{{base.symbolic}}}^{{\\mathsf{{T}}}}",
+                            self.numeric_text(self.evaluator.outcome(node), self.code(node), node))
         # the object's own display isn't shown, only its code
         if _renders_binop(node.value):
             self.iscomplex = True

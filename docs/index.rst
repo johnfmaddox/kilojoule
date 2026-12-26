@@ -50,6 +50,7 @@ notebooks.
    Radiation in an enclosure <radiation>
    Sources <sources>
    Solving equations <solver>
+   Matrices and vectors <matrices>
    Optimizing a design <optimizer>
    Styles by role <styles>
    Grading rubrics <rubrics>

@@ -21,7 +21,7 @@ _SYMBOLS = {
     "rightleftharpoons": "⇌", "approx": "≈", "sim": "~", "le": "≤", "leq": "≤", "ge": "≥",
     "geq": "≥", "ne": "≠", "neq": "≠", "infty": "∞", "partial": "∂", "nabla": "∇", "circ": "∘",
     "degree": "°", "prime": "′", "ldots": "…", "cdots": "…", "dots": "…", "sum": "Σ",
-    "int": "∫", "propto": "∝", "ell": "ℓ", "%": "%",
+    "int": "∫", "propto": "∝", "ell": "ℓ", "%": "%", "lVert": "‖", "rVert": "‖",
 }
 _SPACES = {"quad", "qquad", "enspace", "thinspace"}
 _IGNORE = {
@@ -42,7 +42,7 @@ _ACCENTS = {
 _ESCAPES = {" ": " ", ",": " ", ";": " ", ":": " ", "!": "", "\\": "; ", "{": "{", "}": "}",
             "%": "%", "$": "$", "_": "_", "&": "&", "#": "#"}
 _SUB = dict(zip("0123456789+-=()aehijklmnoprstuvx", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ"))
-_SUP = dict(zip("0123456789+-=()ni", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ"))
+_SUP = dict(zip("0123456789+-=()niT", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱᵀ"))
 _NAME_RE = re.compile(r"[A-Za-z]+")
 _MATH_RE = re.compile(r"\$([^$]+)\$")
 
@@ -155,9 +155,11 @@ def _command(r):
         base = _arg(r)
         return base[:1] + _ACCENTS[name] + base[1:] if base else ""
     if name in ("begin", "end"):
-        _arg(r)
+        environment = _arg(r)
         if name == "begin":
             r.skip_optional()
+        if environment == "pmatrix":  # (1 2; 3 4)
+            return "(" if name == "begin" else ")"
         return ""
     return name  # unknown command: its name is the best guess
 

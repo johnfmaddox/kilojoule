@@ -460,6 +460,16 @@ def _parameters():
             "how the d of a differential on a %%showcalc #= line (d(T)) is set: 'upright' (ISO 80000-2) "
             "or 'italic'",
             _attribute("kilojoule.display", "differential")),
+        "display.vectors": _Parameter(
+            "plain", _choice("plain", "bold", "arrow"),
+            "how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a "
+            "vector, a matrix in bold)",
+            _attribute("kilojoule.display", "vectors")),
+        "display.index_start": _Parameter(
+            0, _choice(0, 1),
+            "the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most "
+            "textbooks have it. Only the display changes",
+            _attribute("kilojoule.display", "index_start")),
         "display.check_tolerance": _Parameter(
             1e-6, _fraction,
             "how closely the sides of a %%showcalc `lhs == rhs` statement must agree to be checked: "

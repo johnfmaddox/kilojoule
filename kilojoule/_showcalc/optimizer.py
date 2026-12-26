@@ -345,6 +345,9 @@ class Search:
                             if entry.declaration is not None and entry.declaration.design}
         relations = [rel for rel in _solver.active(registry, self.namespace)
                      if not any(_solver.is_function_variable(v, registry) for v in rel.variables)]
+        # matrix equations aren't solved for each trial of the design
+        # variables yet (roadmap feature 25)
+        relations = [rel for rel in relations if not rel.vectors and rel.residuals is None]
         adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in entries and v not in self.all_designs]
                      for rel in relations}
         over_blocks, square, checks = _solver.decompose(relations, registry, adjacency)
@@ -361,6 +364,11 @@ class Search:
         for goal in self.goals:
             reads.extend(n for n in missing(goal.node) if n not in reads)
         blocks, designs, undetermined, overdetermined = self._closure(reads)
+        if vectors := [n for n in undetermined if n in entries and _unknowns.is_vector(entries[n].value)]:
+            raise ValueError(
+                f"{self.called}: the objective depends on {_names(vectors)}, from a matrix equation, and the "
+                "optimizer doesn't solve matrix equations for each trial of the design variables yet: write "
+                "each element as an equation, with a name of its own (d_1, d_2)")
         if undetermined:
             raise ValueError(
                 f"{self.called}: the objective depends on {_names(undetermined)}, which nothing "

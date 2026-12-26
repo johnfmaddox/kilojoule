@@ -47,8 +47,9 @@ import contextvars
 import logging
 import math
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
+from .. import _matrix
 from . import calculus as _calculus
 from . import unknowns as _unknowns
 
@@ -58,6 +59,9 @@ logger = logging.getLogger(__name__)
 #: is solved numerically (or, with ``"symbolic"``, left unsolved): the
 #: ``solver.time_limit`` setting
 time_limit = 5.0
+
+#: how a block was solved, for the reports
+HOW = {"symbolic": "symbolically", "numeric": "numerically", "linear": "as a linear system"}
 
 
 # ---------------------------------------------------------------- cells
@@ -170,7 +174,23 @@ class Relation:
     op: str | None = None
     """for a limit (roadmap feature 14), ``lhs op rhs``: ``"<"``,
     ``"<="``, ``">"`` or ``">="``; ``None`` for an equation"""
+    vectors: dict = field(default_factory=dict)
+    """name -> its unknown vectors (roadmap feature 25) as they were then:
+    arrays with a symbol for each unknown element"""
+    residuals: list | None = None
+    """for sides that are arrays, ``(index, residual)`` of each element"""
+    parent: object = None
+    """for one element's equation of a matrix equation, the relation it's
+    an element of; or of an equation of a vector's elements, itself"""
+    index: object = None
+    """which element of the sides it is, or ``None`` for the whole"""
     _code: tuple = None
+
+    @property
+    def whole(self) -> "Relation":
+        """The relation as it was written: a matrix equation, for one of
+        its elements"""
+        return self.parent if self.parent is not None else self
 
     def reference(self, cell: CellRef | None = None) -> str:
         """How the report names it (D32): ``(3)`` for a labeled one, else
@@ -218,10 +238,13 @@ def relation(lhs, rhs, variables, namespace, registry, line, statement, values=N
     if isinstance(rhs, str):
         rhs = ast.parse(rhs, mode="eval").body
     lhs = _load(lhs) if lhs is not None else None
-    symbols = {}
+    symbols, vectors = {}, {}
     for name in variables:
         entry = registry.entries.get(name)
         if entry is None:
+            continue
+        if _unknowns._is_vector_entry(entry):
+            vectors[name] = entry.value
             continue
         magnitude = _unknowns._magnitude(entry.value)
         symbols[name] = (magnitude, getattr(entry.value, "units", None))
@@ -232,15 +255,240 @@ def relation(lhs, rhs, variables, namespace, registry, line, statement, values=N
     bindings = {name: namespace[name] for name in read if name in namespace}
     found = Relation(lhs, rhs, tuple(variables), symbols, bindings=bindings, line=line, statement=statement,
                      source=f"{ast.unparse(lhs)} {op or '=='} {ast.unparse(rhs)}" if lhs is not None
-                     else ast.unparse(rhs), target=target, op=op)
-    if values is not None:
+                     else ast.unparse(rhs), target=target, op=op, vectors=vectors)
+    if values is not None and any(_matrix.is_array(side) for side in values):
+        found.residuals, found.problem = _element_residuals(*values)
+    elif values is not None:
         try:
             found.residual = _difference(*values)
         except Exception as error:
             if _is_dimension_error(error):
                 found.problem = f"its sides' units don't match ({error})"
             found.residual = None
+    if vectors and found.residual is None and found.residuals is None and found.problem is None:
+        # matrices that can't be multiplied, or a function's error: say so now
+        try:
+            _trial_sides(found, namespace)
+        except ValueError as error:
+            found.problem = f"it can't be worked out ({error})"
+        except Exception as error:
+            logger.debug("%s isn't worked out with trial values: %s", found.source, error)
     return found
+
+
+def _element_residuals(lhs, rhs) -> tuple:
+    """``(residuals, problem)``: for each element of a matrix equation
+    ``lhs == rhs``, its index and ``lhs - rhs`` (:func:`_difference`),
+    but for those with nothing unknown, which only have to hold; or why
+    the equation can't be used"""
+    from .. import display
+
+    shapes = [_matrix.shape(side) for side in (lhs, rhs)]
+    if all(shapes) and shapes[0] != shapes[1]:
+        texts = [" by ".join(str(n) for n in s) if len(s) > 1 else f"a vector of {s[0]}" for s in shapes]
+        return None, f"its sides have different sizes ({texts[0]} and {texts[1]})"
+    found = []
+    for index, _ in _matrix.elements(lhs if shapes[0] else rhs):
+        a, b = (side.items[index] if isinstance(side, _matrix.MixedArray) else side[index] if s else side
+                for side, s in zip((lhs, rhs), shapes))
+        where = "[" + ", ".join(str(i) for i in (index if isinstance(index, tuple) else (index,))) + "]"
+        try:
+            residual = _difference(a, b)
+            if _unknowns.is_unknown(residual):
+                found.append((index, residual))
+                continue
+            difference, size = _sized(a, b)
+        except Exception as error:
+            if _is_dimension_error(error):
+                return None, f"its sides' units don't match in element {where} ({error})"
+            return None, f"element {where} can't be worked out ({error})"
+        if abs(difference) > max(display.check_tolerance*size, 1e-12):
+            return None, (f"its element {where} has no unknown in it and doesn't hold: "
+                          f"{_number_text(a)} isn't {_number_text(b)}")
+    return found, None
+
+
+def _number_text(value) -> str:
+    if not hasattr(value, "units"):
+        return f"{float(value):.5g}"
+    return f"{float(value.magnitude):.5g} {value.units:~P}".strip()
+
+
+# --------------------------------------------------------- vectors' elements
+
+
+class Element(_unknowns.Indexed):
+    """An element of an unknown vector or matrix, ``d[1]``, as a variable
+    of the solver's: the registry has the whole vector, ``d``"""
+
+
+def _element(symbol) -> Element:
+    return Element(symbol.kilojoule_base, symbol.kilojoule_index)
+
+
+def _vector_elements(vectors) -> dict:
+    """:class:`Element` -> ``(symbol, units)`` for each unknown element of
+    `vectors`, name -> value"""
+    found = {}
+    for value in vectors.values():
+        units = getattr(value, "units", None)
+        for _, item in _matrix.elements(value if units is None else value.magnitude):
+            magnitude = _unknowns._magnitude(item)
+            for symbol in _unknowns._unknown_symbols(magnitude) if hasattr(magnitude, "free_symbols") else ():
+                if hasattr(symbol, "kilojoule_base"):
+                    found[_element(symbol)] = (symbol, units if units is not None else getattr(item, "units", None))
+    return found
+
+
+def expand(rel, namespace) -> list:
+    """`rel` as scalar equations: each element of a matrix equation, with
+    the elements it has as its variables (roadmap feature 25). One with no
+    vector in it is as it is."""
+    if not rel.vectors and rel.residuals is None:
+        return [rel]
+    elements = _vector_elements(rel.vectors)
+    if rel.residuals is not None:
+        residuals = rel.residuals
+    elif rel.residual is not None:
+        residuals = [(None, rel.residual)]
+    else:
+        # not worked out with symbols: every element is in every equation
+        residuals = [(index, None) for index in _trial_indices(rel, namespace)]
+    scalars = {name: (symbol, units) for name, (symbol, units) in rel.symbols.items()}
+    found = []
+    for index, residual in residuals:
+        if residual is None:
+            symbols = {**scalars, **elements}
+        else:
+            free = residual.free_symbols
+            symbols = {name: (symbol, units) for name, (symbol, units) in {**scalars, **elements}.items()
+                       if symbol in free or not getattr(symbol, "is_Symbol", False)}
+        found.append(replace(rel, variables=tuple(symbols), symbols=symbols, residual=residual, residuals=None,
+                             parent=rel, index=index))
+    return found
+
+
+def _trial_sides(rel, namespace) -> list:
+    """The sides of `rel` with 1 for each unknown"""
+    trials = {name: _unknowns._with_units(1.0, units) if units is not None else 1.0
+              for name, (_, units) in {**rel.symbols, **_vector_elements(rel.vectors)}.items()}
+    return evaluate_codes(rel.codes(), rel.bindings, namespace, {}, trials, rel.vectors)
+
+
+def _trial_indices(rel, namespace) -> list:
+    """The indices of a matrix equation's elements, found by working its
+    sides out with 1 for each unknown; ``[None]`` if they're one number"""
+    try:
+        sides = _trial_sides(rel, namespace)
+    except Exception:
+        return [None]
+    side = next((side for side in sides if _matrix.is_array(side)), None)
+    return [None] if side is None else [index for index, _ in _matrix.elements(side)]
+
+
+def is_open(name, registry) -> bool:
+    """Whether variable `name` has no value yet: a vector's element, while
+    the vector is an unknown"""
+    return (name.base if isinstance(name, Element) else name) in registry.entries
+
+
+def assembled(value, values):
+    """Unknown vector `value` with the numbers `values` (:class:`Element`
+    or name -> value) for its unknowns, or ``None`` if one is missing"""
+    import numpy as np
+
+    from ..units import Quantity, display_units, mark_temperature
+
+    units = getattr(value, "units", None)
+    array = value if units is None else value.magnitude
+    items = np.empty(array.shape, dtype=object)
+    for index, item in _matrix.elements(array):
+        magnitude = _unknowns._magnitude(item)
+        own = units if units is not None else getattr(item, "units", None)
+        symbols = _unknowns._unknown_symbols(magnitude) if hasattr(magnitude, "free_symbols") else ()
+        numbers = {}
+        for symbol in symbols:
+            name = _element(symbol) if hasattr(symbol, "kilojoule_base") else symbol.name
+            if name not in values:
+                return None
+            given = values[name]
+            # an element named like d[1] is in the vector's units; a named
+            # unknown among them (R_1) was put in them when it was made
+            numbers[symbol] = _magnitude_in(given, own if hasattr(symbol, "kilojoule_base") else
+                                            getattr(given, "units", None))
+        number = float(magnitude.subs(numbers)) if symbols else float(magnitude)
+        items[index] = number if units is not None else Quantity(number, "" if own is None else own)
+    if units is None:
+        return _matrix.MixedArray(items)
+    return _matrix.mark(mark_temperature(Quantity(items.astype(float), units), display_units(value)))
+
+
+def _gathered(tried, registry, namespace, known) -> list:
+    """`tried`, the blocks of this solve, with those of matrix equations
+    put together: the blocks that share an equation or a vector as one,
+    its vectors whole. A vector some of whose elements nothing gives yet
+    isn't solved, and its block is left out."""
+    groups = []  # [(keys, blocks)]
+    out = []
+    for block in tried:
+        keys = {id(rel.parent) for rel in block.relations if rel.parent is not None}
+        keys |= {v.base for rel in block.relations for v in rel.variables if isinstance(v, Element)}
+        if not keys:
+            out.append(block)
+            continue
+        together = [g for g in groups if g[0] & keys]
+        merged = (keys.union(*(g[0] for g in together)), [b for g in together for b in g[1]] + [block])
+        groups = [g for g in groups if g not in together] + [merged]
+    for _, blocks in groups:
+        blocks.sort(key=tried.index)
+        names = list(dict.fromkeys(v.base if isinstance(v, Element) else v for b in blocks for v in b.variables))
+        relations = [b for b in blocks]
+
+        def of(found):
+            return list(dict.fromkeys(rel.whole for rel in found))
+
+        values = {}
+        for name in names:
+            entry = registry.entries.get(name)
+            if _unknowns._is_vector_entry(entry):
+                value = assembled(entry.value, _Known(namespace, known))
+                if value is not None:
+                    values[name] = value
+            elif name in known:
+                values[name] = known[name]
+        solved = [b for b in relations if b.solved]
+        failed = [b for b in relations if not b.solved]
+        if values:
+            notes = list(dict.fromkeys(b.note for b in solved if b.note))
+            methods = {b.method for b in solved}
+            method = "numeric" if "numeric" in methods else "linear" if "linear" in methods else "symbolic"
+            out.append(Block(of(r for b in solved for r in b.relations), list(values), values, method,
+                             "; ".join(notes) or None, of(r for b in solved for r in b.checks)))
+        for block in failed:
+            missing = {}
+            for v in block.variables:
+                missing.setdefault(v.base if isinstance(v, Element) else v, []).append(v)
+            shown = []
+            for name, parts in missing.items():
+                whole = isinstance(parts[0], Element) and len(parts) == len(
+                    _vector_elements({name: registry.entries[name].value}))
+                shown += [name] if whole else parts
+            out.append(Block(of(block.relations), shown, {}, None, block.note))
+    return out
+
+
+class _Known(dict):
+    """The values solved so far, or else those the namespace has"""
+
+    def __init__(self, namespace, known):
+        super().__init__(known)
+        self.namespace = namespace
+
+    def __contains__(self, name):
+        return super().__contains__(name) or current(name, self.namespace) is not _MISSING
+
+    def __missing__(self, name):
+        return current(name, self.namespace)
 
 
 def given(name, value, line, statement) -> Relation:
@@ -396,9 +644,33 @@ class Variable:
         return name_to_latex(str(self.name))
 
 
+def _element_variable(name, registry) -> Variable | None:
+    """The :class:`Variable` of a vector's element. Its declaration's
+    bounds are the only ones: a displacement or a component of a force can
+    be negative"""
+    entry = registry.entries.get(name.base)
+    if entry is None:
+        return None
+    from ..units import display_units
+
+    found = _vector_elements({name.base: entry.value}).get(name)
+    if found is None:
+        return None
+    symbol, units = found
+    variable = Variable(name, symbol, units, display_units(entry.value))
+    _default_range(variable)
+    variable.low, variable.high, variable.kind = -math.inf, math.inf, None
+    return variable
+
+
 def _variable(name, registry) -> Variable | None:
     from ..units import display_units
 
+    if isinstance(name, Element):
+        variable = _element_variable(name, registry)
+        if variable is not None:
+            _declared_range(variable, getattr(variable.symbol, "kilojoule_declaration", None))
+        return variable
     entry = registry.entries.get(name)
     if entry is None:
         return None
@@ -407,7 +679,13 @@ def _variable(name, registry) -> Variable | None:
     units = getattr(value, "units", None)
     variable = Variable(name, symbol, units, display_units(value) if units is not None else None)
     _default_range(variable)
-    declared = entry.declaration or _unknowns.declaration(value)
+    _declared_range(variable, entry.declaration or _unknowns.declaration(value))
+    return variable
+
+
+def _declared_range(variable, declared):
+    """The guess and bounds `declared` gives `variable`, in its units"""
+    units = variable.units
     if declared is not None and (declared.low is not None or declared.high is not None):
         variable.kind = None
     if declared is not None:
@@ -423,7 +701,6 @@ def _variable(name, registry) -> Variable | None:
             variable.guess, variable.guessed = magnitude(declared.guess), True
         elif not (variable.low <= variable.guess <= variable.high):
             variable.guess = _inside(variable.guess, variable.low, variable.high)
-    return variable
 
 
 def _inside(guess, low, high):
@@ -694,7 +971,7 @@ def _function_groups(relations, registry):
             waiting.update(mine)  # one for each function, still to come
             continue
         listed = _join([f"${name_latex(n)}$" for n in names])
-        others = [v for rel in equations for v in dict.fromkeys(rel.variables) if v in registry.entries and v not in names]
+        others = [v for rel in equations for v in dict.fromkeys(rel.variables) if is_open(v, registry) and v not in names]
         others = list(dict.fromkeys(others))
         note = None
         several = [n for n in names if len(_calculus.function_variables(registry.entries[n].value)) > 1]
@@ -756,7 +1033,7 @@ def _expanded(rel, registry, groups) -> list:
     its place"""
     found = []
     for v in dict.fromkeys(rel.variables):
-        if v not in registry.entries:
+        if not is_open(v, registry):
             continue
         group = groups.get(v)
         if group is None:
@@ -848,7 +1125,7 @@ def decompose(relations, registry, adjacency=None):
     stay unknown.
     """
     if adjacency is None:
-        adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in registry.entries] for rel in relations}
+        adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if is_open(v, registry)] for rel in relations}
     match_rel, match_var = _matching(relations, adjacency)
     users = {}
     for rel in relations:
@@ -920,7 +1197,7 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
         for an element of an undefined name (``cp[3]``) to be stored in,
         as an assignment would (D6), and gives it, or ``None``
     """
-    relations = active(registry, namespace)
+    relations = [part for rel in active(registry, namespace) for part in expand(rel, namespace)]
     if not relations:
         return []
     groups, waiting, unsolvable = _function_groups(relations, registry)
@@ -941,9 +1218,9 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
         solved_here = {}
         for block in group:
             uses = {v for rel in block.relations for v in rel.variables} - set(block.variables)
-            key = (frozenset(block.relations), frozenset(block.variables),
+            key = (frozenset(rel.whole for rel in block.relations), frozenset(block.variables),
                    frozenset((v, id(_known_value(v, namespace, known))) for v in uses))
-            if any(v in registry.entries and v not in known for v in uses):
+            if any(is_open(v, registry) and v not in known for v in uses):
                 continue  # a block it needs wasn't solved
             if key in registry.failed:
                 continue
@@ -959,7 +1236,7 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
             conflict = _check(group_checks, namespace, registry, known)
             last = next(b for b in reversed(tried) if b.solved)
             if conflict is None:
-                last.checks = [rel for rel in group_checks if all(v not in registry.entries or v in known
+                last.checks = [rel for rel in group_checks if all(not is_open(v, registry) or v in known
                                                                     for v in rel.variables)]
             else:
                 for name in solved_here:
@@ -968,6 +1245,7 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
                     if block in group:
                         block.values, block.note = {}, conflict
                         registry.failed[block.key] = conflict
+    tried = _gathered(tried, registry, namespace, known)
     for block in tried:
         if block.solved:
             _write(block, namespace, registry, known, cell, add_column)
@@ -1012,7 +1290,7 @@ def _check(relations, namespace, registry, known):
     from .. import display
 
     for rel in relations:
-        if any(v in registry.entries and v not in known for v in rel.variables):
+        if any(is_open(v, registry) and v not in known for v in rel.variables):
             continue
         try:
             lhs, rhs = _evaluate(rel, namespace, registry, known, {})
@@ -1044,7 +1322,8 @@ def _solve_block(block, namespace, registry, known, method):
         return
     if asked:
         method = next(iter(asked))
-    symbolic, numeric = _symbolic, _numeric
+    linear = any(isinstance(name, Element) for name in block.variables)
+    symbolic, numeric = _linear if linear else _symbolic, _numeric
     if block.group is not None:
         if len(block.group) > 1:
             block.note = ("its conditions tie unknown functions " + _join(
@@ -1056,7 +1335,7 @@ def _solve_block(block, namespace, registry, known, method):
     if method in ("auto", "symbolic"):
         values, reason = symbolic(block, variables, namespace, registry, known)
         if values is not None:
-            block.values, block.method = values, "symbolic"
+            block.values, block.method = values, block.method or "symbolic"
             block.note = reason
             return
         reasons.append(reason)
@@ -1102,6 +1381,55 @@ def _symbolic(block, variables, namespace, registry, known):
     if values is None:
         return None, note
     return {v.name: v.quantity(x) for v, x in zip(variables, values)}, note
+
+
+def _linear(block, variables, namespace, registry, known):
+    """``(values, note)``: the solution of a block with a vector's
+    elements, by elimination where its equations are linear, else as
+    :func:`_symbolic` gives it; or ``(None, why not)``"""
+    import numpy as np
+    import sympy
+
+    residuals = []
+    for rel in block.relations:
+        expression, reason = _substituted(rel, block.variables, namespace, known)
+        if expression is None:
+            return None, reason
+        residuals.append(expression)
+    symbols = [v.symbol for v in variables]
+    try:
+        matrix, constants = sympy.linear_eq_to_matrix(residuals, symbols)
+        a = np.array(matrix.tolist(), dtype=float)
+        b = np.array(constants.tolist(), dtype=float)[:, 0]
+    except (ValueError, TypeError):  # sympy's NonlinearError, or a symbol left
+        if len(variables) > 4:
+            return None, "its equations aren't linear"
+        return _symbolic(block, variables, namespace, registry, known)
+    # in base units a row of forces and one of moments, or displacements
+    # in mm and rotations, differ in size: scaled before the matrix is judged
+    rows = np.max(np.abs(a), axis=1)
+    columns = np.max(np.abs(a), axis=0)
+    if not (np.all(rows > 0) and np.all(columns > 0)):
+        return None, _Exact(_SINGULAR)
+    scaled = a/rows[:, None]
+    columns = np.max(np.abs(scaled), axis=0)
+    scaled = scaled/columns
+    if np.linalg.cond(scaled) > 1e13:
+        return None, _Exact(_SINGULAR)
+    x = np.linalg.solve(scaled, b/rows)
+    # what's left of terms that cancel is 0
+    x[np.abs(x) < 1e-14*np.max(np.abs(x), initial=0)] = 0
+    values = [float(v) for v in x/columns]
+    if not all(v.low <= value <= v.high for v, value in zip(variables, values)):
+        return None, _Exact("its only solution is outside the bounds: " + _roots(variables, [values])
+                            + _bounds_text(variables))
+    if len(values) > 1:
+        block.method = "linear"
+    return {v.name: v.quantity(value) for v, value in zip(variables, values)}, None
+
+
+_SINGULAR = ("its matrix is singular: the equations have no solution, or more than one (as for a structure "
+             "that isn't held in place)")
 
 
 def _timed(work):
@@ -1542,13 +1870,19 @@ def _magnitude_in(value, units):
 def _evaluate(rel, namespace, registry, known, trials):
     """The relation's sides, with `trials` (variable -> value) for its
     unknowns and `known` for values solved so far"""
-    return evaluate_codes(rel.codes(), rel.bindings, namespace, known, trials)
+    sides = evaluate_codes(rel.codes(), rel.bindings, namespace, known, trials, rel.vectors)
+    return sides if rel.index is None else [side[rel.index] if _matrix.is_array(side) else side for side in sides]
 
 
-def evaluate_codes(codes, bindings, namespace, known, trials=None) -> list:
+def evaluate_codes(codes, bindings, namespace, known, trials=None, vectors=None) -> list:
     """The values of compiled expressions `codes` (``None`` for none),
     with `bindings` (the names they read that had values when written),
-    and the values of unknowns `known` and `trials` (variable -> value)"""
+    and the values of unknowns `known` and `trials` (variable -> value)
+
+    :param vectors: the unknown vectors they read, name -> value: each is
+        put together from its elements' values, one without a value being 0
+        (an equation doesn't depend on it)
+    """
     globals_ = dict(namespace)
     globals_.update(bindings)
     cells = {}
@@ -1556,10 +1890,18 @@ def evaluate_codes(codes, bindings, namespace, known, trials=None) -> list:
     for name, value in (*known.items(), *(trials or {}).items()):
         if isinstance(name, _unknowns.Cell):
             cells[name] = value
+        elif isinstance(name, Element):
+            continue
         elif isinstance(name, _unknowns.Indexed):
             families.setdefault(name.base, {})[name.index] = value
         else:
             globals_[name] = value
+    for base, value in (vectors or {}).items():
+        if base not in namespace:
+            found = {name: 0.0 for name in _vector_elements({base: value})}
+            found.update({name: v for name, v in known.items()})
+            found.update(trials or {})
+            globals_[base] = assembled(value, found)
     for base, values in families.items():
         if base not in namespace:
             globals_[base] = _Family(base, values)
@@ -1677,6 +2019,8 @@ def name_latex(name) -> str:
     """Variable `name` as LaTeX: ``T_{2}`` for ``T[2]``"""
     from ..display import name_to_latex
 
+    if isinstance(name, Element):
+        return _unknowns.element_latex(_unknowns.element_symbol(name.base, name.index))
     return name_to_latex(str(name))
 
 

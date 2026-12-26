@@ -520,7 +520,7 @@ class _Call(_display.Calculations):
             refs = self._references([*block.relations, *block.given, *block.checks])
             note = _plain_text(block.note)
             if block.solved:
-                way = {"symbolic": "symbolically", "numeric": "numerically"}[block.method]
+                way = _solver.HOW[block.method]
                 names = _solver._join([str(v) for v in block.variables])
                 how.append(f"solved {refs} for {names}, {way}" + (f" ({note})" if note else ""))
             else:

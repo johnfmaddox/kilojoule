@@ -37,7 +37,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import unknowns
-from .. import styles
+from .. import _matrix, styles
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
 
@@ -303,6 +303,13 @@ def render(sides, namespace, transform=None, factors=False) -> tuple:
         renderer.plan = conversions.plan(evaluator, namespace)
         for node in substituted:
             renderer.plan.add(node, renderer.plan.value_units(node))
+
+    with _matrix.line(nodes, namespace):
+        return _rendered(renderer, evaluator, nodes, plan, factors)
+
+
+def _rendered(renderer, evaluator, nodes, plan, factors) -> tuple:
+    from . import forms
 
     cancels = forms.has_cancel(nodes)
     if factors and not cancels:
@@ -573,6 +580,8 @@ def scale(evaluator, sides, values):
     for arrays), so ``Qdot - Wdot - mdot*(h[2] - h[1]) == 0`` is checked
     against the energies, not the zero"""
     units = getattr(values[0], "units", None)
+    if any(isinstance(value, _matrix.MixedArray) for value in values):
+        return _element_sizes(evaluator, sides, values)
     sizes = []
     for side, value in zip(sides, values):
         candidates = [value]
@@ -581,6 +590,8 @@ def scale(evaluator, sides, values):
             if outcome.ok:
                 candidates.append(outcome.value)
             size = _solved_size(evaluator, term)
+            if size is None:
+                size = _product_size(evaluator, term)
             if size is not None:
                 candidates.append(size)
         for candidate in candidates:
@@ -594,6 +605,73 @@ def scale(evaluator, sides, values):
         return np.maximum.reduce(np.broadcast_arrays(*sizes))
     except ValueError:
         return None
+
+
+def _element_sizes(evaluator, sides, values):
+    """:func:`scale` for vectors or matrices whose elements have their own
+    units: the size of each element, by its index"""
+    candidates = list(values)
+    for side in sides:
+        for term in _terms(side):
+            candidates += [v for v in (evaluator.outcome(term).value, _product_size(evaluator, term)) if v is not None]
+    shaped = next(value for value in values if isinstance(value, _matrix.MixedArray))
+    sizes = {}
+    for index, item in _matrix.elements(shaped):
+        found = []
+        for candidate in candidates:
+            if _matrix.shape(candidate) != shaped.shape:
+                continue
+            element = candidate.items[index] if isinstance(candidate, _matrix.MixedArray) else candidate[index]
+            try:
+                found.append(abs(float(_magnitude(element, getattr(item, "units", None)))))
+            except Exception:
+                continue
+        sizes[index] = max(found, default=0.0)
+    return sizes
+
+
+def _product_size(evaluator, term):
+    """For a matrix product, ``K @ d``, the size of its terms: ``|K| @
+    |d|``, so an element whose terms cancel to rounding is 0; else
+    ``None``"""
+    match term:
+        case ast.BinOp(left=left, op=ast.MatMult(), right=right):
+            sizes = [_product_size(evaluator, side) for side in (left, right)]
+        case _:
+            return None
+    try:
+        left, right = (_absolute(evaluator.outcome(side).value) if size is None else size
+                       for side, size in zip((left, right), sizes))
+        return left @ right
+    except Exception:
+        return None
+
+
+def _absolute(value):
+    if isinstance(value, _matrix.MixedArray):
+        items = value.items.copy()
+        for index in np.ndindex(*items.shape):
+            items[index] = abs(items[index])
+        return _matrix.MixedArray(items)
+    return abs(value)
+
+
+def _compare_elements(a, b, sizes, tolerance) -> "Relation":
+    """:func:`compare` for vectors or matrices whose elements have their
+    own units"""
+    if _matrix.shape(a) != _matrix.shape(b):
+        if _matrix.shape(a) and _matrix.shape(b):
+            return Relation(False, note="the sides have different sizes")
+    shaped = a if isinstance(a, _matrix.MixedArray) else b
+    holds = True
+    for index, _ in _matrix.elements(shaped):
+        x, y = (v.items[index] if isinstance(v, _matrix.MixedArray) else v[index] if _matrix.is_array(v) else v
+                for v in (a, b))
+        relation = compare(x, y, (sizes or {}).get(index), tolerance)
+        if relation.note is not None:
+            return relation
+        holds = holds and relation.holds
+    return Relation(holds)
 
 
 def _solved_size(evaluator, term):
@@ -627,6 +705,8 @@ def _solved_size(evaluator, term):
 def compare(a, b, size, tolerance) -> Relation:
     """Whether `a` and `b` agree: their difference is no more than
     `tolerance` times `size` (see :func:`scale`), elementwise for arrays"""
+    if isinstance(a, _matrix.MixedArray) or isinstance(b, _matrix.MixedArray):
+        return _compare_elements(a, b, size, tolerance)
     if not (_is_value(a) or isinstance(a, np.ndarray)) or not (_is_value(b) or isinstance(b, np.ndarray)):
         try:
             return Relation(bool(np.all(a == b)))

@@ -74,6 +74,10 @@ import re
 import sys
 from dataclasses import dataclass, field
 
+import numpy as np
+
+from .. import _matrix
+
 logger = logging.getLogger(__name__)
 
 # names an unknown's units can come from that aren't states columns: the
@@ -93,7 +97,7 @@ _CLASSES = None
 
 
 def _classes():
-    """``(UnknownSymbol, UnknownDummy)``: sympy's ``Symbol`` and ``Dummy``
+    """``(UnknownSymbol, UnknownDummy, UnknownElement)``: sympy's ``Symbol`` and ``Dummy``
     as kiloJoule's unknowns, so a notebook's own sympy symbols
     (``x, y = symbols('x y')``) are never taken for one. Made when first
     needed, so sympy loads only when there is an unknown."""
@@ -107,8 +111,22 @@ def _classes():
         class UnknownDummy(sympy.Dummy):
             """``Unknown(...)`` before it's assigned to a name"""
 
-        _CLASSES = (UnknownSymbol, UnknownDummy)
+        class UnknownElement(UnknownSymbol):
+            """An element of an unknown vector or matrix, ``d[1]``, with its
+            name and its index"""
+
+        _CLASSES = (UnknownSymbol, UnknownDummy, UnknownElement)
     return _CLASSES
+
+
+def element_symbol(base, index):
+    """The symbol of element `index` of unknown vector or matrix `base`,
+    ``d[1]`` (roadmap feature 25)"""
+    shown = ",".join(str(i) for i in index) if isinstance(index, tuple) else str(index)
+    symbol = _classes()[2](f"{base}[{shown}]")
+    symbol.kilojoule_base, symbol.kilojoule_index = base, index
+    symbol.kilojoule_declaration = None
+    return symbol
 
 
 def _symbol(name):
@@ -160,7 +178,26 @@ def is_unknown(value) -> bool:
     from sympy import Basic
 
     magnitude = _magnitude(value)
+    if _holds_objects(magnitude):
+        return any(is_unknown(item) for _, item in _matrix.elements(magnitude))
     return isinstance(magnitude, Basic) and bool(_unknown_symbols(magnitude) or _unknown_functions(magnitude))
+
+
+def _holds_objects(magnitude) -> bool:
+    """Whether `magnitude` is an array that can hold an unknown: one of
+    objects, or of elements with units of their own"""
+    return isinstance(magnitude, _matrix.MixedArray) or (
+        isinstance(magnitude, np.ndarray) and magnitude.dtype == object and magnitude.ndim > 0)
+
+
+def is_vector(value) -> bool:
+    """Whether `value` is an unknown vector or matrix: an array with an
+    unknown in it"""
+    return _holds_objects(_magnitude(value)) and is_unknown(value)
+
+
+def _is_vector_entry(entry) -> bool:
+    return entry is not None and _holds_objects(_magnitude(entry.value))
 
 
 def contains_unknown(value) -> bool:
@@ -177,7 +214,10 @@ def unknown_names(value) -> set:
     if not is_unknown(value):
         return set()
     magnitude = _magnitude(value)
-    return ({symbol.name for symbol in _unknown_symbols(magnitude)}
+    if _holds_objects(magnitude):
+        return set().union(*(unknown_names(item) for _, item in _matrix.elements(magnitude)))
+    # an element of a vector, d[1]: the vector
+    return ({getattr(symbol, "kilojoule_base", symbol.name) for symbol in _unknown_symbols(magnitude)}
             | {applied.func.__name__ for applied in _unknown_functions(magnitude)})
 
 
@@ -200,7 +240,7 @@ class Declaration:
     (roadmap feature 14), which the equations leave free"""
 
 
-def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None):
+def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None, size=None):
     """An unknown quantity, in `units`; with `of`, an unknown function
 
     In a ``%%showcalc`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
@@ -229,6 +269,11 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None):
         with its derivatives, ``kj.d(T)/kj.d(t)``. ``T(t_0)`` is its value
         at a point. `guess` and `bounds` are for its values. (Default
         value = None)
+    :param size: makes an unknown vector with that many elements, or a
+        matrix, ``size=(2, 2)``, for an equation such as ``K @ d == F``.
+        `guess` and `bounds` are for each element. In a ``%%showcalc``
+        cell ``d`` can go undeclared: its size and units come from ``K``
+        and ``F``. (Default value = None)
     :raises TypeError: for a guess or bound that isn't one number or
         quantity, or whose units don't fit `units`, or an `of` that isn't
         an independent variable
@@ -238,16 +283,34 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None):
     declaration = None
     if guess is not None or bounds is not None:
         declaration = _declaration(units, guess, bounds)
+    if size is not None:
+        return _unknown_vector(units, name, size, of, declaration)
     if of is not None:
         from . import calculus
 
         return calculus.unknown_function(units, name, of, declaration)
-    symbol_class, dummy_class = _classes()
+    symbol_class, dummy_class, _ = _classes()
     symbol = symbol_class(name) if name else dummy_class("unknown")
     # sympy keeps one symbol per name, so a named one takes the latest
     # declaration, or none
     symbol.kilojoule_declaration = declaration
     return _with_units(symbol, units)
+
+
+def _unknown_vector(units, name, size, of, declaration):
+    """``Unknown(units, size=3)``'s array of unknowns"""
+    if of is not None:
+        raise TypeError("Unknown(...) takes size= or of=, not both: a vector of unknown functions isn't solved yet")
+    sizes = size if isinstance(size, tuple) else (size,)
+    if not 1 <= len(sizes) <= 2 or any(
+            isinstance(n, bool) or not isinstance(n, numbers.Integral) or n < 1 for n in sizes):
+        raise TypeError(f"size= is a vector's number of elements, or a matrix's (rows, columns); not {size!r}")
+    symbols = np.empty(sizes, dtype=object)
+    for index in np.ndindex(*sizes):
+        symbol = _classes()[1]("unknown") if not name else element_symbol(name, index[0] if len(index) == 1 else index)
+        symbol.kilojoule_declaration = declaration
+        symbols[index] = symbol
+    return _matrix.mark(_with_units(symbols, "" if units is None else units))
 
 
 def Design(units=None, *, name=None, bounds=None, values=None, guess=None):
@@ -343,7 +406,7 @@ def is_design(value) -> bool:
     if not is_unknown(value):
         return False
     declared = declaration(value)
-    return declared is not None and declared.design and _magnitude(value).is_Symbol
+    return declared is not None and declared.design and not is_vector(value) and _magnitude(value).is_Symbol
 
 
 def _declaration(units, guess, bounds) -> Declaration:
@@ -421,6 +484,9 @@ def declaration(value) -> Declaration | None:
 
     if calculus.is_function(value):
         return calculus.function_declaration(value)
+    if is_vector(value):
+        found = (declaration(item) for _, item in _matrix.elements(_magnitude(value)))
+        return next((d for d in found if d is not None), None)
     return getattr(_magnitude(value), "kilojoule_declaration", None)
 
 
@@ -440,10 +506,40 @@ def _named(name, value):
     ``None`` for none)"""
     from ..units import display_units
 
+    if is_vector(value):
+        return _named_vector(name, value)
     symbol = _symbol(name)
     if value is None or not hasattr(value, "units"):
         return symbol
     return _with_units(symbol, value.units, display_units(value))
+
+
+def _named_vector(name, value):
+    """Unknown vector (or matrix) `value` under the name `name`: each
+    element that isn't known is the unknown ``name[i]``. In one declared
+    with some of its elements (``kj.vector([R_1, Unknown("kN")])``) only
+    those not named are."""
+    from ..units import Quantity, display_units, mark_temperature
+
+    declared = _is_dummy(value)
+
+    def named(index, item):
+        magnitude = _magnitude(item)
+        if not is_unknown(item) or (declared and not isinstance(magnitude, _classes()[1])):
+            return item
+        symbol = element_symbol(name, index)
+        symbol.kilojoule_declaration = getattr(magnitude, "kilojoule_declaration", None)
+        return Quantity(symbol, item.units) if hasattr(item, "units") else symbol
+
+    array = value if isinstance(value, _matrix.MixedArray) else _magnitude(value)
+    items = np.empty(array.shape, dtype=object)
+    for index, item in _matrix.elements(array):
+        items[index] = named(index, item)
+    if isinstance(array, _matrix.MixedArray):
+        return _matrix.MixedArray(items)
+    if not hasattr(value, "units"):
+        return _matrix.mark(Quantity(items, ""))
+    return _matrix.mark(mark_temperature(Quantity(items, value.units), display_units(value)))
 
 
 def units_from_name(name):
@@ -1047,9 +1143,104 @@ class Session:
         self.indexed = _indexed_only(node)
         self.refused = {}
         if node is not None:
+            self._vectors(node)
             self._call_forms(node)
             if self.registry.unsettled:
                 self._settle_units(node)
+
+    # ------------------------------------------------------------- vectors
+
+    def _vectors(self, node):
+        """Make each undefined name the statement multiplies by a known
+        matrix (``K @ d == F``) an unknown vector: its size is the
+        matrix's, and its units those that make the equation hold, or
+        those its name gives (roadmap feature 25)
+
+        :raises TypeError: for a table column's name (``u``, ``T``),
+            which has to be declared first
+        """
+        products = [n for n in ast.walk(node) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.MatMult)]
+        if not products:
+            return
+        sides = {}  # a product that's a term of an equation -> the others
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Compare) and len(node.value.ops) == 1 \
+                and isinstance(node.value.ops[0], ast.Eq):
+            from .equations import _terms
+
+            a, b = node.value.left, node.value.comparators[0]
+            terms = [*_terms(a), *_terms(b)]
+            sides = {term: [other for other in (b if term in terms[:len(_terms(a))] else a, *terms)
+                            if other is not term] for term in terms}
+        for product in products:
+            for operand, other, after in ((product.right, product.left, True), (product.left, product.right, False)):
+                if not isinstance(operand, ast.Name) or operand.id in self.bound:
+                    continue
+                name = operand.id
+                if self.defined(name):
+                    self._check_vector(name)
+                    continue
+                entry = self.registry.entries.get(name)
+                if entry is not None and entry.kind != "undefined":
+                    continue
+                matrix = self._known_matrix(other)
+                if matrix is None:
+                    continue
+                result = next((found for side in sides.get(product, ())
+                               if (found := self._units_vector(side)) is not None), None)
+                self._undeclared_vector(name, matrix if after else matrix.T, result)
+
+    def _check_vector(self, name):
+        from ..organization import Column
+
+        if isinstance(self.namespace.get(name), Column):
+            raise TypeError(f"{name} is a table's column, so it can't be the vector in a matrix product: "
+                            f"declare it first, {name} = Unknown('units', size=n), or use another name")
+
+    def _known_matrix(self, node, dimensions=2):
+        """The value of expression `node` if it's a known matrix (or, with
+        `dimensions` 1, a vector), else ``None``"""
+        if not only_calculates(node, self.namespace) or any(
+                isinstance(n, ast.Name) and not self.defined(n.id) for n in ast.walk(node)):
+            return None
+        try:
+            value = eval(compile(ast.Expression(node), "<showcalc>", "eval"), self.namespace)
+        except Exception:
+            return None
+        return value if _matrix.is_array(value) and len(_matrix.shape(value)) == dimensions else None
+
+    def _units_vector(self, node):
+        """The value of expression `node` if it's a vector, with its
+        unknowns that have units in it, else ``None``"""
+        if not only_calculates(node, self.namespace):
+            return None
+        names = {}
+        for n in ast.walk(node):
+            if isinstance(n, ast.Name) and not self.defined(n.id):
+                entry = self.registry.entries.get(n.id)
+                if entry is None or entry.units_from is None and entry.kind == "undefined":
+                    return None
+                names[n.id] = entry.value
+        try:
+            value = eval(compile(ast.Expression(node), "<showcalc>", "eval"), {**self.namespace, **names})
+        except Exception:
+            return None
+        return value if _matrix.is_array(value) and len(_matrix.shape(value)) == 1 else None
+
+    def _undeclared_vector(self, name, matrix, result):
+        from ..units import Quantity
+
+        rows, size = _matrix.shape(matrix)
+        items = np.empty(size, dtype=object)
+        units_from = "equation"
+        for j in range(size):
+            if result is not None and _matrix.shape(result) == (rows,):
+                units = (Quantity(1, getattr(result[0], "units", ""))/Quantity(1, getattr(matrix[0, j], "units", "")))
+                units = units.to_reduced_units().units
+            else:
+                units, _, units_from = units_from_name(name) + ("name",)
+                units_from = units_from if units is not None else None
+            items[j] = Quantity(element_symbol(name, j), "" if units is None else units)
+        self.registry.entries[name] = Entry(name, "undefined", _matrix.collected(items), units_from, line=self.line)
 
     # ---------------------------------------------------------- call forms
 
@@ -1247,7 +1438,8 @@ class Session:
         if refused is not None:
             raise TypeError(refused)
         entry = self.registry.entries.get(name)
-        if name in self.indexed and not isinstance(name, (Cell, Indexed)) and not _is_function_entry(entry):
+        if (name in self.indexed and not isinstance(name, (Cell, Indexed)) and not _is_function_entry(entry)
+                and not _is_vector_entry(entry)):
             self.families.add(name)
             return Family(self, name)
         if entry is None:
@@ -1299,6 +1491,7 @@ class Session:
                 case ast.Subscript(value=ast.Name(id=container), slice=index, ctx=ast.Load()) if (
                     container in indexed and container not in bound and not self.defined(container)
                     and not _is_function_entry(self.registry.entries.get(container))
+                    and not _is_vector_entry(self.registry.entries.get(container))
                 ):
                     # cp[3] with no cp: the unknown cp[3]
                     key = self._index(index, bound)
@@ -1457,8 +1650,10 @@ class Session:
             else:
                 named = _named(name, value)
                 # later lines see the named symbol: it keeps the declaration
-                # (a design variable's, for over= in maximize(...))
-                _magnitude(named).kilojoule_declaration = declared
+                # (a design variable's, for over= in maximize(...)); a
+                # vector's elements keep their own
+                if not is_vector(value):
+                    _magnitude(named).kilojoule_declaration = declared
             entry = Entry(name, "declared", named, "declaration" if hasattr(value, "units") else None,
                           line=self.line, declaration=declared, **cell)
         else:
@@ -1476,6 +1671,8 @@ class Session:
                     units = getattr(value, "units", None)
                     display = display_units(value) or None if units is not None else None
                 unknown, units_from = calculus.implied_function(name, of, units, display), "equation"
+            elif is_vector(value):
+                unknown, units_from = _named(name, value), "equation"
             elif is_unknown(value) and hasattr(value, "units"):
                 units, display, _ = _units_for(name)
                 if units is not None and _same_dimensions(value, units) and not _converted(source):
@@ -1724,7 +1921,7 @@ class Session:
                     text += f" (did you mean `{match}`?)"
                 text += f"; used on {lines(used_on)}"
                 text += "; " + _units_note(entry)
-                if isinstance(name, str) and _is_display_form(name):
+                if isinstance(name, str) and _is_display_form(name) and not _is_vector_entry(entry):
                     # cancel(x) on a calculation: a #= line's display form
                     call = "tex.NAME(…)" if name == "tex" else f"{name}(…)"
                     where = ("an assignment or an equation, or use `kj.cancel`" if name == "cancel"
@@ -1983,6 +2180,8 @@ def only_calculates(node, namespace) -> bool:
                 continue
             case ast.Attribute(value=ast.Name(id=module)) if module in _MATH_MODULES:
                 continue
+            case ast.Attribute() if _matrix.function_name(child, namespace) is not None:
+                continue
             case _:
                 return False
     return True
@@ -2140,6 +2339,8 @@ def declaration_latex(value) -> str:
     from ..units import display_units
     from . import calculus
 
+    if is_vector(value):
+        return value_latex(value)
     if calculus.is_variable(value):
         word = "\\text{variable}"
     elif calculus.is_function(value):
@@ -2177,10 +2378,14 @@ def _is_dummy(value) -> bool:
     units, or its unnamed function"""
     from . import calculus
 
+    if _holds_objects(_magnitude(value)):
+        return any(isinstance(_magnitude(item), _classes()[1]) for _, item in _matrix.elements(_magnitude(value)))
     return isinstance(_magnitude(value), _classes()[1]) or calculus.is_unnamed_function(value)
 
 
 def _units_note(entry) -> str:
+    if _is_vector_entry(entry):
+        return _vector_note(entry)
     units = getattr(entry.value, "units", None)
     if units is None and entry.declaration is not None and entry.declaration.design:
         # a ratio, a count or a refrigerant's name, as often as a slip
@@ -2197,6 +2402,22 @@ def _units_note(entry) -> str:
     if entry.units_from == "column":
         return f"units {_unit_text(shown)} from its column"
     return f"units {_unit_text(shown)}"
+
+
+def _vector_note(entry) -> str:
+    """An unknown vector's size and units"""
+    from ..units import display_units
+
+    shape = _matrix.shape(entry.value)
+    kind = f"a vector of {shape[0]}" if len(shape) == 1 else f"a {shape[0]} by {shape[1]} matrix"
+    if isinstance(entry.value, _matrix.MixedArray):
+        return kind + ", each element in its own units"
+    units = display_units(entry.value) or f"{entry.value.units:~P}"
+    if not units:
+        if entry.units_from is None and entry.kind == "undefined":
+            return f"{kind}, no units: declare them with `{entry.name} = Unknown('units', size={shape[0]})`"
+        return f"{kind}, dimensionless"
+    return f"{kind}, in {_unit_text(units)}" + (" from its name" if entry.units_from == "name" else "")
 
 
 def _declaration_note(declared) -> str:
@@ -2269,6 +2490,15 @@ def styled(latex: str, value=None) -> str:
     return styles.applied(role(value), latex)
 
 
+def element_latex(symbol) -> str:
+    """The symbol of an unknown vector's element, ``d[1]``, as LaTeX"""
+    from ..display import element_subscript, name_to_latex, subscript_base
+
+    index = symbol.kilojoule_index
+    return (f"{{{subscript_base(name_to_latex(symbol.kilojoule_base))}}}"
+            f"_{{ {element_subscript(index if isinstance(index, tuple) else (index,))} }}")
+
+
 def value_latex(value, significant_figures=5) -> str:
     """An unknown value as LaTeX: an unknown alone is its symbol, styled;
     an expression of unknowns is shown with its numbers rounded and its
@@ -2277,7 +2507,12 @@ def value_latex(value, significant_figures=5) -> str:
 
     sympy = _sympy()
     magnitude = _magnitude(value)
-    names = {s: style(name_to_latex(s.name), s) for s in _unknown_symbols(magnitude)}
+    if _holds_objects(magnitude):
+        from ..display import array_latex
+
+        return array_latex(value)
+    names = {s: style(element_latex(s) if hasattr(s, "kilojoule_base") else name_to_latex(s.name), s)
+             for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):
         return names[magnitude]
     rounded = magnitude.xreplace({f: sympy.Float(f, significant_figures) for f in magnitude.atoms(sympy.Float)})

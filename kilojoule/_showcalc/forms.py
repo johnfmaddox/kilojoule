@@ -440,7 +440,7 @@ def _strip(node):
         _, value, _ = cancel_parts(node)
         return value
     match node:
-        case ast.BinOp(op=ast.Add() | ast.Sub() | ast.Mult()):
+        case ast.BinOp(op=ast.Add() | ast.Sub() | ast.Mult() | ast.MatMult()):
             left, right = _strip(node.left), _strip(node.right)
             if left is None:
                 if right is None or not isinstance(node.op, ast.Sub):

@@ -21,11 +21,12 @@ from pint import UnitRegistry
 from pint.util import UnitsContainer as _UnitsContainer
 
 from ._cancel import Canceled as _Canceled
+from ._matrix import MixedArray as _MixedArray, is_marked as _is_marked, mark as _mark
 
 # The inverse hyperbolic functions give a plain number, not an angle as
 # pint has it (arccosh(3) in rad), so a shape factor 2 pi L/arccosh(2z/D)
 # is in m, with no 1 rad/1 shown converting it
-from pint.facets.numpy.numpy_func import implement_func as _implement_func
+from pint.facets.numpy.numpy_func import implement_func as _implement_func, implements as _implements
 
 for _name in ("arcsinh", "arccosh", "arctanh"):
     _implement_func("ufunc", _name, input_units="", output_unit="")
@@ -982,20 +983,38 @@ class SubstanceQuantity(TemperatureQuantity):
         raise sympy.SympifyError(self)
 
     def _add_sub(self, other, op):
-        if isinstance(other, _Canceled):
+        if isinstance(other, (_Canceled, _MixedArray)):
             return NotImplemented
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)
             if a is not self:
                 return a._add_sub(other, op)
         try:
-            return super()._add_sub(other, op)
+            return _as_matrix(super()._add_sub(other, op), self, other)
         except pint.DimensionalityError as error:
             _note_sum(error, self, other)
             raise
 
+    def __matmul__(self, other):
+        if isinstance(other, _MixedArray):
+            return NotImplemented
+        return _mark(super().__matmul__(other))
+
+    def __rmatmul__(self, other):
+        return _mark(super().__rmatmul__(other))
+
+    def __neg__(self):
+        return _as_matrix(super().__neg__(), self)
+
+    @property
+    def T(self):
+        return _as_matrix(mark_temperature(type(self)(self._magnitude.T, self._units), display_units(self)), self)
+
+    def to(self, other=None, *contexts, **ctx_kwargs):
+        return _as_matrix(super().to(other, *contexts, **ctx_kwargs), self)
+
     def _iadd_sub(self, other, op):
-        if isinstance(other, _Canceled):
+        if isinstance(other, (_Canceled, _MixedArray)):
             return NotImplemented
         if isinstance(other, pint.Quantity):
             a, other = _pair_for_sum(self, other)
@@ -1008,7 +1027,7 @@ class SubstanceQuantity(TemperatureQuantity):
             raise
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
-        if isinstance(other, _Canceled):
+        if isinstance(other, (_Canceled, _MixedArray)):
             return NotImplemented
         sign = _sign(units_op or magnitude_op)
         a = self
@@ -1016,11 +1035,12 @@ class SubstanceQuantity(TemperatureQuantity):
             a, other = _cancel_fraction(a, other)
         a, other = _pair_for_product(a, other, sign)
         if a is not self:
-            return super(SubstanceQuantity, a)._mul_div(other, magnitude_op, units_op, **kwargs)
-        return super()._mul_div(other, magnitude_op, units_op, **kwargs)
+            return _as_matrix(super(SubstanceQuantity, a)._mul_div(other, magnitude_op, units_op, **kwargs),
+                              self, other)
+        return _as_matrix(super()._mul_div(other, magnitude_op, units_op, **kwargs), self, other)
 
     def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
-        if isinstance(other, _Canceled):
+        if isinstance(other, (_Canceled, _MixedArray)):
             return NotImplemented
         sign = _sign(units_op or magnitude_op)
         a = self
@@ -1063,6 +1083,22 @@ class SubstanceQuantity(TemperatureQuantity):
             elif name in ("true_divide", "divide"):
                 inputs = _pair_for_product(*inputs, -1)
         return super().__array_ufunc__(ufunc, method, *inputs, **kwargs)
+
+
+@_implements("linalg.inv", "function")
+def _inverse(a):
+    """``np.linalg.inv`` of a matrix with units, which pint leaves out"""
+    from ._matrix import inv
+
+    return inv(a)
+
+
+def _as_matrix(result, *operands):
+    """`result`, marked as a vector or a matrix (:mod:`kilojoule._matrix`)
+    if one of the `operands` it was calculated from is"""
+    if any(_is_marked(operand) for operand in operands):
+        _mark(result)
+    return result
 
 
 class _Registry(UnitRegistry):

@@ -13,6 +13,7 @@ import collections.abc
 import contextlib
 import inspect
 import logging
+import numbers
 import re
 import sys
 import uuid
@@ -58,6 +59,7 @@ from ._showcalc.render import (
     with_index_values,
     without_conversion,
 )
+from . import _matrix
 from .common import get_caller_namespace
 from .organization import Column, ProcessTable, QuantityTable
 from .rubric import _answers as _rubric_answers
@@ -449,6 +451,8 @@ def numeric_to_string(numeric, absolute=False):
     if isinstance(numeric, str):
         # `.5` would cut a string to its first 5 characters
         return f" {numeric} "
+    if isinstance(numeric, _matrix.MixedArray):
+        return array_latex(numeric)
     if type(numeric) in (tuple, list, dict, set, frozenset):
         # only these exact types: a named tuple or a dict subclass (scipy's
         # results, ...) shows its own text, with its field names
@@ -469,6 +473,9 @@ def numeric_to_string(numeric, absolute=False):
         if not text.startswith("\\left("):
             text = f"\\left({text}\\right)"
         return f"{text}\\ {units}"
+    if (isinstance(magnitude, np.ndarray) and np.ndim(magnitude) == 1 and magnitude.dtype.kind in "iuf"
+            and (_matrix.layout.get() or _matrix.is_marked(numeric))):
+        return array_latex(numeric)
     if isinstance(magnitude, np.ndarray) and np.ndim(magnitude) and magnitude.dtype.kind in "iuf":
         # pint 0.26 formats each element of an array as the format spec
         # itself ((.5 & .5)), so the elements are formatted here, as a
@@ -499,6 +506,71 @@ def numeric_to_string(numeric, absolute=False):
         except (ValueError, TypeError):
             numeric = f" {numeric} "
     return numeric
+
+
+#: the most elements of a vector shown as a column; a longer one is shown
+#: as a row, transposed
+_COLUMN = 10
+
+
+def array_latex(value):
+    """A vector or a matrix as LaTeX: a vector as a column (a row on the
+    left of a matrix product), with its units after it, or each element
+    with its own if they differ. Unknown elements are their symbols."""
+    from ._showcalc import unknowns
+
+    if not isinstance(value, _matrix.MixedArray) and (shown := display_units(value)) \
+            and not unknowns.is_unknown(value):
+        value = value.to(shown)
+    array = value if isinstance(value, _matrix.MixedArray) else getattr(value, "magnitude", value)
+    texts = {}
+    for index, item in _matrix.elements(array):
+        if unknowns.is_unknown(item):
+            text = unknowns.value_latex(item, significant_figures)
+            if len(getattr(item, "free_symbols", None) or getattr(item.magnitude, "free_symbols", ())) == 1 and (
+                    getattr(item, "magnitude", item).is_Symbol):
+                text = unknowns.value_latex(getattr(item, "magnitude", item), significant_figures)
+        elif hasattr(item, "units"):
+            text = numeric_to_string(item).strip()
+        elif isinstance(item, float | int | np.number):
+            text = _number_latex(item)
+        else:  # a number from sympy, among unknowns
+            text = _number_latex(float(item))
+        texts[index] = text
+    shape = _matrix.shape(value)
+    transposed = ""
+    if len(shape) == 1:
+        across = _matrix.layout.get() == "row" or shape[0] > _COLUMN
+        rows = (" & " if across else "\\\\ \n").join(texts[i] for i in range(shape[0]))
+        if across and _matrix.layout.get() != "row":
+            transposed = "^{\\mathsf{T}}"
+    else:
+        rows = "\\\\ \n".join(" & ".join(texts[i, j] for j in range(shape[1])) for i in range(shape[0]))
+    text = f"\\begin{{pmatrix}}{rows}\\end{{pmatrix}}{transposed}"
+    units = ""
+    if isinstance(value, Quantity):
+        shown = display_units(value) if unknowns.is_unknown(value) else None
+        units = f"{ureg.Unit(shown) if shown else value.units:~L}"
+    return f"{text}\\ {units}" if units else text
+
+
+def element_subscript(index):
+    """The indices `index` of an array's element, a tuple, as a
+    subscript, counted from `index_start`"""
+    return ",".join(str(i + index_start if isinstance(i, numbers.Integral) and i >= 0 else i) for i in index)
+
+
+def matrix_symbol(latex, value):
+    """The symbol `latex` of a vector or matrix `value`, in bold or with
+    an arrow if `vectors` says so; any other value's as it is"""
+    if vectors == "plain" or _matrix.plain_symbols.get():
+        return latex
+    dimensions = len(_matrix.shape(value))
+    if not (dimensions == 2 or (dimensions == 1 and (_matrix.is_marked(value) or _matrix.layout.get()))):
+        return latex
+    base, separator, subscript = latex.partition("_{")
+    command = "\\vec" if vectors == "arrow" and dimensions == 1 else "\\boldsymbol"
+    return f"{command}{{{base.strip()}}}{separator}{subscript}"
 
 
 def string_item_latex(text):
@@ -1215,6 +1287,9 @@ class FormatCalculation:
                 rhs = renderer.with_factor(value_node, rhs, final.latex(significant_figures))
         lhs_numeric = "??" if error else self._result_text(
             evaluator.outcome(node.targets[0]), lhs.numeric, rhs, typed)
+        if not error and renderer.row and len(_matrix.shape(evaluator.outcome(node.targets[0]).value)) == 1:
+            with _matrix.laid_out("row"):
+                lhs_numeric = numeric_to_string(evaluator.outcome(node.targets[0]).value)
         mid_symbolic = "".join(renderer.target(t).symbolic + " = " for t in node.targets[1:])
         self.iscomplex = renderer.iscomplex
         self.output_string = assemble_equation(
@@ -1287,6 +1362,8 @@ class FormatCalculation:
         declaration = _unknowns.is_declaration(value)
         if declaration:
             # T_s = Unknown("degC")
+            if _unknowns.is_vector(value) and isinstance(node.targets[0], ast.Name):
+                value = _unknowns._named(node.targets[0].id, value)  # its elements, d_0 and d_1
             text = _unknowns.declaration_latex(value)
             rhs = Rendered(text, text)
         else:
@@ -1299,7 +1376,7 @@ class FormatCalculation:
         rhs = self._with_tex(rhs, renderer)
         source = None if declaration else self.solver_source(node.value)
         for target in node.targets:
-            self._make_unknown(evaluator, target, value, depends, source)
+            self._make_unknown(evaluator, target, outcome.value if declaration else value, depends, source)
         targets = [_unknowns.styled(renderer.target(t).symbolic, value) for t in node.targets]
         lhs_symbolic = targets[0]
         mid_symbolic = "".join(t + " = " for t in targets[1:])
@@ -1511,6 +1588,15 @@ equation_stages = "s"
 #: the d of a differential on a ``#=`` line (``d(T)``): ``"upright"``
 #: (ISO 80000-2) or ``"italic"``; see :mod:`kilojoule._showcalc.forms`
 differential = "upright"
+
+#: how a vector's and a matrix's symbol is written on a line that
+#: calculates with them: ``"plain"``, ``"bold"``, or ``"arrow"`` (an arrow
+#: over a vector, a matrix in bold)
+vectors = "plain"
+
+#: the first index shown for an element of an array, ``d[0]``: 0, as the
+#: code has it, or 1
+index_start = 0
 
 #: how closely the sides of a ``%%showcalc`` ``lhs == rhs`` statement must
 #: agree to be checked (✓): the largest fraction of the largest term on
@@ -2196,13 +2282,13 @@ class Calculations:
             if not block.solved:
                 parts.append(f"**Not solved:** {refs} for {names}: {block.note}.")
                 continue
-            how = {"symbolic": "symbolically", "numeric": "numerically"}[block.method]
+            how = _solver.HOW[block.method]
             text = f"**Solved** {refs} for {names}, {how}"
             if block.note:
                 text += f" ({block.note})"
             rows = []
             for name, value in block.values.items():
-                shown = styles.apply('solved', _solver.name_latex(name))
+                shown = styles.apply('solved', matrix_symbol(_solver.name_latex(name), value))
                 if isinstance(value, _calculus.SolvedFunction):
                     # T(t) = its closed form, or how it was solved
                     variable = _solver.name_latex(str(value.symbol))
@@ -2622,7 +2708,7 @@ class Calculations:
         # in a loop or an if, a range warning stays a warning: a loop's
         # lines don't show the notes under a statement
         collect = contextlib.nullcontext([]) if self._in_compound else range_notes()
-        with collect as outside:
+        with collect as outside, _matrix.line([node], self.namespace):
             if expansion is None:
                 markdown, value = self._format_plain(node, source_code, options, canceled=canceled)
             else:

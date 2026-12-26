@@ -2636,6 +2636,24 @@ An extension can't open a page directly in a window or choose its size: it opens
 - Not yet: course and assignment files (Markdown with YAML front matter), which `kilojoule.course publish` and `kilojoule.assignments build` check. They go with the instructor's extension.
 - Tests: `tests/test_settings.py`, `tests/test_toml.py`, `tests/test_editor.py`, `vscode/test/suite.js` (29).
 
+### 25. Matrices, vectors and tensors
+
+Asked for by the user 2026-12-25: matrix notation and equations, then index (Einstein) notation and vector calculus. Four steps:
+
+1. ~~**Matrix notation**~~ (built 2026-12-26)
+2. ~~**Matrix equations in the solver**~~ (built 2026-12-26)
+3. **Index notation** (proposed): `i, j = kj.Index("i j")`, `sigma[i, j]*n[j]`, summed over a repeated index with `numpy.einsum`; `kj.tensor`, `kj.delta`, `kj.epsilon`; shown as written, with the sum written out on request.
+4. **Vector calculus** (proposed): `kj.grad`, `kj.div`, `kj.curl` and `kj.laplacian` of a function of `kj.Variable`s, in Cartesian, cylindrical or spherical coordinates, shown with ∇ and written out.
+
+#### Steps 1 and 2, built 2026-12-26
+
+- **`kilojoule/_matrix.py`:** `vector`, `matrix`, `inv`, `det`, `norm`, `dot`, `cross`; the mark that makes an array a vector (D178); `MixedArray`, an array of quantities (D179).
+- **Shown:** `render.py` (`_render_matrix_product`, `_render_matrix_call`, `_render_elements`) and `display.array_latex`. On a line that calculates with matrices, any 1-D array is a column.
+- **Solved:** an unknown vector is a quantity whose array holds a symbol for each element (`d[0]`). The registry has one entry, `d`, and a matrix equation is one `Relation`. `solver.expand` makes an equation of each element just before the equations are matched to the unknowns, and `_gathered` puts the vectors back together for the report. `_linear` solves a linear block by elimination, scaled for elements in different units.
+- **Checks:** `equations.scale` counts the size of a product's terms, |K| |d|, so rounding next to a 0 element isn't a difference.
+- Not yet: matrix equations in the optimizer (it says so); eigenvalues in notation; sparse matrices.
+- Tests: `tests/test_matrix.py`.
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -3029,6 +3047,12 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D175 | A function as the optimizer's objective (feature 14) | **Built** (2026-12-25; for review): called with what its arguments' names hold, and searched numerically only: worked out with symbols, a branch such as `if D == 0.5` would be taken wrongly, without an error |
 | D176 | `cancel(…)` in a calculation (features 2, 4) | **Built** (2026-12-25, asked for by the user; the rules are for review): the line runs without its canceled terms (D43's rule), and its symbolic form strikes them through. The solver has the same reduced equation. What's canceled isn't read, so it can be undefined. In plain Python `kj.cancel` gives the value, or an object that adds nothing and multiplies by 1. Considered: 0 always, which is wrong in a product |
 | D177 | A right side canceled whole, with no value (D176) | **Built** (2026-12-25; for review): an error that asks for the value, `cancel(x, 0)`, since 0 or 1 would be a guess. A whole side of a `==` statement is 0, as D43 has it on a `#=` line |
+| D178 | Which arrays are vectors (feature 25) | **Built** (2026-12-26; for review): those made by `kj.vector` or `kj.matrix`, or by arithmetic on them, and any array on a line that calculates with matrices. A `Quantity` holding a list stays a list of values, in a row. Considered: every array a column, which would change every parametric study |
+| D179 | Elements with units of their own (feature 25) | **Built** (2026-12-26; for review): an array of quantities, made when the units given differ, with the units checked by row and column. Considered: leaving it out, which rules out beams and frames |
+| D180 | An undefined name in `K @ d == F` (D31, feature 25) | **Built** (2026-12-26; for review): a vector of the matrix's size, in units from the equation's other terms. A table column's name has to be declared first. Considered: always `Unknown(units, size=n)` |
+| D181 | Indices shown from 0 or 1 (feature 25) | **Built** (2026-12-26; for review): from 0, as in the code; `display.index_start` 1 changes only the display. Considered: from 1 by default, as textbooks do, which wouldn't match `d[0]` in the same cell |
+| D182 | How vectors' symbols look (feature 25) | **Built** (2026-12-26; for review): plain by default; `display.vectors` for bold or arrows. An element's symbol is always plain |
+| D183 | Names of the matrix functions (D56, feature 25) | **Built** (2026-12-26; for review): only with `kj.`, not in `from kilojoule import *`, as `inv`, `norm` and `matrix` are names a notebook uses |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
