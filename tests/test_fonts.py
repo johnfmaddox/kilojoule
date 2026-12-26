@@ -5,6 +5,7 @@ import logging
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 
 import pytest
 
@@ -48,6 +49,21 @@ def test_register_twice_adds_nothing_more():
     fonts.register()
     assert len(font_manager.fontManager.ttflist) == count
     assert len(head_log.filters) == filters
+
+
+def test_the_bundled_files_come_before_the_familys_other_sizes(monkeypatch):
+    # as on Linux with LaTeX, whose lmroman5-regular.otf has the same name
+    from matplotlib import font_manager
+
+    manager = font_manager.fontManager
+    installed = [f for f in manager.ttflist if f.name != fonts.FAMILY]
+    other = font_manager.FontEntry(fname="lmroman5-regular.otf", name=fonts.FAMILY, style="normal",
+                                   variant="normal", weight=400, stretch="normal", size="scalable")
+    monkeypatch.setattr(manager, "ttflist", [other, *installed])
+    monkeypatch.setattr(fonts, "_registered", False)
+    fonts.register()
+    assert [Path(f.fname).name for f in manager.ttflist if f.name == fonts.FAMILY] == [
+        *(p.name for p in fonts.paths()), "lmroman5-regular.otf"]
 
 
 def test_labels_engineers_need_have_glyphs():

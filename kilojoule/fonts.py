@@ -61,8 +61,14 @@ def register():
     if not _registered:
         from matplotlib import font_manager
 
+        fonts = font_manager.fontManager.ttflist
+        installed = len(fonts)
         for path in paths():
             font_manager.fontManager.addfont(str(path))
+        # First in the list, since the first of equal matches is used: LaTeX on
+        # Linux installs the family's other sizes under the same name, and
+        # matplotlib took the wide 5 pt one
+        fonts[:0] = [fonts.pop() for _ in range(len(fonts) - installed)][::-1]
         head_log = logging.getLogger("fontTools.ttLib.tables._h_e_a_d")
         if not any(isinstance(f, _LowTimestampFilter) for f in head_log.filters):
             head_log.addFilter(_LowTimestampFilter())
