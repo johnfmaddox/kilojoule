@@ -4,7 +4,8 @@ NBS and NASA CR-71699 tables (emissivities included), NASA's fits, the Argonne f
 NIST cryogenic fits as copied, the NIST SRD 81 measurements as fitted, and the NBS X-ray densities; lookups resolve names,
 aliases and formulas, and refuse ambiguous or unknown ones; results come in
 the unit system asked for; and temperatures outside the data, or properties
-without a source, raise instead of returning a guess."""
+without a source, raise instead of returning a guess. Surface gives the
+measured properties of real surfaces."""
 
 import csv
 import importlib.util
@@ -43,10 +44,11 @@ def mag(quantity, units):
 
 
 EMISSIVITY_ONLY = {"silica, polycrystalline"}
+NO_CONDUCTIVITY = {"silicon"}
 
 
 def test_every_material_has_conductivity_and_a_category():
-    assert len(solid.materials()) == len(DATA["materials"]) == 103
+    assert len(solid.materials()) == len(DATA["materials"]) == 158
     for r in DATA["materials"]:
         assert r["category"] in ("metal", "alloy", "ceramic", "glass", "polymer", "composite",
                                  "insulation", "building")
@@ -54,13 +56,16 @@ def test_every_material_has_conductivity_and_a_category():
             assert set(r) & {"conductivity", "specific_heat", "density"} == set()
             assert "emissivity" in r
             continue
+        if r["name"] in NO_CONDUCTIVITY:
+            assert "conductivity" not in r and "no public source" in r["note"]
+            continue
         k = r["conductivity"]
         assert len(k["T"]) >= 3 if k["form"] == "table" else k["form"] in ("polynomial",
                                                                             "log10poly")
 
 
 TABLE_MATERIALS = [m for m in build.MATERIALS
-                   if m.k and not isinstance(m.k, (build.Poly, build.Nist, build.Srd81))]
+                   if isinstance(m.k, tuple) and m.k]
 CP_TABLE_MATERIALS = [m for m in build.MATERIALS if m.cp and isinstance(m.cp, tuple)
                       and m.cp[0] in build.CP_TABLES]
 
@@ -83,8 +88,10 @@ def test_conductivity_reproduces_the_transcribed_table(material):
 
 @pytest.mark.parametrize("material", CP_TABLE_MATERIALS, ids=lambda m: m.name)
 def test_specific_heat_reproduces_the_transcribed_table(material):
-    """Every solid row of the source column, in cal/(g K), comes back x4184 J/(kg K) at its T"""
+    """Every solid row of the source column, in cal/(g K) or J/(mol K), comes back in J/(kg K)"""
     key, column = material.cp
+    molar = build.CP_TABLES[key][3:]
+    factor = 1000 / float(molar[0][column]) if molar else 4184
     rows = build.read_source_table(build.CP_TABLES[key][2])[column]
     props = solid.Properties(material.name, unit_system="SI")
     checked = 0
@@ -92,7 +99,7 @@ def test_specific_heat_reproduces_the_transcribed_table(material):
         value, flags = build.parse_cell(cell)
         if "liquid" in flags:
             continue
-        assert mag(props.c_p(K(float(T))), "J/kg/K") == pytest.approx(float(value) * 4184,
+        assert mag(props.c_p(K(float(T))), "J/kg/K") == pytest.approx(float(value) * factor,
                                                                      rel=1e-12)
         checked += 1
     assert checked == len(RECORDS[material.name]["specific_heat"]["T"])
@@ -353,7 +360,7 @@ def test_srd81_source_names_the_records_and_how_they_were_fitted():
     assert "used 5 K either side" in board
 
 
-def test_srd81_materials_have_no_specific_heat_and_stay_in_range():
+def test_srd81_materials_without_a_specific_heat_say_so_and_all_stay_in_range():
     cork = solid.Properties("corkboard")
     for prop in ("c_p", "alpha", "emissivity"):
         with pytest.raises(MissingPropertyError, match="corkboard"):
@@ -612,15 +619,16 @@ def test_unknown_names_suggest_close_ones():
 def test_materials_by_category():
     assert "copper" in solid.materials("metal")
     assert "stainless steel 304" in solid.materials("alloy")
-    assert len(solid.materials("alloy")) == 25
+    assert len(solid.materials("alloy")) == 46
     assert "fused quartz" in solid.materials("glass")
     assert solid.materials("polymer") == ["nylon", "Kapton", "Teflon",
-                                          "polyethylene terephthalate", "acrylic",
+                                          "polyethylene terephthalate", "polyvinyl chloride",
+                                          "polystyrene, solid", "acrylic",
                                           "polyethylene", "epoxy", "silicone rubber",
                                           "natural rubber"]
     assert len(solid.materials("composite")) == 2
-    assert len(solid.materials("insulation")) == 18
-    assert len(solid.materials("building")) == 14
+    assert len(solid.materials("insulation")) == 20
+    assert len(solid.materials("building")) == 37
     assert "corkboard" in solid.materials("insulation")
     assert "plywood" in solid.materials("building")
     assert set(solid.materials("metal")).isdisjoint(solid.materials("ceramic"))
@@ -671,21 +679,18 @@ def test_temperatures_outside_the_data_raise():
 
 
 def test_properties_without_a_source_raise_and_say_so():
-    gold = solid.Properties("gold")
-    gold.k(K(300))
-    gold.rho()
-    with pytest.raises(MissingPropertyError, match="specific heat of gold"):
-        gold.c_p(K(300))
+    cork = solid.Properties("corkboard")
+    cork.k(K(300))
+    cork.rho()
+    with pytest.raises(MissingPropertyError, match="specific heat of corkboard"):
+        cork.c_p(K(300))
     with pytest.raises(MissingPropertyError):
-        gold.alpha(K(300))
-    with pytest.raises(MissingPropertyError, match="density of fused quartz"):
-        solid.Properties("fused quartz").rho()
-    ti = solid.Properties("Ti-6Al-4V")
-    with pytest.raises(MissingPropertyError, match="specific heat of Ti-6Al-4V"):
-        ti.c_p(K(77))
-    with pytest.raises(MissingPropertyError, match="density of Ti-6Al-4V"):
-        ti.rho()
-    assert "no public source" in gold.source
+        cork.alpha(K(300))
+    with pytest.raises(MissingPropertyError, match="density of nylon"):
+        solid.Properties("nylon").rho()
+    with pytest.raises(MissingPropertyError, match="conductivity of silicon"):
+        solid.Properties("silicon").k(K(300))
+    assert "no public source" in cork.source
 
 
 def test_other_names_for_the_same_properties():
@@ -710,3 +715,163 @@ def test_source_tables_parse_their_notation():
     assert build.parse_cell("1.32") == (Decimal("1.32"), set())
     assert build.parse_cell("1.19E-5*") == (Decimal("0.0000119"), {"calculated"})
     assert build.parse_cell("(3.10E-1)") == (Decimal("0.310"), {"extrapolated"})
+
+
+# Gaps filled from other public sources (2026-12)
+
+
+def test_the_fills_change_no_value_that_was_there():
+    """Copper, 304, white pine and concrete, which course files use, keep their values"""
+    for name, k in (("copper", 398), ("stainless steel 304", 15.2), ("iron", 80.3)):
+        assert mag(solid.Properties(name).k(K(300)), "W/m/K") == pytest.approx(k)
+    assert RECORDS["white pine"]["conductivity"]["source"] == "NISTInsulation"
+    assert RECORDS["concrete, sand and gravel aggregate"]["density"]["source"] == "NISTInsulation"
+
+
+@pytest.mark.parametrize("name, T_F, k, c", [
+    # K in Btu/(h ft F) and C in Btu/(lb F), as read from MIL-HDBK-5J's figures
+    ("Inconel 600", 200, 8.9, 0.11), ("Inconel 625", 0, None, None),
+])
+def test_milhdbk5j_readings_convert_to_si(name, T_F, k, c):
+    p, T = solid.Properties(name, "SI"), Quantity(T_F, "degF")
+    if k:
+        assert mag(p.k(T), "W/m/K") == pytest.approx(k * 1.730735, rel=1e-4)
+        assert mag(p.c_p(T), "J/kg/K") == pytest.approx(c * 4186.8, rel=1e-4)
+    else:
+        assert mag(p.k(T), "W/m/K") == pytest.approx(9.26, abs=0.01)
+
+
+def test_alloys_with_a_cryogenic_entry_agree_where_both_have_data():
+    """MIL-HDBK-5J and NIST near room temperature, or as warm as NIST goes"""
+    for name, T, tolerance in (("Ti-6Al-4V", 295, 0.04), ("Ti-6Al-4V", 200, 0.04),
+                               ("beryllium copper", 80, 0.03), ("Inconel 718", 295, 0.20)):
+        near = mag(solid.Properties(name).k(K(T)), "W/m/K")
+        cold = mag(solid.Properties(f"{name}, cryogenic").k(K(T)), "W/m/K")
+        assert near == pytest.approx(cold, rel=tolerance), name
+
+
+def test_carbon_steel_conductivity_follows_nists_equation():
+    # MIL-HDBK-5J's value for AISI 1025 at 32 F, 30.0 Btu/(h ft F)
+    k = solid.Properties("AISI 1025").k(Quantity(0, "degC"))
+    assert mag(k, "Btu/hr/ft/delta_degF") == pytest.approx(30.0, rel=0.03)
+    # Shelton's nearly pure open-hearth iron, 66.5 to 43.5 W/(m K) at 100 to 500 degC
+    iron = build.steel_k(Mn=0.03, P=0.042, S=0.005)
+    for T_C, measured in ((100, 66.5), (200, 60.7), (300, 54.9), (400, 49.1), (500, 43.5)):
+        assert iron(T_C + 273.15) == pytest.approx(measured, rel=0.08)
+    # more alloy, less conductivity
+    grades = [mag(solid.Properties(n).k(K(300)), "W/m/K")
+              for n in ("carbon steel 1010", "carbon steel 1020", "carbon steel A36",
+                        "alloy steel 4130", "alloy steel 4340", "stainless steel 304")]
+    assert grades == sorted(grades, reverse=True)
+    assert "kiloJoule assumes" in solid.Properties("mild steel").source
+
+
+def test_steel_specific_heat_is_close_to_irons():
+    steel = mag(solid.Properties("mild steel").c_p(K(300)), "J/kg/K")
+    assert steel == pytest.approx(mag(solid.Properties("iron").c_p(K(300)), "J/kg/K"), rel=0.05)
+
+
+@pytest.mark.parametrize("name, k, rho", [
+    # the Wood Handbook's Table 4-7 at 12% moisture, and its Table 4-6a for the density
+    ("red oak", 0.18, 728), ("white oak", 0.19, 806), ("sugar maple", 0.18, 739),
+    ("Douglas fir", 0.14, 571), ("southern pine", 0.15, 605), ("white spruce", 0.11, 414),
+    ("western redcedar", 0.10, 370), ("shagbark hickory", 0.21, 862),
+])
+def test_woods_match_the_handbooks_tables(name, k, rho):
+    p = solid.Properties(name)
+    assert round(mag(p.k(K(297)), "W/m/K"), 2) == k
+    assert round(mag(p.rho(), "kg/m^3")) == rho
+    assert mag(p.c_p(K(300)), "kJ/kg/K") == pytest.approx(1.66, abs=0.01)
+
+
+def test_ice():
+    ice, T = solid.Properties("ice", "SI"), Quantity(0, "degC")
+    assert mag(ice.k(T), "W/m/K") == pytest.approx(2.2, abs=0.01)  # the report's text
+    assert mag(ice.c_p(T), "J/kg/K") * 18.015e-3 == pytest.approx(37.7, abs=0.1)  # J/(mol K)
+    with pytest.raises(ValueError, match="273.15 K"):
+        ice.k(Quantity(5, "degC"))
+
+
+def test_room_temperature_values_hold_from_0_to_50_degC():
+    glass = solid.Properties("window glass")
+    assert glass.k(Quantity(0, "degC")) == glass.k(Quantity(50, "degC"))
+    with pytest.raises(ValueError, match="323.15"):
+        glass.k(Quantity(60, "degC"))
+    brick = solid.Properties("brick")  # a table from 20 degC, held down to 0 degC
+    assert mag(brick.k(Quantity(0, "degC")), "W/m/K") == pytest.approx(0.72)
+    assert "held at its 20 °C value down to 0 °C" in brick.source
+
+
+def test_gold_specific_heat_against_a_second_source():
+    """NSRDS-NBS 18 gives 25.20 J/(mol K) at 273.15 K and 25.43 at 300 K"""
+    gold = solid.Properties("gold", "SI")
+    for T, c in ((273.15, 25.20), (300, 25.43)):
+        assert mag(gold.c_p(K(T)), "J/kg/K") * 0.196967 == pytest.approx(c, rel=0.013)
+
+
+def test_specific_heat_equation_of_the_usgs_extrapolation():
+    """Rows below 298.15 K are the report's equation, A1 + A2 T + A3/T^2 + A4/T^0.5 + A5 T^2"""
+    rows = build.read_source_table("usgs2131_cp.csv")
+    for column, A in {"Gold": (41.97, -1.770e-2, 0, -216.1, 1.123e-5),
+                      "Platinum": (20.046, 7.415e-3, -1.298e5, 87.38, -4.798e-7),
+                      "Diamond": (98.45, -3.655e-2, 1.217e6, -1659, 1.098e-5),
+                      "ThO2": (71.38, 7.556e-3, -1.053e6, 0, 0)}.items():
+        for T, cell in rows[column]:
+            t = float(T)
+            value, flags = build.parse_cell(cell)
+            assert (t < 298.15) == ("extrapolated" in flags)
+            if t < 1201:
+                cp = A[0] + A[1] * t + A[2] / t**2 + A[3] / t**0.5 + A[4] * t**2
+                assert float(value) == pytest.approx(cp, abs=0.05), (column, t)
+
+
+# Real surfaces
+
+SURFACES = json.loads((ROOT / "kilojoule" / "solid_data" / "surfaces.json").read_text("utf-8"))
+
+
+def test_every_surface_has_an_emissivity_and_is_the_transcribed_row():
+    with open(build.SOURCE_DIR / build.SURFACES_FILE, encoding="utf-8") as f:
+        rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
+    assert solid.surfaces() == [r["name"] for r in rows]
+    for r in rows:
+        s = solid.Surface(r["name"])
+        assert s.emissivity().magnitude == float(r["emissivity"])
+        if r["solar absorptivity"]:
+            assert s.solar_absorptivity().magnitude == float(r["solar absorptivity"])
+        else:
+            with pytest.raises(MissingPropertyError, match="solar absorptivity"):
+                s.solar_absorptivity()
+        for alias in r["aliases"].split(";"):
+            assert not alias or solid.Surface(alias).name == r["name"]
+
+
+def test_surface_values_and_short_names():
+    s = solid.Surface("A-276")
+    assert s.name == "white paint, A-276"
+    assert (s.alpha_s().magnitude, s.epsilon(K(300)).magnitude) == (0.26, 0.88)  # RP-1121, p. 8
+    assert s.emissivity(K(300)) == s.total_normal_emissivity(T=K(300))
+    assert s.emissivity(K(np.array([300.0, 310.0]))).magnitude.tolist() == [0.88, 0.88]
+    assert [r.key for r in s.references] == ["Henninger1984"]
+    assert "measured at 300 K" in s.source
+    with pytest.raises(AttributeError, match="thermal conductivity"):
+        s.k(K(300))
+
+
+def test_surface_names_and_ranges():
+    with pytest.raises(ValueError, match="'white paint, Z-93'"):
+        solid.Surface("white paint")
+    with pytest.raises(ValueError, match="no surface named"):
+        solid.Surface("velvet curtain")
+    with pytest.raises(ValueError, match="293.15 K to 673.15 K"):
+        solid.Surface("oxidized steel").emissivity(K(900))
+    assert "steel, oxidized" in solid.surfaces("oxidized metal")
+    for choices in SURFACES["ambiguous"].values():
+        assert set(choices) <= set(solid.surfaces())
+
+
+def test_a_real_surface_emits_more_than_the_ideal_one():
+    ideal = solid.Properties("aluminum").emissivity(K(300)).magnitude
+    # buffed metal is near ideal: a normal emissivity, a little under the hemispherical
+    assert solid.Surface("aluminum, buffed").emissivity().magnitude == pytest.approx(ideal, abs=0.015)
+    assert solid.Surface("anodized aluminum, clear").emissivity().magnitude > 10 * ideal

@@ -1763,11 +1763,31 @@ kiloJoule now needs Python 3.14.
   ``"polymer"``). k is a straight line through each material's
   measurements, or their mean, and holds only over the temperatures
   measured (mostly 0 degC to 55 degC). ``.source`` names the records and
-  their scatter. There is no specific heat, so ``c_p`` and ``alpha``
-  raise ``MissingPropertyError``. A bare ``"concrete"``, ``"wood"``,
+  their scatter. The database has no specific heats. A bare ``"concrete"``, ``"wood"``,
   ``"rubber"`` or ``"fiberglass"`` raises ``ValueError`` naming the
   choices. ``tools/fetch_nist_srd81.py`` copies only the records used,
   since NIST holds copyright in the database.
+- ``kilojoule.solid`` has 158 materials, up from 103, and fewer missing
+  properties, all from public sources:
+
+  - Carbon steels (1010, 1020 or ``"mild steel"``, A36), alloy steels 4130
+    and 4340, stainless steels 301 and 17-4PH, wrought and cast iron,
+    aluminum 2024 and 5052, magnesium AZ31B, Inconel 600 and 625,
+    Hastelloy X, manganese bronze, graphite, ice, silicon (no
+    conductivity yet), window glass, 19 woods by species, clay brick,
+    calcium silicate and other boards, PVC and solid polystyrene.
+  - ``"Inconel 718"``, ``"Ti-6Al-4V"`` and ``"beryllium copper"`` are now
+    MIL-HDBK-5J's data, above room temperature too, with specific heat
+    and density. NIST's low-temperature conductivities, which had these
+    names, are ``"Inconel 718, cryogenic"`` and so on.
+  - Specific heats of gold, platinum, thorium dioxide, diamond, fused
+    quartz, and 22 of the insulation, building and plastic materials, so
+    ``alpha`` works for them.
+- ``solid.Surface("white paint, Z-93")``: the total normal emissivity and
+  solar absorptivity (``alpha_s``) of 62 real surfaces: paints, coatings,
+  anodized aluminum, finished and oxidized metals, and building
+  materials. ``solid.surfaces()`` lists them. New property names
+  ``total_normal_emissivity`` and ``solar_absorptivity``.
 - ``realfluid.Properties`` opens liquids CoolProp doesn't have, computed
   by kiloJoule from cited correlations and government tables: ethylene
   glycol, glycerin, mercury, and SAE 30 and SAE 40 engine oil, with

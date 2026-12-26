@@ -17,7 +17,9 @@
     - **Adjustable shortcuts** have a default that a notebook can change.
       By default ``k`` and ``conductivity`` are the thermal conductivity,
       ``gamma`` the ratio of specific heats, and ``emissivity`` and
-      ``epsilon`` the total hemispherical emissivity, in every module::
+      ``epsilon`` the total hemispherical emissivity, in every module
+      (for a ``solid.Surface``, which has measured surfaces, they are
+      the total normal emissivity)::
 
           from kilojoule import aliases, realfluid
 
@@ -79,6 +81,8 @@ _NAMES = {
     "surface_tension": ("surface tension of a liquid against its vapor", ("sigma",)),
     # radiation
     "total_hemispherical_emissivity": ("total hemispherical emissivity", ()),
+    "total_normal_emissivity": ("total normal emissivity", ()),
+    "solar_absorptivity": ("solar absorptivity", ("alpha_s",)),
     # constants of a substance
     "molar_mass": ("molar mass", ("M", "mm", "mw")),
     "specific_gas_constant": ("specific gas constant", ("R",)),

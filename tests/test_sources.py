@@ -77,6 +77,10 @@ def test_ideal_gases_cite_nasa_glenn_or_pyromat_as_software():
 def test_solids_and_humid_air():
     kj.solid.Properties("copper").alpha(T=Quantity(300, "K"))
     assert _uses("Swanson1953") == {"copper": ["rho"]}
+    paint = kj.solid.Surface("Z-93")
+    paint.emissivity(Quantity(300, "K"))
+    paint.alpha_s()
+    assert _uses("Henninger1984") == {"white paint, Z-93": ["emissivity", "solar_absorptivity"]}
     ha = kj.humidair.Properties()
     ha.h(T=Quantity(25, "degC"), rel_hum=0.5)
     assert _uses("Herrmann-2009") == {"humid air": ["h"]}

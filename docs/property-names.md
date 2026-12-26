@@ -6,7 +6,7 @@ Every property in kiloJoule's property modules (`realfluid`, `idealgas`, `humida
 - **Shortcuts** have a default that a notebook can change. By default, in every module:
   - `k` and `conductivity` are the thermal conductivity, `thermal_conductivity`
   - `gamma` is the ratio of specific heats, `heat_capacity_ratio`
-  - `emissivity` and `epsilon` are the total hemispherical emissivity, `total_hemispherical_emissivity`
+  - `emissivity` and `epsilon` are the total hemispherical emissivity, `total_hemispherical_emissivity` (for a `solid.Surface`, `total_normal_emissivity`)
 
 ```python
 from kilojoule import realfluid, idealgas
@@ -82,6 +82,8 @@ Shortcuts marked * are the adjustable defaults. Specific values in `humidair` ar
 | `prandtl_number`                    | `Pr`                              | Prandtl number                                      | realfluid, liquids                            |
 | `surface_tension`                   | `sigma`                           | surface tension of a liquid against its vapor       | realfluid                                     |
 | `total_hemispherical_emissivity`    | `emissivity`*, `epsilon`*         | total hemispherical emissivity                      | solid                                         |
+| `total_normal_emissivity`           | `emissivity`, `epsilon`           | total normal emissivity                             | solid.Surface                                 |
+| `solar_absorptivity`                | `alpha_s`                         | solar absorptivity                                  | solid.Surface                                 |
 | `molar_mass`                        | `M`, `mm`, `mw`                   | molar mass                                          | realfluid, idealgas                           |
 | `specific_gas_constant`             | `R`                               | specific gas constant                               | realfluid, idealgas                           |
 | `critical_temperature`              | `T_critical`                      | critical-point temperature                          | realfluid                                     |

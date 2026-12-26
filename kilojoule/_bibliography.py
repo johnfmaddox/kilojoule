@@ -117,6 +117,76 @@ REFERENCES = (
         note="guarded-hot-plate measurements by NBS and NIST, 1932-1983; the records used "
              "were retrieved 2026-12-15 by tools/fetch_nist_srd81.py",
     ),
+    # ---- solids: steels, graphite, wood, ice, building materials and surfaces
+    Reference(
+        key="Robie1995", authors=("R. A. Robie", "B. S. Hemingway"), year=1995,
+        title="Thermodynamic Properties of Minerals and Related Substances at 298.15 K and "
+              "1 Bar (10^5 Pascals) Pressure and at Higher Temperatures",
+        publication="U.S. Geological Survey, Reston, VA", volume="USGS Bulletin 2131",
+        doi="10.3133/b2131", label="USGS Bulletin 2131", access=_PUBLIC,
+    ),
+    Reference(
+        key="MILHDBK5J", authors=(), year=2003,
+        title="Metallic Materials and Elements for Aerospace Vehicle Structures",
+        publication="U.S. Department of Defense", volume="MIL-HDBK-5J, 31 January 2003",
+        label="MIL-HDBK-5J",
+        url="https://everyspec.com/MIL-HDBK/MIL-HDBK-0001-0099/MIL_HDBK_5J_139/",
+        access="public (approved for public release, distribution unlimited)",
+        note="typical (not guaranteed) physical properties. kiloJoule reads its curves of K "
+             "and C against temperature with tools/digitize_milhdbk5.py",
+    ),
+    Reference(
+        key="Banovic2005", authors=("S. W. Banovic", "C. N. McCowan", "W. E. Luecke"), year=2005,
+        title="Physical Properties of Structural Steels",
+        publication="National Institute of Standards and Technology, Gaithersburg, MD",
+        volume="NIST NCSTAR 1-3E", doi="10.6028/NIST.NCSTAR.1-3E", label="NIST NCSTAR 1-3E",
+        access=_PUBLIC,
+    ),
+    Reference(
+        key="Shelton1934", authors=("S. M. Shelton",), year=1934,
+        title="Thermal Conductivity of Some Irons and Steels over the Temperature Range "
+              "100 to 500 C",
+        publication="Bureau of Standards J. Res.", volume="12", pages="441-450",
+        doi="10.6028/jres.012.042", access=_PUBLIC, note="Research Paper RP669",
+    ),
+    Reference(
+        key="Glass2021", authors=("S. V. Glass", "S. L. Zelinka"), year=2021,
+        title="Moisture Relations and Physical Properties of Wood",
+        publication="Ch. 4 of Wood Handbook: Wood as an Engineering Material, U.S. Forest "
+                    "Service, Forest Products Laboratory, Madison, WI",
+        volume="FPL-GTR-282", doi="10.2737/FPL-GTR-282", label="Wood Handbook",
+        access=_PUBLIC,
+    ),
+    Reference(
+        key="Gross1985", authors=("D. Gross",), year=1985,
+        title="Data Sources for Parameters Used in Predictive Modeling of Fire Growth and "
+              "Smoke Spread",
+        publication="National Bureau of Standards, Gaithersburg, MD", volume="NBSIR 85-3223",
+        doi="10.6028/NBS.IR.85-3223", label="NBSIR 85-3223", access=_PUBLIC,
+        note="rounded values selected from the sources the report lists",
+    ),
+    Reference(
+        key="Yen1981", authors=("Y.-C. Yen",), year=1981,
+        title="Review of Thermal Properties of Snow, Ice and Sea Ice",
+        publication="U.S. Army Cold Regions Research and Engineering Laboratory, Hanover, NH",
+        volume="CRREL Report 81-10", url="https://apps.dtic.mil/sti/citations/ADA103734",
+        access=_PUBLIC,
+    ),
+    Reference(
+        key="Henninger1984", authors=("J. H. Henninger",), year=1984,
+        title="Solar Absorptance and Thermal Emittance of Some Common Spacecraft "
+              "Thermal-Control Coatings",
+        publication="NASA Goddard Space Flight Center, Greenbelt, MD", volume="NASA RP-1121",
+        url="https://ntrs.nasa.gov/citations/19840015630", label="NASA RP-1121", access=_PUBLIC,
+    ),
+    Reference(
+        key="Wade1959", authors=("W. R. Wade",), year=1959,
+        title="Measurements of Total Hemispherical Emissivity of Several Stably Oxidized "
+              "Metals and Some Refractory Oxide Coatings",
+        publication="NASA Langley Research Center, Langley Field, VA",
+        volume="NASA Memorandum 1-20-59L",
+        url="https://ntrs.nasa.gov/citations/19980228304", access=_PUBLIC,
+    ),
     # ---- gases: equations of state, and transport where CoolProp has no model
     Reference(
         key="Bell2014", authors=("I. H. Bell", "J. Wronski", "S. Quoilin", "V. Lemort"),

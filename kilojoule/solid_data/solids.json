@@ -29,18 +29,84 @@
    "silica, polycrystalline"
   ],
   "stainless steel": [
+   "stainless steel 301",
    "stainless steel 304",
    "stainless steel 310",
    "stainless steel 316",
    "stainless steel 316, cryogenic",
-   "stainless steel 347"
+   "stainless steel 347",
+   "stainless steel 17-4PH"
   ],
   "stainless": [
+   "stainless steel 301",
    "stainless steel 304",
    "stainless steel 310",
    "stainless steel 316",
    "stainless steel 316, cryogenic",
-   "stainless steel 347"
+   "stainless steel 347",
+   "stainless steel 17-4PH"
+  ],
+  "carbon steel": [
+   "carbon steel 1010",
+   "carbon steel 1020",
+   "carbon steel A36",
+   "high-carbon steel"
+  ],
+  "alloy steel": [
+   "alloy steel 4130",
+   "alloy steel 4340"
+  ],
+  "low-alloy steel": [
+   "alloy steel 4130",
+   "alloy steel 4340"
+  ],
+  "steel": [
+   "carbon steel 1010",
+   "carbon steel 1020",
+   "carbon steel A36",
+   "high-carbon steel",
+   "alloy steel 4130",
+   "alloy steel 4340",
+   "stainless steel 304",
+   "stainless steel 316"
+  ],
+  "atj graphite": [
+   "ATJ graphite, with grain",
+   "ATJ graphite, across grain"
+  ],
+  "pyrolytic graphite": [
+   "pyrolytic graphite, parallel to layers",
+   "pyrolytic graphite, perpendicular to layers"
+  ],
+  "graphite": [
+   "ATJ graphite, with grain",
+   "ATJ graphite, across grain",
+   "pyrolytic graphite, parallel to layers",
+   "pyrolytic graphite, perpendicular to layers"
+  ],
+  "inconel": [
+   "Inconel 600",
+   "Inconel 625",
+   "Inconel 718",
+   "Inconel X-750"
+  ],
+  "glass": [
+   "soda-lime glass",
+   "Corning 7740 glass",
+   "Pyroceram 9606",
+   "fused quartz"
+  ],
+  "2024 aluminum": [
+   "aluminum 2024-T3",
+   "aluminum 2024-O"
+  ],
+  "aluminum 2024": [
+   "aluminum 2024-T3",
+   "aluminum 2024-O"
+  ],
+  "al 2024": [
+   "aluminum 2024-T3",
+   "aluminum 2024-O"
   ],
   "g-10": [
    "G-10CR, normal direction",
@@ -72,13 +138,14 @@
    "5% nickel steel",
    "9% nickel steel"
   ],
-  "polystyrene": [
-   "expanded polystyrene",
-   "extruded polystyrene"
-  ],
   "polystyrene foam": [
    "expanded polystyrene",
    "extruded polystyrene"
+  ],
+  "polystyrene": [
+   "expanded polystyrene",
+   "extruded polystyrene",
+   "polystyrene, solid"
   ],
   "glass fiber": [
    "glass fiber batt",
@@ -117,6 +184,7 @@
   ],
   "gypsum": [
    "gypsum board",
+   "gypsum board, Type X",
    "gypsum plaster, perlite aggregate",
    "gypsum plaster, sand aggregate"
   ],
@@ -127,8 +195,34 @@
   ],
   "wood": [
    "white pine",
+   "southern pine",
+   "Douglas fir",
+   "red oak",
+   "white oak",
+   "sugar maple",
    "mahogany",
    "plywood"
+  ],
+  "oak": [
+   "red oak",
+   "white oak"
+  ],
+  "maple": [
+   "sugar maple",
+   "red maple"
+  ],
+  "pine": [
+   "white pine",
+   "southern pine",
+   "ponderosa pine"
+  ],
+  "spruce": [
+   "Sitka spruce",
+   "white spruce"
+  ],
+  "fir": [
+   "Douglas fir",
+   "balsam fir"
   ]
  },
  "materials": [
@@ -440,6 +534,46 @@
      1100.0,
      1200.0,
      1300.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Robie1995",
+    "where": "p. 70",
+    "T": [
+     273.15,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1336.15
+    ],
+    "values": [
+     126.4171155574284,
+     127.83867348337539,
+     127.88944340930206,
+     131.39256829824285,
+     133.32182548345662,
+     134.89569318718364,
+     136.6218706686907,
+     138.90651733539121,
+     141.80040311321187,
+     145.55737763178604,
+     150.12667096518706,
+     155.66059289119497,
+     162.20991333573645,
+     164.8499494839237
+    ],
+    "extrapolated": [
+     273.15
     ]
    },
    "density": {
@@ -911,6 +1045,54 @@
     "extrapolated": [
      1900.0,
      2000.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Robie1995",
+    "where": "p. 103",
+    "T": [
+     273.15,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0
+    ],
+    "values": [
+     131.12569202378512,
+     132.30469550953455,
+     132.40721755177364,
+     135.79044494566332,
+     138.50727906499898,
+     141.12159114209555,
+     143.73590321919212,
+     146.40147631740825,
+     149.06704941562435,
+     151.78388353496,
+     154.55197867541523,
+     157.32007381587042,
+     160.03690793520607,
+     162.80500307566126,
+     165.52183719499692,
+     168.23867131433258,
+     170.9042444125487,
+     173.5698175107648
+    ],
+    "extrapolated": [
+     273.15
     ]
    },
    "density": {
@@ -2822,6 +3004,72 @@
    }
   },
   {
+   "name": "silicon",
+   "aliases": [
+    "Si"
+   ],
+   "category": "metal",
+   "description": "crystalline silicon (a semiconductor)",
+   "formula": "Si",
+   "specific_heat": {
+    "form": "table",
+    "source": "Chase1998",
+    "where": "table Si-002",
+    "T": [
+     100.0,
+     200.0,
+     250.0,
+     298.15,
+     300.0,
+     350.0,
+     400.0,
+     450.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1685.0
+    ],
+    "values": [
+     258.78122162681814,
+     556.7285610012284,
+     648.76893770807,
+     712.1112317744031,
+     713.8915098538391,
+     757.54392836161,
+     788.3783446974418,
+     811.9136209075857,
+     830.6777518648413,
+     860.0167346139467,
+     883.1247440850261,
+     902.9214363283545,
+     921.2583005465453,
+     937.7792811237115,
+     953.4457282227484,
+     968.3288529668334,
+     983.2119777109184,
+     998.1307080165922,
+     1013.0138327606772,
+     1027.932563066351,
+     1040.5725374303465
+    ]
+   },
+   "density": {
+    "value": 2330.0,
+    "source": "Robie1995",
+    "where": "p. 108, from the molar volume, 12.056 cm^3"
+   },
+   "note": "kiloJoule has no public source for the conductivity of silicon yet."
+  },
+  {
    "name": "aluminum 2219-T852",
    "aliases": [
     "2219-T852 aluminum",
@@ -4695,6 +4943,11 @@
     ],
     "note": "fitted to data from 4 K to 300 K, within 5%"
    },
+   "density": {
+    "value": 2657.0,
+    "source": "MILHDBK5J",
+    "where": "Section 3.5.2"
+   },
    "note": "NIST gives the same specific-heat fit for 3003, 5083 and 6061."
   },
   {
@@ -5118,6 +5371,115 @@
    "category": "alloy",
    "description": "nickel-chromium alloy Inconel 718 (50-55% Ni, 17-21% Cr, 5% Nb, 3% Mo), UNS N07718",
    "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.5.0",
+    "T": [
+     257.59,
+     283.15,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1142.04
+    ],
+    "values": [
+     11.106,
+     11.482,
+     11.885,
+     12.674,
+     13.484,
+     14.289,
+     15.085,
+     15.902,
+     16.705,
+     17.498,
+     18.294,
+     19.107,
+     19.903,
+     20.717,
+     21.53,
+     22.326,
+     23.14,
+     23.919
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.5.0",
+    "T": [
+     204.26,
+     227.59,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1143.15
+    ],
+    "values": [
+     389.0,
+     396.24,
+     404.82,
+     421.61,
+     437.94,
+     455.94,
+     473.11,
+     489.44,
+     507.02,
+     524.19,
+     540.93,
+     558.1,
+     574.85,
+     592.01,
+     609.18,
+     625.51,
+     642.67,
+     660.68,
+     676.17
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 8221.0,
+    "source": "MILHDBK5J",
+    "where": "Table 6.3.5.0"
+   },
+   "note": "'Inconel 718, cryogenic' has NIST's conductivity below 300 K. At 295 K the two sources differ by 17%, more than most: 718's conductivity depends on its heat treatment."
+  },
+  {
+   "name": "Inconel 718, cryogenic",
+   "aliases": [
+    "alloy 718, cryogenic",
+    "IN718, cryogenic"
+   ],
+   "category": "alloy",
+   "description": "nickel-chromium alloy Inconel 718 (50-55% Ni, 17-21% Cr, 5% Nb, 3% Mo), UNS N07718, below room temperature",
+   "conductivity": {
     "form": "log10poly",
     "source": "NISTCryogenics",
     "where": "Inconel 718 page, 'Thermal Conductivity'",
@@ -5139,6 +5501,11 @@
      ]
     ],
     "note": "fitted to data from 6 K to 275 K, within 2%"
+   },
+   "density": {
+    "value": 8221.0,
+    "source": "MILHDBK5J",
+    "where": "Table 6.3.5.0"
    }
   },
   {
@@ -5210,6 +5577,112 @@
    "category": "alloy",
    "description": "titanium alloy Ti-6Al-4V, UNS R56400",
    "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 5.4.1.0",
+    "T": [
+     24.26,
+     33.15,
+     60.93,
+     88.71,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     808.71
+    ],
+    "values": [
+     1.5509,
+     1.9142,
+     2.9526,
+     3.747,
+     4.9637,
+     5.9053,
+     6.7724,
+     7.3556,
+     7.6568,
+     8.0912,
+     8.7852,
+     9.5917,
+     10.377,
+     11.172,
+     11.954,
+     12.738,
+     13.495
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 5.4.1.0",
+    "T": [
+     277.04,
+     310.93,
+     338.71,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1142.59
+    ],
+    "values": [
+     560.19,
+     557.68,
+     554.75,
+     554.75,
+     560.19,
+     576.94,
+     593.27,
+     613.78,
+     638.07,
+     665.28,
+     695.01,
+     723.9,
+     755.3,
+     787.54,
+     823.96,
+     863.32,
+     906.86,
+     947.05
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 4429.0,
+    "source": "MILHDBK5J",
+    "where": "Table 5.4.1.0"
+   },
+   "note": "'Ti-6Al-4V, cryogenic' has NIST's conductivity below 300 K."
+  },
+  {
+   "name": "Ti-6Al-4V, cryogenic",
+   "aliases": [
+    "titanium 6Al-4V, cryogenic",
+    "Ti 6-4, cryogenic",
+    "Ti64, cryogenic"
+   ],
+   "category": "alloy",
+   "description": "titanium alloy Ti-6Al-4V, UNS R56400, below room temperature",
+   "conductivity": {
     "form": "log10poly",
     "source": "NISTCryogenics",
     "where": "Ti 6Al 4V page, 'Thermal Conductivity'",
@@ -5231,6 +5704,11 @@
      ]
     ],
     "note": "fitted to data from 23 K to 300 K, within 2%"
+   },
+   "density": {
+    "value": 4429.0,
+    "source": "MILHDBK5J",
+    "where": "Table 5.4.1.0"
    }
   },
   {
@@ -5264,6 +5742,11 @@
      ]
     ],
     "note": "fitted to data from 1.4 K to 300 K, within 3%"
+   },
+   "density": {
+    "value": 4761.0,
+    "source": "MILHDBK5J",
+    "where": "Section 5.5.2"
    }
   },
   {
@@ -5304,10 +5787,92 @@
    "name": "beryllium copper",
    "aliases": [
     "copper beryllium",
-    "BeCu"
+    "BeCu",
+    "beryllium copper C17200",
+    "C17200",
+    "UNS C17200"
    ],
    "category": "alloy",
-   "description": "beryllium copper (about 2% Be)",
+   "description": "beryllium copper C17200 (about 1.9% Be), solution treated and aged (TF00)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 7.3.2.0",
+    "T": [
+     30.93,
+     60.93,
+     88.71,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     437.04
+    ],
+    "values": [
+     21.426,
+     30.513,
+     38.959,
+     54.899,
+     69.056,
+     81.552,
+     92.058,
+     101.54,
+     110.72,
+     113.17
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 7.3.2.0",
+    "T": [
+     297.59,
+     310.93,
+     338.71,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     809.26
+    ],
+    "values": [
+     416.25,
+     419.94,
+     427.89,
+     435.85,
+     452.17,
+     465.99,
+     483.16,
+     498.65,
+     514.98,
+     528.79,
+     545.54,
+     561.45
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 8249.0,
+    "source": "MILHDBK5J",
+    "where": "Table 7.3.2.0"
+   },
+   "note": "'beryllium copper, cryogenic' has NIST's conductivity below 300 K."
+  },
+  {
+   "name": "beryllium copper, cryogenic",
+   "aliases": [
+    "BeCu, cryogenic",
+    "copper beryllium, cryogenic"
+   ],
+   "category": "alloy",
+   "description": "beryllium copper (about 2% Be), below room temperature",
    "conductivity": {
     "form": "log10poly",
     "source": "NISTCryogenics",
@@ -5330,6 +5895,1359 @@
      ]
     ],
     "note": "fitted to data from 2 K to 80 K, within 2%"
+   },
+   "density": {
+    "value": 8249.0,
+    "source": "MILHDBK5J",
+    "where": "Table 7.3.2.0, for C17200"
+   }
+  },
+  {
+   "name": "carbon steel 1010",
+   "aliases": [
+    "AISI 1010",
+    "1010 steel",
+    "SAE 1010",
+    "1010 carbon steel"
+   ],
+   "category": "alloy",
+   "description": "AISI 1010 low-carbon steel (about 0.1% C)",
+   "conductivity": {
+    "form": "table",
+    "source": "Banovic2005",
+    "where": "Eq. (7-15), p. 109",
+    "T": [
+     273.15,
+     298.15,
+     323.15,
+     348.15,
+     373.15,
+     398.15,
+     423.15,
+     448.15,
+     473.15,
+     498.15,
+     523.15,
+     548.15,
+     573.15,
+     598.15,
+     623.15,
+     648.15,
+     673.15,
+     698.15,
+     723.15,
+     748.15,
+     773.15,
+     798.15,
+     823.15,
+     848.15,
+     873.15,
+     898.15,
+     923.15,
+     948.15,
+     973.15
+    ],
+    "values": [
+     60.818,
+     60.142,
+     59.27,
+     58.255,
+     57.137,
+     55.948,
+     54.713,
+     53.45,
+     52.174,
+     50.897,
+     49.627,
+     48.371,
+     47.135,
+     45.923,
+     44.736,
+     43.577,
+     42.448,
+     41.35,
+     40.282,
+     39.245,
+     38.24,
+     37.265,
+     36.32,
+     35.404,
+     34.518,
+     33.66,
+     32.829,
+     32.025,
+     31.247
+    ],
+    "note": "for a composition kiloJoule assumes as typical (0.45% Mn, 0.015% P, 0.025% S, 0.05% Si, 0.1% Cu, 0.05% Ni, 0.04% Cr); the report finds the equation usually within 10% of measurements but sometimes over 20% off, and steels of one grade differ by up to 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   },
+   "density": {
+    "value": 7861.0,
+    "source": "MILHDBK5J",
+    "where": "Table 2.2.1.0(b), for AISI 1025"
+   }
+  },
+  {
+   "name": "carbon steel 1020",
+   "aliases": [
+    "AISI 1020",
+    "1020 steel",
+    "SAE 1020",
+    "1020 carbon steel",
+    "AISI 1025",
+    "1025 steel",
+    "SAE 1025",
+    "mild steel",
+    "low-carbon steel",
+    "plain carbon steel"
+   ],
+   "category": "alloy",
+   "description": "AISI 1020 to 1025 low-carbon (mild) steel (0.2-0.25% C)",
+   "conductivity": {
+    "form": "table",
+    "source": "Banovic2005",
+    "where": "Eq. (7-15), p. 109",
+    "T": [
+     273.15,
+     298.15,
+     323.15,
+     348.15,
+     373.15,
+     398.15,
+     423.15,
+     448.15,
+     473.15,
+     498.15,
+     523.15,
+     548.15,
+     573.15,
+     598.15,
+     623.15,
+     648.15,
+     673.15,
+     698.15,
+     723.15,
+     748.15,
+     773.15,
+     798.15,
+     823.15,
+     848.15,
+     873.15,
+     898.15,
+     923.15,
+     948.15,
+     973.15
+    ],
+    "values": [
+     52.82,
+     52.887,
+     52.697,
+     52.303,
+     51.748,
+     51.068,
+     50.29,
+     49.439,
+     48.534,
+     47.59,
+     46.619,
+     45.633,
+     44.639,
+     43.644,
+     42.654,
+     41.672,
+     40.703,
+     39.749,
+     38.812,
+     37.894,
+     36.995,
+     36.118,
+     35.261,
+     34.427,
+     33.614,
+     32.823,
+     32.054,
+     31.306,
+     30.579
+    ],
+    "note": "for a composition kiloJoule assumes as typical (0.6% Mn, 0.02% P, 0.03% S, 0.1% Si, 0.15% Cu, 0.1% Ni, 0.05% Cr); the report finds the equation usually within 10% of measurements but sometimes over 20% off, and steels of one grade differ by up to 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   },
+   "density": {
+    "value": 7861.0,
+    "source": "MILHDBK5J",
+    "where": "Table 2.2.1.0(b), for AISI 1025"
+   },
+   "note": "A check on k: MIL-HDBK-5J gives 51.9 W/(m K) for AISI 1025 at 0 °C."
+  },
+  {
+   "name": "carbon steel A36",
+   "aliases": [
+    "ASTM A36",
+    "A36 steel",
+    "structural steel"
+   ],
+   "category": "alloy",
+   "description": "ASTM A36 structural carbon steel",
+   "conductivity": {
+    "form": "table",
+    "source": "Banovic2005",
+    "where": "Eq. (7-15), p. 109",
+    "T": [
+     273.15,
+     298.15,
+     323.15,
+     348.15,
+     373.15,
+     398.15,
+     423.15,
+     448.15,
+     473.15,
+     498.15,
+     523.15,
+     548.15,
+     573.15,
+     598.15,
+     623.15,
+     648.15,
+     673.15,
+     698.15,
+     723.15,
+     748.15,
+     773.15,
+     798.15,
+     823.15,
+     848.15,
+     873.15,
+     898.15,
+     923.15,
+     948.15,
+     973.15
+    ],
+    "values": [
+     47.471,
+     47.932,
+     48.124,
+     48.093,
+     47.879,
+     47.516,
+     47.033,
+     46.453,
+     45.797,
+     45.08,
+     44.318,
+     43.522,
+     42.701,
+     41.864,
+     41.017,
+     40.167,
+     39.318,
+     38.472,
+     37.635,
+     36.807,
+     35.992,
+     35.19,
+     34.403,
+     33.631,
+     32.877,
+     32.139,
+     31.418,
+     30.715,
+     30.029
+    ],
+    "note": "for a composition kiloJoule assumes as typical (0.8% Mn, 0.015% P, 0.025% S, 0.15% Si, 0.15% Cu, 0.05% Ni, 0.05% Cr); the report finds the equation usually within 10% of measurements but sometimes over 20% off, and steels of one grade differ by up to 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   },
+   "density": {
+    "value": 7850.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 16, for steel"
+   }
+  },
+  {
+   "name": "high-carbon steel",
+   "aliases": [
+    "carbon steel, high-carbon"
+   ],
+   "category": "alloy",
+   "description": "high-carbon steel (0.83% C, 0.27% Mn), annealed",
+   "conductivity": {
+    "form": "table",
+    "source": "Shelton1934",
+    "where": "Table 2, p. 447, specimen S1",
+    "T": [
+     373.15,
+     473.15,
+     573.15,
+     673.15,
+     773.15
+    ],
+    "values": [
+     45.8,
+     43.5,
+     41.3,
+     39.0,
+     36.7
+    ],
+    "note": "one specimen, within 2% of the lead standard it was measured against"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   },
+   "density": {
+    "value": 7850.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 16, for steel"
+   }
+  },
+  {
+   "name": "wrought iron",
+   "aliases": [],
+   "category": "alloy",
+   "description": "wrought iron (0.04% C, 0.27% Si, 0.14% P), as rolled",
+   "conductivity": {
+    "form": "table",
+    "source": "Shelton1934",
+    "where": "Table 2, p. 447, specimen C2",
+    "T": [
+     373.15,
+     473.15,
+     573.15,
+     673.15,
+     773.15
+    ],
+    "values": [
+     58.9,
+     54.3,
+     49.7,
+     45.1,
+     40.5
+    ],
+    "note": "one specimen, within 2% of the lead standard it was measured against"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   }
+  },
+  {
+   "name": "gray cast iron",
+   "aliases": [
+    "cast iron",
+    "grey cast iron"
+   ],
+   "category": "alloy",
+   "description": "gray cast iron (3.9% C, of which 3.3% is graphite, and 1.4% Si), as cast",
+   "conductivity": {
+    "form": "table",
+    "source": "Shelton1934",
+    "where": "Table 2, p. 447, specimen C3",
+    "T": [
+     373.15,
+     473.15,
+     573.15,
+     673.15,
+     773.15
+    ],
+    "values": [
+     55.0,
+     51.9,
+     48.8,
+     45.8,
+     42.6
+    ],
+    "note": "one specimen, within 2% of the lead standard it was measured against"
+   }
+  },
+  {
+   "name": "alloy steel 4130",
+   "aliases": [
+    "AISI 4130",
+    "4130 steel",
+    "SAE 4130",
+    "chromoly steel"
+   ],
+   "category": "alloy",
+   "description": "AISI 4130 low-alloy steel (0.3% C, 1% Cr, 0.2% Mo)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 2.3.1.0",
+    "T": [
+     33.15,
+     60.93,
+     88.71,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     875.37
+    ],
+    "values": [
+     12.006,
+     20.163,
+     25.546,
+     31.863,
+     36.38,
+     39.53,
+     41.278,
+     42.247,
+     42.663,
+     42.247,
+     41.434,
+     40.395,
+     39.253,
+     38.007,
+     36.536,
+     34.944,
+     33.351,
+     33.092
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   },
+   "density": {
+    "value": 7833.0,
+    "source": "MILHDBK5J",
+    "where": "Table 2.3.1.0"
+   }
+  },
+  {
+   "name": "alloy steel 4340",
+   "aliases": [
+    "AISI 4340",
+    "4340 steel",
+    "SAE 4340"
+   ],
+   "category": "alloy",
+   "description": "AISI 4340 low-alloy steel (0.4% C, 1.8% Ni, 0.8% Cr, 0.25% Mo)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 2.3.1.0",
+    "T": [
+     33.15,
+     60.93,
+     88.71,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1144.26
+    ],
+    "values": [
+     12.006,
+     20.25,
+     23.59,
+     28.315,
+     31.707,
+     34.407,
+     36.484,
+     37.782,
+     38.232,
+     38.197,
+     37.817,
+     37.176,
+     36.415,
+     35.515,
+     34.545,
+     33.161,
+     31.915,
+     30.409,
+     28.799,
+     27.017,
+     25.788,
+     26.757
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Banovic2005",
+    "where": "Eq. (7-2), p. 104",
+    "T_min": 273.15,
+    "T_max": 923.15,
+    "coefficients": [
+     51.11,
+     2.019,
+     -0.0030135,
+     1.829e-06
+    ],
+    "note": "for pure iron, and within about 3% for low-alloy steels"
+   },
+   "density": {
+    "value": 7833.0,
+    "source": "MILHDBK5J",
+    "where": "Table 2.3.1.0"
+   }
+  },
+  {
+   "name": "stainless steel 17-4PH",
+   "aliases": [
+    "17-4PH",
+    "17-4PH stainless steel",
+    "AISI 630",
+    "UNS S17400"
+   ],
+   "category": "alloy",
+   "description": "precipitation-hardening stainless steel 17-4PH (16% Cr, 4% Ni, 4% Cu)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 2.6.9.0",
+    "T": [
+     366.48,
+     394.26,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     723.15
+    ],
+    "values": [
+     17.259,
+     17.653,
+     18.086,
+     18.934,
+     19.748,
+     20.578,
+     21.426,
+     22.257,
+     22.603
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 2.6.9.0",
+    "T": [
+     258.15,
+     283.15,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1144.26
+    ],
+    "values": [
+     422.87,
+     435.85,
+     449.66,
+     475.62,
+     498.23,
+     523.35,
+     550.15,
+     583.22,
+     623.0,
+     665.28,
+     712.59,
+     763.67,
+     799.26,
+     795.91,
+     695.85,
+     553.08,
+     571.08,
+     602.9
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 7806.0,
+    "source": "MILHDBK5J",
+    "where": "Table 2.6.9.0, for condition H900"
+   }
+  },
+  {
+   "name": "stainless steel 301",
+   "aliases": [
+    "301 stainless steel",
+    "AISI 301",
+    "SS 301",
+    "type 301",
+    "301 stainless"
+   ],
+   "category": "alloy",
+   "description": "AISI type 301 stainless steel (17% Cr, 7% Ni)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 2.7.1.0",
+    "T": [
+     156.48,
+     172.04,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1144.26
+    ],
+    "values": [
+     10.294,
+     11.065,
+     12.375,
+     14.282,
+     15.59,
+     16.473,
+     17.205,
+     17.896,
+     18.588,
+     19.263,
+     19.955,
+     20.665,
+     21.426,
+     22.205,
+     22.967,
+     23.711,
+     24.403,
+     25.061,
+     25.719,
+     26.394
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 2.7.1.0",
+    "T": [
+     88.15,
+     116.48,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93,
+     866.48,
+     922.04,
+     977.59,
+     1033.15,
+     1088.71,
+     1144.26
+    ],
+    "values": [
+     284.49,
+     311.25,
+     337.33,
+     386.94,
+     424.12,
+     455.52,
+     484.41,
+     504.09,
+     523.35,
+     536.33,
+     549.31,
+     559.36,
+     567.31,
+     576.52,
+     586.15,
+     595.78,
+     606.67,
+     617.13,
+     624.67,
+     631.79,
+     638.49
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 7916.0,
+    "source": "MILHDBK5J",
+    "where": "Table 2.7.1.0"
+   }
+  },
+  {
+   "name": "aluminum 2024-T3",
+   "aliases": [
+    "2024-T3 aluminum",
+    "Al 2024-T3",
+    "2024-T3",
+    "aluminum 2024-T4",
+    "2024-T4 aluminum",
+    "2024-T4"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 2024 (4.4% Cu, 1.5% Mg, 0.6% Mn) in the T3 or T4 temper",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 3.2.3.0",
+    "T": [
+     33.15,
+     60.93,
+     88.71,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     732.04
+    ],
+    "values": [
+     36.155,
+     54.605,
+     66.062,
+     84.858,
+     101.06,
+     114.32,
+     125.48,
+     135.24,
+     146.14,
+     167.73,
+     179.82,
+     183.11,
+     180.34,
+     174.28,
+     170.22
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 3.2.3.0",
+    "T": [
+     87.59,
+     116.48,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     720.93
+    ],
+    "values": [
+     458.45,
+     562.29,
+     651.88,
+     764.93,
+     844.06,
+     904.35,
+     949.98,
+     973.01,
+     984.32,
+     1001.1,
+     1029.1,
+     1070.1,
+     1127.5,
+     1152.2
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 2768.0,
+    "source": "MILHDBK5J",
+    "where": "Table 3.2.3.0"
+   },
+   "note": "Above about 200 °C heating destroys the temper, and the handbook's curve climbs to the annealed alloy's."
+  },
+  {
+   "name": "aluminum 2024-O",
+   "aliases": [
+    "2024-O aluminum",
+    "Al 2024-O",
+    "2024-O"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 2024 (4.4% Cu, 1.5% Mg, 0.6% Mn), annealed (O)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 3.2.3.0",
+    "T": [
+     123.15,
+     144.26,
+     172.04,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     730.93
+    ],
+    "values": [
+     144.15,
+     150.68,
+     159.0,
+     166.24,
+     176.36,
+     182.07,
+     186.05,
+     188.13,
+     188.3,
+     187.27,
+     184.84,
+     180.69,
+     174.63,
+     170.81
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 3.2.3.0",
+    "T": [
+     87.59,
+     116.48,
+     144.26,
+     199.82,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     720.93
+    ],
+    "values": [
+     458.45,
+     562.29,
+     651.88,
+     764.93,
+     844.06,
+     904.35,
+     949.98,
+     973.01,
+     984.32,
+     1001.1,
+     1029.1,
+     1070.1,
+     1127.5,
+     1152.2
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 2768.0,
+    "source": "MILHDBK5J",
+    "where": "Table 3.2.3.0"
+   }
+  },
+  {
+   "name": "aluminum 5052",
+   "aliases": [
+    "5052 aluminum",
+    "Al 5052",
+    "aluminum 5052-O",
+    "UNS A95052"
+   ],
+   "category": "alloy",
+   "description": "aluminum alloy 5052 (2.5% Mg, 0.25% Cr)",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "MILHDBK5J",
+    "where": "Table 3.5.1.0",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     138.4587733097113
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for the O temper"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "MILHDBK5J",
+    "where": "Table 3.5.1.0",
+    "T_min": 273.15,
+    "T_max": 373.15,
+    "coefficients": [
+     962.964
+    ],
+    "note": "given at 212 °F, used from 0 °C to 100 °C"
+   },
+   "density": {
+    "value": 2685.0,
+    "source": "MILHDBK5J",
+    "where": "Table 3.5.1.0"
+   }
+  },
+  {
+   "name": "magnesium AZ31B",
+   "aliases": [
+    "AZ31B",
+    "AZ31B magnesium",
+    "UNS M11311"
+   ],
+   "category": "alloy",
+   "description": "magnesium alloy AZ31B (3% Al, 1% Zn)",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 4.2.1.0",
+    "T": [
+     172.04,
+     199.82,
+     227.59,
+     255.37,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37
+    ],
+    "values": [
+     54.882,
+     59.814,
+     64.608,
+     69.264,
+     77.589,
+     85.221,
+     91.781,
+     97.285,
+     102.36,
+     107.06,
+     110.82,
+     114.28,
+     117.74
+    ],
+    "note": "read from the figure's curve"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 4.2.1.0",
+    "T": [
+     245.37,
+     255.37,
+     283.15,
+     310.93,
+     366.48,
+     422.04,
+     477.59,
+     533.15,
+     588.71,
+     644.26,
+     699.82,
+     755.37,
+     810.93
+    ],
+    "values": [
+     946.22,
+     954.59,
+     978.46,
+     1002.3,
+     1049.2,
+     1096.9,
+     1144.3,
+     1191.1,
+     1238.5,
+     1286.2,
+     1333.1,
+     1380.4,
+     1427.7
+    ],
+    "note": "read from the figure's curve"
+   },
+   "density": {
+    "value": 1769.0,
+    "source": "MILHDBK5J",
+    "where": "Table 4.2.1.0"
+   }
+  },
+  {
+   "name": "Inconel 600",
+   "aliases": [
+    "alloy 600",
+    "UNS N06600"
+   ],
+   "category": "alloy",
+   "description": "nickel-chromium alloy Inconel 600 (72% Ni, 16% Cr, 8% Fe), UNS N06600",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.2.0",
+    "T": [
+     255.37,
+     366.48,
+     477.59,
+     588.71,
+     699.82,
+     810.93,
+     922.04,
+     1033.15,
+     1144.26
+    ],
+    "values": [
+     13.932,
+     15.404,
+     17.048,
+     18.865,
+     20.682,
+     22.413,
+     24.23,
+     26.134,
+     27.951
+    ],
+    "note": "read by eye from the figure's curve, to about 2%"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.2.0",
+    "T": [
+     255.37,
+     310.93,
+     366.48,
+     477.59,
+     588.71,
+     699.82,
+     810.93,
+     922.04,
+     1033.15,
+     1144.26
+    ],
+    "values": [
+     412.4,
+     441.71,
+     460.55,
+     483.58,
+     508.7,
+     533.82,
+     558.94,
+     579.87,
+     602.9,
+     628.02
+    ],
+    "note": "read by eye from the figure's curve, to about 2%"
+   },
+   "density": {
+    "value": 8415.0,
+    "source": "MILHDBK5J",
+    "where": "Table 6.3.2.0"
+   }
+  },
+  {
+   "name": "Inconel 625",
+   "aliases": [
+    "alloy 625",
+    "UNS N06625"
+   ],
+   "category": "alloy",
+   "description": "nickel-chromium alloy Inconel 625 (58% Ni, 22% Cr, 9% Mo, 3.6% Nb), UNS N06625",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.3.0",
+    "T": [
+     255.37,
+     366.48,
+     477.59,
+     588.71,
+     699.82,
+     810.93,
+     922.04,
+     1033.15,
+     1144.26,
+     1255.37
+    ],
+    "values": [
+     9.2594,
+     10.99,
+     12.634,
+     14.192,
+     15.923,
+     17.567,
+     19.211,
+     20.942,
+     22.846,
+     25.269
+    ],
+    "note": "read by eye from the figure's curve, to about 2%"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.3.0",
+    "T": [
+     255.37,
+     366.48,
+     477.59,
+     588.71,
+     699.82,
+     810.93,
+     922.04,
+     1033.15,
+     1144.26,
+     1255.37
+    ],
+    "values": [
+     399.84,
+     427.05,
+     454.27,
+     483.58,
+     512.88,
+     542.19,
+     569.4,
+     596.62,
+     623.83,
+     657.33
+    ],
+    "note": "read by eye from the figure's curve, to about 2%"
+   },
+   "density": {
+    "value": 8442.0,
+    "source": "MILHDBK5J",
+    "where": "Table 6.3.3.0"
+   }
+  },
+  {
+   "name": "Hastelloy X",
+   "aliases": [
+    "alloy X",
+    "UNS N06002"
+   ],
+   "category": "alloy",
+   "description": "nickel alloy Hastelloy X (47% Ni, 22% Cr, 18% Fe, 9% Mo), UNS N06002",
+   "conductivity": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.1.0",
+    "T": [
+     310.93,
+     366.48,
+     477.59,
+     588.71,
+     699.82,
+     810.93,
+     922.04,
+     1033.15,
+     1144.26
+    ],
+    "values": [
+     10.384,
+     11.25,
+     12.894,
+     14.884,
+     17.134,
+     19.471,
+     21.807,
+     24.144,
+     26.48
+    ],
+    "note": "read by eye from the figure's curve, to about 2%"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "MILHDBK5J",
+    "where": "Figure 6.3.1.0",
+    "T": [
+     299.82,
+     477.59,
+     588.71,
+     699.82,
+     810.93,
+     922.04,
+     1033.15,
+     1144.26
+    ],
+    "values": [
+     483.58,
+     491.95,
+     502.42,
+     517.07,
+     540.1,
+     573.59,
+     623.83,
+     697.1
+    ],
+    "note": "read by eye from the figure's curve, to about 2%"
+   },
+   "density": {
+    "value": 8221.0,
+    "source": "MILHDBK5J",
+    "where": "Table 6.3.1.0"
+   }
+  },
+  {
+   "name": "manganese bronze",
+   "aliases": [
+    "manganese bronze C86500",
+    "C86500",
+    "UNS C86500"
+   ],
+   "category": "alloy",
+   "description": "manganese bronze C86500 (58% Cu, 39% Zn), cast",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "MILHDBK5J",
+    "where": "Table 7.3.1.0(c)",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     86.53673331856956
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "MILHDBK5J",
+    "where": "Table 7.3.1.0(c)",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     376.812
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "density": {
+    "value": 8332.0,
+    "source": "MILHDBK5J",
+    "where": "Table 7.3.1.0(c)"
    }
   },
   {
@@ -5947,6 +7865,42 @@
      1900.0
     ]
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Robie1995",
+    "where": "p. 221",
+    "T": [
+     273.15,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0
+    ],
+    "values": [
+     224.7033559690498,
+     234.02023201293758,
+     234.6262076905888,
+     256.8579403644186,
+     268.71233955847094,
+     276.43852944852426,
+     282.23317186606425,
+     287.00523032756774,
+     291.17131311142,
+     294.95866109674023,
+     298.51876820294126,
+     301.9273813897295
+    ],
+    "extrapolated": [
+     273.15
+    ]
+   },
    "density": {
     "value": 9991.0,
     "source": "Swanson1953",
@@ -6245,6 +8199,50 @@
      400.0
     ]
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Robie1995",
+    "where": "p. 77",
+    "T": [
+     273.15,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0
+    ],
+    "values": [
+     434.6016151860794,
+     511.1980684372658,
+     517.0260594455083,
+     852.5518274914662,
+     1132.2953958871035,
+     1342.1030721838315,
+     1500.291399550412,
+     1621.8466405794688,
+     1719.257347431521,
+     1800.8492215469153,
+     1874.947964365998,
+     1944.8838564649072,
+     2014.8197485638166,
+     2088.0859212388646,
+     2168.0126550661894,
+     2254.5999500457915
+    ],
+    "extrapolated": [
+     273.15
+    ]
+   },
    "density": {
     "value": 3515.0,
     "source": "Swanson1953",
@@ -6286,6 +8284,50 @@
     "extrapolated": [
      350.0,
      400.0
+    ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Robie1995",
+    "where": "p. 77",
+    "T": [
+     273.15,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0
+    ],
+    "values": [
+     434.6016151860794,
+     511.1980684372658,
+     517.0260594455083,
+     852.5518274914662,
+     1132.2953958871035,
+     1342.1030721838315,
+     1500.291399550412,
+     1621.8466405794688,
+     1719.257347431521,
+     1800.8492215469153,
+     1874.947964365998,
+     1944.8838564649072,
+     2014.8197485638166,
+     2088.0859212388646,
+     2168.0126550661894,
+     2254.5999500457915
+    ],
+    "extrapolated": [
+     273.15
     ]
    },
    "density": {
@@ -6331,10 +8373,660 @@
      400.0
     ]
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Robie1995",
+    "where": "p. 77",
+    "T": [
+     273.15,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0
+    ],
+    "values": [
+     434.6016151860794,
+     511.1980684372658,
+     517.0260594455083,
+     852.5518274914662,
+     1132.2953958871035,
+     1342.1030721838315,
+     1500.291399550412,
+     1621.8466405794688,
+     1719.257347431521,
+     1800.8492215469153,
+     1874.947964365998,
+     1944.8838564649072,
+     2014.8197485638166,
+     2088.0859212388646,
+     2168.0126550661894,
+     2254.5999500457915
+    ],
+    "extrapolated": [
+     273.15
+    ]
+   },
    "density": {
     "value": 3515.0,
     "source": "Swanson1953",
     "where": "vol. 2, p. 6"
+   }
+  },
+  {
+   "name": "ATJ graphite, with grain",
+   "aliases": [
+    "ATJ graphite parallel to grain"
+   ],
+   "category": "ceramic",
+   "description": "ATJ molded graphite, heat flow along the grain (perpendicular to the molding pressure)",
+   "conductivity": {
+    "form": "table",
+    "source": "Ho1968",
+    "where": "Table 16a, p. 127, column 'ATJ perpendicular'",
+    "T": [
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0,
+     1900.0,
+     2000.0,
+     2200.0,
+     2400.0,
+     2600.0,
+     2800.0,
+     3000.0
+    ],
+    "values": [
+     58.0,
+     94.0,
+     120.0,
+     131.0,
+     131.0,
+     129.0,
+     124.0,
+     118.0,
+     106.0,
+     95.0,
+     85.0,
+     77.0,
+     70.0,
+     64.0,
+     59.0,
+     55.0,
+     52.0,
+     49.0,
+     47.0,
+     45.0,
+     44.0,
+     42.0,
+     41.0,
+     40.0,
+     38.0,
+     36.0,
+     35.0,
+     33.0,
+     31.0
+    ],
+    "extrapolated": [
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0
+    ]
+   },
+   "specific_heat": {
+    "form": "nasa9",
+    "source": "McBride2002",
+    "species": [
+     "C(gr)"
+    ],
+    "M": 12.0107,
+    "T_low": 200.0,
+    "T_high": 6000.0,
+    "fits": [
+     [
+      300.0,
+      600.0,
+      113285.676,
+      -1980.421677,
+      13.65384188,
+      -0.0463609644,
+      0.0001021333011,
+      -1.082893179e-07,
+      4.47225886e-11
+     ],
+     [
+      600.0,
+      2000.0,
+      335600.441,
+      -2596.528368,
+      6.94884191,
+      -0.00348483609,
+      1.844192445e-06,
+      -5.05520596e-10,
+      5.75063901e-14
+     ],
+     [
+      2000.0,
+      6000.0,
+      202310.5106,
+      -1138.235908,
+      3.7002795,
+      -0.0001833807727,
+      6.34368325e-08,
+      -7.06858948e-12,
+      3.33543598e-16
+     ]
+    ],
+    "check": "NASA's fit at 200 K is +0.03% from JANAF (C-002)"
+   },
+   "density": {
+    "value": 1730.0,
+    "source": "Ho1968",
+    "where": "remarks on Table 16a, the bulk density of ATJ graphite"
+   }
+  },
+  {
+   "name": "ATJ graphite, across grain",
+   "aliases": [
+    "ATJ graphite perpendicular to grain"
+   ],
+   "category": "ceramic",
+   "description": "ATJ molded graphite, heat flow across the grain (along the molding pressure)",
+   "conductivity": {
+    "form": "table",
+    "source": "Ho1968",
+    "where": "Table 16a, p. 127, column 'ATJ parallel'",
+    "T": [
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0,
+     1900.0,
+     2000.0,
+     2200.0,
+     2400.0,
+     2600.0,
+     2800.0,
+     3000.0
+    ],
+    "values": [
+     42.0,
+     67.0,
+     86.0,
+     97.0,
+     98.0,
+     98.0,
+     95.0,
+     90.0,
+     81.0,
+     73.0,
+     65.0,
+     59.0,
+     54.0,
+     49.0,
+     46.0,
+     43.0,
+     41.0,
+     39.0,
+     37.0,
+     36.0,
+     35.0,
+     34.0,
+     33.0,
+     32.0,
+     31.0,
+     29.0,
+     28.0,
+     27.0,
+     25.0
+    ],
+    "extrapolated": [
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0
+    ]
+   },
+   "specific_heat": {
+    "form": "nasa9",
+    "source": "McBride2002",
+    "species": [
+     "C(gr)"
+    ],
+    "M": 12.0107,
+    "T_low": 200.0,
+    "T_high": 6000.0,
+    "fits": [
+     [
+      300.0,
+      600.0,
+      113285.676,
+      -1980.421677,
+      13.65384188,
+      -0.0463609644,
+      0.0001021333011,
+      -1.082893179e-07,
+      4.47225886e-11
+     ],
+     [
+      600.0,
+      2000.0,
+      335600.441,
+      -2596.528368,
+      6.94884191,
+      -0.00348483609,
+      1.844192445e-06,
+      -5.05520596e-10,
+      5.75063901e-14
+     ],
+     [
+      2000.0,
+      6000.0,
+      202310.5106,
+      -1138.235908,
+      3.7002795,
+      -0.0001833807727,
+      6.34368325e-08,
+      -7.06858948e-12,
+      3.33543598e-16
+     ]
+    ],
+    "check": "NASA's fit at 200 K is +0.03% from JANAF (C-002)"
+   },
+   "density": {
+    "value": 1730.0,
+    "source": "Ho1968",
+    "where": "remarks on Table 16a, the bulk density of ATJ graphite"
+   }
+  },
+  {
+   "name": "pyrolytic graphite, parallel to layers",
+   "aliases": [
+    "pyrolytic graphite parallel"
+   ],
+   "category": "ceramic",
+   "description": "pyrolytic graphite, heat flow along its layers (basal planes)",
+   "conductivity": {
+    "form": "table",
+    "source": "Ho1968",
+    "where": "Table 16a, p. 127, column 'Pyrolytic parallel'",
+    "T": [
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0,
+     1900.0,
+     2000.0
+    ],
+    "values": [
+     4980.0,
+     4530.0,
+     3250.0,
+     2450.0,
+     2230.0,
+     2000.0,
+     1690.0,
+     1460.0,
+     1140.0,
+     930.0,
+     790.0,
+     680.0,
+     600.0,
+     530.0,
+     480.0,
+     440.0,
+     400.0,
+     370.0,
+     340.0,
+     320.0,
+     300.0,
+     280.0,
+     260.0,
+     250.0
+    ]
+   },
+   "specific_heat": {
+    "form": "nasa9",
+    "source": "McBride2002",
+    "species": [
+     "C(gr)"
+    ],
+    "M": 12.0107,
+    "T_low": 200.0,
+    "T_high": 6000.0,
+    "fits": [
+     [
+      300.0,
+      600.0,
+      113285.676,
+      -1980.421677,
+      13.65384188,
+      -0.0463609644,
+      0.0001021333011,
+      -1.082893179e-07,
+      4.47225886e-11
+     ],
+     [
+      600.0,
+      2000.0,
+      335600.441,
+      -2596.528368,
+      6.94884191,
+      -0.00348483609,
+      1.844192445e-06,
+      -5.05520596e-10,
+      5.75063901e-14
+     ],
+     [
+      2000.0,
+      6000.0,
+      202310.5106,
+      -1138.235908,
+      3.7002795,
+      -0.0001833807727,
+      6.34368325e-08,
+      -7.06858948e-12,
+      3.33543598e-16
+     ]
+    ],
+    "check": "NASA's fit at 200 K is +0.03% from JANAF (C-002)"
+   },
+   "density": {
+    "value": 2267.0,
+    "source": "Robie1995",
+    "where": "p. 76, from the molar volume of the graphite crystal, 5.298 cm^3"
+   },
+   "note": "The density is the graphite crystal's; pyrolytic graphite is a little lighter."
+  },
+  {
+   "name": "pyrolytic graphite, perpendicular to layers",
+   "aliases": [
+    "pyrolytic graphite perpendicular"
+   ],
+   "category": "ceramic",
+   "description": "pyrolytic graphite, heat flow across its layers (basal planes)",
+   "conductivity": {
+    "form": "table",
+    "source": "Ho1968",
+    "where": "Table 16a, p. 127, column 'Pyrolytic perpendicular'",
+    "T": [
+     100.0,
+     150.0,
+     200.0,
+     250.0,
+     273.0,
+     300.0,
+     350.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0,
+     1600.0,
+     1700.0,
+     1800.0,
+     1900.0,
+     2000.0
+    ],
+    "values": [
+     39.0,
+     23.0,
+     15.0,
+     11.6,
+     10.6,
+     9.5,
+     8.0,
+     7.0,
+     5.4,
+     4.4,
+     3.8,
+     3.2,
+     2.8,
+     2.5,
+     2.3,
+     2.1,
+     1.9,
+     1.7,
+     1.6,
+     1.5,
+     1.4,
+     1.3,
+     1.25,
+     1.2
+    ]
+   },
+   "specific_heat": {
+    "form": "nasa9",
+    "source": "McBride2002",
+    "species": [
+     "C(gr)"
+    ],
+    "M": 12.0107,
+    "T_low": 200.0,
+    "T_high": 6000.0,
+    "fits": [
+     [
+      300.0,
+      600.0,
+      113285.676,
+      -1980.421677,
+      13.65384188,
+      -0.0463609644,
+      0.0001021333011,
+      -1.082893179e-07,
+      4.47225886e-11
+     ],
+     [
+      600.0,
+      2000.0,
+      335600.441,
+      -2596.528368,
+      6.94884191,
+      -0.00348483609,
+      1.844192445e-06,
+      -5.05520596e-10,
+      5.75063901e-14
+     ],
+     [
+      2000.0,
+      6000.0,
+      202310.5106,
+      -1138.235908,
+      3.7002795,
+      -0.0001833807727,
+      6.34368325e-08,
+      -7.06858948e-12,
+      3.33543598e-16
+     ]
+    ],
+    "check": "NASA's fit at 200 K is +0.03% from JANAF (C-002)"
+   },
+   "density": {
+    "value": 2267.0,
+    "source": "Robie1995",
+    "where": "p. 76, from the molar volume of the graphite crystal, 5.298 cm^3"
+   },
+   "note": "The density is the graphite crystal's; pyrolytic graphite is a little lighter."
+  },
+  {
+   "name": "ice",
+   "aliases": [
+    "water ice"
+   ],
+   "category": "ceramic",
+   "description": "ordinary (hexagonal) ice of pure water",
+   "conductivity": {
+    "form": "table",
+    "source": "Yen1981",
+    "where": "Eq. (32) with Table 3's constants for above 195 K, pp. 15 and 16",
+    "T": [
+     195.0,
+     200.0,
+     205.0,
+     210.0,
+     215.0,
+     220.0,
+     225.0,
+     230.0,
+     235.0,
+     240.0,
+     245.0,
+     250.0,
+     255.0,
+     260.0,
+     265.0,
+     270.0,
+     273.15
+    ],
+    "values": [
+     3.0241,
+     2.9628,
+     2.9027,
+     2.8438,
+     2.7861,
+     2.7295,
+     2.6741,
+     2.6199,
+     2.5667,
+     2.5146,
+     2.4636,
+     2.4136,
+     2.3646,
+     2.3167,
+     2.2697,
+     2.2236,
+     2.1951
+    ],
+    "note": "a fit to scattered measurements; the report's single fit to all temperatures, Eq. (33), is 6% lower at 0 °C"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Yen1981",
+    "where": "Table 2, p. 13",
+    "T_min": 150.0,
+    "T_max": 273.15,
+    "coefficients": [
+     152.3286150430197,
+     7.1162919789064665
+    ],
+    "note": "a line through measurements above 150 K"
+   },
+   "density": {
+    "value": 917.0,
+    "source": "Yen1981",
+    "where": "p. 1, where measurements at 0 °C run from 916 to 918 kg/m^3"
+   }
+  },
+  {
+   "name": "soda-lime glass",
+   "aliases": [
+    "window glass",
+    "plate glass",
+    "float glass"
+   ],
+   "category": "glass",
+   "description": "soda-lime (window) glass",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     1.2
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     750.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "density": {
+    "value": 2500.0,
+    "source": "Gross1985",
+    "where": "Table 3, p. 21"
    }
   },
   {
@@ -6413,6 +9105,52 @@
      1.0,
      2.0
     ]
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Chase1998",
+    "where": "table O-038, SiO2 (l), whose rows below 1696 K are the glass",
+    "T": [
+     100.0,
+     200.0,
+     298.15,
+     300.0,
+     400.0,
+     500.0,
+     600.0,
+     700.0,
+     800.0,
+     900.0,
+     1000.0,
+     1100.0,
+     1200.0,
+     1300.0,
+     1400.0,
+     1500.0
+    ],
+    "values": [
+     268.85559122765846,
+     544.8345075169387,
+     735.3501663496121,
+     738.4125303947953,
+     874.0719289398395,
+     966.6751547409224,
+     1032.6324846923405,
+     1081.3640168896034,
+     1118.5617540688665,
+     1147.6542124981067,
+     1170.8549487969403,
+     1189.5786420079787,
+     1204.907105516749,
+     1217.5726437688381,
+     1229.0731522211292,
+     1239.508490570748
+    ]
+   },
+   "density": {
+    "value": 2203.0,
+    "source": "Robie1995",
+    "where": "p. 218, from the molar volume of silica glass, 27.27 cm^3"
    }
   },
   {
@@ -6877,6 +9615,17 @@
     "note": "least-squares line through 31 measurements on specimens of 11 to 16 kg/m^3, measured 1974-1979",
     "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     800.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for rock and glass fiber insulation"
+   },
    "density": {
     "value": 12.85,
     "source": "NISTInsulation",
@@ -6985,6 +9734,17 @@
     "note": "least-squares line through 77 measurements on specimens of 67 to 159 kg/m^3, measured 1948-1983; measured from 254.1 K to 328.2 K, used 5 K either side",
     "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     800.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for rock and glass fiber insulation"
+   },
    "density": {
     "value": 106.8,
     "source": "NISTInsulation",
@@ -7044,6 +9804,31 @@
     "note": "mean of 29 measurements on specimens of 37 to 128 kg/m^3, measured 1936-1962; measured from 293.3 K to 310.8 K, used 5 K either side",
     "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 15",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     900.0,
+     900.0,
+     900.0,
+     1200.0,
+     1200.0,
+     2000.0
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C; for mineral fiber of 130 kg/m^3"
+   },
    "density": {
     "value": 70.07,
     "source": "NISTInsulation",
@@ -7080,6 +9865,31 @@
     ],
     "note": "mean of 8 measurements on specimens of 84 to 230 kg/m^3, measured 1937-1956",
     "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 15",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     900.0,
+     900.0,
+     900.0,
+     1200.0,
+     1200.0,
+     2000.0
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C; for mineral fiber of 130 kg/m^3"
    },
    "density": {
     "value": 130.7,
@@ -7121,6 +9931,22 @@
     "note": "least-squares line through 9 measurements on specimens of 13 to 30 kg/m^3, measured 1960-1975",
     "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 20",
+    "T": [
+     273.15,
+     293.15,
+     373.15
+    ],
+    "values": [
+     1150.0,
+     1150.0,
+     1500.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
    "density": {
     "value": 22.38,
     "source": "NISTInsulation",
@@ -7159,6 +9985,22 @@
     ],
     "note": "least-squares line through 10 measurements on specimens of 29 to 35 kg/m^3, measured 1966-1975",
     "uncertainty": "±10% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 20",
+    "T": [
+     273.15,
+     293.15,
+     373.15
+    ],
+    "values": [
+     1150.0,
+     1150.0,
+     1500.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
    },
    "density": {
     "value": 33.54,
@@ -7213,6 +10055,17 @@
     "note": "mean of 22 measurements on specimens of 23 to 42 kg/m^3, measured 1965-1973",
     "uncertainty": "±12% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     1600.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for rigid urethane foam"
+   },
    "density": {
     "value": 32.26,
     "source": "NISTInsulation",
@@ -7266,6 +10119,17 @@
     ],
     "note": "least-squares line through 24 measurements on specimens of 129 to 187 kg/m^3, measured 1942-1975",
     "uncertainty": "±10% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     750.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for soda-lime glass, what the cells are made of"
    },
    "density": {
     "value": 150.4,
@@ -7583,6 +10447,28 @@
     "note": "least-squares line through 4 measurements on specimens of 146 kg/m^3, measured 1977; measured from 255.7 K to 325.9 K, used 5 K either side",
     "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 13",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     1050.0,
+     1050.0,
+     1050.0,
+     1060.0,
+     1070.0,
+     1080.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C; for ceramic fiber of 130 kg/m^3"
+   },
    "density": {
     "value": 146.1,
     "source": "NISTInsulation",
@@ -7838,6 +10724,17 @@
     "note": "mean of 115 measurements on specimens of 203 to 298 kg/m^3, measured 1932-1960, held constant: the specimens differ more than their temperatures do",
     "uncertainty": "±5% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     1250.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for fiber insulation board"
+   },
    "density": {
     "value": 255.7,
     "source": "NISTInsulation",
@@ -7873,6 +10770,18 @@
     "note": "least-squares line through 9 measurements on specimens of 529 to 558 kg/m^3, measured 1948-1960",
     "uncertainty": "±2% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
    "density": {
     "value": 545.7,
     "source": "NISTInsulation",
@@ -7903,6 +10812,26 @@
     ],
     "note": "mean of 2 measurements on specimens of 815 kg/m^3, measured 1949; measured from 292.2 K to 293.0 K, used 5 K either side",
     "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 11",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15
+    ],
+    "values": [
+     900.0,
+     900.0,
+     900.0,
+     800.0,
+     900.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C; leaves out the heat that drives water from gypsum, near 100 °C and above"
    },
    "density": {
     "value": 815.3,
@@ -7937,6 +10866,17 @@
     "note": "mean of 5 measurements on specimens of 682 to 830 kg/m^3, measured 1949-1957, held constant: the specimens differ more than their temperatures do; measured from 291.1 K to 324.4 K, used 5 K either side",
     "uncertainty": "±9% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     900.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for vermiculite plaster"
+   },
    "density": {
     "value": 749.1,
     "source": "NISTInsulation",
@@ -7965,6 +10905,17 @@
     ],
     "note": "mean of 2 measurements on specimens of 1668 to 1720 kg/m^3, measured 1950; measured from 284.2 K to 284.9 K, used 5 K either side",
     "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     840.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; for gypsum plaster"
    },
    "density": {
     "value": 1694.0,
@@ -7997,6 +10948,31 @@
     "note": "mean of 2 measurements on specimens of 2243 to 2331 kg/m^3, measured 1982; measured from 295.6 K to 295.7 K, used 5 K either side",
     "uncertainty": "±4% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 10",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     1000.0,
+     1000.0,
+     1200.0,
+     1200.0,
+     1500.0,
+     1500.0
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
    "density": {
     "value": 2287.0,
     "source": "NISTInsulation",
@@ -8026,6 +11002,36 @@
     ],
     "note": "mean of 3 measurements on specimens of 1572 to 1588 kg/m^3, measured 1960; measured from 292.5 K to 292.7 K, used 5 K either side",
     "uncertainty": "±1% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Fig. 23, p. 10",
+    "T": [
+     273.15,
+     293.15,
+     363.15,
+     448.15,
+     533.15,
+     623.15
+    ],
+    "values": [
+     900.0,
+     900.0,
+     980.0,
+     1060.0,
+     1110.0,
+     1190.0
+    ],
+    "estimated": [
+     273.15,
+     293.15,
+     363.15,
+     448.15,
+     533.15,
+     623.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C; read by eye"
    },
    "density": {
     "value": 1580.0,
@@ -8139,6 +11145,36 @@
     "note": "mean of 4 measurements on specimens of 1452 to 1522 kg/m^3, measured 1969-1982, held constant: the specimens differ more than their temperatures do",
     "uncertainty": "±12% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Fig. 23, p. 10",
+    "T": [
+     273.15,
+     293.15,
+     363.15,
+     448.15,
+     533.15,
+     623.15
+    ],
+    "values": [
+     900.0,
+     900.0,
+     980.0,
+     1060.0,
+     1110.0,
+     1190.0
+    ],
+    "estimated": [
+     273.15,
+     293.15,
+     363.15,
+     448.15,
+     533.15,
+     623.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C; for lightweight concrete, read by eye"
+   },
    "density": {
     "value": 1480.0,
     "source": "NISTInsulation",
@@ -8167,6 +11203,31 @@
     ],
     "note": "mean of 3 measurements on specimens of 644 to 785 kg/m^3, measured 1937; measured from 299.8 K to 306.5 K, used 5 K either side",
     "uncertainty": "±14% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 9",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     750.0,
+     750.0,
+     800.0,
+     900.0,
+     1200.0,
+     1500.0
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C; for common clay brick"
    },
    "density": {
     "value": 708.6,
@@ -8202,6 +11263,30 @@
     ],
     "note": "least-squares line through 5 measurements on specimens of 1583 to 1616 kg/m^3, measured 1948-1966",
     "uncertainty": "±4% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "nasa9",
+    "source": "McBride2002",
+    "species": [
+     "SiO2(a-qz)"
+    ],
+    "M": 60.0843,
+    "T_low": 200.0,
+    "T_high": 848.0,
+    "fits": [
+     [
+      300.0,
+      848.0,
+      -577689.55,
+      7214.66111,
+      -31.45730294,
+      0.0741217715,
+      -8.67007782e-06,
+      -1.080461312e-07,
+      8.31632491e-11
+     ]
+    ],
+    "check": "NASA's fit at 200 K is -0.14% from JANAF (O-037)"
    },
    "density": {
     "value": 1598.0,
@@ -8259,6 +11344,18 @@
     "note": "mean of 2 measurements on specimens of 346 kg/m^3, measured 1952, held constant: two measurements are too few for a line",
     "uncertainty": "±3% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
    "density": {
     "value": 346.2,
     "source": "NISTInsulation",
@@ -8286,10 +11383,1083 @@
     "note": "mean of 2 measurements on specimens of 498 to 499 kg/m^3, measured 1952, held constant: two measurements are too few for a line; measured from 293.9 K to 325.5 K, used 5 K either side",
     "uncertainty": "±4% (the measurements' scatter about the fit, one standard deviation)"
    },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
    "density": {
     "value": 498.8,
     "source": "NISTInsulation",
     "where": "the mean bulk density of the specimens behind k"
+   }
+  },
+  {
+   "name": "clay brick",
+   "aliases": [
+    "common brick",
+    "brick",
+    "building brick",
+    "red brick"
+   ],
+   "category": "building",
+   "description": "common clay building brick",
+   "conductivity": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 9",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     0.72,
+     0.72,
+     0.75,
+     0.8,
+     0.85,
+     0.9
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 9",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     750.0,
+     750.0,
+     800.0,
+     900.0,
+     1200.0,
+     1500.0
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "density": {
+    "value": 1900.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 9"
+   }
+  },
+  {
+   "name": "gypsum board, Type X",
+   "aliases": [
+    "Type X gypsum board",
+    "fire-rated gypsum board"
+   ],
+   "category": "building",
+   "description": "fire-rated gypsum board, with glass fiber",
+   "conductivity": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 11",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15
+    ],
+    "values": [
+     0.16,
+     0.16,
+     0.13,
+     0.13,
+     0.17
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 11",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15
+    ],
+    "values": [
+     900.0,
+     900.0,
+     900.0,
+     800.0,
+     900.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C; leaves out the heat that drives water from gypsum, near 100 °C and above"
+   },
+   "density": {
+    "value": 770.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 11"
+   }
+  },
+  {
+   "name": "calcium silicate board",
+   "aliases": [
+    "Marinite I",
+    "Marinite",
+    "calcium silicate"
+   ],
+   "category": "insulation",
+   "description": "calcium silicate insulating board (Marinite I)",
+   "conductivity": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 12",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     0.13,
+     0.13,
+     0.12,
+     0.12,
+     0.12,
+     0.15
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 12",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     773.15,
+     1073.15
+    ],
+    "values": [
+     1120.0,
+     1120.0,
+     1170.0,
+     1260.0,
+     1430.0,
+     1600.0
+    ],
+    "estimated": [
+     1073.15
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "density": {
+    "value": 740.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 12"
+   }
+  },
+  {
+   "name": "hardboard",
+   "aliases": [
+    "high-density fiberboard"
+   ],
+   "category": "building",
+   "description": "hardboard",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.2
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     1250.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "density": {
+    "value": 1000.0,
+    "source": "Gross1985",
+    "where": "Table 3, p. 21"
+   }
+  },
+  {
+   "name": "carpet and pad",
+   "aliases": [
+    "carpet"
+   ],
+   "category": "building",
+   "description": "carpet with its pad",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     1400.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "density": {
+    "value": 300.0,
+    "source": "Gross1985",
+    "where": "Table 3, p. 21"
+   }
+  },
+  {
+   "name": "flexible polyurethane foam",
+   "aliases": [
+    "flexible urethane foam"
+   ],
+   "category": "insulation",
+   "description": "flexible urethane foam",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.04
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Gross1985",
+    "where": "Table 3, p. 21",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     1700.0
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C"
+   },
+   "density": {
+    "value": 50.0,
+    "source": "Gross1985",
+    "where": "Table 3, p. 21"
+   }
+  },
+  {
+   "name": "red oak",
+   "aliases": [
+    "northern red oak"
+   ],
+   "category": "building",
+   "description": "northern red oak, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1765
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.65 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 728.0,
+    "source": "Glass2021",
+    "where": "specific gravity 0.65 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "white oak",
+   "aliases": [],
+   "category": "building",
+   "description": "white oak, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1935
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.72 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 806.4,
+    "source": "Glass2021",
+    "where": "specific gravity 0.72 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "sugar maple",
+   "aliases": [
+    "hard maple",
+    "rock maple"
+   ],
+   "category": "building",
+   "description": "sugar (hard) maple, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1789
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.66 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 739.2,
+    "source": "Glass2021",
+    "where": "specific gravity 0.66 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "red maple",
+   "aliases": [
+    "soft maple"
+   ],
+   "category": "building",
+   "description": "red (soft) maple, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1546
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.56 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 627.2,
+    "source": "Glass2021",
+    "where": "specific gravity 0.56 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "yellow birch",
+   "aliases": [
+    "birch"
+   ],
+   "category": "building",
+   "description": "yellow birch, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1789
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.66 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 739.2,
+    "source": "Glass2021",
+    "where": "specific gravity 0.66 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "American beech",
+   "aliases": [
+    "beech"
+   ],
+   "category": "building",
+   "description": "American beech, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1838
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.68 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 761.6,
+    "source": "Glass2021",
+    "where": "specific gravity 0.68 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "white ash",
+   "aliases": [
+    "ash"
+   ],
+   "category": "building",
+   "description": "white ash, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1716
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.63 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 705.6,
+    "source": "Glass2021",
+    "where": "specific gravity 0.63 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "shagbark hickory",
+   "aliases": [
+    "hickory"
+   ],
+   "category": "building",
+   "description": "shagbark hickory, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.2056
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.77 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 862.4,
+    "source": "Glass2021",
+    "where": "specific gravity 0.77 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "black cherry",
+   "aliases": [
+    "cherry"
+   ],
+   "category": "building",
+   "description": "black cherry, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1474
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.53 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 593.6,
+    "source": "Glass2021",
+    "where": "specific gravity 0.53 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "yellow poplar",
+   "aliases": [
+    "poplar",
+    "tulip poplar"
+   ],
+   "category": "building",
+   "description": "yellow (tulip) poplar, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1304
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.46 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 515.2,
+    "source": "Glass2021",
+    "where": "specific gravity 0.46 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "Douglas fir",
+   "aliases": [],
+   "category": "building",
+   "description": "Douglas fir, coast type, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1425
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.51 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 571.2,
+    "source": "Glass2021",
+    "where": "specific gravity 0.51 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "southern pine",
+   "aliases": [
+    "southern yellow pine",
+    "loblolly pine",
+    "yellow pine"
+   ],
+   "category": "building",
+   "description": "southern yellow pine (loblolly), at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1498
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.54 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 604.8,
+    "source": "Glass2021",
+    "where": "specific gravity 0.54 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "ponderosa pine",
+   "aliases": [],
+   "category": "building",
+   "description": "ponderosa pine, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1206
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.42 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 470.4,
+    "source": "Glass2021",
+    "where": "specific gravity 0.42 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "Sitka spruce",
+   "aliases": [],
+   "category": "building",
+   "description": "Sitka spruce, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1206
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.42 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 470.4,
+    "source": "Glass2021",
+    "where": "specific gravity 0.42 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "white spruce",
+   "aliases": [],
+   "category": "building",
+   "description": "white spruce, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1085
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.37 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 414.4,
+    "source": "Glass2021",
+    "where": "specific gravity 0.37 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "balsam fir",
+   "aliases": [],
+   "category": "building",
+   "description": "balsam fir, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1085
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.37 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 414.4,
+    "source": "Glass2021",
+    "where": "specific gravity 0.37 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "western hemlock",
+   "aliases": [
+    "hemlock"
+   ],
+   "category": "building",
+   "description": "western hemlock, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1352
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.48 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 537.6,
+    "source": "Glass2021",
+    "where": "specific gravity 0.48 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "western redcedar",
+   "aliases": [
+    "cedar"
+   ],
+   "category": "building",
+   "description": "western redcedar, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.09879
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.33 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 369.6,
+    "source": "Glass2021",
+    "where": "specific gravity 0.33 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "redwood",
+   "aliases": [],
+   "category": "building",
+   "description": "redwood, old growth, at 12% moisture content",
+   "conductivity": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eq. (4-17), p. 4-13",
+    "T_min": 273.15,
+    "T_max": 323.15,
+    "coefficients": [
+     0.1182
+    ],
+    "note": "a room-temperature value, used from 0 °C to 50 °C; across the grain, for a specific gravity of 0.41 and 12% moisture; k rises 2-3% per 10 °C, and the handbook says actual wood varies by as much as 20%"
+   },
+   "specific_heat": {
+    "form": "polynomial",
+    "source": "Glass2021",
+    "where": "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+    "T_min": 280.0,
+    "T_max": 420.0,
+    "coefficients": [
+     -222.161,
+     6.28468
+    ],
+    "note": "for wood of any species at 12% moisture; dry wood takes about a quarter less heat per kilogram"
+   },
+   "density": {
+    "value": 459.2,
+    "source": "Glass2021",
+    "where": "specific gravity 0.41 in Table 4-7, pp. 4-15 and 4-16, times 1.12 for the moisture"
+   }
+  },
+  {
+   "name": "polyvinyl chloride",
+   "aliases": [
+    "PVC",
+    "poly(vinyl chloride)",
+    "vinyl"
+   ],
+   "category": "polymer",
+   "description": "solid poly(vinyl chloride), PVC",
+   "conductivity": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 18",
+    "T": [
+     273.15,
+     293.15,
+     373.15
+    ],
+    "values": [
+     0.16,
+     0.16,
+     0.16
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 18",
+    "T": [
+     273.15,
+     293.15,
+     373.15
+    ],
+    "values": [
+     950.0,
+     950.0,
+     1500.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "density": {
+    "value": 1400.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 18"
+   }
+  },
+  {
+   "name": "polystyrene, solid",
+   "aliases": [
+    "solid polystyrene"
+   ],
+   "category": "polymer",
+   "description": "solid polystyrene",
+   "conductivity": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 19",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     573.15
+    ],
+    "values": [
+     0.15,
+     0.15,
+     0.16,
+     0.16,
+     0.18
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 19",
+    "T": [
+     273.15,
+     293.15,
+     373.15,
+     473.15,
+     573.15
+    ],
+    "values": [
+     1160.0,
+     1160.0,
+     1850.0,
+     2080.0,
+     2320.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C; straight across the glass transition near 100 °C"
+   },
+   "density": {
+    "value": 1050.0,
+    "source": "Gross1985",
+    "where": "Table 2, p. 19"
    }
   },
   {
@@ -8324,6 +12494,22 @@
     ],
     "note": "least-squares line through 7 measurements on specimens of 1175 to 1191 kg/m^3, measured 1950-1978",
     "uncertainty": "±6% (the measurements' scatter about the fit, one standard deviation)"
+   },
+   "specific_heat": {
+    "form": "table",
+    "source": "Gross1985",
+    "where": "Table 2, p. 17",
+    "T": [
+     273.15,
+     293.15,
+     373.15
+    ],
+    "values": [
+     1300.0,
+     1300.0,
+     1800.0
+    ],
+    "note": "held at its 20 °C value down to 0 °C"
    },
    "density": {
     "value": 1182.0,

@@ -77,7 +77,37 @@
     where they span under 20 K or ``SRD81_FIT`` says the specimens differ
     more than their temperatures; it holds over the temperatures measured.
     The density is the specimens' mean bulk density. The database has no
-    specific heats.
+    specific heats: for some of these materials they come from NBSIR
+    85-3223 (Gross, 1985) for a similar product, and for wood from the
+    Wood Handbook's equation (Glass and Zelinka, 2021) at 12% moisture.
+
+    Gaps in these are filled from:
+
+    - U.S. Geological Survey Bulletin 2131 (Robie and Hemingway, 1995):
+      specific heat of gold, platinum, diamond and thorium dioxide, and
+      the densities of silicon, fused quartz and pyrolytic graphite.
+    - The NIST-JANAF tables: specific heat of silica glass and silicon.
+    - MIL-HDBK-5J (2003): low-alloy, precipitation-hardening and
+      austenitic steels, aluminum 2024 and 5052, magnesium AZ31B,
+      nickel alloys, Ti-6Al-4V, beryllium copper and manganese bronze.
+      ``tools/digitize_milhdbk5.py`` reads its curves into
+      ``milhdbk5j_curves.csv``; those that are scans are read by eye into
+      ``milhdbk5j_readings.csv``. For Inconel 718, Ti-6Al-4V and
+      beryllium copper, NIST's low-temperature fits are the entries
+      named "..., cryogenic".
+    - NIST NCSTAR 1-3E (Banovic, McCowan and Luecke, 2005): specific heat
+      of carbon and low-alloy steels, and the conductivity of carbon
+      steels, from a composition kiloJoule assumes for each grade.
+    - Shelton (1934): wrought iron, cast iron and a high-carbon steel.
+    - NSRDS-NBS 16: ATJ and pyrolytic graphite.
+    - Glass and Zelinka (2021): woods by species, at 12% moisture.
+    - Yen (CRREL Report 81-10, 1981): ice.
+    - Gross (1985): brick, glass, boards, plastics and foams.
+
+    Real surfaces (``kilojoule/solid_data/surfaces.json``, for
+    ``kilojoule.solid.Surface``) are ``tools/solid_sources/surfaces.csv``:
+    solar absorptivity and emissivity of paints, coatings, anodized
+    aluminum, and finished or oxidized metals.
 
     Materials without a public source for a property are kept, and that
     property is left out: kilojoule.solid raises an error that says so.
@@ -100,6 +130,7 @@ log = logging.getLogger("build_solid_tables")
 HERE = Path(__file__).resolve().parent
 SOURCE_DIR = HERE / "solid_sources"
 OUT = HERE.parent / "kilojoule" / "solid_data" / "solids.json"
+SURFACES_FILE = "surfaces.csv"  # built into surfaces.json, beside OUT
 
 CEA_COMMIT = "62ecfcc64ce9b87461417c42b0aef437a77864eb"  # as in build_combustion_tables.py
 THERMO_URL = f"https://raw.githubusercontent.com/nasa/cea/{CEA_COMMIT}/data/thermo.inp"
@@ -109,13 +140,20 @@ R = 8.314472  # J/(mol K), the value NASA/TP-2002-211556 uses
 NBS8 = "Powell1966"  # NSRDS-NBS 8
 NBS16 = "Ho1968"  # NSRDS-NBS 16
 NASA = "McBride2002"  # NASA Glenn, as distributed with NASA CEA
-JANAF = "Chase1998"  # NIST-JANAF, used here only to check NASA's fits
+JANAF = "Chase1998"  # NIST-JANAF: glass and silicon, and a check on NASA's fits
 C539 = "Swanson1953"  # NBS Circular 539
 PUBCHEM = "PubChem"
 TPRC = "Touloukian1966"  # NASA CR-71699
 ANL = "Kim1975"  # ANL-75-55
 CRYO = "NISTCryogenics"  # NIST's cryogenic material properties pages
 SRD81 = "NISTInsulation"  # NIST SRD 81, building and insulation materials
+USGS = "Robie1995"  # USGS Bulletin 2131
+MIL = "MILHDBK5J"  # MIL-HDBK-5J
+NCSTAR = "Banovic2005"  # NIST NCSTAR 1-3E
+SHELTON = "Shelton1934"  # RP669
+FPL = "Glass2021"  # Wood Handbook, chapter 4
+GROSS = "Gross1985"  # NBSIR 85-3223
+YEN = "Yen1981"  # CRREL Report 81-10
 
 FORMULA = re.compile(r"^(?:[A-Z][a-z]?\d*)+$")  # as in kilojoule.solid
 CAL = Decimal("4.184")  # J per thermochemical calorie
@@ -141,13 +179,43 @@ TABLES = {
     "NBS16 2b": (NBS16, "Table 2b, p. 20", "nbs16_table2b_metals.csv"),
     "TPRC k": (TPRC, {c: t[0] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_k.csv"),
     "TPRC elements k": (TPRC, {"Beryllium": "Table I-2, p. 10"}, "touloukian1966_elements_k.csv"),
+    "NBS16 16a": (NBS16, "Table 16a, p. 127", "nbs16_table16a_graphites.csv"),
 }
-# The source tables of specific heat: cal g^-1 K^-1 against T in K
+# The source tables of specific heat: cal g^-1 K^-1 against T in K, or
+# J mol^-1 K^-1 where a fourth item gives the molar masses in g/mol
 CP_TABLES = {
     "TPRC c_p": (TPRC, {c: t[1] for c, t in TPRC_TABLES.items()}, "touloukian1966_alloys_cp.csv"),
     "TPRC elements c_p": (TPRC, {"Beryllium": "Table V-2, p. 282"},
                           "touloukian1966_elements_cp.csv"),
+    "USGS c_p": (USGS, {"Gold": "p. 70", "Platinum": "p. 103", "Diamond": "p. 77",
+                        "ThO2": "p. 221"}, "usgs2131_cp.csv",
+                 {"Gold": "196.967", "Platinum": "195.08", "Diamond": "12.011",
+                  "ThO2": "264.037"}),
+    "JANAF c_p": (JANAF, {"Silica glass": "table O-038, SiO2 (l), whose rows below 1696 K are "
+                                          "the glass",
+                          "Silicon": "table Si-002"}, "janaf_cp.csv",
+                  {"Silica glass": "60.0843", "Silicon": "28.0855"}),
 }
+
+BTU_K = Decimal("1055.05585262") / (3600 * Decimal("0.3048") * Decimal(5) / 9)
+# W/(m K) per Btu/(h ft degF)
+BTU_C = Decimal("4186.8")  # J/(kg K) per Btu/(lb degF)
+LB_IN3 = Decimal("0.45359237") / Decimal("0.0254") ** 3  # kg/m^3 per lb/in^3
+
+# The source tables with one value to a row (material, property, T, value,
+# where): source, file, unit of T, {property: factor to SI units}, note
+ROW_TABLES = {
+    "MIL curves": (MIL, "milhdbk5j_curves.csv", "F", {"K": BTU_K, "C": BTU_C},
+                   "read from the figure's curve"),
+    "MIL readings": (MIL, "milhdbk5j_readings.csv", "F", {"K": BTU_K, "C": BTU_C},
+                     "read by eye from the figure's curve, to about 2%"),
+    "Shelton": (SHELTON, "shelton1934.csv", "C", {"k": Decimal(100)},
+                "one specimen, within 2% of the lead standard it was measured against"),
+    "Gross": (GROSS, "gross1985.csv", "C", {"k": Decimal(1), "c": Decimal(1)}, ""),
+}
+T_ICE_POINT = 273.15  # K
+T_ROOM = (T_ICE_POINT, T_ICE_POINT + 50)  # K: where a room-temperature value is used
+AT_ROOM = "a room-temperature value, used from 0 °C to 50 °C"
 
 # NASA CR-71699, Chapter III: the transcribed emissivities, and each
 # column's table in the report
@@ -343,7 +411,7 @@ JANAF_CP_200K = {
     "Ta(cr)": ("Ta-001", 24.085), "Ti(a)": ("Ti-001", 22.367), "Zn(cr)": ("Zn-001", 24.050),
     "Zr(a)": ("Zr-001", 23.873), "AL2O3(a)": ("Al-096", 51.120), "BeO(a)": ("Be-044", 14.159),
     "MgO(cr)": ("Mg-008", 26.681), "TiO2(cr)": ("O-043", 42.012),
-    "SiO2(a-qz)": ("O-037", 32.639),
+    "SiO2(a-qz)": ("O-037", 32.639), "C(gr)": ("C-002", 5.006),
 }
 T_LOW = 200.0  # K, the lowest temperature a checked fit is used at
 CHECK_TOLERANCE = 0.01
@@ -377,6 +445,119 @@ def nist(page, *fits):
     return Nist(page, fits)
 
 
+@dataclass(frozen=True)
+class Rows:
+    """A property from one of the ROW_TABLES. A table that starts above
+    ``low`` (K) is held at its first value down to there."""
+
+    table: str  # key in ROW_TABLES
+    material: str
+    prop: str
+    low: float = None
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class Computed:
+    """A property tabulated here from a source's equation, value(T) in SI units"""
+
+    source: str
+    where: str
+    value: object
+    T: tuple
+    note: str = ""
+
+
+def room(source, where, value, factor=1, note=""):
+    """A constant given at room temperature, used from 0 degC to 50 degC"""
+    return Poly(source, where, (value,), *T_ROOM, factor=Decimal(factor),
+                note="; ".join(n for n in (AT_ROOM, note) if n))
+
+
+def gross_c(material, note=""):
+    """The specific heat of a material in NBSIR 85-3223, Table 2"""
+    return Rows("Gross", material, "c", T_ICE_POINT, note)
+
+
+def gross_k(material, note=""):
+    """The conductivity of a material in NBSIR 85-3223, Table 2"""
+    return Rows("Gross", material, "k", T_ICE_POINT, note)
+
+
+def gross3(value, material):
+    """A specific heat from NBSIR 85-3223's table of room-temperature values"""
+    return room(GROSS, "Table 3, p. 21", value, note=f"for {material}")
+
+
+def mil_density(value, where):
+    """A density printed in lb/in^3 in MIL-HDBK-5J"""
+    return float(f"{Decimal(value) * LB_IN3:.4g}"), MIL, where
+
+
+# NIST NCSTAR 1-3E, for ferritic steels: one specific heat for all of them, and
+# the conductivity from the composition in weight percent
+STEEL_CP = Poly(NCSTAR, "Eq. (7-2), p. 104", ("51.11", "2.019", "-3.0135E-3", "1.829E-6"),
+                273.15, 923.15, note="for pure iron, and within about 3% for low-alloy steels")
+
+
+def steel_k(Mn=0, P=0, S=0, Si=0, Cu=0, Ni=0, Cr=0):
+    """Eq. (7-15) of NIST NCSTAR 1-3E: k in W/(m K) against T in K of a carbon or
+    very low-alloy steel, from its resistivity and the Lorenz number"""
+    def k(T):
+        return 2.84648e-2 * T / (0.01 * (
+            (10.1169 - 9.7947) + 6.1995 * Mn + 14.3269 * P - 10.3715 * S + 11.7499 * Si
+            + 3.8815 * Cu + 2.9775 * Ni + 5.5696 * Cr
+            - 1.506 + 0.02276 * T + 4.1966e-5 * T**2 + 2.5879e-8 * T**3))
+    return k
+
+
+def carbon_steel(**composition):
+    """The conductivity of a carbon steel of a composition kiloJoule assumes"""
+    listed = ", ".join(f"{v:g}% {n}" for n, v in composition.items())
+    return Computed(
+        NCSTAR, "Eq. (7-15), p. 109", steel_k(**composition),
+        tuple(273.15 + 25 * n for n in range(29)),
+        f"for a composition kiloJoule assumes as typical ({listed}); the report finds the "
+        "equation usually within 10% of measurements but sometimes over 20% off, and steels "
+        "of one grade differ by up to 20%")
+
+
+# The Wood Handbook's equations, at 12% moisture content
+MC = 12  # %
+
+
+def wood_k(G):
+    """Eq. (4-17): k in W/(m K) across the grain, for a specific gravity G above 0.3"""
+    return room(FPL, "Eq. (4-17), p. 4-13",
+                f"{G * (0.1941 + 0.004064 * MC) + 0.01864:.4g}",
+                note=f"across the grain, for a specific gravity of {G:g} and {MC}% moisture; "
+                     "k rises 2-3% per 10 °C, and the handbook says actual wood varies by "
+                     "as much as 20%")
+
+
+def wood_cp():
+    """Eqs. (4-18a) to (4-20): c_p = (c_p0 + c_pw x/100)/(1 + x/100) + A_c in kJ/(kg K), a line in T"""
+    x = MC / 100
+    constant = (0.1031 + 4.18 * x) / (1 + x) + MC * (-0.06191 - 1.33e-4 * MC)
+    slope = 0.003867 / (1 + x) + MC * 2.36e-4
+    return Poly(FPL, "Eqs. (4-18a), (4-19) and (4-20), p. 4-14",
+                (f"{constant:.6g}", f"{slope:.6g}"), 280, 420, factor=Decimal(1000),
+                note=f"for wood of any species at {MC}% moisture; dry wood takes about a "
+                     "quarter less heat per kilogram")
+
+
+WOOD_CP = wood_cp()
+
+
+def wood(name, aliases, description, G):
+    """A species in the Wood Handbook's Table 4-7, at 12% moisture"""
+    return Material(name, aliases, "building", f"{description}, at {MC}% moisture content",
+                    wood_k(G), WOOD_CP,
+                    (float(f"{1000 * G * (1 + MC / 100):.4g}"), FPL,
+                     f"specific gravity {G:g} in Table 4-7, pp. 4-15 and 4-16, times "
+                     f"{1 + MC / 100:g} for the moisture"))
+
+
 @dataclass
 class Material:
     """One material: its names, and where each property comes from."""
@@ -403,6 +584,8 @@ def tprc_density(value, column):
     return (value, TPRC, TPRC_TABLES[column][2] + ", at 300 K")
 
 
+GYPSUM_WATER = "leaves out the heat that drives water from gypsum, near 100 °C and above"
+
 MATERIALS = [
     # Pure metals
     Material("aluminum", ("aluminium", "Al"), "metal", "pure aluminum",
@@ -412,7 +595,7 @@ MATERIALS = [
              ("NBS8 2b", "Copper"), ("Cu(cr)",), (8932, C539, "vol. 1, p. 15"), "Cu",
              emissivity=emissivity_spec("Copper")),
     Material("gold", ("Au",), "metal", "pure gold",
-             ("NBS8 2b", "Gold"), (), (19302, C539, "vol. 1, p. 33"), "Au"),
+             ("NBS8 2b", "Gold"), ("USGS c_p", "Gold"), (19302, C539, "vol. 1, p. 33"), "Au"),
     Material("iron", ("Fe", "pure iron"), "metal", "pure iron",
              ("NBS8 2b", "Iron"), ("Fe(a)", "Fe(c)", "Fe(d)"), (7874, C539, "vol. 4, p. 3"), "Fe",
              emissivity=emissivity_spec("Iron")),
@@ -422,7 +605,7 @@ MATERIALS = [
              (7874, C539, "vol. 4, p. 3 (pure iron)"),
              emissivity=emissivity_spec("Iron", "the report's curve for iron, from pure and Armco specimens")),
     Material("platinum", ("Pt",), "metal", "pure platinum",
-             ("NBS8 2b", "Platinum"), (), (21472, C539, "vol. 1, p. 31"), "Pt"),
+             ("NBS8 2b", "Platinum"), ("USGS c_p", "Platinum"), (21472, C539, "vol. 1, p. 31"), "Pt"),
     Material("silver", ("Ag",), "metal", "pure silver",
              ("NBS8 2b", "Silver"), ("Ag(cr)",), (10500, C539, "vol. 1, p. 24"), "Ag"),
     Material("tungsten", ("W", "wolfram"), "metal", "pure tungsten",
@@ -466,6 +649,9 @@ MATERIALS = [
              ("NBS16 2b", "Zinc"), ("Zn(cr)",), (7134, C539, "vol. 1, p. 18"), "Zn"),
     Material("zirconium", ("Zr",), "metal", "polycrystalline zirconium, 99.95% pure",
              ("NBS16 2b", "Zirconium"), ("Zr(a)", "Zr(b)"), (6505, C539, "vol. 2, p. 12"), "Zr"),
+    Material("silicon", ("Si",), "metal", "crystalline silicon (a semiconductor)",
+             None, ("JANAF c_p", "Silicon"), (2330, USGS, "p. 108, from the molar volume, 12.056 cm^3"), "Si",
+             "kiloJoule has no public source for the conductivity of silicon yet."),
     # Engineering alloys
     Material("aluminum 2219-T852", ("2219-T852 aluminum", "Al 2219-T852", "2219-T852"), "alloy",
              "aluminum alloy 2219 (6.3% Cu) in the T852 temper",
@@ -546,6 +732,7 @@ MATERIALS = [
     Material("aluminum 5083", ("5083 aluminum", "Al 5083", "UNS A95083"), "alloy",
              "aluminum alloy 5083 (4.4% Mg, 0.7% Mn), UNS A95083",
              nist("5083 Aluminum", 1), nist("5083 Aluminum", 2),
+             mil_density("0.096", "Section 3.5.2"),
              note="NIST gives the same specific-heat fit for 3003, 5083 and 6061."),
     Material("aluminum 6063-T5", ("6063-T5 aluminum", "Al 6063-T5", "6063-T5", "UNS A96063"),
              "alloy", "aluminum alloy 6063 (0.7% Mg, 0.4% Si) in the T5 temper, UNS A96063",
@@ -582,7 +769,15 @@ MATERIALS = [
     Material("Inconel 718", ("alloy 718", "IN718", "UNS N07718"), "alloy",
              "nickel-chromium alloy Inconel 718 (50-55% Ni, 17-21% Cr, 5% Nb, 3% Mo), "
              "UNS N07718",
-             nist("Inconel 718", 1)),
+             Rows("MIL curves", "Inconel 718", "K"), Rows("MIL curves", "Inconel 718", "C"),
+             mil_density("0.297", "Table 6.3.5.0"),
+             note="'Inconel 718, cryogenic' has NIST's conductivity below 300 K. At 295 K the "
+                  "two sources differ by 17%, more than most: 718's conductivity depends on "
+                  "its heat treatment."),
+    Material("Inconel 718, cryogenic", ("alloy 718, cryogenic", "IN718, cryogenic"), "alloy",
+             "nickel-chromium alloy Inconel 718 (50-55% Ni, 17-21% Cr, 5% Nb, 3% Mo), "
+             "UNS N07718, below room temperature",
+             nist("Inconel 718", 1), (), mil_density("0.297", "Table 6.3.5.0")),
     Material("Invar", ("Fe-36Ni", "Invar 36", "UNS K93600"), "alloy",
              "iron-nickel alloy Invar (36% Ni), UNS K93600",
              nist("Invar (Fe-36Ni)", 1), nist("Invar (Fe-36Ni)", 2),
@@ -590,16 +785,111 @@ MATERIALS = [
     Material("Ti-6Al-4V", ("titanium 6Al-4V", "Ti 6-4", "Ti64", "grade 5 titanium",
                            "UNS R56400"), "alloy",
              "titanium alloy Ti-6Al-4V, UNS R56400",
-             nist("Ti 6Al 4V", 1)),
+             Rows("MIL curves", "Ti-6Al-4V", "K"), Rows("MIL curves", "Ti-6Al-4V", "C"),
+             mil_density("0.160", "Table 5.4.1.0"),
+             note="'Ti-6Al-4V, cryogenic' has NIST's conductivity below 300 K."),
+    Material("Ti-6Al-4V, cryogenic", ("titanium 6Al-4V, cryogenic", "Ti 6-4, cryogenic",
+                                      "Ti64, cryogenic"), "alloy",
+             "titanium alloy Ti-6Al-4V, UNS R56400, below room temperature",
+             nist("Ti 6Al 4V", 1), (), mil_density("0.160", "Table 5.4.1.0")),
     Material("Ti-15V-3Cr-3Sn-3Al", ("Ti 15-3-3-3", "Ti-15-3", "titanium 15-3-3-3"), "alloy",
              "beta titanium alloy Ti-15V-3Cr-3Sn-3Al (Ti 15-3-3-3)",
-             nist("Titanium 15-3-3-3", 1)),
+             nist("Titanium 15-3-3-3", 1), (),
+             mil_density("0.172", "Section 5.5.2")),
     Material("cartridge brass", ("brass C26000", "C26000 brass", "70/30 brass", "UNS C26000"),
              "alloy", "cartridge brass (70% Cu, 30% Zn), UNS C26000",
              nist("Brass", 1)),
-    Material("beryllium copper", ("copper beryllium", "BeCu"), "alloy",
-             "beryllium copper (about 2% Be)",
-             nist("Beryllium Copper", 1)),
+    Material("beryllium copper", ("copper beryllium", "BeCu", "beryllium copper C17200",
+                                  "C17200", "UNS C17200"), "alloy",
+             "beryllium copper C17200 (about 1.9% Be), solution treated and aged (TF00)",
+             Rows("MIL curves", "C17200 (TF00)", "K"), Rows("MIL curves", "C17200 (TF00)", "C"),
+             mil_density("0.298", "Table 7.3.2.0"),
+             note="'beryllium copper, cryogenic' has NIST's conductivity below 300 K."),
+    Material("beryllium copper, cryogenic", ("BeCu, cryogenic", "copper beryllium, cryogenic"),
+             "alloy", "beryllium copper (about 2% Be), below room temperature",
+             nist("Beryllium Copper", 1), (), mil_density("0.298", "Table 7.3.2.0, for C17200")),
+    # Steels, irons and other alloys, near and above room temperature
+    Material("carbon steel 1010", ("AISI 1010", "1010 steel", "SAE 1010", "1010 carbon steel"),
+             "alloy", "AISI 1010 low-carbon steel (about 0.1% C)",
+             carbon_steel(Mn=0.45, P=0.015, S=0.025, Si=0.05, Cu=0.1, Ni=0.05, Cr=0.04),
+             STEEL_CP, mil_density("0.284", "Table 2.2.1.0(b), for AISI 1025")),
+    Material("carbon steel 1020", ("AISI 1020", "1020 steel", "SAE 1020", "1020 carbon steel",
+                                   "AISI 1025", "1025 steel", "SAE 1025", "mild steel",
+                                   "low-carbon steel", "plain carbon steel"), "alloy",
+             "AISI 1020 to 1025 low-carbon (mild) steel (0.2-0.25% C)",
+             carbon_steel(Mn=0.6, P=0.02, S=0.03, Si=0.1, Cu=0.15, Ni=0.1, Cr=0.05),
+             STEEL_CP, mil_density("0.284", "Table 2.2.1.0(b), for AISI 1025"),
+             note="A check on k: MIL-HDBK-5J gives 51.9 W/(m K) for AISI 1025 at 0 °C."),
+    Material("carbon steel A36", ("ASTM A36", "A36 steel", "structural steel"), "alloy",
+             "ASTM A36 structural carbon steel",
+             carbon_steel(Mn=0.8, P=0.015, S=0.025, Si=0.15, Cu=0.15, Ni=0.05, Cr=0.05),
+             STEEL_CP, (7850, GROSS, "Table 2, p. 16, for steel")),
+    Material("high-carbon steel", ("carbon steel, high-carbon",), "alloy",
+             "high-carbon steel (0.83% C, 0.27% Mn), annealed",
+             Rows("Shelton", "S1 high-carbon steel", "k"), STEEL_CP,
+             (7850, GROSS, "Table 2, p. 16, for steel")),
+    Material("wrought iron", (), "alloy",
+             "wrought iron (0.04% C, 0.27% Si, 0.14% P), as rolled",
+             Rows("Shelton", "C2 wrought iron", "k"), STEEL_CP),
+    Material("gray cast iron", ("cast iron", "grey cast iron"), "alloy",
+             "gray cast iron (3.9% C, of which 3.3% is graphite, and 1.4% Si), as cast",
+             Rows("Shelton", "C3 cast iron", "k")),
+    Material("alloy steel 4130", ("AISI 4130", "4130 steel", "SAE 4130", "chromoly steel"),
+             "alloy", "AISI 4130 low-alloy steel (0.3% C, 1% Cr, 0.2% Mo)",
+             Rows("MIL curves", "AISI 4130", "K"), STEEL_CP,
+             mil_density("0.283", "Table 2.3.1.0")),
+    Material("alloy steel 4340", ("AISI 4340", "4340 steel", "SAE 4340"), "alloy",
+             "AISI 4340 low-alloy steel (0.4% C, 1.8% Ni, 0.8% Cr, 0.25% Mo)",
+             Rows("MIL curves", "AISI 4340", "K"), STEEL_CP,
+             mil_density("0.283", "Table 2.3.1.0")),
+    Material("stainless steel 17-4PH", ("17-4PH", "17-4PH stainless steel", "AISI 630",
+                                        "UNS S17400"), "alloy",
+             "precipitation-hardening stainless steel 17-4PH (16% Cr, 4% Ni, 4% Cu)",
+             Rows("MIL curves", "17-4PH", "K"), Rows("MIL curves", "17-4PH", "C"),
+             mil_density("0.282", "Table 2.6.9.0, for condition H900")),
+    Material("stainless steel 301", ("301 stainless steel", "AISI 301", "SS 301", "type 301",
+                                     "301 stainless"), "alloy",
+             "AISI type 301 stainless steel (17% Cr, 7% Ni)",
+             Rows("MIL curves", "AISI 301", "K"), Rows("MIL curves", "AISI 301", "C"),
+             mil_density("0.286", "Table 2.7.1.0")),
+    Material("aluminum 2024-T3", ("2024-T3 aluminum", "Al 2024-T3", "2024-T3",
+                                  "aluminum 2024-T4", "2024-T4 aluminum", "2024-T4"), "alloy",
+             "aluminum alloy 2024 (4.4% Cu, 1.5% Mg, 0.6% Mn) in the T3 or T4 temper",
+             Rows("MIL curves", "2024-T3, T4", "K"), Rows("MIL curves", "2024", "C"),
+             mil_density("0.100", "Table 3.2.3.0"),
+             note="Above about 200 °C heating destroys the temper, and the handbook's curve "
+                  "climbs to the annealed alloy's."),
+    Material("aluminum 2024-O", ("2024-O aluminum", "Al 2024-O", "2024-O"), "alloy",
+             "aluminum alloy 2024 (4.4% Cu, 1.5% Mg, 0.6% Mn), annealed (O)",
+             Rows("MIL curves", "2024-O", "K"), Rows("MIL curves", "2024", "C"),
+             mil_density("0.100", "Table 3.2.3.0")),
+    Material("aluminum 5052", ("5052 aluminum", "Al 5052", "aluminum 5052-O", "UNS A95052"),
+             "alloy", "aluminum alloy 5052 (2.5% Mg, 0.25% Cr)",
+             room(MIL, "Table 3.5.1.0", "80", BTU_K, "for the O temper"),
+             Poly(MIL, "Table 3.5.1.0", ("0.23",), 273.15, 373.15, factor=BTU_C,
+                  note="given at 212 °F, used from 0 °C to 100 °C"),
+             mil_density("0.097", "Table 3.5.1.0")),
+    Material("magnesium AZ31B", ("AZ31B", "AZ31B magnesium", "UNS M11311"), "alloy",
+             "magnesium alloy AZ31B (3% Al, 1% Zn)",
+             Rows("MIL curves", "AZ31B", "K"), Rows("MIL curves", "AZ31B", "C"),
+             mil_density("0.0639", "Table 4.2.1.0")),
+    Material("Inconel 600", ("alloy 600", "UNS N06600"), "alloy",
+             "nickel-chromium alloy Inconel 600 (72% Ni, 16% Cr, 8% Fe), UNS N06600",
+             Rows("MIL readings", "Inconel 600", "K"), Rows("MIL readings", "Inconel 600", "C"),
+             mil_density("0.304", "Table 6.3.2.0")),
+    Material("Inconel 625", ("alloy 625", "UNS N06625"), "alloy",
+             "nickel-chromium alloy Inconel 625 (58% Ni, 22% Cr, 9% Mo, 3.6% Nb), UNS N06625",
+             Rows("MIL readings", "Inconel 625", "K"), Rows("MIL readings", "Inconel 625", "C"),
+             mil_density("0.305", "Table 6.3.3.0")),
+    Material("Hastelloy X", ("alloy X", "UNS N06002"), "alloy",
+             "nickel alloy Hastelloy X (47% Ni, 22% Cr, 18% Fe, 9% Mo), UNS N06002",
+             Rows("MIL readings", "Hastelloy X", "K"), Rows("MIL readings", "Hastelloy X", "C"),
+             mil_density("0.297", "Table 6.3.1.0")),
+    Material("manganese bronze", ("manganese bronze C86500", "C86500", "UNS C86500"), "alloy",
+             "manganese bronze C86500 (58% Cu, 39% Zn), cast",
+             room(MIL, "Table 7.3.1.0(c)", "50", BTU_K),
+             room(MIL, "Table 7.3.1.0(c)", "0.09", BTU_C),
+             mil_density("0.301", "Table 7.3.1.0(c)")),
     # Ceramics: polycrystalline, 99.5% pure and 98% dense in NSRDS-NBS 8.
     # The densities are of the full crystal.
     Material("aluminum oxide", ("alumina", "aluminium oxide", "Al2O3"), "ceramic",
@@ -628,7 +918,7 @@ MATERIALS = [
              "The density is the crystal's; the specimens behind the conductivity were 98% dense."),
     Material("thorium dioxide", ("thoria", "thorium oxide", "ThO2"), "ceramic",
              "polycrystalline thorium dioxide, 99.5% pure, 98% dense",
-             ("NBS8 14", "ThO2"), (), (9991, C539, "vol. 1, p. 58"), "ThO2",
+             ("NBS8 14", "ThO2"), ("USGS c_p", "ThO2"), (9991, C539, "vol. 1, p. 58"), "ThO2",
              "The density is the crystal's; the specimens behind the conductivity were 98% dense."),
     Material("quartz, parallel to c-axis", ("quartz parallel",), "ceramic",
              "single-crystal quartz, heat flow parallel to the c-axis",
@@ -647,16 +937,53 @@ MATERIALS = [
              note="kiloJoule has only the emissivity of polycrystalline silica so far; "
                   "the quartz and fused quartz entries have its conductivity."),
     Material("diamond, type I", ("diamond type I",), "ceramic", "high-purity type I diamond",
-             ("NBS8 14", "Diamond type I"), (), (3515, C539, "vol. 2, p. 6"), "C"),
+             ("NBS8 14", "Diamond type I"), ("USGS c_p", "Diamond"),
+             (3515, C539, "vol. 2, p. 6"), "C"),
     Material("diamond, type IIa", ("diamond type IIa",), "ceramic",
              "high-purity type IIa diamond",
-             ("NBS8 14", "Diamond type IIa"), (), (3515, C539, "vol. 2, p. 6"), "C"),
+             ("NBS8 14", "Diamond type IIa"), ("USGS c_p", "Diamond"),
+             (3515, C539, "vol. 2, p. 6"), "C"),
     Material("diamond, type IIb", ("diamond type IIb",), "ceramic",
              "high-purity type IIb diamond",
-             ("NBS8 14", "Diamond type IIb"), (), (3515, C539, "vol. 2, p. 6"), "C"),
+             ("NBS8 14", "Diamond type IIb"), ("USGS c_p", "Diamond"),
+             (3515, C539, "vol. 2, p. 6"), "C"),
+    Material("ATJ graphite, with grain", ("ATJ graphite parallel to grain",), "ceramic",
+             "ATJ molded graphite, heat flow along the grain (perpendicular to the molding "
+             "pressure)",
+             ("NBS16 16a", "ATJ perpendicular"), ("C(gr)",),
+             (1730, NBS16, "remarks on Table 16a, the bulk density of ATJ graphite")),
+    Material("ATJ graphite, across grain", ("ATJ graphite perpendicular to grain",), "ceramic",
+             "ATJ molded graphite, heat flow across the grain (along the molding pressure)",
+             ("NBS16 16a", "ATJ parallel"), ("C(gr)",),
+             (1730, NBS16, "remarks on Table 16a, the bulk density of ATJ graphite")),
+    Material("pyrolytic graphite, parallel to layers", ("pyrolytic graphite parallel",),
+             "ceramic", "pyrolytic graphite, heat flow along its layers (basal planes)",
+             ("NBS16 16a", "Pyrolytic parallel"), ("C(gr)",),
+             (2267, USGS, "p. 76, from the molar volume of the graphite crystal, 5.298 cm^3"),
+             note="The density is the graphite crystal's; pyrolytic graphite is a little lighter."),
+    Material("pyrolytic graphite, perpendicular to layers",
+             ("pyrolytic graphite perpendicular",), "ceramic",
+             "pyrolytic graphite, heat flow across its layers (basal planes)",
+             ("NBS16 16a", "Pyrolytic perpendicular"), ("C(gr)",),
+             (2267, USGS, "p. 76, from the molar volume of the graphite crystal, 5.298 cm^3"),
+             note="The density is the graphite crystal's; pyrolytic graphite is a little lighter."),
+    Material("ice", ("water ice",), "ceramic", "ordinary (hexagonal) ice of pure water",
+             Computed(YEN, "Eq. (32) with Table 3's constants for above 195 K, pp. 15 and 16",
+                      lambda T: 6.727 * math.exp(-0.0041 * T),
+                      (195.0, *(200.0 + 5 * n for n in range(15)), 273.15),
+                      "a fit to scattered measurements; the report's single fit to all "
+                      "temperatures, Eq. (33), is 6% lower at 0 °C"),
+             Poly(YEN, "Table 2, p. 13", ("2.7442", "0.1282"), 150, 273.15,
+                  factor=1000 / Decimal("18.015"), note="a line through measurements above 150 K"),
+             (917, YEN, "p. 1, where measurements at 0 °C run from 916 to 918 kg/m^3")),
     # Glasses
+    Material("soda-lime glass", ("window glass", "plate glass", "float glass"), "glass",
+             "soda-lime (window) glass", room(GROSS, "Table 3, p. 21", "1.2"),
+             room(GROSS, "Table 3, p. 21", "750"), (2500, GROSS, "Table 3, p. 21")),
     Material("fused quartz", ("fused silica", "vitreous silica", "quartz glass", "silica glass"),
-             "glass", "clear fused quartz, high purity", ("NBS8 14", "Quartz clear fused")),
+             "glass", "clear fused quartz, high purity", ("NBS8 14", "Quartz clear fused"),
+             ("JANAF c_p", "Silica glass"),
+             (2203, USGS, "p. 218, from the molar volume of silica glass, 27.27 cm^3")),
     Material("Corning 7740 glass", ("Corning 7740", "Pyrex 7740"), "glass",
              "Corning code 7740 borosilicate glass", ("NBS8 14", "Corning 7740 glass")),
     Material("Pyroceram 9606", ("Pyroceram",), "glass",
@@ -680,36 +1007,45 @@ MATERIALS = [
              "G-10CR glass-fabric/epoxy laminate, heat flow along the fabric's warp",
              nist("G-10 CR (Fiberglass Epoxy)", 2), nist("G-10 CR (Fiberglass Epoxy)", 3)),
     # Insulation, from NIST SRD 81's measurements near room temperature
-    # (records chosen by tools/fetch_nist_srd81.py); k and density only
+    # (records chosen by tools/fetch_nist_srd81.py); specific heats
+    # from other sources, some for a similar product
     Material("glass fiber batt", ("fiberglass batt", "glass wool batt", "glass fiber blanket",
                                   "fiberglass blanket"), "insulation",
              "unfaced glass fiber building insulation, low density (11-16 kg/m^3)", SRD,
+             gross3("800", "rock and glass fiber insulation"),
              note="Most of the measurements are of NIST's low-density glass fiber blanket "
                   "reference material, SRM 1451."),
     Material("glass fiber board", ("fiberglass board", "rigid fiberglass", "glass wool board"),
-             "insulation", "resin-bonded glass fiber insulation board (67-159 kg/m^3)", SRD),
+             "insulation", "resin-bonded glass fiber insulation board (67-159 kg/m^3)", SRD,
+             gross3("800", "rock and glass fiber insulation")),
     Material("mineral wool batt", ("rock wool batt", "mineral wool blanket", "rock wool blanket",
                                    "slag wool batt"), "insulation",
-             "mineral (rock or slag) wool batt or blanket (37-128 kg/m^3)", SRD),
+             "mineral (rock or slag) wool batt or blanket (37-128 kg/m^3)", SRD,
+             gross_c("Mineral fiber", "for mineral fiber of 130 kg/m^3")),
     Material("mineral wool, loose fill", ("loose-fill mineral wool", "rock wool, loose fill",
                                           "loose-fill rock wool"), "insulation",
-             "loose-fill mineral (rock) wool (84-230 kg/m^3)", SRD),
+             "loose-fill mineral (rock) wool (84-230 kg/m^3)", SRD,
+             gross_c("Mineral fiber", "for mineral fiber of 130 kg/m^3")),
     Material("expanded polystyrene", ("EPS", "expanded polystyrene foam", "bead board",
                                       "polystyrene bead board"), "insulation",
-             "expanded (bead) polystyrene foam board (13-30 kg/m^3)", SRD),
+             "expanded (bead) polystyrene foam board (13-30 kg/m^3)", SRD,
+             gross_c("Polystyrene foam")),
     Material("extruded polystyrene", ("XPS", "extruded polystyrene foam"), "insulation",
              "extruded polystyrene foam board (29-35 kg/m^3)", SRD,
+             gross_c("Polystyrene foam"),
              note="Measured 1966-1975, with the blowing agents of the time; today's boards "
                   "use other gases."),
     Material("polyurethane foam", ("rigid polyurethane foam", "polyurethane foam board",
                                    "PUR foam", "urethane foam"), "insulation",
              "rigid closed-cell polyurethane foam board (23-42 kg/m^3)", SRD,
+             gross3("1600", "rigid urethane foam"),
              note="Measured 1963-1975, when rigid polyurethane foams were blown with "
                   "fluorocarbon gases. Their conductivity rises with age as air diffuses into "
                   "the cells, and today's foams use other gases, so an aged or modern board "
                   "conducts more."),
     Material("cellular glass", ("foam glass", "foamed glass"), "insulation",
-             "cellular (foamed) glass block (129-187 kg/m^3)", SRD),
+             "cellular (foamed) glass block (129-187 kg/m^3)", SRD,
+             gross3("750", "soda-lime glass, what the cells are made of")),
     Material("corkboard", ("cork board", "cork"), "insulation",
              "expanded corkboard (86-130 kg/m^3)", SRD,
              note="Most of the measurements are of the ASHVE cork calibration specimens of "
@@ -726,6 +1062,7 @@ MATERIALS = [
              "silica aerogel powder and granules, plain and opacified (73-146 kg/m^3)", SRD),
     Material("ceramic fiber board", ("ceramic fibre board", "ceramic fiber"), "insulation",
              "ceramic fiber insulation board (146 kg/m^3)", SRD,
+             gross_c("Ceramic fiber", "for ceramic fiber of 130 kg/m^3"),
              note="One set of specimens, from an Oak Ridge National Laboratory round robin "
                   "(1977)."),
     Material("diatomaceous earth, powder", ("diatomite powder", "diatomaceous earth"),
@@ -737,25 +1074,32 @@ MATERIALS = [
     Material("insulating fiberboard", ("insulation board", "fiberboard", "softboard",
                                        "wood fiberboard", "cane fiberboard"), "insulation",
              "low-density insulating fiberboard of felted wood or sugar-cane fiber "
-             "(203-298 kg/m^3)", SRD),
+             "(203-298 kg/m^3)", SRD,
+             gross3("1250", "fiber insulation board")),
     # Building materials, from NIST SRD 81
-    Material("plywood", (), "building", "plywood (529-558 kg/m^3)", SRD),
+    Material("plywood", (), "building", "plywood (529-558 kg/m^3)", SRD,
+             WOOD_CP),
     Material("gypsum board", ("drywall", "plasterboard", "gypsum wallboard"), "building",
              "paper-faced gypsum board, two layers (815 kg/m^3)", SRD,
+             gross_c("Gypsum board, standard", GYPSUM_WATER),
              note="One specimen, measured twice at 19-20 degC; the two measurements differ "
                   "by 9%."),
     Material("gypsum plaster, perlite aggregate", ("perlite plaster",), "building",
              "gypsum plaster with perlite aggregate, mixes from 2:1 to 3:1 by volume "
-             "(682-830 kg/m^3)", SRD),
+             "(682-830 kg/m^3)", SRD,
+             gross3("900", "vermiculite plaster")),
     Material("gypsum plaster, sand aggregate", ("sand plaster",), "building",
              "gypsum plaster with sand aggregate, 2:1 and 3:1 by volume (1668-1720 kg/m^3)",
-             SRD),
+             SRD,
+             gross3("840", "gypsum plaster")),
     Material("concrete, sand and gravel aggregate", ("normal-weight concrete", "gravel concrete",
                                                      "stone concrete"), "building",
-             "normal-weight concrete with sand and gravel aggregate (2243-2331 kg/m^3)", SRD),
+             "normal-weight concrete with sand and gravel aggregate (2243-2331 kg/m^3)", SRD,
+             gross_c("Concrete, normal weight")),
     Material("concrete, expanded shale aggregate", ("expanded shale concrete",), "building",
              "structural lightweight concrete with expanded shale aggregate (1572-1588 kg/m^3)",
-             SRD),
+             SRD,
+             gross_c("Concrete, lightweight", "read by eye")),
     Material("concrete, perlite aggregate", ("perlite concrete",), "building",
              "insulating concrete with perlite aggregate (448-636 kg/m^3)", SRD),
     Material("concrete, vermiculite aggregate", ("vermiculite concrete",), "building",
@@ -763,21 +1107,77 @@ MATERIALS = [
     Material("concrete block", ("concrete masonry unit", "CMU", "cinder block"), "building",
              "the material of concrete masonry units, CMU and cinder block (1452-1522 kg/m^3), "
              "not a hollow block", SRD,
+             gross_c("Concrete, lightweight", "for lightweight concrete, read by eye"),
              note="The specimens were slabs cut from blocks, 0.8 to 1 in. thick."),
     Material("clay tile brick", (), "building", "lightweight clay tile brick (644-785 kg/m^3)",
-             SRD),
+             SRD,
+             gross_c("Clay brick", "for common clay brick")),
     Material("Ottawa sand", ("silica sand", "dry sand", "sand"), "building",
              "dry Ottawa silica sand, the NBS standard sample, 20 to 30 mesh (1583-1616 kg/m^3)",
-             SRD),
+             SRD,
+             ("SiO2(a-qz)",)),
     Material("asphalt", ("bitumen",), "building", "pure asphalt (972-985 kg/m^3)", SRD),
     Material("white pine", (), "building",
-             "white pine board, heat flow through its thickness (346 kg/m^3)", SRD),
+             "white pine board, heat flow through its thickness (346 kg/m^3)", SRD,
+             WOOD_CP),
     Material("mahogany", (), "building",
-             "mahogany board, heat flow through its thickness (499 kg/m^3)", SRD),
+             "mahogany board, heat flow through its thickness (499 kg/m^3)", SRD,
+             WOOD_CP),
+    # Building materials, from NBSIR 85-3223
+    Material("clay brick", ("common brick", "brick", "building brick", "red brick"), "building",
+             "common clay building brick", gross_k("Clay brick"), gross_c("Clay brick"),
+             (1900, GROSS, "Table 2, p. 9")),
+    Material("gypsum board, Type X", ("Type X gypsum board", "fire-rated gypsum board"),
+             "building", "fire-rated gypsum board, with glass fiber",
+             gross_k("Gypsum board, Type X"), gross_c("Gypsum board, Type X", GYPSUM_WATER),
+             (770, GROSS, "Table 2, p. 11")),
+    Material("calcium silicate board", ("Marinite I", "Marinite", "calcium silicate"),
+             "insulation", "calcium silicate insulating board (Marinite I)",
+             gross_k("Calcium silicate board"), gross_c("Calcium silicate board"),
+             (740, GROSS, "Table 2, p. 12")),
+    Material("hardboard", ("high-density fiberboard",), "building", "hardboard",
+             room(GROSS, "Table 3, p. 21", "0.20"), room(GROSS, "Table 3, p. 21", "1250"),
+             (1000, GROSS, "Table 3, p. 21")),
+    Material("carpet and pad", ("carpet",), "building", "carpet with its pad",
+             room(GROSS, "Table 3, p. 21", "0.1"), room(GROSS, "Table 3, p. 21", "1400"),
+             (300, GROSS, "Table 3, p. 21")),
+    Material("flexible polyurethane foam", ("flexible urethane foam",), "insulation",
+             "flexible urethane foam", room(GROSS, "Table 3, p. 21", "0.040"),
+             room(GROSS, "Table 3, p. 21", "1700"), (50, GROSS, "Table 3, p. 21")),
+    # Woods, from the Wood Handbook
+    wood("red oak", ("northern red oak",), "northern red oak", 0.65),
+    wood("white oak", (), "white oak", 0.72),
+    wood("sugar maple", ("hard maple", "rock maple"), "sugar (hard) maple", 0.66),
+    wood("red maple", ("soft maple",), "red (soft) maple", 0.56),
+    wood("yellow birch", ("birch",), "yellow birch", 0.66),
+    wood("American beech", ("beech",), "American beech", 0.68),
+    wood("white ash", ("ash",), "white ash", 0.63),
+    wood("shagbark hickory", ("hickory",), "shagbark hickory", 0.77),
+    wood("black cherry", ("cherry",), "black cherry", 0.53),
+    wood("yellow poplar", ("poplar", "tulip poplar"), "yellow (tulip) poplar", 0.46),
+    wood("Douglas fir", (), "Douglas fir, coast type", 0.51),
+    wood("southern pine", ("southern yellow pine", "loblolly pine", "yellow pine"),
+         "southern yellow pine (loblolly)", 0.54),
+    wood("ponderosa pine", (), "ponderosa pine", 0.42),
+    wood("Sitka spruce", (), "Sitka spruce", 0.42),
+    wood("white spruce", (), "white spruce", 0.37),
+    wood("balsam fir", (), "balsam fir", 0.37),
+    wood("western hemlock", ("hemlock",), "western hemlock", 0.48),
+    wood("western redcedar", ("cedar",), "western redcedar", 0.33),
+    wood("redwood", (), "redwood, old growth", 0.41),
+    # Plastics, from NBSIR 85-3223
+    Material("polyvinyl chloride", ("PVC", "poly(vinyl chloride)", "vinyl"), "polymer",
+             "solid poly(vinyl chloride), PVC", gross_k("Polyvinyl chloride"),
+             gross_c("Polyvinyl chloride"), (1400, GROSS, "Table 2, p. 18")),
+    Material("polystyrene, solid", ("solid polystyrene",), "polymer", "solid polystyrene",
+             gross_k("Polystyrene, solid"),
+             gross_c("Polystyrene, solid", "straight across the glass transition near 100 °C"),
+             (1050, GROSS, "Table 2, p. 19")),
     # Plastics and rubber, from NIST SRD 81
     Material("acrylic", ("PMMA", "poly(methyl methacrylate)", "polymethyl methacrylate",
                          "acrylic plastic", "Plexiglas"), "polymer",
-             "acrylic, poly(methyl methacrylate) (1175-1191 kg/m^3)", SRD),
+             "acrylic, poly(methyl methacrylate) (1175-1191 kg/m^3)", SRD,
+             gross_c("Polymethyl methacrylate")),
     Material("polyethylene", ("PE",), "polymer",
              "solid polyethylene (927-937 kg/m^3, between the low- and high-density grades)",
              SRD, note="One specimen."),
@@ -800,15 +1200,30 @@ AMBIGUOUS = {
                "silica, polycrystalline"],
 }
 for _name in ("stainless steel", "stainless"):
-    AMBIGUOUS[_name] = ["stainless steel 304", "stainless steel 310", "stainless steel 316",
-                        "stainless steel 316, cryogenic", "stainless steel 347"]
+    AMBIGUOUS[_name] = ["stainless steel 301", "stainless steel 304", "stainless steel 310",
+                        "stainless steel 316", "stainless steel 316, cryogenic",
+                        "stainless steel 347", "stainless steel 17-4PH"]
+AMBIGUOUS["carbon steel"] = ["carbon steel 1010", "carbon steel 1020", "carbon steel A36",
+                             "high-carbon steel"]
+for _name in ("alloy steel", "low-alloy steel"):
+    AMBIGUOUS[_name] = ["alloy steel 4130", "alloy steel 4340"]
+AMBIGUOUS["steel"] = [*AMBIGUOUS["carbon steel"], *AMBIGUOUS["alloy steel"],
+                      "stainless steel 304", "stainless steel 316"]
+AMBIGUOUS["atj graphite"] = ["ATJ graphite, with grain", "ATJ graphite, across grain"]
+AMBIGUOUS["pyrolytic graphite"] = ["pyrolytic graphite, parallel to layers",
+                                   "pyrolytic graphite, perpendicular to layers"]
+AMBIGUOUS["graphite"] = [*AMBIGUOUS["atj graphite"], *AMBIGUOUS["pyrolytic graphite"]]
+AMBIGUOUS["inconel"] = ["Inconel 600", "Inconel 625", "Inconel 718", "Inconel X-750"]
+AMBIGUOUS["glass"] = ["soda-lime glass", "Corning 7740 glass", "Pyroceram 9606", "fused quartz"]
+for _name in ("2024 aluminum", "aluminum 2024", "al 2024"):
+    AMBIGUOUS[_name] = ["aluminum 2024-T3", "aluminum 2024-O"]
 for _name in ("g-10", "g10", "g-10cr", "g-10 cr", "g10cr", "g10 cr"):
     AMBIGUOUS[_name] = ["G-10CR, normal direction", "G-10CR, warp direction"]
 for _name in ("nickel steel",):
     AMBIGUOUS[_name] = ["2.25% nickel steel", "3.25% nickel steel", "5% nickel steel",
                         "9% nickel steel"]
-for _name in ("polystyrene", "polystyrene foam"):
-    AMBIGUOUS[_name] = ["expanded polystyrene", "extruded polystyrene"]
+AMBIGUOUS["polystyrene foam"] = ["expanded polystyrene", "extruded polystyrene"]
+AMBIGUOUS["polystyrene"] = [*AMBIGUOUS["polystyrene foam"], "polystyrene, solid"]
 for _name in ("glass fiber", "fiberglass", "glass wool"):
     AMBIGUOUS[_name] = ["glass fiber batt", "glass fiber board"]
 for _name in ("mineral wool", "rock wool"):
@@ -818,10 +1233,16 @@ AMBIGUOUS["concrete"] = ["concrete, sand and gravel aggregate", "concrete, expan
                          "concrete block"]
 for _name in ("plaster", "gypsum plaster"):
     AMBIGUOUS[_name] = ["gypsum plaster, perlite aggregate", "gypsum plaster, sand aggregate"]
-AMBIGUOUS["gypsum"] = ["gypsum board", "gypsum plaster, perlite aggregate",
-                       "gypsum plaster, sand aggregate"]
+AMBIGUOUS["gypsum"] = ["gypsum board", "gypsum board, Type X",
+                       "gypsum plaster, perlite aggregate", "gypsum plaster, sand aggregate"]
 AMBIGUOUS["rubber"] = ["natural rubber", "silicone rubber", "sponge rubber"]
-AMBIGUOUS["wood"] = ["white pine", "mahogany", "plywood"]
+AMBIGUOUS["wood"] = ["white pine", "southern pine", "Douglas fir", "red oak", "white oak",
+                     "sugar maple", "mahogany", "plywood"]
+AMBIGUOUS["oak"] = ["red oak", "white oak"]
+AMBIGUOUS["maple"] = ["sugar maple", "red maple"]
+AMBIGUOUS["pine"] = ["white pine", "southern pine", "ponderosa pine"]
+AMBIGUOUS["spruce"] = ["Sitka spruce", "white spruce"]
+AMBIGUOUS["fir"] = ["Douglas fir", "balsam fir"]
 
 
 def read_source_table(filename):
@@ -900,6 +1321,63 @@ def poly_record(poly):
     if poly.note:
         record["note"] = poly.note
     return record
+
+
+def rows_record(material, spec):
+    """A property from a table with one value to a row, in SI units against T in K"""
+    source, filename, unit, factors, note = ROW_TABLES[spec.table]
+    with open(SOURCE_DIR / filename, encoding="utf-8") as f:
+        found = [r for r in csv.DictReader(line for line in f if not line.startswith("#"))
+                 if (r["material"], r["property"]) == (spec.material, spec.prop)]
+    if len(found) < 2:
+        raise ValueError(f"{material.name}: no {spec.prop} of {spec.material!r} in {filename}")
+    points = []
+    for r in found:
+        t = float(r[f"T {unit}"])
+        value, flags = parse_cell(r["value"])
+        points.append((round((t + 459.67) / 1.8 if unit == "F" else t + 273.15, 2),
+                       float(f"{value * factors[spec.prop]:.5g}"), flags))
+    points.sort(key=lambda p: p[0])
+    notes = [note]
+    if spec.low is not None and spec.low < points[0][0]:
+        notes.append(f"held at its {points[0][0] - 273.15:g} °C value down to "
+                     f"{spec.low - 273.15:g} °C")
+        points.insert(0, (spec.low, *points[0][1:]))
+    T = [p[0] for p in points]
+    if any(b <= a for a, b in zip(T, T[1:])):
+        raise ValueError(f"{material.name}: {spec.prop} temperatures are not increasing")
+    where = dict.fromkeys(r.get("where") or r["figure"] for r in found)
+    record = {"form": "table", "source": source, "where": " and ".join(where),
+              "T": T, "values": [p[1] for p in points]}
+    for flag in FLAGS:
+        flagged = [p[0] for p in points if flag in p[2]]
+        if flagged:
+            record[flag] = flagged
+    note = "; ".join(n for n in (*notes, spec.note) if n)
+    if note:
+        record["note"] = note
+    return record
+
+
+def computed_record(spec):
+    """A table of values worked out from a source's equation"""
+    record = {"form": "table", "source": spec.source, "where": spec.where,
+              "T": [round(T, 2) for T in spec.T],
+              "values": [float(f"{spec.value(T):.5g}") for T in spec.T]}
+    if spec.note:
+        record["note"] = spec.note
+    return record
+
+
+def direct_record(material, spec):
+    """The record of a Poly, Rows or Computed, or None for any other spec"""
+    if isinstance(spec, Poly):
+        return poly_record(spec)
+    if isinstance(spec, Rows):
+        return rows_record(material, spec)
+    if isinstance(spec, Computed):
+        return computed_record(spec)
+    return None
 
 
 def read_emissivity():
@@ -1007,8 +1485,8 @@ def nist_record(material, prop, spec):
 
 def conductivity(material):
     """Solid-state k in W/(m K)"""
-    if isinstance(material.k, Poly):
-        return poly_record(material.k)
+    if record := direct_record(material, material.k):
+        return record
     if isinstance(material.k, Nist):
         return nist_record(material, "k", material.k)
     return table_record(material, "k", TABLES, material.k, 100)  # W/(cm K) -> W/(m K)
@@ -1051,12 +1529,15 @@ def nasa_cp(a, T):
 def specific_heat(material, nasa):
     """c_p from a polynomial, a transcribed table (in J/(kg K)), or NASA's
     fits for the material's solid phases, joined end to end."""
-    if isinstance(material.cp, Poly):
-        return poly_record(material.cp)
+    if record := direct_record(material, material.cp):
+        return record
     if isinstance(material.cp, Nist):
         return nist_record(material, "c_p", material.cp)
     if material.cp[0] in CP_TABLES:
-        return table_record(material, "c_p", CP_TABLES, material.cp, CAL * 1000)
+        key, column = material.cp
+        molar_masses = CP_TABLES[key][3] if len(CP_TABLES[key]) > 3 else None
+        factor = 1000 / Decimal(molar_masses[column]) if molar_masses else CAL * 1000
+        return table_record(material, "c_p", CP_TABLES, material.cp, factor)
     fits, molar_mass = [], None
     for name in material.cp:
         for M, entry in nasa[name]:
@@ -1093,6 +1574,45 @@ def specific_heat(material, nasa):
     if check:
         record["check"] = check
     return record
+
+
+def build_surfaces(out):
+    """surfaces.csv as surfaces.json: each surface's names and radiative properties"""
+    def words(name):  # as kilojoule.solid matches names
+        return "".join(ch for ch in name.lower() if ch.isalnum())
+
+    with open(SOURCE_DIR / SURFACES_FILE, encoding="utf-8") as f:
+        rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
+    surfaces, names, families = [], {}, {}
+    for r in rows:
+        aliases = [a for a in r["aliases"].split(";") if a]
+        for n in (r["name"], *aliases):
+            if names.setdefault(words(n), r["name"]) != r["name"]:
+                raise ValueError(f"{n!r} names both {names[words(n)]!r} and {r['name']!r}")
+        families.setdefault(r["name"].split(",")[0], []).append(r["name"])
+        if not (0 < float(r["emissivity"]) < 1 and float(r["T min"]) < float(r["T max"])):
+            raise ValueError(f"{r['name']}: check its emissivity and temperatures")
+        record = {"name": r["name"], "aliases": aliases, "category": r["category"],
+                  "description": r["description"], "emissivity": float(r["emissivity"]),
+                  "T_min": float(r["T min"]), "T_max": float(r["T max"]),
+                  "source": r["source"], "where": r["where"], "note": r["note"]}
+        if r["solar absorptivity"]:
+            record["solar_absorptivity"] = float(r["solar absorptivity"])
+        surfaces.append(record)
+    data = {
+        "about": "Radiative properties of real surfaces for kilojoule.solid.Surface. Built by "
+                 "tools/build_solid_tables.py from tools/solid_sources/surfaces.csv; do not "
+                 "edit by hand. The emissivity is the total normal emissivity unless the note "
+                 "says otherwise, used from T_min to T_max in K. Each source is a key in "
+                 "kilojoule/_bibliography.py.",
+        # the words before the comma, where several surfaces share them: "white paint"
+        "ambiguous": {f: n for f, n in families.items() if len(n) > 1 and words(f) not in names},
+        "surfaces": surfaces,
+    }
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    log.info("wrote %s (%d surfaces)", out, len(surfaces))
 
 
 def build(thermo, out):
@@ -1151,6 +1671,7 @@ def build(thermo, out):
         json.dump(data, f, indent=1, ensure_ascii=False)
         f.write("\n")
     log.info("wrote %s (%d materials)", out, len(materials))
+    build_surfaces(out.with_name("surfaces.json"))
 
 
 def main(argv=None):

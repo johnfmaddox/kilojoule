@@ -18,7 +18,7 @@ def test_keys_are_unique_and_follow_the_convention():
     assert len(keys) == len(set(keys))
     for ref in _bibliography.REFERENCES:
         author_year = re.fullmatch(r"[A-Z][A-Za-z]*?(\d{4})[a-z]?", ref.key)
-        standard = re.fullmatch(r"(ASTM|ISO|ASME|ANSI|DIN)[A-Z]?\d+", ref.key)
+        standard = re.fullmatch(r"(ASTM|ISO|ASME|ANSI|DIN|MILHDBK)[A-Z]?\d+[A-Z]?", ref.key)
         database = re.fullmatch(r"[A-Z][A-Za-z]*", ref.key)
         assert author_year or standard or database, ref.key
         if author_year:
@@ -43,9 +43,11 @@ def test_every_source_cited_in_code_and_data_is_in_the_bibliography():
     data = json.loads(path.read_text(encoding="utf-8"))
     cited = set()
     for material in data["materials"]:
-        for prop in ("conductivity", "specific_heat", "density"):
+        for prop in ("conductivity", "specific_heat", "density", "emissivity"):
             if prop in material:
                 cited.add(material[prop]["source"])
+    surfaces = json.loads(path.with_name("surfaces.json").read_text(encoding="utf-8"))
+    cited |= {surface["source"] for surface in surfaces["surfaces"]}
     for liquid in _liquids._liquids():
         cited |= {c.reference.key for c in liquid.correlations.values()}
     # (the papers CoolProp cites for a fluid come from CoolProp's own bibliography)
@@ -54,7 +56,9 @@ def test_every_source_cited_in_code_and_data_is_in_the_bibliography():
     cited.add(_gas_transport.correlation("Neon", "C").reference.key)
     assert cited <= known
     assert {"Powell1966", "McBride2002", "Swanson1953", "Assael2012", "Zabransky2001",
-            "Touloukian1966", "Kim1975", "NISTCryogenics", "Bell2014", "Svehla1995"} <= cited
+            "Touloukian1966", "Kim1975", "NISTCryogenics", "Bell2014", "Svehla1995",
+            "Robie1995", "MILHDBK5J", "Banovic2005", "Shelton1934", "Glass2021", "Gross1985",
+            "Yen1981", "Henninger1984", "Wade1959"} <= cited
 
 
 def test_objects_expose_their_references():

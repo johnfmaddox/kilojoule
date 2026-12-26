@@ -4,7 +4,8 @@
     Thermal properties of solids, from public data: thermal conductivity,
     specific heat, density, thermal diffusivity and emissivity of pure
     metals, engineering alloys, ceramics, glasses, polymers, composites,
-    and building and insulation materials. A companion to
+    woods, and building and insulation materials; and the emissivity and
+    solar absorptivity of real surfaces. A companion to
     :mod:`kilojoule.realfluid` and :mod:`kilojoule.idealgas` for
     heat-transfer problems::
 
@@ -21,6 +22,11 @@
         solid.materials()
         solid.materials("alloy")
         solid.Properties("corkboard").k(T)  # insulation, near room temperature
+
+        paint = solid.Surface("Z-93")  # a real surface: paint, oxide, finish
+        paint.emissivity(T)            # total normal emissivity
+        paint.solar_absorptivity()     # also paint.alpha_s()
+        solid.surfaces()
 
     A material is named in words, case, spaces and punctuation aside
     (``"copper"``, ``"aluminum oxide"``, ``"alumina"``, ``"SS 304"``,
@@ -53,11 +59,26 @@
     - Low temperatures: the curve fits of NIST's cryogenic material
       properties database, from about 4 K to 300 K, for alloys kiloJoule
       has no other source for (aluminum 1100, 3003-F, 5083 and 6063-T5,
-      stainless steel 310, nickel steels, Inconel 718, Invar, Ti-6Al-4V,
-      Ti 15-3-3-3, cartridge brass, beryllium copper), polymers (nylon,
-      Kapton, Teflon, PET) and G-10CR; and for "stainless steel 316,
-      cryogenic", the same steel as "stainless steel 316" below 300 K.
-      Most have no density yet.
+      stainless steel 310, nickel steels, Invar, Ti 15-3-3-3, cartridge
+      brass), polymers (nylon, Kapton, Teflon, PET) and G-10CR; and for
+      "stainless steel 316, cryogenic", "Inconel 718, cryogenic",
+      "Ti-6Al-4V, cryogenic" and "beryllium copper, cryogenic", the same
+      alloys as the entries without "cryogenic", which have other
+      sources. Most have no density yet.
+    - More alloys: MIL-HDBK-5J (2003), whose curves kiloJoule reads into
+      tables, for AISI 4130 and 4340, stainless steels 17-4PH and 301,
+      aluminum 2024 and 5052, magnesium AZ31B, Inconel 600, 625 and 718,
+      Hastelloy X, Ti-6Al-4V, beryllium copper and manganese bronze.
+    - Carbon steels (1010, 1020, A36): NIST NCSTAR 1-3E's equations, the
+      conductivity from a composition kiloJoule assumes for the grade.
+      Wrought iron, gray cast iron and a high-carbon steel: Shelton's
+      measurements (NBS, 1934) from 100 degC to 500 degC.
+    - Graphite (ATJ and pyrolytic): NSRDS-NBS 16 and NASA's specific heat.
+      Ice: the fits of CRREL Report 81-10 (Yen, 1981). Silicon has no
+      public conductivity yet.
+    - Specific heats NASA has no fit for: USGS Bulletin 2131 (1995) for
+      gold, platinum, diamond and thorium dioxide, and the NIST-JANAF
+      tables for fused quartz and silicon.
     - Emissivity: the total hemispherical emissivity of ideal (clean,
       optically smooth) surfaces recommended in NASA CR-71699, Chapter
       III (DeWitt, Chua and Parrott, 1966), for aluminum, beryllium,
@@ -80,8 +101,19 @@
       the temperatures measured, and ``.source`` gives the records, their
       densities and their scatter about the fit. Real products vary more
       than one fit shows, with density, moisture and age. The database
-      has no specific heats, so ``c_p`` and ``alpha`` raise
-      :class:`~kilojoule.common.MissingPropertyError`.
+      has no specific heats: for most of these materials they are the
+      rounded values of NBSIR 85-3223 (Gross, 1985), some for a similar
+      product, as ``.source`` says. For the rest ``c_p`` and ``alpha``
+      raise :class:`~kilojoule.common.MissingPropertyError`.
+    - Woods by species: the Wood Handbook's equations (FPL-GTR-282, ch.
+      4, 2021) at 12% moisture, with heat flow across the grain.
+    - Brick, window glass, boards, solid PVC and polystyrene: NBSIR
+      85-3223. A single value given at room temperature is used from
+      0 degC to 50 degC.
+    - Real surfaces (:class:`Surface`): NASA RP-1121 (Henninger, 1984)
+      for paints, coatings, anodized aluminum and metal finishes, NBSIR
+      85-3223 for building surfaces, and Wade (NASA, 1959) for oxidized
+      high-temperature alloys.
 
     Temperatures outside a property's data raise ValueError, and a
     property without a public source raises
@@ -102,15 +134,15 @@ from .common import MissingPropertyError, preferred_units_from_type, input_units
 from .references import Correlation, get as _ref
 from .units import Quantity
 
-__all__ = ["Properties", "materials"]
+__all__ = ["Properties", "Surface", "materials", "surfaces"]
 
 R = 8.314472  # J/(mol K), the value NASA's fits use
 _FORMULA = re.compile(r"^(?:[A-Z][a-z]?\d*)+$")
 
 
 @lru_cache(maxsize=None)
-def _data():
-    path = resources.files("kilojoule").joinpath("solid_data", "solids.json")
+def _data(kind="solids"):
+    path = resources.files("kilojoule").joinpath("solid_data", f"{kind}.json")
     with path.open(encoding="utf-8") as f:
         return json.load(f)
 
@@ -121,11 +153,12 @@ def _key(name):
 
 
 @lru_cache(maxsize=None)
-def _index():
-    """({key: material}, {formula: material}): names and aliases in
-    words match case-insensitively, symbols and formulas exactly."""
+def _index(kind="solids"):
+    """({key: record}, {formula: record}) of the materials, or with
+    kind="surfaces" the surfaces: names and aliases in words match
+    case-insensitively, symbols and formulas exactly."""
     by_key, by_formula = {}, {}
-    for record in _data()["materials"]:
+    for record in _data(kind)[_KINDS[kind][0]]:
         for name in (record["name"], *record["aliases"]):
             if _FORMULA.match(name):
                 by_formula[name] = record
@@ -134,29 +167,36 @@ def _index():
     return by_key, by_formula
 
 
-def _find(material):
-    by_key, by_formula = _index()
-    if not isinstance(material, str):
-        raise TypeError(f"name a material with a string, not {material!r}")
-    choices = _data()["ambiguous"].get(material) or _data()["ambiguous"].get(material.lower())
+# data file: (its list of records, what one is, the function that lists them)
+_KINDS = {"solids": ("materials", "material", "materials"),
+          "surfaces": ("surfaces", "surface", "surfaces")}
+
+
+def _find(name, kind="solids"):
+    records, what, listing = _KINDS[kind]
+    by_key, by_formula = _index(kind)
+    if not isinstance(name, str):
+        raise TypeError(f"name a {what} with a string, not {name!r}")
+    ambiguous = _data(kind)["ambiguous"]
+    choices = ambiguous.get(name) or ambiguous.get(name.lower())
     if choices:
-        raise ValueError(f"{material!r} could be any of " + ", ".join(repr(c) for c in choices)
+        raise ValueError(f"{name!r} could be any of " + ", ".join(repr(c) for c in choices)
                          + "; name one of them")
-    if material in by_formula:
-        return by_formula[material]
-    if _key(material) in by_key:
-        return by_key[_key(material)]
-    same_letters = [f for f in by_formula if f.lower() == material.lower()]
+    if name in by_formula:
+        return by_formula[name]
+    if _key(name) in by_key:
+        return by_key[_key(name)]
+    same_letters = [f for f in by_formula if f.lower() == name.lower()]
     if same_letters:
-        raise ValueError(f"kilojoule.solid has no material named {material!r}. Symbols and "
+        raise ValueError(f"kilojoule.solid has no {what} named {name!r}. Symbols and "
                          f"formulas are case-sensitive: did you mean {same_letters[0]!r}?")
-    names = [n for r in _data()["materials"] for n in (r["name"], *r["aliases"])]
+    names = [n for r in _data(kind)[records] for n in (r["name"], *r["aliases"])]
     lowered = {n.lower(): n for n in names}
     close = [lowered[c] for c in
-             difflib.get_close_matches(material.lower(), list(lowered), n=3, cutoff=0.6)]
+             difflib.get_close_matches(name.lower(), list(lowered), n=3, cutoff=0.6)]
     hint = f" Did you mean {' or '.join(repr(c) for c in close)}?" if close else ""
-    raise ValueError(f"kilojoule.solid has no material named {material!r}.{hint} "
-                     "solid.materials() lists them.")
+    raise ValueError(f"kilojoule.solid has no {what} named {name!r}.{hint} "
+                     f"solid.{listing}() lists them.")
 
 
 def materials(category=None):
@@ -167,7 +207,21 @@ def materials(category=None):
         only those (Default value = None, for all)
     :returns: a list of names, each accepted by :class:`Properties`
     """
-    records = _data()["materials"]
+    return _names("solids", category)
+
+
+def surfaces(category=None):
+    """The names of the real surfaces kilojoule.solid has
+
+    :param category: ``"paint"``, ``"coating"``, ``"metal"``, ``"oxidized metal"`` or
+        ``"building"`` to list only those (Default value = None, for all)
+    :returns: a list of names, each accepted by :class:`Surface`
+    """
+    return _names("surfaces", category)
+
+
+def _names(kind, category):
+    records = _data(kind)[_KINDS[kind][0]]
     if category is not None:
         categories = {r["category"] for r in records}
         if category not in categories:
@@ -175,7 +229,41 @@ def materials(category=None):
     return [r["name"] for r in records if category in (None, r["category"])]
 
 
-class Properties(PropertyNames):
+class _Temperature:
+    """What :class:`Properties` and :class:`Surface` share: their units, the
+    temperature they are given, and the range it must be in"""
+
+    def _units(self, quantity_type):
+        return preferred_units_from_type(quantity_type, self.unit_system)
+
+    def _kelvin(self, args, kwargs, required=True):
+        """The temperature given, as a float array in K; plain numbers are in
+        the unit system's temperature unit"""
+        kwargs = keywords(kwargs)
+        given = list(args) + ([kwargs.pop("T")] if "T" in kwargs else [])
+        if kwargs:
+            raise TypeError(f"{self.name}: give the temperature only, not {', '.join(kwargs)}")
+        if len(given) > 1:
+            raise TypeError(f"{self.name}: give one temperature")
+        if not given:
+            if required:
+                raise TypeError(f"{self.name}: give the temperature, e.g. .k(T)")
+            return None
+        T = given[0]
+        if not isinstance(T, Quantity):
+            T = Quantity(T, input_units_from_type("temperature", self.unit_system))
+        return np.asarray(T.to("K").magnitude, dtype=float)
+
+    def _check_range(self, prop, T, low, high, source):
+        outside = (T < low - 1e-9) | (T > high + 1e-9)
+        if np.any(outside):
+            bad = T[outside] if T.ndim else T
+            raise ValueError(
+                f"{self.name}: {prop} is known from {low:g} K to {high:g} K ({source}), "
+                f"not at {_temperatures(np.atleast_1d(bad))} K")
+
+
+class Properties(_Temperature, PropertyNames):
     """Thermal properties of one solid material
 
     The methods are named in full (``thermal_conductivity``,
@@ -261,35 +349,6 @@ class Properties(PropertyNames):
             lines.append(self._record["note"])
         return "\n".join(lines)
 
-    def _units(self, quantity_type):
-        return preferred_units_from_type(quantity_type, self.unit_system)
-
-    def _kelvin(self, args, kwargs, required=True):
-        """The temperature given, as a float array in K; plain numbers are in
-        the unit system's temperature unit"""
-        kwargs = keywords(kwargs)
-        given = list(args) + ([kwargs.pop("T")] if "T" in kwargs else [])
-        if kwargs:
-            raise TypeError(f"{self.name}: give the temperature only, not {', '.join(kwargs)}")
-        if len(given) > 1:
-            raise TypeError(f"{self.name}: give one temperature")
-        if not given:
-            if required:
-                raise TypeError(f"{self.name}: give the temperature, e.g. .k(T)")
-            return None
-        T = given[0]
-        if not isinstance(T, Quantity):
-            T = Quantity(T, input_units_from_type("temperature", self.unit_system))
-        return np.asarray(T.to("K").magnitude, dtype=float)
-
-    def _check_range(self, prop, T, low, high, source):
-        outside = (T < low - 1e-9) | (T > high + 1e-9)
-        if np.any(outside):
-            bad = T[outside] if T.ndim else T
-            raise ValueError(
-                f"{self.name}: {prop} is known from {low:g} K to {high:g} K ({source}), "
-                f"not at {_temperatures(np.atleast_1d(bad))} K")
-
     def _missing(self, prop):
         raise MissingPropertyError(
             f"kilojoule.solid has no public data for the {prop} of {self.name} yet")
@@ -365,6 +424,104 @@ class Properties(PropertyNames):
         rho = self.density()
         units = "m^2/s" if self._units("density") == "kg/m^3" else "ft^2/hr"
         return (k / (rho * cp)).to(units)
+
+
+class Surface(_Temperature, PropertyNames):
+    """Radiative properties of one real surface: a paint or coating, a
+    finished, tarnished or oxidized metal, a building material
+
+    ``emissivity`` (also ``epsilon``) is the total normal emissivity, as
+    the sources measured it, and ``solar_absorptivity`` (also
+    ``alpha_s``) the fraction of sunlight absorbed. The hemispherical
+    emissivity a heat balance needs is close to the normal one: a few
+    percent lower for paints and other nonmetals, and up to about 30%
+    higher for bright metals. For a clean, smooth surface of a bulk
+    metal, see ``Properties(...).emissivity``.
+
+    :param surface: a name from :func:`surfaces`, or an alias such as
+        ``"A-276"``
+    :param unit_system: the unit system whose temperature unit plain
+        numbers are in (Default value = "kSI_C")
+    :param aliases: shortcuts for this object only (Default value = None)
+    """
+
+    _label = "solid.Surface"
+
+    def __init__(self, surface, unit_system=None, aliases=None):
+        self._set_aliases({"emissivity": "total_normal_emissivity",
+                           "epsilon": "total_normal_emissivity", **(aliases or {})})
+        unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
+        record = _find(surface, "surfaces")
+        self._record = record
+        self.name = record["name"]
+        self.category = record["category"]
+        self.description = record["description"]
+        self.unit_system = unit_system
+        preferred_units_from_type("temperature", unit_system)  # an unknown system fails here
+
+    def __repr__(self):
+        return f"solid.Surface({self.name!r}, unit_system={self.unit_system!r})"
+
+    @property
+    def correlations(self):
+        """The :class:`~kilojoule.references.Correlation` behind each
+        property, keyed ``"emissivity"`` and ``"solar_absorptivity"``"""
+        r = self._record
+        reference = _ref(r["source"])
+        found = {"emissivity": Correlation("total normal emissivity", reference, r["where"],
+                                           r["T_min"], r["T_max"], note=r["note"])}
+        if "solar_absorptivity" in r:
+            found["solar_absorptivity"] = Correlation("solar absorptivity", reference, r["where"])
+        return found
+
+    @property
+    def references(self):
+        """The source of this surface's properties, as a list of
+        :class:`~kilojoule.references.Reference` objects"""
+        return [_ref(self._record["source"])]
+
+    def _sources_for(self, name):
+        """The correlations behind property `name`, for ``kj.Sources()``"""
+        key = {"total_normal_emissivity": "emissivity"}.get(name, name)
+        found = self.correlations
+        return [(found[key].reference, key)] if key in found else []
+
+    @property
+    def source(self):
+        """Where the values come from, with their range of temperature"""
+        found = self.correlations
+        lines = [f"{self.name}: {self.description}"]
+        for prop in ("emissivity", "solar_absorptivity"):
+            text = found[prop].citation if prop in found else "no public source in kiloJoule yet"
+            lines.append(f"{prop}: {text}")
+        return "\n".join(lines)
+
+    def total_normal_emissivity(self, *args, **kwargs):
+        """Total normal emissivity {also .emissivity() and .epsilon()}
+
+        One value over the range of temperature ``.source`` gives.
+
+        :param T: the surface's temperature, checked against that range
+            (Default value = None, for no check)
+        :returns: emissivity as a dimensionless quantity
+        """
+        T = self._kelvin(args, kwargs, required=False)
+        r = self._record
+        if T is not None:
+            self._check_range("emissivity", T, r["T_min"], r["T_max"], _ref(r["source"]).short)
+        value = r["emissivity"]
+        return Quantity(np.full(T.shape, value) if np.ndim(T) else value, "dimensionless")
+
+    def solar_absorptivity(self):
+        """Solar absorptivity {also .alpha_s()}: the fraction of the sun's
+        radiation the surface absorbs, at whatever temperature it is
+
+        :returns: absorptivity as a dimensionless quantity
+        """
+        if "solar_absorptivity" not in self._record:
+            raise MissingPropertyError(
+                f"kilojoule.solid has no public data for the solar absorptivity of {self.name} yet")
+        return Quantity(self._record["solar_absorptivity"], "dimensionless")
 
 
 def _scalar(value, T):
