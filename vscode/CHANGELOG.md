@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-- The Homework view: set up a course's software, get its latest files, check a notebook's answers, add hand work, and make the files to turn in, for one notebook or a whole assignment. Each step runs in the terminal and says whether it's done or out of date; **Run all** runs those that aren't.
+- The Homework view: set up a course's software, get its latest files, check a notebook's answers, add hand work, and make the files to turn in, for one notebook or a whole assignment. What's made, a PDF or a page, is the course's choice. Each step runs in the terminal and says whether it's done or out of date; **Run all** runs those that aren't.
 
 ## 0.2.0
 

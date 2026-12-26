@@ -284,7 +284,7 @@ test("hand work chosen for a notebook goes in its files, and can be taken out", 
   await view.refresh(true);
   assert.strictEqual(view.step("handwork").note, "pages.pdf");
   assert.strictEqual(shown("export")[0], "stale");
-  assert.deepStrictEqual((await view.step("export").command()).args.slice(-2), ["--handwork", pdf]);
+  assert.deepStrictEqual((await view.step("export").command()).args.slice(-3), ["hw2.ipynb", "--handwork", pdf]); // in the course's format
   // this one can't be read: the step says it didn't finish
   assert.strictEqual(await view.run(view.step("export")), false);
   assert.match(view.getTreeItem(view.step("export")).description, /didn't finish/);
@@ -300,6 +300,25 @@ test("one notebook's failure isn't another's", async () => {
   await open("hw3.ipynb", [SETUP]);
   await until(() => view.groups[0]?.label === "hw3", "the other notebook's steps");
   assert.strictEqual(view.getTreeItem(view.step("export")).description, "");
+});
+
+test("the course says what to make, unless the user does", async () => {
+  const view = api.homework.view;
+  const settings = path.join(folder, "kilojoule.toml");
+  const before = fs.readFileSync(settings, "utf8");
+  const config = vscode.workspace.getConfiguration("kilojoule");
+  try {
+    fs.writeFileSync(settings, `${before}\n[homework]\nformat = "both"\n`);
+    await view.refresh(true);
+    assert.match(String(view.step("export").tooltip), /a page and a PDF/);
+    await config.update("homework.format", "html", vscode.ConfigurationTarget.Global);
+    await view.refresh(true);
+    assert.match(String(view.step("export").tooltip), /and a page anyone/);
+    assert.deepStrictEqual((await view.step("export").command()).args.slice(-2), ["--format", "html"]);
+  } finally {
+    fs.writeFileSync(settings, before);
+    await config.update("homework.format", undefined, vscode.ConfigurationTarget.Global);
+  }
 });
 
 test("a program that can't be started is said, and doesn't hold up the view", async () => {

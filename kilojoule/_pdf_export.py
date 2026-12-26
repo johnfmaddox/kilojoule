@@ -58,6 +58,7 @@
 """
 import base64
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -1971,6 +1972,31 @@ def pick_latex_engine(engine=None):
         " on PATH (MiKTeX or TeX Live) -- none found. Install a TeX "
         "distribution, or pass engine=... to name one explicitly."
     )
+
+
+def find_pandoc():
+    """Make sure nbconvert will find pandoc, which turns the notebook's
+    Markdown into LaTeX: the one on `PATH`, else the one the
+    ``pypandoc_binary`` package carries, whose folder is added to `PATH`
+
+    :returns: its path
+    :raises RuntimeError: if there's neither
+    """
+    found = shutil.which("pandoc")
+    if found:
+        return found
+    try:
+        import pypandoc
+
+        path = Path(pypandoc.get_pandoc_path())
+        folder = str(path.parent)
+    except (ImportError, OSError):
+        folder = None
+    if folder and shutil.which("pandoc", path=folder):
+        os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), folder])
+        return shutil.which("pandoc")
+    raise RuntimeError("export_pdf() needs pandoc, and there's none on PATH. Install it from pandoc.org, or "
+                       "with Python's packages: pypandoc_binary.")
 
 
 def compile_latex(tex_path, engine="xelatex", passes=2):

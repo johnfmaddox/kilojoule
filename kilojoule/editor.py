@@ -380,11 +380,11 @@ def _insert_snippet(session, id, cells=(), example=False, cursor=False):
 
 
 @_method("homework.show")
-def _homework(session, path, handwork=None, format="html"):
+def _homework(session, path, handwork=None, format=None):
     """What was done with a notebook (:func:`kilojoule.homework.status`)"""
     from kilojoule import homework
 
-    return homework.status(path, handwork=handwork or None, format=format)
+    return homework.status(path, handwork=handwork or None, format=format or None)
 
 
 @_method("course.show")

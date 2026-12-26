@@ -102,7 +102,7 @@ Open **Homework** under the other views, with the notebook you're working on ope
 
 - **Check my answers** runs a copy from the top, and says which cells stop and which answers are right.
 - **Add hand work…** takes a PDF of the worksheet with your hand work on it. Its X takes it out again.
-- **Make the files to turn in** checks the notebook the same way, then puts it, and a page anyone can open, in a `Submission` folder. For a PDF, set `kilojoule.homework.format`; that needs LaTeX.
+- **Make the files to turn in** checks the notebook the same way, then puts it, and a PDF or a page anyone can open, in a `Submission` folder. [The course says which](homework.md#what-a-course-takes), or you can, with `kilojoule.homework.format`. A PDF needs LaTeX, and the step says so if it isn't there.
 - **Show the files** opens that folder, to upload them from.
 
 **The whole assignment**, when the notebook is one of an assignment's, makes the files for every problem you've started.

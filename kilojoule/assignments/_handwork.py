@@ -111,13 +111,20 @@ def _pypdf():
 # ---------------------------------------------------------------- the map
 
 
-def _map_lists(data: dict, name: str):
-    """``(pages, problem)`` from a page map's JSON, for notebook `name`
-    (an assignment's map lists its problems' notebooks)"""
+def _names(notebook: Path, nb: dict) -> set:
+    """What a map may call a notebook: its name, and the one it was handed
+    out under (students save copies with names of their own)"""
+    made_from = nb.get("metadata", {}).get("kilojoule", {}).get("generated_from")
+    return {notebook.name, made_from.get("notebook") if isinstance(made_from, dict) else None}
+
+
+def _map_lists(data: dict, names):
+    """``(pages, problem)`` from a page map's JSON, for the notebook called
+    one of `names` (an assignment's map lists its problems' notebooks)"""
     problem = None
     for entry in data.get("problems", []) or []:
         listed = [entry, *(entry.get("choices") or [])]  # every problem its number may be (D134)
-        if any(e.get("notebook") and Path(e["notebook"]).name == name for e in listed):
+        if any(e.get("notebook") and Path(e["notebook"]).name in names for e in listed):
             problem = entry.get("number")
     return data.get("pages", []), problem
 
@@ -132,36 +139,36 @@ def find_page_map(notebook: Path, nb: dict, page_map=None):
         worksheet) and where the map came from; ``([], None, None)`` if
         there's none
     """
-    name = notebook.name
+    names = _names(notebook, nb)
     if page_map is not None:
         if isinstance(page_map, (str, Path)):
             data = json.loads(Path(page_map).read_text(encoding="utf-8"))
             where = str(page_map)
         else:
             data, where = page_map, "page_map"
-        pages, problem = _map_lists(data, name)
+        pages, problem = _map_lists(data, names)
         return pages, data.get("problem", problem), where
     saved = nb.get("metadata", {}).get("kilojoule", {}).get("worksheet")
     if isinstance(saved, dict) and saved.get("pages"):
         return saved["pages"], saved.get("problem"), "the notebook's metadata"
     beside = notebook.with_name(f"{notebook.stem}-Worksheet.json")
     if beside.exists():
-        pages, problem = _map_lists(json.loads(beside.read_text(encoding="utf-8")), name)
+        pages, problem = _map_lists(json.loads(beside.read_text(encoding="utf-8")), names)
         return pages, problem, beside.name
-    return _assignment_map(notebook)
+    return _assignment_map(notebook, names)
 
 
-def _assignment_map(notebook: Path):
-    """The page map of the assignment that lists a notebook, as
-    :func:`find_page_map` gives it"""
-    name, folder = notebook.name, notebook.parent
+def _assignment_map(notebook: Path, names):
+    """The page map of the assignment that lists a notebook under one of
+    `names`, as :func:`find_page_map` gives it"""
+    folder = notebook.parent
     for _ in range(4):  # HW3/[Version B/]Fin/Student/
         for path in sorted(folder.glob("*-Worksheet.json")):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            pages, problem = _map_lists(data, name)
+            pages, problem = _map_lists(data, names)
             if problem is not None:
                 return pages, problem, str(path)
         if folder.parent == folder:
@@ -170,7 +177,7 @@ def _assignment_map(notebook: Path):
     return [], None, None
 
 
-def _map_of(labels, notebook: Path, entries, problem, where):
+def _map_of(labels, notebook: Path, nb: dict, entries, problem, where):
     """The page map a hand-work PDF with these page `labels` follows: the
     one found for the notebook, or its assignment's, when the PDF is the
     assignment's worksheet"""
@@ -180,7 +187,7 @@ def _map_of(labels, notebook: Path, entries, problem, where):
     names_problems = any(_PROBLEM_LABEL_RE.match(label) for label in labels)
     if not entries or problem is not None or (fits(entries) and not names_problems):
         return entries, problem, where
-    pages, number, place = _assignment_map(notebook)
+    pages, number, place = _assignment_map(notebook, _names(notebook, nb))
     if number is not None and (fits(pages) or names_problems):
         return pages, number, place
     return entries, problem, where
@@ -192,7 +199,7 @@ def handwork_map(notebook, nb: dict, handwork) -> Optional[dict]:
     under another name; ``None`` if there's none"""
     notebook = Path(notebook)
     reader = _pypdf().PdfReader(str(handwork))
-    entries, problem, where = _map_of(_labels(reader), notebook, *find_page_map(notebook, nb))
+    entries, problem, where = _map_of(_labels(reader), notebook, nb, *find_page_map(notebook, nb))
     return {"pages": entries, "problem": problem} if entries else None
 
 
@@ -247,7 +254,7 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     labels = _labels(reader)
     entries, problem, where = find_page_map(notebook, nb, page_map)
     if page_map is None:
-        entries, problem, where = _map_of(labels, notebook, entries, problem, where)
+        entries, problem, where = _map_of(labels, notebook, nb, entries, problem, where)
     warnings: List[str] = []
     whole = [Block(0, list(range(count)), "Hand work")]
     if not entries:

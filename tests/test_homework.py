@@ -136,7 +136,7 @@ def test_an_assignment_goes_in_one_folder(tmp_path, capsys):
     assert homework.status(rod)["assignment"] is None
     (folder / "HW2-Worksheet.pdf").write_bytes(b"%PDF")
     assert homework.status(rod) == {"name": "Rod", "started": False, "check": None, "export": None,
-                                    "assignment": str(folder)}
+                                    "assignment": str(folder), "format": "html", "trouble": None}
     result = homework.export(folder)
     assert sorted(p.name for p in (folder / "Submission").iterdir()) == ["Fin.html", "Fin.ipynb"]
     assert [p.name for p in result.left_out] == ["Rod.ipynb"]
@@ -159,7 +159,9 @@ def test_hand_work_goes_in_by_its_page_map(tmp_path, monkeypatch):
     own = [_entry(1, "Statement", "statement"), _entry(2, "(a)", "work", "a")]
     cells = ["# Rod", "## (a) Rate", "x = 1"]
     folder = tmp_path / "HW2"
-    path = write(folder / "Rod" / "Student" / "Rod.ipynb", cells, worksheet={"problem": None, "pages": own})
+    # saved, as students are told to, under a name of their own
+    path = write(folder / "Rod" / "Student" / "Rod-Doe.ipynb", cells, worksheet={"problem": None, "pages": own},
+                 generated_from={"notebook": "Rod.ipynb"})
     result = homework.export(path, handwork=_pdf(tmp_path / "rod.pdf", 2), quiet=True)
     assert result.messages == []
     page = result.files[1].read_text(encoding="utf-8")
@@ -175,7 +177,7 @@ def test_hand_work_goes_in_by_its_page_map(tmp_path, monkeypatch):
     assert result.messages == []
     # and a PDF that's neither goes at the start, with a note
     result = homework.export(path, handwork=_pdf(tmp_path / "odd.pdf", 7), quiet=True)
-    assert "Rod.ipynb: odd.pdf has 7 pages" in result.messages[0]
+    assert "Rod-Doe.ipynb: odd.pdf has 7 pages" in result.messages[0]
 
 
 @pytest.mark.parametrize("args, says", [
@@ -205,5 +207,41 @@ def test_a_pdf_without_latex_says_to_use_html(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(_pdf_export, "pick_latex_engine", missing)
     path = write(tmp_path / "A.ipynb", ["x = 1"])
     assert homework.main(["export", str(path), "--format", "pdf"]) == 1
-    assert "--format html" in capsys.readouterr().err
+    assert "LaTeX isn't installed" in (said := capsys.readouterr().err) and "--format html" in said
     assert not (tmp_path / "Submission").exists()
+    # the course's choice says it's the course's
+    (tmp_path / "kilojoule.toml").write_text('[homework]\nformat = "pdf"\n')
+    assert homework.main(["export", str(path)]) == 1
+    assert "Your course takes a PDF" in capsys.readouterr().err
+    assert "LaTeX isn't installed" in homework.status(path)["trouble"]
+    assert homework.main(["export", str(path), "--format", "html"]) == 0
+
+
+def test_the_course_says_what_it_takes(tmp_path):
+    inner = tmp_path / "HW1"
+    inner.mkdir()
+    assert homework.course_format(inner) == "html"
+    (tmp_path / "kilojoule.toml").write_text('[homework]\nformat = "both"\n')
+    (inner / "kilojoule.toml").write_text("[profiles.me325]\ntextbook = 'bergman7'\n")
+    assert homework.course_format(inner / "Fin.ipynb") == "both"  # the nearest file that says
+    (inner / "kilojoule.toml").write_text('[homework]\nformat = "docx"\n')
+    with pytest.raises(homework.HomeworkError, match="format is one of html, pdf, both, not 'docx'"):
+        homework.course_format(inner)
+
+
+def test_pandoc_is_found_in_its_python_package(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    from kilojoule import _pdf_export
+
+    monkeypatch.setenv("PATH", str(tmp_path / "nothing"))
+    monkeypatch.setitem(sys.modules, "pypandoc", None)
+    with pytest.raises(RuntimeError, match="pypandoc_binary"):
+        _pdf_export.find_pandoc()
+    program = tmp_path / "files" / ("pandoc.exe" if sys.platform == "win32" else "pandoc")
+    program.parent.mkdir()
+    program.write_bytes(b"")
+    program.chmod(0o755)
+    monkeypatch.setitem(sys.modules, "pypandoc", types.SimpleNamespace(get_pandoc_path=lambda: str(program)))
+    assert _pdf_export.find_pandoc().casefold() == str(program).casefold()

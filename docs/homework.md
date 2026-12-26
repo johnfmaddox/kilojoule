@@ -34,14 +34,16 @@ HW1.1a.ipynb
 `export` checks the same way, then fills a folder named `Submission` beside the notebook:
 
 - the notebook, as it ran
-- a page anyone can open, `HW1.1a.html`, with its pictures inside it
+- a copy anyone can open: a PDF, `HW1.1a.pdf`, or a page, `HW1.1a.html`, with its pictures inside it. Your course says which, and it makes that one
 
-Upload both. Errors and wrong answers don't stop it: it says what they are, and you decide.
+Upload what your course asks for. Errors and wrong answers don't stop it: it says what they are, and you decide.
+
+A PDF needs LaTeX on your computer (MiKTeX on Windows, MacTeX on a Mac, TeX Live on Linux). If it isn't there, it says so before running anything.
 
 | Option | What it does |
 |---|---|
 | `--handwork "pages.pdf"` | puts in your hand work: the worksheet's PDF, written on or scanned. Each part's pages go with that part |
-| `--format pdf` or `--format both` | makes a PDF, which needs LaTeX on your computer |
+| `--format html`, `pdf` or `both` | makes that, whatever the course takes |
 | `--code` | shows the cells' code in the page |
 | `--timeout 600` | lets a cell take longer than 300 seconds |
 
@@ -58,6 +60,17 @@ Every notebook in it that you've started goes in one `Homework 3/Submission` fol
 ## In Python
 
 `kilojoule.homework.check(path)` and `export(path, handwork=..., format=...)` do the same and return what they found. `status(path)` says what was last done with a notebook and whether it has changed since, without running anything. It reads a small file they keep in the notebook's `.ipynb_checkpoints` folder.
+
+## What a course takes
+
+An instructor chooses in the course's `kilojoule.toml`, beside the profiles its notebooks use:
+
+```toml
+[homework]
+format = "pdf"        # "html" (the default), "pdf" or "both"
+```
+
+The nearest file that says, in the notebook's folder or one above it, is the one used. For a PDF, students need LaTeX, and pandoc too. List `pypandoc-binary` in the course's `pyproject.toml`, and `uv sync` brings pandoc.
 
 > [!note] For instructors
 > The answers come from the `.solution_hashes` file beside the notebook, which [student versions](assignments.md) have. A cell that calls `export_html()` or `export_pdf()` is skipped, as is one tagged `skip-execution`. The notebooks turned in are ones [`check_submissions`](rubrics.md) can read. For an assignment's hand work to be divided, its problems need the assignment's page map: [`publish`](course-files.md) puts it beside the worksheet, as `.<name>-Worksheet.json`.

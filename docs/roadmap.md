@@ -2610,13 +2610,13 @@ An extension can't open a page directly in a window or choose its size: it opens
 #### Step 3, built 2026-12-25: the student's workflow
 
 - **`kilojoule/homework.py`** (D169): `check` and `export`, on the command line and in Python. They run a copy in a fresh kernel in the notebook's folder, so its `kilojoule.toml` and data are found, and add a cell of their own that asks `.solution_hashes` how each answer is. Export cells are skipped, as `kilojoule.rubric`'s check does.
-- **`Submission/`** (D170) holds the notebook as it ran and its HTML, in the notebook's folder or the assignment's. An assignment leaves out notebooks not started (their cells are as they were handed out), solutions, and the `(mine)` copies an update keeps.
+- **`Submission/`** (D170) holds the notebook as it ran and its PDF or HTML, as `[homework] format` in the course's `kilojoule.toml` says, in the notebook's folder or the assignment's. An assignment leaves out notebooks not started (their cells are as they were handed out), solutions, and the `(mine)` copies an update keeps.
 - **States** (D171): each run leaves a fingerprint of the cells' sources in `.ipynb_checkpoints/<name>.kilojoule-homework.json`. Running cells doesn't put a check out of date; changing one does. `homework.show` and `course.show` in `kilojoule/editor.py` give them to the extension. The course's software is asked of `uv sync --check` by the extension itself, as there may be no Python yet.
 - **The extension** (0.3.0): `src/steps.js` is the list of steps, with states, the terminal and **Run all**, which the instructor's extension can use; `src/homework.js` is the student's. kiloJoule's own Python stops while `uv sync` runs, because Windows won't replace files that are open.
 - **Tried for real:** a clone with no `.venv`, then one whose instructor added a package: **Run all** installed, updated, and installed again.
 - **Fixed on the way:** a published assignment's hand work went at the start of every problem, whole, as the notebooks carry only their own problem's map; `export_html(show_code=True)` hid the code.
-- Not yet: turning in from the view (Canvas has no way in without the course's own access); saying the command in Module 0's page on turning in work, and in the setup guide.
-- Tests: `tests/test_homework.py` (16), `tests/test_course.py`, `tests/test_editor.py`, `vscode/test/suite.js` (23).
+- Not yet: turning in from the view (Canvas has no way in without the course's own access). Module 0's setup guide and pages on turning in work teach the commands.
+- Tests: `tests/test_homework.py` (18), `tests/test_course.py`, `tests/test_editor.py`, `vscode/test/suite.js` (24).
 
 ## Refactoring
 
@@ -3002,7 +3002,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D167 | Snippets (feature 24) | **Built** (2026-12-25, step 2): tested files in the package, and a course's own. Considered: a VS Code snippets file |
 | D168 | Settings files in the editor (feature 24) | **Open**; proposed: a view of the files that apply, and a schema for completion and checking. Considered: forms for every setting |
 | D169 | How a notebook is checked (feature 24) | **Built** (2026-12-25, step 3; for review): `python -m kilojoule.homework` runs a copy from the top in a fresh kernel and never writes to the student's file. Wrong answers and errors are reported, and don't stop an export. Considered: running it in the open notebook's kernel, where cells already deleted still count |
-| D170 | What's turned in (feature 24) | **Built** (2026-12-25, step 3; for review): a `Submission` folder with the notebook as it ran and its HTML, or a PDF where there's LaTeX. Considered: PDF by default, which most students' computers can't make; the files beside the notebook, among the others |
+| D170 | What's turned in (feature 24) | **Decided** (the user, 2026-12-25): a `Submission` folder with the notebook as it ran and a PDF for the user's courses, the format each course's own choice: `[homework] format` in its `kilojoule.toml`, HTML if it doesn't say, since a PDF needs LaTeX. Considered: a setting of each student's; the files beside the notebook, among the others |
 | D171 | Where a step's state is kept (feature 24) | **Built** (2026-12-25, step 3; for review): a small file in `.ipynb_checkpoints`, with a fingerprint of the cells' sources. Considered: file times, which running a cell changes; the notebook's metadata, which would change the student's file |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.

@@ -283,16 +283,18 @@
         "kilojoule.homework.format": {
           "type": "string",
           "enum": [
+            "course",
             "html",
             "pdf",
             "both"
           ],
           "enumDescriptions": [
+            "What the course takes, as its kilojoule.toml says (a page if it doesn't)",
             "A page that opens in a browser",
             "A PDF, which needs LaTeX",
             "Both"
           ],
-          "default": "html",
+          "default": "course",
           "markdownDescription": "What **Make the files to turn in** makes, beside the notebook as it ran."
         }
       }

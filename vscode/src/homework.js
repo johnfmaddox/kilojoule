@@ -32,8 +32,10 @@ class Homework {
     this.view = new StepsView("kilojoule.homework", () => this.read(), session.kilojoule.log);
   }
 
+  /** What to make, if the user has chosen: `""` for what the course takes */
   get format() {
-    return vscode.workspace.getConfiguration("kilojoule").get("homework.format", "html");
+    const chosen = vscode.workspace.getConfiguration("kilojoule").get("homework.format", "course");
+    return chosen === "course" ? "" : chosen;
   }
 
   /** The notebook in use, if it's a file */
@@ -169,7 +171,10 @@ class Homework {
       this.handworkStep("handwork", file),
       {
         id: "export", label: "Make the files to turn in", covers: ["check"], ...exportState(made, notebook.isDirty),
-        tooltip: "Checks the notebook the same way, then puts it, and a copy anyone can open, in a `Submission` folder beside it.",
+        ...(now.trouble ? { note: "a PDF needs LaTeX, which isn't here" } : {}),
+        tooltip: "Checks the notebook the same way, then puts it, and "
+          + ({ html: "a page", pdf: "a PDF", both: "a page and a PDF" }[now.format] ?? "a copy")
+          + " anyone can open, in a `Submission` folder beside it." + (now.trouble ? `\n\n${now.trouble}` : ""),
         command: run("export", () => this.exportArguments(file)),
       },
     ];
@@ -230,7 +235,7 @@ class Homework {
   /** @param {string} what */
   exportArguments(what) {
     const handwork = this.handwork(what);
-    return [...(this.format === "html" ? [] : ["--format", this.format]), ...(handwork ? ["--handwork", handwork] : [])];
+    return [...(this.format ? ["--format", this.format] : []), ...(handwork ? ["--handwork", handwork] : [])];
   }
 
   dispose() {

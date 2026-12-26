@@ -653,6 +653,8 @@ kiloJoule now needs Python 3.14.
   stop and which answers are right, and fill a ``Submission`` folder
   with the notebook as it ran and its HTML or PDF, hand work included.
   Given an assignment's folder, they do every notebook that was started.
+  A course says whether it takes a PDF or HTML in its ``kilojoule.toml``
+  (``[homework] format = "pdf"``).
   The notebook itself is never changed. See docs/homework.md.
 - The VS Code extension's Homework view (0.3.0): a student's steps, from
   ``uv sync`` and ``kilojoule.course update`` to the files to turn in,
@@ -661,7 +663,10 @@ kiloJoule now needs Python 3.14.
 - Hand work on an assignment's worksheet goes to the right parts in each
   problem's notebook in a published course: publishing puts the
   assignment's page map beside its worksheet. It went at the start of
-  each, whole.
+  each, whole. A notebook saved under another name keeps its place.
+- ``export_pdf()`` finds the pandoc that the ``pypandoc_binary`` package
+  carries, so a course's students needn't install it, and says so when
+  there's none.
 - ``export_html(show_code=True)`` shows the code. It was hidden either
   way. ``export_html(embed_images=True)`` puts linked pictures in the
   HTML, so it's one file to send.

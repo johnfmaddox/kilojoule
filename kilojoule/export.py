@@ -758,6 +758,7 @@ def export_pdf(
                 "a copy with the blank line(s) inserted -- adding one in the "
                 "source will fix this at the source."
             )
+        _pdf.find_pandoc()
         tex_path = _pdf.convert_to_latex(
             # `sys.executable -m nbconvert`, not a bare `jupyter` from PATH --
             # see the matching comment in export_html() above for why.

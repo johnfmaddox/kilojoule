@@ -16,8 +16,14 @@ or, for every notebook of an assignment, its folder::
   the notebook can check are right.
 - **export** does the same and fills a folder named ``Submission`` beside
   the notebook (in the folder given, for an assignment): the notebook as it
-  ran, and its HTML (``--format pdf`` or ``both`` for a PDF, which needs
-  LaTeX), with your hand work in it if you give it.
+  ran, and its HTML or PDF, with your hand work in it if you give it.
+
+Which of the two is the course's choice, in its ``kilojoule.toml``::
+
+    [homework]
+    format = "pdf"        # "html" (the default), "pdf" or "both"
+
+A PDF needs LaTeX. ``--format`` overrides it.
 
 The notebook itself is never changed. Save it first: the commands read the
 file. ``uv run python -m ...`` uses a course folder's software from any
@@ -293,6 +299,46 @@ def _run(path, timeout) -> Checked:
 # ---------------------------------------------------------------- what was done, for an editor to show
 
 
+def course_format(path) -> str:
+    """What the course a file or folder is in takes: ``[homework] format``
+    in the nearest ``kilojoule.toml`` that has it, or ``"html"``"""
+    import tomllib
+
+    from ._params import CONFIG_FILE
+
+    path = Path(path).absolute()
+    for folder in (path, *path.parents):
+        try:
+            data = tomllib.loads((folder / CONFIG_FILE).read_text(encoding="utf-8"))
+            chosen = data.get("homework", {}).get("format")
+        except OSError:
+            continue
+        except (ValueError, AttributeError) as error:
+            raise HomeworkError(f"{folder / CONFIG_FILE} can't be read: {error}") from None
+        if chosen is not None:
+            if chosen not in FORMATS:
+                raise HomeworkError(f"{folder / CONFIG_FILE}: [homework] format is one of {', '.join(FORMATS)}, "
+                                    f"not {chosen!r}.")
+            return chosen
+    return "html"
+
+
+def _no_pdf():
+    """Why a PDF can't be made on this computer, or ``None``"""
+    from ._pdf_export import find_pandoc, pick_latex_engine
+
+    try:
+        pick_latex_engine()
+    except RuntimeError:
+        return ("LaTeX isn't installed, or isn't on the PATH: MiKTeX on Windows, MacTeX on a Mac, TeX Live on Linux. "
+                "If you've just installed it, open a new terminal, or restart the program you work in.")
+    try:
+        find_pandoc()
+    except RuntimeError as error:
+        return str(error).replace("export_pdf()", "It")
+    return None
+
+
 def _record_path(notebook):
     # Jupyter's own folder for its copies: git, publishing and exports leave it out
     notebook = Path(notebook)
@@ -332,17 +378,20 @@ def _handwork_mark(handwork):
     return {"path": str(path), "modified": path.stat().st_mtime if path.exists() else None}
 
 
-def status(notebook, handwork=None, format="html") -> dict:
+def status(notebook, handwork=None, format=None) -> dict:
     """What was done with a notebook, and whether it has changed since: for
     an editor to show, with nothing run
 
     :returns: ``name``, ``started``; ``check`` (``None`` if it never was, or
         its ``errors``, ``right``, ``answers``, ``when`` and whether it's
         ``current``); ``export`` (likewise, with ``folder`` and ``files``);
-        and ``assignment``, the folder whose notebooks are turned in
-        together (``None`` for a notebook by itself)
+        ``assignment``, the folder whose notebooks are turned in together
+        (``None`` for a notebook by itself); ``format``, `format` or what
+        the course takes; and ``trouble``, why that can't be made on this
+        computer (``None`` if it can)
     """
     notebook = Path(notebook).absolute()
+    format = format or course_format(notebook)
     nb = _read(notebook)
     sha, record = _source_sha(nb), _record(notebook)
     checked, exported = record.get("check"), record.get("export")
@@ -355,7 +404,8 @@ def status(notebook, handwork=None, format="html") -> dict:
                     and {f.suffix for f in files} >= set(FORMATS[format])}
     assignment = _assignment(notebook)
     return {"name": notebook.stem, "started": _is_started(nb), "check": checked, "export": exported,
-            "assignment": str(assignment) if assignment else None}
+            "assignment": str(assignment) if assignment else None, "format": format,
+            "trouble": _no_pdf() if ".pdf" in FORMATS[format] else None}
 
 
 def _assignment(notebook):
@@ -397,7 +447,7 @@ def check(path, *, timeout=300, quiet=False):
     return done
 
 
-def export(path, *, handwork=None, format="html", show_code=False, timeout=300, quiet=False):
+def export(path, *, handwork=None, format=None, show_code=False, timeout=300, quiet=False):
     """Run a copy of a notebook from the top, check its answers, and put
     what to turn in in a ``Submission`` folder: the notebook as it ran, and
     its HTML or PDF
@@ -407,7 +457,9 @@ def export(path, *, handwork=None, format="html", show_code=False, timeout=300, 
         left out
     :param handwork: a PDF of the hand work on the worksheet, put in with
         each part's calculation (Default value = None)
-    :param format: ``"html"``, ``"pdf"`` or ``"both"`` (Default value = "html")
+    :param format: ``"html"``, ``"pdf"`` or ``"both"`` (default: what the
+        course takes, ``[homework] format`` in its ``kilojoule.toml``, or
+        ``"html"``)
     :param show_code: show the cells' code in the export (Default value = False)
     :param timeout: seconds a cell may take (Default value = 300)
     :param quiet: don't print what it did (Default value = False)
@@ -415,19 +467,18 @@ def export(path, *, handwork=None, format="html", show_code=False, timeout=300, 
     :raises HomeworkError: when there's nothing to turn in, or a notebook
         can't be read, run or exported
     """
-    if format not in FORMATS:
+    if format is not None and format not in FORMATS:
         raise HomeworkError(f"format is one of {', '.join(FORMATS)}, not {format!r}.")
     folder, notebooks = _notebooks(path)
+    asked, format = format, format or course_format(folder)
     if handwork is not None and not Path(handwork).is_file():
         raise HomeworkError(f"There's no hand work at {handwork}.")
     handwork = None if handwork is None else Path(handwork).absolute()
     if ".pdf" in FORMATS[format]:
-        from ._pdf_export import pick_latex_engine
-
-        try:
-            pick_latex_engine()
-        except RuntimeError as error:
-            raise HomeworkError(f"A PDF can't be made here: {error}\nTurn in the HTML instead (--format html).") from None
+        trouble = _no_pdf()
+        if trouble:
+            raise HomeworkError(f"{'A PDF' if asked else 'Your course takes a PDF, which'} can't be made here yet. {trouble}\n"
+                                "--format html makes a page instead, which needs nothing installed.")
     result = Exported(folder / SUBMISSION)
     if len(notebooks) > 1:
         result.left_out = [n for n in notebooks if not _is_started(_read(n))]
@@ -528,8 +579,8 @@ def main(argv=None):
         command.add_argument("--timeout", type=int, default=300, metavar="SECONDS",
                              help="the longest a cell may take (default: 300)")
     exporting.add_argument("--handwork", metavar="PDF", help="your hand work on the worksheet, to put in with it")
-    exporting.add_argument("--format", choices=tuple(FORMATS), default="html",
-                           help="what to make (default: html; a PDF needs LaTeX)")
+    exporting.add_argument("--format", choices=tuple(FORMATS),
+                           help="what to make (default: what the course takes, or html; a PDF needs LaTeX)")
     exporting.add_argument("--code", action="store_true", help="show the cells' code")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):

@@ -24,5 +24,5 @@ It runs that Python to search the formulas, so it works only in a trusted folder
 | `kilojoule.pythonPath` | the Python that has kiloJoule, if not the one chosen |
 | `kilojoule.insert.comments` | an argument on each line, with its meaning and units (on), or the call on one line |
 | `kilojoule.insert.showcalc` | start a formula's new cell with `%%showcalc` |
-| `kilojoule.homework.format` | what **Make the files to turn in** makes: `html`, `pdf` (needs LaTeX) or `both` |
+| `kilojoule.homework.format` | what **Make the files to turn in** makes: what the `course` takes, `html`, `pdf` (needs LaTeX) or `both` |
 | `kilojoule.window.alwaysOnTop` | keep a view's window above VS Code's |
