@@ -660,10 +660,12 @@ class _name_latex:
 
 
 def _markdown_text(text):
-    """`text` for Markdown: underscores outside ``$…$`` escaped, so
-    ``T_s and T_inf`` isn't set in italics"""
+    """`text` for Markdown: underscores and asterisks outside ``$…$``
+    escaped, so ``T_s and T_inf`` isn't set in italics, and
+    ``rho*u_inf*L`` keeps its asterisks. Put ``**bold**`` around the
+    result, not in `text`."""
     parts = re.split(r"(\$[^$]*\$)", text)
-    return "".join(p if p.startswith("$") else p.replace("_", r"\_") for p in parts)
+    return "".join(p if p.startswith("$") else re.sub(r"([_*])", r"\\\1", p) for p in parts)
 
 
 # ----------------------------------------------------------------- Formula
@@ -2512,8 +2514,8 @@ class RangeNote:
         names = [n for c in self.failures for n in sorted(c.names) if n in self.values]
         here = ", ".join(f"${_render_latex(n, latex)} = {_format_value(self.values[n])}$"
                          for n in dict.fromkeys(names))
-        text = f"**Outside its range:** {self.formula.name} holds for {holds}"
-        return _markdown_text(text + (f"; here {here}." if here else "."))
+        text = f"{self.formula.name} holds for {holds}"
+        return "**Outside its range:** " + _markdown_text(text + (f"; here {here}." if here else "."))
 
     def warn(self):
         """Warn, as outside ``%%showcalc``"""

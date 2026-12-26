@@ -182,6 +182,9 @@ kiloJoule now needs Python 3.14.
   drawn the same way as its value, so ``L + [2]`` reads
   $\left[1\right] + \left[2\right]$. An array of integers no longer
   stops ``%%showcalc`` with a ``ValueError``.
+- Fixed: a formula's note or description shows its asterisks
+  (``F_D = Cbar_f_L*(rho*u_inf**2/2)*L*w``): Markdown took a pair of
+  them for italics.
 - Formulas take arrays. When any value given is an array, each element
   is worked out in its own case, and solved on its own where the formula
   must be solved numerically (Colebrook), so

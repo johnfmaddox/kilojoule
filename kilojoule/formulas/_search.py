@@ -305,7 +305,7 @@ class FormulaList:
             formula's figures, as inline images (how a notebook shows it,
             unless ``params["formulas.thumbnails"]`` is False)
         """
-        lines = [_markdown_text(f"**{self._heading()}**"), ""]
+        lines = [f"**{_markdown_text(self._heading())}**", ""]
         thumbnails = thumbnails and any(f.figures for f in self)
         if self:
             header = ["Formula", "Gives", "Applies to", "Range", "Source"]

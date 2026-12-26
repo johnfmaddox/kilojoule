@@ -511,6 +511,17 @@ def test_markdown_has_everything():
     assert formulas.hilpert._repr_markdown_() == text
 
 
+def test_a_notes_asterisks_are_shown():
+    """``F_D = C*(rho*u**2/2)*A`` isn't Markdown's emphasis"""
+    import re
+
+    formula = formulas.get("flat_plate_mixed_friction_average")
+    assert r"Cbar\_f\_L\*(rho\*u\_inf\*\*2/2)\*L\*w" in formula._note_line()
+    for name in formulas.ids():
+        prose = re.sub(r"\$[^$]*\$", "", formulas.get(name)._note_line().split("\n\n")[0])
+        assert not re.search(r"(?<!\\)\*", prose), name
+
+
 def test_show_with_the_notebooks_names():
     Re_D_water, Pr_water = Quantity(2e4, ""), 0.7  # noqa: F841 (read by show)
     C = 99  # noqa: F841: the notebook's C isn't the formula's
