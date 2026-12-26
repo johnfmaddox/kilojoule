@@ -38,8 +38,9 @@ dependencies = [
     "schemdraw",   # required to use the drawing library
     "sigfig",      # required to check solutions
     "ipython",
-    "ipynbname",   # used by kilojoule.export to find the notebook path outside CoCalc
-    "nbconvert",   # used by kilojoule.export.export_html()/export_pdf()
+    # not in a browser's Python (Pyodide, JupyterLite), which has no builds of what they need:
+    "ipynbname; sys_platform != 'emscripten'",   # used by kilojoule.export to find the notebook path outside CoCalc
+    "nbconvert; sys_platform != 'emscripten'",   # used by kilojoule.export.export_html()/export_pdf()
     "pytz",
 ]
 
