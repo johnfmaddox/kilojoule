@@ -187,6 +187,7 @@ def test_a_problem_builds_its_three_folders(tmp_path):
     made = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
     assert made == [
         "Figures/wire.png",
+        "Instructor/.kilojoule-build.json",
         "Instructor/Rubric/Wire-Rubric.md",
         "Instructor/Rubric/Wire-Worksheet.json",
         "Instructor/Rubric/Wire-Worksheet.tex",
