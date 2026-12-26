@@ -159,7 +159,7 @@ python -m kilojoule.assignments worksheet "ME321-Fa26-Exam1-P1.ipynb"
 python -m kilojoule.assignments worksheet Exams/ --no-pdf      # the .tex and page maps only
 ```
 
-Run the solution and save it first: the states table and the answer lines' units come from its outputs.
+Run the solution and save it first: the states table, a figure drawn by code and the answer lines' units come from its outputs. A Given cell that was never run gets a warning.
 
 - **The statement page**: the title, the Given section with its figures and tables, the outputs of the Given section's kept code cells (the states table, a calculation's given values) without their code (an empty states table left out, given values unnumbered), and the Find section. The title cell's byline, a paragraph all in italics (`*Jane Doe<br>University of Kentucky*`), isn't part of it. Without a Find section, the parts' questions are listed instead, and with no parts either, there's no Find.
 - **Homework without a Given section**: the statement is headed **Problem**, and holds the question cells (`## Question 3` and the text under it, each headed by its question when there are several) and the kept Markdown cells before the first part (`## Challenge Problem`). A heading alone, such as `### Summary of Results`, is left out.

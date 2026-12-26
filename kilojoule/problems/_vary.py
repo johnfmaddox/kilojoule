@@ -734,7 +734,7 @@ def has_varied_givens(problem) -> bool:
 
 def version_state(problem, letter: str) -> str:
     """``"built"``, ``"missing"`` (not built) or ``"stale"`` (its source
-    changed since it was drawn) for version `letter` of a problem (a
+    or a drawing it shows changed since it was drawn) for version `letter` of a problem (a
     :class:`~kilojoule.assignments.ProblemFolder`)"""
     folder = problem.folder / VERSIONS_FOLDER / letter
     if not (folder / problem.notebook.name).is_file():
@@ -742,8 +742,17 @@ def version_state(problem, letter: str) -> str:
     record = read_record(folder)
     if record is None:
         return "missing"
-    drawn = record.get("source_sha256")
-    return "built" if drawn == hashlib.sha256(problem.notebook.read_bytes()).hexdigest() else "stale"
+    if record.get("source_sha256") != hashlib.sha256(problem.notebook.read_bytes()).hexdigest():
+        return "stale"
+    for name, digest in (record.get("figures") or {}).items():
+        path = problem.folder / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            return "stale"
+    if record.get("figures_unfinished"):
+        from ._figures import find_inkscape
+
+        return "stale" if find_inkscape() else "built"  # they can be finished now
+    return "built"
 
 
 def read_record(folder) -> Optional[dict]:
@@ -921,7 +930,7 @@ def rewrite(plan: Plan, values: Dict[str, Value]) -> Tuple[dict, List[str]]:
             new = _fill_statement(new, pattern, plan, values, f"cell {index + 1}", warnings)
         if new != text:
             _set_source(cell, new)
-    warnings += _leftover(plan, nb, values) + _leftover_figures(plan, nb, values)
+    warnings += _leftover(plan, nb, values)
     return nb, warnings
 
 
@@ -935,64 +944,6 @@ def _shown_re(given) -> "re.Pattern":
     if given.quote:
         return re.compile(r"(?<!\w)" + re.escape(given.a.shown) + r"(?!\w)")
     return re.compile(r"(?<![\w.])" + re.escape(given.a.text) + r"(?![\w]|\.\d)")
-
-
-#: a figure shown in Markdown, HTML or LaTeX
-_FIGURE_RE = re.compile(r"!\[[^\]]*\]\(<?([^)>\s]+)|<img[^>]*?src=[\"']([^\"']+)|"
-                        r"\\includegraphics\s*(?:\[[^\]]*\])?\{([^}]+)\}")
-
-
-def _figure_labels(path: Path) -> str:
-    """The text in an SVG figure: its text elements, and the comment
-    matplotlib writes for each label it draws as shapes"""
-    svg = path.read_text(encoding="utf-8", errors="replace")
-    labels = re.findall(r"<text[^>]*>(.*?)</text>", svg, re.S) + re.findall(r"<!--(.*?)-->", svg, re.S)
-    text = " \n ".join(re.sub(r"<[^>]+>", "", label) for label in labels)
-    return re.sub(r"\$|\\[,;:! ]|~", " ", text)  # math's spaces and dollars
-
-
-def _beside(folder: Path, name: str) -> Optional[Path]:
-    """The problem folder's own file called `name`, in it or a folder of
-    its (not one kiloJoule makes)"""
-    from ..assignments._layout import GENERATED_FOLDERS
-
-    skip = {VERSIONS_FOLDER, ".ipynb_checkpoints", *GENERATED_FOLDERS}
-    return next((p for p in sorted(folder.rglob("*")) if p.name == name
-                 and not skip.intersection(p.relative_to(folder).parts)), None)
-
-
-def _leftover_figures(plan: Plan, nb: dict, values: Dict[str, Value]) -> List[str]:
-    """Warnings for version A's values in the labels of the figures a
-    version's text shows: they're copied as they are. An SVG is read, or
-    the one with the same name beside a PDF or PNG (in the problem's
-    folder, for a picture embedded in the notebook)"""
-    from urllib.parse import unquote
-
-    changed = {n: g for n, g in sorted(plan.givens.items()) if not g.a.same(values[n])}
-    figures: Dict[Path, None] = {}
-    for cell in nb.get("cells", []):
-        kind = cell.get("cell_type")
-        if kind in ("markdown", "raw"):
-            # a % in Markdown may be a path's %20, not a comment
-            text = _without_comments(_source(cell)) if kind == "raw" else re.sub(r"<!--.*?-->", " ", _source(cell),
-                                                                                 flags=re.S)
-            for match in _FIGURE_RE.finditer(text):
-                name = unquote(next(g for g in match.groups() if g))
-                if name.startswith("attachment:"):  # drawn from a file in the folder, usually attachments/
-                    figures.setdefault(_beside(plan.folder, Path(name[11:]).stem + ".svg"))
-                elif "://" not in name and not name.startswith("data:"):
-                    figures.setdefault((plan.folder / name).with_suffix(".svg"))
-    found = []
-    for path in figures:
-        if path is None or not path.is_file():
-            continue
-        labels = _figure_labels(path)
-        left = [f"{n} = {g.a.shown}" for n, g in changed.items() if _shown_re(g).search(labels)]
-        if left:
-            found.append(f"the figure {path.stem} still shows version A's {', '.join(left)}: take the "
-                         f"value{'s' * (len(left) > 1)} off it, draw it from the givens, or don't vary "
-                         f"{'them' if len(left) > 1 else 'it'}")
-    return found
 
 
 def _leftover(plan: Plan, nb: dict, values: Dict[str, Value]) -> List[str]:
@@ -1329,6 +1280,8 @@ class Version:
     :ivar attempts: each draw, the last one accepted
     :ivar answers: its find answers' records, when run
     :ivar warnings: things to check
+    :ivar figures: the drawings it shows, path -> the hash of the problem's own
+    :ivar unfinished: drawings whose PNG or PDF couldn't be made
     """
 
     letter: str
@@ -1338,6 +1291,8 @@ class Version:
     attempts: List[Attempt] = field(default_factory=list)
     answers: Dict[str, dict] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
+    figures: Dict[str, str] = field(default_factory=dict)
+    unfinished: List[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -1399,10 +1354,16 @@ def _write_record(plan: Plan, version: Version):
              f"source = {toml_string(plan.notebook.name)}",
              f"source_sha256 = {toml_string(digest)}",
              f"salted = {'true' if plan.salt else 'false'}",
-             f"draw = {len(version.attempts)}", "", "[values]"]
+             f"draw = {len(version.attempts)}"]
+    if version.unfinished:
+        lines.append("figures_unfinished = [" + ", ".join(toml_string(n) for n in version.unfinished) + "]")
+    lines += ["", "[values]"]
     for name, value in sorted((version.values or {}).items()):
         key = name if re.fullmatch(r"[A-Za-z0-9_-]+", name) else toml_string(name)
         lines.append(f"{key} = {_toml_value(value)}")
+    if version.figures:
+        lines += ["", "[figures]  # the problem's drawings it shows, as they were"]
+        lines += [f"{toml_string(name)} = {toml_string(digest)}" for name, digest in sorted(version.figures.items())]
     rejected = [a for a in version.attempts if a.causes]
     for attempt in rejected:
         lines += ["", "[[rejected]]", f"draw = {attempt.number + 1}",
@@ -1415,7 +1376,7 @@ def _write_record(plan: Plan, version: Version):
 
 
 def make_version(problem, letter: str, check: bool = True, kernel_name=None, timeout=600, tries: int = TRIES,
-                 root=None, plan: Optional[Plan] = None, runner=None) -> Version:
+                 root=None, plan: Optional[Plan] = None, runner=None, pictures: bool = True) -> Version:
     """Make version `letter` of a problem: ``Versions/<letter>/``, its
     source with the drawn values written in, run and checked (D130-D132)
 
@@ -1430,6 +1391,9 @@ def make_version(problem, letter: str, check: bool = True, kernel_name=None, tim
     :param plan: the problem's :class:`Plan`, if read already
     :param runner: runs a draw's notebook, ``runner(path, plan)`` ->
         :class:`RunResult` (default: :func:`run_version`)
+    :param pictures: write the version's values into the labels of the
+        drawings it shows (:mod:`kilojoule.problems._figures`); without,
+        only say which labels can't be
     :returns: a :class:`Version`, whose ``values`` is ``None`` if every
         draw was rejected
     """
@@ -1466,8 +1430,27 @@ def make_version(problem, letter: str, check: bool = True, kernel_name=None, tim
         attempt.causes = result.causes
     version.warnings += statement_warnings
     if version.values is not None:
+        _draw_figures(plan, version, pictures)
         _write_record(plan, version)
     return version
+
+
+def _draw_figures(plan: Plan, version: Version, pictures: bool):
+    """Fill the labels of the drawings a version shows (D130), in its
+    folder and the notebook's embedded pictures"""
+    from ._figures import drawing_hashes, version_drawings, write_drawings
+
+    nb = json.loads(version.notebook.read_bytes().decode("utf-8"))
+    drawings = version_drawings(plan, nb, version.values)
+    for drawing in drawings:
+        version.warnings += drawing.warnings
+    if not pictures:
+        return
+    version.figures = drawing_hashes(drawings, plan.folder)
+    changed, version.unfinished, warnings = write_drawings(plan, nb, version.folder, drawings)
+    version.warnings += warnings
+    if changed:
+        _write_notebook(plan, nb, version.notebook)
 
 
 def build_version(problem, letter: str, kernel_name=None, timeout=600, **build_options):
@@ -1618,7 +1601,8 @@ def check_versions(problem, count: int = 10, sensitivity: bool = True, kernel_na
     with tempfile.TemporaryDirectory(prefix="kj-versions-") as scratch:
         for letter in letters(count):
             report.versions.append(make_version(folder, letter, kernel_name=kernel_name, timeout=timeout,
-                                                tries=tries, root=scratch, plan=plan, runner=runner))
+                                                tries=tries, root=scratch, plan=plan, runner=runner,
+                                                pictures=False))
         if sensitivity:
             baseline = _find_entries(plan.nb)[0]
             if not baseline:

@@ -329,8 +329,15 @@ kiloJoule now needs Python 3.14.
     and ``fill_rubrics()`` fills in each copy's own rubric.
     ``build_grading_packets(dealt=...)`` and
     ``combine_handwork(dealt=...)`` name and order the copies by
-    version. A version's build also warns when a figure still shows
-    version A's value.
+    version.
+  - A version's drawings show its values (roadmap feature 22, step 5):
+    an SVG's labels that name a varied given (``m = 0.35 kg``), or have
+    the ID ``given-NAME``, are filled in, matplotlib's labels drawn as
+    shapes too, and Inkscape makes the PNG a notebook embeds and the PDF
+    a worksheet includes from it. The build warns of a label that still
+    shows version A's value. ``build`` also warns when a cell of the
+    Given section was never run, so its figure is missing from the
+    worksheet.
   - Fixed: numbered copies on engineering paper (``engrpaper``) came out
     blank but for their QR codes, and the copy number's box covered the
     end of a statement's first line.

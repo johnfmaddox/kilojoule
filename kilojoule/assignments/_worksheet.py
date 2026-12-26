@@ -447,6 +447,9 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source
                     text = _without_first_heading(text)
                 pieces.append(figures.markdown(text, cell.get("attachments", {})))
             elif cell.get("cell_type") == "code" and version.cells[i].kept:
+                if _source(cell).strip() and not cell.get("execution_count") and not cell.get("outputs"):
+                    warnings.append(f"cell {i + 1}, in the Given section, hasn't been run, so a figure or table it "
+                                    "shows isn't in the worksheet: run the notebook and save it")
                 pieces.append(figures.markdown(_output_markdown(cell), {}))
         if not given_cells:
             # homework: the problem is in its question cells, or kept Markdown before the first part

@@ -250,7 +250,20 @@ In a raw LaTeX cell, `%[given D]` after the value does the same. The number in t
 
 The build warns when version A's value of a varied given is still in a version's Markdown or raw text, which catches a value left unmarked. A different quantity can have the same number (a 25 mm pipe in a room at 25 °C), so read the warning as a place to check.
 
-Figures are copied as they are. A figure drawn by the notebook's code from the givens follows them, but a drawing labeled "m = 0.35 kg" shows version A's value in every version. The build warns when an SVG's labels have one (for a PDF or PNG, it reads the SVG with the same name in the problem's folder): label the drawing with the symbol alone, or don't vary that given.
+### Drawings
+
+A figure the notebook's code draws from the givens follows them: draw it in a kept (`#[student]`) code cell of the Given section, and it's in each version's notebook and worksheet, to scale if the code draws it so.
+
+An SVG drawing keeps version A's values in its labels, like the statement, and each version gets its own copy with its values written in:
+
+- **A label that names the given** needs no marking: `$T_\infty$ = 20 °C` is `T_inf`'s when `T_inf` is 20 in version A. A percentage is the given times 100 (`$\phi$ = 70%` for `phi = 0.70`).
+- **Any other label** (`2.0 mm deep`, or a fluid's name) is marked with the ID `given-b`, for the given `b`: `gid="given-b"` on the text in matplotlib (`ax.text(..., gid="given-b")`), or the Object ID in Inkscape's Object Properties, or the `id` in the SVG file. `given-b-u_m` marks a label showing both values, and a number tells apart two labels of one given (`given-b-2`), since an SVG's IDs are unique.
+
+The label is drawn again in its font, size and color. Only labels change: the drawing's proportions stay version A's.
+
+A notebook usually embeds the drawing's PNG, and a worksheet laid out by hand includes its PDF. Keep the SVG with the same name beside them (in the problem's folder, for an embedded picture), and [Inkscape](https://inkscape.org) makes the version's PNG and PDF from the filled SVG, about 6 seconds a drawing. Only the computer that builds versions needs it. Without it, the build warns that they still show version A's values, and finishes them once it's installed.
+
+The build warns when a drawing still shows version A's value of a varied given in a label it can't tell is the given's, and when a label names a given but shows another number (`D = 2.5 cm` where the line says 25 mm). A drawing with no SVG can't be read or changed, so check that a PNG alone shows no varied value. Changing a drawing makes the versions that show it out of date.
 
 ### Building a version
 
@@ -308,7 +321,7 @@ Two letters can draw the same values when the ranges are narrow; the check lists
 
 From Python: `kj.problems.make_version(folder, "B")`, `kj.problems.check_versions("HT-0003", 10)` and `kj.problems.read_plan(folder)` (the varied givens).
 
-A course file publishes a version per offering with `vary: offering` (see [publishing a course](course-files.md#publishing-a-course)), and an assignment file deals versions to an exam's numbered copies (see [versions and drawn problems](assignments.md#versions-and-drawn-problems)). Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): labels in SVG drawings filled in from the givens.
+A course file publishes a version per offering with `vary: offering` (see [publishing a course](course-files.md#publishing-a-course)), and an assignment file deals versions to an exam's numbered copies (see [versions and drawn problems](assignments.md#versions-and-drawn-problems)). Coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)): versions per student, when they're wanted.
 
 ## Checking the banks
 

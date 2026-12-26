@@ -120,6 +120,14 @@ def test_an_empty_table_is_left_out_and_given_values_are_unnumbered(tmp_path):
 
 
 @needs_pandoc
+def test_a_given_cell_that_wasnt_run_is_reported(tmp_path):
+    unrun = {**code("#[student]\nplt.plot([1, 2])"), "execution_count": None}
+    nb = notebook(md("# T"), md("## Given\nA pipe."), unrun, md("## Solution"), code("#[student]\nx = 1"))
+    warnings = worksheet_content(nb, tmp_path, "T-Worksheet")[4]
+    assert len(warnings) == 1 and warnings[0].startswith("cell 3, in the Given section, hasn't been run")
+
+
+@needs_pandoc
 def test_the_title_cells_byline_isnt_part_of_the_statement(tmp_path):
     nb = turbine()
     nb["cells"][0] = md("# Steam turbine\n\n*Jane Doe<br>\nME 321<br>*\n\nA power plant.")
