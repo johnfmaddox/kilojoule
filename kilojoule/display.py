@@ -42,6 +42,7 @@ from ._showcalc import equations as _equations
 from ._showcalc import formulas as _formulas
 from . import _optimize
 from ._showcalc import indices as _indices
+from ._showcalc import nabla as _nabla
 from ._showcalc import labels as _labels
 from ._showcalc import text as _text
 from ._showcalc import calculus as _calculus
@@ -60,7 +61,7 @@ from ._showcalc.render import (
     with_index_values,
     without_conversion,
 )
-from . import _index, _matrix
+from . import _fields, _index, _matrix
 from .common import get_caller_namespace
 from .organization import Column, ProcessTable, QuantityTable
 from .rubric import _answers as _rubric_answers
@@ -456,6 +457,11 @@ def numeric_to_string(numeric, absolute=False):
         return array_latex(numeric)
     if isinstance(numeric, _index.Indexed):
         return _indices.value_latex(numeric)
+    if isinstance(numeric, _fields.Coordinates):
+        return _nabla.value_latex(numeric)
+    if _calculus.of_variables(numeric):
+        # an expression of the independent variables: (5 x² + 300) K
+        return _unknowns.value_latex(numeric, significant_figures)
     if isinstance(numeric, _index.Kronecker | _index.LeviCivita):
         return f"\\text{{{numeric.title}}}"  # delta = kj.kronecker
     if type(numeric) in (tuple, list, dict, set, frozenset):
@@ -545,6 +551,8 @@ def array_latex(value, indices=""):
                 text = unknowns.value_latex(getattr(item, "magnitude", item), significant_figures)
         elif hasattr(item, "units"):
             text = numeric_to_string(item).strip()
+        elif _calculus.of_variables(item):
+            text = unknowns.value_latex(item, significant_figures)
         elif isinstance(item, float | int | np.number):
             text = _number_latex(item)
         else:  # a number from sympy, among unknowns
@@ -1286,6 +1294,8 @@ class FormatCalculation:
             # processes[1, 2, 'path'] = 'isentropic': the path as text (D59)
             text = _text_latex(value_node.value)
             rhs = Rendered(text, text)
+        if self.expand and _nabla.uses(value_node, self.namespace):
+            rhs = _written_out(renderer, value_node, rhs)
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
         error = evaluator.execute(run)
@@ -1463,6 +1473,8 @@ class FormatCalculation:
                 renderer.plan = _conversions.plan(evaluator, self.namespace)
                 renderer.plan.add(value_node, renderer.plan.wanted_units(node.value))
             rhs = renderer.displayed(value_node, renderer.render(value_node))
+            if self.expand and _nabla.uses(value_node, self.namespace):
+                rhs = _written_out(renderer, value_node, rhs)
         rhs = self._with_tex(rhs, renderer)
         source = None if declaration else self.solver_source(node.value)
         if self.indexed is not None and value is None:
@@ -1656,6 +1668,13 @@ class FormatCalculation:
         return _unknowns.table_cell(self.namespace[target.value.id], index.value, target.value.id)
 
 
+def _written_out(renderer, node, rendered):
+    """`rendered`, expression `node`, with a row after its symbolic form
+    that writes its ∇ operators out (``#[expand]``)"""
+    symbolic = f"{rendered.symbolic} \\\\\n    &= {_nabla.written_out(renderer, node)}"
+    return Rendered(symbolic, symbolic if rendered.numeric.strip() == rendered.symbolic.strip() else rendered.numeric)
+
+
 def _expansion(sides, names, namespace, lenient, evaluator, line) -> list:
     """For ``#[expand]``: each element of a line in index notation, its
     index and the LaTeX of each of its `sides`, the sums written out, then
@@ -1665,8 +1684,9 @@ def _expansion(sides, names, namespace, lenient, evaluator, line) -> list:
         return evaluator.outcome(node).value
 
     if not any(_indices.uses(side, namespace) for side in sides):
-        logger.warning("%%%%showcalc cell, line %d: `expand` writes out a line in index notation, and this "
-                       "isn't one", line)
+        if not any(_nabla.uses(side, namespace) for side in sides):
+            logger.warning("%%%%showcalc cell, line %d: `expand` writes out a line in index notation, or with "
+                           "kj.grad, kj.div, kj.curl or kj.laplacian, and this isn't one", line)
         return []
     try:
         found = _indices.written_out(sides, names, namespace, value)
@@ -3085,6 +3105,14 @@ class Calculations:
                         error.add_note(_source_note(node, source_code))
                         raise
                 unknown = unknown or any(_unknowns.contains_unknown(v) for v in values or ())
+        if (options is not None and options.expand and len(rendered) == 2
+                and any(_nabla.uses(side, self.namespace) for side in shown)):
+            # the operators written out, in a row after the first
+            written = [_nabla.written_out(renderer, side) for side in shown]
+            first, second = rendered
+            text = f"{second.symbolic} \\\\\n  {written[0]} &= {written[1]}"
+            rendered[1] = Rendered(text, text if first.numeric.strip() == first.symbolic.strip()
+                                   and second.numeric.strip() == second.symbolic.strip() else second.numeric)
         limit = _equations.is_limit(compare)
         sides_values = [o.value for o in outcomes] if values is not None and not bare else []
         if unknown and lenient is not None and not limit and not bare:

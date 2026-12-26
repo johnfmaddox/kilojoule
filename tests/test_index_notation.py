@@ -360,7 +360,7 @@ def test_expand_an_equation():
 def test_expand_on_another_line_warns(caplog):
     with caplog.at_level(logging.WARNING):
         _shown("q = 2*3  #[expand]\n")
-    assert "writes out a line in index notation, and this isn't one" in caplog.text
+    assert "and this isn't one" in caplog.text
 
 
 def test_expand_a_line_too_long_to_read(caplog):

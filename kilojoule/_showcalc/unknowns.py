@@ -2625,6 +2625,7 @@ def value_latex(value, significant_figures=5) -> str:
     an expression of unknowns is shown with its numbers rounded and its
     units"""
     from ..display import name_to_latex
+    from . import calculus
 
     if isinstance(value, _index.Indexed):
         from . import indices
@@ -2641,6 +2642,10 @@ def value_latex(value, significant_figures=5) -> str:
     if isinstance(magnitude, _classes()[0]):
         return names[magnitude]
     rounded = magnitude.xreplace({f: sympy.Float(f, significant_figures) for f in magnitude.atoms(sympy.Float)})
+    if not names and calculus.of_variables(value):
+        # a coefficient of 1.0 isn't written: x, not 1.0 x
+        rounded = rounded.xreplace({f: sympy.Integer(int(f)) for f in rounded.atoms(sympy.Float) if abs(float(f)) == 1})
+        names = {s: name_to_latex(s.name) for s in rounded.free_symbols}
     text = sympy.latex(rounded, symbol_names=names)
     units = getattr(value, "units", None)
     if units is None:

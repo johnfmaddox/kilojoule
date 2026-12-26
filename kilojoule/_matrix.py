@@ -453,12 +453,15 @@ layout = contextvars.ContextVar("kilojoule_matrix_layout", default=None)
 
 
 def _functions():
-    from . import _index
+    from . import _fields, _index
 
     return {id(np.linalg.inv): "inv", id(np.linalg.det): "det", id(np.linalg.norm): "norm",
             id(np.linalg.solve): "solve", id(np.dot): "dot", id(np.cross): "cross", id(np.transpose): "transpose",
             id(inv): "inv", id(det): "det", id(norm): "norm", id(dot): "dot", id(cross): "cross",
-            id(vector): "vector", id(matrix): "matrix", id(_index.tensor): "tensor"}
+            id(vector): "vector", id(matrix): "matrix", id(_index.tensor): "tensor",
+            id(_fields.grad): "grad", id(_fields.div): "div", id(_fields.curl): "curl",
+            id(_fields.laplacian): "laplacian", id(_fields.Cartesian): "coordinates",
+            id(_fields.Cylindrical): "coordinates", id(_fields.Spherical): "coordinates"}
 
 
 def function_name(call, namespace):

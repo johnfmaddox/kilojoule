@@ -96,6 +96,8 @@ class Indexed:
     # ------------------------------------------------------------ arithmetic
 
     def __mul__(self, other):
+        if getattr(other, "_kj_differential", False):
+            return NotImplemented  # V[j]*kj.d(V[i])/kj.d(X[j])
         if isinstance(other, Indexed):
             shared = [n for n in self.indices if n in other.indices]
             array = _contract(self.array, self.indices, other.array, other.indices, shared)
@@ -346,6 +348,33 @@ def _filled(shape, element):
     for index in np.ndindex(*shape):
         items[index] = element(index)
     return _matrix.collected(items)
+
+
+def derivative(of, variable, order=1):
+    """``kj.d(V[i])/kj.d(X[j])``: the derivative of each component of `of`
+    by each of the coordinates `variable`, either of them one value;
+    summed over an index in both, as ``kj.d(V[i])/kj.d(X[i])`` is"""
+    from . import _fields
+    from ._showcalc import calculus
+
+    if order != 1:
+        raise TypeError("a second derivative in index notation is written as one of the other, which says what's "
+                        "summed: kj.d(kj.d(T)/kj.d(X[j]))/kj.d(X[j])")
+    if not isinstance(of, Indexed) and _matrix.is_array(of):
+        raise TypeError("a term in index notation can't be a derivative of a whole array: give the array its indices "
+                        "too, as in kj.d(V[i])/kj.d(X[j])")
+    names = of.indices if isinstance(of, Indexed) else ()
+    array = of.array if isinstance(of, Indexed) else of
+    by = variable.indices if isinstance(variable, Indexed) else ()
+    variables = variable.array if isinstance(variable, Indexed) else variable
+
+    def element(index):
+        inner, outer = index[:len(names)], index[len(names):]
+        value = array if not inner else array[inner if len(inner) > 1 else inner[0]]
+        return _fields.tidy(calculus.derivative(value, variables if not outer else variables[outer[0]]))
+
+    found = _filled([*_matrix.shape(array), *_matrix.shape(variables)] if by else _matrix.shape(array), element)
+    return _settle(found, (*names, *by), of.pending if isinstance(of, Indexed) else ())
 
 
 # ---------------------------------------------------------------- made and read

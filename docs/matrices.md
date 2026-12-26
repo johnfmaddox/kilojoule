@@ -1,10 +1,10 @@
 ---
-title: Matrices, vectors and index notation
+title: Matrices, vectors, index notation and vector calculus
 status: draft
 updated: 2026-12-26
 ---
 
-# Matrices, vectors and index notation
+# Matrices, vectors, index notation and vector calculus
 
 `kj.vector` and `kj.matrix` make vectors and matrices with units. A `%%showcalc` line shows them in matrix notation, and the [solver](solver.md) takes a matrix equation as it's written:
 
@@ -25,7 +25,7 @@ K @ d == F
 > **Solved** line 4 for $d$, as a linear system:
 > $d = \begin{pmatrix}2\\ 1\end{pmatrix}\ \mathrm{mm}$
 
-`@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\,n_j$, is written with indices: `sigma[i, j]*n[j]`.
+`@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\,n_j$, is written with indices: `sigma[i, j]*n[j]`. [Vector calculus](#vector-calculus), $\nabla T$, has functions: `kj.grad(T, xy)`.
 
 ## Making them
 
@@ -189,10 +189,98 @@ C = kj.tensor(lam*delta[i, j]*delta[k, l], i, j, k, l)
 - `T[i] = …` where `T` is a table's column. Use another name.
 - A plain NumPy array with an index. Make it a tensor first, `A = kj.tensor(A)`.
 
+### Derivatives
+
+`kj.d(V[i])/kj.d(X[j])` is $\partial V_i/\partial X_j$, with `X` the coordinates, `X = kj.Cartesian(x, y)` (see [Vector calculus](#vector-calculus)). An index in both is summed:
+
+| Written | Shown |
+| --- | --- |
+| `kj.d(V[i])/kj.d(X[i]) == 0` | $\dfrac{\partial V_i}{\partial X_i} = 0$ |
+| `a[i] = V[j]*kj.d(V[i])/kj.d(X[j])` | $a_i = V_j\,\dfrac{\partial V_i}{\partial X_j}$ |
+| `D[i, j] = (kj.d(V[i])/kj.d(X[j]) + kj.d(V[j])/kj.d(X[i]))/2` | $D_{ij} = \dfrac{1}{2}\left(\dfrac{\partial V_i}{\partial X_j} + \dfrac{\partial V_j}{\partial X_i}\right)$, as one fraction |
+
 There's no difference between upper and lower indices ($A^i{}_j$): the components are Cartesian.
+
+## Vector calculus
+
+`kj.grad`, `kj.div`, `kj.curl` and `kj.laplacian` take a field and its coordinates:
+
+```python
+%%showcalc
+x = kj.Variable('m')
+y = kj.Variable('m')
+xy = kj.Cartesian(x, y)
+T = Quantity(300, 'K') + a*x**2 + 2*a*x*y
+q = -k*kj.grad(T, xy)
+e = kj.div(q, xy)
+```
+
+| Written | Shown | Gives |
+| --- | --- | --- |
+| `kj.grad(T, xy)` | $\nabla T$ | a vector |
+| `kj.div(q, xy)` | $\nabla \cdot q$ | a scalar. Of a tensor, the vector $\partial \sigma_{ji}/\partial x_j$ |
+| `kj.curl(V, xy)` | $\nabla \times V$ | a vector of three components, whatever the number of coordinates |
+| `kj.laplacian(T, xy)` | $\nabla^2 T$ | a scalar, or a vector for a vector field |
+| `V @ kj.grad(T, xy)` | $V \cdot \nabla T$ | a scalar |
+
+A field is an expression of the variables, such as `T` above, or an unknown function of them. A vector field is a `kj.vector` with a component for each coordinate given.
+
+### Coordinates
+
+| System | Coordinates |
+| --- | --- |
+| `kj.Cartesian(x, y, z)` | or `(x, y)`, or `(x)` |
+| `kj.Cylindrical(r, theta, z)` | or `(r)`, `(r, theta)`, or `(r, z=z)` |
+| `kj.Spherical(r, theta, phi)` | or `(r)`, `(r, theta)`; θ is measured from the z axis, and φ around it |
+
+- Leave a coordinate out if nothing depends on it and the field has no component along it.
+- The angles are in `'rad'` or `'deg'`. A gradient's component along an angle is $\frac{1}{r}\frac{\partial T}{\partial \theta}$, in K/m.
+- The components of a vector are along the coordinates' own directions: $V_r$, $V_\theta$, $V_z$.
+- The coordinates are always given, since the same field has different derivatives in different systems.
+
+### Written out
+
+`#[expand]` adds the operator written out in its coordinates:
+
+```python
+L = kj.laplacian(T, kj.Cylindrical(r, theta, z))   #[expand]
+```
+
+> [!example] Output
+> $L = \nabla^2 T = \dfrac{1}{r}\dfrac{\partial}{\partial r}\left(r\,\dfrac{\partial T}{\partial r}\right) + \dfrac{1}{r^2}\dfrac{\partial^2 T}{\partial \theta^2} + \dfrac{\partial^2 T}{\partial z^2}$, and its value
+
+The Laplacian of a vector and the divergence of a tensor stay as they are.
+
+### At a point, and for a plot
+
+`kj.at` takes a value for each variable:
+
+```python
+q_1 = kj.at(q, x=1*m, y=50*cm)
+```
+
+With arrays it gives arrays, for a contour or a quiver plot. A vector's components come first: `kj.at(q, x=X, y=Y)[0]` is $q_x$ at each point.
+
+### Equations
+
+`kj.div(V, xy) == 0` checks a known field, everywhere at once. With one coordinate, an unknown field is solved as [any differential equation](solver.md#differential-equations) is:
+
+```python
+%%showcalc --solve
+r = kj.Variable('m')
+rod = kj.Cylindrical(r)
+T = Unknown('degC', of=r)
+k*kj.laplacian(T, rod) + qdot == 0
+kj.at(r*kj.d(T)/kj.d(r), r=0) == 0
+T(R) == T_s
+```
+
+An undefined `T` in `kj.grad(T, xy)` or `kj.laplacian(T, xy)` is made a function of the coordinates. An equation with more than one coordinate is shown, but not solved. For steady conduction in two dimensions, use [`kj.conduction.Grid`](conduction.md).
 
 ## Not supported yet
 
 - The [optimizer](optimizer.md) can't solve a matrix equation for each trial of the design variables, and says so.
-- Vector calculus ($\nabla T$), and derivatives in index notation ($\sigma_{ij,j}$).
+- Partial differential equations, which the solver doesn't solve.
+- The operators on a function the solver found numerically. Use `kj.d(T)/kj.d(r)` for its derivative.
+- The comma notation for a derivative, $\sigma_{ij,j}$: write $\partial \sigma_{ij}/\partial x_j$.
 - A name that's a table's column, such as `u` or `T`, can't be an undefined vector. Declare it first, or use another name.

@@ -59,6 +59,19 @@ kiloJoule now needs Python 3.14.
   dimensions. An equation such as ``K[i, j]*d[j] == F[i]`` is checked or
   solved, and ``#[expand]`` writes out each element's sum. See
   docs/matrices.md.
+- Vector calculus: ``kj.grad``, ``kj.div``, ``kj.curl`` and
+  ``kj.laplacian`` of a field in ``kj.Cartesian(x, y, z)``,
+  ``kj.Cylindrical(r, theta, z)`` or ``kj.Spherical(r, theta, phi)``,
+  shown with ∇ and, with ``#[expand]``, written out in the coordinates.
+  ``kj.d(V[i])/kj.d(X[j])`` is a derivative in index notation. An
+  equation in one coordinate is solved. See docs/matrices.md.
+- ``kj.at`` takes a value for each of a field's variables, and arrays of
+  them, for a plot.
+- An expression of ``kj.Variable`` quantities is shown with its sum in
+  parentheses before the units, ``(5 x² + 300) K``, and in a vector;
+  a vector of them was shown as ``.5``.
+- The derivative of an expression in °C is in K per unit; it was in °C,
+  which couldn't be converted.
 - An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
   ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
   as an unknown, and nothing solved it. ``store_solutions`` skips a name

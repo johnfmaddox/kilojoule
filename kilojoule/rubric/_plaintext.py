@@ -124,6 +124,8 @@ def _command(r):
     if not m:
         c = r.s[r.i:r.i + 1]
         r.i += 1
+        if c == "\\":
+            r.skip_optional()  # \\[4pt], a row's spacing
         return _ESCAPES.get(c, c)
     name = m.group()
     r.i = m.end()

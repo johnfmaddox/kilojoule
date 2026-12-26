@@ -28,6 +28,7 @@ quantities with sympy magnitudes, as ``Unknown(...)``'s are.
 import itertools
 import numbers
 import operator
+import sys
 
 from . import unknowns as _unknowns
 
@@ -77,6 +78,29 @@ def is_variable(value) -> bool:
     if _CLASSES is None:
         return False
     return isinstance(_unknowns._magnitude(value), _CLASSES)
+
+
+def of_variables(value) -> bool:
+    """Whether `value` is an expression of independent variables, or an
+    array of them, with no unknown in it. Never loads sympy."""
+    if _CLASSES is None:
+        return False
+    magnitude = _unknowns._magnitude(value)
+    if getattr(magnitude, "dtype", None) == object and getattr(magnitude, "ndim", 0):
+        return any(of_variables(item) for item in magnitude.flat) and not _unknowns.is_unknown(value)
+    symbols = getattr(magnitude, "free_symbols", None)
+    return bool(symbols) and any(isinstance(s, _CLASSES[0]) for s in symbols) and not isinstance(
+        value, SolvedFunction) and not _unknowns.is_unknown(value)
+
+
+def count_variables(value) -> int:
+    """How many independent variables `value`, a function or a known
+    expression, is of"""
+    if of_variables(value):
+        magnitude = _unknowns._magnitude(value)
+        items = magnitude.flat if getattr(magnitude, "ndim", 0) else [magnitude]
+        return len({s for item in items for s in getattr(item, "free_symbols", ()) if isinstance(s, _CLASSES[0])})
+    return len(function_variables(value))
 
 
 def is_unnamed_variable(value) -> bool:
@@ -443,6 +467,7 @@ class Differential:
     value is one with that coefficient."""
 
     __slots__ = ("of", "order", "coefficient")
+    _kj_differential = True
 
     def __init__(self, of, order=1, coefficient=None):
         self.of = of
@@ -519,6 +544,17 @@ def _register_with_pint():
     upcast_type_map[f"{__name__}.SolvedFunction"] = SolvedFunction
 
 
+#: an absolute temperature's units -> those of its differences
+ABSOLUTE = {"degree_Celsius": "kelvin", "degree_Fahrenheit": "degree_Rankine"}
+
+
+def in_absolute(value):
+    """`value` in K or °R if it's a temperature in °C or °F, whose units
+    can't be divided by a length's"""
+    names = list(getattr(getattr(value, "units", None), "_units", ()))
+    return value.to(ABSOLUTE[names[0]]) if len(names) == 1 and names[0] in ABSOLUTE else value
+
+
 _DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.d(T)/kj.d(t), "
                  "or kj.d(T, 2)/kj.d(t)**2")
 
@@ -540,6 +576,10 @@ def derivative(of, variable, order=1, power=1):
     """The `order`\\ th derivative of `of` with respect to `variable`"""
     import sympy
 
+    from .. import _index
+
+    if isinstance(of, _index.Indexed) or isinstance(variable, _index.Indexed):
+        return _index.derivative(of, variable, order)
     symbol, units = _variable_parts(variable, "a derivative's kj.d(...) below the line")
     if power != order:
         raise TypeError(f"kj.d(..., {order}) is divided by kj.d(...)**{power}: the orders differ, "
@@ -548,6 +588,8 @@ def derivative(of, variable, order=1, power=1):
         if of.symbol != symbol:
             raise TypeError(f"{of.name} is a function of {of.symbol}, not {symbol}")
         return of.derivative(order)
+    if not _unknowns.is_unknown(of):
+        of = in_absolute(of)  # a field in °C: its derivative is K per meter
     magnitude = _unknowns._magnitude(of)
     result = sympy.Derivative(magnitude, (symbol, order))
     if not _unknowns.is_unknown(magnitude):
@@ -564,18 +606,82 @@ def derivative(of, variable, order=1, power=1):
 
 def at(f, *args, **point):
     """`f` at one point of its variable: ``kj.at(kj.d(T)/kj.d(x), x=L)``,
-    for a condition on a derivative (D102)
+    for a condition on a derivative (D102); of a field, at a value of each
+    coordinate given, ``kj.at(q, x=L, y=0*m)``, or at arrays of them
 
     Shown as the ``#=`` lines' ``at`` is, ``f`` with a bar and ``x = L``
-    under it. The keyword is the variable's name, which the caller's
+    under it. The keywords are the variables' names, which the caller's
     namespace holds.
     """
     from ..common import get_caller_namespace
 
-    if args or len(point) != 1:
-        raise TypeError("in code, kj.at(f, x=a) gives f at one point: one keyword, the variable's name")
-    (name, value), = point.items()
-    variable = get_caller_namespace().get(name)
+    if args or not point:
+        raise TypeError("in code, kj.at(f, x=a) gives f at one point: a keyword for each variable, by its name")
+    namespace, outer = get_caller_namespace(), sys._getframe(1).f_globals  # in a function, the module's too
+    given = {name: (namespace.get(name, outer.get(name)), value) for name, value in point.items()}
+    if any(_size(value) for _, value in given.values()):
+        return _at_arrays(f, given)
+    for name, (variable, value) in given.items():
+        f = _at_one(f, name, variable, value)
+    return f
+
+
+def _size(value) -> tuple:
+    return tuple(getattr(getattr(value, "magnitude", value), "shape", ()) or ())
+
+
+def _at_arrays(f, given):
+    """Known field `f` at arrays of its coordinates, for a plot: an array
+    of their (broadcast) shape, with a vector's components first"""
+    import numpy as np
+    import sympy
+
+    from .. import _matrix
+    from ..units import Quantity, display_units, mark_temperature
+
+    if isinstance(f, SolvedFunction):
+        f = f if len(given) > 1 or not f.symbolic else f.quantity()
+        if isinstance(f, SolvedFunction):
+            (name, (variable, value)), = given.items()
+            return _at_one(f, name, variable, value)
+    symbols = [_variable_parts(variable, f"kj.at(..., {name}=...)'s {name}")[0]
+               for name, (variable, _) in given.items()]
+    values = np.broadcast_arrays(*(np.asarray(argument(value, variable, f"kj.at(..., {name}=...)"), dtype=float)
+                                   for name, (variable, value) in given.items()))
+
+    def worked_out(expression):
+        expression = sympy.sympify(expression)
+        left = sorted(str(s) for s in expression.free_symbols - set(symbols))
+        if left or expression.atoms(sympy.core.function.AppliedUndef):
+            raise TypeError("kj.at(...) with an array takes a known field, and a value for each of its variables"
+                            + (f": {', '.join(left)} has none" if left else ""))
+        found = sympy.lambdify(symbols, expression, ["scipy", "numpy"])(*values)
+        return np.array(np.broadcast_to(np.asarray(found, dtype=float), values[0].shape))
+
+    shape = _matrix.shape(f)
+    if isinstance(f, _matrix.MixedArray):
+        raise TypeError("kj.at(...) with an array takes a vector whose components have the same units: take one, V[0]")
+    magnitude = getattr(f, "magnitude", f)
+    if shape:
+        found = np.array([worked_out(item) for item in np.asarray(magnitude, dtype=object).flat])
+        found = found.reshape((*shape, *values[0].shape))
+    else:
+        found = worked_out(magnitude)
+    units = getattr(f, "units", None)
+    return found if units is None else mark_temperature(Quantity(found, units), display_units(f))
+
+
+def _at_one(f, name, variable, value):
+    """`f` with `value` for its variable `variable`, named `name`"""
+    import numpy as np
+
+    from .. import _matrix
+
+    if _matrix.shape(f) and not isinstance(f, SolvedFunction):
+        items = np.empty(_matrix.shape(f), dtype=object)
+        for index, _ in _matrix.elements(f):
+            items[index] = _at_one(f[index], name, variable, value)
+        return _matrix.collected(items)
     symbol, _ = _variable_parts(variable, f"kj.at(..., {name}=...)'s {name}")
     if isinstance(f, SolvedFunction):
         if f.symbol != symbol:
@@ -591,7 +697,9 @@ def at(f, *args, **point):
         # isn't 0 before T is (``.subs`` would make it 0)
         result = sympy.Subs(magnitude, symbol, point)
     else:
-        result = magnitude.subs(symbol, point)
+        result = sympy.sympify(magnitude).subs(symbol, point)
+        if result.is_number and result.is_real:
+            result = float(result)
     units = getattr(f, "units", None)
     if units is None:
         return result
@@ -680,11 +788,41 @@ def call_forms(node, namespace, bound=frozenset()) -> list:
                     for inner in _numerator_differentials(left, namespace):
                         if inner not in bound:
                             forms.append(CallForm(inner, (variable,), frozenset(), child))
+            case ast.Call(args=[ast.Name(id=name), ast.Name(id=system)]) if (
+                name not in bound and system not in bound and _is_operator(child, namespace)
+            ):
+                # kj.laplacian(T, xy): T is a function of x and y
+                variables = _coordinate_names(namespace.get(system), namespace)
+                if variables:
+                    forms.append(CallForm(name, variables, frozenset(), child))
         for grandchild in ast.iter_child_nodes(child):
             visit(grandchild)
 
     visit(node)
     return forms
+
+
+def _is_operator(node, namespace) -> bool:
+    """Whether call `node` is ``kj.grad`` or ``kj.laplacian``, of a scalar"""
+    from .. import _matrix
+
+    return _matrix.function_name(node, namespace) in ("grad", "laplacian")
+
+
+def _coordinate_names(system, namespace) -> tuple:
+    """The names the variables of coordinate `system` have in the
+    namespace; none if one has no name there"""
+    from .._fields import Coordinates
+
+    if not isinstance(system, Coordinates):
+        return ()
+    names = tuple(str(symbol) for symbol in system.symbols)
+    return names if all(namespace.get(n) is v or _same(namespace.get(n), v)
+                        for n, v in zip(names, system.variables)) else ()
+
+
+def _same(a, b) -> bool:
+    return is_variable(a) and _unknowns._magnitude(a) == _unknowns._magnitude(b)
 
 
 def _numerator_differentials(node, namespace) -> list:

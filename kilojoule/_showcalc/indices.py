@@ -11,7 +11,7 @@ import copy
 
 import numpy as np
 
-from .. import _index, _matrix
+from .. import _fields, _index, _matrix
 
 
 def parts(node) -> list:
@@ -91,6 +91,15 @@ def as_name(node, only):
     return new, source
 
 
+def _differential(node, namespace):
+    """The ``V[i]`` of ``kj.d(V[i])``, half of a derivative, else ``None``"""
+    from .calculus import _is_d
+
+    if isinstance(node, ast.Call) and node.args and _is_d(node.func, namespace):
+        return node.args[0]
+    return None
+
+
 def check(node, namespace):
     """Raise ``ValueError`` if an index is in a term of expression `node`
     more than twice: ``a[j]*b[j]*c[j]`` doesn't say which two are summed"""
@@ -114,6 +123,8 @@ def check(node, namespace):
                 found = counts(child.operand)
             case ast.Call(func=ast.Attribute(value=value, attr="to")):
                 found = counts(value)
+            case ast.Call() if (inner := _differential(child, namespace)) is not None:
+                found = counts(inner)
             case _:
                 for grandchild in ast.iter_child_nodes(child):
                     counts(grandchild)
@@ -189,8 +200,12 @@ class _Writer:
         self.sizes, self.terms = {}, 0
         for node in nodes:
             for n in ast.walk(node):
-                if is_indexed(n, namespace) and _matrix.is_array(values(n.value)):
-                    for part, size in zip(parts(n), _matrix.shape(values(n.value))):
+                if not is_indexed(n, namespace):
+                    continue
+                whole = values(n.value)
+                if _matrix.is_array(whole) or isinstance(whole, _fields.Coordinates):
+                    shape = _matrix.shape(whole) if _matrix.is_array(whole) else (len(whole),)
+                    for part, size in zip(parts(n), shape):
                         if _is_index(part, namespace):
                             self.sizes[namespace[part.id].name] = size
 
@@ -215,6 +230,8 @@ class _Writer:
                 return self._counts(node.operand)
             case ast.Call(func=ast.Attribute(value=value, attr="to")):
                 return self._counts(value)
+            case ast.Call() if (inner := _differential(node, self.namespace)) is not None:
+                return self._counts(inner)
         return {}
 
     def write(self, node, at):
@@ -265,6 +282,9 @@ class _Writer:
                 return None if left is None else ast.BinOp(left, op, self.write(right, at))
             case ast.Call(func=ast.Attribute(value=value, attr="to")) if uses(value, self.namespace):
                 return self.write(value, at)
+            case ast.Call() if (inner := _differential(node, self.namespace)) is not None:
+                inner = self._term(inner, at)  # ∂V_i/∂x_j
+                return None if inner is None else ast.Call(node.func, [inner, *node.args[1:]], node.keywords)
             case ast.Call() if uses(node, self.namespace):
                 return ast.Call(node.func, [self.write(a, at) or ast.Constant(0) for a in node.args], node.keywords)
         return node

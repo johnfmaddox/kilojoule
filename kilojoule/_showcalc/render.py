@@ -18,8 +18,8 @@ from dataclasses import dataclass
 
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
-from . import calculus, indices, unknowns
-from .. import _index, _matrix
+from . import calculus, indices, nabla, unknowns
+from .. import _fields, _index, _matrix
 from .. import styles
 
 logger = logging.getLogger(__name__)
@@ -313,6 +313,9 @@ class Renderer:
         #: the conversion factors to show (:mod:`.conversions`), or None
         self.plan = None
         self.forms = forms
+        #: while the ∇ operators are written out (:mod:`.nabla`), the terms
+        #: that need no brackets
+        self.written_out = []
         #: a ``$…$`` atom's LaTeX by the name it's parsed as (roadmap D42)
         self.atoms = {}
         # the variables of the display forms being rendered (a sum's index,
@@ -598,6 +601,12 @@ class Renderer:
         display = self._display
         if indices.is_indexed(node, self.evaluator.namespace):
             return self._render_indexed(node)
+        if isinstance(node.value, ast.Name) and isinstance(
+                self.evaluator.namespace.get(node.value.id), _fields.Coordinates):
+            outcome = self.evaluator.outcome(node)
+            if outcome.ok and calculus.is_variable(outcome.value):
+                text = self._display.name_to_latex(str(unknowns._magnitude(outcome.value)))  # X[0] is x
+                return Rendered(text, text)
         if self.forms and not isinstance(node.value, (ast.Name, ast.Subscript, ast.Attribute)):
             return self._render_held(node)
         entry = self.process_entry(node)
@@ -810,6 +819,8 @@ class Renderer:
             factor = self.render(node.left.left)
             fraction = self.render(ast.BinOp(node.left.right, ast.Div(), node.right))
             times = self._display.multiplication_symbol
+            if indices.touch(node.left.left, node.left.right.args[0], self.evaluator.namespace):
+                times = "\\,"  # V_j ∂V_i/∂x_j
             if _is_sum(node.left.left):
                 factor = Rendered(f"\\left( {factor.symbolic} \\right)", f"\\left( {factor.numeric} \\right)")
             return Rendered(f" {factor.symbolic} {times} {fraction.symbolic} ",
@@ -845,6 +856,11 @@ class Renderer:
                 times = self._display.multiplication_symbol
                 if indices.touch(node.left, node.right, self.evaluator.namespace):
                     times = "\\,"  # σ_ij n_j
+                if not self.written_out:
+                    if nabla.starts(node.right, self.evaluator.namespace):
+                        times = "\\,"  # k ∇T
+                    if nabla.ends(node.left, self.evaluator.namespace):
+                        ls, ln = f"\\left( {ls} \\right)", f"\\left( {ln} \\right)"
                 if self.forms:
                     from . import forms
 
@@ -863,6 +879,8 @@ class Renderer:
                 else:
                     if "\\ " in ln or "^" in ln:
                         ln = f"\\left({ln} \\right)"
+                    if nabla.operator(node.left, self.evaluator.namespace) and not self.written_out:
+                        ls, ln = f"\\left( {ls} \\right)", f"\\left( {ln} \\right)"
                     # (−a)², not −a²: a negative base, written or as a value
                     ls, ln = self._unsigned(node.left, ls, ln)
                 if isinstance(node.right, ast.BinOp) and not isinstance(node.right.op, ast.Div):
@@ -926,6 +944,8 @@ class Renderer:
                 isinstance(node.op, ast.MatMult) or (isinstance(node.op, ast.Mult) and node is left))
             if (_is_sum(node) or _is_operation(node)) and not product:
                 return _parenthesized(shown)
+            if node is left and not self.written_out and nabla.ends(node, self.evaluator.namespace):
+                return _parenthesized(shown)
             if shown.numeric.strip().startswith("-"):
                 return Rendered(shown.symbolic, f"\\left( {shown.numeric} \\right)")
             return shown
@@ -981,6 +1001,12 @@ class Renderer:
         ``kj.dot(a, b)``) as it's written by hand, or ``None`` for any
         other call, or one with other arguments"""
         name = _matrix.function_name(node, self.evaluator.namespace)
+        if name in nabla.OPERATORS and node.args:
+            return nabla.render(self, node, name)
+        if name == "coordinates":
+            outcome = self.evaluator.outcome(node)
+            text = nabla.value_latex(outcome.value) if outcome.ok else ast.unparse(node)
+            return Rendered(text, text)
         if name == "tensor" and node.args and indices.uses(node.args[0], self.evaluator.namespace):
             return self.render(node.args[0])  # kj.tensor(sigma[i, j]*n[j], i)
         if name in ("vector", "matrix", "tensor"):
@@ -1340,10 +1366,17 @@ class Renderer:
             return False
         from . import calculus
 
+        if indices.uses(node.right, self.evaluator.namespace):
+            return True  # ∂V_i/∂x_j
+        for child in ast.walk(node.right):
+            if isinstance(child, ast.Subscript) and isinstance(child.value, ast.Name):
+                system = self.evaluator.namespace.get(child.value.id)
+                if isinstance(system, _fields.Coordinates) and len(system) > 1:
+                    return True  # ∂V_0/∂x, X[0] being x
         for child in ast.walk(node.left):
             if self.code_form(child) == "d" and child.args:
                 outcome = self.evaluator.outcome(child.args[0])
-                if outcome.ok and len(calculus.function_variables(outcome.value)) > 1:
+                if outcome.ok and calculus.count_variables(outcome.value) > 1:
                     return True
         return False
 

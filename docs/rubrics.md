@@ -43,7 +43,7 @@ More options change how a line looks in the notebook. They work in `%%showcalc` 
 | `passes=8` | on a `for` or `while` line: how many passes of the loop are shown (`passes=all` for every one) |
 | `factors=off` | show this line's unit conversions as converted values, not factors (`factors=on` shows them where `display.conversion_factors` is off) |
 | `solve=numeric` | solve the equations solved with this line's numerically (or `symbolic`, `auto`), whatever the cell's method (see [Solving equations](solver.md#how-it-solves)) |
-| `expand` | write out each element of a line in index notation, with its sums (see [Index notation](matrices.md#writing-the-sums-out)) |
+| `expand` | write out each element of a line in index notation, with its sums, or ∇T, ∇·q, ∇×V and ∇²T in their coordinates (see [Index notation](matrices.md#writing-the-sums-out) and [Vector calculus](matrices.md#written-out)) |
 | `eq:first-law` | label the equation, which numbers it (see [Equation labels](#equation-labels))              |
 | `tex.before="…"`, `tex.after="…"` | raw LaTeX at the start or end of the equation (see [Raw LaTeX](#raw-latex)) |
 | `tex.symbolic="…"` | raw LaTeX in place of the generated symbolic form (see [Raw LaTeX](#raw-latex))         |
@@ -62,7 +62,7 @@ check = helper(T[2])              #[hide]
 - `box`, `emph` and `show=` apply to calculations (`x = …`) and shown equations (`#=` lines and `kj.Equation(…)`, see [Shown equations](#shown-equations)), and `passes=` to a loop. A `for` loop otherwise shows up to 5 passes: past that, the first 4, ⋮ and the last. A `while` loop shows its last pass, with the number of passes, and `passes=3` adds the first 2. `%%showcalc --passes 8` sets the number for the cell.
 - A loop inside a loop is shown with it, each equation once and a line per inner pass, and each loop is shortened on its own. `passes=` or `hide` on the inner loop's line (or on its own line just above it) applies to that loop; on the outer loop's line it applies to every loop in it. A rubric marker on the inner loop's line still makes an item of the whole statement. `hide` applies to any statement. A hidden calculation with a rubric marker still puts its equation in the rubric.
 - `show=` replaces the cell's display for that line, with or without `--no-progression`. It also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
-- kilojoule warns if options can't apply: options with no statement to attach to, `box`, `emph` or `tex.` on a line that isn't a calculation or an equation, `passes=` on a line that isn't a loop, `expand` on a line that isn't in index notation, or display options in Markdown or in a cell without `%%showcalc`.
+- kilojoule warns if options can't apply: options with no statement to attach to, `box`, `emph` or `tex.` on a line that isn't a calculation or an equation, `passes=` on a line that isn't a loop, `expand` on a line with neither index notation nor vector calculus, or display options in Markdown or in a cell without `%%showcalc`.
 
 #### Raw LaTeX
 

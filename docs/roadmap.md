@@ -2652,7 +2652,7 @@ Asked for by the user 2026-12-25: matrix notation and equations, then index (Ein
 1. ~~**Matrix notation**~~ (built 2026-12-26)
 2. ~~**Matrix equations in the solver**~~ (built 2026-12-26)
 3. ~~**Index notation**~~ (built 2026-12-26)
-4. **Vector calculus** (proposed): `kj.grad`, `kj.div`, `kj.curl` and `kj.laplacian` of a function of `kj.Variable`s, in Cartesian, cylindrical or spherical coordinates, shown with ∇ and written out.
+4. ~~**Vector calculus**~~ (built 2026-12-26)
 
 #### Steps 1 and 2, built 2026-12-26
 
@@ -2671,8 +2671,20 @@ Documented in [matrices.md](matrices.md#index-notation).
 - **Lines:** `_showcalc/indices.py` reads and checks a line, and writes the sums out. `t[i] = …` runs as `t = kj.tensor(…, i)` (D186), and an error shows the line as written.
 - **Solved:** `unknowns._indexed_vectors` makes an undefined array from the equation it's in. The solver lines the two sides up by index, then treats the equation as a matrix equation.
 - **Shown:** `render._render_indexed`; the values are matrices with their indices as a subscript, and 3 or more dimensions only the symbol.
-- Not yet: derivatives, `sigma[i, j, "j"]` (step 4); upper and lower indices; index notation in the optimizer.
+- Not yet: upper and lower indices; index notation in the optimizer.
 - Tests: `tests/test_index_notation.py`.
+
+#### Step 4, built 2026-12-26
+
+Documented in [matrices.md](matrices.md#vector-calculus).
+
+- **`kilojoule/_fields.py`:** `Cartesian`, `Cylindrical` and `Spherical` (D191), and `grad`, `div`, `curl` and `laplacian` on a quantity whose magnitude is an expression of `kj.Variable`s. A known field's derivatives are simplified, and float noise from terms that cancel is dropped, so that the curl of a gradient is 0 and not 1e-17. An unknown function's stay unevaluated, for the solver.
+- **Shown:** `_showcalc/nabla.py`, which has the tables of each operator's scale factors for `#[expand]` (D193).
+- **Index notation:** `kj.d(V[i])/kj.d(X[j])` (D194), in `_index.derivative`.
+- **Points:** `calculus.at` takes several variables, vectors and arrays (D195).
+- **Checked against:** the Cartesian operators at the same point, for a scalar and a vector field, in both curvilinear systems; the curl of a gradient; the harmonic functions of each system.
+- Not yet: partial differential equations in the solver; line, surface and volume integrals; fields solved numerically.
+- Tests: `tests/test_fields.py`.
 
 ## Refactoring
 
@@ -3079,6 +3091,13 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D188 | Names and size of δ and ε (feature 25) | **Built** (2026-12-26; for review): `kj.kronecker` and `kj.levi_civita`, as `delta` is a difference and `epsilon` an emissivity or a strain in a notebook. δ takes the size of the arrays it's used with, else 3; ε is 3 by 3 by 3 |
 | D189 | Writing the sums out (feature 25) | **Built** (2026-12-26; for review): `#[expand]` on the line, after the notation and its matrices, without the terms δ or ε makes 0. Considered: always, which is 9 long rows for $\sigma_{ij}$; a cell flag |
 | D190 | Upper and lower indices (feature 25) | **Built** (2026-12-26; for review): no difference, Cartesian components only |
+| D191 | How an operator knows its coordinates (feature 25) | **Built** (2026-12-26; for review): they're given, `kj.grad(T, xy)`, `xy` a system made once. Considered: inferred from the variables' names, or the last system made, which would give a wrong value without a word when a cell has two |
+| D192 | Names and order of the spherical angles (feature 25) | **Built** (2026-12-26; for review): (r, θ, φ), θ from the z axis (ISO 80000-2 and the heat transfer textbooks). Mathematics courses often swap them; the variables can have any name |
+| D193 | Writing an operator out (feature 25) | **Built** (2026-12-26; for review): with `#[expand]`, the marker index notation has (D189), as a row after the ∇ form. Considered: a second function, `kj.laplacian(T, xy, expand=True)` |
+| D194 | A derivative in index notation (feature 25) | **Built** (2026-12-26; for review): `kj.d(V[i])/kj.d(X[j])`, as every other derivative is written, `X` the coordinates. Considered: the comma form, `V[i, "j"]` |
+| D195 | A field at a point or on a grid (D102, feature 25) | **Built** (2026-12-26; for review): `kj.at(q, x=…, y=…)`, which takes arrays too, for a plot. Considered: calling the field, `T(x=…)`, which an expression isn't made for |
+| D196 | An undefined name in `kj.laplacian(T, xy) == 0` (D110, feature 25) | **Built** (2026-12-26; for review): an unknown function of the coordinates, as in `kj.d(T)/kj.d(x)` |
+| D197 | The curl's size (feature 25) | **Built** (2026-12-26; for review): always three components, so a plane flow's vorticity is `[2]`. Considered: a scalar in two dimensions |
 | D198 | The instructor's extension beside the students' (D165, feature 24) | **Built** (2026-12-26, step 5; for review): its own icon and its own Python process, so looking a course over doesn't hold up the formulas; its views' code is the first extension's. Considered: more views under the first icon, six or more in one column |
 | D199 | How kiloJoule knows a build is out of date (feature 24) | **Built** (2026-12-26, step 5; for review): a record each build leaves, with the SHA-256 of every file it read. Considered: file times, which copying, syncing and git change |
 | D200 | Building a whole course (feature 24) | **Built** (2026-12-26, step 5; for review): `kilojoule.course build`, only what's out of date, released or not, without running the notebooks. Considered: building as a part of `publish`, which would make a quick look slow and hide what a build says to check |
