@@ -468,6 +468,16 @@ def test_top_level_cdot_positions_fallback_split():
     assert len(positions) == 2
 
 
+def test_an_arrow_does_not_close_a_group():
+    # \rightarrow starts like \right: the row was split inside \left(...\right)
+    s = r"F_{0 \rightarrow \lambda}\left( a \cdot b \right) - F_{0 \rightarrow \lambda}\left( c \cdot d \right) \cdot e"
+    assert [s[i:i + 7] for i in pdfx._top_level_cdot_positions(s)] == [r"\cdot e"]
+    assert len(pdfx._row_terms(s)) == 2
+    arrow = r"x \rightarrow \left( a \cdot b - c = d \right) = y"
+    assert pdfx._top_level_cdot_positions(arrow) == [] and pdfx._row_terms(arrow) == [arrow]
+    assert pdfx._top_level_equals_positions(arrow) == [arrow.rindex("=")]
+
+
 def test_block_lhs_extracts_column_one_content():
     assert pdfx._block_lhs(["x &= a + b"]) == "x"
     assert pdfx._block_lhs(["no ampersand here"]) == ""

@@ -488,6 +488,13 @@ _ALIGN_ENV_RE = re.compile(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", re.DOTA
 _ALIGN_OUTPUT_MIMETYPES = ("text/markdown", "text/latex")
 
 
+def _command_at(s, command, i):
+    """Whether the LaTeX command `command` is at index `i` of `s`: ``\\right``
+    is in ``\\right)``, but not in ``\\rightarrow``."""
+    end = i + len(command)
+    return s.startswith(command, i) and not s[end:end + 1].isalpha()
+
+
 def _top_level_equals_positions(s):
     """Indices of every ``=`` in `s` that sits outside any ``{...}`` *or*
     ``\\left...\\right`` nesting (i.e. is a real top-level relation, not
@@ -499,11 +506,11 @@ def _top_level_equals_positions(s):
     i = 0
     n = len(s)
     while i < n:
-        if s.startswith("\\left", i):
+        if _command_at(s, "\\left", i):
             depth += 1
             i += len("\\left")
             continue
-        if s.startswith("\\right", i):
+        if _command_at(s, "\\right", i):
             depth -= 1
             i += len("\\right")
             continue
@@ -713,7 +720,7 @@ def _top_level_term_positions(s):
     i = 0
     n = len(s)
     while i < n:
-        if s.startswith("\\left", i):
+        if _command_at(s, "\\left", i):
             depth += 1
             prev_ends_operand = False
             i += len("\\left")
@@ -722,7 +729,7 @@ def _top_level_term_positions(s):
             # would (harmlessly, but redundantly) re-decide operand state
             i += 2 if s.startswith("\\", i) else 1 if i < n else 0
             continue
-        if s.startswith("\\right", i):
+        if _command_at(s, "\\right", i):
             depth -= 1
             i += len("\\right")
             # consume the delimiter itself (e.g. ")", "]", "\}") as part
@@ -735,7 +742,7 @@ def _top_level_term_positions(s):
             i += 2 if s.startswith("\\", i) else 1 if i < n else 0
             prev_ends_operand = True
             continue
-        if s.startswith("\\cdot", i):
+        if _command_at(s, "\\cdot", i):
             prev_ends_operand = False
             i += len("\\cdot")
             continue
@@ -790,17 +797,17 @@ def _top_level_cdot_positions(s):
     i = 0
     n = len(s)
     while i < n:
-        if s.startswith("\\left", i):
+        if _command_at(s, "\\left", i):
             depth += 1
             i += len("\\left")
             i += 2 if s.startswith("\\", i) else 1 if i < n else 0
             continue
-        if s.startswith("\\right", i):
+        if _command_at(s, "\\right", i):
             depth -= 1
             i += len("\\right")
             i += 2 if s.startswith("\\", i) else 1 if i < n else 0
             continue
-        if s.startswith("\\cdot", i):
+        if _command_at(s, "\\cdot", i):
             if depth == 0:
                 positions.append(i)
             i += len("\\cdot")

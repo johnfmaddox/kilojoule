@@ -182,6 +182,9 @@ kiloJoule now needs Python 3.14.
   drawn the same way as its value, so ``L + [2]`` reads
   $\left[1\right] + \left[2\right]$. An array of integers no longer
   stops ``%%showcalc`` with a ``ValueError``.
+- Fixed: a long equation with an arrow in a name, such as the blackbody
+  band fraction's ``F_{0 \rightarrow \lambda}``, no longer stops the PDF
+  export. It was split inside its parentheses.
 - Fixed: a formula's note or description shows its asterisks
   (``F_D = Cbar_f_L*(rho*u_inf**2/2)*L*w``): Markdown took a pair of
   them for italics.
