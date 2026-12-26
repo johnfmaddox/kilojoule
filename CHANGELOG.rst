@@ -42,6 +42,15 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- kiloJoule runs in a browser's Python (Pyodide, JupyterLite). ``pip
+  install kilojoule`` there no longer asks for ``nbconvert`` and
+  ``ipynbname``, which can't be installed in one, and the solver and the
+  optimizer work without threads, with no time limit
+  (``solver.time_limit``). ``tools/build_lite.py`` builds a site to try
+  kiloJoule in, with four notebooks and no install cell, and
+  ``tools/test_lite.py`` runs them in a browser. Exporting, homework
+  checks and course tools still need an installed Python. See
+  docs/lite.md.
 - The solver and the optimizer work in plain Python: a script, a
   function or an ordinary cell. ``kj.solve("x + y = L", "x - y = dL")``
   takes equations as text or as ``kj.Equation`` objects and gives the

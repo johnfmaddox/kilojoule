@@ -2677,6 +2677,17 @@ Documented in [grading.md](grading.md).
 - **Next:** the prototype's `figstyle.py` becomes a few lines that hand over to this module, once it's in the course's kiloJoule; then the gallery.
 - **Decided by the user 2026-12-26 (D209, D210), built the same day:** gray fluids, ANSI section lines, one large heat arrow, PDF with `.pgf` as an option, and the style as the cycle components' default. The identical-figures check above was made before these; course figures change when they're next drawn.
 
+#### In a browser, built 2026-12-26: a JupyterLite site
+
+Documented in [lite.md](lite.md). Not one of the steps above: it came from asking where else kiloJoule's interface could run.
+
+- **Two fixes in kiloJoule:** `nbconvert` and `ipynbname` aren't required where `sys_platform` is `emscripten` (they need tornado and pyzmq, which have no browser builds; only `export.py` uses them, lazily), and `solver._timed` does the work itself when no thread can start, with no time limit.
+- **`tools/build_lite.py`:** the wheel, four notebooks made from `kj.snippets`, and `jupyter lite build` with a `pyodide-lock.json` that has kiloJoule, so there's no `%pip install` cell. Pyodide comes from its CDN; the site is 27 MB. ipywidgets is loaded as the kernel starts, since no cell imports it.
+- **Found on the way:** Pyodide 314.0.8 ships sympy 1.14 with mpmath 1.4.1, which sympy's metadata refuses (`mpmath<1.4`), so the lock is resolved with an override; `jupyter lite build`'s `--pyodide-lock-wheels` option doesn't take a value on the command line (0.9.0), so the script writes `jupyter_lite_config.json`.
+- **`tools/test_lite.py`** runs the site's notebooks in a browser with Playwright.
+- Not yet: a GitHub Pages workflow (lite.md lists what it needs); Firefox and Safari; a `kilojoule.toml` beside a notebook; CoolProp's slow start in Pyodide (about 80 s), not reported to Pyodide; a JupyterLab extension for the formulas and snippets views, on a kernel comm.
+- Tests: `tests/test_browser.py` (6), `tests/test_solver.py`.
+
 ### 25. Matrices, vectors and tensors
 
 Asked for by the user 2026-12-25: matrix notation and equations, then index (Einstein) notation and vector calculus. Four steps:
