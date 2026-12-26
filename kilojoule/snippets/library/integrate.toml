@@ -1,0 +1,15 @@
+name = "Integrate"
+category = "Solving"
+order = 4
+description = "The integral of an expression between two limits. `t` is the variable, in its units."
+before = '''
+Qdot_0 = Quantity(2, 'kW')
+tau = Quantity(35, 'min')
+t_0 = Quantity(0, 'min')
+t_1 = Quantity(60, 'min')
+'''
+code = '''
+%%showcalc
+${1:t} = kj.Variable('${2:min}')
+${3:Q_total} = kj.Integral(${4:Qdot_0*exp(-t/tau)}, (${1:t}, ${5:t_0}, ${6:t_1})).to('${7:kJ}')$0
+'''

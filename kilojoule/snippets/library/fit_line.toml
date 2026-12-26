@@ -1,0 +1,22 @@
+name = "Fit a line to data"
+category = "Data"
+order = 2
+description = "The straight line that fits the points best, y = a x + b, with its coefficients as quantities."
+imports = ["numpy", "matplotlib"]
+before = '''
+V_out = Quantity([0.41, 0.80, 1.22, 1.63, 2.01], 'mV')
+T_meas = Quantity([10.0, 20.0, 30.0, 40.0, 50.0], 'degC')
+'''
+code = '''
+slope, intercept = np.polyfit(${1:T_meas}.to('${2:degC}').magnitude, ${3:V_out}.to('${4:mV}').magnitude, 1)
+print(f"slope {slope:.4g} ${4:mV} per ${5:°C}, intercept {intercept:.4g} ${4:mV}")
+
+x_fit = np.linspace(${1:T_meas}.magnitude.min(), ${1:T_meas}.magnitude.max(), 50)
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(${1:T_meas}.to('${2:degC}').magnitude, ${3:V_out}.to('${4:mV}').magnitude, 'o', label='${6:measured}')
+ax.plot(x_fit, slope*x_fit + intercept, label='fit')
+ax.set_xlabel('${7:Temperature} (${5:°C})')
+ax.set_ylabel('${8:Output} (${4:mV})')
+ax.legend()
+plt.show()$0
+'''

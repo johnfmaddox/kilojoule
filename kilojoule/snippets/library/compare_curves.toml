@@ -1,0 +1,19 @@
+name = "Compare curves"
+category = "Plots"
+order = 2
+description = "Several curves on the same axes with a legend, one trip through the loop for each."
+imports = ["numpy", "matplotlib"]
+before = '''
+x = Quantity(np.linspace(0, 60, 121), 'mm')
+T_aluminum = Quantity(25 + 75*np.exp(-x.magnitude/40), 'degC')
+T_steel = Quantity(25 + 75*np.exp(-x.magnitude/12), 'degC')
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for curve, name in ((${1:T_aluminum}, '${2:aluminum}'), (${3:T_steel}, '${4:steel}')):
+    ax.plot(${5:x}.to('${6:mm}').magnitude, curve.to('${7:degC}').magnitude, label=name)
+ax.set_xlabel('${8:Distance from the base, \$x\$} (${6:mm})')
+ax.set_ylabel('${9:Temperature} (${10:°C})')
+ax.legend()
+plt.show()$0
+'''

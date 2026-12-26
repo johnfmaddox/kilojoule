@@ -571,6 +571,26 @@ kiloJoule now needs Python 3.14.
   x/L)`` and the like, with ``erfcx``; not star-exported. A case's
   condition can now test one of the formula's intermediates
   (``"Fo < 0.2"``).
+- A VS Code extension (``vscode/``, roadmap feature 24, step 1): a
+  Formulas view to search, narrow, read and insert formulas, in the side
+  bar, a tab or a window of its own. It asks the notebook's kiloJoule
+  (``python -m kilojoule.editor``), so it shows a course's own formulas
+  and its textbook's equation numbers. See docs/editor.md.
+- ``kj.snippets`` (feature 24, step 2): 24 pieces of code to start from,
+  such as plots, property diagrams, states tables, solver and optimizer
+  cells, each run by the tests. ``kj.snippets.search("plot")`` lists
+  them, the extension's Snippets view shows what each gives and inserts
+  it, and a course adds its own in a ``snippets`` folder beside its
+  ``kilojoule.toml``.
+- Math functions of a ``kj.Variable`` (``exp``, ``ln``, ``sqrt``,
+  ``sin`` ...) work in plain cells and in ``kj.Integral`` of known
+  values: ``kj.Integral(Qdot_0*exp(-t/tau), (t, t_0, t_1))``.
+- ``Formula.template()`` takes options (``template(geometry="sphere")``):
+  they're written in, and the arguments only other choices use are left
+  out.
+- Two formulas' math showed an error in VS Code: the exact-series heat
+  transfer's cases, and an option with an underscore in its name
+  (``lumped_radiation_time``).
 - An option the values given decide needn't be named: giving ``T_s``
   to ``plane_wall_generation_temperature`` means both surfaces are at
   it, giving ``T_s1`` and ``T_s2`` that they differ.

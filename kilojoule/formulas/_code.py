@@ -6,6 +6,7 @@ works on numbers in each symbol's declared units, which its comments list.
 """
 
 import ast
+from dataclasses import dataclass
 
 from ._formula import FUNCTIONS, BUILTIN_CONSTANTS, SPECIAL_FUNCTIONS, _format_value, _plain_number, rename
 
@@ -205,64 +206,120 @@ def _number(value):
     return _plain_number(value)
 
 
-def template(formula, target=None, prefix="kj.formulas"):
+def template(formula, target=None, prefix="kj.formulas", options=None):
     """See :meth:`kilojoule.formulas.Formula.template`"""
+    call = call_parts(formula, target=target, prefix=prefix, options=options)
+    width = max((len(a.text()) for a in call.arguments), default=0)
+    lines = [*call.comments, f"{call.target} = {call.function}("]
+    if call.finds:
+        lines.append(f'    "{call.finds}",')
+    lines += [f"    {a.text().ljust(width)}  # {a.comment}" for a in call.arguments]
+    lines.append(")")
+    return Code("\n".join(lines) + "\n")
+
+
+@dataclass(frozen=True)
+class Argument:
+    """An argument of a call to paste
+
+    :param name: the symbol or option
+    :param comment: what it is, its units, and when it's needed
+    :param value: its value as code, or ``None`` for a ``...`` placeholder
+    :param choices: an option's choices, to pick one of
+    :param optional: whether the call runs without it (it's commented out)
+    """
+
+    name: str
+    comment: str
+    value: str = None
+    choices: tuple = ()
+    optional: bool = False
+
+    def text(self):
+        """``Re_D=...,``, or ``# b=0.2,`` for an optional one"""
+        return f"{'# ' if self.optional else ''}{self.name}={'...' if self.value is None else self.value},"
+
+
+@dataclass(frozen=True)
+class Call:
+    """The parts of a call to paste: its comment lines, the name it
+    assigns, the function it calls, the symbol ``evaluate`` finds (or
+    ``None``) and its :class:`Argument` list"""
+
+    comments: tuple
+    target: str
+    function: str
+    finds: str
+    arguments: tuple
+
+
+def call_parts(formula, target=None, prefix="kj.formulas", options=None):
+    """The :class:`Call` that computes `target`, with the `options` chosen
+    written in and the symbols only other choices use left out"""
     formula._need_equation()
     if target is not None and target not in formula.equation_symbols:
         raise ValueError(f"{formula.name}: {target!r} isn't a symbol of its equation "
                          f"({', '.join(formula.equation_symbols)})")
+    chosen = formula._split(options or {})[1]
+    if set(options or {}) - set(chosen):
+        raise TypeError(f"{formula.name}: a template takes a value for an option "
+                        f"({', '.join(formula.options) or 'it has none'}), not for "
+                        + ", ".join(sorted(set(options) - set(chosen))))
     evaluate = target is not None and target != formula.output or formula.output is None
     target = target or formula.output or formula.equation_symbols[0]
+    cases = [c for c in formula.cases if all(chosen.get(k, v) == v for k, v in c.options.items())]
+    if formula.cases and not cases:
+        raise ValueError(f"{formula.name}: no case has "
+                         + ", ".join(f"{k} = {v}" for k, v in chosen.items()))
 
-    rows = []  # (argument, comment)
+    rows = []
     later = []  # intermediates, and what it's a function of: optional
     for name in formula.equation_symbols:
         if name == target or name in formula.defaults:
             continue
+        # a symbol only some cases' equations use (one a case's condition
+        # tests is needed to choose the case, so every call gives it)
+        picks = any(c.condition is not None and name in c.condition.names for c in formula.cases)
+        partial = formula.per_case and not picks
+        needing = [c for c in cases if name in formula._symbols_of(c)] if partial else cases
         if name in formula.all_intermediates:
-            later.append((f"# {name}=...,", _about(formula, name) + "; optional, in place of "
-                          + ", ".join(_inputs_of(formula, name))))
+            inputs = _inputs_of(formula, name, cases)
+            if inputs or not chosen:
+                later.append(Argument(name, _about(formula, name) + "; optional, in place of "
+                                      + ", ".join(inputs), optional=True))
+            continue
+        if partial and chosen and not needing:
             continue
         if name == formula.function_of and not evaluate:
-            later.append((f"# {name}=...,", _about(formula, name) + f"; leave it out for {target} as a "
-                          f"function of {name}"))
+            later.append(Argument(name, _about(formula, name) + f"; leave it out for {target} as a "
+                                  f"function of {name}", optional=True))
             continue
         comment = _about(formula, name)
-        picks = any(c.condition is not None and name in c.condition.names for c in formula.cases)
-        if formula.per_case and not picks:
-            # a symbol only some cases' equations use (one a case's condition
-            # tests is needed to choose the case, so every call gives it)
-            needing = [c for c in formula.cases if name in formula._symbols_of(c)]
-            if len(needing) < len(formula.cases):
-                comment += "; only when " + " or ".join(c.when for c in needing)
-        rows.append((f"{name}=...,", comment))
+        if partial and len(needing) < len(cases):
+            comment += "; only when " + " or ".join(c.when for c in needing)
+        rows.append(Argument(name, comment))
     for name, choices in formula.options.items():
-        rows.append((f"{name}=...,", " or ".join(f'"{c}"' for c in choices)))
+        rows.append(Argument(name, " or ".join(f'"{c}"' for c in choices), choices=tuple(choices),
+                             value=f'"{chosen[name]}"' if name in chosen else None))
     rows += later
     for name, value in formula.defaults.items():
         if name != target:
-            rows.append((f"# {name}={_default_text(value)},",
-                         f"{_about(formula, name)}; optional, default {_format_value(value)}"))
+            rows.append(Argument(name, f"{_about(formula, name)}; optional, default {_format_value(value)}",
+                                 value=_default_text(value), optional=True))
     for name in formula.condition_symbols:
         if name == target or name in formula.defaults:
             continue
         checks = [c.text for c in formula.range if name in c.names]
-        rows.append((f"# {name}=...,", _about(formula, name)
-                     + (f"; optional: checks {'; '.join(checks)}" if checks else "; optional")))
+        rows.append(Argument(name, _about(formula, name)
+                             + (f"; optional: checks {'; '.join(checks)}" if checks else "; optional"),
+                             optional=True))
 
-    width = max((len(a) for a, _ in rows), default=0)
-    head = f"# {formula.name}" + (f", from {formula.source}" if formula.citations else "")
-    lines = [head]
+    comments = [f"# {formula.name}" + (f", from {formula.source}" if formula.citations else "")]
     if formula.output is None:
-        lines.append(f"# finds any one of {', '.join(formula.equation_symbols)} from the others; "
-                     "giving every symbol checks that the sides agree")
-    call = f"{_reach(formula, prefix)}" + (".evaluate" if evaluate else "")
-    lines.append(f"{target} = {call}(")
-    if evaluate:
-        lines.append(f'    "{target}",')
-    lines += [f"    {a.ljust(width)}  # {c}" for a, c in rows]
-    lines.append(")")
-    return Code("\n".join(lines) + "\n")
+        comments.append(f"# finds any one of {', '.join(formula.equation_symbols)} from the others; "
+                        "giving every symbol checks that the sides agree")
+    return Call(tuple(comments), target, _reach(formula, prefix) + (".evaluate" if evaluate else ""),
+                target if evaluate else None, tuple(rows))
 
 
 class Code(str):
@@ -272,9 +329,10 @@ class Code(str):
         return f"```python\n{self}```"
 
 
-def _inputs_of(formula, name):
-    """The symbols an intermediate is worked out from (through others)"""
-    for case in formula.cases or [None]:
+def _inputs_of(formula, name, cases=None):
+    """The symbols an intermediate is worked out from (through others), in
+    the first of `cases` (default: all of the formula's) that has it"""
+    for case in cases or formula.cases or [None]:
         intermediates = formula._intermediates_of(case)
         if name in intermediates:
             found = formula._expanded_names([intermediates[name][1]], case)

@@ -63,6 +63,7 @@ include = ["kilojoule*"]
 [tool.setuptools.package-data]
 "kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
 "kilojoule.formulas" = ["*/*.toml", "*/figures/*", "*/*/*.toml", "*/*/figures/*"]  # formula sets and subsets (textbooks/bergman7), one TOML file per formula, and their figures
+"kilojoule.snippets" = ["library/*.toml", "outputs/*"]  # code to start from, and what each gives (tools/build_snippet_outputs.py)
 "kilojoule" = ["solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv", "font_data/*"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py; font_data: the bundled Latin Modern fonts (kilojoule.fonts)
 
 [tool.setuptools_scm]

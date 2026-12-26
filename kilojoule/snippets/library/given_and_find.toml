@@ -1,0 +1,15 @@
+name = "Given and find"
+category = "Solving"
+order = 1
+description = "The start of a solution: what's known, with units, and what's asked for."
+code = '''
+%%showcalc
+"### Given"
+${1:T_s} = Quantity(${2:80}, '${3:degC}')
+${4:T_inf} = Quantity(${5:20}, '${6:degC}')
+${7:h_bar} = Quantity(${8:25}, '${9:W/m^2/K}')
+${10:A_s} = Quantity(${11:0.5}, '${12:m^2}')
+
+"### Find"
+${13:Qdot} = Unknown('${14:W}')$0
+'''

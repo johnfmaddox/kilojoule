@@ -1,0 +1,205 @@
+{
+  "name": "kilojoule",
+  "displayName": "kiloJoule",
+  "description": "Search kiloJoule's formulas and snippets and insert them into a notebook",
+  "version": "0.2.0",
+  "publisher": "johnfmaddox",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/johnfmaddox/kilojoule.git",
+    "directory": "vscode"
+  },
+  "icon": "media/icon.png",
+  "categories": [
+    "Notebooks",
+    "Education",
+    "Data Science"
+  ],
+  "keywords": [
+    "thermodynamics",
+    "heat transfer",
+    "fluid mechanics",
+    "jupyter",
+    "engineering"
+  ],
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onNotebook:jupyter-notebook"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "kiloJoule runs the notebook's Python to search its formulas."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "kiloJoule runs the notebook's Python, which needs its folder on disk."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kilojoule",
+          "title": "kiloJoule",
+          "icon": "media/kj.svg"
+        }
+      ]
+    },
+    "views": {
+      "kilojoule": [
+        {
+          "type": "webview",
+          "id": "kilojoule.formulas",
+          "name": "Formulas",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Formulas"
+        },
+        {
+          "type": "webview",
+          "id": "kilojoule.snippets",
+          "name": "Snippets",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Snippets",
+          "visibility": "collapsed"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "kilojoule.formulas.open",
+        "title": "Find a Formula",
+        "category": "kiloJoule",
+        "icon": "$(symbol-operator)"
+      },
+      {
+        "command": "kilojoule.formulas.openWindow",
+        "title": "Open Formulas in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.formulas.openTab",
+        "title": "Open Formulas in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.snippets.open",
+        "title": "Find a Snippet",
+        "category": "kiloJoule",
+        "icon": "$(symbol-snippet)"
+      },
+      {
+        "command": "kilojoule.snippets.openWindow",
+        "title": "Open Snippets in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.snippets.openTab",
+        "title": "Open Snippets in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.insertSetup",
+        "title": "Insert the Setup Cell",
+        "category": "kiloJoule",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "kilojoule.restart",
+        "title": "Reload Formulas and Snippets",
+        "category": "kiloJoule",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "kilojoule.formulas.openWindow",
+          "when": "view == kilojoule.formulas",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.formulas",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.formulas.openTab",
+          "when": "view == kilojoule.formulas",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.formulas",
+          "group": "2_insert"
+        },
+        {
+          "command": "kilojoule.snippets.openWindow",
+          "when": "view == kilojoule.snippets",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.snippets",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.snippets.openTab",
+          "when": "view == kilojoule.snippets",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.snippets",
+          "group": "2_insert"
+        }
+      ],
+      "notebook/toolbar": [
+        {
+          "command": "kilojoule.formulas.open",
+          "when": "notebookType == 'jupyter-notebook' && isWorkspaceTrusted",
+          "group": "navigation/add@9"
+        },
+        {
+          "command": "kilojoule.snippets.open",
+          "when": "notebookType == 'jupyter-notebook' && isWorkspaceTrusted",
+          "group": "navigation/add@10"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "kiloJoule",
+      "properties": {
+        "kilojoule.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The Python that has kiloJoule installed. Empty: the one chosen in the Python extension (**Python: Select Interpreter**), else a `.venv` in the notebook's folder or one above it."
+        },
+        "kilojoule.insert.comments": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Insert a formula with an argument on each line, and a comment saying what it is and its units. Off: the call on one line."
+        },
+        "kilojoule.insert.showcalc": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Start a new cell for a formula with `%%showcalc`, so running it shows the calculation."
+        },
+        "kilojoule.window.alwaysOnTop": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window** or **Open Snippets in a Window** opens it."
+        }
+      }
+    }
+  }
+}

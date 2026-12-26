@@ -2513,6 +2513,73 @@ The user asked, starting step 2: "The instructor solution provides a plain text 
 - **Pilot:** the scratch Exam 2 P1 built again: five check cells, one after each part's scaffold, `kj.check_solutions(["hbar_i"])` and so on; the solution's values check as correct against `Student/.solution_hashes`, 20% off as incorrect (L's as partial, its first figure matching), and a missing name as incorrect.
 - Tests: `tests/test_assignments.py` (5), `tests/test_rubric_values.py` (the build's checks).
 
+### 24. An editor extension (VS Code)
+
+**Goal (the user, 2026-12-25).** A VS Code extension that makes kiloJoule easier to use.
+
+**What the user asked for.**
+
+- **Formulas:** search with live filters, read a formula's docs, insert it into the notebook, in a floating window, a panel or a side bar.
+- **Snippets:** templates for students to build from, such as plots.
+- **Figures:** a helper side bar for the figures library.
+- **Workflows:** a side bar that runs their stages one at a time or together: submitting, exporting, building, distributing, grading. General tools perhaps apart from the instructor's and the student's.
+- **Settings:** a helper for the config files.
+
+**What VS Code allows** (checked in VS Code 1.151).
+
+| Place | How | Use |
+|---|---|---|
+| Side bar | a view under kiloJoule's icon; the user can drag it to the secondary side bar (beside the notebook) or the bottom panel | the default |
+| Tab | the same page as an editor, beside the notebook | reading a formula with room |
+| Window | an editor moved into a window of its own, kept on top | a second screen |
+
+An extension can't open a page directly in a window or choose its size: it opens a tab and moves it (`workbench.action.moveEditorToNewWindow`).
+
+**How it's built (step 1; D162–D165).**
+
+- **kiloJoule answers, the extension asks** (D162). `python -m kilojoule.editor` runs in the notebook's Python and answers lines of JSON. So the view shows the formulas of the kiloJoule the notebook uses, a course's own among them, and the extension holds no copy to keep in step. It reads the notebook's `setup()` line for the textbook and profile, and never runs a cell.
+- **Plain JavaScript in `vscode/`** (D163): no build step and no Node. `tools/build_vscode.py` packages the `.vsix`; `tools/test_vscode.py` runs its tests in a VS Code of its own.
+- **Inserting** (D164): a call becomes a snippet, so Tab goes from argument to argument, each filled in with its symbol's name (`T_inf=T_inf`). An option not chosen is a list that starts at `...`, so none is chosen by accident. One chosen in the view leaves out the arguments only the others use, as does `template(geometry="sphere")`.
+
+**The rest** (D165–D167 decided 2026-12-25; D168 open).
+
+- **D165, two extensions** (decided): `kilojoule` for everyone (formulas, snippets, figures, the student's workflow) and `kilojoule-instructor`, which needs the first and adds building, publishing and grading. Students never see grading buttons, and the instructor's can be installed from a file and never published. *Considered:* one extension with a role setting, simpler to release but with the instructor's tools in every student's copy.
+- **D166, workflows as task lists** (decided: steps in a visible terminal): each workflow is a tree of steps for the folder in use, each with its state (up to date, out of date, not run) and a run button, and **Run all** on the workflow. Steps run the command lines that exist (`kilojoule.assignments`, `rubric`, `course`, `problems`) in a terminal, so what ran can be read, copied and run without the extension. Publishing shows its `--dry-run` first and asks. The states need a new `python -m kilojoule.editor` method that compares each output with its sources.
+  - *Student:* set up the course (`uv sync`), update the files, check answers, export for submission.
+  - *Instructor, a problem:* run, build, check versions, validate.
+  - *Instructor, a course:* build what's out of date, versions, publish, push.
+  - *Instructor, grading:* sort scans, check notebooks, score, packets, fill in rubrics, link names.
+- **D167, snippets from kiloJoule** (built, step 2): each a notebook-tested file in the package (`kilojoule/snippets/`), listed with a picture of what it draws and inserted with Tab stops, so the tests run them and a course can add its own in a `snippets` folder beside its `kilojoule.toml`. *Considered:* a VS Code snippets file in the extension, which nothing would test and other editors couldn't use.
+- **D168, settings:** a view of the `kilojoule.toml` files that apply to the notebook, in order, with what each sets; a JSON schema made from kiloJoule's own parameter list, for completion and checking as the file is edited; the same for `bank.toml`, `problem.toml` and course files. *Considered:* forms for every setting, a lot of interface for files edited a few times a term.
+
+**Steps.**
+
+1. ~~**Formulas** (D162–D164): the view, the window, inserting.~~ (built 2026-12-25)
+2. ~~**Snippets** (D167): a first set of plots (a line, a property plot with states and processes, a parametric study), tables, a solver cell, an optimizer cell.~~ (built 2026-12-25)
+3. **Student workflow** (D166), before the spring term.
+4. **Settings** (D168).
+5. **Instructor's extension** (D165, D166): building and publishing, then grading.
+6. **Figures:** `figstyle.py` first becomes `kilojoule.figures` (still a prototype in `kilojoule/Figure style`), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
+
+#### Step 1, built 2026-12-25: formulas
+
+- **`kilojoule/editor.py`:** `hello`, `context`, `formulas.find` (on `Browse`, the widget browser's state), `formulas.show`, `formulas.call`, `formulas.python`. `read_cells` finds the import's name and the last `setup()` whose arguments are written out.
+- **`Formula.template(**options)`**, and `formulas/_code.py`'s `call_parts` (`Call`, `Argument`), which the template and the snippet share. The 1,810 templates without options are unchanged.
+- **`vscode/`:** `src/backend.js` (finds Python: the setting, the Python extension's, a `.venv`), `src/notebook.js` (the notebook used last, inserting), `src/formulas.js` and `media/` (the page). VS Code's own Markdown and KaTeX draw the formulas.
+- **Found by drawing all 288 formulas:** `exact_series_heat_transfer`'s cases table lost a `\left(` (`_brackets_match`), and an option's `_` wasn't escaped in `\text{}` (`lumped_radiation_time`). Both fixed.
+- Not yet: charts (`.charts`) in the view; publishing to the Marketplace (the user's account); JupyterLab, which `kj.formulas.browse()` serves.
+- Tests: `tests/test_editor.py` (20), `vscode/test/suite.js` (10, in VS Code).
+
+#### Step 2, built 2026-12-25: snippets
+
+- **`kilojoule/snippets/`:** 24 TOML files in `library/` (plots, diagrams, tables, solving, design, data), each with VS Code's Tab stops and the example data it runs with. `kj.snippets.search()` and `get()` show them in any notebook. A course's own go in a `snippets` folder beside its `kilojoule.toml`, the user's beside their settings file; one with the same file name replaces kiloJoule's.
+- **What each gives** is a picture or Markdown in `outputs/`, made by `tools/build_snippet_outputs.py`. Run it after changing a snippet.
+- **Inserting:** the imports the notebook doesn't have are added, `kj.` becomes the name the notebook uses, and the example data goes in a cell above if asked for. Among other code it's one piece, without `%%showcalc`.
+- **The extension** (0.2.0): `src/view.js` and `media/page.js` hold what the views share, so a third view needs only its own search, drawing and inserting.
+- **Found on the way:** math functions of a `kj.Variable` raised an error outside an equation (`SubstanceQuantity.__array_ufunc__` now makes them expressions); a notebook hidden while a window opened was no longer the one inserted into.
+- Not yet: special functions (`erf`, `J_0`) of a `kj.Variable`; saving a cell as a snippet.
+- Tests: `tests/test_snippets.py` (each snippet runs in a kernel), `tests/test_editor.py`, `vscode/test/suite.js` (16).
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST
@@ -2889,6 +2956,13 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D159 | Plot and table after a symbolic search (feature 14) | **Built** (2026-12-25, step 5; for review): the grid a numeric search starts from is evaluated for them, and the report counts those points apart. Considered: drawing the formula itself, which a search with listed values or a limit doesn't have for every point |
 | D160 | `tol=` for `maximize` and `minimize` (feature 14) | **Built** (2026-12-25, step 5; user chose the objective's tolerance): how near the best value counts as the optimum, in `target`'s form (D151): a fraction of the optimum or an amount in the objective's units. It stops the local search and sets what counts as a tie. Considered: a tolerance on the design variables, a fraction of each range, simpler but unlike `target`'s |
 | D161 | The derivation of a symbolic optimum (feature 14) | **Built** (2026-12-25; user asked for the derivative step; the form is for review): before the result, the objective as a formula in the design variables with the known values substituted, its derivative set to zero (a target's formula set equal to it), where that holds in and outside the range, the formula's units, and the candidates compared. Considered: the formula in the knowns' names (`c_p T_1 ((p_x/p_1)^k - 1)`), which the equations' symbolic values don't keep once their values are put in |
+| D162 | Where an editor's answers come from (feature 24) | **Built** (2026-12-25, step 1; for review): `python -m kilojoule.editor` in the notebook's Python, asked in lines of JSON. Considered: a formula list packed in the extension, which would fall out of step and miss a course's own; asking the notebook's kernel, which has to be running and idle, and needs the user's permission |
+| D163 | How the extension is built (feature 24) | **Built** (2026-12-25, step 1; for review): plain JavaScript in this repository's `vscode/`, packaged by a Python script. Considered: TypeScript and a bundler, which need Node and a build; a repository of its own, where the two could drift apart |
+| D164 | What inserting a formula gives (feature 24) | **Built** (2026-12-25, step 1; for review): a snippet with a Tab stop per argument, filled in with its symbol's name; options not chosen are lists starting at `...`; a new cell starts with `%%showcalc`. Considered: `...` for every argument, as `template()` gives |
+| D165 | One extension or two (feature 24) | **Decided** (2026-12-25): `kilojoule` for everyone and `kilojoule-instructor` on top of it. Considered: one with a role setting |
+| D166 | Workflows in the editor (feature 24) | **Decided** (2026-12-25): a tree of steps with their states, each running the existing command line in a visible terminal, and **Run all**; publishing previews and asks first. Considered: running them unseen in the background |
+| D167 | Snippets (feature 24) | **Built** (2026-12-25, step 2): tested files in the package, and a course's own. Considered: a VS Code snippets file |
+| D168 | Settings files in the editor (feature 24) | **Open**; proposed: a view of the files that apply, and a schema for completion and checking. Considered: forms for every setting |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

@@ -1,0 +1,213 @@
+# -*- coding: utf-8 -*-
+"""Tests for kilojoule.editor, what the VS Code extension asks: reading a
+notebook's setup, finding formulas, the snippets it inserts, and the
+line-by-line server"""
+
+import ast
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+import kilojoule
+from kilojoule import editor, formulas, params
+from kilojoule.formulas._sets import library
+
+
+@pytest.fixture
+def session(monkeypatch, tmp_path):
+    """A session whose changes of folder and settings are undone"""
+    folder = os.getcwd()
+    saved = params._snapshot()
+    yield editor.Session()
+    os.chdir(folder)
+    params._restore(saved)
+    library.reload()
+
+
+def ask(session, method, **given):
+    reply = editor.answer(session, json.dumps({"id": 7, "method": method, "params": given}))
+    assert reply["id"] == 7
+    assert "error" not in reply, reply
+    json.dumps(reply)
+    return reply["result"]
+
+
+# ------------------------------------------------------- a notebook's cells
+
+
+@pytest.mark.parametrize("cells, prefix, setup", [
+    (["import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup('thermo', T='degC')"],
+     "kj.formulas", (("thermo",), {"T": "degC"})),
+    (["from kilojoule import *", "%matplotlib inline\nsetup('fluids')"], "formulas", (("fluids",), {})),
+    (["import kilojoule"], "kilojoule.formulas", None),
+    (["import kilojoule as kj", "kj.setup(profile=name)"], "kj.formulas", None),  # known only when it runs
+    (["import kilojoule as kj", "def broken(:", "other.setup('x')"], "kj.formulas", None),
+    (["import numpy as np\nsetup('mine')"], None, None),
+    ([], None, None),
+])
+def test_a_notebooks_cells_say_how_it_reaches_the_library(cells, prefix, setup):
+    assert editor.read_cells(cells) == (prefix, setup)
+
+
+def test_the_context_takes_the_courses_textbook_and_formulas(session, tmp_path):
+    (tmp_path / "kilojoule.toml").write_text('[profiles.mine]\npreset = "heat transfer"\ntextbook = "bergman7"\n')
+    (tmp_path / "formulas").mkdir()
+    (tmp_path / "formulas" / "my_law.toml").write_text(
+        'schema = 1\nname = "My law"\nkind = "law"\nequation = "a = b*c"\noutput = "a"\n'
+        '[symbols]\na = {description = "a"}\nb = {description = "b"}\nc = {description = "c"}\n')
+    cells = ['import kilojoule as kj\nkj.setup(profile="mine")']
+    reply = ask(session, "context", folder=str(tmp_path), cells=cells)
+    assert reply == {"changed": True, "prefix": "kj.formulas", "imported": True, "messages": []}
+    assert params["formulas.textbooks"] == ["bergman7"] or "bergman7" in params["formulas.textbooks"]
+    assert "My law" in [f["name"] for f in ask(session, "formulas.find", text="my law")["formulas"]]
+    assert ask(session, "context", folder=str(tmp_path), cells=cells)["changed"] is False
+
+
+def test_a_setup_that_fails_is_reported_not_raised(session, tmp_path):
+    cells = ['import kilojoule as kj\nkj.setup("nonsense")']
+    reply = ask(session, "context", folder=str(tmp_path), cells=cells)
+    assert len(reply["messages"]) == 1 and "nonsense" in reply["messages"][0]
+
+
+# ------------------------------------------------------- finding and showing
+
+
+def test_finding_gives_what_search_gives_and_what_to_narrow_by(session):
+    reply = ask(session, "formulas.find", text="nusselt cylinder", applies_to={"flow": "external"},
+                given=[{"name": "Re_D", "value": "2e4", "units": ""}])
+    assert [f["id"] for f in reply["formulas"]] == formulas.search("nusselt cylinder", flow="external", Re_D=2e4).ids
+    assert reply["code"] == 'kj.formulas.search("nusselt cylinder", flow="external", Re_D=20000)'
+    assert reply["given"] == [{"name": "Re_D", "text": "Re_D = 20000"}]
+    flow = next(c for c in reply["choices"] if c["key"] == "flow")
+    assert flow["chosen"] == "external" and flow["any"] >= len(reply["formulas"])
+
+
+def test_a_choice_or_value_that_cannot_be_is_a_message(session):
+    reply = ask(session, "formulas.find", applies_to={"flow": "sideways"},
+                given=[{"name": "D", "value": "2", "units": "kg"}, {"name": "Re_D", "value": "2e"}])
+    assert len(reply["messages"]) == 3 and reply["given"] == []
+    assert len(reply["formulas"]) == reply["total"]
+
+
+def test_showing_a_formula_gives_its_figures_and_links(session):
+    reply = ask(session, "formulas.show", id="heat_transfer.churchill_chu_horizontal_cylinder")
+    assert "$$\n\\begin{aligned}" in reply["head"] and ".template()" not in reply["tail"]
+    assert reply["figures"][0]["src"].startswith("data:image/svg+xml;base64,")
+    assert "heat_transfer.morgan" in reply["links"].values()
+    assert reply["output"] == "Nubar_D" and "Ra_D" in reply["targets"]
+
+
+# ------------------------------------------------------- what it inserts
+
+
+def test_a_call_is_filled_in_with_the_symbols_names(session):
+    reply = ask(session, "formulas.call", id="heat_transfer.dittus_boelter", comments=False, showcalc=True)
+    name = formulas.dittus_boelter.output
+    assert reply["snippet"].startswith("%%showcalc\n${1:" + name + "} = kj.formulas.dittus_boelter(")
+    assert '|...,"heating","cooling"|}' in reply["snippet"]  # an option isn't chosen by accident
+    assert "process=..." in reply["text"]
+    chosen = ask(session, "formulas.call", id="heat_transfer.dittus_boelter", comments=False,
+                 options={"process": "cooling"})
+    assert chosen["text"].endswith('process="cooling")')
+
+
+def test_choosing_an_option_leaves_out_the_other_choices_symbols(session):
+    text = ask(session, "formulas.call", id="heat_transfer.exact_series_temperature",
+               options={"geometry": "sphere"})["text"]
+    names = [k.arg for k in ast.parse(text).body[0].value.keywords]
+    assert "r_o" in names and "L" not in names and "x" not in names
+    assert "only when" not in text
+
+
+def test_another_target_is_found_with_evaluate(session):
+    text = ask(session, "formulas.call", id="heat_transfer.dittus_boelter", target="Re_D", comments=False)["text"]
+    assert text.startswith('Re_D = kj.formulas.dittus_boelter.evaluate("Re_D", ')
+
+
+def test_every_formula_gives_a_call_that_is_python(session):
+    for id in formulas.ids():
+        for comments in (True, False):
+            reply = ask(session, "formulas.call", id=id, comments=comments)
+            ast.parse(reply["text"])
+            assert "${" not in reply["text"] and not reply["text"].endswith("$0")
+
+
+def test_a_snippets_text_undoes_its_escapes():
+    snippet = r'${1:a\}b} = f(x=${2|...,"p\, q","r"|})  # costs \$5 \\ more$0'
+    assert editor.snippet_text(snippet) == r'a}b = f(x=...)  # costs $5 \ more'
+
+
+def test_a_template_with_options_chosen():
+    f = formulas.exact_series_temperature
+    assert 'geometry="cylinder",' in f.template(geometry="cylinder")
+    assert " L=..." not in f.template(geometry="cylinder")
+    with pytest.raises(ValueError, match="geometry is one of"):
+        f.template(geometry="cube")
+    with pytest.raises(TypeError, match="a template takes a value for an option"):
+        f.template(Bi=1)
+
+
+# ------------------------------------------------------- the server
+
+
+def test_a_request_that_fails_is_answered():
+    session = editor.Session()
+    assert "no 'nope'" in editor.answer(session, '{"id": 1, "method": "nope"}')["error"]
+    assert editor.answer(session, "not json")["id"] is None
+    reply = editor.answer(session, '{"id": 2, "method": "formulas.show", "params": {"id": "hilpart"}}')
+    assert reply["id"] == 2 and "hilpert" in reply["error"]
+
+
+def test_the_server_answers_a_line_with_a_line(tmp_path):
+    (tmp_path / "kilojoule").mkdir()  # a folder of the same name beside the notebook doesn't hide the package
+    source = os.path.dirname(os.path.dirname(kilojoule.__file__))
+    done = subprocess.run(
+        [sys.executable, "-P", "-X", "utf8", "-m", "kilojoule.editor"], cwd=tmp_path, encoding="utf-8",
+        input='{"id": 1, "method": "hello"}\n\n{"id": 2, "method": "nope"}\n', capture_output=True, timeout=120,
+        env={**os.environ, "PYTHONPATH": source})
+    replies = [json.loads(line) for line in done.stdout.splitlines()]
+    assert [r["id"] for r in replies] == [1, 2]
+    assert replies[0]["result"]["protocol"] == editor.PROTOCOL
+
+
+# ---------------------------------------------------------------- snippets
+
+
+SETUP_CELL = "import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup('thermo')"
+
+
+@pytest.mark.parametrize("cells, have, name", [
+    ([SETUP_CELL, "import numpy as np, pandas\nfrom matplotlib import pyplot as plt"], {"kj", "np", "plt"}, "kj"),
+    (["%matplotlib inline\nimport matplotlib.pyplot as plt"], {"plt"}, None),
+    (["import kilojoule"], {"kj"}, "kilojoule"),
+    (["from kilojoule import *", "import numpy", "import broken("], set(), None),
+])
+def test_a_notebooks_imports(cells, have, name):
+    assert editor.read_imports(cells) == (have, name)
+
+
+def test_snippets_are_found_and_shown(session):
+    found = ask(session, "snippets.find", text="t-s")
+    assert [s["id"] for s in found["snippets"]] == ["cycle_diagram"]
+    assert found["total"] == len(kilojoule.snippets.ids()) and found["messages"] == []
+    plot = ask(session, "snippets.show", id="cycle_diagram")
+    assert plot["picture"].startswith("data:image/png;base64,") and plot["output"] is None
+    assert "kj.setup('thermo')" in plot["tail"] and plot["example"]
+    solved = ask(session, "snippets.show", id="integrate")
+    assert solved["picture"] is None and "$$" in solved["output"]
+    assert solved["code"].startswith("```python\n%%showcalc\nt = kj.Variable('min')")
+
+
+def test_a_snippet_is_inserted_as_the_notebook_needs_it(session):
+    alone, = ask(session, "snippets.insert", id="line_plot", cells=[SETUP_CELL])["cells"]
+    assert alone["text"].startswith("import matplotlib.pyplot as plt\n\nfig, ax")
+    assert "ax.plot(${1:x}.to(" in alone["snippet"]
+    data, plot = ask(session, "snippets.insert", id="line_plot", cells=[SETUP_CELL], example=True)["cells"]
+    assert "np.linspace" in data["text"] and plot["text"].startswith("fig, ax")
+    renamed, = ask(session, "snippets.insert", id="integrate", cells=["import kilojoule as kilo"])["cells"]
+    assert "t = kilo.Variable('min')" in renamed["text"] and "kj." not in renamed["snippet"]
+    inside, = ask(session, "snippets.insert", id="integrate", cells=[SETUP_CELL], example=True, cursor=True)["cells"]
+    assert inside["text"].startswith("Qdot_0 = ") and "%%showcalc" not in inside["text"]

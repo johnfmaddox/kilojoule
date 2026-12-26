@@ -1,0 +1,16 @@
+name = "Line plot"
+category = "Plots"
+order = 1
+description = "One quantity against another, with labeled axes. `.to()` picks the units plotted, so write the same ones in the labels."
+imports = ["numpy", "matplotlib"]
+before = '''
+x = Quantity(np.linspace(0, 60, 121), 'mm')
+T_fin = Quantity(25 + 75*np.exp(-x.magnitude/20), 'degC')
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(${1:x}.to('${2:mm}').magnitude, ${3:T_fin}.to('${4:degC}').magnitude)
+ax.set_xlabel('${5:Distance from the base, \$x\$} (${2:mm})')
+ax.set_ylabel('${6:Temperature} (${7:°C})')
+plt.show()$0
+'''

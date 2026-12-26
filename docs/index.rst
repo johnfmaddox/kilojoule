@@ -44,6 +44,7 @@ notebooks.
    Heat-transfer properties <heat-transfer-properties>
    Formulas <formulas>
    Formula sets <formulas/index>
+   VS Code extension <editor>
    Conduction on a grid <conduction>
    Radiation in an enclosure <radiation>
    Sources <sources>

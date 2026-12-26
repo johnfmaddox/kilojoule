@@ -1,0 +1,268 @@
+// @ts-check
+// Tests run inside VS Code (tools/test_vscode.py): the real notebook
+// editor, the real pages, and the kiloJoule in this repository
+"use strict";
+
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const vscode = require("vscode");
+
+const folder = /** @type {string} */ (process.env.KJ_TEST_FOLDER);
+const tests = [];
+const test = (name, run) => tests.push({ name, run });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Wait until `check` gives something @template T @param {() => T | Promise<T>} check @returns {Promise<NonNullable<T>>} */
+async function until(check, what, seconds = 30) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) {
+    const got = await check();
+    if (got) return /** @type {any} */ (got);
+  }
+  throw new Error(`waited ${seconds} s for ${what}`);
+}
+
+/** @param {string} name @param {string[]} cells */
+async function open(name, cells) {
+  const file = path.join(folder, name);
+  fs.writeFileSync(file, JSON.stringify({ nbformat: 4, nbformat_minor: 5, metadata: { language_info: { name: "python" } },
+    cells: cells.map((source, i) => ({ cell_type: "code", id: `c${i}`, metadata: {}, execution_count: null, outputs: [], source })) }));
+  const notebook = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
+  const editor = await vscode.window.showNotebookDocument(notebook);
+  await until(() => vscode.window.activeNotebookEditor === editor, "the notebook");
+  return editor;
+}
+
+/** A page that keeps what it's told, to ask as the real one does */
+function page(view) {
+  const told = [];
+  const webview = { postMessage: (m) => void told.push(m) };
+  return { told, ask: (message) => view.receive(webview, message), last: (type) => told.filter((m) => m.type === type).at(-1) };
+}
+
+const SETUP = "import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup(profile='test')";
+/** A cell's text (its lines end as Windows's do there) */
+const textOf = (editor, index) => editor.notebook.cellAt(index).document.getText().replaceAll("\r\n", "\n");
+const HILPERT = { id: "heat_transfer.hilpert", target: null, options: {}, comments: false };
+let api;
+
+test("the view starts kiloJoule and shows its formulas", async () => {
+  await open("a.ipynb", [SETUP, ""]);
+  await vscode.commands.executeCommand("kilojoule.formulas.open");
+  const now = await until(() => api.session.now, "kiloJoule", 90);
+  assert.deepStrictEqual(now.messages, []);
+  assert.strictEqual(now.needsSetup, false);
+  const p = page(api.formulas);
+  await p.ask({ type: "find", asked: 1, state: { text: "hilpert" } });
+  assert.ok(p.last("found").formulas.some((f) => f.id === "heat_transfer.hilpert"));
+});
+
+test("a formula's math and figures are drawn, citing the profile's textbook", async () => {
+  const p = page(api.formulas);
+  await p.ask({ type: "show", asked: 1, id: "heat_transfer.hilpert" });
+  const formula = p.last("shown").item;
+  assert.match(formula.head, /class="katex/);
+  assert.doesNotMatch(formula.head + formula.tail, /katex-error|\$\$/);
+  assert.match(formula.tail, /Bergman/);
+  assert.match(formula.figures[0].src, /^data:image/);
+});
+
+test("every formula's math is drawn without an error", async () => {
+  const { formulas } = await api.kilojoule.ask("formulas.find", {});
+  const wrong = [];
+  for (const { id } of formulas) {
+    const f = await api.formulas.show(id);
+    const drawn = [f.head, f.tail, ...f.figures.map((g) => g.caption)].join("\n");
+    const error = /katex-error|ParseError[^<]{0,120}|\$\$/.exec(drawn);
+    if (error) wrong.push(`${id}: ${error[0]}`);
+  }
+  assert.deepStrictEqual(wrong, []);
+});
+
+test("a call goes in a new cell below, its arguments ready to fill in", async () => {
+  const editor = await open("b.ipynb", [SETUP, "x = 1"]);
+  editor.selections = [new vscode.NotebookRange(0, 1)];
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
+  const text = () => textOf(editor, 1);
+  assert.strictEqual(editor.notebook.cellCount, 3);
+  assert.match(text(), /^%%showcalc\nNubar_D = kj\.formulas\.hilpert\(Re_D=Re_D, Pr=Pr\)$/m);
+  // the first stop is the name assigned; Tab goes on to the first argument
+  await vscode.commands.executeCommand("type", { text: "Nu" });
+  await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder");
+  await vscode.commands.executeCommand("type", { text: "Re" });
+  assert.match(text(), /^Nu = kj\.formulas\.hilpert\(Re_D=Re, Pr=Pr\)$/m);
+  await editor.notebook.save();
+  const saved = JSON.parse(fs.readFileSync(editor.notebook.uri.fsPath, "utf8")).cells[1];
+  assert.strictEqual([saved.source].flat().join(""), text());
+});
+
+test("an empty cell that's selected is used", async () => {
+  const editor = await open("c.ipynb", [SETUP, ""]);
+  editor.selections = [new vscode.NotebookRange(1, 2)];
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: false });
+  assert.strictEqual(editor.notebook.cellCount, 2);
+  assert.match(textOf(editor, 1), /^Nubar_D = /);
+});
+
+test("a call goes at the cursor, after another view took the focus", async () => {
+  const editor = await open("d.ipynb", [SETUP, "%%showcalc\nh = "]);
+  editor.selections = [new vscode.NotebookRange(1, 2)];
+  await vscode.commands.executeCommand("notebook.cell.edit");
+  const text = await until(() => vscode.window.activeTextEditor?.document === editor.notebook.cellAt(1).document
+    && vscode.window.activeTextEditor, "the cell's editor");
+  text.selection = new vscode.Selection(1, 4, 1, 4);
+  await vscode.commands.executeCommand("kilojoule.formulas.open");
+  await sleep(500);
+  await page(api.formulas).ask({ type: "insert", where: "cursor", call: HILPERT, showcalc: true });
+  assert.strictEqual(textOf(editor, 1), "%%showcalc\nh = Nubar_D = kj.formulas.hilpert(Re_D=Re_D, Pr=Pr)");
+});
+
+test("a notebook that doesn't import kiloJoule is offered the setup cell", async () => {
+  const editor = await open("e.ipynb", ["x = 1"]);
+  await until(() => api.session.now?.needsSetup, "the offer");
+  editor.selections = [new vscode.NotebookRange(0, 0)];
+  await vscode.commands.executeCommand("kilojoule.insertSetup");
+  assert.match(textOf(editor, 0), /^import kilojoule as kj\n[^]*kj\.setup\("heat transfer"\)$/);
+  await until(() => api.session.now && !api.session.now.needsSetup, "the setup cell to be seen");
+});
+
+test("a Python file takes a call at its cursor", async () => {
+  const file = path.join(folder, "f.py");
+  fs.writeFileSync(file, "from kilojoule import *\n");
+  const editor = await vscode.window.showTextDocument(vscode.Uri.file(file));
+  editor.selection = new vscode.Selection(1, 0, 1, 0);
+  await until(() => api.target.uri?.fsPath.endsWith("f.py"), "the file");
+  await until(async () => (await api.kilojoule.ask("formulas.call", HILPERT)).text.includes("= formulas."), "its import");
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
+  assert.strictEqual(editor.document.getText().replaceAll("\r\n", "\n"), "from kilojoule import *\nNubar_D = formulas.hilpert(Re_D=Re_D, Pr=Pr)");
+});
+
+test("the formulas open in a window, and insert into the notebook from there", async () => {
+  const editor = await open("g.ipynb", [SETUP]);
+  await vscode.commands.executeCommand("kilojoule.formulas.openWindow");
+  assert.ok(api.formulas.panel);
+  await sleep(1500);
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
+  assert.strictEqual(editor.notebook.cellCount, 2);
+  assert.match(textOf(editor, 1), /hilpert/);
+  if (process.env.KJ_TEST_HOLD) {
+    await vscode.commands.executeCommand("kilojoule.snippets.open");
+    await vscode.commands.executeCommand("kilojoule.snippets.openWindow");
+  }
+  if (process.env.KJ_TEST_HOLD) await until(() => fs.existsSync(path.join(folder, "go")), "the pages to be looked at", 600);
+  api.formulas.panel.dispose();
+});
+
+test("a notebook hidden for a moment is still the one in use", async () => {
+  const editor = await open("g2.ipynb", [SETUP]);
+  await vscode.commands.executeCommand("kilojoule.snippets.open"); // so another page takes the focus, not the notebook
+  const other = vscode.window.createWebviewPanel("test", "Test", vscode.ViewColumn.Active);
+  await until(() => !api.target.notebook, "the notebook to be hidden");
+  await vscode.commands.executeCommand("workbench.action.moveEditorToNewWindow");
+  await until(() => api.target.notebook?.notebook === editor.notebook, "the notebook again");
+  other.dispose();
+});
+
+test("every snippet's page is drawn without an error", async () => {
+  await open("s1.ipynb", [SETUP]);
+  const p = page(api.snippets);
+  await p.ask({ type: "find", asked: 1, state: { text: "" } });
+  const { snippets, total, messages } = p.last("found");
+  assert.strictEqual(snippets.length, total);
+  assert.deepStrictEqual(messages, []);
+  const wrong = [];
+  for (const { id } of snippets) {
+    const s = await api.snippets.show(id);
+    const error = /katex-error|ParseError[^<]{0,120}|\$|\\begin\{/.exec([s.head, s.output].join("\n").replace(/<annotation[^]*?<\/annotation>|src="[^"]*"/g, ""));
+    if (error) wrong.push(`${id}: ${error[0]}`);
+    if (!s.picture && !s.output) wrong.push(`${id}: nothing it gives`);
+    if (!/<code/.test(s.code)) wrong.push(`${id}: no code`);
+  }
+  assert.deepStrictEqual(wrong, []);
+});
+
+test("a snippet goes in a new cell, with the imports the notebook doesn't have", async () => {
+  const editor = await open("s2.ipynb", [SETUP]);
+  editor.selections = [new vscode.NotebookRange(0, 1)];
+  const p = page(api.snippets);
+  await p.ask({ type: "insert", where: "cell", id: "line_plot", example: false });
+  assert.strictEqual(editor.notebook.cellCount, 2);
+  assert.match(textOf(editor, 1), /^import matplotlib\.pyplot as plt\n/);
+  // a name used twice is filled in once
+  await vscode.commands.executeCommand("type", { text: "time" });
+  await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder");
+  await vscode.commands.executeCommand("type", { text: "min" });
+  assert.match(textOf(editor, 1), /ax\.plot\(time\.to\('min'\)[^]*\(min\)'\)/);
+  await p.ask({ type: "insert", where: "cell", id: "line_plot", example: false });
+  assert.doesNotMatch(textOf(editor, 2), /import matplotlib/);
+});
+
+test("its example data goes in a cell above it", async () => {
+  const editor = await open("s3.ipynb", [SETUP, ""]);
+  editor.selections = [new vscode.NotebookRange(1, 2)];
+  await page(api.snippets).ask({ type: "insert", where: "cell", id: "integrate", example: true });
+  assert.strictEqual(editor.notebook.cellCount, 3);
+  assert.match(textOf(editor, 1), /^Qdot_0 = /);
+  assert.match(textOf(editor, 2), /^%%showcalc\nt = kj\.Variable\('min'\)\n/);
+});
+
+test("among other code it's one piece, with no %%showcalc line", async () => {
+  const editor = await open("s4.ipynb", [SETUP, "%%showcalc\n"]);
+  editor.selections = [new vscode.NotebookRange(1, 2)];
+  await vscode.commands.executeCommand("notebook.cell.edit");
+  const text = await until(() => vscode.window.activeTextEditor?.document === editor.notebook.cellAt(1).document
+    && vscode.window.activeTextEditor, "the cell's editor");
+  text.selection = new vscode.Selection(1, 0, 1, 0);
+  await page(api.snippets).ask({ type: "insert", where: "cursor", id: "integrate", example: false });
+  assert.match(textOf(editor, 1), /^%%showcalc\nt = kj\.Variable\('min'\)\n/);
+});
+
+test("a course's own snippet is listed", async () => {
+  fs.mkdirSync(path.join(folder, "snippets"));
+  fs.writeFileSync(path.join(folder, "snippets", "report_plot.toml"), 'name = "Report plot"\ncategory = "Plots"\ncode = "x = ${1:1}"\n');
+  try {
+    const p = page(api.snippets);
+    await p.ask({ type: "find", asked: 1, state: { text: "report" } });
+    assert.deepStrictEqual(p.last("found").snippets.map((s) => [s.id, s.own]), [["report_plot", true]]);
+  } finally {
+    fs.rmSync(path.join(folder, "snippets"), { recursive: true });
+  }
+});
+
+test("a Python without kiloJoule says so, and offers to choose another", async () => {
+  await open("h.ipynb", [SETUP]);
+  const told = [];
+  const tell = api.session.tell;
+  api.session.tell = (m) => void told.push(m);
+  const config = vscode.workspace.getConfiguration("kilojoule");
+  const python = config.get("pythonPath");
+  try {
+    await config.update("pythonPath", path.join(folder, "nowhere", "python"), vscode.ConfigurationTarget.Global);
+    const problem = await until(() => told.find((m) => m.type === "problem"), "the problem");
+    assert.match(problem.message, /Python didn't start/);
+    assert.strictEqual(problem.action, "python");
+  } finally {
+    api.session.tell = tell;
+    await config.update("pythonPath", python, vscode.ConfigurationTarget.Global);
+  }
+  await until(() => api.session.now, "kiloJoule again", 60);
+});
+
+exports.run = async () => {
+  api = await vscode.extensions.getExtension("johnfmaddox.kilojoule")?.activate();
+  const lines = [];
+  let failed = 0;
+  for (const { name, run } of tests) {
+    const start = Date.now();
+    try {
+      await run();
+      lines.push(`ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
+    } catch (error) {
+      failed += 1;
+      lines.push(`FAIL  ${name}\n${error instanceof Error ? error.stack : error}`);
+    }
+    fs.writeFileSync(path.join(folder, "results.txt"), lines.join("\n") + "\n");
+  }
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors").then(() => {}, () => {});
+  if (failed) throw new Error(`${failed} of ${tests.length} failed`);
+};

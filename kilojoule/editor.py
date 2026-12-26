@@ -1,0 +1,418 @@
+"""What an editor asks kiloJoule (roadmap feature 24)
+
+The VS Code extension runs ``python -m kilojoule.editor`` with the
+notebook's Python and talks to it a line at a time: each request is a
+line of JSON, ``{"id": 1, "method": "formulas.find", "params": {...}}``,
+and so is its answer, ``{"id": 1, "result": ...}`` or ``{"id": 1,
+"error": "..."}``. So the extension shows the formulas of the kiloJoule
+the notebook uses, with the course's own among them, and holds no copy
+of its own.
+
+It reads a notebook's cells to see how the notebook imports kiloJoule and
+what its ``setup()`` line says. It never runs them.
+"""
+
+import ast
+import json
+import os
+import re
+import sys
+import warnings
+
+from .snippets._syntax import escape as _escape
+from .snippets._syntax import text_of as snippet_text
+
+#: raised when a change to the methods breaks an older extension
+PROTOCOL = 1
+
+METHODS = {}
+
+
+def _method(name):
+    def add(function):
+        METHODS[name] = function
+        return function
+
+    return add
+
+
+class Session:
+    """What the server remembers between requests: the notebook it's
+    answering for"""
+
+    def __init__(self):
+        self.folder = None
+        self.setup = None
+        self.prefix = "kj.formulas"
+        self.messages = []
+
+
+@_method("hello")
+def _hello(session):
+    import kilojoule
+
+    return {"protocol": PROTOCOL, "version": kilojoule.__version__, "python": sys.executable,
+            "folder": os.path.dirname(kilojoule.__file__)}
+
+
+# ------------------------------------------------------------ the notebook
+
+
+def _parsed(cells):
+    """The syntax tree of each code cell that can be read, its magics left
+    out"""
+    for text in cells:
+        text = "\n".join("" if line.lstrip().startswith(("%", "!")) else line for line in text.splitlines())
+        try:
+            yield ast.parse(text)
+        except (SyntaxError, ValueError):
+            continue
+
+
+def read_imports(cells):
+    """What a notebook's cells import of what snippets need: the names
+    they use that are already there (``np``, ``plt``), ``kj`` among them if
+    it has kiloJoule under any name, and that name, or ``None``"""
+    from .snippets import IMPORTS
+
+    lines = {line: name for line, name in IMPORTS.values()}
+    have, kilojoule_name = set(), None
+    for tree in _parsed(cells):
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for name in node.names:
+                    if name.name == "kilojoule":
+                        kilojoule_name = name.asname or "kilojoule"
+                        have.add("kj")
+                    else:
+                        have.add(lines.get(ast.unparse(ast.Import([name]))))
+            elif isinstance(node, ast.ImportFrom) and node.module == "matplotlib":
+                have.update("plt" for name in node.names if name.name == "pyplot" and name.asname == "plt")
+    return have - {None}, kilojoule_name
+
+
+def read_cells(cells):
+    """How a notebook reaches the formula library, and its ``setup()``
+    call's arguments, from its code cells' text
+
+    :param cells: the text of each code cell
+    :return: ``(prefix, setup)``: ``"kj.formulas"``, ``"formulas"`` or the
+        like, or ``None`` if nothing imports kiloJoule; and ``(args,
+        kwargs)`` of the last ``setup()`` call whose arguments are all
+        written out, or ``None``
+    """
+    prefix = setup = None
+    modules, functions = set(), set()  # what kilojoule and its setup() are called
+    for tree in _parsed(cells):
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for name in node.names:
+                    if name.name == "kilojoule":
+                        modules.add(name.asname or "kilojoule")
+                        prefix = f"{name.asname or 'kilojoule'}.formulas"
+            elif isinstance(node, ast.ImportFrom) and node.module == "kilojoule" and not node.level:
+                for name in node.names:
+                    if name.name in ("*", "setup"):
+                        functions.add(name.asname or "setup")
+                    if name.name in ("*", "formulas") and prefix is None:
+                        prefix = name.asname or "formulas"
+            elif isinstance(node, ast.Call) and _is_setup(node.func, modules, functions):
+                try:
+                    setup = (tuple(ast.literal_eval(a) for a in node.args),
+                             {k.arg: ast.literal_eval(k.value) for k in node.keywords if k.arg})
+                except ValueError:  # worked out when the notebook runs
+                    continue
+    return prefix, setup
+
+
+def _is_setup(function, modules, functions):
+    if isinstance(function, ast.Name):
+        return function.id in functions
+    return (isinstance(function, ast.Attribute) and function.attr == "setup"
+            and isinstance(function.value, ast.Name) and function.value.id in modules)
+
+
+@_method("context")
+def _context(session, folder=None, cells=()):
+    """Answer for the notebook in `folder` with these code cells: with
+    its course's formulas, and its ``setup()``'s textbook and names"""
+    import kilojoule
+    from kilojoule.formulas._sets import library
+
+    prefix, setup = read_cells(cells)
+    changed = False
+    messages = []
+    if folder and folder != session.folder and os.path.isdir(folder):
+        os.chdir(folder)
+        session.folder = folder
+        session.setup = None
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            library.reload()
+        messages += [str(w.message) for w in caught]
+        changed = True
+    if changed or setup != session.setup:
+        args, kwargs = setup or (("heat transfer",), {})  # the default settings: no textbook
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                kilojoule.setup(*args, **{**kwargs, "quiet": True})
+            except Exception as error:  # what the notebook's own cell will say when it runs
+                messages.append(f"setup(): {error}")
+        messages += [str(w.message) for w in caught]
+        session.setup = setup
+        changed = True
+    if (prefix or "kj.formulas") != session.prefix:
+        session.prefix = prefix or "kj.formulas"
+        changed = True
+    if changed:
+        session.messages = messages
+    return {"changed": changed, "prefix": session.prefix, "imported": prefix is not None,
+            "messages": session.messages}
+
+
+# ------------------------------------------------------------ formulas
+
+
+@_method("formulas.find")
+def _find(session, text="", applies_to=None, given=()):
+    """The formulas the words, choices and values find, and what's left
+    to narrow by: :class:`kilojoule.formulas._browse.Browse`'s answers
+
+    :param given: ``[{"name": "Re_D", "value": "2e4", "units": ""}, …]``
+    """
+    from kilojoule.formulas._browse import Browse, _value_code
+    from kilojoule.units import Quantity
+
+    state = Browse(text, prefix=session.prefix)
+    messages = []
+    for key, value in (applies_to or {}).items():
+        try:
+            state.choose(key, value or None)
+        except ValueError as error:  # a choice of another notebook's formula sets
+            messages.append(str(error))
+    for item in given:
+        name, units = item["name"], (item.get("units") or "").strip()
+        try:
+            number = float(item["value"])
+            state.give(name, Quantity(number, units) if units else number)
+            state.found  # a value in the wrong units raises here
+        except Exception as error:
+            state.give(name, None)
+            messages.append(str(error))
+    found = state.found
+    return {
+        "total": len(state._everything),
+        "formulas": [{"id": f.qualified_id, "name": f.name, "kind": f.kind, "set": f.set,
+                      "description": f.description, "source": f.source if f.citations else ""} for f in found],
+        "choices": [{"key": key, "any": state.without(key) if key in state.applies_to else len(found),
+                     "chosen": state.applies_to.get(key, ""), "values": pairs}
+                    for key, pairs in state.choices().items()],
+        "ranges": [{"name": n, "units": state.units_of(n)} for n in state.ranges()],
+        "given": [{"name": n, "text": f"{n} = {_value_code(v)}"} for n, v in state.given.items()],
+        "code": state.code(),
+        "messages": messages,
+    }
+
+
+@_method("formulas.show")
+def _show(session, id):
+    """Everything about a formula, as Markdown (its display math in
+    ``$$``), with its figures as data an ``<img>`` shows"""
+    import base64
+
+    from kilojoule import formulas
+    from kilojoule.assignments._markdown import _display_math
+
+    f = formulas.get(id)
+    head, tail = f._markdown_parts()
+    tail = tail.replace(" · `.template()` gives a call to paste", "").replace(
+        "`.template()` gives a call to paste", "")
+    figures = [{"src": f"data:{g.mimetype};base64,{base64.b64encode(g.path.read_bytes()).decode('ascii')}",
+                "alt": g.text, "caption": g.caption_markdown(n)} for n, g in enumerate(f.figures, start=1)]
+    return {
+        "id": f.qualified_id,
+        "name": f.name,
+        "head": _display_math(head),
+        "figures": figures,
+        "tail": _display_math(tail),
+        "docs": f.docs_url,
+        "links": {r.docs_url: r.qualified_id for r in f.related() if r.docs_url},
+        "computes": bool(f.computes),
+        "targets": list(f.equation_symbols) if f.computes else [],
+        "output": f.output,
+        "options": [{"name": n, "choices": list(c)} for n, c in f.options.items()],
+    }
+
+
+@_method("formulas.call")
+def _call(session, id, target=None, options=None, comments=True, showcalc=False):
+    """A call to insert, as text and as a VS Code snippet: Tab goes from
+    one argument to the next, each filled in with its symbol's own name"""
+    from kilojoule import formulas
+
+    f = formulas.get(id)
+    chosen = {k: v for k, v in (options or {}).items() if v}
+    snippet = call_snippet(f, target=target or None, prefix=session.prefix, options=chosen, comments=comments)
+    if showcalc:
+        snippet = "%%showcalc\n" + snippet
+    return {"snippet": snippet, "text": snippet_text(snippet)}
+
+
+@_method("formulas.python")
+def _python(session, id, target=None, options=None):
+    """The formula as Python that runs without kiloJoule"""
+    from kilojoule import formulas
+
+    f = formulas.get(id)
+    return {"text": str(f.code(target or None, **{k: v for k, v in (options or {}).items() if v}))}
+
+
+def call_snippet(formula, target=None, prefix="kj.formulas", options=None, comments=True):
+    """:meth:`~kilojoule.formulas.Formula.template` as a VS Code snippet
+
+    The first stop is the name it assigns, then each argument, filled in
+    with its symbol's name (``T_inf=T_inf``). An option that isn't chosen
+    is a list to pick from, starting at ``...``, which kiloJoule won't run
+    with, so none is chosen by accident.
+
+    :param comments: a line for each argument, saying what it is; without
+        them, the call on one line and the optional arguments left out
+    """
+    from .formulas._code import call_parts
+
+    call = call_parts(formula, target=target, prefix=prefix, options=options)
+    stop = iter(range(1, 1000))
+    assigns = f"${{{next(stop)}:{_escape(call.target)}}} = {_escape(call.function)}("
+    first = [f'"{call.finds}"'] if call.finds else []
+
+    def value(a):
+        if a.value is not None:
+            return _escape(a.value)
+        if a.choices:
+            items = ",".join(_escape(c, ",|") for c in ["...", *(f'"{c}"' for c in a.choices)])
+            return f"${{{next(stop)}|{items}|}}"
+        return f"${{{next(stop)}:{_escape(a.name)}}}"
+
+    if not comments:
+        given = [f"{a.name}={value(a)}" for a in call.arguments if not a.optional]
+        return assigns + ", ".join(first + given) + ")$0"
+
+    def shown(a):
+        return a.text() if a.optional or a.value is not None else f"{a.name}={'...' if a.choices else a.name},"
+
+    width = max((len(shown(a)) for a in call.arguments), default=0)
+    lines = [*map(_escape, call.comments), assigns, *(f"    {f}," for f in first)]
+    for a in call.arguments:
+        code = _escape(shown(a)) if a.optional else f"{a.name}={value(a)},"
+        lines.append(f"    {code}{' ' * (width - len(shown(a)))}  # {_escape(a.comment)}")
+    return "\n".join([*lines, ")$0"])
+
+
+# ------------------------------------------------------------ snippets
+
+
+@_method("snippets.find")
+def _find_snippets(session, text=""):
+    """The snippets with the words of `text` in them: kiloJoule's, the
+    course's and the user's own"""
+    from kilojoule import snippets
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        everything = snippets.load()
+        found = snippets.search(text)
+    return {"total": len(everything), "messages": list(dict.fromkeys(str(w.message) for w in caught)),
+            "snippets": [{"id": s.id, "name": s.name, "category": s.category, "own": s.own} for s in found]}
+
+
+@_method("snippets.show")
+def _show_snippet(session, id):
+    """A snippet, as Markdown, and what its example gives: a picture as
+    data an ``<img>`` shows, or Markdown"""
+    import base64
+
+    from kilojoule import snippets
+    from kilojoule.assignments._markdown import _display_math
+
+    s = snippets.get(id)
+    tail = "".join(f"\n\n{title}\n\n```python\n{code}\n```" for title, code in (
+        ("Its example data:", s.before), ("It needs:", "\n".join(s.import_lines({"kj"})))) if code)
+    if s.preset != "heat transfer":
+        tail += f"\n\nIt's for a notebook set up with `kj.setup('{s.preset}')`."
+    if s.own:
+        tail += f"\n\nFrom `{s.path}`."
+    picture = markdown = None
+    if s.output:
+        kind, path = s.output
+        if kind == "text/markdown":
+            markdown = _display_math(path.read_text(encoding="utf-8"))
+        else:
+            picture = f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
+    return {"id": s.id, "name": s.name, "category": s.category, "head": f"## {s.name}\n\n{s.description}",
+            "code": f"```python\n{s.text}\n```", "tail": tail.strip(), "picture": picture, "output": markdown,
+            "example": bool(s.before)}
+
+
+@_method("snippets.insert")
+def _insert_snippet(session, id, cells=(), example=False, cursor=False):
+    """The cells to insert, each as text and as a VS Code snippet: with
+    the imports the notebook's `cells` don't have, and in the name it
+    gives kiloJoule
+
+    :param example: its example data first
+    :param cursor: for a cell that has code in it: one piece, without a
+        ``%%showcalc`` line
+    """
+    from kilojoule import snippets
+
+    s = snippets.get(id)
+    have, kilojoule_name = read_imports(cells)
+    made = s.cells(have, example=example)
+    if cursor:
+        made = ["\n\n".join(re.sub(r"\A%%showcalc.*\n", "", cell) for cell in made)]
+    if kilojoule_name and kilojoule_name != "kj":
+        made = [re.sub(r"\bkj\.", f"{kilojoule_name}.", cell) for cell in made]
+    return {"cells": [{"snippet": cell, "text": snippet_text(cell)} for cell in made]}
+
+
+# ------------------------------------------------------------ the server
+
+
+def answer(session, line):
+    """The answer to a line: a dict to write as JSON"""
+    request = {}
+    try:
+        request = json.loads(line)
+        method = METHODS.get(request["method"])
+        if method is None:
+            raise ValueError(f"this kiloJoule has no {request['method']!r}; "
+                             "a newer one may (or the extension is older than it)")
+        return {"id": request.get("id"), "result": method(session, **request.get("params", {}))}
+    except Exception as error:
+        number = request.get("id") if isinstance(request, dict) else None
+        return {"id": number, "error": f"{error}" or type(error).__name__, "type": type(error).__name__}
+
+
+def serve(lines, write):
+    """Answer each of `lines` with `write`, until they end"""
+    session = Session()
+    for line in lines:
+        if line.strip():
+            write(json.dumps(answer(session, line)) + "\n")
+
+
+def main():
+    out = sys.stdout
+    sys.stdout = sys.stderr  # nothing a library prints gets in among the answers
+
+    def write(text):
+        out.write(text)
+        out.flush()
+
+    serve(iter(sys.stdin.readline, ""), write)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

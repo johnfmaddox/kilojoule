@@ -1,0 +1,21 @@
+name = "Measurements and a model"
+category = "Plots"
+order = 3
+description = "Measured points with their uncertainty as error bars, and a model's curve through them."
+imports = ["numpy", "matplotlib"]
+before = '''
+t_data = Quantity([0, 10, 20, 30, 45, 60], 'min')
+T_data = Quantity([88.0, 71.5, 60.4, 50.6, 41.5, 35.3], 'degC')
+t_model = Quantity(np.linspace(0, 60, 121), 'min')
+T_model = Quantity(22 + 66*np.exp(-t_model.magnitude/35), 'degC')
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.errorbar(${1:t_data}.to('${2:min}').magnitude, ${3:T_data}.to('${4:degC}').magnitude,
+            yerr=${5:1.0}, fmt='o', capsize=3, label='${6:measured}')
+ax.plot(${7:t_model}.to('${2:min}').magnitude, ${8:T_model}.to('${4:degC}').magnitude, label='${9:model}')
+ax.set_xlabel('${10:Time, \$t\$} (${2:min})')
+ax.set_ylabel('${11:Temperature} (${12:°C})')
+ax.legend()
+plt.show()$0
+'''

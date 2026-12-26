@@ -1,0 +1,17 @@
+name = "Optimize a design"
+category = "Design"
+order = 1
+description = "Chooses the design variable, over a range or from a list of sizes, that makes a result largest or smallest, and plots the search."
+before = '''
+price_ins = Quantity(400, 'USD/m^3')     # insulation, installed
+price_heat = Quantity(0.06, 'USD/kWh')   # heat lost, over its life
+k_ins = Quantity(0.04, 'W/m/K')
+Delta_T = Quantity(40, 'delta_degC')
+t_life = Quantity(10, 'yr')
+'''
+code = '''
+%%showcalc
+${1:L_ins} = kj.Design('${2:mm}', bounds=(${3:20}, ${4:300}))
+${5:cost} = (${6:price_ins*L_ins + price_heat*t_life*k_ins*Delta_T/L_ins}).to('${7:USD/m^2}')
+kj.${8|minimize,maximize|}(${5:cost})   #[plot]$0
+'''

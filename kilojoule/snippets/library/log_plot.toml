@@ -1,0 +1,17 @@
+name = "Logarithmic axes"
+category = "Plots"
+order = 6
+description = "For values that span powers of ten. A power law is a straight line on two logarithmic axes. For one, use `semilogx` or `semilogy`."
+imports = ["numpy", "matplotlib"]
+before = '''
+Re = Quantity(np.logspace(1, 5, 100), '')
+Nu = 0.3 + 0.55*Re**0.5
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.loglog(${1:Re}.to('${2}').magnitude, ${3:Nu}.to('${4}').magnitude)
+ax.set_xlabel(r'${5:Reynolds number, \$\\mathrm{Re\}\$}')
+ax.set_ylabel(r'${6:Nusselt number, \$\\mathrm{Nu\}\$}')
+ax.grid(True, which='both', lw=0.4)
+plt.show()$0
+'''

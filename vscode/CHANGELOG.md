@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.2.0
+
+- The Snippets view: code to start from (plots, property diagrams, tables, solver and optimizer cells), with what each gives, inserted with its imports and, if you like, example data. A course's own are listed too.
+- Opening a view in a window no longer loses track of the notebook to insert into.
+
+## 0.1.0
+
+- The Formulas view: search, narrow, read and insert kiloJoule's formulas, in the side bar, a tab or a window.

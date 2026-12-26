@@ -1,0 +1,19 @@
+name = "Solve a differential equation"
+category = "Solving"
+order = 3
+description = "`kj.d(T_c)/kj.d(t)` is a derivative. With its conditions, the solution is a function: `T_c(t_1)` is its value at a time."
+before = '''
+tau = Quantity(35, 'min')
+T_inf = Quantity(22, 'degC')
+T_i = Quantity(88, 'degC')
+t_0 = Quantity(0, 'min')
+t_1 = Quantity(30, 'min')
+'''
+code = '''
+%%showcalc --solve
+${1:t} = kj.Variable('${2:min}')
+${3:T_c} = Unknown('${4:degC}', of=${1:t})
+${5:tau*kj.d(T_c)/kj.d(t) == -(T_c - T_inf)}
+${3:T_c}(${1:t}=${6:t_0}) == ${7:T_i}
+${8:T_c_1} = ${3:T_c}(${9:t_1}).to('${4:degC}')$0
+'''

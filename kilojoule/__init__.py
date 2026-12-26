@@ -55,6 +55,7 @@ from kilojoule.units import ureg, Quantity, qty
 import kilojoule.magics
 from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
 import kilojoule.formulas as formulas
+import kilojoule.snippets as snippets
 from kilojoule.formulas import Formula
 from kilojoule.mixtures import Mixture
 from IPython.display import Image

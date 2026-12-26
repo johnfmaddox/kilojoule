@@ -437,3 +437,13 @@ def test_copied_series_code_runs_without_kilojoule():
                                                         for k, v in values.items()})
     assert float(namespace["T"]) == pytest.approx(mag(expected, "K"), rel=1e-9)
     assert not re.search(r"\bkilojoule\b", code.split("# Units")[1])
+
+
+def test_the_heat_ratios_brackets_stay_in_their_cases():
+    # a name written with brackets of its own: \left(Q/Q_o\right)_{wall}
+    shown = formulas.exact_series_heat_transfer.markdown()
+    assert r"$Q/Q_o = \left(Q/Q_o\right)_{\mathrm{wall}}\left( \mathrm{Bi}, \mathrm{Fo} \right)$" in shown
+
+
+def test_a_choice_named_with_a_symbol_is_escaped_in_its_cases():
+    assert r"\text{surroundings = at T\_sur}" in formulas.lumped_radiation_time.markdown()

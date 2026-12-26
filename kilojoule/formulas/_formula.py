@@ -618,9 +618,20 @@ def _render_latex(text, latex_names=None):
     symbolic = symbolic.strip()
     if symbolic.startswith(r"\left(") and symbolic.endswith(r"\right)"):
         inner = symbolic[len(r"\left("):-len(r"\right)")]
-        if inner.count(r"\left(") == inner.count(r"\right)"):
+        if _brackets_match(inner):
             symbolic = inner.strip()
     return symbolic
+
+
+def _brackets_match(latex):
+    """Whether each ``\\right)`` closes a ``\\left(`` before it: those of
+    ``a \\right) b \\left( c`` don't, though there are as many of each"""
+    depth = 0
+    for bracket in re.findall(r"\\left\(|\\right\)", latex):
+        depth += 1 if bracket == r"\left(" else -1
+        if depth < 0:
+            return False
+    return depth == 0
 
 
 class _name_latex:
@@ -2083,7 +2094,9 @@ class Formula:
         options = [f"{k} = {v}" for k, v in case.options.items()]
         condition = [case.condition.latex(latex)] if case.condition is not None else []
         if text:
-            return ",\\ ".join(condition + [f"\\text{{{o}}}" for o in options])
+            from .._showcalc.render import _text_latex
+
+            return ",\\ ".join(condition + [_text_latex(o) for o in options])
         return ", ".join([f"${c}$" for c in condition] + options)
 
     def _note_line(self, case=None, given=None, mapping=None, where=True):
@@ -2336,7 +2349,7 @@ class Formula:
 
         return code(self, target=target, names=names or {}, style=style, options=options)
 
-    def template(self, target=None, prefix="kj.formulas"):
+    def template(self, target=None, prefix="kj.formulas", **options):
         """A call to paste into a notebook, one argument a line, each a
         ``...`` placeholder with what it is and its units in a comment.
         Options list their choices; a symbol with a default, or one only
@@ -2346,10 +2359,12 @@ class Formula:
             another, or for a formula with no output its first symbol,
             calls :meth:`evaluate`
         :param prefix: how the notebook reaches the library
+        :param options: choices (``geometry="sphere"``) to write in; the
+            symbols only the other choices use are left out
         """
         from ._code import template
 
-        return template(self, target=target, prefix=prefix)
+        return template(self, target=target, prefix=prefix, options=options)
 
 
 # ------------------------------------------------------ functions of a symbol
