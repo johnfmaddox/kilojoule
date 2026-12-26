@@ -211,3 +211,13 @@ def test_a_snippet_is_inserted_as_the_notebook_needs_it(session):
     assert "t = kilo.Variable('min')" in renamed["text"] and "kj." not in renamed["snippet"]
     inside, = ask(session, "snippets.insert", id="integrate", cells=[SETUP_CELL], example=True, cursor=True)["cells"]
     assert inside["text"].startswith("Qdot_0 = ") and "%%showcalc" not in inside["text"]
+
+
+def test_homework_and_the_course_folder_stand(session, tmp_path):
+    import nbformat
+
+    path = tmp_path / "Fin.ipynb"
+    nbformat.write(nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("x = 1")]), path)
+    assert ask(session, "homework.show", path=str(path), handwork=None, format="html") == {
+        "name": "Fin", "started": True, "check": None, "export": None, "assignment": None}
+    assert ask(session, "course.show", folder=str(tmp_path)) is None  # not a clone

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- The Homework view: set up a course's software, get its latest files, check a notebook's answers, add hand work, and make the files to turn in, for one notebook or a whole assignment. Each step runs in the terminal and says whether it's done or out of date; **Run all** runs those that aren't.
+
 ## 0.2.0
 
 - The Snippets view: code to start from (plots, property diagrams, tables, solver and optimizer cells), with what each gives, inserted with its imports and, if you like, example data. A course's own are listed too.

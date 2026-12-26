@@ -376,6 +376,25 @@ def _insert_snippet(session, id, cells=(), example=False, cursor=False):
     return {"cells": [{"snippet": cell, "text": snippet_text(cell)} for cell in made]}
 
 
+# ------------------------------------------------------------ homework
+
+
+@_method("homework.show")
+def _homework(session, path, handwork=None, format="html"):
+    """What was done with a notebook (:func:`kilojoule.homework.status`)"""
+    from kilojoule import homework
+
+    return homework.status(path, handwork=handwork or None, format=format)
+
+
+@_method("course.show")
+def _course(session, folder):
+    """How a course folder stands (:func:`kilojoule.course.status`)"""
+    from kilojoule import course
+
+    return course.status(folder)
+
+
 # ------------------------------------------------------------ the server
 
 

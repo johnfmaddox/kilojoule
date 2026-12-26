@@ -26,6 +26,8 @@ The same goes for a file the student created where the instructor has since adde
 
 When the course's `pyproject.toml`, `uv.lock` or `requirements.txt` changed, the summary says to run `uv sync` and restart running notebooks. `uv run ...` syncs by itself, so a student who starts Jupyter with `uv run jupyter lab` gets the new versions the next time they start it.
 
+In VS Code, [kiloJoule's extension](editor.md#checking-and-turning-in-homework) runs both, and says when they're needed.
+
 git must be installed. A folder that isn't a clone, or has no upstream branch, raises `kilojoule.course.CourseUpdateError` with what to do.
 
 ## Publishing a course

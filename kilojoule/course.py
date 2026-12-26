@@ -46,7 +46,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["update", "UpdateResult", "CourseUpdateError", "publish", "read_course_file"]
+__all__ = ["update", "status", "UpdateResult", "CourseUpdateError", "publish", "read_course_file"]
 
 # files whose change means the course's software changed
 _ENVIRONMENT_FILES = ("pyproject.toml", "uv.lock", "requirements.txt")
@@ -116,6 +116,25 @@ def _mine(path):
         if not candidate.exists():
             return candidate
         n += 1
+
+
+def status(path="."):
+    """How a course folder stands, as of the last time it was updated: for
+    an editor to show. Nothing is fetched.
+
+    :param path: the course folder, or any folder inside it (Default value = ".")
+    :returns: ``None`` if it isn't a clone with an upstream branch, else a
+        dict: ``root``; ``behind``, the instructor's commits fetched and not
+        yet in it; ``ahead``, the commits made in it; and ``fetched``, when they were last asked for
+        (seconds since 1970; ``None`` for never since it was cloned)
+    """
+    try:
+        root = Path(_git(Path(path).resolve(), "rev-parse", "--show-toplevel").strip())
+        ahead, behind = map(int, _git(root, "rev-list", "--left-right", "--count", "HEAD...@{u}").split())
+        fetched = root / _git(root, "rev-parse", "--git-path", "FETCH_HEAD").strip()
+    except (CourseUpdateError, OSError):
+        return None
+    return {"root": str(root), "behind": behind, "ahead": ahead, "fetched": fetched.stat().st_mtime if fetched.exists() else None}
 
 
 def update(path=".", *, quiet=False):

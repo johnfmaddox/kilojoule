@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from kilojoule.course import CourseUpdateError, update
+from kilojoule.course import CourseUpdateError, status, update
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
@@ -62,6 +62,24 @@ def test_up_to_date(course, capsys):
     result = update(student)
     assert result.up_to_date
     assert "already up to date" in capsys.readouterr().out
+
+
+def test_status_says_how_a_clone_stands(course, tmp_path):
+    student, publish = course
+    now = status(student)
+    assert (now["behind"], now["ahead"], now["fetched"]) == (0, 0, None)  # never asked since it was cloned
+    publish({"Ex2.ipynb": "ex2 v2"})
+    assert status(student)["behind"] == 0  # nothing is fetched to say so
+    git(student, "fetch", "--quiet")
+    (student / "Ex1.ipynb").write_text("mine")
+    commit_all(student, "mine")
+    now = status(student)
+    assert (now["behind"], now["ahead"]) == (1, 1) and now["fetched"]
+    update(student, quiet=True)
+    now = status(student)
+    assert (now["behind"], now["ahead"]) == (0, 0)
+    (tmp_path / "plain").mkdir()
+    assert status(tmp_path / "plain") is None
 
 
 def test_untouched_files_update_and_edited_ones_stay(course):

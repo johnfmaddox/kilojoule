@@ -265,6 +265,7 @@ def test_an_assignment_file_publishes_its_problems_in_a_folder(tmp_path):
         "---\ntitle: HW2\nproblems:\n  - Fin/Fin.ipynb\n  - Rod/Rod.ipynb\n"
         "---\nTwo problems.\n", encoding="utf-8")
     (root / "Homework" / "HW2-Worksheet.pdf").write_bytes(b"%PDF")
+    (root / "Homework" / "HW2-Worksheet.json").write_text("{}", encoding="utf-8")
     path = course_file(tmp_path, """
         clone: ../out
         contents:
@@ -274,6 +275,7 @@ def test_an_assignment_file_publishes_its_problems_in_a_folder(tmp_path):
     publish(path, commit=False, lock=False)
     got = files(tmp_path / "out")
     assert "Homework/HW2/HW2-Worksheet.pdf" in got
+    assert "Homework/HW2/.HW2-Worksheet.json" in got  # so the assignment's hand work finds its parts
     assert "Homework/HW2/Fin/Student/Fin.ipynb" in got and "Homework/HW2/Rod/Student/Rod.ipynb" in got
     assert not any("/Solution/" in f for f in got)  # solutions: false by default
 

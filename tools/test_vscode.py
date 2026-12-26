@@ -25,18 +25,27 @@ SETTINGS = {
 }
 
 
-def run(code, hold=False, port=None, folder=None, settings=None):
-    """Run them; True if all pass"""
+def run(code, hold=None, port=None, folder=None, settings=None):
+    """Run them; True if all pass
+
+    :param hold: a place to stop at, to look at it (``hold()`` in suite.js),
+        until a file named ``go`` is in the folder's ``work``
+    """
     folder = Path(folder or tempfile.mkdtemp(prefix="kj-vscode-"))
     work = folder / "work"
     user = folder / "user" / "User"
     work.mkdir(parents=True, exist_ok=True)
     user.mkdir(parents=True, exist_ok=True)
     (work / "kilojoule.toml").write_text('[profiles.test]\npreset = "heat transfer"\ntextbook = "bergman7"\n')
+    sys.path.insert(0, str(ROOT))
+    from kilojoule.solution_hash import store_solution  # the answers a homework test checks
+
+    for name, value in (("Q", 5.0), ("m", 2.0)):
+        store_solution(name, value=value, namespace={}, filename=str(work / ".solution_hashes"), sigfigs=3)
     (user / "settings.json").write_text(json.dumps(
         {**SETTINGS, "kilojoule.pythonPath": sys.executable, **(settings or {})}))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("VSCODE_", "ELECTRON_"))}
-    env.update(KJ_TEST_FOLDER=str(work), PYTHONPATH=str(ROOT), **({"KJ_TEST_HOLD": "1"} if hold else {}))
+    env.update(KJ_TEST_FOLDER=str(work), PYTHONPATH=str(ROOT), **({"KJ_TEST_HOLD": hold} if hold else {}))
     command = [str(code), str(work), f"--user-data-dir={folder / 'user'}", f"--extensions-dir={folder / 'extensions'}",
                f"--extensionDevelopmentPath={ROOT / 'vscode'}", f"--extensionTestsPath={ROOT / 'vscode' / 'test' / 'suite.js'}",
                "--skip-welcome", "--skip-release-notes", "--disable-gpu", "--no-sandbox", "--disable-updates"]

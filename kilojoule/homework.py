@@ -1,0 +1,550 @@
+r"""Check a homework notebook, and make the files to turn in
+
+Before turning a notebook in, it should be run from the top (**Restart and
+Run All**), its answers checked, and exported to a file anyone can open.
+These two commands do that to a copy, in a fresh kernel::
+
+    python -m kilojoule.homework check "HW1.1a.ipynb"
+    python -m kilojoule.homework export "HW1.1a.ipynb"
+    python -m kilojoule.homework export "HW1.1a.ipynb" --handwork "HW1 pages.pdf"
+
+or, for every notebook of an assignment, its folder::
+
+    python -m kilojoule.homework export "Homework 3"
+
+- **check** says which cells stop with an error, and which of the answers
+  the notebook can check are right.
+- **export** does the same and fills a folder named ``Submission`` beside
+  the notebook (in the folder given, for an assignment): the notebook as it
+  ran, and its HTML (``--format pdf`` or ``both`` for a PDF, which needs
+  LaTeX), with your hand work in it if you give it.
+
+The notebook itself is never changed. Save it first: the commands read the
+file. ``uv run python -m ...`` uses a course folder's software from any
+terminal.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import hashlib
+import json
+import logging
+import os
+import re
+import shutil
+import sys
+import warnings
+from dataclasses import dataclass, field
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["check", "export", "Checked", "Exported", "HomeworkError"]
+
+SUBMISSION = "Submission"
+FORMATS = {"html": (".html",), "pdf": (".pdf",), "both": (".html", ".pdf")}
+_SCHEMA = 1
+_MIME = "application/vnd.kilojoule.homework+json"
+_COLLECT = "import kilojoule.homework as _kj_homework\n_kj_homework._answers(globals())"
+_SKIP_TAG = "kilojoule-not-run"
+#: how an answer is, and how the report says it
+KINDS = {
+    "correct": "right",
+    "partial": "close: the first figure is right; check the rounding and units",
+    "incorrect": "not right",
+    "todo": "still to do",
+}
+
+
+class HomeworkError(RuntimeError):
+    """A notebook couldn't be checked or exported; the message says why."""
+
+
+@dataclass
+class Answer:
+    """An answer the notebook can check: its `name`, how it is (a key of
+    ``KINDS``) and its value as text (``""`` when it's still to do)"""
+
+    name: str
+    kind: str
+    value: str = ""
+
+
+@dataclass
+class CellProblem:
+    """A cell that stopped with an error; `cell` is its number, as the
+    brackets beside it say after **Restart and Run All**"""
+
+    cell: int
+    line: str
+    error: str
+
+    def __str__(self):
+        return f"cell [{self.cell}] ({self.line}): {self.error}"
+
+
+@dataclass
+class Checked:
+    """What :func:`check` found"""
+
+    notebook: Path
+    errors: list = field(default_factory=list)
+    answers: list = field(default_factory=list)
+    _nb: object = field(default=None, repr=False)
+
+    @property
+    def right(self):
+        return sum(a.kind == "correct" for a in self.answers)
+
+    def __str__(self):
+        lines = [self.notebook.name]
+        if self.errors:
+            lines.append(f"  {_count(len(self.errors), 'cell')} stopped with an error:")
+            lines += [f"    {e}" for e in self.errors]
+        else:
+            lines.append("  It runs from the top without an error.")
+        if self.answers:
+            lines.append(f"  Answers: {self.right} of {len(self.answers)} right")
+            names = max(len(a.name) for a in self.answers)
+            values = max(len(a.value) for a in self.answers)
+            lines += [f"    {a.name:<{names}}  {a.value:<{values}}  {KINDS[a.kind]}" for a in self.answers]
+        else:
+            lines.append("  It has no answers to check.")
+        return "\n".join(lines)
+
+
+@dataclass
+class Exported:
+    """What :func:`export` made: `folder` and the `files` in it"""
+
+    folder: Path
+    files: list = field(default_factory=list)
+    checked: list = field(default_factory=list)
+    left_out: list = field(default_factory=list)
+    messages: list = field(default_factory=list)
+
+    def __str__(self):
+        lines = [str(c) for c in self.checked]
+        if self.left_out:
+            lines.append("Left out, as you haven't started them:")
+            lines += [f"  {p.name}" for p in self.left_out]
+        if self.messages:
+            lines.append("Look at:")
+            lines += [f"  - {m}" for m in self.messages]
+        lines.append(f"To turn in, in {self.folder}:")
+        lines += [f"  {f.name}" for f in self.files]
+        return "\n".join(lines)
+
+
+def _count(n, what):
+    return f"{n} {what}{'' if n == 1 else 's'}"
+
+
+# ---------------------------------------------------------------- notebooks
+
+
+def _read(path):
+    import nbformat
+
+    try:
+        return nbformat.read(path, as_version=4)
+    except FileNotFoundError:
+        raise HomeworkError(f"There's no {path}.") from None
+    except Exception as error:
+        raise HomeworkError(f"{Path(path).name} can't be read as a notebook: {error}") from None
+
+
+def _is_started(nb) -> bool:
+    """Whether a notebook was changed since it was handed out; ``True`` for
+    one kiloJoule didn't make"""
+    from .assignments._student import _content_hash
+
+    info = nb.get("metadata", {}).get("kilojoule", {})
+    return "cells_sha256" not in info or info["cells_sha256"] != _content_hash(nb)
+
+
+def _notebooks(path) -> tuple:
+    """``(folder, notebooks)``: a notebook and its folder, or a folder and
+    the student notebooks in it"""
+    path = Path(path).absolute()
+    if path.is_dir():
+        found = [p for p in sorted(path.rglob("*.ipynb"))
+                 if not any(part.startswith(".") or part in (SUBMISSION, "Solution", "Instructor")
+                            for part in p.relative_to(path).parts[:-1])
+                 and not p.name.startswith(".") and not re.search(r"-Solution$| \(mine( \d+)?\)$", p.stem)]
+        if not found:
+            raise HomeworkError(f"{path} has no notebooks.")
+        return path, found
+    if path.suffix != ".ipynb":
+        raise HomeworkError(f"{path.name} isn't a notebook or a folder.")
+    if not path.exists():
+        raise HomeworkError(f"There's no {path}.")
+    return path.parent, [path]
+
+
+def _source_sha(nb) -> str:
+    """A fingerprint of a notebook's cells, whatever their outputs"""
+    cells = [[c.get("cell_type"), "".join(c.get("source", ""))] for c in nb.get("cells", [])]
+    return hashlib.sha256(json.dumps(cells).encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------- running
+
+
+def _answers(namespace):
+    """In the notebook's kernel, after its last cell: how each answer in
+    the notebook's ``.solution_hashes`` is"""
+    from .solution_hash import check_solution, read_solution_hashes
+
+    found = []
+    for name in read_solution_hashes():
+        try:
+            value = eval(name, namespace)
+        except Exception:
+            value = None
+        if _is_todo(value):
+            found.append({"name": name, "kind": "todo", "value": ""})
+            continue
+        try:
+            _, kind = check_solution(name, value=value, namespace=namespace, single_check=False)
+        except Exception as error:
+            logger.debug("checking %s: %s", name, error)
+            kind = "incorrect"
+        found.append({"name": name, "kind": kind or "incorrect", "value": _as_text(value)})
+
+    class Answers:
+        def _repr_mimebundle_(self, include=None, exclude=None):
+            return {_MIME: found, "text/plain": f"{len(found)} answers"}
+
+    return Answers()
+
+
+def _is_todo(value):
+    from ._showcalc.unknowns import is_unknown
+    from .solution_hash import _is_column
+
+    return value is None or value is Ellipsis or is_unknown(value) or _is_column(value)
+
+
+def _as_text(value):
+    from .units import Quantity
+
+    try:
+        text = f"{value:.4g~P}" if isinstance(value, Quantity) else f"{value:.4g}"
+    except Exception:
+        text = str(value)
+    return text if len(text) <= 40 else text[:37] + "..."
+
+
+def _run(path, timeout) -> Checked:
+    """Run a copy of a notebook from the top, in its folder"""
+    from nbclient import NotebookClient
+    import nbformat
+
+    from .rubric._check import _SKIP_RE
+
+    # zmq on Windows: "Proactor event loop does not implement add_reader"
+    warnings.filterwarnings("ignore", message="Proactor event loop", category=RuntimeWarning)
+    nb = _read(path)
+    code = [c for c in nb.cells if c.cell_type == "code"]
+    # an export cell (export does that), and what nbclient leaves out by itself
+    skipped = [c for c in code if _SKIP_RE.search(c.source) or "skip-execution" in c.metadata.get("tags", [])]
+    for cell in skipped:
+        cell.metadata["tags"] = [*cell.metadata.get("tags", []), _SKIP_TAG]
+    for cell in code:
+        if cell not in skipped:
+            cell.outputs, cell.execution_count = [], None
+    nb.cells.append(nbformat.v4.new_code_cell(_COLLECT))
+    # this Python's kernel, whichever one the notebook was last opened with
+    client = NotebookClient(nb, kernel_name="python3", timeout=timeout, allow_errors=True, interrupt_on_timeout=True,
+                            extra_arguments=["--IPKernelApp.log_level=40"],  # its notes on transport aren't the student's
+                            skip_cells_with_tag=_SKIP_TAG, resources={"metadata": {"path": str(path.parent)}})
+    before = os.environ.get("KILOJOULE_NOTEBOOK")
+    os.environ["KILOJOULE_NOTEBOOK"] = str(path)
+    try:
+        client.execute()
+    except Exception as error:
+        raise HomeworkError(f"{path.name} couldn't be run: {type(error).__name__}: {error}") from error
+    finally:
+        if before is None:
+            os.environ.pop("KILOJOULE_NOTEBOOK", None)
+        else:
+            os.environ["KILOJOULE_NOTEBOOK"] = before
+    last = nb.cells.pop()
+    for cell in skipped:
+        cell.metadata["tags"].remove(_SKIP_TAG)
+        if not cell.metadata["tags"]:
+            del cell.metadata["tags"]
+    checked = Checked(path, _nb=nb)
+    for number, cell in enumerate(code, start=1):
+        for out in cell.outputs:
+            if out.output_type == "error":
+                line = next((ln.strip() for ln in cell.source.split("\n") if ln.strip() and not ln.startswith("%%")), "")
+                error = (f"stopped after {timeout} s" if out.ename == "KeyboardInterrupt"
+                         else f"{out.ename}: {out.evalue}")
+                checked.errors.append(CellProblem(cell.execution_count or number, line[:50], error))
+    for out in last.outputs:
+        for answer in out.get("data", {}).get(_MIME, []):
+            checked.answers.append(Answer(**answer))
+    return checked
+
+
+# ---------------------------------------------------------------- what was done, for an editor to show
+
+
+def _record_path(notebook):
+    # Jupyter's own folder for its copies: git, publishing and exports leave it out
+    notebook = Path(notebook)
+    return notebook.parent / ".ipynb_checkpoints" / f"{notebook.stem}.kilojoule-homework.json"
+
+
+def _record(notebook) -> dict:
+    try:
+        data = json.loads(_record_path(notebook).read_text(encoding="utf-8"))
+        return data if data.get("schema") == _SCHEMA else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _keep(notebook, **what):
+    path = _record_path(notebook)
+    try:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps({**_record(notebook), "schema": _SCHEMA, **what}, indent=1) + "\n", encoding="utf-8")
+    except OSError as error:  # a read-only folder: only the editor's marks are lost
+        logger.debug("not recorded: %s", error)
+
+
+def _now():
+    return _dt.datetime.now().isoformat(timespec="seconds")
+
+
+def _keep_check(checked, sha):
+    _keep(checked.notebook, check={"source": sha, "when": _now(), "errors": len(checked.errors),
+                                   "right": checked.right, "answers": len(checked.answers)})
+
+
+def _handwork_mark(handwork):
+    if not handwork:
+        return None
+    path = Path(handwork).absolute()
+    return {"path": str(path), "modified": path.stat().st_mtime if path.exists() else None}
+
+
+def status(notebook, handwork=None, format="html") -> dict:
+    """What was done with a notebook, and whether it has changed since: for
+    an editor to show, with nothing run
+
+    :returns: ``name``, ``started``; ``check`` (``None`` if it never was, or
+        its ``errors``, ``right``, ``answers``, ``when`` and whether it's
+        ``current``); ``export`` (likewise, with ``folder`` and ``files``);
+        and ``assignment``, the folder whose notebooks are turned in
+        together (``None`` for a notebook by itself)
+    """
+    notebook = Path(notebook).absolute()
+    nb = _read(notebook)
+    sha, record = _source_sha(nb), _record(notebook)
+    checked, exported = record.get("check"), record.get("export")
+    if checked:
+        checked = {**checked, "current": checked["source"] == sha}
+    if exported:
+        files = [Path(exported["folder"]) / name for name in exported["files"]]
+        exported = {**exported, "current": exported["source"] == sha and all(f.exists() for f in files)
+                    and exported.get("handwork") == _handwork_mark(handwork)
+                    and {f.suffix for f in files} >= set(FORMATS[format])}
+    assignment = _assignment(notebook)
+    return {"name": notebook.stem, "started": _is_started(nb), "check": checked, "export": exported,
+            "assignment": str(assignment) if assignment else None}
+
+
+def _assignment(notebook):
+    """The assignment folder a notebook was handed out in: it has the
+    assignment's worksheet, and a folder for each problem"""
+    for folder in list(notebook.parent.parents)[:3]:  # HW3/[Version B/]Fin/Student/Fin.ipynb
+        if any(folder.glob("*-Worksheet.pdf")) and not any(folder.glob("*.ipynb")):
+            try:
+                return folder if len(_notebooks(folder)[1]) > 1 else None
+            except HomeworkError:
+                return None
+    return None
+
+
+# ---------------------------------------------------------------- the two commands
+
+
+def check(path, *, timeout=300, quiet=False):
+    """Run a copy of a notebook from the top and check its answers
+
+    :param path: the notebook, or a folder of them
+    :param timeout: seconds a cell may take (Default value = 300)
+    :param quiet: don't print what it found (Default value = False)
+    :returns: a :class:`Checked` for each notebook
+    :raises HomeworkError: when a notebook can't be read or run
+    """
+    folder, notebooks = _notebooks(path)
+    done = []
+    for notebook in notebooks:
+        if len(notebooks) > 1 and not _is_started(_read(notebook)):
+            if not quiet:
+                print(f"{notebook.name}\n  You haven't started it.")
+            continue
+        checked = _run(notebook, timeout)
+        _keep_check(checked, _source_sha(checked._nb))
+        done.append(checked)
+        if not quiet:
+            print(checked)
+    return done
+
+
+def export(path, *, handwork=None, format="html", show_code=False, timeout=300, quiet=False):
+    """Run a copy of a notebook from the top, check its answers, and put
+    what to turn in in a ``Submission`` folder: the notebook as it ran, and
+    its HTML or PDF
+
+    :param path: the notebook, or a folder of them (an assignment), whose
+        files go in one ``Submission`` folder; notebooks not started are
+        left out
+    :param handwork: a PDF of the hand work on the worksheet, put in with
+        each part's calculation (Default value = None)
+    :param format: ``"html"``, ``"pdf"`` or ``"both"`` (Default value = "html")
+    :param show_code: show the cells' code in the export (Default value = False)
+    :param timeout: seconds a cell may take (Default value = 300)
+    :param quiet: don't print what it did (Default value = False)
+    :returns: an :class:`Exported`
+    :raises HomeworkError: when there's nothing to turn in, or a notebook
+        can't be read, run or exported
+    """
+    if format not in FORMATS:
+        raise HomeworkError(f"format is one of {', '.join(FORMATS)}, not {format!r}.")
+    folder, notebooks = _notebooks(path)
+    if handwork is not None and not Path(handwork).is_file():
+        raise HomeworkError(f"There's no hand work at {handwork}.")
+    handwork = None if handwork is None else Path(handwork).absolute()
+    if ".pdf" in FORMATS[format]:
+        from ._pdf_export import pick_latex_engine
+
+        try:
+            pick_latex_engine()
+        except RuntimeError as error:
+            raise HomeworkError(f"A PDF can't be made here: {error}\nTurn in the HTML instead (--format html).") from None
+    result = Exported(folder / SUBMISSION)
+    if len(notebooks) > 1:
+        result.left_out = [n for n in notebooks if not _is_started(_read(n))]
+        notebooks = [n for n in notebooks if n not in result.left_out]
+        if not notebooks:
+            raise HomeworkError(f"You haven't started any of the notebooks in {folder}.")
+    names = [n.name.casefold() for n in notebooks]
+    twice = next((n for n in notebooks if names.count(n.name.casefold()) > 1), None)
+    if twice is not None:
+        raise HomeworkError(f"{folder} has two notebooks named {twice.name} with your work in them. "
+                            "Export the one to turn in by itself.")
+    for notebook in notebooks:
+        checked = _run(notebook, timeout)
+        sha = _source_sha(checked._nb)
+        _keep_check(checked, sha)
+        result.checked.append(checked)
+        files, messages = _write(checked, result.folder, handwork, format, show_code)
+        result.files += files
+        result.messages += [f"{notebook.name}: {m}" for m in messages]
+        _keep(notebook, export={"source": sha, "when": _now(), "folder": str(result.folder),
+                                "files": [f.name for f in files], "handwork": _handwork_mark(handwork)})
+    if not quiet:
+        print(result)
+    return result
+
+
+def _write(checked, folder, handwork, format, show_code):
+    """The files for one notebook, in `folder`: ``(files, messages)``"""
+    import nbformat
+
+    from .export import export_html, export_pdf
+
+    notebook = checked.notebook
+    folder.mkdir(exist_ok=True)
+    files = [folder / notebook.name]
+    nbformat.write(checked._nb, files[0])
+    # exported from beside the notebook, where its pictures are, under a name of its own
+    copy = notebook.with_name(f"{notebook.stem}.kj-export.ipynb")
+    options = {"handwork": handwork, "show_code": show_code}
+    if handwork is not None:
+        from .assignments._handwork import handwork_map
+
+        try:
+            options["page_map"] = handwork_map(notebook, checked._nb, handwork)
+        except Exception as error:  # pypdf's own, for a file that isn't a PDF, or a missing pypdf
+            raise HomeworkError(f"The hand work, {handwork.name}, can't be read as a PDF: {error}") from error
+    shutil.copyfile(files[0], copy)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", UserWarning)
+        try:
+            for suffix in FORMATS[format]:
+                out = folder / f"{notebook.stem}{suffix}"
+                if suffix == ".pdf":
+                    export_pdf(filename=copy, output=out, **options)
+                else:
+                    made = copy.with_suffix(".html")
+                    made.unlink(missing_ok=True)
+                    export_html(filename=copy, embed_images=True, **options)
+                    if not made.exists():
+                        raise HomeworkError(f"{notebook.name}: nbconvert made no HTML.")
+                    text = made.read_text(encoding="utf-8")
+                    out.write_text(re.sub(r"<title>.*?</title>", lambda m: f"<title>{_html(notebook.stem)}</title>", text,
+                                          count=1, flags=re.S), encoding="utf-8")
+                    made.unlink()
+                files.append(out)
+        except PermissionError as error:
+            raise HomeworkError(f"{Path(error.filename or folder).name} can't be replaced. Close it, if it's open in "
+                                "another program, and try again.") from None
+        except (RuntimeError, OSError, ValueError, ImportError) as error:
+            if isinstance(error, HomeworkError):
+                raise
+            raise HomeworkError(f"{notebook.name} couldn't be exported: {error}") from error
+        finally:
+            copy.unlink(missing_ok=True)
+    messages = [re.sub(r"^export_(html|pdf)\(handwork=\.\.\.\): ", "", str(w.message)).replace(copy.name, notebook.name)
+                for w in caught if issubclass(w.category, UserWarning)
+                and not issubclass(w.category, (DeprecationWarning, FutureWarning))]
+    return files, list(dict.fromkeys(messages))
+
+
+def _html(text):
+    import html
+
+    return html.escape(text)
+
+
+def main(argv=None):
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="python -m kilojoule.homework",
+                                     description="Check a homework notebook, and make the files to turn in.",
+                                     epilog="The notebook itself is never changed. Save it first.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    checking = commands.add_parser("check", help="run a copy from the top and check its answers")
+    exporting = commands.add_parser("export", help="the same, and fill a Submission folder with what to turn in")
+    for command in (checking, exporting):
+        command.add_argument("path", metavar="NOTEBOOK", help="the notebook, or an assignment's folder")
+        command.add_argument("--timeout", type=int, default=300, metavar="SECONDS",
+                             help="the longest a cell may take (default: 300)")
+    exporting.add_argument("--handwork", metavar="PDF", help="your hand work on the worksheet, to put in with it")
+    exporting.add_argument("--format", choices=tuple(FORMATS), default="html",
+                           help="what to make (default: html; a PDF needs LaTeX)")
+    exporting.add_argument("--code", action="store_true", help="show the cells' code")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    print("Running a copy from the top...", flush=True)
+    try:
+        if args.command == "check":
+            check(args.path, timeout=args.timeout)
+        else:
+            export(args.path, handwork=args.handwork, format=args.format, show_code=args.code, timeout=args.timeout)
+    except HomeworkError as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

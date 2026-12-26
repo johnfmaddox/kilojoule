@@ -40,6 +40,11 @@ function page(view) {
   return { told, ask: (message) => view.receive(webview, message), last: (type) => told.filter((m) => m.type === type).at(-1) };
 }
 
+/** With `--hold place`, wait there to be looked at, until a file named go is in the folder @param {string} place */
+async function hold(place) {
+  if (process.env.KJ_TEST_HOLD === place) await until(() => fs.existsSync(path.join(folder, "go")), "the pages to be looked at", 900);
+}
+
 const SETUP = "import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup(profile='test')";
 /** A cell's text (its lines end as Windows's do there) */
 const textOf = (editor, index) => editor.notebook.cellAt(index).document.getText().replaceAll("\r\n", "\n");
@@ -145,11 +150,11 @@ test("the formulas open in a window, and insert into the notebook from there", a
   await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
   assert.strictEqual(editor.notebook.cellCount, 2);
   assert.match(textOf(editor, 1), /hilpert/);
-  if (process.env.KJ_TEST_HOLD) {
+  if (process.env.KJ_TEST_HOLD === "pages") {
     await vscode.commands.executeCommand("kilojoule.snippets.open");
     await vscode.commands.executeCommand("kilojoule.snippets.openWindow");
   }
-  if (process.env.KJ_TEST_HOLD) await until(() => fs.existsSync(path.join(folder, "go")), "the pages to be looked at", 600);
+  await hold("pages");
   api.formulas.panel.dispose();
 });
 
@@ -227,6 +232,115 @@ test("a course's own snippet is listed", async () => {
   } finally {
     fs.rmSync(path.join(folder, "snippets"), { recursive: true });
   }
+});
+
+// ------------------------------------------------------------ homework
+
+/** A step as the view shows it now */
+const shown = (id) => {
+  const step = api.homework.view.step(id);
+  return step && [step.state, step.note];
+};
+
+test("the Homework view checks a notebook in a terminal", async () => {
+  await open("hw.ipynb", [SETUP, "Q = 5.0\nm = 3.0"]);
+  await vscode.commands.executeCommand("kilojoule.homework.open");
+  await until(() => api.homework.view.groups[0]?.label === "hw" && shown("check"), "the notebook's steps", 60);
+  assert.deepStrictEqual(api.homework.view.groups.map((g) => g.label), ["hw"]);
+  assert.deepStrictEqual([shown("check"), shown("export")], [["todo", ""], ["todo", ""]]);
+  assert.strictEqual(await vscode.commands.executeCommand("kilojoule.homework.run", api.homework.view.step("check")), true);
+  assert.deepStrictEqual(shown("check"), ["look", "1 of 2 right"]);
+  assert.ok(vscode.window.terminals.some((t) => /Check my answers/.test(t.name)));
+  assert.ok(!fs.existsSync(path.join(folder, "Submission")));
+});
+
+test("a change puts its check out of date, and Run all makes the files", async () => {
+  const editor = await open("hw2.ipynb", [SETUP, "Q = 5.0\nm = 3.0"]);
+  const view = api.homework.view;
+  await until(() => view.groups[0]?.label === "hw2" && shown("check"), "the notebook's steps");
+  await view.run(view.step("check"));
+  const cell = editor.notebook.cellAt(1).document;
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(cell.uri, new vscode.Range(0, 0, cell.lineCount, 0), "Q = 5.0\nm = 2.0");
+  await vscode.workspace.applyEdit(edit);
+  await until(() => shown("check")?.[0] === "stale", "the change to be seen");
+  assert.match(shown("check")[1], /^changed since: 1 of 2 right$/);
+  await view.runAll(view.groups[0]);
+  assert.deepStrictEqual(shown("check"), ["done", "2 of 2 right"]);
+  assert.strictEqual(shown("export")[0], "done");
+  assert.deepStrictEqual(fs.readdirSync(path.join(folder, "Submission")).sort(), ["hw2.html", "hw2.ipynb"]);
+  assert.ok(view.step("open"));
+  // it's all done: nothing runs again
+  const made = fs.statSync(path.join(folder, "Submission", "hw2.html")).mtimeMs;
+  await view.runAll(view.groups[0]);
+  assert.strictEqual(fs.statSync(path.join(folder, "Submission", "hw2.html")).mtimeMs, made);
+});
+
+test("hand work chosen for a notebook goes in its files, and can be taken out", async () => {
+  const view = api.homework.view;
+  const pdf = path.join(folder, "pages.pdf");
+  fs.writeFileSync(pdf, "%PDF");
+  await api.homework.memory.update(`handwork:${api.homework.notebook.uri.fsPath}`, pdf);
+  await view.refresh(true);
+  assert.strictEqual(view.step("handwork").note, "pages.pdf");
+  assert.strictEqual(shown("export")[0], "stale");
+  assert.deepStrictEqual((await view.step("export").command()).args.slice(-2), ["--handwork", pdf]);
+  // this one can't be read: the step says it didn't finish
+  assert.strictEqual(await view.run(view.step("export")), false);
+  assert.match(view.getTreeItem(view.step("export")).description, /didn't finish/);
+  await vscode.commands.executeCommand("kilojoule.homework.clear", view.step("handwork"));
+  assert.strictEqual(view.step("handwork").clear, undefined);
+  assert.doesNotMatch(String(view.getTreeItem(view.step("export")).description), /didn't finish/);
+  assert.strictEqual(shown("export")[0], "done");
+});
+
+test("one notebook's failure isn't another's", async () => {
+  const view = api.homework.view;
+  view.failed.set(view.key(view.step("export")), "didn't finish");
+  await open("hw3.ipynb", [SETUP]);
+  await until(() => view.groups[0]?.label === "hw3", "the other notebook's steps");
+  assert.strictEqual(view.getTreeItem(view.step("export")).description, "");
+});
+
+test("a program that can't be started is said, and doesn't hold up the view", async () => {
+  const view = api.homework.view;
+  const missing = { id: "missing", label: "Missing", command: async () => ({ program: path.join(folder, "nowhere.exe"), args: [], cwd: folder }) };
+  assert.strictEqual(await view.run(missing), false);
+  assert.ok([...view.failed.keys()].some((key) => key.endsWith("/missing")));
+  assert.strictEqual(view.running, undefined);
+});
+
+test("a course folder has its own steps", async () => {
+  const course = path.join(folder, "me 325");
+  fs.mkdirSync(path.join(course, ".git"), { recursive: true });
+  fs.writeFileSync(path.join(course, "pyproject.toml"), '[project]\nname = "me325"\ndependencies = [\n    "kilojoule>=0.7",  # it\n]\n');
+  const work = path.join(course, "Homework 3");
+  for (const name of ["Fin", "Rod"]) fs.mkdirSync(path.join(work, name, "Student"), { recursive: true });
+  fs.writeFileSync(path.join(work, "Homework 3-Worksheet.pdf"), "%PDF");
+  fs.copyFileSync(path.join(folder, "hw.ipynb"), path.join(work, "Rod", "Student", "Rod.ipynb"));
+  await open(path.join("me 325", "Homework 3", "Fin", "Student", "Fin.ipynb"), [SETUP]);
+  const view = api.homework.view;
+  await until(() => view.groups[0]?.id === "course", "the course's steps");
+  assert.deepStrictEqual(view.groups.map((g) => [g.label, g.note, g.steps.map((s) => s.label)]), [
+    ["Course files", "me 325", ["Set up the software", "Get the latest files"]],
+    ["Fin", "", ["Check my answers", "Add hand work…", "Make the files to turn in"]],
+    ["The whole assignment", "Homework 3", ["Add hand work…", "Make the files for every problem"]]]);
+  assert.strictEqual(view.step("update").state, "todo");
+  if (view.step("setup").state !== "problem") assert.strictEqual(view.step("setup").state, "todo"); // problem: no uv here
+  await view.runAll(view.groups[2]);
+  assert.deepStrictEqual(fs.readdirSync(path.join(work, "Submission")).sort(), ["Fin.html", "Fin.ipynb", "Rod.html", "Rod.ipynb"]);
+  await hold("homework");
+});
+
+test("kiloJoule stops while the software is replaced, and what's asked waits", async () => {
+  const { kilojoule } = api;
+  const { backend } = kilojoule;
+  await kilojoule.pause();
+  assert.ok(backend.process.exitCode !== null || backend.process.signalCode !== null);
+  const asked = kilojoule.use(api.target.uri, []).then(() => "answered");
+  assert.strictEqual(await Promise.race([asked, sleep(1000)]), undefined);
+  kilojoule.resume();
+  assert.strictEqual(await asked, "answered");
 });
 
 test("a Python without kiloJoule says so, and offers to choose another", async () => {

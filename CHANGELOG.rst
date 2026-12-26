@@ -621,6 +621,23 @@ kiloJoule now needs Python 3.14.
 - ``Formula.template()`` takes options (``template(geometry="sphere")``):
   they're written in, and the arguments only other choices use are left
   out.
+- ``python -m kilojoule.homework check`` and ``export`` (roadmap feature
+  24, step 3): run a copy of a notebook from the top, say which cells
+  stop and which answers are right, and fill a ``Submission`` folder
+  with the notebook as it ran and its HTML or PDF, hand work included.
+  Given an assignment's folder, they do every notebook that was started.
+  The notebook itself is never changed. See docs/homework.md.
+- The VS Code extension's Homework view (0.3.0): a student's steps, from
+  ``uv sync`` and ``kilojoule.course update`` to the files to turn in,
+  each run in the terminal, with its state and **Run all**.
+  ``kilojoule.course.status()`` says how a course folder stands.
+- Hand work on an assignment's worksheet goes to the right parts in each
+  problem's notebook in a published course: publishing puts the
+  assignment's page map beside its worksheet. It went at the start of
+  each, whole.
+- ``export_html(show_code=True)`` shows the code. It was hidden either
+  way. ``export_html(embed_images=True)`` puts linked pictures in the
+  HTML, so it's one file to send.
 - Two formulas' math showed an error in VS Code: the exact-series heat
   transfer's cases, and an option with an underscore in its name
   (``lumped_radiation_time``).

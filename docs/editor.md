@@ -1,9 +1,10 @@
 # The VS Code extension
 
-kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing. It has two views:
+kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing, and takes homework from the course's files to what you turn in. It has three views:
 
 - **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
 - **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
+- **Homework** has the steps for a course's homework, each run with a click.
 
 ## Installing it
 
@@ -11,7 +12,7 @@ It isn't on the Marketplace yet. From a clone of kiloJoule's repository:
 
 ```bash
 python tools/build_vscode.py
-code --install-extension dist/kilojoule-0.2.0.vsix
+code --install-extension dist/kilojoule-0.3.0.vsix
 ```
 
 or choose **Install from VSIX…** in the Extensions view's `…` menu.
@@ -80,6 +81,36 @@ plt.show()$0
 
 A file with a mistake in it is left out, and the view says what's wrong with it.
 
+## Checking and turning in homework
+
+Open **Homework** under the other views, with the notebook you're working on open. Click a step to run it. It runs in the terminal, where you can read what it did. The mark beside a step says how it stands:
+
+| Mark | Meaning |
+|---|---|
+| green check | done, and nothing has changed since |
+| yellow triangle | it ran, and there's something to look at: an answer that isn't right, a cell that stops |
+| clock | something has changed since it ran |
+| empty circle | not run yet |
+| red cross | it didn't finish: the terminal says why |
+
+**Course files**, when the notebook is in a [course folder](course-files.md):
+
+- **Set up the software** installs what the course uses (`uv sync`), and marks itself out of date when your instructor changes it.
+- **Get the latest files** brings in what your instructor has added or changed, and keeps your work.
+
+**The notebook:**
+
+- **Check my answers** runs a copy from the top, and says which cells stop and which answers are right.
+- **Add hand work…** takes a PDF of the worksheet with your hand work on it. Its X takes it out again.
+- **Make the files to turn in** checks the notebook the same way, then puts it, and a page anyone can open, in a `Submission` folder. For a PDF, set `kilojoule.homework.format`; that needs LaTeX.
+- **Show the files** opens that folder, to upload them from.
+
+**The whole assignment**, when the notebook is one of an assignment's, makes the files for every problem you've started.
+
+**Run all**, beside each heading, runs the steps that aren't done, in order, and stops if one doesn't finish. Your notebook is saved before a step reads it, and only you change what's in it. [Checking and turning in homework](homework.md) says more about what the last steps do, and how to run them yourself.
+
+To get a course's files the first time, choose **Clone the Course's Files** in the empty view, or **Git: Clone** in the command palette, and paste the address your instructor gave you. Then open a notebook in the folder, and **Run all** under **Course files**. The step needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and says so if it isn't there.
+
 ## Where they go
 
-The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of a view opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.
+The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas or Snippets opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.

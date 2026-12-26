@@ -54,6 +54,7 @@ notebooks.
    Grading rubrics <rubrics>
    Student versions <assignments>
    Course files <course-files>
+   Checking and turning in homework <homework>
    Problem banks <problems>
    Migrating notebooks <migrating>
 

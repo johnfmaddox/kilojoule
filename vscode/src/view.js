@@ -219,8 +219,7 @@ ${styles.map((s) => `<link rel="stylesheet" href="${s}">`).join("\n")}
           await this.session.insertSetup();
           break;
         case "choosePython":
-          if (vscode.extensions.getExtension("ms-python.python")) await vscode.commands.executeCommand("python.setInterpreter");
-          else await vscode.commands.executeCommand("workbench.action.openSettings", "kilojoule.pythonPath");
+          await vscode.commands.executeCommand("kilojoule.choosePython");
           break;
         case "retry":
           await this.session.restart();

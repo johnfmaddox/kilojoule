@@ -29,7 +29,10 @@ where its page code says, and labeled with the parts' labels.
 The page map is found in the notebook's metadata (a student version
 carries its worksheet's map), else in ``<name>-Worksheet.json`` beside the
 notebook, else in an assignment's ``*-Worksheet.json`` in its folder or
-the two above it that lists the notebook.
+the three above it that lists the notebook. The assignment's is also used
+when the hand work is the assignment's worksheet, not the problem's: its
+labels name the problems (``P2 (a)``), or its pages are as many as the
+assignment's and not the problem's.
 
 Needs ``pypdf`` (``pip install kilojoule[grading]``); HTML also needs
 ``pypdfium2`` or poppler's ``pdftoppm`` to turn pages into images.
@@ -145,8 +148,14 @@ def find_page_map(notebook: Path, nb: dict, page_map=None):
     if beside.exists():
         pages, problem = _map_lists(json.loads(beside.read_text(encoding="utf-8")), name)
         return pages, problem, beside.name
-    folder = notebook.parent
-    for _ in range(3):
+    return _assignment_map(notebook)
+
+
+def _assignment_map(notebook: Path):
+    """The page map of the assignment that lists a notebook, as
+    :func:`find_page_map` gives it"""
+    name, folder = notebook.name, notebook.parent
+    for _ in range(4):  # HW3/[Version B/]Fin/Student/
         for path in sorted(folder.glob("*-Worksheet.json")):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
@@ -159,6 +168,39 @@ def find_page_map(notebook: Path, nb: dict, page_map=None):
             break
         folder = folder.parent
     return [], None, None
+
+
+def _map_of(labels, notebook: Path, entries, problem, where):
+    """The page map a hand-work PDF with these page `labels` follows: the
+    one found for the notebook, or its assignment's, when the PDF is the
+    assignment's worksheet"""
+    def fits(pages):
+        return len(labels) in (len(pages), len(_without_appendix(pages)))
+
+    names_problems = any(_PROBLEM_LABEL_RE.match(label) for label in labels)
+    if not entries or problem is not None or (fits(entries) and not names_problems):
+        return entries, problem, where
+    pages, number, place = _assignment_map(notebook)
+    if number is not None and (fits(pages) or names_problems):
+        return pages, number, place
+    return entries, problem, where
+
+
+def handwork_map(notebook, nb: dict, handwork) -> Optional[dict]:
+    """The page map to place a hand-work PDF in a notebook with, as
+    ``page_map=`` takes it: for an export made from a copy of the notebook
+    under another name; ``None`` if there's none"""
+    notebook = Path(notebook)
+    reader = _pypdf().PdfReader(str(handwork))
+    entries, problem, where = _map_of(_labels(reader), notebook, *find_page_map(notebook, nb))
+    return {"pages": entries, "problem": problem} if entries else None
+
+
+def _labels(reader) -> List[str]:
+    try:
+        return list(reader.page_labels)
+    except Exception:
+        return [str(n + 1) for n in range(len(reader.pages))]
 
 
 # ---------------------------------------------------------- the notebook
@@ -202,11 +244,10 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     notebook, handwork = Path(notebook), Path(handwork)
     reader = pypdf.PdfReader(str(handwork))
     count = len(reader.pages)
-    try:
-        labels = list(reader.page_labels)
-    except Exception:
-        labels = [str(n + 1) for n in range(count)]
+    labels = _labels(reader)
     entries, problem, where = find_page_map(notebook, nb, page_map)
+    if page_map is None:
+        entries, problem, where = _map_of(labels, notebook, entries, problem, where)
     warnings: List[str] = []
     whole = [Block(0, list(range(count)), "Hand work")]
     if not entries:

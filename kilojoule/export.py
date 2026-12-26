@@ -343,6 +343,7 @@ def export_html(
     verbose=False,
     handwork=None,
     page_map=None,
+    embed_images=False,
     **kwargs,
 ):
     """Export the current Jupyter notebook to HTML via `jupyter nbconvert`
@@ -374,6 +375,8 @@ def export_html(
         ``pdftoppm`` (Default value = None)
     :param page_map: the worksheet's page map (its ``.json``), if not the
         one the notebook carries or that's beside it (Default value = None)
+    :param embed_images: put the pictures the notebook links to in the HTML,
+        so it's one file to send (Default value = False)
     :param **kwargs: passed through to `subprocess.run` (and, if `preview`, to :func:`preview_in_iframe`)
     """
     import subprocess
@@ -389,11 +392,12 @@ def export_html(
         # maps given relative to here are made absolute first
         import contextlib
 
-        absolute = lambda p: None if p is None else str(Path(p).absolute())  # noqa: E731
+        absolute = lambda p: p if p is None or isinstance(p, dict) else str(Path(p).absolute())  # noqa: E731
         with contextlib.chdir(folder):
             return export_html(show_code=show_code, capture_output=capture_output, preview=preview,
                                filename=Path(nb_file_relative).name, verbose=verbose,
-                               handwork=absolute(handwork), page_map=absolute(page_map), **kwargs)
+                               handwork=absolute(handwork), page_map=absolute(page_map),
+                               embed_images=embed_images, **kwargs)
     nb_file = nb_file_relative.name
     stem = nb_file_relative.stem
     html_file = nb_file_relative.with_suffix(".html")
@@ -402,7 +406,7 @@ def export_html(
     # unrelated Python environment's `jupyter` launcher (e.g. a different
     # venv earlier on PATH) that doesn't have `nbconvert` installed at all,
     # even though the environment actually running this code does.
-    nbconvert_cmd = [sys.executable, "-m", "nbconvert"]
+    nbconvert_cmd = [sys.executable, "-m", "nbconvert", *(["--embed-images"] if embed_images else [])]
 
     # Repair invalid output JSON (see sanitize_notebook_outputs) and
     # resolve attachment: refs inside raw <img> tags that nbconvert's HTML
@@ -446,37 +450,20 @@ def export_html(
     nbconvert_input = sanitized_ipynb if use_copy else nb_file
 
     try:
-        if show_code:
-            result = subprocess.run(
-                [
-                    *nbconvert_cmd,
-                    "--no-input",
-                    "--to",
-                    "html",
-                    "--ClearMetadataPreprocessor.enabled=True",
-                    "--output",
-                    stem,
-                    nbconvert_input,
-                ],
-                capture_output=capture_output,
-                **kwargs,
-            )
-        else:
-            result = subprocess.run(
-                [
-                    *nbconvert_cmd,
-                    "--no-input",
-                    "--no-prompt",
-                    "--to",
-                    "html",
-                    "--ClearMetadataPreprocessor.enabled=True",
-                    "--output",
-                    stem,
-                    nbconvert_input,
-                ],
-                capture_output=capture_output,
-                **kwargs,
-            )
+        subprocess.run(
+            [
+                *nbconvert_cmd,
+                *([] if show_code else ["--no-input", "--no-prompt"]),
+                "--to",
+                "html",
+                "--ClearMetadataPreprocessor.enabled=True",
+                "--output",
+                stem,
+                nbconvert_input,
+            ],
+            capture_output=capture_output,
+            **kwargs,
+        )
     finally:
         if use_copy:
             Path(sanitized_ipynb).unlink(missing_ok=True)

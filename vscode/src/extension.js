@@ -4,6 +4,7 @@
 const vscode = require("vscode");
 const { Kilojoule } = require("./backend");
 const { Formulas } = require("./formulas");
+const { Homework } = require("./homework");
 const { Target } = require("./notebook");
 const { Snippets } = require("./snippets");
 const { Session } = require("./view");
@@ -16,6 +17,7 @@ function activate(context) {
   const session = new Session(kilojoule, target);
   const formulas = new Formulas(context, session);
   const snippets = new Snippets(context, session);
+  const homework = new Homework(context, session);
 
   // the notebook's setup() line can change as it's written: look again a
   // moment after the last change
@@ -23,11 +25,14 @@ function activate(context) {
   let waiting;
   const soon = (wait) => {
     clearTimeout(waiting);
-    waiting = setTimeout(() => session.refresh(), wait);
+    waiting = setTimeout(() => {
+      session.refresh();
+      homework.view.refresh();
+    }, wait);
   };
 
   context.subscriptions.push(
-    log, kilojoule, target,
+    log, kilojoule, target, homework,
     { dispose: () => clearTimeout(waiting) },
     ...[formulas, snippets].flatMap((view) => {
       const id = `kilojoule.${view.page.id}`;
@@ -41,11 +46,16 @@ function activate(context) {
     }),
     vscode.commands.registerCommand("kilojoule.insertSetup", () => session.insertSetup()),
     vscode.commands.registerCommand("kilojoule.restart", () => session.restart()),
+    vscode.commands.registerCommand("kilojoule.choosePython", () => vscode.extensions.getExtension("ms-python.python")
+      ? vscode.commands.executeCommand("python.setInterpreter")
+      : vscode.commands.executeCommand("workbench.action.openSettings", "kilojoule.pythonPath")),
+    vscode.commands.registerCommand("kilojoule.homework.open", () => vscode.commands.executeCommand("kilojoule.homework.focus")),
+    vscode.workspace.onDidSaveNotebookDocument(() => homework.view.refresh()),
     target.changed.event(() => soon(100)),
     vscode.workspace.onDidChangeNotebookDocument((e) => {
       if (e.notebook === target.notebook?.notebook && (e.contentChanges.length || e.cellChanges.some((c) => c.document))) soon(1500);
     }),
-    vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("kilojoule.pythonPath") && soon(100)),
+    vscode.workspace.onDidChangeConfiguration((e) => (e.affectsConfiguration("kilojoule.pythonPath") || e.affectsConfiguration("kilojoule.homework")) && soon(100)),
   );
 
   // another Python chosen in the Python extension
@@ -56,7 +66,7 @@ function activate(context) {
       if (changed) context.subscriptions.push(changed(() => soon(100)));
     }, () => {});
 
-  return { formulas, snippets, session, target, kilojoule }; // for the tests
+  return { formulas, snippets, homework, session, target, kilojoule }; // for the tests
 }
 
 function deactivate() {}

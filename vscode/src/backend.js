@@ -78,7 +78,14 @@ class Backend {
     this.process = spawn(python, ["-P", "-X", "utf8", "-m", "kilojoule.editor"], { windowsHide: true });
     this.process.on("error", (error) => this.end(new SetupError(`Python didn't start (${python}): ${error.message}`)));
     // "close", not "exit": what it said last has been read by then
-    this.process.on("close", (code) => this.end(this.why(code)));
+    /** @type {Promise<void>} */
+    this.closed = new Promise((resolve) => {
+      this.process.on("close", (code) => {
+        this.end(this.why(code));
+        resolve();
+      });
+      this.process.on("error", () => resolve());
+    });
     this.process.stdin.on("error", () => {}); // "close" says why
     this.process.stderr.setEncoding("utf8").on("data", (text) => {
       this.said = (this.said + text).slice(-4000);
@@ -151,6 +158,30 @@ class Kilojoule {
     this.backend = undefined;
     /** @type {Promise<any>} */
     this.last = Promise.resolve();
+    /** @type {Promise<void> | undefined} */
+    this.paused = undefined;
+    this.resume = () => {};
+  }
+
+  /**
+   * Stop, and don't start again until `resume()`: what's asked meanwhile
+   * waits. For replacing the software a running Python has open.
+   */
+  async pause() {
+    if (this.paused) return;
+    this.paused = new Promise((resolve) => {
+      this.resume = () => {
+        this.paused = undefined;
+        this.resume = () => {};
+        resolve();
+      };
+    });
+    const { backend } = this;
+    this.stop();
+    if (!backend) return;
+    const slow = setTimeout(() => backend.process.kill(), 5000);
+    await backend.closed;
+    clearTimeout(slow);
   }
 
   /**
@@ -167,6 +198,7 @@ class Kilojoule {
 
   /** @param {vscode.Uri | undefined} uri @param {string[]} cells */
   async _use(uri, cells) {
+    await this.paused;
     const python = await findPython(uri);
     let started = false;
     if (!this.backend || this.backend.failed || this.backend.python !== python) {
@@ -202,4 +234,4 @@ class Kilojoule {
   }
 }
 
-module.exports = { Kilojoule, SetupError };
+module.exports = { Kilojoule, SetupError, findPython, venvPython };

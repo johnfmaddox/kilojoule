@@ -447,6 +447,9 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None)
         worksheet = entry.path.with_name(f"{entry.path.stem.removesuffix('-Rubric')}-Worksheet.pdf")
         if worksheet.is_file():
             files[(dest / worksheet.name).as_posix()] = worksheet
+            page_map = worksheet.with_suffix(".json")  # which pages are whose, to put hand work in the notebooks
+            if page_map.is_file():
+                files[(dest / f".{page_map.name}").as_posix()] = page_map
         dealt = read_dealt(entry.path)  # copies with different versions or problems: everything dealt
         try:
             choices = dealt.choices if dealt is not None else [c for *_, c in rubric_items(entry.path)]
