@@ -577,6 +577,7 @@ def _follow_uncertainty(block, namespace, registry, known):
     if (not _uncertainty.tracking() or not block.values or block.group is not None or not variables
             or any(isinstance(v.name, Element) for v in variables)):
         return
+    quiet = _uncertainty._perturbing.set(True)  # evaluated again for the uncertainty alone: no notes of its own
     try:
         names = [v.name for v in variables]
         x = np.array([float(getattr(block.values[name], "magnitude", block.values[name])) if v.units is None
@@ -637,6 +638,8 @@ def _follow_uncertainty(block, namespace, registry, known):
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), spread)
     except Exception as error:  # an uncertainty never stops a solution
         logger.debug("the uncertainty of a solution couldn't be followed: %s", error, exc_info=True)
+    finally:
+        _uncertainty._perturbing.reset(quiet)
 
 
 def _is_zero(value) -> bool:

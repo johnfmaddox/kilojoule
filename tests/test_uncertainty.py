@@ -557,6 +557,21 @@ def test_a_formula_carries_it_and_so_does_a_root():
     assert formula(Re_D=Re.exact(), Pr=Pr.exact(), process="heating").is_exact
 
 
+def test_a_value_nudged_for_the_uncertainty_isnt_reported_out_of_range(restore_formula_library):
+    # Pr = 0.62 ± 0.05 is within the formula's range (Pr >= 0.6), and 0.57, tried for the uncertainty, isn't
+    source = ('Re_D = Quantity(5.0e4, "")\nPr = Quantity(0.62, "", uncertainty=0.05)\n'
+              'Nu = dittus_boelter(Re_D=Re_D, Pr=Pr, process="heating")\n')
+    formula = kj.formulas.get("heat_transfer.dittus_boelter")
+    output, namespace = _latex(source, {"dittus_boelter": formula})
+    assert "Outside its range" not in output and not namespace["Nu"].is_exact
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        formula(Re_D=Quantity(5.0e4, ""), Pr=Quantity(0.62, "", uncertainty=0.05), process="heating")
+    # the value itself outside the range is still reported, once
+    output, _ = _latex(source.replace("0.62", "0.55"), {"dittus_boelter": formula})
+    assert output.count("Outside its range") == 1
+
+
 def test_special_functions():
     x = Quantity(1.50, "")
     assert float(u(kj.I_0(x))) == pytest.approx(float(kj.I_1(1.5))*0.01, rel=1e-3)

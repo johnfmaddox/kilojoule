@@ -1908,6 +1908,8 @@ class Formula:
         return [c for c in self.range if c.holds(magnitudes) is False]
 
     def _warn_range(self, values):
+        if _uncertainty.perturbing():
+            return  # a value raised or lowered by its uncertainty, to find the result's: not the notebook's own
         failures = self._failures(values)
         if not failures:
             return

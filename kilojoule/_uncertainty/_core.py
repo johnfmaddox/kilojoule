@@ -56,6 +56,7 @@ _DRAWS = 200
 _MAX_GATHERED = 300
 
 _untracked = contextvars.ContextVar("kilojoule_untracked", default=False)
+_perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
 _numbers = itertools.count(1)
 
 
@@ -77,6 +78,24 @@ def untracked():
         yield
     finally:
         _untracked.reset(token)
+
+
+def perturbing() -> bool:
+    """Whether what's being evaluated now is only for an uncertainty: a
+    function with an input raised or lowered by its own. Such an
+    evaluation says nothing of its own: a formula doesn't report that the
+    raised value is outside its range."""
+    return _perturbing.get()
+
+
+@contextlib.contextmanager
+def quietly():
+    """Evaluate inside a ``with`` only for an uncertainty (:func:`perturbing`)"""
+    token = _perturbing.set(True)
+    try:
+        yield
+    finally:
+        _perturbing.reset(token)
 
 
 class Cause:
@@ -500,7 +519,7 @@ def perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
     :param what: the function, for a warning
     """
     parts = [[] for _ in base]
-    with untracked(), np.errstate(all="ignore"):
+    with untracked(), quietly(), np.errstate(all="ignore"):
         if elementwise or all(np.ndim(q._magnitude) == 0 for q in inputs):
             for q in inputs:
                 spread = spread_of(q)
