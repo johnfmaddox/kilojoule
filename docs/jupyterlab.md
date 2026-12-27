@@ -26,18 +26,32 @@ The views follow the notebook you used last and ask its kernel, so they show tha
 | **Copy** | | the code, to paste |
 | **Copy as plain Python** | | a formula as code that runs without kiloJoule |
 
+What's inserted has parts to fill in, as [in VS Code](editor.md#inserting-it): the name a formula assigns and each of its arguments, a snippet's names and units. Each is outlined, and the first is selected, so typing replaces it.
+
+| Keys | What they do |
+|---|---|
+| Tab | go to the next part. After the last, the cursor is at the end of the code and Tab is the editor's own again |
+| Shift+Tab | go back one |
+| ↑ and ↓ | where a part has a list under it, such as a formula's geometry: change it to the choice before or after |
+| Enter | in a list: keep the choice and go on. A click on a choice does both |
+| Escape | leave the parts as they are. A second Escape leaves the cell |
+
+A name written in two places, such as a plot's units and its axis label's, is typed in both at once. Moving the cursor anywhere else also ends it. While JupyterLab's own list of completions is open, the keys are that list's.
+
 **Snippets** starts folded, under **Formulas**. Click its heading to open it, and a heading to fold one away. Drag the side bar's edge to give them room: wide enough, the list and the one picked go side by side.
 
 ## What's different from VS Code
 
 - **The kernel answers.** While a cell runs, the views wait for it. The first time a notebook's views are used, kiloJoule is imported in its kernel, if the notebook hasn't done so yet. Nothing is added to the notebook's names, and its `setup()`, tables and folder are left as they are.
-- **No Tab stops.** Code goes in as text, with each argument filled in with its symbol's name. An option not chosen in the view is written as `...`, to replace.
+- **A list to pick from changes the code as you go.** VS Code shows the list and writes the choice when you accept one. Here the arrow keys write each choice in turn.
 - **A restarted kernel** is asked again by itself. **Try again**, in a view's message, asks again by hand.
 
 ## How it's made
 
-`jupyterlab/` has the extension: one file of plain JavaScript and a stylesheet that names VS Code's colors after JupyterLab's. There's no build step and no Node. The pages themselves are `vscode/media/`'s files, and the wheel puts both where JupyterLab looks (`share/jupyter/labextensions/kilojoule`).
+`jupyterlab/` has the extension: two files of plain JavaScript and a stylesheet that names VS Code's colors after JupyterLab's. There's no build step and no Node. The pages themselves are `vscode/media/`'s files, and the wheel puts both where JupyterLab looks (`share/jupyter/labextensions/kilojoule`).
+
+`jupyterlab/static/stops.js` is the Tab stops: it reads a snippet as VS Code writes one and keeps its parts' places in the cell's editor, with JupyterLab's own CodeMirror. An editor that isn't CodeMirror's gets the code as text.
 
 The extension runs `kilojoule.editor.listen()` in the kernel, then opens a comm named `kilojoule.editor`. Each message is a request of [the same kind VS Code sends](editor.md) (`formulas.find`, `snippets.show`, …), and each answer a message back. So it needs nothing on the Jupyter server, and works where there is none.
 
-To try a change: `python tools/build_lite.py`, then `python tools/test_lite.py --only views`, which tries both views in JupyterLab's interface and in Jupyter Notebook's.
+To try a change: `python tools/build_lite.py`, then `python tools/test_lite.py --only views`, which tries both views and the Tab stops, keys pressed, in JupyterLab's interface and in Jupyter Notebook's.

@@ -45,3 +45,14 @@
 .kj-page #about .jp-RenderedHTMLCommon > :first-child { margin-top: 8px; }
 .kj-page #about .MathJax { font-size: 1.08em; }
 .kj-page #about mjx-container[display="true"] { margin: 10px 0; overflow-x: auto; overflow-y: hidden; text-align: left; }
+/* Tab stops in a cell (stops.js): each one outlined, and a stop's list of choices under it */
+.kj-stop { outline: 1px solid var(--jp-border-color1); border-radius: 2px; }
+ul.kj-choices.cm-tooltip {
+  list-style: none; margin: 2px 0 0; padding: 2px 0; max-height: 14em; overflow-y: auto;
+  font: var(--jp-code-font-size)/1.5 var(--jp-code-font-family);
+  color: var(--jp-ui-font-color1); background: var(--jp-layout-color1);
+  border: 1px solid var(--jp-border-color1); border-radius: 2px; box-shadow: var(--jp-elevation-z4);
+}
+ul.kj-choices li { padding: 0 8px; white-space: pre; cursor: pointer; }
+ul.kj-choices li:hover { background: var(--jp-layout-color2); }
+ul.kj-choices li[aria-selected="true"] { color: var(--jp-ui-inverse-font-color1); background: var(--jp-brand-color1); }

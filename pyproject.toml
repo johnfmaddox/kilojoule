@@ -75,6 +75,7 @@ include = ["kilojoule*"]
 "share/jupyter/labextensions/kilojoule/static" = [
     "jupyterlab/static/remoteEntry.js",
     "jupyterlab/static/lab.css",
+    "jupyterlab/static/stops.js",
     "vscode/media/skeleton.js",
     "vscode/media/page.js",
     "vscode/media/page.css",

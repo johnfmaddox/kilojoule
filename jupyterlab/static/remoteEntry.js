@@ -20,8 +20,11 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
   const BASE = new URL(".", /** @type {HTMLScriptElement} */ (document.currentScript).src).href;
   const beside = (name) => `${BASE}${name}?v=${VERSION}`;
 
-  /** The setup cell: the course notebooks' header */
-  const SETUP = 'import kilojoule as kj\nfrom kilojoule.symbols import *\n\nkj.setup("heat transfer")';
+  /** The setup cell: the course notebooks' header, as VS Code's views insert it */
+  const SETUP = {
+    snippet: 'import kilojoule as kj\nfrom kilojoule.symbols import *\n\nkj.setup(${1|"heat transfer","thermo","fluids","humid air"|})$0',
+    text: 'import kilojoule as kj\nfrom kilojoule.symbols import *\n\nkj.setup("heat transfer")',
+  };
   /** Run in the kernel, unseen, before the comm is opened. A function, so no name is left in the notebook's */
   const LISTEN = "def _kilojoule_listen():\n    import kilojoule.editor\n    kilojoule.editor.listen()\n_kilojoule_listen()\ndel _kilojoule_listen";
 
@@ -177,6 +180,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         this.now = undefined; // what the pages were told last
         this.panel = undefined; // the notebook used last
         this.busy = Promise.resolve(); // one refresh at a time
+        this.stops = undefined; // stops.js in the cells' editors, once something is inserted; null if it can't be
         tracker.currentChanged.connect(() => this.refresh());
         // a cell that ran may have been the setup cell, or one that changes it
         NotebookActions.executed.connect((_, { notebook }) => notebook === this.panel?.content && this.refresh());
@@ -266,25 +270,78 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         return { notebook, cursor: where === "cursor" && !!cell?.editor, emptyCell: empty };
       }
 
-      /** New cells below the one selected, the first in it if it's empty @param {string[]} texts */
-      insertCells(notebook, texts) {
-        texts.forEach((text, i) => {
+      /**
+       * New cells below the one selected, the first in it if it's empty; the last ready to fill in
+       * @param {{snippet: string, text: string}[]} cells
+       */
+      async insertCells(notebook, cells) {
+        for (const [i, code] of cells.entries()) {
           const cell = notebook.activeCell;
           const empty = cell && cell.model.type === "code" && !cell.model.sharedModel.getSource().trim();
           if (i || !empty) NotebookActions.insertBelow(notebook);
-          notebook.activeCell.model.sharedModel.setSource(text);
-        });
+          if (i < cells.length - 1) notebook.activeCell.model.sharedModel.setSource(code.text);
+        }
         this.show(notebook);
+        const made = notebook.activeCell;
+        // a cell just made, or scrolled out of sight, has its editor a moment later
+        await made.ready;
+        for (let i = 0; i < 40 && !made.editor && !made.isDisposed; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+        await this.write(made, cells.at(-1), true);
       }
 
-      insertAtCursor(notebook, text) {
-        notebook.activeCell.editor.replaceSelection(text);
+      /** @param {{snippet: string, text: string}} code */
+      async insertAtCursor(notebook, code) {
         this.show(notebook);
+        await this.write(notebook.activeCell, code, false);
       }
 
       show(notebook) {
         this.app.shell.activateById(this.panel.id);
         notebook.mode = "edit";
+      }
+
+      /** stops.js for the cells' editors, made of JupyterLab's own CodeMirror; null if that can't be */
+      async machinery() {
+        if (this.stops === undefined) {
+          try {
+            const [state, view] = await Promise.all(["@codemirror/state", "@codemirror/view"].map(shared));
+            // @ts-ignore
+            this.stops = window.kjStops.machinery(state, view);
+          } catch (error) {
+            console.warn("kiloJoule: no Tab stops:", error);
+            this.stops = null;
+          }
+        }
+        return this.stops;
+      }
+
+      /**
+       * Code into a cell, with its stops to Tab through; as text, where its editor can't have them
+       * @param {{snippet: string, text: string}} code @param {boolean} whole in place of all the cell has, not of what's selected
+       */
+      async write(cell, code, whole) {
+        const stops = await this.machinery();
+        const editor = cell.editor;
+        const view = editor?.editor; // CodeMirror's own
+        try {
+          if (!stops || !view?.state || !editor.injectExtension) throw new Error("not an editor of CodeMirror's");
+          if (view.state.field(stops.field, false) === undefined) editor.injectExtension(stops.extension);
+          stops.insert(view, code.snippet, whole ? { from: 0, to: view.state.doc.length } : undefined);
+        } catch (error) {
+          if (stops) console.warn("kiloJoule: inserted without Tab stops:", error);
+          if (whole || !editor) cell.model.sharedModel.setSource(code.text);
+          else editor.replaceSelection(code.text);
+        }
+        editor?.focus();
+      }
+
+      /**
+       * A key pressed in a cell with stops @param {"next" | "previous" | "end"} what
+       */
+      key(what) {
+        const dom = document.activeElement?.closest(".cm-editor");
+        const view = dom && this.stops?.viewOf(dom);
+        if (view) this.stops[what](view);
       }
     }
 
@@ -364,7 +421,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
               break;
             case "setup": {
               const place = this.session.place("cell", this);
-              if (place) this.session.insertCells(place.notebook, [SETUP]);
+              if (place) await this.session.insertCells(place.notebook, [SETUP]);
               break;
             }
             case "retry":
@@ -406,8 +463,8 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         const place = this.session.place(where, this);
         if (!place) return;
         const code = await this.kilojoule.ask("formulas.call", { ...call, showcalc: showcalc && (!place.cursor || place.emptyCell) });
-        if (place.cursor) this.session.insertAtCursor(place.notebook, code.text);
-        else this.session.insertCells(place.notebook, [code.text]);
+        if (place.cursor) await this.session.insertAtCursor(place.notebook, code);
+        else await this.session.insertCells(place.notebook, [code]);
       }
 
       async copy({ call, button }) {
@@ -432,8 +489,8 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         // in among other code it's one piece, with no %%showcalc line
         const cursor = place.cursor && !place.emptyCell;
         const { cells } = await this.kilojoule.ask("snippets.insert", { id, example, cursor, cells: this.session.cells });
-        if (cursor) this.session.insertAtCursor(place.notebook, cells[0].text);
-        else this.session.insertCells(place.notebook, cells.map((cell) => cell.text));
+        if (cursor) await this.session.insertAtCursor(place.notebook, cells[0]);
+        else await this.session.insertCells(place.notebook, cells);
       }
 
       async copy({ id, example }) {
@@ -449,7 +506,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       requires: [INotebookTracker, IRenderMimeRegistry],
       optional: [ICommandPalette],
       activate: async (app, tracker, rendermime, palette) => {
-        const [svgstr] = await Promise.all([text("kj.svg"), styles(), script("skeleton.js"), script("page.js")]);
+        const [svgstr] = await Promise.all([text("kj.svg"), styles(), script("skeleton.js"), script("page.js"), script("stops.js")]);
         const session = new Session(app, tracker, rendermime);
         const panel = new SidePanel();
         panel.id = "kilojoule-panel";
@@ -481,6 +538,17 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
             },
           });
           palette?.addItem({ command, category: "kiloJoule" });
+        }
+        // Tab from one stop of what was inserted to the next. The editor takes these keys itself (stops.js),
+        // where JupyterLab gives it a key first: 4.1 and later, and Jupyter Notebook 7.1 and later. These
+        // bindings are for one that looks at its own bindings first. Bound for an editor with stops alone, they
+        // come ahead of its Tab (complete), Shift+Tab (help) and Escape (leave the cell).
+        const keys = [["next", "Tab", "Go to the Next Tab Stop"], ["previous", "Shift Tab", "Go to the Previous Tab Stop"],
+          ["end", "Escape", "Leave the Tab Stops"]];
+        for (const [what, key, label] of keys) {
+          const command = `kilojoule:${what}-stop`;
+          app.commands.addCommand(command, { label, execute: () => session.key(what) });
+          app.commands.addKeyBinding({ command, keys: [key], selector: ":not(.jp-mod-completer-active) > .kj-stops" });
         }
         panel.content.collapse(1); // the formulas have the room until the snippets are asked for
         app.shell.add(panel, "right", { rank: 900, type: "kiloJoule" });

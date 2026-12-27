@@ -208,7 +208,9 @@ kiloJoule now needs Python 3.14.
   JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the
   notebook's own kernel, over a comm that ``kilojoule.editor.listen()``
   answers, so it shows that kernel's kiloJoule and needs nothing on the
-  server. See docs/jupyterlab.md.
+  server. What it inserts has Tab stops, as in VS Code: Tab goes from
+  one part to fill in to the next, and a part with a list of choices
+  shows it. See docs/jupyterlab.md.
 - kiloJoule runs in a browser's Python (Pyodide, JupyterLite). ``pip
   install kilojoule`` there no longer asks for ``nbconvert`` and
   ``ipynbname``, which can't be installed in one, and the solver and the

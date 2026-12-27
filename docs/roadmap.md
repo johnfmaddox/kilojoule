@@ -2707,8 +2707,22 @@ Documented in [jupyterlab.md](jupyterlab.md). The choices below are for review; 
 - **In kiloJoule's wheel** (`[tool.setuptools.data-files]`), so `pip install kilojoule` is all there is to it. *Considered:* a package of its own with no requirements, lighter where JupyterLab's Python isn't the kernel's; it can be split off later.
 - **Drawing:** JupyterLab's own Markdown and MathJax, as a notebook's Markdown cell.
 - **Tried in** JupyterLite (JupyterLab's and Jupyter Notebook's interfaces, `tools/test_lite.py`), and by hand in a JupyterLab 4.7 server and Jupyter Notebook 7.7: the views, inserting, a restarted kernel, a notebook without kiloJoule in its cells.
-- Not yet: Tab stops (CodeMirror has a snippet function to try); settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; the Homework and Settings views, which need a terminal and files, so not JupyterLite; a file name for `remoteEntry.js` that changes with its version, so a browser's cache can't hold an old one; a test in a JupyterLab server in CI.
+- Not yet: settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; the Homework and Settings views, which need a terminal and files, so not JupyterLite; a file name for `remoteEntry.js` that changes with its version, so a browser's cache can't hold an old one; a test in a JupyterLab server in CI.
 - Tests: `tests/test_jupyterlab.py` (7), `tests/test_editor.py` (the comm), `tools/test_lite.py --only views`.
+
+#### In JupyterLab, step 2 built 2026-12-26: Tab stops
+
+Asked for by the user 2026-12-26. Documented in [jupyterlab.md](jupyterlab.md#using-it). The choices are for review, with no decision numbers yet.
+
+- **`jupyterlab/static/stops.js`, written here.** `parse()` reads a snippet as `kilojoule/snippets/_syntax.py` does; the rest is a CodeMirror state field holding each stop's place, moved with the text as it's typed. It needs `@codemirror/state` and `@codemirror/view` only, which JupyterLab shares. *Considered:* CodeMirror's own `snippet()`, which is in `@codemirror/autocomplete`: JupyterLab doesn't share that module, and it has no lists to pick from.
+- **A stop written twice** is selected in both places at once, so one typing fills both (JupyterLab's editors allow several cursors).
+- **A list to pick from** is shown under its stop. The arrow keys write the choice before or after in the cell at once; Enter or a click keeps it and goes on. *Considered:* JupyterLab's completer, which is another extension's to open and would list the kernel's completions too.
+- **The keys are taken in the editor**, ahead of its own. JupyterLab (4.1 and later) gives a key to the editor first and to its own key bindings after, so a binding for Tab never sees a Shift+Tab the editor used to take an indent off. The same three commands are also bound for a JupyterLab that looks at its bindings first (4.0); that path was not tried.
+- **Escape** ends the stops and stays in the cell, as in VS Code; the next one leaves the cell.
+- **At the cursor in a block**, the code's later lines start as the cursor's line does.
+- **The setup cell** the views offer is VS Code's now, with the presets as a list.
+- Tried in JupyterLite (both interfaces), a JupyterLab 4.7 server and Jupyter Notebook 7.7, with Chromium. `tools/test_lite.py --only views` presses the keys, and reads every snippet and every formula's call with `parse()` beside what the kernel reads of it.
+- Not tried: Firefox, Safari, a composing keyboard (the keys are left alone while one composes), JupyterLab 4.0.
 
 ### 25. Matrices, vectors and tensors
 

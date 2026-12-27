@@ -5,7 +5,8 @@
 Then it tries the Formulas and Snippets views of kiloJoule's JupyterLab
 extension (jupyterlab/), in JupyterLab's interface and in Jupyter Notebook's
 (``--only views`` for these alone): a search, the formula picked with its
-math drawn, and a cell inserted from each view.
+math drawn, a cell inserted from each view, and the Tab stops of what's
+inserted, with the keys pressed as a person would.
 
 Needs Playwright with a browser (``pip install playwright``, ``playwright
 install chromium``) and the network, since the site takes Pyodide from its
@@ -82,6 +83,151 @@ VIEWS = """async () => {
   seen.notices = session.pages.map(page => $(page, "notice").hidden ? "" : $(page, "notice").textContent);
   return seen;
 }"""
+
+
+#: for the Tab stops: window.kjTry, to ask about the cell in use and to insert in it
+TRY = """() => {
+  const session = window.kjLab.session;
+  const notebook = () => session.app.shell.currentWidget.content;
+  const view = () => notebook().activeCell.editor.editor;
+  window.kjTry = {
+    // the cell in use: its text, what's selected, the stop the cursor is at and its list
+    cell() {
+      const state = view().state, stops = session.stops?.stopsOf(view());
+      const shown = document.querySelector("ul.kj-choices");
+      return {
+        text: state.doc.toString(),
+        selected: state.selection.ranges.map(r => state.sliceDoc(r.from, r.to)),
+        cursor: state.selection.main.head,
+        stop: stops ? stops.number : null,
+        list: stops?.list ?? null,
+        shown: shown ? [...shown.children].map(li => (li.getAttribute("aria-selected") === "true" ? "*" : "") + li.textContent) : null,
+        index: notebook().activeCellIndex,
+        mode: notebook().mode,
+        focused: view().hasFocus,
+      };
+    },
+    cells: (snippets) => session.insertCells(notebook(), snippets.map(snippet => ({ snippet, text: "(no stops)" }))),
+    // at the end of a cell with this text
+    cursor: async (before, snippet) => {
+      await session.insertCells(notebook(), [{ snippet: "$0", text: "" }]);
+      view().dispatch({ changes: { from: 0, insert: before }, selection: { anchor: before.length } });
+      await session.insertAtCursor(notebook(), { snippet, text: "(no stops)" });
+    },
+    // each snippet and formula's code as the kernel reads its stops and as stops.js does: the ones that differ
+    async differ() {
+      const kernel = session.kilojoule, found = [];
+      const same = (id, code) => window.kjStops.parse(code.snippet).text === code.text || found.push(id);
+      const { snippets } = await kernel.ask("snippets.find", { text: "" });
+      for (const { id } of snippets)
+        for (const example of [false, true])
+          for (const code of (await kernel.ask("snippets.insert", { id, example, cells: [] })).cells) same(id, code);
+      const { formulas } = await kernel.ask("formulas.find", { text: "" });
+      for (const { id } of formulas)
+        for (const comments of [true, false]) same(id, await kernel.ask("formulas.call", { id, comments }));
+      return { read: snippets.length + formulas.length, differ: [...new Set(found)] };
+    },
+  };
+}"""
+
+
+def stop_problems(page):
+    """Try the Tab stops in the notebook `VIEWS` left open, pressing the keys; what's wrong, as lines of text"""
+    found = []
+    keys = page.keyboard
+
+    def cell():
+        page.wait_for_timeout(150)
+        return page.evaluate("window.kjTry.cell()")
+
+    def check(what, test, now):
+        if not test:
+            found.append(f"{what}: {json.dumps({k: v for k, v in now.items() if k != 'text'})} in {now['text'][-120:]!r}")
+
+    page.evaluate(TRY)
+    read = page.evaluate("window.kjTry.differ()")
+    if read["differ"] or read["read"] < 300:
+        found.append(f"stops.js and the kernel read {len(read['differ'])} of {read['read']} differently: {read['differ'][:5]}")
+
+    # a formula, from its view: the name it assigns, then each argument
+    page.evaluate("""async () => {
+      const [formulas] = window.kjLab.session.pages;
+      await window.kjLab.session.app.commands.execute("kilojoule:formulas");
+      formulas.node.querySelector("#insert").click();
+    }""")
+    page.wait_for_function("window.kjTry.cell().stop === 1 && window.kjTry.cell().focused")
+    now = cell()
+    target = now["selected"][0]
+    check("the formula's first stop isn't the name it assigns", f"\n{target} = kj.formulas.churchill_bernstein(" in now["text"], now)
+    keys.type("Nu_typed")
+    keys.press("Tab")
+    now = cell()
+    argument = now["selected"][0]
+    check("Tab didn't go to the first argument",
+          now["stop"] == 2 and "\nNu_typed = kj." in now["text"] and f"={argument}," in now["text"], now)
+    keys.type("Re_typed")  # the cursor after a name: Tab is JupyterLab's key to complete it
+    keys.press("Tab")
+    now = cell()
+    check("Tab after typing didn't go on", now["stop"] == 3 and "=Re_typed," in now["text"] and "\t" not in now["text"], now)
+    keys.press("Shift+Tab")
+    now = cell()
+    check("Shift+Tab didn't go back", now["stop"] == 2 and now["selected"] == ["Re_typed"], now)
+    keys.press("Escape")
+    now = cell()
+    check("Escape didn't leave the stops, in the cell still", now["stop"] is None and now["mode"] == "edit" and now["focused"], now)
+
+    # a list to pick from, on the cell's first line, and a stop written twice
+    page.evaluate(r"""window.kjTry.cells(['one = 1', 'pick(${1|"a","b\\,c","d"|}, ${2:x}, $2)$0'])""")
+    now = cell()
+    first = now["index"]
+    check("the list isn't shown", now["stop"] == 1 and now["shown"] == ['*"a"', '"b,c"', '"d"'] and now["selected"] == ['"a"'], now)
+    keys.press("ArrowDown")
+    now = cell()
+    check("the down arrow didn't pick the next", now["text"].startswith('pick("b,c", x') and now["shown"][1] == '*"b,c"', now)
+    for _ in range(2):
+        keys.press("ArrowUp")
+    now = cell()
+    check("the up arrow didn't go round, in the same cell", now["text"].startswith('pick("d", x') and now["index"] == first, now)
+    keys.press("Enter")
+    now = cell()
+    check("Enter didn't go on to the stop written twice", now["stop"] == 2 and now["selected"] == ["x", "x"] and now["shown"] is None, now)
+    keys.type("yy")
+    keys.press("Tab")
+    now = cell()
+    check("the last Tab didn't leave it finished",
+          now["text"] == 'pick("d", yy, yy)' and now["stop"] is None and now["cursor"] == len(now["text"]) and now["focused"], now)
+    page.evaluate("""window.kjTry.cells(['pick(${1|"a","b"|})$0'])""")
+    page.wait_for_timeout(150)
+    page.click("ul.kj-choices li:nth-child(2)")
+    now = cell()
+    check("a click in the list didn't pick it", now["text"] == 'pick("b")' and now["stop"] is None and now["focused"], now)
+
+    # JupyterLab's list of completions, open at a stop, has the keys; the stops are there after it
+    page.evaluate(r"""window.kjTry.cells(['f(${1:a}, ${2:b})$0'])""")
+    page.wait_for_timeout(150)
+    keys.type("pr")
+    page.evaluate("window.kjLab.session.app.commands.execute('completer:invoke-notebook')")
+    page.wait_for_selector(".jp-Completer:not(.lm-mod-hidden) .jp-Completer-item", timeout=60_000)
+    keys.press("Tab")
+    now = cell()
+    check("Tab left a stop with completions open", now["stop"] == 1 and page.is_visible(".jp-Completer"), now)
+    keys.press("Enter")
+    now = cell()
+    check("a completion taken ended the stops", now["stop"] == 1 and now["text"] not in ("f(pr, b)", "f(a, b)"), now)
+    keys.press("Tab")
+    now = cell()
+    check("Tab after a completion didn't go on", now["stop"] == 2 and now["selected"] == ["b"], now)
+
+    # at the cursor, in a block: its lines start as the cursor's does
+    page.evaluate("""window.kjTry.cursor('for i in range(3):\\n    ', 'a = ${1:b}\\nc = ${2:d}$0')""")
+    now = cell()
+    check("at the cursor it isn't set in",
+          now["text"] == "for i in range(3):\n    a = b\n    c = d" and now["selected"] == ["b"] and now["stop"] == 1, now)
+    keys.press("ArrowRight")  # the cursor put elsewhere: no stops, and Tab is the editor's own again
+    keys.press("ArrowDown")
+    now = cell()
+    check("moving the cursor away didn't end the stops", now["stop"] is None, now)
+    return found
 
 
 def view_problems(seen):
@@ -173,6 +319,7 @@ def main():
             page.goto(f"{address}/{app}/index.html?path={quote(notebooks[0])}")
             try:
                 found = view_problems(page.evaluate(VIEWS))
+                found += stop_problems(page)
             except Exception as error:  # what it waited for and didn't see
                 found = [str(error).splitlines()[0]]
             failed += bool(found)
