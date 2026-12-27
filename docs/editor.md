@@ -102,6 +102,27 @@ A part alone is drawn on `ax`, the canvas, or added to `d`, the cycle diagram, a
 
 In any notebook, without the extension, `kj.gallery.search("arrow")` lists the parts and `kj.gallery.get("tube")` shows one to copy.
 
+## Finding a substance's properties
+
+Open **Properties** under the figures, or choose **Find a Substance's Properties** in the command palette. It lists everything kiloJoule has properties for, in one place: the fluids of [`kj.realfluid`](substances.md), each with its ideal gas where [`kj.idealgas`](substances.md) has one, humid air, the [liquids, solids and surfaces](heat-transfer-properties.md) of heat-transfer problems, and the gases only NASA's database has.
+
+Type a name, a formula or a CAS number (`water`, `R134a`, `CO2`, `7732-18-5`), or a material (`stainless 304`, `black paint`). **kind** keeps the list to one kind. The list shows the first 300; the others are found by typing.
+
+The one you pick shows what it is, code that uses it, and where its values come from. For a substance with both, **as** chooses between the real fluid and the ideal gas.
+
+**To look up a state in the view**, choose the properties you know, type their values and units, and press **Look up** (or Enter). A fluid takes two of `T`, `p`, `x`, `v`, `h`, `s`, `u` and `rho`. An ideal gas takes a temperature, and a pressure for what depends on it. A liquid, a solid or a surface takes a temperature, and humid air two of `T`, `rel_hum`, `omega`, `T_wb`, `T_dp` and `h`, at 1 atm. The table under it lists each property at that state, in the notebook's units. A state that can't be, or units that don't fit, are said there.
+
+**insert** chooses what the buttons put in the notebook:
+
+| insert | What goes in |
+|---|---|
+| **the line that loads its properties** | `water = kj.realfluid.Properties("water")`, with the name a part to change |
+| **a property at the state below** | the values you typed, each on a line, then the property under **find** looked up from them: `h_1 = water.h(T=T_1, x=x_1)` |
+
+The lookup's state number is one part, typed once: change the `1` and every name in the cell follows. **Insert cell**, **At cursor** and **Copy** work as they do for a formula. A lookup in a new cell starts with `%%showcalc`, unless you turn that off.
+
+The view never touches your notebook's values: what it looks up is worked out beside them, with the same kiloJoule.
+
 ## Checking and turning in homework
 
 Open **Homework** under the other views, with the notebook you're working on open. Click a step to run it. It runs in the terminal, where you can read what it did. ([In JupyterLab](jupyterlab.md#checking-and-turning-in-homework), the same steps run beside the notebook's kernel.) The mark beside a step says how it stands:
@@ -193,4 +214,4 @@ The view follows the `grading.toml` you opened last, or the one above the file y
 
 ## Where they go
 
-The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas, Snippets or Figures opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.
+The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas, Snippets, Figures or Properties opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.

@@ -1,6 +1,6 @@
 # kiloJoule for VS Code
 
-Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas, snippets and figure parts, read about them, and insert them into a Jupyter notebook. Check a course's homework, make the files to turn in, and edit kiloJoule's settings files.
+Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas, snippets, figure parts and substances, read about them, and insert them into a Jupyter notebook. Check a course's homework, make the files to turn in, and edit kiloJoule's settings files.
 
 ![The Formulas view beside a notebook: a search for a cylinder in cross flow, the Churchill–Bernstein correlation, and the cell it inserted, with its calculation shown](images/formulas.png)
 
@@ -14,11 +14,13 @@ Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas, snippet
 
 - **Draw a figure:** the **Figures** view shows the parts of schematics and cycle diagrams: solids, fluids, arrows, dimensions, turbines, pipes. **Insert cell** makes a figure, and **Part at cursor** adds to it.
 
+- **Find a substance's properties:** the **Properties** view lists every fluid, ideal gas, liquid, solid and surface kiloJoule has. Type the values you know to look up a state there, then insert the line that loads its properties, or the lookup itself.
+
 ![The Homework view beside a notebook: the course's files are up to date, 3 of 3 answers are right, and the files to turn in are made](images/homework.png)
 
 - **Turn in homework:** the **Homework** view gets a course's software and latest files, checks a notebook's answers, and makes the files to turn in, your hand work among them. Each step is a command that runs in the terminal, with a mark that says whether it's done or out of date, and **Run all** does the ones that aren't.
 - **See and edit the settings:** the **Settings** view shows the profile a notebook uses, each setting that isn't at its default, and the `kilojoule.toml` file and line it comes from. As you edit one of these files, mistakes are underlined, and Ctrl+Space lists what can go there.
-- **Keep it in view:** drag the kiloJoule icon to the secondary side bar or the bottom panel, or use **Open Formulas in a Window** (or the same for the snippets or figures) for a floating window that stays on top.
+- **Keep it in view:** drag the kiloJoule icon to the secondary side bar or the bottom panel, or use **Open Formulas in a Window** (or the same for the snippets, figures or properties) for a floating window that stays on top.
 
 ## What it needs
 

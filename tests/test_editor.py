@@ -469,3 +469,33 @@ def test_what_was_made_to_turn_in_and_a_new_settings_file(kernel_comm, tmp_path)
     assert file.read_text(encoding="utf-8") == "# mine\n"
     kernel_comm.receive({"content": {"data": {"id": 1, "method": "settings.make", "params": {"path": str(tmp_path / "other.toml")}}}})
     assert "is named kilojoule.toml" in kernel_comm.sent[-1]["error"]
+
+
+def test_a_substances_properties_are_found_shown_looked_up_and_written(kernel_comm):
+    saved = params._snapshot()
+    try:
+        kilojoule.setup("thermo", T="degC", quiet=True)
+        found = kernel_comm.ask("properties.find", text="water")
+        assert [p["name"] for p in found["properties"]] == ["water", "heavy water", "humid air"]
+        assert found["properties"][0]["kind"] == "Fluids" and found["total"] > 1500
+        assert [k["count"] for k in found["kinds"]] == [2, 1, 0, 0, 0, 0]
+        everything = kernel_comm.ask("properties.find")
+        assert len(everything["properties"]) == 300 and everything["properties"][0]["kind"] == "Fluids"  # the rest by typing
+        assert {p["kind"] for p in kernel_comm.ask("properties.find", kind="gas")["properties"]} == {"Ideal gases"}
+        water = found["properties"][0]["id"]
+        shown = kernel_comm.ask("properties.show", id=water)
+        assert [m["id"] for m in shown["models"]] == ["realfluid", "idealgas"] and shown["head"].startswith("## water")
+        assert shown["forms"]["realfluid"]["count"] == 2 and shown["forms"]["realfluid"]["start"] == ["T", "p"]
+        assert 'kj.realfluid.Properties("water")' in shown["tail"]
+        given = [{"name": "T", "value": "100", "units": "degC"}, {"name": "x", "value": "1", "units": ""}]
+        state = kernel_comm.ask("properties.state", id=water, model="realfluid", given=given)
+        assert {"h": "2675.6 kJ/kg"}.items() <= {row["name"]: row["text"] for row in state["rows"]}.items()
+        # in the notebook's own name for kiloJoule
+        cells = ["import kilojoule as kilo"]
+        assert kernel_comm.ask("properties.code", id=water, cells=cells)["text"] == 'water = kilo.realfluid.Properties("water")'
+        code = kernel_comm.ask("properties.code", id=water, what="lookup", given=given, find="h", showcalc=True)
+        assert code["text"].startswith("%%showcalc\nT_1 = Quantity(100") and code["snippet"].count("${1:1}") == 1
+        kernel_comm.receive({"content": {"data": {"id": 3, "method": "properties.show", "params": {"id": "substance:none"}}}})
+        assert "no properties for" in kernel_comm.sent[-1]["error"]
+    finally:
+        params._restore(saved)

@@ -475,6 +475,61 @@ def _picture(path):
     return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
 
+# ------------------------------------------------------------ properties
+
+
+@_method("properties.find")
+def _find_properties(session, text="", kind=""):
+    """The substances and materials with the words of `text` in a name,
+    formula or category, of one `kind` if it's named; at most
+    :data:`kilojoule._property_finder.LIMIT` of them, the best first.
+    ``kinds`` counts what the words find of each kind."""
+    from kilojoule import _property_finder as finder
+
+    found = finder.find(text, kind)
+    return {"total": len(finder.items()), "messages": [],
+            "kinds": [{"id": id, "name": name, "count": count} for id, name, count in finder.kinds(text)],
+            "properties": [{"id": item.id, "name": item.name, "kind": finder.KINDS[item.kind], "detail": item.detail}
+                           for item in found[:finder.LIMIT]]}
+
+
+@_method("properties.show")
+def _show_properties(session, id):
+    """What's known of one: its heading and what follows as Markdown, the
+    models its properties come from, and, for each, what fixes a state"""
+    from kilojoule import _property_finder as finder
+
+    item = finder.get(id)
+    head, tail = finder.about(item, _kilojoule_name(session))
+    return {"id": item.id, "name": item.name, "kind": finder.KINDS[item.kind], "head": head, "tail": tail,
+            "models": [{"id": model, "name": finder._MODELS[model][0]} for model in item.models],
+            "forms": {model: finder.form(model) for model in item.models}}
+
+
+@_method("properties.state")
+def _state(session, id, model=None, given=()):
+    """Its properties at a state (:func:`kilojoule._property_finder.state`)"""
+    from kilojoule import _property_finder as finder
+
+    return finder.state(finder.get(id), model or None, given)
+
+
+@_method("properties.code")
+def _property_code(session, id, model=None, what="load", given=(), find=None, showcalc=False, cells=()):
+    """The code to insert, as text and as a VS Code snippet: the line that
+    loads its properties, or a property looked up at the state `given`"""
+    from kilojoule import _property_finder as finder
+
+    _, name = read_imports(cells)
+    snippet = finder.code(finder.get(id), model or None, name or _kilojoule_name(session), what, given, find or None, showcalc)
+    return {"snippet": snippet, "text": snippet_text(snippet)}
+
+
+def _kilojoule_name(session):
+    """What the notebook calls kiloJoule"""
+    return session.prefix.removesuffix(".formulas") if session.prefix.endswith(".formulas") else "kj"
+
+
 # ------------------------------------------------------------ homework
 
 

@@ -1,0 +1,127 @@
+// @ts-check
+// The Properties page: the substances and materials kiloJoule has properties
+// for, a state of the one picked looked up here, and the code that does the
+// same in the notebook (page.js has what it shares with the others)
+(function () {
+  "use strict";
+  let item; // the one in view
+  let asked = 0; // the last state asked for: an older answer is dropped
+
+  // @ts-ignore
+  const page = window.kjPage({ kind: "", models: {}, rows: {}, what: "load", find: {}, showcalc: undefined }, {
+    items: "properties",
+    count: (n) => `${n} substances and materials`,
+    query: () => ({ kind: state.kind }),
+    group: (p) => p.kind,
+    row: (p) => [el("span", { class: "name" }, p.name), el("span", { class: "source" }, p.detail)],
+
+    found(message) {
+      const total = message.kinds.reduce((sum, k) => sum + k.count, 0);
+      $("kind").replaceChildren(el("option", { value: "" }, `any (${total})`),
+        ...message.kinds.map((k) => el("option", { value: k.id, selected: k.id === state.kind }, `${k.name} (${k.count})`)));
+    },
+
+    shown(p) {
+      item = p;
+      $("options").replaceChildren(...(p.models.length < 2 ? [] : [el("label", { class: "choice" }, el("span", {}, "as"),
+        el("select", { id: "model", title: "Which properties: the fluid's own, or the gas as an ideal gas", onchange: (e) => {
+          state.models[p.id] = e.target.value;
+          save();
+          drawForm();
+        } }, ...p.models.map((m) => el("option", { value: m.id, selected: m.id === model() }, m.name))))]));
+      drawForm();
+      return [drawn(p.head), drawn(p.tail)];
+    },
+
+    call: (p) => ({ id: p.id, model: model(), what: state.what, given: rows(), find: $("find").value, showcalc: !!state.showcalc }),
+
+    defaults(data) {
+      state.showcalc ??= data.showcalc ?? true;
+      $("showcalc").checked = state.showcalc;
+    },
+
+    cleared: () => (state.kind = ""),
+
+    answered(data) {
+      if (data.what !== "state" || data.asked !== asked) return;
+      drawValues(data.result ?? { rows: [], source: "", message: data.error });
+    },
+  });
+  const { state, $, el, drawn, find, save } = page;
+
+  /** The model whose properties are shown: the one chosen for this substance, or its first */
+  const model = () => (item.models.some((m) => m.id === state.models[item.id]) ? state.models[item.id] : item.models[0].id);
+  const form = () => item.forms[model()];
+
+  /** The state's rows as typed: kept for each model, so the next substance starts at the same state */
+  function rows() {
+    const { count, given, start } = form();
+    const kept = state.rows[model()] ?? [];
+    return Array.from({ length: count }, (_, i) => {
+      const name = given.some((g) => g.name === kept[i]?.name) ? kept[i].name : start[i];
+      return { name, value: kept[i]?.name === name ? kept[i].value ?? "" : "", units: kept[i]?.name === name ? kept[i].units : unitsOf(name) };
+    });
+  }
+  const unitsOf = (name) => form().given.find((g) => g.name === name)?.units ?? "";
+
+  function keepRows(change) {
+    const now = rows();
+    change(now);
+    state.rows[model()] = now;
+    save();
+  }
+
+  function drawForm() {
+    const { given, finds } = form();
+    $("rows").replaceChildren(...rows().map((row, i) => el("div", { class: "line" },
+      el("select", { "aria-label": "Property", title: given.find((g) => g.name === row.name)?.words, onchange: (e) => {
+        keepRows((now) => (now[i] = { name: e.target.value, value: "", units: unitsOf(e.target.value) }));
+        drawForm();
+      } }, ...given.map((g) => el("option", { value: g.name, selected: g.name === row.name, title: g.words }, g.name))),
+      el("input", { type: "text", value: row.value, placeholder: "value", "aria-label": `${row.name}: value`, autocomplete: "off", inputmode: "decimal",
+        oninput: (e) => keepRows((now) => (now[i].value = e.target.value.trim())) }),
+      el("input", { type: "text", value: row.units, placeholder: "units", "aria-label": `${row.name}: units`, autocomplete: "off", spellcheck: "false",
+        oninput: (e) => keepRows((now) => (now[i].units = e.target.value.trim())) }))));
+    const kept = state.find[model()];
+    $("find").replaceChildren(...finds.map((f) => el("option", { value: f.name, title: f.words, selected: f.name === kept }, f.name)));
+    $("values").replaceChildren();
+    asked++; // an answer on its way is for the form as it was
+  }
+
+  function drawValues({ rows: found, source, message }) {
+    $("values").replaceChildren(
+      ...(message ? [el("p", { class: "error" }, message)] : []),
+      ...(found.length ? [el("table", {}, ...found.map((r) => el("tr", { class: r.given ? "given" : "" },
+        el("th", { scope: "row", title: r.words }, r.name), el("td", {}, r.text), el("td", { class: "words" }, r.words))))] : []),
+      ...(source ? [drawn(source, { class: "sources" })] : []));
+  }
+
+  function drawWhat() {
+    $("what").value = state.what;
+    $("finding").hidden = $("withShowcalc").hidden = state.what !== "lookup";
+  }
+
+  $("kind").addEventListener("change", () => {
+    state.kind = $("kind").value;
+    find();
+  });
+  $("what").addEventListener("change", () => {
+    state.what = $("what").value;
+    save();
+    drawWhat();
+  });
+  $("find").addEventListener("change", () => {
+    state.find[model()] = $("find").value;
+    save();
+  });
+  $("state").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!item) return;
+    $("values").replaceChildren(el("p", { class: "hint" }, "Looking it up…"));
+    page.ask("state", ++asked, { id: item.id, model: model(), given: rows() });
+  });
+  $("results").classList.add("lines");
+  drawWhat();
+  page.keep("showcalc");
+  page.ready();
+})();

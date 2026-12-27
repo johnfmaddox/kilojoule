@@ -1,14 +1,15 @@
 # The JupyterLab extension
 
-In JupyterLab and Jupyter Notebook, kiloJoule puts its formulas, ready-made code and homework steps beside the notebook, as the [VS Code extension](editor.md) does there. It has five views:
+In JupyterLab and Jupyter Notebook, kiloJoule puts its formulas, ready-made code and homework steps beside the notebook, as the [VS Code extension](editor.md) does there. It has six views:
 
 - **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
 - **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
 - **Figures** has the parts of a schematic or a cycle diagram, each shown as it's drawn.
+- **Properties** finds a substance or a material, looks up a state of it in the view, and writes the code that loads it.
 - **Homework** checks the notebook's answers and makes the files to turn in.
 - **Settings** shows which settings files apply to the notebook and what each sets.
 
-The first three are the VS Code extension's own pages, and the other two list the same steps in the same words, so they look and work the same.
+The first four are the VS Code extension's own pages, and the other two list the same steps in the same words, so they look and work the same.
 
 ![The Formulas view beside a notebook in JupyterLab: a search for "cylinder cross flow", and the Churchill-Bernstein correlation inserted and calculated](../jupyterlab/images/formulas.png)
 
@@ -20,7 +21,7 @@ Where JupyterLab and the notebooks' kernels have different Pythons, as on some h
 
 ## Using it
 
-Click the **kJ** icon in the right side bar, or choose **Find a Formula**, **Find a Snippet**, **Find a Figure Part**, **Show the Homework Steps** or **Show the Settings Files** in the command palette (Ctrl+Shift+C). In Jupyter Notebook, the same commands open the right side bar. A command opens its view with the others folded; click a heading to open another beside it.
+Click the **kJ** icon in the right side bar, or choose **Find a Formula**, **Find a Snippet**, **Find a Figure Part**, **Find a Substance's Properties**, **Show the Homework Steps** or **Show the Settings Files** in the command palette (Ctrl+Shift+C). In Jupyter Notebook, the same commands open the right side bar. A command opens its view with the others folded; click a heading to open another beside it.
 
 The views follow the notebook you used last and ask its kernel, so they show that kernel's kiloJoule: a course's own formulas and snippets, and the equation numbers of the textbook the notebook's `kj.setup()` names, once that cell has run. Searching, narrowing the list and picking work as [in VS Code](editor.md#finding-a-formula).
 
@@ -45,7 +46,9 @@ What's inserted has parts to fill in, as [in VS Code](editor.md#inserting-it): t
 
 A name written in two places, such as a plot's units and its axis label's, is typed in both at once. Moving the cursor anywhere else also ends it. While JupyterLab's own list of completions is open, the keys are that list's.
 
-**Snippets** and **Figures** start folded, under **Formulas**. Click a heading to open its view, and again to fold it away. Drag the side bar's edge to give them room: wide enough, the list and the one picked go side by side.
+In **Properties**, the list, the state you look up and what's inserted work as [in VS Code](editor.md#finding-a-substances-properties). In the [site that runs in a browser](lite.md), a fluid's first lookup waits a minute or more for CoolProp to load; solids, surfaces, liquids and ideal gases answer at once.
+
+**Snippets**, **Figures** and **Properties** start folded, under **Formulas**. Click a heading to open its view, and again to fold it away. Drag the side bar's edge to give them room: wide enough, the list and the one picked go side by side.
 
 ## Checking and turning in homework
 

@@ -2799,6 +2799,20 @@ Asked for by the user 2026-12-26. Documented in [jupyterlab.md](jupyterlab.md#ch
 - Tried by `tools/test_lab.py` (new) in a JupyterLab 4.7 server and Jupyter Notebook 7.7 with Chromium: a check, a change seen, Run all, the files made, hand work chosen in JupyterLab's dialog and taken out, the settings listed, a file opened at a line, one written wrong and saved, your own made. `tools/test_lite.py --only views` tries what the two show in JupyterLite. Tests: `tests/test_editor.py` (the kernel's new methods), `tests/test_jupyterlab.py`.
 - Not tried: a course folder's **Get the latest files** and an assignment's steps in JupyterLab (their rules are the ones VS Code's suite tries; the clicks here aren't), **Turn them in…**, a hub, Jupyter Notebook's file editor, a kernel other than ipykernel.
 
+#### The Properties view, built 2026-12-27, in both extensions
+
+Asked for by the user 2026-12-27: "a section in the extensions for material properties: finding a substance, loading the properties or looking up a state interactively in the sidebar, example code to use the library". Documented in [editor.md](editor.md#finding-a-substances-properties). The choices are for review, with no decision numbers yet.
+
+- **One list for every property module** (`kilojoule/_property_finder.py`): realfluid's 137 fluids, each with its ideal gas where idealgas has one (**as** chooses), humid air, realfluid's liquids, solid's materials and surfaces, and the gases only NASA has, last. 1,566 in all; the first 300 are listed and the rest found by typing, since 1,200 gases of little use to a course would bury the fluids. *Considered:* a view for each module, which asks the reader to know where a substance lives before finding it.
+- **Search** takes names, formulas, synonyms and CAS numbers, spacing aside, with a name or formula that is the words first (`CO` is carbon monoxide, then cobalt).
+- **A state looked up in the view** (`properties.state`): the properties each model takes are fixed in a table (a fluid: two of T, p, x, v, h, s, u, rho), and what comes back is every property the model gives there, in the notebook's units, with the sources. It's worked out beside the notebook's values and changes none. A property that can't be had at a state is left out; if none can, the view says why.
+- **Two things to insert:** the line that loads the properties, or the lookup as typed in the view, with the property under **find**. The lookup's state number is one Tab stop, mirrored, so `T_1`, `x_1` and `h_1` are renamed together. *Considered:* `kj.states.fix(1, water, …)` as a third; the example code shows it, and it can be added.
+- **Example code** is written in the substance's own name with values of the reader's (`T_1`, `p_1`), since no one state suits every fluid. The tests run each kind's with values.
+- **A page asks for more than the list and the one picked** through one new pair of messages (`ask`, `answered`), which both hosts pass to the view's own `answer()`.
+- Humid air is at 1 atm in the view; the example shows `Properties(p=…)`.
+- Tried in VS Code's suite (2 tests), in a JupyterLab 4.7 server with a fluid's state, and in JupyterLite with a solid's (`tools/test_lite.py`, `tools/test_lab.py`). Tests: `tests/test_property_finder.py` (19; every one listed loads), `tests/test_editor.py`.
+- Not yet: mixtures of your own, the diffusion pairs, incompressible solutions (CoolProp's `INCOMP::`), a property diagram with the state marked, a state sent to the states table, and a picture of the view for the extension's readme.
+
 ### 25. Matrices, vectors and tensors
 
 Asked for by the user 2026-12-25: matrix notation and equations, then index (Einstein) notation and vector calculus. Four steps:

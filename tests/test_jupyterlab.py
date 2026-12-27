@@ -58,7 +58,7 @@ def test_the_wheel_has_every_file_the_extension_loads(shipped, script):
     # and each page's own script, named by its id in skeleton.js
     skeleton = (ROOT / "vscode" / "media" / "skeleton.js").read_text(encoding="utf-8")
     pages = set(re.findall(r'^      id: "(\w+)",$', skeleton, re.MULTILINE))
-    assert pages == {"formulas", "snippets", "figures"} and "script(`${page.id}.js`)" in script
+    assert pages == {"formulas", "snippets", "figures", "properties"} and "script(`${page.id}.js`)" in script
     assert asked | {f"{page}.js" for page in pages} | {"remoteEntry.js"} == static
 
 

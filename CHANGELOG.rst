@@ -320,6 +320,11 @@ kiloJoule now needs Python 3.14.
   (``kilojoule.homework.show``, in VS Code's settings), for where
   there's nothing to check or turn in, such as an exam taken on a
   server.
+- A Properties view in the VS Code and JupyterLab extensions: every
+  fluid, ideal gas, liquid, solid and surface kiloJoule has properties
+  for in one list, found by name, formula or CAS number; a state looked
+  up in the view; and the line that loads the properties, or the lookup
+  itself, inserted in the notebook. See docs/editor.md.
 - A JupyterLab extension, which comes with kiloJoule: the VS Code
   extension's Formulas and Snippets views beside the notebook, in
   JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the

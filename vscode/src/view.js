@@ -229,6 +229,19 @@ ${body(this.page)}
         case "open":
           if (/^https?:/.test(message.href)) await this.follow(message.href, !!message.docs);
           break;
+        case "ask": {
+          // something of the page's own: what went wrong goes back to where it asked
+          const { what, asked } = message;
+          let told;
+          try {
+            told = { result: await this.answer(message) };
+          } catch (error) {
+            if (error instanceof SetupError) throw error;
+            told = { error: String(error?.message ?? error) };
+          }
+          page.postMessage({ type: "answered", what, asked, ...told });
+          break;
+        }
         case "setup":
           await this.session.insertSetup();
           break;
@@ -270,6 +283,10 @@ ${body(this.page)}
   }
   /** @param {any} _message @returns {Promise<string>} */
   async copy(_message) {
+    throw new Error("not written");
+  }
+  /** @param {any} _message what the page asked with ask() @returns {Promise<object>} */
+  async answer(_message) {
     throw new Error("not written");
   }
 

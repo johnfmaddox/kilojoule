@@ -315,6 +315,50 @@ test("at the cursor it's the part alone, indented as the figure is", async () =>
   await hold("figures");
 });
 
+// ---------------------------------------------------------- properties
+
+test("a substance is found, its page drawn, and a state of it looked up in the view", async () => {
+  await open("q1.ipynb", [SETUP]);
+  await vscode.commands.executeCommand("kilojoule.properties.open");
+  const p = page(api.properties);
+  await p.ask({ type: "find", asked: 1, state: { text: "water", kind: "" } });
+  const found = p.last("found");
+  assert.deepStrictEqual(found.properties.map((x) => x.name), ["water", "heavy water", "humid air"]);
+  assert.deepStrictEqual(found.kinds.map((k) => k.count), [2, 1, 0, 0, 0, 0]);
+  const water = found.properties[0].id;
+  await p.ask({ type: "show", asked: 1, id: water });
+  const shown = p.last("shown").item;
+  assert.match(shown.head, /<h2[^>]*>water/);
+  assert.match(shown.tail, /kj\.realfluid\.Properties/);
+  assert.deepStrictEqual(shown.models.map((m) => m.id), ["realfluid", "idealgas"]);
+  const given = [{ name: "T", value: "100", units: "degC" }, { name: "x", value: "1", units: "" }];
+  await p.ask({ type: "ask", what: "state", asked: 7, id: water, model: "realfluid", given });
+  const answered = p.last("answered");
+  assert.strictEqual(answered.asked, 7);
+  assert.strictEqual(answered.result.rows.find((r) => r.name === "h").text, "2.6756e+06 J/kg"); // in the profile's units
+  assert.match(answered.result.source, /<li[ >]/); // its sources, drawn
+  // a state that can't be: said where it was asked, not as a failure of the view
+  await p.ask({ type: "ask", what: "state", asked: 8, id: water, model: "realfluid", given: [{ name: "T", value: "100", units: "kPa" }, given[1]] });
+  assert.match(p.last("answered").result.message, /aren't units of temperature/);
+  assert.strictEqual(p.last("failed"), undefined);
+});
+
+test("its properties are loaded in a new cell, and a lookup goes in with the state typed in the view", async () => {
+  const editor = await open("q2.ipynb", [SETUP]);
+  editor.selections = [new vscode.NotebookRange(0, 1)];
+  const p = page(api.properties);
+  await p.ask({ type: "find", asked: 1, state: { text: "R134a", kind: "" } });
+  const id = p.last("found").properties[0].id;
+  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "load", given: [], find: "h", showcalc: true });
+  assert.strictEqual(textOf(editor, 1), 'r134a = kj.realfluid.Properties("R134a")');
+  const given = [{ name: "T", value: "-10", units: "degC" }, { name: "x", value: "1", units: "" }];
+  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "lookup", given, find: "h", showcalc: true });
+  assert.strictEqual(textOf(editor, 2), '%%showcalc\nT_1 = Quantity(-10, "degC")\nx_1 = 1\nh_1 = r134a.h(T=T_1, x=x_1)');
+  assert.strictEqual(await api.properties.copy({ id, model: "realfluid", what: "lookup", given, find: "s", showcalc: true }),
+    'T_1 = Quantity(-10, "degC")\nx_1 = 1\ns_1 = r134a.s(T=T_1, x=x_1)');
+  await hold("properties");
+});
+
 // ------------------------------------------------------------ homework
 
 /** A step as the view shows it now */

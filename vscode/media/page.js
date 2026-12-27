@@ -24,6 +24,7 @@
 //   own.link      a link pressed in it: true if the page followed it (optional)
 //   own.defaults  the settings the page starts with (optional)
 //   own.cleared   Clear pressed: forget what else narrows the list (optional)
+//   own.answered  the answer to something the page asked with ask() (optional)
 /** @param {any} start @param {any} own */
 // @ts-ignore
 window.kjPage = function (start, own) {
@@ -198,6 +199,9 @@ window.kjPage = function (start, own) {
       case "failed":
         $("messages").replaceChildren(el("p", { class: "error" }, data.message));
         break;
+      case "answered":
+        own.answered?.(data);
+        break;
     }
   });
 
@@ -253,7 +257,10 @@ window.kjPage = function (start, own) {
     });
   }
 
-  return { state, $, el, drawn, chip, save, find, pick, copy, keep, width: () => host.width(), ready: () => post({ type: "ready" }) };
+  /** Ask the extension something of the page's own; the answer comes to own.answered, with `asked` and `what` as sent */
+  const ask = (what, asked, more) => post({ type: "ask", what, asked, ...more });
+
+  return { state, $, el, drawn, chip, save, find, pick, copy, keep, ask, width: () => host.width(), ready: () => post({ type: "ready" }) };
 
   /** VS Code's webview: the page is the document */
   function vscodeHost() {

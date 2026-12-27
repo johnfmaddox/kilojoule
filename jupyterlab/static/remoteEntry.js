@@ -1,6 +1,6 @@
 // kiloJoule's extension for JupyterLab, Jupyter Notebook 7 and JupyterLite:
-// the Formulas, Snippets and Figures pages of the VS Code extension (page.js,
-// formulas.js, snippets.js, figures.js, page.css, skeleton.js: the same files), beside
+// the Formulas, Snippets, Figures and Properties pages of the VS Code extension (page.js,
+// formulas.js, snippets.js, figures.js, properties.js, page.css, skeleton.js: the same files), beside
 // the notebook. It asks the notebook's own kernel, over a comm that
 // kilojoule.editor answers, so it shows that kernel's kiloJoule, a
 // course's formulas among them, and needs nothing on the server.
@@ -437,6 +437,19 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
             case "open":
               if (/^https?:/.test(message.href)) window.open(message.href, "_blank", "noopener");
               break;
+            case "ask": {
+              // something of the page's own: what went wrong goes back to where it asked
+              const { what, asked } = message;
+              let told;
+              try {
+                told = { result: await this.answer(message) };
+              } catch (error) {
+                if (error instanceof SetupError) throw error;
+                told = { error: String(error?.message ?? error) };
+              }
+              this.told({ type: "answered", what, asked, ...told });
+              break;
+            }
             case "setup": {
               const place = this.session.place("cell", this);
               if (place) await this.session.insertCells(place.notebook, [SETUP]);
@@ -542,6 +555,44 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       }
     }
 
+    class Properties extends Page {
+      defaults() {
+        return { showcalc: true };
+      }
+
+      find(state) {
+        return this.kilojoule.ask("properties.find", state);
+      }
+
+      item(id) {
+        return this.kilojoule.ask("properties.show", { id });
+      }
+
+      /** What the page asks besides: a state looked up */
+      answer({ what, id, model, given }) {
+        if (what !== "state") throw new Error(`The Properties view has no ${what}.`);
+        return this.kilojoule.ask("properties.state", { id, model, given });
+      }
+
+      async insert({ where, ...call }) {
+        const place = this.session.place(where, this);
+        if (!place) return;
+        // among other code a lookup is its lines alone, with no %%showcalc line
+        const whole = !place.cursor || place.emptyCell;
+        const code = await this.code({ ...call, showcalc: call.showcalc && whole });
+        if (place.cursor) await this.session.insertAtCursor(place.notebook, code);
+        else await this.session.insertCells(place.notebook, [code]);
+      }
+
+      async copy(call) {
+        return (await this.code({ ...call, showcalc: false })).text;
+      }
+
+      code({ id, model, what, given, find, showcalc }) {
+        return this.kilojoule.ask("properties.code", { id, model, what, given, find, showcalc: what === "lookup" && showcalc, cells: this.session.cells });
+      }
+    }
+
     const plugin = {
       id: "kilojoule:plugin",
       description: "kiloJoule's formulas, snippets and figure parts, beside the notebook",
@@ -560,8 +611,9 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         panel.title.caption = "kiloJoule";
         // @ts-ignore
         const { PAGES } = window.kjSkeleton;
-        const kinds = [[Formulas, PAGES.formulas], [Snippets, PAGES.snippets], [Figures, PAGES.figures]];
-        const labels = { formulas: "Find a Formula", snippets: "Find a Snippet", figures: "Find a Figure Part" };
+        const kinds = [[Formulas, PAGES.formulas], [Snippets, PAGES.snippets], [Figures, PAGES.figures], [Properties, PAGES.properties]];
+        const labels = { formulas: "Find a Formula", snippets: "Find a Snippet", figures: "Find a Figure Part",
+          properties: "Find a Substance's Properties" };
         /** Open the side bar on one view, with the room the others had: a click on a heading opens another beside it */
         const alone = (index) => {
           app.shell.activateById(panel.id);

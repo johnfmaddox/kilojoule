@@ -6,8 +6,9 @@ It starts a server in a folder of its own, with this checkout's extension
 and this checkout's kiloJoule in the kernels, and tries, with the keys and
 clicks of a person:
 
-- ``views``: the Formulas and Snippets views and the Tab stops of what they
-  insert, as tools/test_lite.py does in the browser's Python;
+- ``views``: the Formulas, Snippets, Figures and Properties views and the Tab
+  stops of what they insert, as tools/test_lite.py does in the browser's
+  Python, and a fluid's state looked up;
 - ``homework``: the Homework view checks a notebook, sees it change, makes
   the files to turn in, and takes hand work;
 - ``settings``: the Settings view lists the notebook's settings and its
@@ -278,7 +279,8 @@ def main():
             homework = files(folder / "work")
             server, address = serve(args.jupyter, folder)
             tries = {
-                "views": ("try.ipynb", lambda page: test_lite.view_problems(page.evaluate(test_lite.VIEWS)) + test_lite.stop_problems(page)),
+                "views": ("try.ipynb", lambda page: test_lite.view_problems(page.evaluate(test_lite.VIEWS)) + test_lite.stop_problems(page)
+                          + test_lite.property_problems(page, fluid=True)),
                 "homework": ("course/hw/hw.ipynb", lambda page: homework_problems(page, homework, app == "lab")),
                 "settings": ("course/hw/hw.ipynb", lambda page: settings_problems(page, folder, app == "lab")),
             }

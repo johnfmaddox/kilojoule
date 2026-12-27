@@ -2,6 +2,7 @@
 
 ## 0.6.0
 
+- The Properties view: find a fluid, an ideal gas, a liquid, a solid or a surface by its name, formula or CAS number, look up a state of it in the view, and insert the line that loads its properties or a lookup at the state you typed.
 - The Figures view: a picture of each part of a schematic or a cycle diagram. Insert one as a figure in a new cell, or add the part alone to a figure you've started.
 - Code inserted in a cell that isn't finished no longer repeats the cell's own imports.
 - `kilojoule.docs.inEditor`: turn it on to read a formula's **Docs** page in a tab beside the notebook, not in your browser.

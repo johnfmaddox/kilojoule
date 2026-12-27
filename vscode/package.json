@@ -77,6 +77,14 @@
           "visibility": "collapsed"
         },
         {
+          "type": "webview",
+          "id": "kilojoule.properties",
+          "name": "Properties",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Properties",
+          "visibility": "collapsed"
+        },
+        {
           "id": "kilojoule.homework",
           "name": "Homework",
           "icon": "media/kj.svg",
@@ -144,6 +152,24 @@
       {
         "command": "kilojoule.figures.openTab",
         "title": "Open Figures in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.properties.open",
+        "title": "Find a Substance's Properties",
+        "category": "kiloJoule",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "kilojoule.properties.openWindow",
+        "title": "Open Properties in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.properties.openTab",
+        "title": "Open Properties in a Tab",
         "category": "kiloJoule",
         "icon": "$(split-horizontal)"
       },
@@ -276,6 +302,26 @@
           "group": "2_insert"
         },
         {
+          "command": "kilojoule.properties.openWindow",
+          "when": "view == kilojoule.properties",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.properties",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.properties.openTab",
+          "when": "view == kilojoule.properties",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.properties",
+          "group": "2_insert"
+        },
+        {
           "command": "kilojoule.homework.refresh",
           "when": "view == kilojoule.homework",
           "group": "navigation@1"
@@ -369,7 +415,7 @@
         "kilojoule.window.alwaysOnTop": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets or figures, opens it."
+          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets, figures or properties, opens it."
         },
         "kilojoule.docs.inEditor": {
           "type": "boolean",

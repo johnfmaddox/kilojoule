@@ -5,7 +5,8 @@
 Then it tries the Formulas, Snippets and Figures views of kiloJoule's JupyterLab
 extension (jupyterlab/), in JupyterLab's interface and in Jupyter Notebook's
 (``--only views`` for these alone): a search, the formula picked with its
-math drawn, a cell inserted from each view, the Tab stops of what's
+math drawn, a cell inserted from each view, a solid's properties looked up
+in the Properties view, the Tab stops of what's
 inserted, with the keys pressed as a person would, and what the Settings and
 Homework views show where there's no Python but the browser's.
 tools/test_lab.py tries those two in a JupyterLab server.
@@ -170,6 +171,104 @@ SEE = """() => {
     };
   };
 }"""
+
+
+#: tries the Properties view beside the notebook; gives what it saw. `fluid`: a fluid's state too
+#: (CoolProp, which a browser's Python takes a minute to load)
+PROPERTIES = """async (fluid) => {
+  const wait = async (what, test, seconds = 60) => {
+    for (let i = 0; i < seconds * 5; i++) {
+      if (await test()) return;
+      await new Promise(r => setTimeout(r, 200));
+    }
+    throw new Error(`waited ${seconds} s for ${what}`);
+  };
+  const session = window.kjLab.session, app = session.app;
+  const view = session.pages.find(p => p.page.id === "properties");
+  const $ = id => view.node.querySelector("#" + id);
+  const notebook = app.shell.currentWidget.content;
+  const cells = () => notebook.widgets.map(c => c.model.sharedModel.getSource());
+  const type = (input, text) => { input.value = text; input.dispatchEvent(new Event("input")); };
+  const choose = (select, value) => { select.value = value; select.dispatchEvent(new Event("change")); };
+  const values = () => Object.fromEntries([...$("values").querySelectorAll("tr")].map(r => [r.cells[0].textContent, r.cells[1].textContent]));
+  const seen = {};
+
+  await app.commands.execute("kilojoule:properties");
+  await wait("the list", () => $("results").querySelectorAll("li:not(.group)").length > 100);
+  seen.count = $("count").textContent;
+  seen.kinds = [...$("kind").options].map(o => o.textContent.replace(/ \\(.*/, ""));
+  type($("words"), "copper");
+  await wait("copper", () => $("about").textContent.includes("pure copper") && $("rows").querySelector("input"), 30);
+  seen.found = [...$("results").querySelectorAll("li")].map(li => li.textContent);
+  seen.example = $("about").textContent.includes('copper = kj.solid.Properties("copper")');
+  type($("rows").querySelector("input"), "300");
+  type($("rows").querySelectorAll("input")[1], "K");
+  $("state").requestSubmit();
+  await wait("copper's properties", () => $("values").querySelector("table"), 60);
+  seen.copper = values();
+  seen.sources = $("values").querySelector(".sources")?.textContent.includes("NSRDS") ?? false;
+  const before = cells().length;
+  choose($("what"), "load");
+  $("insert").click();
+  await wait("the cell that loads it", () => cells().length === before + 1, 30);
+  seen.load = cells()[notebook.activeCellIndex];
+  choose($("what"), "lookup");
+  choose($("find"), "k");
+  $("showcalc").checked || $("showcalc").click();
+  $("insert").click();
+  await wait("the cell that looks it up", () => cells().length === before + 2, 30);
+  seen.lookup = cells()[notebook.activeCellIndex];
+  seen.stops = !!session.stops?.stopsOf(notebook.activeCell.editor.editor);
+  // a state that can't be says why, where it was asked
+  type($("rows").querySelectorAll("input")[1], "kPa");
+  $("state").requestSubmit();
+  await wait("what's wrong with it", () => $("values").querySelector(".error"), 30);
+  seen.wrong = $("values").querySelector(".error").textContent;
+  if (fluid) {
+    type($("words"), "water");
+    await wait("water", () => $("about").textContent.includes("7732-18-5") && view.node.querySelector("#model"), 30);
+    seen.models = [...view.node.querySelector("#model").options].map(o => o.textContent);
+    type($("rows").querySelectorAll("input")[0], "100");
+    choose($("rows").querySelectorAll("select")[1], "x");
+    type($("rows").querySelectorAll("input")[2], "1");
+    $("state").requestSubmit();
+    await wait("the steam's properties", () => $("values").querySelector("table"), 120);
+    seen.steam = values();
+    choose(view.node.querySelector("#model"), "idealgas");
+    seen.gasForm = [...$("rows").querySelectorAll("select")].map(sel => sel.value);
+  }
+  choose($("what"), "load");
+  return seen;
+}"""
+
+
+def property_problems(page, fluid=False):
+    """Try the Properties view in the notebook `VIEWS` left open; what's wrong, as lines of text"""
+    try:
+        seen = page.evaluate(PROPERTIES, fluid)
+    except Exception as error:
+        return [str(error).splitlines()[0]]
+    found = []
+
+    def check(what, test, shown):
+        if not test:
+            found.append(f"{what}: {json.dumps(shown)[:400]}")
+
+    check("the count of substances", seen["count"].startswith("300 of ") and seen["count"].endswith(" substances and materials"), seen["count"])
+    check("the kinds to keep the list to", seen["kinds"] == ["any", "Fluids", "Humid air", "Liquids", "Solids", "Surfaces", "Ideal gases"], seen["kinds"])
+    check("what a search for copper lists", seen["found"][:2] == ["Solids", "coppermetal"] and "Surfaces" in seen["found"], seen["found"])
+    check("copper's example code", seen["example"], seen["example"])
+    check("copper's properties at 300 K", seen["copper"].get("T") == "300 K" and seen["copper"].get("k", "").startswith("398 W")
+          and "rho" in seen["copper"] and seen["sources"], [seen["copper"], seen["sources"]])
+    check("the cell that loads it", seen["load"] == 'copper = kj.solid.Properties("copper")', seen["load"])
+    check("the cell that looks a property up", seen["lookup"] == '%%showcalc\nT_1 = Quantity(300, "K")\nk_1 = copper.k(T=T_1)' and seen["stops"],
+          [seen["lookup"], seen["stops"]])
+    check("what's said of a state that can't be", "aren't units of temperature" in seen["wrong"], seen["wrong"])
+    if fluid:
+        check("water's two models", seen["models"] == ["real fluid", "ideal gas"], seen["models"])
+        check("steam's properties", seen["steam"].get("p", "").startswith("101.42") and seen["steam"].get("phase") == "two-phase", seen["steam"])
+        check("the ideal gas's form", seen["gasForm"] == ["T", "p"], seen["gasForm"])
+    return found
 
 
 def list_problems(page):
@@ -411,6 +510,7 @@ def main():
             try:
                 found = view_problems(page.evaluate(VIEWS))
                 found += stop_problems(page)
+                found += property_problems(page)
                 found += list_problems(page)
             except Exception as error:  # what it waited for and didn't see
                 found = [str(error).splitlines()[0]]

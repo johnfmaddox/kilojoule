@@ -1,7 +1,7 @@
 // @ts-check
 // The pages' HTML, the same in every host: VS Code's extension takes it with
 // require(), JupyterLab's from window.kjSkeleton. A page's own script
-// (formulas.js, snippets.js, figures.js) fills it in; page.js has what they share.
+// (formulas.js, snippets.js, figures.js, properties.js) fills it in; page.js has what they share.
 (function (root, make) {
   // @ts-ignore
   if (typeof module === "object" && module.exports) module.exports = make();
@@ -41,6 +41,25 @@
       use: `<div class="line checks">
         <label id="withExample" title="Put a cell that defines the example's values first, so it runs as it is"><input id="example" type="checkbox"> With example data</label>
       </div>`,
+    },
+    properties: {
+      id: "properties",
+      title: "Properties",
+      placeholder: "water, R134a, copper, black paint…",
+      search: `<label class="choice wide"><span>kind</span><select id="kind" aria-label="Kind of substance"></select></label>`,
+      use: `<div class="line checks">
+        <label class="pick">insert <select id="what" title="What the buttons above insert or copy">
+          <option value="load">the line that loads its properties</option>
+          <option value="lookup">a property at the state below</option>
+        </select></label>
+        <label class="pick" id="finding" hidden>find <select id="find" title="The property the inserted line looks up"></select></label>
+        <label id="withShowcalc" hidden title="Start a new cell with %%showcalc, so running it shows the calculation"><input id="showcalc" type="checkbox"> <code>%%showcalc</code></label>
+      </div>
+      <form id="state" aria-label="A state to look up">
+        <div id="rows"></div>
+        <div class="line"><button type="submit" class="secondary" title="Look up its properties at this state, here">Look up</button></div>
+      </form>
+      <div id="values" role="status" aria-live="polite"></div>`,
     },
     figures: {
       id: "figures",
