@@ -96,7 +96,8 @@ def test_the_lists_of_steps_are_the_vs_code_extensions_own(shipped):
     named = set(re.findall(r'\bdo: "([\w-]+)"', groups))
     assert named - {"nothing"} <= done, named - done
     # and each command line it runs, the kernel will start
-    assert set(re.findall(r'module: "([\w.]+)"', groups)) == set(editor.RUNNABLE)
+    assert set(re.findall(r'module: "([\w.]+)", args: \["([\w-]+)"', groups)) == {tuple(line.split()) for line in editor.RUNNABLE}
+    assert len(re.findall(r'module: "', groups)) == len(re.findall(r'module: "kilojoule", args: \["', groups))
 
 
 def test_what_it_runs_in_the_kernel_leaves_no_name_there(script, monkeypatch):

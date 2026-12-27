@@ -116,7 +116,7 @@ def test_the_magic_refuses_the_removed_flags(line):
 
     with pytest.raises(UsageError, match="was removed: write the loop in the cell") as raised:
         _refuse_repeat_flags(line)
-    assert "kilojoule.migrate" in str(raised.value)
+    assert "kilojoule migrate" in str(raised.value)
     _refuse_repeat_flags("-c --passes 3")  # anything else is for the magic's parser
 
 
