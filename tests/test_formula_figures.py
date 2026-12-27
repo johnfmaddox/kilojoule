@@ -14,6 +14,7 @@ import pytest
 from PIL import Image
 
 from kilojoule import formulas
+from kilojoule.formulas import Formula
 from kilojoule.formulas._figures import THUMBNAIL_HEIGHT
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +47,7 @@ def uses():
 
 
 def test_there_are_figures():
-    assert len(NAMES) >= 60
+    assert len(NAMES) >= 140
     assert {name.split("/")[0] for name in NAMES} >= {"fluids", "heat_transfer", "thermo"}
 
 
@@ -73,7 +74,7 @@ def test_each_file_can_share_a_page(name):
     assert all(i.startswith(f"kj-{file_of(name).stem}-") for i in ids), "ids that no other figure has"
     referred = set(re.findall(r'(?:href="#|url\(#)([^")]+)', text))
     assert referred == set(ids)
-    assert len(text.encode("utf-8")) < 90_000
+    assert len(text.encode("utf-8")) < 120_000
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -91,10 +92,29 @@ def test_each_figure_has_a_small_copy_for_search_tables(name, uses):
     assert figure._repr_mimebundle_()["image/svg+xml"].startswith("<?xml"), "shown full size, it's the drawing"
 
 
-def test_a_figure_without_a_small_copy_is_its_own_thumbnail():
-    figure = formulas.get("heat_transfer.hilpert").figures[0]
+def test_every_figure_of_the_library_is_drawn_by_the_tool(uses):
+    drawn = {file_of(name).resolve() for name in NAMES}
+    assert set(uses) == drawn
+    on_disk = {f.resolve() for f in tool.FORMULAS.rglob("figures/*.svg")}
+    assert on_disk == drawn, "a figure file that no drawing makes, or the other way around"
+
+
+def test_a_figure_of_ones_own_is_its_own_thumbnail_unless_it_has_a_small_copy(tmp_path):
+    folder = tmp_path / "set"
+    (folder / "figures").mkdir(parents=True)
+    (folder / "figures" / "sketch.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"/>', encoding="utf-8")
+    f = Formula("doubling", name="Doubling", kind="definition", equation="y = 2*x", symbols={"y": {}, "x": {}},
+                figures=[{"file": "figures/sketch.svg", "caption": "What x and y measure"}], source=folder / "doubling.toml")
+    [figure] = f.figures
     assert figure.thumbnail_path == figure.path
     assert figure.thumbnail().startswith('<img src="data:image/svg+xml;base64,')
+    (folder / "figures" / "thumbnails").mkdir()
+    tool.build(["nozzle"], folder=tmp_path / "drawn")
+    small = (tmp_path / "drawn" / "thumbnails" / "nozzle.png").read_bytes()
+    (folder / "figures" / "thumbnails" / "sketch.png").write_bytes(small)
+    assert figure.thumbnail_path == folder / "figures" / "thumbnails" / "sketch.png"
+    assert figure.thumbnail().startswith('<img src="data:image/png;base64,')
+    assert figure._repr_mimebundle_()["image/svg+xml"].startswith("<svg")
 
 
 def test_a_search_table_with_the_small_copies_stays_light():

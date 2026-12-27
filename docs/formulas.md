@@ -289,7 +289,7 @@ SVG keeps lines sharp at any size. Give it a white background, since a notebook 
 
 A search table's thumbnail holds the whole file, once for each formula that shows it, which is nothing for a hand-written SVG of a few kilobytes. For a larger file, put a small PNG of the same name in a `thumbnails` folder beside it (`figures/thumbnails/cylinder_crossflow.png`, 144 pixels high for the 72 it's shown at), and the table shows that in its place. The figure itself is still what `f.figures` and the docs show.
 
-Many of the library's own figures are drawn with [`kj.figures`](figures.md), the course figure style, by `tools/build_formula_figures.py` in the repository: one function per figure, whose docstring is the caption. It writes each figure's SVG, with lettering as outlines so that it looks the same on any computer, and its small copy. `python tools/build_formula_figures.py nozzle` redraws one, and without a name all of them.
+The library's own figures are all drawn with [`kj.figures`](figures.md), the course figure style, by `tools/build_formula_figures.py` in the repository: one function per figure, whose docstring is the caption. It writes each figure's SVG, with lettering as outlines so that it looks the same on any computer, and its small copy. `python tools/build_formula_figures.py nozzle` redraws one, and without a name all of them.
 
 ### Intermediates, positions and charts
 

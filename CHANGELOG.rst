@@ -36,6 +36,11 @@ kiloJoule now needs Python 3.14.
   and the first figures of the mass transfer set. The formulas still
   without one are definitions of dimensionless groups and property
   relations with nothing to draw.
+- The library's 34 older figures, written by hand, are redrawn in the
+  same style, so one tool now draws every figure of the library. As
+  before, a surface at the higher of two temperatures, or surface i of
+  a view factor, is in red and the other in blue; each is also named
+  beside it.
 - A figure can have a small copy for search tables: a PNG of the same
   name in a ``thumbnails`` folder beside it is what a search result's
   table shows in its place, so a notebook that searches the library

@@ -1487,7 +1487,7 @@ def test_a_formula_has_figures():
     assert figure.file == "figures/cylinder_crossflow.svg" and figure.path.is_file()
     assert figure.caption.startswith("A circular cylinder of diameter D")
     assert figure.mimetype == "image/svg+xml"
-    assert figure._repr_mimebundle_()["image/svg+xml"].startswith("<svg")
+    assert "<svg" in figure._repr_mimebundle_()["image/svg+xml"][:400]
     assert "**Figure** (`.figures` shows it):" in h.markdown()
     assert "`figures/cylinder_crossflow.svg`" in h.markdown()
     assert formulas.flat_plate_laminar_local.solved_for("Re_x").figures == formulas.flat_plate_laminar_local.figures
@@ -1646,7 +1646,7 @@ def test_a_notebook_shows_thumbnails_in_the_search_table():
     assert "| Formula | Figure | Gives |" in shown
     plate = next(line for line in shown.splitlines() if "`heat_transfer.horizontal_plate_free_convection`" in line)
     cell = plate.split(" | ")[1]
-    assert cell.count('<img src="data:image/svg+xml;base64,') == 2 and "<br>" in cell
+    assert cell.count('<img src="data:image/png;base64,') == 2 and "<br>" in cell  # each figure's small copy
     assert 'height="72"' in cell and 'title="The length in Ra_L is L = A_s/P' in cell
     grashof = next(line for line in shown.splitlines() if "`heat_transfer.grashof_number`" in line)
     assert grashof.split(" | ")[1] == ""  # no figure, an empty cell

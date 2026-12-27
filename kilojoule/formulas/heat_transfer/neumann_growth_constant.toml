@@ -39,7 +39,7 @@ theta_i = { quantity = "(T_i - T_m)/(T_m - T_s)", latex = "\\theta_i" }
 [[figures]]
 file = "figures/phase_change_front.svg"
 symbols = ["lambda_f", "T_s", "T_m", "T_i"]
-caption = "A layer of thickness X that has frozen (or melted) on a surface held at T_s, with the front at the melting temperature T_m and the rest of the body on its way from T_i"
+caption = "A layer of thickness X that has frozen (or melted) on a surface, with the front at the melting temperature T_m: the surface is held at T_s or exchanges heat with a fluid at T_inf, and the rest of the body is at T_m or on its way from T_i"
 credit = "Drawn for kiloJoule, MIT license"
 
 [[examples]]

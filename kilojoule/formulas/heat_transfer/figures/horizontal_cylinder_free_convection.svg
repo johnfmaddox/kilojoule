@@ -1,30 +1,588 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 320" width="380" height="320" font-family="Helvetica, Arial, sans-serif" font-size="16">
-  <title>Free convection from a long horizontal cylinder of diameter D at surface temperature T_s in quiescent fluid at T_infinity, gravity g downward: the boundary layer leaves the top as a rising plume (a hot cylinder, in cross section)</title>
-  <defs>
-    <marker id="kj-hcyl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
-    </marker>
-    <marker id="kj-hcyl-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/>
-    </marker>
-  </defs>
-  <rect width="380" height="320" fill="#fff"/>
-  <!-- boundary layer and plume -->
-  <path d="M170,270 C100,270 100,185 146,152 C162,140 166,100 162,30" fill="none" stroke="#1f5fa8" stroke-width="1.8"/>
-  <path d="M170,270 C240,270 240,185 194,152 C178,140 174,100 178,30" fill="none" stroke="#1f5fa8" stroke-width="1.8"/>
-  <g stroke="#1f5fa8" stroke-width="1.8" marker-end="url(#kj-hcyl-flow)">
-    <line x1="170" y1="130" x2="170" y2="60"/>
-    <path d="M50,255 C75,248 90,240 102,228" fill="none"/>
-    <path d="M290,255 C265,248 250,240 238,228" fill="none"/>
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="288pt" height="223.2pt" viewBox="0 0 288 223.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 223.2 
+L 288 223.2 
+L 288 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
   </g>
-  <!-- cylinder -->
-  <circle cx="170" cy="215" r="45" fill="#f4dcd8" stroke="#b03a2e" stroke-width="2"/>
-  <line x1="127" y1="215" x2="213" y2="215" stroke="#222" stroke-width="1.5" marker-start="url(#kj-hcyl-arrow)" marker-end="url(#kj-hcyl-arrow)"/>
-  <text x="164" y="208" font-style="italic">D</text>
-  <line x1="200" y1="249" x2="236" y2="280" stroke="#b03a2e" stroke-width="1"/>
-  <text x="240" y="290" fill="#b03a2e"><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4" font-style="italic">s</tspan></text>
-  <text x="250" y="120"><tspan font-style="italic">T</tspan><tspan font-size="11" dy="4">∞</tspan><tspan dy="-4">, still</tspan></text>
-  <!-- gravity -->
-  <line x1="340" y1="30" x2="340" y2="90" stroke="#222" stroke-width="1.8" marker-end="url(#kj-hcyl-arrow)"/>
-  <text x="348" y="66" font-style="italic">g</text>
+  <g>
+   <g>
+    <path d="M 122.4 178.2 
+C 131.469946 178.2 140.169632 174.596472 146.583052 168.183052 
+C 152.996472 161.769632 156.6 153.069946 156.6 144 
+C 156.6 134.930054 152.996472 126.230368 146.583052 119.816948 
+C 140.169632 113.403528 131.469946 109.8 122.4 109.8 
+C 113.330054 109.8 104.630368 113.403528 98.216948 119.816948 
+C 91.803528 126.230368 88.2 134.930054 88.2 144 
+C 88.2 153.069946 91.803528 161.769632 98.216948 168.183052 
+C 104.630368 174.596472 113.330054 178.2 122.4 178.2 
+z
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 122.4 183.24 
+L 124.533785 183.373244 
+L 126.681961 183.389985 
+L 128.838141 183.289059 
+L 130.995856 183.069653 
+L 133.148572 182.731311 
+L 135.28971 182.273937 
+L 137.412667 181.697803 
+L 139.510836 181.003546 
+L 141.577626 180.192173 
+L 143.606484 179.265058 
+L 145.590914 178.223944 
+L 147.524496 177.07094 
+L 149.400913 175.808514 
+L 151.213965 174.439494 
+L 152.957591 172.967058 
+L 154.625891 171.39473 
+L 156.213142 169.72637 
+L 157.713822 167.966165 
+L 159.122623 166.11862 
+L 160.434475 164.188547 
+L 161.64456 162.181051 
+L 162.748328 160.101516 
+L 163.741517 157.955593 
+L 164.620167 155.749186 
+L 165.380633 153.488431 
+L 166.0196 151.179681 
+L 166.534097 148.829493 
+L 166.921508 146.4446 
+L 167.17958 144.0319 
+L 167.306441 141.598433 
+L 167.300599 139.151359 
+L 167.160955 136.69794 
+L 166.88681 134.245516 
+L 166.477868 131.801483 
+L 165.93424 129.373273 
+L 165.256451 126.96833 
+L 164.445436 124.594085 
+L 163.502542 122.257939 
+L 162.429529 119.967234 
+L 161.228568 117.729232 
+L 159.902234 115.551094 
+L 158.453505 113.439855 
+L 156.885753 111.402403 
+L 155.202738 109.445454 
+L 153.408601 107.575533 
+L 151.50785 105.798954 
+L 149.505354 104.121793 
+L 147.406328 102.549875 
+L 145.216318 101.088747 
+L 133.2 81 
+L 130.32 57.6 
+L 129.6 14.4 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 122.4 183.24 
+L 120.266215 183.373244 
+L 118.118039 183.389985 
+L 115.961859 183.289059 
+L 113.804144 183.069653 
+L 111.651428 182.731311 
+L 109.51029 182.273937 
+L 107.387333 181.697803 
+L 105.289164 181.003546 
+L 103.222374 180.192173 
+L 101.193516 179.265058 
+L 99.209086 178.223944 
+L 97.275504 177.07094 
+L 95.399087 175.808514 
+L 93.586035 174.439494 
+L 91.842409 172.967058 
+L 90.174109 171.39473 
+L 88.586858 169.72637 
+L 87.086178 167.966165 
+L 85.677377 166.11862 
+L 84.365525 164.188547 
+L 83.15544 162.181051 
+L 82.051672 160.101516 
+L 81.058483 157.955593 
+L 80.179833 155.749186 
+L 79.419367 153.488431 
+L 78.7804 151.179681 
+L 78.265903 148.829493 
+L 77.878492 146.4446 
+L 77.62042 144.0319 
+L 77.493559 141.598433 
+L 77.499401 139.151359 
+L 77.639045 136.69794 
+L 77.91319 134.245516 
+L 78.322132 131.801483 
+L 78.86576 129.373273 
+L 79.543549 126.96833 
+L 80.354564 124.594085 
+L 81.297458 122.257939 
+L 82.370471 119.967234 
+L 83.571432 117.729232 
+L 84.897766 115.551094 
+L 86.346495 113.439855 
+L 87.914247 111.402403 
+L 89.597262 109.445454 
+L 91.391399 107.575533 
+L 93.29215 105.798954 
+L 95.294646 104.121793 
+L 97.393672 102.549875 
+L 99.583682 101.088747 
+L 111.6 81 
+L 114.48 57.6 
+L 115.2 14.4 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $D$ -->
+    <g style="fill: #1a1a1a" transform="translate(118.8725 136.521) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-horizontal_cylinder_free_convection-2" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3669 4372 
+Q 4116 4372 4450 4155 
+Q 4784 3938 4962 3570 
+Q 5141 3203 5141 2759 
+Q 5141 2269 4937 1778 
+Q 4734 1288 4368 881 
+Q 4003 475 3534 237 
+Q 3066 0 2572 0 
+L 313 0 
+z
+M 1509 275 
+Q 1509 225 1728 225 
+L 2472 225 
+Q 2828 225 3159 372 
+Q 3491 519 3750 775 
+Q 3991 1016 4175 1406 
+Q 4359 1797 4461 2222 
+Q 4563 2647 4563 3003 
+Q 4563 3263 4486 3472 
+Q 4409 3681 4270 3831 
+Q 4131 3981 3922 4064 
+Q 3713 4147 3450 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1538 416 
+Q 1509 338 1509 275 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_s$ -->
+    <g style="fill: #1a1a1a" transform="translate(118.2775 164.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-horizontal_cylinder_free_convection-3" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-4" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-3" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-4" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_\infty$, still -->
+    <g style="fill: #1a1a1a" transform="translate(200.8275 85.3755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-horizontal_cylinder_free_convection-5" d="M 1575 -72 
+Q 1213 -72 933 140 
+Q 653 353 506 690 
+Q 359 1028 359 1381 
+Q 359 1653 445 1912 
+Q 531 2172 693 2378 
+Q 856 2584 1086 2706 
+Q 1316 2828 1594 2828 
+Q 1881 2828 2150 2718 
+Q 2419 2609 2642 2428 
+Q 2866 2247 3059 2009 
+L 3250 1753 
+Q 3441 2056 3672 2295 
+Q 3903 2534 4195 2681 
+Q 4488 2828 4819 2828 
+Q 5097 2828 5325 2704 
+Q 5553 2581 5712 2368 
+Q 5872 2156 5953 1898 
+Q 6034 1641 6034 1381 
+Q 6034 1019 5882 683 
+Q 5731 347 5451 137 
+Q 5172 -72 4800 -72 
+Q 4381 -72 4004 153 
+Q 3628 378 3334 750 
+L 3144 1006 
+Q 2850 528 2451 228 
+Q 2053 -72 1575 -72 
+z
+M 1509 153 
+Q 2322 153 2963 1241 
+L 2625 1672 
+Q 2331 2059 2078 2278 
+Q 1825 2497 1491 2497 
+Q 1206 2497 986 2336 
+Q 766 2175 645 1915 
+Q 525 1656 525 1375 
+Q 525 1159 592 942 
+Q 659 725 787 547 
+Q 916 369 1098 261 
+Q 1281 153 1509 153 
+z
+M 3769 1088 
+Q 4063 700 4316 481 
+Q 4569 263 4903 263 
+Q 5116 263 5294 356 
+Q 5472 450 5601 609 
+Q 5731 769 5800 969 
+Q 5869 1169 5869 1381 
+Q 5869 1678 5750 1961 
+Q 5631 2244 5407 2425 
+Q 5184 2606 4884 2606 
+Q 4072 2606 3431 1516 
+L 3769 1088 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-6" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-7" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-8" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-9" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-10" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-horizontal_cylinder_free_convection-11" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-3" transform="translate(0 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-5" transform="translate(58.398438 -14.406212) scale(0.7)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-6" transform="translate(134.118853 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-7" transform="translate(161.918826 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-8" transform="translate(195.218798 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-9" transform="translate(234.618761 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-10" transform="translate(273.518725 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-11" transform="translate(301.318697 0.59375)"/>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-11" transform="translate(329.11867 0.59375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $g$ -->
+    <g style="fill: #1a1a1a" transform="translate(246.6 42.133) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-horizontal_cylinder_free_convection-12" d="M 91 -916 
+Q 91 -759 198 -642 
+Q 306 -525 459 -525 
+Q 563 -525 633 -589 
+Q 703 -653 703 -756 
+Q 703 -872 637 -964 
+Q 572 -1056 469 -1094 
+Q 641 -1147 1006 -1147 
+Q 1300 -1147 1544 -920 
+Q 1788 -694 1863 -397 
+L 2047 353 
+Q 1700 0 1325 0 
+Q 1050 0 854 140 
+Q 659 281 556 515 
+Q 453 750 453 1013 
+Q 453 1306 573 1628 
+Q 694 1950 911 2225 
+Q 1128 2500 1409 2664 
+Q 1691 2828 2003 2828 
+Q 2191 2828 2341 2725 
+Q 2491 2622 2578 2450 
+Q 2641 2700 2853 2700 
+Q 2934 2700 2990 2651 
+Q 3047 2603 3047 2522 
+Q 3047 2503 3045 2493 
+Q 3044 2484 3041 2472 
+L 2309 -434 
+Q 2259 -634 2125 -800 
+Q 1991 -966 1809 -1077 
+Q 1628 -1188 1412 -1250 
+Q 1197 -1313 997 -1313 
+Q 631 -1313 361 -1242 
+Q 91 -1172 91 -916 
+z
+M 1338 166 
+Q 1747 166 2144 728 
+L 2497 2125 
+Q 2453 2347 2322 2505 
+Q 2191 2663 1991 2663 
+Q 1778 2663 1589 2489 
+Q 1400 2316 1275 2075 
+Q 1156 1844 1045 1411 
+Q 934 978 934 728 
+Q 934 509 1034 337 
+Q 1134 166 1338 166 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-horizontal_cylinder_free_convection-12" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 122.4 90 
+Q 122.4 55.8 122.4 22.607782 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 116.64 32.687782 
+L 122.4 22.607782 
+L 128.16 32.687782 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 176.4 
+Q 195.3 166.5 175.509155 157.034813 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 182.117484 166.580178 
+L 175.509155 157.034813 
+L 187.087851 156.187591 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 28.8 176.4 
+Q 49.5 166.5 69.290845 157.034813 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 57.712149 156.187591 
+L 69.290845 157.034813 
+L 62.682516 166.580178 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 89.108127 144 
+Q 122.4 144 155.691873 144 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 96.308127 146.52 
+L 89.108127 144 
+L 96.308127 141.48 
+z
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 148.491873 141.48 
+L 155.691873 144 
+L 148.491873 146.52 
+z
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 237.6 21.6 
+Q 237.6 39.6 237.6 56.316764 
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 241.56 46.956764 
+L 237.6 56.316764 
+L 233.64 46.956764 
+z
+" clip-path="url(#kj-horizontal_cylinder_free_convection-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-horizontal_cylinder_free_convection-1">
+   <rect x="0" y="0" width="288" height="223.2"/>
+  </clipPath>
+ </defs>
 </svg>
