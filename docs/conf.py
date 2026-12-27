@@ -223,6 +223,10 @@ html_static_path = ["_static"]
 # page's layout (its lead, its links, the outputs under each example)
 html_css_files = ["kilojoule.css"]
 
+# A walkthrough in a frame (the front page, walkthroughs.md) says how tall it
+# is at each step; this makes its frame fit.
+html_js_files = ["walkthrough-frame.js"]
+
 # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
 # using the given strftime format.
 # html_last_updated_fmt = '%b %d, %Y'

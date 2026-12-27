@@ -11,15 +11,6 @@ A walkthrough shows a solution being developed. The solving cell grows a step at
 Step through this one with the buttons, the dots or the arrow keys, or press **Play**:
 
 <iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html" title="Walkthrough: heat lost from a warm plate, in six steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
-<script>
-/* a walkthrough's page says how tall it is, so its frame fits each step */
-window.addEventListener("message", (event) => {
-  if (!event.data || !event.data.kjWalkthrough) return;
-  for (const frame of document.querySelectorAll("iframe.kj-walkthrough")) {
-    if (frame.contentWindow === event.source) frame.style.height = event.data.height + "px";
-  }
-});
-</script>
 
 Every step is run: the page shows what kiloJoule gave for that cell, not a drawing of it. This is a first version, made by a tool in the repository, [tools/build_walkthrough.py](https://github.com/johnfmaddox/kilojoule/blob/devel/tools/build_walkthrough.py), and not yet a part of the package.
 
@@ -109,7 +100,7 @@ It writes two files for each walkthrough, into `docs/_static/walkthroughs` unles
 - An equation wider than its panel is drawn smaller, so that all of it shows.
 - Without JavaScript the page is all the steps in order.
 
-To put a walkthrough in a page of your own, use a frame, and the few lines of script after it on this page's source if the frame should fit each step's height.
+To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walkthrough" src="…/NAME.html">`. For the frame to fit each step's height, the page also needs the few lines of [walkthrough-frame.js](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/_static/walkthrough-frame.js), which these docs load on every page. The front page has the same walkthrough.
 
 ## Not here yet
 

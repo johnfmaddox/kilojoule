@@ -17,7 +17,8 @@ an output is written as the release's (``CITATION.cff``), not the working
 copy's. Afterward the pages are checked (``--check`` does only this, and so
 does ``tests/test_front_page.py``): the numbers they state against the
 library ("137 fluids" must be exact, "more than 300 formulas" must be true),
-the cells and outputs ``index.md`` names, the notebook a link to the browser
+the cells and outputs ``index.md`` names, the walkthroughs the pages show
+(``tools/build_walkthrough.py`` builds them), the notebook a link to the browser
 site opens (``tools/build_lite.py`` makes it), and the README's code against
 the examples.
 """
@@ -272,6 +273,11 @@ def check():
     for name in re.findall(r"^```\{include\} front/out/([\w-]+\.md)", index, re.M):
         if not (OUT / name).exists():
             problems.append(f"index.md includes front/out/{name}, which isn't built")
+    for path, text in pages.items():
+        for name in sorted(set(re.findall(r"_static/walkthroughs/([\w-]+\.(?:html|gif))", text))):
+            if not (ROOT / "docs" / "_static" / "walkthroughs" / name).exists():
+                problems.append(f"{path.name} shows the walkthrough {name}, which isn't built "
+                                "(tools/build_walkthrough.py)")
     site = (ROOT / "tools" / "build_lite.py").read_text(encoding="utf-8")
     for path, text in pages.items():
         for name in re.findall(r"github\.io/kilojoule/lab/index\.html\?path=([^)\s\"]+)", text):
