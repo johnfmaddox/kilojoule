@@ -10,6 +10,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 import schemdraw
 from matplotlib.collections import LineCollection
@@ -196,7 +197,20 @@ def test_the_outline_is_drawn_over_the_pattern():
     _, ax = fs.canvas(8, 4)
     fs.material(ax, 1, 1, 5, 2, "metal")
     lines, outline = lines_of(ax)[0], ax.patches[-1]
-    assert outline.get_facecolor()[3] == 0 and outline.get_zorder() > lines.get_zorder()
+    drawn = ax.get_children()
+    assert outline.get_facecolor()[3] == 0 and outline.get_zorder() == lines.get_zorder()
+    assert drawn.index(outline) > drawn.index(lines)
+
+
+@pytest.mark.parametrize("kind", ["metal", "board", "insulation"])
+def test_a_part_covers_the_outline_of_the_one_it_touches(kind):
+    fig, ax = fs.canvas(4, 4)
+    fs.material(ax, 1, 0.5, 1, 3, kind)
+    fs.material(ax, 0.5, 0.5, 3, 1, "glass")
+    fig.canvas.draw()
+    x, y = ax.transData.transform((2, 1))  # on the first part's edge, inside the second
+    red, green, blue, _ = np.asarray(fig.canvas.buffer_rgba())[int(fig.bbox.height - y), int(x)]
+    assert min(red, green, blue) > 200
 
 
 def test_section_lines_only_for_materials_that_have_them():

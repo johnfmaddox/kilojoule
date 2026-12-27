@@ -378,9 +378,11 @@ def material(ax, x, y, w, h, kind, outline=True, zorder=1):
     patch = Rectangle((x, y), w, h, facecolor=m["fill"],
                       edgecolor=INK if outline else "none", lw=LW["outline"], zorder=zorder)
     ax.add_patch(patch)
-    _pattern(ax, patch, kind, zorder + 0.1)
+    # pattern and outline at the part's own zorder: a part drawn after this
+    # one covers them where the two touch
+    _pattern(ax, patch, kind, zorder)
     if outline and m.get("symbol"):
-        _outline(ax, patch, zorder + 0.15)
+        _outline(ax, patch, zorder)
     return patch
 
 
@@ -390,9 +392,11 @@ def material_polygon(ax, verts, kind, outline=True, zorder=1):
     patch = Polygon(verts, closed=True, facecolor=m["fill"],
                     edgecolor=INK if outline else "none", lw=LW["outline"], zorder=zorder)
     ax.add_patch(patch)
-    _pattern(ax, patch, kind, zorder + 0.1)
+    # pattern and outline at the part's own zorder: a part drawn after this
+    # one covers them where the two touch
+    _pattern(ax, patch, kind, zorder)
     if outline and m.get("symbol"):
-        _outline(ax, patch, zorder + 0.15)
+        _outline(ax, patch, zorder)
     return patch
 
 
@@ -441,7 +445,8 @@ def fluid(ax, x, y, w, h, kind="neutral", zorder=0):
 
 def heat_arrow(ax, start, end, width=0.22, zorder=5):
     """Heat transfer: a filled broad arrow (reads as heat in grayscale
-    too). Draw one large arrow for a heat transfer, not several small ones."""
+    too). Draw one large arrow for a heat transfer, not several small ones;
+    a row of them only to show a uniform flux."""
     s = 72 * UNIT  # arrowstyle sizes are in points x mutation_scale: 1 u
     style = f"simple,head_width={2.2 * width},head_length={1.8 * width},tail_width={width}"
     a = FancyArrowPatch(start, end, arrowstyle=style, mutation_scale=s,

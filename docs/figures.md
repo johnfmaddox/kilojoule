@@ -67,7 +67,7 @@ Give values as quantities, not text, so the units are always set the same way. `
 
 For anything else, draw with matplotlib and the tokens: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
 
-Metal and masonry have the ANSI section lines for steel (pairs) and brick (single). Draw one large arrow for a heat transfer, outside the solid where there's room, not several small ones.
+Metal and masonry have the ANSI section lines for steel (pairs) and brick (single). Draw one large arrow for a heat transfer, outside the solid where there's room, not several small ones. A row of arrows shows a uniform flux.
 
 Each arrow and material differs from the others by its shape or pattern as well as its color, so a figure still reads when it's printed in grayscale.
 
