@@ -12,6 +12,8 @@ A Kronecker delta has no size of its own. It stays a pair of indices
 an array it only renames an index.
 """
 
+from __future__ import annotations
+
 import itertools
 
 import numpy as np
@@ -23,17 +25,19 @@ DIMENSIONS = 3
 
 
 class Index:
-    """An index for index notation: ``i, j = kj.Index("i j")``
+    """An index, for index notation: ``i, j = kj.Index("i j")``
 
-    Two of the same name are the same index.
+    An index that appears twice in a term is summed over:
+    ``sigma[i, j]*n[j]``. Two of the same name are the same index.
 
-    :param names: its name, or several names separated by spaces or
-        commas, for a tuple of them
+    :param names: its name; or several names, separated by spaces or
+        commas, for one index each
+    :raises TypeError: for anything but names as text
     """
 
     __slots__ = ("name",)
 
-    def __new__(cls, names):
+    def __new__(cls, names: str) -> Index | tuple[Index, ...]:
         if not isinstance(names, str) or not (found := names.replace(",", " ").split()):
             raise TypeError(f'kj.Index(...) takes names, as in kj.Index("i j"), not {names!r}')
         for name in found:
@@ -449,19 +453,22 @@ def aligned(values) -> list:
     return found
 
 
-def tensor(values, *order):
-    """A tensor of any number of dimensions, or the array of an expression
-    in index notation
+def tensor(values: Any, *order: Any) -> Any:
+    """An array of any number of dimensions, to write with indices; or the
+    array an expression in index notation works out to::
 
-    ``kj.tensor([[80, 30], [30, 40]], "MPa")`` is as ``kj.matrix``, and
-    ``kj.tensor([1, 0], "m")`` as ``kj.vector``; more nested lists give
-    more dimensions. ``kj.tensor(sigma[i, j]*n[j], i)`` is the array whose
-    dimension is `i`: with more than one free index, name them in the
-    order wanted.
+        kj.tensor([[80, 30], [30, 40]], "MPa")     # as kj.matrix
+        kj.tensor([1, 0], "m")                     # as kj.vector
+        kj.tensor(sigma[i, j]*n[j], i)             # the array whose dimension is i
+
+    More nested lists give more dimensions. For an expression with more
+    than one free index, name them in the order you want the dimensions.
 
     :param values: nested lists, an array, or an expression with free
         indices
-    :param order: the units of the numbers, or the free indices in order
+    :param *order: the units of the numbers; or, for an expression, its
+        free indices in order
+    :returns: the array
     """
     if order and all(isinstance(k, Index) for k in order):
         if not isinstance(values, Indexed):

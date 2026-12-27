@@ -12,11 +12,17 @@ the value, and says which case applies. Under its table a list says which
 ``applies_to`` keys and ranges are left to narrow it by.
 """
 
+from __future__ import annotations
+
 import difflib
 import unicodedata
 from collections import Counter
 
 from ._formula import _format_value, _markdown_text, _render_latex
+from typing import TYPE_CHECKING, Any, Iterable
+
+if TYPE_CHECKING:
+    from ._formula import Formula
 
 
 def _loose(text):
@@ -42,21 +48,29 @@ def _as_tuple(value):
 
 
 class FormulaList:
-    """Formulas a search found: a list that can be indexed and iterated,
-    whose formulas are also reached by ID (``found.hilpert``), and that
-    narrows with :meth:`where` and :meth:`search`
+    """The formulas a search found::
 
-    Shown, it's a table of the formulas, what they apply to, their ranges and sources,
-    with what's left to narrow by under it.
+        found = kj.formulas.search("cylinder cross flow")
+        found[0]            # the first
+        found.hilpert       # one, by its ID
+        found.where(Re_D=2e4)
 
-    :ivar query: the words searched for
-    :ivar applies_to: ``applies_to`` key -> the values asked for, from :meth:`where`
-    :ivar given: symbol -> the value asked for, from :meth:`where`
-    :ivar left_out: ``(formula, why)`` for each formula :meth:`where`
-        dropped because of its range or units
+    It's a list: it has a length, and a loop goes through its formulas.
+    :meth:`where` and :meth:`search` narrow it. Shown, it's a table of
+    the formulas with what they apply to, their ranges and their sources,
+    and what's left to narrow by under it.
+
+    :ivar query: the words that were searched for
+    :ivar applies_to: what :meth:`where` asked the formulas to apply to
+    :ivar given: the values :meth:`where` asked their ranges to admit, by
+        symbol
+    :ivar left_out: each formula :meth:`where` dropped because of its
+        range or its units, with why
+    :param formulas: the formulas to hold
     """
 
-    def __init__(self, formulas, query="", applies_to=None, given=None, left_out=None):
+    def __init__(self, formulas: Iterable[Formula], query: str = "", applies_to: dict | None = None,
+                 given: dict | None = None, left_out: list | None = None) -> None:
         self._formulas = list(formulas)
         self.query = query
         self.applies_to = dict(applies_to or {})
@@ -118,16 +132,23 @@ class FormulaList:
                        + (f"; did you mean {hint[0]!r}?" if hint else ""))
 
     @property
-    def ids(self):
-        """Each formula's full ID, ``"set.id"``"""
+    def ids(self) -> list[str]:
+        """Each formula's full ID, such as ``"heat_transfer.hilpert"``"""
         return [f.qualified_id for f in self]
 
     # ------------------------------------------------------------ narrowing
 
-    def search(self, text=""):
-        """The formulas whose name, aliases, ID, output, description,
-        ``applies_to`` values or assumptions have every word of `text`, in any order,
-        case and accents ignored; those that match in their name first"""
+    def search(self, text: str = "") -> FormulaList:
+        """The formulas of the list that match some words
+
+        A formula matches when its name, ID, output, description, what it
+        applies to or its assumptions have every word, in any order;
+        capitals and accents don't matter.
+
+        :param text: the words to look for
+        :returns: the formulas that match, those with the words in their
+            name first
+        """
         words = [_loose(w) for w in str(text).split()]
         if not words:
             return self
@@ -140,19 +161,25 @@ class FormulaList:
         query = " ".join(filter(None, [self.query, str(text).strip()]))
         return self._derived([f for _, f in scored], query=query)
 
-    def where(self, **conditions):
-        """The formulas that fit `conditions`
+    def where(self, **conditions: Any) -> FormulaList:
+        """The formulas of the list that fit some conditions::
 
-        - ``key=value`` for an ``applies_to`` key (``flow="external"``)
-          keeps those that apply to that value;
-          a list of values keeps those with any of them. A value the sets
-          don't have raises ``ValueError``, with a suggestion.
-        - ``symbol=value`` (``Re_D=2e4``, ``D=Quantity(2, "cm")``) keeps
-          those whose range admits the value, in their own units, and
-          shows which case applies. A formula whose range doesn't mention
-          the symbol stays, marked "range not stated"; one that doesn't
-          use the symbol is dropped, and one where it has other units is
-          left out, saying so.
+            found.where(flow="external", geometry="cylinder")
+            found.where(Re_D=2e4, D=Quantity(2, "cm"))
+
+        - **What a formula applies to:** ``flow="external"`` keeps the
+          formulas that apply to it, and a list of values keeps those that
+          apply to any of them.
+        - **A symbol's value:** ``Re_D=2e4`` keeps the formulas whose range
+          admits the value, and shows which case of each applies. A formula
+          whose range doesn't mention the symbol stays, marked "range not
+          stated". One that doesn't use the symbol is dropped, and one where
+          the symbol has other units is left out, with a note.
+
+        :param **conditions: the conditions, by name
+        :returns: the formulas that fit
+        :raises ValueError: for something no formula set applies to; the
+            message has what was probably meant
         """
         vocabulary = self.vocabulary()
         symbols = {n for f in self for n in f.symbols}
@@ -276,9 +303,12 @@ class FormulaList:
                   for figure in order]
         return Figures(order, labels)
 
-    def ranges(self):
-        """The symbols these formulas state a range for, most used first:
-        what ``.where(symbol=value)`` can narrow by"""
+    def ranges(self) -> list[str]:
+        """The symbols these formulas state a range for: what
+        ``where(symbol=value)`` can narrow by
+
+        :returns: the symbols' names, the most used first
+        """
         counter = Counter()
         for formula in self:
             known = formula._magnitudes(formula.defaults)
@@ -298,12 +328,13 @@ class FormulaList:
             what += ", where " + ", ".join(asked)
         return what
 
-    def markdown(self, thumbnails=False):
-        """The table, with what's left to narrow by under it
+    def markdown(self, thumbnails: bool = False) -> str:
+        """The list as a Markdown table, with what's left to narrow by under
+        it
 
-        :param thumbnails: give the table a column of small copies of each
-            formula's figures, as inline images (how a notebook shows it,
-            unless ``params["formulas.thumbnails"]`` is False)
+        :param thumbnails: ``True`` gives the table a column with a small
+            copy of each formula's figures, as a notebook shows it
+        :returns: the Markdown
         """
         lines = [f"**{_markdown_text(self._heading())}**", ""]
         thumbnails = thumbnails and any(f.figures for f in self)

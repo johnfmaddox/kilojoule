@@ -8,6 +8,8 @@ conditions (its cases). It can be shown, rearranged, evaluated for any of
 its symbols, checked against its range, and copied out as plain Python.
 """
 
+from __future__ import annotations
+
 import ast
 import builtins
 import contextlib
@@ -34,6 +36,12 @@ from . import _charts, _figures
 from .. import _broadcast, _math
 from ..references import _sources
 from . import _spreading, _transient, _view_factors
+from typing import TYPE_CHECKING, Any, Sequence
+
+if TYPE_CHECKING:
+    from ..display import Equation
+    from ..references import Reference
+    from ..units import Quantity
 
 logger = logging.getLogger(__name__)
 
@@ -194,17 +202,20 @@ def unknown_fields(extra):
 
 
 class FormulaError(ValueError):
-    """A formula definition that isn't valid: a field missing or of the
-    wrong type, an equation that doesn't parse, an undeclared symbol"""
+    """The error for a formula that isn't defined right: a field that's
+    missing or of the wrong kind, an equation that can't be read, a symbol
+    that isn't declared
+    """
 
 
 class FormulaRangeWarning(UserWarning):
-    """A formula was used outside the range its source states"""
+    """The warning for a formula used outside the range its source states"""
 
 
 class FormulaRangeError(ValueError):
-    """A formula was used outside its range, with
-    ``params["formulas.out_of_range"] = "error"``"""
+    """The error for a formula used outside its range, when the
+    ``formulas.out_of_range`` setting is ``"error"``
+    """
 
 
 # ------------------------------------------------------------------ helpers
@@ -689,20 +700,20 @@ def _markdown_text(text):
 
 
 class Formula:
-    """A ready-made equation with its source, assumptions, range and cases
+    """A ready-made equation, with its source, its assumptions, its range
+    and its cases
 
-    A formula comes from a formula file (one TOML file each, in a set:
-    see :mod:`kilojoule.formulas`), or is defined in a notebook with the
-    same fields as keyword arguments::
+    The library's formulas each come from a file. One can also be made in
+    a notebook, with the same fields as arguments::
 
-        f = Formula("newton_cooling", name="Newton's law of cooling", kind="law",
-                    equation="q = h*A_s*(T_s - T_inf)", output="q",
-                    symbols={"q": {"units": "W"}, "h": {"units": "W/m^2/K"},
-                             "A_s": {"units": "m^2"}, "T_s": {"units": "K"},
-                             "T_inf": {"units": "K"}})
+        f = kj.Formula("newton_cooling", name="Newton's law of cooling", kind="law",
+                       equation="q = h*A_s*(T_s - T_inf)", output="q",
+                       symbols={"q": {"units": "W"}, "h": {"units": "W/m^2/K"},
+                                "A_s": {"units": "m^2"}, "T_s": {"units": "K"},
+                                "T_inf": {"units": "K"}})
         f(h=..., A_s=..., T_s=..., T_inf=...)     # q
         f.evaluate("h", q=..., A_s=..., T_s=..., T_inf=...)
-        f.solved_for("T_s")                        # a Formula, rearranged
+        f.solved_for("T_s")                        # a formula, rearranged
         f.show(q="qdot_conv", T_s="T[2]")          # with a notebook's names
         print(f.code())                            # plain Python to paste
 
@@ -752,18 +763,22 @@ class Formula:
         ``alt`` and ``credit``
     :param charts: charts of it worked out from the equation, as a
         textbook plots one: tables with ``caption``, ``x`` and ``sweep``
-        (see :mod:`kilojoule.formulas._charts`)
-    :param set: the name of the set it belongs to (default ``"session"``)
+    :param schema: the version of the fields' layout it's written in
+    :param set: the name of the set it belongs to
+    :param source: the file it comes from, if it comes from one
     :raises FormulaError: if a field isn't valid
     """
 
     _kj_formula = True  # how display.Equation recognizes one
 
-    def __init__(self, id, *, name, kind, equation=None, output=None, display=None,
-                 description="", note="", instructions="", assumptions=(), range=(),
-                 references=(), applies_to=None, symbols=None, constants=None, intermediates=None,
-                 options=None, cases=(), function_of=None, examples=(), aliases=(), see_also=(),
-                 figures=(), charts=(), schema=SCHEMA, set="session", source=None):
+    def __init__(self, id: str, *, name: str, kind: str, equation: str | None = None, output: str | None = None,
+                 display: str | None = None, description: str = "", note: str = "", instructions: str = "",
+                 assumptions: Sequence[str] = (), range: Sequence[str] = (), references: Sequence = (),
+                 applies_to: dict | None = None, symbols: dict | None = None, constants: dict | None = None,
+                 intermediates: dict | None = None, options: dict | None = None, cases: Sequence[dict] = (),
+                 function_of: str | None = None, examples: Sequence[dict] = (), aliases: Sequence[str] = (),
+                 see_also: Sequence[str] = (), figures: Sequence[dict] = (), charts: Sequence[dict] = (),
+                 schema: int = SCHEMA, set: str = "session", source: str | Path | None = None) -> None:
         set_name, set = set, builtins.set  # the argument, then the builtin again
         where = str(source) if source else f"formula {id!r}"
         self.source_file = source
@@ -936,10 +951,12 @@ class Formula:
         return [a for a in self._annotations if textbook_of(a[0]) in (None, *chosen)]
 
     @property
-    def citations(self):
-        """Its sources as :class:`Citation` objects, its own first, then
-        those other sets added with ``extends`` (a textbook's only when
-        it's the notebook's)"""
+    def citations(self) -> list[Citation]:
+        """Its sources, each with where in the source it is
+
+        :returns: its own sources first, then those other sets added; a
+            textbook's only when it's the notebook's textbook
+        """
         return self._citations([("", self._references, self._set_references)] + [
             (s, _references(f.get("references", ()), s), refs) for s, f, refs in self._shown_annotations])
 
@@ -966,13 +983,12 @@ class Formula:
         return found
 
     @property
-    def references(self):
-        """Its sources as :class:`~kilojoule.references.Reference` objects
-        (those kiloJoule or its set has)"""
+    def references(self) -> list[Reference]:
+        """Its sources, as kiloJoule's list of references has them"""
         return [c.reference for c in self.citations if c.reference is not None]
 
     @property
-    def source(self):
+    def source(self) -> str:
         """Its sources in short: ``"Hilpert (1933); Knudsen and Katz (1958)"``"""
         return "; ".join(c.short for c in self.citations)
 
@@ -990,15 +1006,20 @@ class Formula:
         figure)"""
         return _charts.Charts(self, self._charts)
 
-    def plot(self, y=None, ax=None, **given):
-        """A chart of `y` (default: its output) against the one symbol
-        given as a range, ``(low, high)``, the others given as for a call;
-        a symbol or option given as a list gives a curve for each value::
+    def plot(self, y: str | None = None, ax: Any = None, **given: Any) -> Any:
+        """Plot one of its symbols against another::
 
             f.plot(h=(qty(1, "W/m^2/K"), qty(1000, "W/m^2/K")), k=k, t=t,
                    L=[qty(10, "mm"), qty(20, "mm")], profile="straight rectangular")
 
-        :returns: the matplotlib figure
+        Give one symbol as a range, ``(low, high)``, for the x axis, and the
+        others as for a call. A symbol or an option given as a list makes a
+        curve for each value.
+
+        :param y: the symbol to plot (default: its output)
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :param **given: the symbols' values and the options
+        :returns: the Matplotlib figure
         """
         return _charts.plot(self, y, ax, **given)
 
@@ -1013,8 +1034,8 @@ class Formula:
         return [n for n in [self.instructions] + [f.get("instructions", "") for _, f, _ in self._shown_annotations]
                 if n]
 
-    def related(self):
-        """The formulas its ``see_also`` names, those the library finds"""
+    def related(self) -> list[Formula]:
+        """The formulas it names as related, those the library has"""
         from ._sets import library
 
         found = []
@@ -1346,10 +1367,14 @@ class Formula:
                 options[key] = given[0]
         return options
 
-    def case(self, **given):
-        """The :class:`Case` that applies to `given` (values and options)
+    def case(self, **given: Any) -> Case:
+        """The case that applies to some values and options
 
-        :raises ValueError: if none applies, or a value it depends on isn't given
+        :param **given: the symbols' values and the options the cases depend
+            on
+        :returns: the case, with its coefficients
+        :raises ValueError: if none applies, or a value it depends on isn't
+            given
         """
         values, options = self._split(given)
         found = self._candidates(values, options)
@@ -1392,39 +1417,37 @@ class Formula:
             return False
         return all(not self._missing(c, have) for c in found)
 
-    def evaluate(self, target, /, *, bounds=None, **given):
-        """The value of `target`, any symbol of the equation, from the
-        others' values
+    def evaluate(self, target: str, /, *, bounds: tuple | None = None, **given: Any) -> Quantity:
+        """Find any symbol of the equation from the others' values::
 
-        When `target` is a side by itself, that's the other side's value.
-        Otherwise it's found numerically: every sign change of the
-        residual within `bounds` (default: the range the conditions give
-        `target`, else a wide one) is narrowed to a root, and a root in
-        the stated range is preferred.
+            f.evaluate("h", q=..., A_s=..., T_s=..., T_inf=...)
 
-        A value outside the formula's range warns
-        (:class:`FormulaRangeWarning`); ``params["formulas.out_of_range"]``
-        can make it an error or turn it off.
+        When the symbol is a side of the equation by itself, the result is
+        the other side's value. Otherwise it's found numerically: each place
+        the two sides cross within `bounds` is narrowed to a root, and a root
+        in the formula's stated range is preferred.
 
-        Values may be arrays, which broadcast as numpy's do: the result
-        is an array of the same shape, each element found from the
-        others' elements, each in its own case (laminar and turbulent
-        Reynolds numbers in one array) and solved for on its own when it
-        has to be found numerically. A value out of range warns once, for
-        the whole array.
+        A value outside the formula's range warns; the
+        ``formulas.out_of_range`` setting can make that an error, or turn it
+        off.
+
+        Values can be arrays. The result is then an array of the same shape,
+        each element found from the others' elements, each in its own case:
+        laminar and turbulent Reynolds numbers can be in one array.
 
         A symbol given as an independent variable, ``kj.Variable("m")``,
-        makes the result a function of it, as does leaving out the
-        formula's ``function_of`` symbol when finding its output: see
-        :meth:`function`.
+        makes the result a function of it: see :meth:`function`.
 
         :param target: the symbol to find
-        :param bounds: ``(low, high)`` to look for it in, numbers in its
-            declared units or quantities
-        :returns: a quantity in `target`'s declared units
-        :raises TypeError: if a symbol is missing or isn't valid
-        :raises ValueError: if no case applies, or no root (or more than
-            one) is found
+        :param bounds: where to look for it, ``(low, high)``: numbers in its
+            units, or quantities (default: the range the formula's conditions
+            give it, or else a wide one)
+        :param **given: the other symbols' values, and the options
+        :returns: the value, in the symbol's own units
+        :raises TypeError: if a symbol is missing, or isn't one of the
+            formula's
+        :raises ValueError: if no case applies, or no root is found, or more
+            than one
         """
         # a list of quantities, [qty(10, "mm"), qty(20, "mm")], is an array of them
         given = {name: _broadcast.as_array(value) for name, value in given.items()}
@@ -1450,21 +1473,20 @@ class Formula:
             pass  # cases differ between elements, or it's solved for numerically
         return self._evaluate_each(target, bounds, given, shape)
 
-    def function(self, target, of, variable=None, /, **given):
-        """`target` as a function of the symbol `of`, the other symbols
-        given: called with a value of `of` (or an array of them), it gives
-        `target` there
+    def function(self, target: str, of: str, variable: Any = None, /, **given: Any) -> Any:
+        """One of its symbols as a function of another, the rest given
 
-        When every value given is a single one, it's a solved function,
-        as the solver gives (``kj.d(f)/kj.d(x)`` and ``kj.Integral`` take
-        it, and ``%%kilojoule`` shows its closed form). When some are
-        arrays, it's a :class:`FunctionArray`: one function for each of
-        their elements, and its value at a point has their shape followed
-        by the point's.
+        Called with a value of `of`, or an array of them, the function gives
+        `target` there. ``kj.d(f)/kj.d(x)`` and ``kj.Integral`` take it, and a
+        ``%%kilojoule`` cell shows its formula. When some of the values given
+        are arrays, there's a function for each of their elements.
 
+        :param target: the symbol the function gives
         :param of: the symbol it's a function of
-        :param variable: the independent variable, ``kj.Variable(...)``
-            (default: a new one, named `of`, in `of`'s units)
+        :param variable: the independent variable, from ``kj.Variable()``
+            (default: a new one, named for `of`, in its units)
+        :param **given: the other symbols' values, and the options
+        :returns: the function
         """
         from .._showcalc import calculus
 
@@ -1727,10 +1749,13 @@ class Formula:
             self._warn_range({**values, target: value})
         return value
 
-    def balance(self, **given):
-        """Whether the sides agree for `given`, every symbol's value: a
-        :class:`Balance`, true when they agree within
-        ``display.check_tolerance``"""
+    def balance(self, **given: Any) -> Balance:
+        """Check whether the two sides agree for a value of every symbol
+
+        :param **given: every symbol's value, and the options
+        :returns: the two sides' values; it's true when they agree within the
+            ``display.check_tolerance`` setting
+        """
         _sources.record_formula(self)
         self._need_equation()
         values, options = self._split(given)
@@ -1742,9 +1767,13 @@ class Formula:
         self._warn_range(values)
         return Balance(self, lhs, rhs)
 
-    def check(self, **given):
-        """Each condition of its range, met or not for `given`, or not
-        checked because a name it needs isn't given: a :class:`RangeCheck`"""
+    def check(self, **given: Any) -> RangeCheck:
+        """Check some values against the formula's range
+
+        :param **given: the symbols' values, and the options
+        :returns: each condition of the range, with whether it's met, isn't
+            met, or wasn't checked because a value it needs wasn't given
+        """
         values, _ = self._split(given)
         magnitudes = self._magnitudes(values)
         return RangeCheck(self, [(c, c.holds(magnitudes)) for c in self.range])
@@ -1888,15 +1917,16 @@ class Formula:
 
     # ----------------------------------------------------------- rearranging
 
-    def solved_for(self, target):
-        """It rearranged for `target`, with sympy: a :class:`Formula`
-        whose output is `target`, with the same cases, range and sources
+    def solved_for(self, target: str) -> Formula | list[Formula]:
+        """The formula rearranged for another of its symbols, with algebra
 
-        :returns: the formula, or a list of formulas when there's more
-            than one root (when its cases have equations of their own, each
-            must have one)
-        :raises ValueError: if sympy finds no closed form; evaluate()
-            still finds a value numerically
+        The result has the same cases, range and sources.
+
+        :param target: the symbol to solve for
+        :returns: the rearranged formula; or a list of them, when there's
+            more than one root
+        :raises ValueError: if there's no closed form. :meth:`evaluate` still
+            finds a value numerically
         """
         self._need_equation()
         if target not in self.equation_symbols:
@@ -1998,18 +2028,23 @@ class Formula:
 
     # --------------------------------------------------------------- showing
 
-    def show(self, /, *, show=None, box=False, emph=False, hide=False, label=None, note=True,
-             **symbols):
-        """It as an :class:`~kilojoule.display.Equation`, shown where it's
-        created as an Equation is
+    def show(self, /, *, show: str | None = None, box: bool = False, emph: bool = False, hide: bool = False,
+             label: str | None = None, note: bool = True, **symbols: Any) -> Equation:
+        """Show the formula as an equation, with the notebook's own names::
 
-        Each keyword names one of its symbols: a string is the notebook's
-        expression for it (``Re_D="Re_D_air"``, ``h_i="h[1]"``), read from
-        the namespace this is called in; a number or quantity is its
-        value. An option (``process="cooling"``) picks a case.
+            f.show(q="qdot_conv", T_s="T[2]", show="sn")
 
-        :param show: ``"s"``, ``"n"`` or ``"sn"``, as for Equation
-        :param note: put its note and source under it
+        :param show: the forms shown: ``"s"`` in symbols, ``"n"`` with the
+            known values in place, or ``"sn"`` for both
+        :param box: ``True`` boxes the last line
+        :param emph: ``True`` puts the last line in the emphasis style
+        :param hide: ``True`` doesn't show it
+        :param label: a label, which numbers the equation
+        :param note: ``False`` leaves out its note and its source
+        :param **symbols: the notebook's expression for each of its symbols,
+            as text (``Re_D="Re_D_air"``, ``h_i="h[1]"``), or a value; an
+            option (``process="cooling"``) picks a case
+        :returns: the equation, which is shown where it's made
         """
         from .. import display
 
@@ -2214,10 +2249,11 @@ class Formula:
             values.insert(0, "$" + " = ".join(_render_latex(side, latex) for side in case.sides) + "$")
         return f"{self._when_latex(case)}: {', '.join(values)}"
 
-    def markdown(self):
-        """Everything about it as Markdown: the general form, note, cases,
-        figures (as text: their captions and files), range, assumptions,
-        symbols, instructions, sources and a link to its docs"""
+    def markdown(self) -> str:
+        """Everything about the formula, as Markdown: its general form, note,
+        cases, figures, range, assumptions, symbols, instructions and sources,
+        and a link to its docs
+        """
         head, tail = self._markdown_parts()
         figures = self.figures
         listed = ""
@@ -2330,9 +2366,10 @@ class Formula:
         return re.sub(r"[^a-z0-9]+", "-", f"formula-{self.set}-{self.id}".lower()).strip("-")
 
     @property
-    def docs_url(self):
-        """The web address of its section in its set's docs, or ``None``
-        if the set has no docs page (set.toml's ``docs``)"""
+    def docs_url(self) -> str | None:
+        """The web address of the formula's entry in its set's docs, or
+        ``None`` if the set has no docs page
+        """
         from ._sets import library
 
         formula_set = library.sets().get(self.set)
@@ -2341,8 +2378,8 @@ class Formula:
         page = formula_set.docs_url
         return f"{page}#{self.anchor}" if page else None
 
-    def info(self):
-        """Print everything about it"""
+    def info(self) -> None:
+        """Print everything about the formula"""
         print(self.markdown())
 
     def __repr__(self):
@@ -2350,36 +2387,40 @@ class Formula:
 
     # ------------------------------------------------------------------ code
 
-    def code(self, target=None, names=None, style="python", **options):
-        """Text to paste that computes it without kiloJoule: comments with
-        its source, range and notes, its cases as ``if``/``elif``, then the
-        equation
+    def code(self, target: str | None = None, names: dict[str, str] | None = None, style: str = "python",
+             **options: Any) -> str:
+        """Code to paste that computes the formula without kiloJoule
 
-        :param target: the symbol to compute (default: its output); another
-            symbol needs a closed form (:meth:`solved_for`)
-        :param names: symbol -> the name to use in the code
-        :param style: ``"python"``, or ``"kilojoule"`` for a ``%%kilojoule``
-            cell: the general form on a ``#=`` line, the source as a
-            Markdown string
-        :param options: choices (``process="cooling"``), written in place
-            of the cases that depend on them
+        It has comments with the formula's source, range and notes, its cases
+        as ``if`` and ``elif``, then the equation.
+
+        :param target: the symbol to compute (default: its output). Another
+            symbol needs a closed form, as :meth:`solved_for` gives
+        :param names: the name to use in the code for each symbol
+        :param style: ``"python"``; or ``"kilojoule"`` for a ``%%kilojoule``
+            cell, with the general form on a ``#=`` line and the source as
+            text
+        :param **options: the options chosen (``process="cooling"``), written
+            in place of the cases that depend on them
+        :returns: the code, as text
         """
         from ._code import code
 
         return code(self, target=target, names=names or {}, style=style, options=options)
 
-    def template(self, target=None, prefix="kj.formulas", **options):
-        """A call to paste into a notebook, one argument a line, each a
-        ``...`` placeholder with what it is and its units in a comment.
-        Options list their choices; a symbol with a default, or one only
-        a range check uses, is commented out, to give when needed.
+    def template(self, target: str | None = None, prefix: str = "kj.formulas", **options: Any) -> str:
+        """A call to the formula to paste into a notebook, with a line for
+        each argument
 
-        :param target: the symbol to find (default: its output);
-            another, or for a formula with no output its first symbol,
-            calls :meth:`evaluate`
-        :param prefix: how the notebook reaches the library
-        :param options: choices (``geometry="sphere"``) to write in; the
+        Each argument is a ``...`` to fill in, with what it is and its units
+        in a comment. An option lists its choices. A symbol that has a
+        default, or that only a range check uses, is commented out.
+
+        :param target: the symbol to find (default: its output)
+        :param prefix: how the notebook reaches the formulas
+        :param **options: options to write in (``geometry="sphere"``); the
             symbols only the other choices use are left out
+        :returns: the call, as text
         """
         from ._code import template
 

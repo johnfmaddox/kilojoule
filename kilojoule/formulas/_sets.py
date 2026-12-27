@@ -31,6 +31,8 @@ so one broken file doesn't hide every formula; ``formulas.validate()``
 lists every problem.
 """
 
+from __future__ import annotations
+
 import difflib
 import importlib.metadata
 import importlib.resources
@@ -42,6 +44,10 @@ from pathlib import Path
 
 from . import _figures
 from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references, unknown_fields
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from ._search import FormulaList
 
 logger = logging.getLogger(__name__)
 
@@ -60,18 +66,38 @@ RESERVED_NAMES = frozenset({
 
 
 class FormulaFileWarning(UserWarning):
-    """A formula file or set that couldn't be read, and was skipped"""
+    """The warning for a formula file, or a set, that couldn't be read and
+    was left out
+    """
 
 
 class FormulaSet:
-    """A named group of formulas, from one folder (or added in a session)
+    """A named group of formulas: those of one folder, or those added in a
+    notebook
 
-    ``formulas.heat_transfer.hilpert`` reaches a formula through its set;
-    iterating gives its formulas.
+    ``kj.formulas.heat_transfer.hilpert`` reaches a formula through its
+    set, and a loop over the set goes through its formulas.
+
+    :ivar name: the set's name, such as ``"heat_transfer"``
+    :ivar place: where it comes from: ``"built-in"``, ``"package"``,
+        ``"user"``, ``"project"`` or ``"session"``
+    :ivar path: its folder
+    :ivar title: its title
+    :ivar description: what it covers
+    :ivar version: its version
+    :ivar applies_to: what its formulas can apply to: each key, with the
+        values it can take
+    :ivar references: the sources its formulas can cite, by key
+    :ivar formulas: its formulas, by ID
+    :ivar subsets: the sets inside it, by name, such as a textbook's
+    :param docs: the web address of its page of docs
+    :param implicit: ``True`` for a folder of subsets with no formulas of
+        its own
     """
 
-    def __init__(self, name, place, path=None, title="", description="", version="",
-                 applies_to=None, references=None, docs="", implicit=False):
+    def __init__(self, name: str, place: str, path: Path | None = None, title: str = "", description: str = "",
+                 version: str = "", applies_to: dict | None = None, references: dict | None = None, docs: str = "",
+                 implicit: bool = False) -> None:
         self.name = name
         #: ``"built-in"``, ``"package"``, ``"user"``, ``"project"`` or ``"session"``
         self.place = place
@@ -97,10 +123,11 @@ class FormulaSet:
         self.implicit = implicit
 
     @property
-    def docs_url(self):
-        """The web address of its docs page: set.toml's ``docs``, or for a
-        built-in set its page in kiloJoule's docs (``params["formulas.docs_url"]``);
-        ``None`` if it has none"""
+    def docs_url(self) -> str | None:
+        """The web address of the set's page of docs: the one its
+        ``set.toml`` gives, or for a built-in set its page in kiloJoule's
+        docs; ``None`` if it has none
+        """
         if self._docs:
             return self._docs
         if self.place == "built-in":
@@ -138,14 +165,24 @@ class FormulaSet:
         subsets = f", {len(self.subsets)} subsets" if self.subsets else ""
         return f"<FormulaSet {self.name!r} ({self.place}): {len(self)} formulas{subsets}>"
 
-    def search(self, text=""):
-        """Its formulas matching `text`, as :func:`kilojoule.formulas.search` finds them"""
+    def search(self, text: str = "") -> FormulaList:
+        """The set's formulas that match some words, as
+        :func:`kilojoule.formulas.search` finds them
+
+        :param text: the words to look for
+        :returns: the formulas that match
+        """
         from ._search import FormulaList
 
         return FormulaList(self).search(text)
 
-    def where(self, **conditions):
-        """Its formulas that fit `conditions`: see :meth:`FormulaList.where`"""
+    def where(self, **conditions: Any) -> FormulaList:
+        """The set's formulas that fit some conditions
+
+        :param **conditions: the conditions, as :meth:`FormulaList.where`
+            takes them
+        :returns: the formulas that fit
+        """
         from ._search import FormulaList
 
         return FormulaList(self).where(**conditions)

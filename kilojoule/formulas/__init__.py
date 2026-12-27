@@ -51,6 +51,8 @@
     formula's range does: ``"warn"`` (default), ``"error"`` or ``"ignore"``.
 """
 
+from __future__ import annotations
+
 import warnings
 from pathlib import Path
 
@@ -63,6 +65,7 @@ from ._formula import (
 from . import _figures
 from ._search import FormulaList
 from ._sets import FormulaFileWarning, FormulaSet, library as _library, read_root
+from typing import Any
 
 __all__ = [
     "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
@@ -71,25 +74,35 @@ __all__ = [
 ]
 
 
-def get(name):
-    """The formula named `name`: ``"heat_transfer.hilpert"``, ``"hilpert"``,
-    or a name or alias, case and dashes ignored (``"Dittus–Boelter"``)
+def get(name: str) -> Formula:
+    """A formula, by its name or its ID
 
+    :param name: the formula's full ID (``"heat_transfer.hilpert"``), its
+        ID alone (``"hilpert"``), or one of its names
+        (``"Dittus–Boelter"``); capitals and dashes don't matter
+    :returns: the formula
     :raises KeyError: if there's none, or more than one set has it
     """
     return _library.get(name)
 
 
-def search(text="", **conditions):
-    """The formulas whose name, aliases, ID, output, description,
-    ``applies_to`` values or assumptions have every word of `text` (any order, case and accents
-    ignored), narrowed by `conditions` as :meth:`FormulaList.where`
-    narrows: ``key=value`` for an ``applies_to`` key, or ``symbol=value``
+def search(text: str = "", **conditions: Any) -> FormulaList:
+    """Find formulas by words::
 
-    ``formulas.search()`` lists every formula. Shown, the result is a
-    table with the ``applies_to`` keys and ranges left to narrow by under it.
+        kj.formulas.search("cylinder cross flow")
+        kj.formulas.search("Nusselt", flow="external", Re_D=2e4)
 
-    :returns: a :class:`FormulaList`
+    A formula matches when its name, ID, output, description, what it
+    applies to or its assumptions have every word, in any order; capitals
+    and accents don't matter. With no words, every formula is listed.
+    Shown, the result is a table, with what's left to narrow it by under
+    it.
+
+    :param text: the words to look for
+    :param **conditions: what the formulas must fit, as
+        :meth:`FormulaList.where` takes them: ``flow="external"`` for what
+        a formula applies to, ``Re_D=2e4`` for a value its range must admit
+    :returns: the formulas found
     """
     from ._search import search as _search
 
@@ -97,60 +110,77 @@ def search(text="", **conditions):
     return _search(every, text, **conditions)
 
 
-def browse(text="", **conditions):
-    """Widgets to search the formulas with: words, a drop-down for each
-    ``applies_to`` key with the number of formulas each value leaves,
-    and values of symbols with ranges. Pick a formula to see it and a
-    call to paste; the search is written as a line of code to keep.
-    ``browse("Nusselt", flow="external")`` starts from a search.
+def browse(text: str = "", **conditions: Any) -> Any:
+    """Search the formulas with boxes and lists, in a notebook
 
-    Needs ipywidgets (``pip install "kilojoule[widgets]"``); without it,
-    it warns and gives :func:`search`'s table.
+    There's a box for words, a list for each thing a formula can apply
+    to, with the number of formulas each choice leaves, and boxes for the
+    values of symbols that have ranges. Pick a formula to see it, with a
+    call to paste. The search is also written as a line of code to keep.
+
+    It needs ipywidgets (``pip install "kilojoule[widgets]"``). Without
+    it, it warns and gives the table :func:`search` gives.
+
+    :param text: words to start the search with
+    :param **conditions: what the formulas must fit, as
+        :meth:`FormulaList.where` takes them: ``flow="external"`` for what
+        a formula applies to, ``Re_D=2e4`` for a value its range must admit
+    :returns: the browser, which a cell that ends with it shows
     """
     from ._browse import browse as _browse
 
     return _browse(text, **conditions)
 
 
-def add(formula):
-    """Add a :class:`Formula` defined in the notebook, for this session;
-    adding one again with the same set and ID replaces it
+def add(formula: Formula) -> Formula:
+    """Add a formula defined in the notebook, until the kernel restarts
 
+    Adding one with the same set and ID again replaces it.
+
+    :param formula: the formula, a :class:`Formula`
     :returns: the formula
     """
     return _library.add(formula)
 
 
-def reload():
-    """Read every formula file again: after adding or editing one, or
-    changing the working folder"""
+def reload() -> None:
+    """Read every formula file again: after you add or change one, or
+    change the folder you're working in
+    """
     _library.reload()
 
 
-def sets():
-    """name -> :class:`FormulaSet`, every set found"""
+def sets() -> dict[str, FormulaSet]:
+    """Every formula set there is
+
+    :returns: the sets, by name
+    """
     return dict(_library.sets())
 
 
-def ids():
-    """Every formula's full ID, ``"set.id"``"""
+def ids() -> list[str]:
+    """Every formula's full ID, such as ``"heat_transfer.hilpert"``"""
     return _library.ids()
 
 
-def problems():
-    """The formula files that couldn't be read, ``(path, message)`` pairs"""
+def problems() -> list[tuple]:
+    """The formula files that couldn't be read, and so were left out
+
+    :returns: each file with the reason, as ``(path, message)``
+    """
     return _library.problems
 
 
-def validate(path=None):
-    """Problems with formula files, as messages: every set found, or the
-    sets in the folder `path`
+def validate(path: str | Path | None = None) -> list[str]:
+    """Check formula files, and say what's wrong with them
 
-    Beyond reading each file it checks that every reference is found,
-    ``applies_to`` values are ones the set declares, the sides of each equation
-    have the same dimensions, and every example gives the value it expects.
+    Beyond reading each file, it checks that every reference is found,
+    that what a formula applies to is something its set declares, that
+    the sides of each equation have the same dimensions, and that every
+    example gives the value it expects.
 
-    :returns: a list of messages; empty when there's nothing wrong
+    :param path: a folder of formula sets (default: every set there is)
+    :returns: what's wrong, a message each; empty when nothing is
     """
     if path is None:
         found = list(_library.sets().values())

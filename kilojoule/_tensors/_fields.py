@@ -15,6 +15,10 @@ each coordinate given. How they're shown on a ``%%kilojoule`` line is
 :mod:`kilojoule._showcalc.nabla`'s.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import numpy as np
 
 from . import _matrix
@@ -34,7 +38,7 @@ class Coordinates:
     angles = ()
     title = ""
 
-    def __init__(self, *variables, **named):
+    def __init__(self, *variables: Any, **named: Any) -> None:
         from .._showcalc import calculus
 
         name = type(self).__name__
@@ -127,16 +131,29 @@ class Coordinates:
 
 class Cartesian(Coordinates):
     """Cartesian coordinates: ``kj.Cartesian(x, y, z)``, or two or one of
-    them for a field that depends on no other"""
+    them for a field that depends on no other
+
+    :param *variables: the independent variables, from ``kj.Variable()``,
+        in the system's order
+    :param **named: a variable by its coordinate's name, to leave out the
+        ones before it
+    """
 
     roles = ("x", "y", "z")
     title = "Cartesian"
 
 
 class Cylindrical(Coordinates):
-    """Cylindrical coordinates: ``kj.Cylindrical(r, theta, z)``. For a
-    field that depends on r alone, ``kj.Cylindrical(r)``; on r and z,
-    ``kj.Cylindrical(r, z=z)``"""
+    """Cylindrical coordinates: ``kj.Cylindrical(r, theta, z)``
+
+    For a field that depends on r alone, ``kj.Cylindrical(r)``; on r and
+    z, ``kj.Cylindrical(r, z=z)``.
+
+    :param *variables: the independent variables, from ``kj.Variable()``,
+        in the system's order
+    :param **named: a variable by its coordinate's name, to leave out the
+        ones before it
+    """
 
     roles = ("r", "theta", "z")
     angles = ("theta",)
@@ -151,9 +168,16 @@ class Cylindrical(Coordinates):
 
 
 class Spherical(Coordinates):
-    """Spherical coordinates: ``kj.Spherical(r, theta, phi)``, θ the angle
-    from the z axis and φ the one around it. For a field that depends on r
-    alone, ``kj.Spherical(r)``"""
+    """Spherical coordinates: ``kj.Spherical(r, theta, phi)``, with θ the
+    angle from the z axis and φ the angle around it
+
+    For a field that depends on r alone, ``kj.Spherical(r)``.
+
+    :param *variables: the independent variables, from ``kj.Variable()``,
+        in the system's order
+    :param **named: a variable by its coordinate's name, to leave out the
+        ones before it
+    """
 
     roles = ("r", "theta", "phi")
     angles = ("theta", "phi")
@@ -339,12 +363,17 @@ def _vector(items):
 # ---------------------------------------------------------------- operators
 
 
-def grad(f, coordinates=None):
-    """The gradient of scalar field `f`, ∇f: a vector with a component for
-    each of `coordinates`
+def grad(f: Any, coordinates: Coordinates | None = None) -> Any:
+    """The gradient of a scalar field, ∇f: a vector with a component for
+    each coordinate
 
-    :param coordinates: ``kj.Cartesian(x, y)``, ``kj.Cylindrical(...)`` or
+    :param f: the field: an expression of the coordinates' variables
+    :param coordinates: the coordinates the field is a function of:
+        ``kj.Cartesian(x, y)``, ``kj.Cylindrical(...)`` or
         ``kj.Spherical(...)``
+    :returns: the gradient, a vector
+    :raises TypeError: without coordinates, or for a field that isn't a
+        scalar
     """
     coordinates = _coordinates(coordinates, "grad")
     f = _field(f, "grad")
@@ -373,11 +402,18 @@ def _div(parts, coordinates):
     return _sum(terms)
 
 
-def div(field, coordinates=None):
-    """The divergence of vector field `field`, ∇·F: a scalar. Of a tensor
-    field, in Cartesian coordinates, the vector ∂σ_ji/∂x_j.
+def div(field: Any, coordinates: Coordinates | None = None) -> Any:
+    """The divergence of a vector field, ∇·F: a scalar
 
-    :param coordinates: as for :func:`grad`
+    Of a tensor field, in Cartesian coordinates, it's the vector
+    ∂σ_ji/∂x_j.
+
+    :param field: the field: a vector, or a matrix for a tensor field
+    :param coordinates: the coordinates the field is a function of:
+        ``kj.Cartesian(x, y)``, ``kj.Cylindrical(...)`` or
+        ``kj.Spherical(...)``
+    :returns: the divergence
+    :raises TypeError: without coordinates
     """
     coordinates = _coordinates(coordinates, "div")
     size = _matrix.shape(field)
@@ -426,12 +462,18 @@ def _negative(value):
     return value if _matrix._is_zero(value) else -value
 
 
-def curl(field, coordinates=None):
-    """The curl of vector field `field`, ∇×F: a vector of three
-    components, whatever the number of `coordinates`. In a plane, only the
-    third isn't 0.
+def curl(field: Any, coordinates: Coordinates | None = None) -> Any:
+    """The curl of a vector field, ∇×F: a vector of three components,
+    however many coordinates there are
 
-    :param coordinates: as for :func:`grad`
+    For a field in a plane, only the third component isn't 0.
+
+    :param field: the field, a vector
+    :param coordinates: the coordinates the field is a function of:
+        ``kj.Cartesian(x, y)``, ``kj.Cylindrical(...)`` or
+        ``kj.Spherical(...)``
+    :returns: the curl, a vector
+    :raises TypeError: without coordinates
     """
     coordinates = _coordinates(coordinates, "curl")
     found = [tidy(item) for item in _curl(_components(field, coordinates, "curl"), coordinates)]
@@ -439,12 +481,19 @@ def curl(field, coordinates=None):
     return _vector([zero if _matrix._is_zero(item) else item for item in found])
 
 
-def laplacian(f, coordinates=None):
-    """The Laplacian of field `f`, ∇²f: ∇·∇f of a scalar, and
-    ∇(∇·F) − ∇×(∇×F) of a vector, which in Cartesian coordinates is the
-    Laplacian of each component
+def laplacian(f: Any, coordinates: Coordinates | None = None) -> Any:
+    """The Laplacian of a field, ∇²f
 
-    :param coordinates: as for :func:`grad`
+    Of a scalar it's ∇·∇f. Of a vector it's ∇(∇·F) − ∇×(∇×F), which in
+    Cartesian coordinates is the Laplacian of each component.
+
+    :param f: the field: a scalar or a vector
+    :param coordinates: the coordinates the field is a function of:
+        ``kj.Cartesian(x, y)``, ``kj.Cylindrical(...)`` or
+        ``kj.Spherical(...)``
+    :returns: the Laplacian: a scalar for a scalar, a vector for a
+        vector
+    :raises TypeError: without coordinates
     """
     coordinates = _coordinates(coordinates, "laplacian")
     f = _field(f, "laplacian")

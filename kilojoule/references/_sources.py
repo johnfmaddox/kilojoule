@@ -35,6 +35,8 @@
     out is logged and left out.
 """
 
+from __future__ import annotations
+
 import contextlib
 import contextvars
 import functools
@@ -45,6 +47,10 @@ import sys
 from collections import namedtuple
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from . import Reference
 
 logger = logging.getLogger(__name__)
 
@@ -501,26 +507,24 @@ def _first_last(author):
 # ------------------------------------------------------------------ the list
 
 class Sources:
-    """The sources a notebook has used since :func:`kilojoule.setup`: the
-    equations and correlations of :mod:`kilojoule.formulas` it called,
-    the property data it evaluated, and the software, each with what it
-    was used for. Put it in a notebook's last cell::
+    """The sources a notebook has used since ``kj.setup()``: the formulas
+    it called, the property data it looked up, and the software, each with
+    what it was used for
+
+    Put it in a notebook's last cell::
 
         kj.Sources()
 
-    :param software: ``"data"`` for kiloJoule and the libraries that
-        supplied values (CoolProp, PYroMat); ``"all"`` for those and the
-        rest of kiloJoule's stack that's loaded (Pint, NumPy, SymPy,
-        SciPy, pandas, Matplotlib); ``None`` for no software
-        (Default value = "data")
+    It lists what was used up to the moment it's made. ``str()`` gives the
+    list as text.
 
-    It's a snapshot: sources used after it's made aren't in it.
-    ``.references`` lists the :class:`~kilojoule.references.Reference`
-    objects, ``.bibtex()`` gives them as BibTeX, ``.markdown()`` and
-    ``str()`` as text.
+    :param software: which software to list: ``"data"`` for kiloJoule and
+        the libraries the values came from (CoolProp, PYroMat); ``"all"``
+        for those and the rest that's loaded (Pint, NumPy, SymPy, SciPy,
+        pandas, Matplotlib); ``None`` for none
     """
 
-    def __init__(self, software="data"):
+    def __init__(self, software: str | None = "data") -> None:
         entries = {key: _Use(u.reference, u.kind, {s: list(d) for s, d in u.uses.items()})
                    for key, u in _USED.items()}
         table_software = {}
@@ -542,9 +546,10 @@ class Sources:
                 self.sections[heading] = sorted(uses, key=_sort_key)
 
     @property
-    def references(self):
-        """Every :class:`~kilojoule.references.Reference` in the list, in
-        the order shown, software last"""
+    def references(self) -> list[Reference]:
+        """Every source in the list, in the order it's shown, the software's
+        last
+        """
         refs = [u.reference for uses in self.sections.values() for u in uses]
         return refs + [s.reference for s in self.software if s.reference not in refs]
 
@@ -554,12 +559,16 @@ class Sources:
     def __iter__(self):
         return iter(self.references)
 
-    def bibtex(self):
+    def bibtex(self) -> str:
         """Every source as a BibTeX entry, for a ``.bib`` file"""
         return "\n\n".join(ref.bibtex() for ref in self.references) + "\n"
 
-    def markdown(self, heading="Sources"):
-        """The list as Markdown, under a heading (``None`` for none)"""
+    def markdown(self, heading: str | None = "Sources") -> str:
+        """The list as Markdown
+
+        :param heading: the heading to put over it; ``None`` for no heading
+        :returns: the Markdown
+        """
         lines = [f"### {heading}", ""] if heading else []
         if not self.sections and not self.software:
             return "\n".join(lines + ["No sources used since `kj.setup()`."])

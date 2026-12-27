@@ -10,11 +10,14 @@ as a beam's stiffness matrix (kN/m, kN and kN·m), is a
 :class:`MixedArray` of quantities.
 """
 
+from __future__ import annotations
+
 import ast
 import contextlib
 import contextvars
 import operator
 import types
+from typing import Any
 
 import numpy as np
 
@@ -285,19 +288,21 @@ def _made(what, values, units, dimensions):
     return collected(items)
 
 
-def vector(values, units=None):
-    """A vector: ``kj.vector([3, 0, 5], "kN")``, or its elements with
-    their own units, ``kj.vector([5*kN, 0, 2*kN])``
+def vector(values: Any, units: str | None = None) -> Any:
+    """A vector, from its elements::
 
-    A ``%%kilojoule`` line shows it as a column. An element can be an
-    unknown, ``kj.vector([0, kj.Unknown("mm"), kj.Unknown("mm")])``, for
-    the solver to find with the known ones. Elements of different
-    dimensions (a displacement and a rotation) keep their own units.
+        kj.vector([3, 0, 5], "kN")
+        kj.vector([5*kN, 0, 2*kN])                             # each with its own units
+        kj.vector([0, kj.Unknown("mm"), kj.Unknown("mm")])     # with unknowns to solve for
 
-    :param values: the elements: numbers, quantities or unknowns, or an
+    A ``%%kilojoule`` line shows it as a column. Elements of different
+    kinds, such as a displacement and a rotation, keep their own units.
+
+    :param values: the elements: numbers, quantities or unknowns; or an
         array
-    :param units: the units of the numbers, and those to convert
-        quantities to (Default value = None)
+    :param units: the units of the numbers, and the units to convert
+        quantities to
+    :returns: the vector
     """
     found = _made("vector", values, units, 1)
     if isinstance(found, MixedArray):
@@ -308,17 +313,19 @@ def vector(values, units=None):
     return found
 
 
-def matrix(rows, units=None):
-    """A matrix, from its rows: ``kj.matrix([[2, -1], [-1, 1]], "kN/mm")``,
-    or elements with their own units
+def matrix(rows: Any, units: str | None = None) -> Any:
+    """A matrix, from its rows: ``kj.matrix([[2, -1], [-1, 1]], "kN/mm")``
 
-    Elements of different dimensions (a beam's stiffness matrix, in kN/m,
-    kN and kN·m) keep their own units. They must belong together, as a
-    matrix that multiplies a vector has them: the units of each row times
-    those of each column. A 0 without units takes the ones that fit.
+    Elements of different kinds keep their own units, as a beam's
+    stiffness matrix has them, in kN/m, kN and kN·m. They must belong
+    together, the way a matrix that multiplies a vector needs: the units
+    of each row times those of each column. A 0 with no units takes the
+    ones that fit.
 
     :param rows: a list of rows, or an array with two dimensions
-    :param units: as for :func:`vector` (Default value = None)
+    :param units: the units of the numbers, and the units to convert
+        quantities to
+    :returns: the matrix
     :raises ValueError: for rows of different lengths, or units that
         don't belong together
     """
@@ -389,8 +396,12 @@ def _square(matrix, name):
         raise ValueError(f"kj.{name}(...) takes a square matrix, and this is {what}")
 
 
-def inv(matrix):
-    """The inverse of `matrix`, in one over its units"""
+def inv(matrix: Any) -> Any:
+    """The inverse of a matrix, in one over its units
+
+    :param matrix: a square matrix
+    :returns: its inverse
+    """
     from ..units import Quantity
 
     _square(matrix, "inv")
@@ -406,8 +417,12 @@ def inv(matrix):
     return np.linalg.inv(matrix)
 
 
-def det(matrix):
-    """The determinant of `matrix`, with its units"""
+def det(matrix: Any) -> Any:
+    """The determinant of a matrix, with its units
+
+    :param matrix: a square matrix
+    :returns: its determinant
+    """
     from ..units import Quantity
 
     _square(matrix, "det")
@@ -422,21 +437,35 @@ def det(matrix):
     return np.linalg.det(matrix)
 
 
-def norm(vector):
-    """The length of `vector`: the square root of the sum of its elements
-    squared"""
+def norm(vector: Any) -> Any:
+    """The length of a vector: the square root of the sum of its elements
+    squared
+
+    :param vector: the vector
+    :returns: its length, in its units
+    """
     return np.linalg.norm(vector)
 
 
-def dot(a, b):
-    """The dot product of vectors `a` and `b`"""
+def dot(a: Any, b: Any) -> Any:
+    """The dot product of two vectors
+
+    :param a: one vector
+    :param b: the other
+    :returns: the dot product, a single value
+    """
     if len(shape(a)) != 1 or len(shape(b)) != 1:
         raise ValueError("kj.dot(a, b) takes two vectors; the product of a matrix and a vector is K @ d")
     return a @ b
 
 
-def cross(a, b):
-    """The cross product of `a` and `b`, vectors of three elements"""
+def cross(a: Any, b: Any) -> Any:
+    """The cross product of two vectors of three elements
+
+    :param a: the first vector
+    :param b: the second
+    :returns: the cross product, a vector
+    """
     if shape(a) != (3,) or shape(b) != (3,):
         raise ValueError("kj.cross(a, b) takes two vectors of three elements")
     return collected(np.array([a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]], dtype=object)) \

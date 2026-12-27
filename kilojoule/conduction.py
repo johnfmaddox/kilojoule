@@ -24,6 +24,8 @@ or a heat flux. ::
 Heat rates are per unit depth (W/m), positive into the material.
 """
 
+from __future__ import annotations
+
 import logging
 import math
 import warnings
@@ -32,6 +34,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .units import Quantity
+from typing import Any, Callable, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -63,10 +66,19 @@ def _kelvin(value, what):
 
 @dataclass
 class Boundary:
-    """A boundary condition on a :class:`Grid`: what
-    :meth:`Grid.fix`, :meth:`Grid.convection` and :meth:`Grid.heat_flux`
-    return. After a solve, :attr:`heat_rate` is the heat it passes into
-    the material per unit depth."""
+    """A boundary condition on a :class:`Grid`: what :meth:`Grid.fix`,
+    :meth:`Grid.convection` and :meth:`Grid.heat_flux` give back
+
+    After the grid is solved, :attr:`heat_rate` is the heat the boundary
+    passes into the material.
+
+    :ivar grid: the grid it's on
+    :ivar kind: what it is: a fixed temperature, convection, or a heat
+        flux
+    :ivar where: the nodes or surfaces it's on, as it was given
+    :ivar values: its values, such as the coefficient and the fluid's
+        temperature
+    """
 
     grid: "Grid" = field(repr=False)
     kind: str
@@ -74,45 +86,64 @@ class Boundary:
     values: dict
 
     @property
-    def heat_rate(self):
+    def heat_rate(self) -> Quantity:
         """The heat this boundary passes into the material, per unit depth
-        (W/m), at the latest solution (negative: out of it)"""
+        (W/m), at the latest solution; negative when it leaves
+        """
         return self.grid.heat_rate(self)
 
 
 @dataclass
 class Transient:
-    """A transient solution: times `t` and node temperatures `T`, one 2-D
-    array per time (``T[n][j, i]`` at ``x[i]``, ``y[j]``)"""
+    """Temperatures in time, as :meth:`Grid.transient` gives them
+
+    :ivar t: the times
+    :ivar T: the nodes' temperatures at each time: ``T[n][j, i]`` is the
+        temperature at ``x[i]``, ``y[j]`` at time ``t[n]``
+    :ivar grid: the grid
+    """
 
     t: object
     T: object
     grid: "Grid" = field(repr=False)
 
-    def at(self, i, j):
-        """The temperature of node ``(i, j)`` (``x[i]``, ``y[j]``) at every time"""
+    def at(self, i: int, j: int) -> Quantity:
+        """One node's temperature at every time
+
+        :param i: the node's place along x: it's at ``x[i]``
+        :param j: the node's place along y: it's at ``y[j]``
+        :returns: its temperatures, one for each time
+        """
         return self.T[:, j, i]
 
 
 class Grid:
-    """A rectangle of material, `width` by `height`, divided into square
-    elements `dx` on a side, for two-dimensional conduction by finite
-    differences (see the module's notes)
+    """A rectangle of material divided into square elements, for
+    conduction in two dimensions by finite differences::
+
+        grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                  dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+        grid.fix(Quantity(100, "degC"), "left")
+        grid.convection(h, T_inf, "right")
+        T = grid.solve()
+
+    :attr:`x` and :attr:`y` are the nodes' coordinates, in `dx`'s units.
+    The temperatures, :attr:`T`, are an array with ``T[j, i]`` at ``x[i]``,
+    ``y[j]``, as Matplotlib's ``contourf(x, y, T)`` takes it, and ``nan``
+    where there's no material.
 
     :param width: the rectangle's size along x
-    :param height: its size along y; each a whole number of `dx`
-    :param dx: the elements' size, the spacing of the nodes (Δx = Δy)
-    :param k: thermal conductivity
-    :param rho: density, for :meth:`transient`
-    :param c_p: specific heat, for :meth:`transient`
-    :param origin: ``(x, y)`` of the lower left corner (default 0, 0)
-
-    Coordinates :attr:`x` and :attr:`y` are in `dx`'s units. Temperatures
-    :attr:`T` are a 2-D array, ``T[j, i]`` at ``x[i]``, ``y[j]`` (as
-    ``contourf(x, y, T)`` takes it), ``nan`` where there's no material.
+    :param height: its size along y. Each is a whole number of `dx`
+    :param dx: the elements' size, which is the spacing of the nodes
+    :param k: the material's thermal conductivity
+    :param rho: its density, for :meth:`transient`
+    :param c_p: its specific heat, for :meth:`transient`
+    :param origin: where the lower left corner is, ``(x, y)`` (default:
+        0, 0)
     """
 
-    def __init__(self, width, height, dx, k, rho=None, c_p=None, origin=None):
+    def __init__(self, width: Quantity, height: Quantity, dx: Quantity, k: Quantity, rho: Quantity | None = None,
+                 c_p: Quantity | None = None, origin: tuple[Quantity, Quantity] | None = None) -> None:
         self._length_units = str(dx.units) if hasattr(dx, "units") else "m"
         self.dx = _si(dx, "m", "dx").item()
         if not self.dx > 0:
@@ -141,13 +172,13 @@ class Grid:
     # ------------------------------------------------------------ geometry
 
     @property
-    def x(self):
-        """The nodes' x coordinates, in dx's units"""
+    def x(self) -> Quantity:
+        """The nodes' x coordinates, in the units `dx` was given in"""
         return Quantity(self._x, "m").to(self._length_units)
 
     @property
-    def y(self):
-        """The nodes' y coordinates, in dx's units"""
+    def y(self) -> Quantity:
+        """The nodes' y coordinates, in the units `dx` was given in"""
         return Quantity(self._y, "m").to(self._length_units)
 
     def _length(self, values):
@@ -167,16 +198,29 @@ class Grid:
         chosen = getattr(chosen, "magnitude", chosen)
         return np.broadcast_to(np.asarray(chosen, bool), shape).copy()
 
-    def remove(self, where):
-        """Take away the elements whose centers `where(x, y)` holds for
-        (a flue, a notch): their edges become surfaces"""
+    def remove(self, where: Callable) -> Grid:
+        """Take elements away, for a flue or a notch: their edges become
+        surfaces
+
+        :param where: a function of x and y that's true at the centers of
+            the elements to take away
+        :returns: the grid
+        """
         self._solid &= ~self._elements(where)
         self._T = None
         return self
 
-    def material(self, where, k=None, rho=None, c_p=None):
-        """Give the elements whose centers `where(x, y)` holds for other
-        properties (a second material)"""
+    def material(self, where: Callable, k: Quantity | None = None, rho: Quantity | None = None,
+                 c_p: Quantity | None = None) -> Grid:
+        """Give some elements other properties, for a second material
+
+        :param where: a function of x and y that's true at the centers of
+            those elements
+        :param k: their thermal conductivity (default: unchanged)
+        :param rho: their density (default: unchanged)
+        :param c_p: their specific heat (default: unchanged)
+        :returns: the grid
+        """
         chosen = self._elements(where)
         if k is not None:
             self._k[chosen] = _si(k, "W/m/K", "k").item()
@@ -187,16 +231,24 @@ class Grid:
         self._T = None
         return self
 
-    def generation(self, q_dot, where=None):
-        """Heat generated per unit volume, in the elements whose centers
-        `where(x, y)` holds for (all, if not given)"""
+    def generation(self, q_dot: Quantity, where: Callable | None = None) -> Grid:
+        """Generate heat in some elements
+
+        :param q_dot: the heat generated per unit volume
+        :param where: a function of x and y that's true at the centers of
+            those elements (default: every element)
+        :returns: the grid
+        """
         self._q_dot[self._elements(where)] = _si(q_dot, "W/m^3", "q_dot").item()
         self._T = None
         return self
 
     @property
-    def nodes(self):
-        """Which nodes are in the material: those at a corner of an element"""
+    def nodes(self) -> np.ndarray:
+        """Which nodes are in the material: those at a corner of an element
+
+        :returns: an array of true and false, shaped as :attr:`T` is
+        """
         solid = np.zeros((self.ny + 1, self.nx + 1), bool)
         for dj in (0, 1):
             for di in (0, 1):
@@ -285,31 +337,43 @@ class Grid:
             self._temperature_units = display_units(value) or str(value.units)
         return _kelvin(value, what)
 
-    def fix(self, T, where):
-        """Hold the nodes `where` picks at temperature `T`: a side's name
-        (``"left"``, ``"right"``, ``"bottom"``, ``"top"``, ``"outside"`` for
-        all four, ``"inside"`` for the surfaces of what was removed), a
-        list of them, or a function of x and y
+    def fix(self, T: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
+        """Hold some nodes at a temperature
 
-        :returns: a :class:`Boundary`; after a solve, its ``heat_rate``
+        :param T: the temperature
+        :param where: the nodes: a side's name (``"left"``, ``"right"``, ``"bottom"``, ``"top"``;
+            ``"outside"`` for all four; ``"inside"`` for the surfaces of what
+            was removed), a list of them, or a function of x and y
+        :returns: the boundary condition, whose ``heat_rate`` is the heat it
+            passes in once the grid is solved
         """
         boundary = Boundary(self, "fixed", where, {"T": self._temperature(T, "T")})
         self._boundaries.append(boundary)
         self._T = None
         return boundary
 
-    def convection(self, h, T_inf, where):
-        """Convection to a fluid at `T_inf` with coefficient `h` on the
-        surfaces `where` picks (a side, or a function of x and y that holds
-        at both ends of each)"""
+    def convection(self, h: Quantity, T_inf: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
+        """Put convection to a fluid on some surfaces
+
+        :param h: the convection coefficient
+        :param T_inf: the fluid's temperature
+        :param where: the surfaces: a side's name, as :meth:`fix` takes it,
+            or a function of x and y that's true at both ends of each
+        :returns: the boundary condition
+        """
         boundary = Boundary(self, "convection", where,
                             {"h": _si(h, "W/m^2/K", "h").item(), "T_inf": self._temperature(T_inf, "T_inf")})
         self._boundaries.append(boundary)
         self._T = None
         return boundary
 
-    def heat_flux(self, q, where):
-        """A heat flux `q` into the material on the surfaces `where` picks"""
+    def heat_flux(self, q: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
+        """Put a heat flux into the material on some surfaces
+
+        :param q: the heat flux, positive into the material
+        :param where: the surfaces, as :meth:`convection` takes them
+        :returns: the boundary condition
+        """
         boundary = Boundary(self, "flux", where, {"q": _si(q, "W/m^2", "q").item()})
         self._boundaries.append(boundary)
         self._T = None
@@ -383,15 +447,20 @@ class Grid:
         return self.nodes.ravel() & np.isnan(fixed)
 
     @property
-    def unknown_count(self):
-        """How many nodes' temperatures are unknown: in the material, not fixed"""
+    def unknown_count(self) -> int:
+        """How many nodes' temperatures are unknown: those in the material
+        that aren't held at a temperature
+        """
         _, _, fixed, _ = self._assemble()
         return int(self._free(fixed).sum())
 
     # -------------------------------------------------------------- solving
 
-    def solve(self):
-        """Solve for the steady temperatures: :attr:`T`, also returned"""
+    def solve(self) -> Quantity:
+        """Find the steady temperatures
+
+        :returns: the nodes' temperatures, which :attr:`T` has afterward
+        """
         from scipy.sparse.linalg import spsolve
 
         G, rhs, fixed, _ = self._assemble()
@@ -415,18 +484,24 @@ class Grid:
         return Quantity(np.asarray(T).reshape(T.shape[:-1] + (self.ny + 1, self.nx + 1)), "K").to(units)
 
     @property
-    def T(self):
-        """The node temperatures of the latest solve, ``T[j, i]`` at
-        ``x[i]``, ``y[j]``, in the units of the first temperature given"""
+    def T(self) -> Quantity:
+        """The nodes' temperatures from the latest solution: ``T[j, i]`` is at
+        ``x[i]``, ``y[j]``, in the units of the first temperature the grid was
+        given
+        """
         if self._T is None:
             raise ValueError("not solved yet: call solve()")
         return self._shaped(self._T)
 
-    def heat_rate(self, where):
-        """The heat passed into the material per unit depth (W/m) by a
-        :class:`Boundary`, or by every boundary on the nodes and surfaces
-        `where` picks (a side, or a function of x and y), at the latest
-        solution; negative out of it"""
+    def heat_rate(self, where: Boundary | str | Callable) -> Quantity:
+        """The heat passed into the material, per unit depth, at the latest
+        solution
+
+        :param where: a boundary condition; or the nodes and surfaces to add
+            up every boundary condition on, as a side's name or a function of
+            x and y
+        :returns: the heat rate, in W/m; negative when it leaves
+        """
         if self._T is None:
             raise ValueError("not solved yet: call solve()")
         G, rhs, fixed, terms = self._assemble()
@@ -451,23 +526,25 @@ class Grid:
     # ------------------------------------------------------------ transient
 
     @property
-    def dt_max(self):
-        """The longest stable time step of the explicit method: each free
-        node's heat capacity over the sum of its conductances"""
+    def dt_max(self) -> Quantity:
+        """The longest time step the explicit method is stable with"""
         G, _, fixed, _ = self._assemble()
         free = self._free(fixed)
         capacity = self._capacity()
         return Quantity(float((capacity[free] / G.diagonal()[free]).min()), "s")
 
-    def transient(self, T_initial, dt, t_end, method="implicit"):
-        """Temperatures in time from `T_initial` (a temperature, or an
-        array of the nodes'), by the ``"explicit"`` or ``"implicit"``
-        method, in steps of `dt` to `t_end`
+    def transient(self, T_initial: Quantity, dt: Quantity, t_end: Quantity, method: str = "implicit") -> Transient:
+        """Find the temperatures in time, from a starting temperature
 
-        The explicit method warns when `dt` is above :attr:`dt_max`, and
-        goes on: its errors then grow.
+        The explicit method warns when `dt` is above :attr:`dt_max`, and goes
+        on: its errors then grow.
 
-        :returns: a :class:`Transient`, ``t`` and ``T`` (one array per time)
+        :param T_initial: the starting temperature: one for every node, or
+            an array of the nodes'
+        :param dt: the time step
+        :param t_end: the time to stop at
+        :param method: ``"implicit"`` or ``"explicit"``
+        :returns: the times and the temperatures at each
         """
         from scipy.sparse import diags
         from scipy.sparse.linalg import splu
@@ -524,9 +601,19 @@ class Grid:
 
     # -------------------------------------------------------------- showing
 
-    def plot(self, ax=None, levels=None, nodes=True, cmap="inferno", label="Temperature"):
-        """A filled contour plot of the latest temperatures, with the nodes
-        as dots; returns the axes"""
+    def plot(self, ax: Any = None, levels: int | Sequence[float] | None = None, nodes: bool = True,
+             cmap: str = "inferno", label: str = "Temperature") -> Any:
+        """Plot the latest temperatures as filled contours, with the nodes as
+        dots
+
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :param levels: how many contour levels, or the levels themselves, as
+            Matplotlib's ``contourf`` takes them
+        :param nodes: ``False`` leaves the dots out
+        :param cmap: the colors, a Matplotlib color map's name
+        :param label: the label on the color bar
+        :returns: the Matplotlib axes
+        """
         import matplotlib.pyplot as plt
 
         if ax is None:

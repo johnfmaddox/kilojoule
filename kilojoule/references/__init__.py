@@ -43,6 +43,8 @@
        tables), not only against itself.
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -52,27 +54,27 @@ __all__ = ["Reference", "Correlation", "get", "cite", "all_references"]
 
 @dataclass(frozen=True)
 class Reference:
-    """One source of data or of a correlation
+    """A source of data or of a correlation: a paper, a book, a report or
+    a database
 
-    :param key: a short unique name, the first author's surname and the
-        year, e.g. ``"Assael2012"``; a standard's designation, e.g.
-        ``"ASTMD341"``; or a database's name, e.g. ``"PubChem"``
-    :param authors: the authors as printed, e.g. ``("M. J. Assael",
+    :param key: a short name no other source has: the first author's
+        surname and the year (``"Assael2012"``), a standard's designation
+        (``"ASTMD341"``) or a database's name (``"PubChem"``)
+    :param authors: the authors as printed, such as ``("M. J. Assael",
         "I. J. Armyra")``; empty for a report with no named author
-    :param year: the year published (a string such as ``"1953-1955"`` for
-        a series)
-    :param title: the title
-    :param publication: the journal, report series or publisher
-    :param volume: the volume or report number (Default value = "")
-    :param pages: the pages or article number (Default value = "")
-    :param doi: the DOI, without ``https://doi.org/`` (Default value = "")
-    :param url: where anyone can read it, if not at the DOI (Default value = "")
-    :param label: a short name for a report or database, used instead of
-        the authors in short citations, e.g. ``"NSRDS-NBS 8"`` (Default value = "")
-    :param access: who can read it, e.g. ``"open access (CC BY 4.0)"`` or
-        ``"public domain (US Government work)"`` (Default value = "")
-    :param note: anything else a reader needs, e.g. which copy was used
-        (Default value = "")
+    :param year: the year it was published; text such as ``"1953-1955"``
+        for a series
+    :param title: its title
+    :param publication: the journal, the report series or the publisher
+    :param volume: the volume, or the report's number
+    :param pages: the pages, or the article's number
+    :param doi: its DOI, without ``https://doi.org/``
+    :param url: where anyone can read it, if that isn't at the DOI
+    :param label: a short name for a report or a database, used in place
+        of the authors in a short citation, such as ``"NSRDS-NBS 8"``
+    :param access: who can read it, such as ``"open access (CC BY 4.0)"``
+        or ``"public domain (US Government work)"``
+    :param note: anything else a reader needs, such as which copy was used
     """
 
     key: str
@@ -96,7 +98,7 @@ class Reference:
         return f"{self.year}{letter.group(1)}" if letter else str(self.year)
 
     @property
-    def short(self):
+    def short(self) -> str:
         """A short citation: ``"Assael et al. (2012)"``, ``"NSRDS-NBS 8 (1966)"``"""
         if self.label:
             return f"{self.label} ({self.cited_year})"
@@ -112,8 +114,10 @@ class Reference:
         return f"{who} ({self.cited_year})"
 
     @property
-    def link(self):
-        """The DOI as a URL, or the URL if there is no DOI"""
+    def link(self) -> str:
+        """The web address to read it at: its DOI's, or its ``url`` if it has
+        no DOI
+        """
         return f"https://doi.org/{self.doi}" if self.doi else self.url
 
     @property
@@ -137,8 +141,8 @@ class Reference:
                 text += f" [{extra}]"
         return text
 
-    def bibtex(self):
-        """The reference as a BibTeX entry"""
+    def bibtex(self) -> str:
+        """The reference as a BibTeX entry, for a ``.bib`` file"""
         if self._is_article:
             kind = "article"
             where = {"journal": self.publication, "volume": self.volume, "pages": self.pages}
@@ -165,16 +169,15 @@ class Reference:
 class Correlation:
     """How one property is computed from a source
 
-    :param quantity: the property, e.g. ``"viscosity"``
-    :param reference: the :class:`Reference` it comes from
-    :param where: the equation, table or page used, e.g. ``"Eq. (2)"``
-        (Default value = "")
-    :param T_min: the lowest temperature it holds at, in K (Default value = None)
-    :param T_max: the highest temperature it holds at, in K (Default value = None)
-    :param uncertainty: its uncertainty as the source states it, e.g.
-        ``"2.1 %"`` (Default value = "")
-    :param note: anything else a user should know, e.g. how kiloJoule
-        applies it (Default value = "")
+    :param quantity: the property, such as ``"viscosity"``
+    :param reference: the source it comes from
+    :param where: the equation, the table or the page that's used, such as
+        ``"Eq. (2)"``
+    :param T_min: the lowest temperature it holds at, in K
+    :param T_max: the highest temperature it holds at, in K
+    :param uncertainty: its uncertainty as the source states it, such as
+        ``"2.1 %"``
+    :param note: anything else to know, such as how kiloJoule applies it
     """
 
     quantity: str
@@ -186,9 +189,10 @@ class Correlation:
     note: str = ""
 
     @property
-    def citation(self):
-        """Where the property comes from, without its name:
-        ``"Assael et al. (2012), Eq. (2), 234 K to 600 K, uncertainty 2.1 %"``"""
+    def citation(self) -> str:
+        """Where the property comes from, without the property's name:
+        ``"Assael et al. (2012), Eq. (2), 234 K to 600 K, uncertainty 2.1 %"``
+        """
         text = self.reference.short
         if self.where:
             text += f", {self.where}"
@@ -215,10 +219,10 @@ def _registry():
     return registry
 
 
-def get(key):
-    """The :class:`Reference` with this key
+def get(key: str) -> Reference:
+    """A source kiloJoule cites, by its key
 
-    :param key: e.g. ``"Assael2012"``
+    :param key: the key, such as ``"Assael2012"``
     :returns: the reference
     """
     try:
@@ -228,13 +232,13 @@ def get(key):
                        "references.all_references() lists them") from None
 
 
-def cite(key, style="text"):
-    """A citation for a reference
+def cite(key: str, style: str = "text") -> str:
+    """A citation for a source kiloJoule cites
 
-    :param key: the reference's key, e.g. ``"Assael2012"``
+    :param key: the source's key, such as ``"Assael2012"``
     :param style: ``"text"`` for a full citation, ``"short"`` for
-        ``"Assael et al. (2012)"``, or ``"bibtex"`` (Default value = "text")
-    :returns: the citation as a string
+        ``"Assael et al. (2012)"``, or ``"bibtex"``
+    :returns: the citation, as text
     """
     ref = get(key)
     if style == "text":
@@ -246,10 +250,10 @@ def cite(key, style="text"):
     raise ValueError(f"style is 'text', 'short' or 'bibtex', not {style!r}")
 
 
-def all_references():
-    """Every source kiloJoule cites, sorted by key
+def all_references() -> list[Reference]:
+    """Every source kiloJoule cites
 
-    :returns: a list of :class:`Reference` objects
+    :returns: the references, in the order of their keys
     """
     registry = _registry()
     return [registry[k] for k in sorted(registry, key=str.lower)]
