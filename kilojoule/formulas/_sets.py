@@ -26,6 +26,10 @@ subsets needs no ``set.toml``: in a course's ``formulas/``, the folder
 ``textbooks/cengel9/`` adds the subset ``textbooks.cengel9`` to the
 built-in set.
 
+A large set's ``set.toml`` can split its docs into pages by topic
+(``[[pages]]`` and ``[[page_rules]]``, see :class:`Page`): each formula's
+link then goes to the page it's on.
+
 A file that can't be read is skipped with a :class:`FormulaFileWarning`,
 so one broken file doesn't hide every formula; ``formulas.validate()``
 lists every problem.
@@ -37,14 +41,16 @@ import difflib
 import importlib.metadata
 import importlib.resources
 import logging
+import re
 import tomllib
 import unicodedata
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import _figures
 from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references, unknown_fields
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
     from ._search import FormulaList
@@ -53,7 +59,12 @@ logger = logging.getLogger(__name__)
 
 SET_FILE = "set.toml"
 ENTRY_POINT_GROUP = "kilojoule.formulas"
-_SET_FIELDS = ("schema", "name", "title", "description", "version", "docs", "applies_to", "references")
+_SET_FIELDS = ("schema", "name", "title", "description", "version", "docs", "applies_to", "references",
+               "pages", "page_rules")
+_PAGE_FIELDS = ("name", "title", "description", "ids")
+_PAGE_RULE_FIELDS = ("page", "where")
+#: a page's name, which is part of its file's name and its address
+_PAGE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _EXTEND_FIELDS = ("schema", "extends", "references", "note", "instructions", "figures")
 _REFERENCE_FIELDS = ("key", "authors", "year", "title", "publication", "volume", "pages", "doi",
                      "url", "label", "access", "note")
@@ -63,6 +74,43 @@ RESERVED_NAMES = frozenset({
     "docs", "figures", "Formula", "FormulaSet", "FormulaList", "FormulaError", "FormulaRangeWarning", "FormulaRangeError",
     "FormulaFileWarning", "Balance", "RangeCheck", "Case", "Symbol", "Condition", "Citation",
 })
+
+
+@dataclass(frozen=True)
+class Page:
+    """A page of a set's docs: one topic's formulas
+
+    A set's ``set.toml`` lists its pages, in the order its docs show them,
+    and the rules that say which page a formula goes on::
+
+        [[pages]]
+        name = "fins"
+        title = "Fins"
+        description = "Straight, pin and annular fins, and finned surfaces."
+        ids = ["overall_surface_efficiency"]      # these, whatever they apply to
+
+        [[page_rules]]
+        page = "fins"
+        where = { geometry = ["straight fin", "pin fin", "annular fin"] }
+
+    A formula goes on the page that lists its ID. Otherwise it goes on the
+    page of the first rule it fits, in the rules' order: a rule's ``where``
+    names what the formula must apply to, with a value, a list of values
+    (any of them) or ``true`` (any value at all). A formula that fits no
+    rule stays on the set's own page.
+
+    :param name: the page's name, in lower case with hyphens: its file is
+        ``<set>-<name>.md``
+    :param title: its title
+    :param description: what's on it, in a sentence
+    :param ids: the IDs of the formulas that go on it whatever they apply
+        to
+    """
+
+    name: str
+    title: str
+    description: str = ""
+    ids: tuple = ()
 
 
 class FormulaFileWarning(UserWarning):
@@ -90,6 +138,10 @@ class FormulaSet:
     :ivar references: the sources its formulas can cite, by key
     :ivar formulas: its formulas, by ID
     :ivar subsets: the sets inside it, by name, such as a textbook's
+    :ivar pages: the pages its docs are split into, by topic, in the
+        order the docs show them; empty for a set with one page
+    :ivar page_rules: what puts a formula on a page: each a page's name
+        and what a formula must apply to, tried in order
     :param docs: the web address of its page of docs
     :param implicit: ``True`` for a folder of subsets with no formulas of
         its own
@@ -97,7 +149,7 @@ class FormulaSet:
 
     def __init__(self, name: str, place: str, path: Path | None = None, title: str = "", description: str = "",
                  version: str = "", applies_to: dict | None = None, references: dict | None = None, docs: str = "",
-                 implicit: bool = False) -> None:
+                 implicit: bool = False, pages: Sequence[Page] = (), page_rules: Sequence[tuple] = ()) -> None:
         self.name = name
         #: ``"built-in"``, ``"package"``, ``"user"``, ``"project"`` or ``"session"``
         self.place = place
@@ -121,6 +173,10 @@ class FormulaSet:
         #: a folder of subsets with no ``set.toml`` or formulas of its own,
         #: which another place's set of the same name can stand in for
         self.implicit = implicit
+        #: the pages its docs are split into, in order (:class:`Page`); empty for one page
+        self.pages = tuple(pages)
+        #: ``(page name, where)`` in the order they're tried: which page a formula goes on
+        self.page_rules = tuple(page_rules)
 
     @property
     def docs_url(self) -> str | None:
@@ -135,6 +191,41 @@ class FormulaSet:
 
             return params["formulas.docs_url"].rstrip("/") + f"/formulas/{self.name}.html"
         return None
+
+    def page_of(self, formula: Formula) -> Page | None:
+        """The page of the set's docs a formula is on
+
+        :param formula: one of the set's formulas
+        :returns: the page; ``None`` when the set's docs are one page, or
+            the formula fits none of the set's pages and so is on the
+            set's own
+        """
+        if not self.pages:
+            return None
+        pages = {page.name: page for page in self.pages}
+        for page in self.pages:
+            if formula.id in page.ids:
+                return page
+        for name, where in self.page_rules:
+            if all(_applies(formula.applies_to.get(key, ()), wanted) for key, wanted in where.items()):
+                return pages[name]
+        return None
+
+    def page_url(self, page: Page | None) -> str | None:
+        """The web address of one of the set's pages
+
+        It's the set's own address with a hyphen and the page's name
+        before its ``.html``: ``.../heat_transfer-fins.html``.
+
+        :param page: the page, or ``None`` for the set's own
+        :returns: the address, or ``None`` if the set has no docs
+        """
+        url = self.docs_url
+        if url is None or page is None:
+            return url
+        if url.endswith(".html"):
+            return f"{url[:-len('.html')]}-{page.name}.html"
+        return f"{url.rstrip('/')}-{page.name}"
 
     def __getattr__(self, name):
         if name.startswith("_"):
@@ -518,7 +609,12 @@ def _read_one(folder, place, default_name, files=None, parent=""):
     implicit = files is None and not set_file.is_file() and not any(folder.glob("*.toml"))
     found = FormulaSet(name, place, folder, data.get("title", ""), data.get("description", ""),
                        data.get("version", ""), {k: tuple(v) for k, v in data.get("applies_to", {}).items()},
-                       references, data.get("docs", ""), implicit)
+                       references, data.get("docs", ""), implicit,
+                       pages=[Page(p["name"], p["title"], p.get("description", ""), tuple(p.get("ids", ())))
+                              for p in data.get("pages", [])],
+                       page_rules=[(r["page"], {key: wanted if wanted is True else tuple([wanted] if isinstance(
+                           wanted, str) else wanted) for key, wanted in r["where"].items()})
+                           for r in data.get("page_rules", [])])
     for path in files if files is not None else sorted(folder.glob("*.toml")):
         if path.name == SET_FILE:
             continue
@@ -586,6 +682,74 @@ def _check_set(data, path):
         raise FormulaError(f"{path}: references is a list of tables, [[references]]")
     if not isinstance(data.get("docs", ""), str):
         raise FormulaError(f"{path}: docs is the web address of the set's docs page, as a string")
+    _check_pages(data, path)
+
+
+def _check_pages(data, path):
+    """Raise :class:`FormulaError` for ``[[pages]]`` or ``[[page_rules]]`` that can't be followed"""
+    pages, rules = data.get("pages", []), data.get("page_rules", [])
+    if not isinstance(pages, list) or not all(isinstance(p, dict) for p in pages):
+        raise FormulaError(f"{path}: pages is a list of tables, [[pages]]")
+    if not isinstance(rules, list) or not all(isinstance(r, dict) for r in rules):
+        raise FormulaError(f"{path}: page_rules is a list of tables, [[page_rules]]")
+    names = []
+    for page in pages:
+        extra = set(page) - set(_PAGE_FIELDS)
+        if extra:
+            raise FormulaError(f"{path}: a page has {', '.join(sorted(extra))}; it takes {', '.join(_PAGE_FIELDS)}")
+        name = page.get("name")
+        if not isinstance(name, str) or not _PAGE_NAME.fullmatch(name):
+            raise FormulaError(f"{path}: a page's name is lower-case letters, digits and hyphens "
+                               f"(name = \"free-convection\"), not {name!r}")
+        if name in names:
+            raise FormulaError(f"{path}: two pages are named {name!r}")
+        names.append(name)
+        if not isinstance(page.get("title"), str) or not page["title"].strip():
+            raise FormulaError(f"{path}: the page {name!r} needs a title")
+        if not isinstance(page.get("description", ""), str):
+            raise FormulaError(f"{path}: the page {name!r}: its description is text")
+        ids = page.get("ids", [])
+        if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+            raise FormulaError(f"{path}: the page {name!r}: ids is a list of formula IDs")
+    if rules and not pages:
+        raise FormulaError(f"{path}: page_rules without pages: list the pages first, [[pages]]")
+    applies = data.get("applies_to", {})
+    for rule in rules:
+        extra = set(rule) - set(_PAGE_RULE_FIELDS)
+        if extra or "page" not in rule or "where" not in rule:
+            raise FormulaError(f"{path}: a page rule takes page and where: "
+                               "page = \"fins\", where = { geometry = [\"pin fin\"] }")
+        if rule["page"] not in names:
+            raise FormulaError(f"{path}: a page rule names the page {rule['page']!r}, which isn't one of "
+                               f"{', '.join(names)}")
+        where = rule["where"]
+        if not isinstance(where, dict) or not where:
+            raise FormulaError(f"{path}: a page rule's where is a table of what a formula applies to: "
+                               "where = { phase = true }")
+        for key, wanted in where.items():
+            values = [wanted] if isinstance(wanted, str) else wanted
+            if wanted is not True and not (isinstance(values, list) and values
+                                           and all(isinstance(v, str) for v in values)):
+                raise FormulaError(f"{path}: a page rule's {key} is a value, a list of values, or true for any")
+            if applies and key not in applies:
+                raise FormulaError(f"{path}: a page rule has {key!r}, which isn't one of the set's applies_to keys"
+                                   + _nearest(key, applies))
+            if applies and wanted is not True:
+                for value in values:
+                    if value not in applies[key]:
+                        raise FormulaError(f"{path}: a page rule has {key} = {value!r}, which the set's "
+                                           f"applies_to doesn't list" + _nearest(value, applies[key]))
+
+
+def _nearest(word, choices):
+    close = difflib.get_close_matches(word, list(choices), n=1)
+    return f". Did you mean {close[0]!r}?" if close else ""
+
+
+def _applies(values, wanted):
+    """Whether a formula's `values` for one applies_to key fit what a rule wants: any value at all
+    (``True``), or one of those it lists"""
+    return bool(values) if wanted is True else any(value in values for value in wanted)
 
 
 def _reference(fields, path):

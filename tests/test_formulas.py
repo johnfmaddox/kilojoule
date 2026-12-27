@@ -1390,15 +1390,28 @@ def test_a_search_in_a_showcalc_cell_shows_the_table(notebook):
 def test_a_set_page_has_its_applies_to_values_and_every_formula():
     from kilojoule.formulas._docs import set_page
 
+    from kilojoule.formulas._docs import topic_page
+
     page = set_page(formulas.heat_transfer)
     assert page.startswith("---\ntitle: Heat transfer formulas\n")
     flows = [f.applies_to.get("flow", ()) for f in formulas.heat_transfer]
     counts = ", ".join(f"{v} ({n})" for v in formulas.heat_transfer.applies_to["flow"]
                        if (n := sum(v in flow for flow in flows)))
     assert f"| `flow` | {counts} |" in page
+    # the set has a page for each topic: its own page lists them, and each formula's section is on its topic's
+    external = next(p for p in formulas.heat_transfer.pages if p.name == "external-convection")
+    assert formulas.heat_transfer.page_of(formulas.hilpert) == external
+    assert "| [External forced convection](heat_transfer-external-convection.md) | " in page
+    assert ":hidden:\n\nheat_transfer-steady-conduction\nheat_transfer-fins\n" in page and "\n## " not in page
+    topic = topic_page(formulas.heat_transfer, external)
+    assert topic.startswith("---\ntitle: Heat transfer, External forced convection\nset: heat_transfer\n"
+                            "page: external-convection\n")
+    assert "# External forced convection\n" in topic and "[Heat transfer formulas](heat_transfer.md)" in topic
+    on_it = [f for f in formulas.heat_transfer if formulas.heat_transfer.page_of(f) == external]
+    assert f"{len(on_it)} of the {len(formulas.heat_transfer)} formulas of" in topic
     for formula in formulas.heat_transfer:
-        assert f"## {formula.name}\n" in page
-    hilpert = page.split("## Hilpert\n")[1].split("\n## ")[0]
+        assert (f"## {formula.name}\n" in topic) == (formula in on_it)
+    hilpert = topic.split("## Hilpert\n")[1].split("\n## ")[0]
     assert "$$\n\\begin{aligned}" in hilpert and "| When |" in hilpert
     assert "Nubar_D = kj.formulas.hilpert(\n    Re_D=...,  # Reynolds number\n" in hilpert
     assert "`kj.formulas.hilpert.template()` gives this too" in hilpert
@@ -1410,7 +1423,8 @@ def test_docs_are_written_only_when_they_change(tmp_path):
 
     sets = list(formulas.sets().values())
     written = write(tmp_path, sets)
-    assert {p.name for p in written if p.suffix == ".md"} == {"index.md", *(f"{s.name}.md" for s in sets)}
+    assert {p.name for p in written if p.suffix == ".md"} == {
+        "index.md", *(f"{s.name}.md" for s in sets), *(f"{s.name}-{p.name}.md" for s in sets for p in s.pages)}
     assert write(tmp_path, sets) == []
     (tmp_path / "notes.md").write_text("mine", encoding="utf-8")
     write(tmp_path, sets[:1])  # a set gone: its page goes, a page of yours stays
@@ -1441,11 +1455,11 @@ def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
     assert ":hidden:\n\ntextbooks.bergman7\ntextbooks.bergman8\n```" in books
     bergman = (tmp_path / "textbooks.bergman7.md").read_text(encoding="utf-8")
     assert "A subset of [Textbooks](textbooks.md) `textbooks`." in bergman
-    assert ("| [Hilpert](heat_transfer.md#formula-heat-transfer-hilpert) `heat_transfer.hilpert` "
-            "| Bergman et al. (2011), Eq. (7.52) |") in bergman
+    assert ("| [Hilpert](heat_transfer-external-convection.md#formula-heat-transfer-hilpert) `heat_transfer.hilpert` "
+            "| Bergman et al. (2011), Eq. (7.52) |") in bergman  # on its topic's page
     assert "## " not in bergman  # no formulas of its own
     assert 'A notebook cites it with `kj.setup(..., textbook="bergman7")`' in bergman
-    heat = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
+    heat = (tmp_path / "heat_transfer-external-convection.md").read_text(encoding="utf-8")
     assert ("**In textbooks:** Bergman et al. (2011), Eq. (7.52) (`bergman7`); "
             "Bergman et al. (2017), Eq. (7.52) (`bergman8`). "
             'A notebook cites one with `kj.setup(..., textbook="NAME")`.') in heat
@@ -1461,7 +1475,192 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
         "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "textbooks.md", "textbooks.bergman7.md",
-        "textbooks.bergman8.md", "thermo.md", "_figures"}
+        "textbooks.bergman8.md", "thermo.md", "_figures",
+        *(f"heat_transfer-{p.name}.md" for p in formulas.heat_transfer.pages)}
+
+
+# ------------------------------------------------------------ a set's pages
+
+PAGED = """\
+    schema = 1
+    docs = "https://example.org/shapes.html"
+
+    [applies_to]
+    shape = ["round", "square", "flat"]
+    size = ["small", "large"]
+
+    [[pages]]
+    name = "round-things"
+    title = "Round things"
+    description = "Circles and spheres."
+
+    [[pages]]
+    name = "small-things"
+    title = "Small things"
+    ids = ["listed"]
+
+    [[page_rules]]
+    page = "round-things"
+    where = { shape = "round" }
+
+    [[page_rules]]
+    page = "small-things"
+    where = { size = true, shape = ["square", "flat"] }
+"""
+
+
+def _paged(tmp_path, monkeypatch, set_toml=PAGED):
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    folder = tmp_path / "formulas" / "shapes"
+    _write(folder, "set.toml", set_toml)
+    for name, applies in (("ball", 'shape = "round"\nsize = "small"'), ("tile", 'shape = "square"\nsize = "large"'),
+                          ("listed", 'shape = "round"'), ("plank", 'shape = "flat"'), ("plain", "")):
+        _write(folder, f"{name}.toml", SIMPLE.replace('name = "Doubling"', f'name = "{name.title()}"')
+               + (f"\n    [applies_to]\n    " + applies.replace("\n", "\n    ") + "\n" if applies else ""))
+    formulas.reload()
+    return formulas.sets().get("shapes")  # None for a set.toml that's refused
+
+
+def test_a_formula_goes_on_the_page_that_lists_it_or_the_first_rule_it_fits(tmp_path, monkeypatch):
+    shapes = _paged(tmp_path, monkeypatch)
+    assert formulas.problems() == [] and formulas.validate(tmp_path / "formulas") == []
+    assert [p.name for p in shapes.pages] == ["round-things", "small-things"]
+    on = {f.id: getattr(shapes.page_of(f), "name", None) for f in shapes}
+    assert on == {
+        "ball": "round-things",    # the first rule it fits, though the second would take it too
+        "tile": "small-things",    # any size, and one of the shapes
+        "listed": "small-things",  # the page lists it, whatever it applies to
+        "plank": None,             # one of the shapes, but no size: the rule wants both
+        "plain": None,             # applies to nothing: it stays on the set's own page
+    }
+    assert formulas.ball.docs_url == "https://example.org/shapes-round-things.html#formula-shapes-ball"
+    assert formulas.plain.docs_url == "https://example.org/shapes.html#formula-shapes-plain"
+    assert shapes.page_url(shapes.pages[1]) == "https://example.org/shapes-small-things.html"
+    assert f"[**Ball**]({formulas.ball.docs_url})" in formulas.search("ball").markdown()
+
+
+def test_a_sets_pages_are_written_with_links_between_them(tmp_path, monkeypatch):
+    from kilojoule.formulas._docs import write
+
+    shapes = _paged(tmp_path, monkeypatch)
+    out = tmp_path / "docs"
+    write(out, [shapes])
+    assert {p.name for p in out.glob("*.md")} == {"index.md", "shapes.md", "shapes-round-things.md",
+                                                 "shapes-small-things.md"}
+    assert "`shapes` | 5 (2 pages) |" in (out / "index.md").read_text(encoding="utf-8")
+    own = (out / "shapes.md").read_text(encoding="utf-8")
+    assert "| [Round things](shapes-round-things.md) | 1 | Circles and spheres. |" in own
+    assert "| Others, on this page (below) | 2 | |" in own
+    assert ":hidden:\n\nshapes-round-things\nshapes-small-things\n```" in own
+    # every formula is in the set's table, linked to its section, here or on its page
+    assert "| [Ball](shapes-round-things.md#formula-shapes-ball) | `ball` |" in own
+    assert "| [Plain](#formula-shapes-plain) | `plain` |" in own
+    assert "## Plain\n" in own and "## Plank\n" in own and "## Ball\n" not in own
+    small = (out / "shapes-small-things.md").read_text(encoding="utf-8")
+    assert "# Small things\n" in small and "2 of the 5 formulas of [shapes](shapes.md)" in small
+    assert "## Tile\n" in small and "## Listed\n" in small and "## Ball\n" not in small
+    # a page whose formulas are gone goes with them
+    (tmp_path / "formulas" / "shapes" / "ball.toml").unlink()
+    formulas.reload()
+    write(out, [formulas.shapes])
+    assert not (out / "shapes-round-things.md").exists()
+    assert "shapes-round-things" not in (out / "shapes.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("change, message", [
+    (('name = "round-things"', 'name = "Round things"'), "a page's name is lower-case letters, digits and hyphens"),
+    (('name = "small-things"', 'name = "round-things"'), "two pages are named 'round-things'"),
+    (('title = "Round things"\n', ""), "the page 'round-things' needs a title"),
+    (('page = "round-things"', 'page = "rounds"'), "a page rule names the page 'rounds'"),
+    (('where = { shape = "round" }', 'where = { shap = "round" }'), "'shap', which isn't one of the set's applies_to keys. "
+                                                                    "Did you mean 'shape'?"),
+    (('where = { shape = "round" }', 'where = { shape = "rond" }'), "shape = 'rond', which the set's applies_to doesn't "
+                                                                    "list. Did you mean 'round'?"),
+    (('where = { shape = "round" }', 'where = { shape = 3 }'), "a page rule's shape is a value, a list of values, or true"),
+    (('ids = ["listed"]', 'ids = "listed"'), "ids is a list of formula IDs"),
+])
+def test_a_set_toml_whose_pages_cant_be_followed_is_refused(tmp_path, monkeypatch, change, message):
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path))
+    assert change[0] in textwrap.dedent(PAGED)
+    with pytest.warns(FormulaFileWarning):
+        assert _paged(tmp_path, monkeypatch, PAGED.replace(*change)) is None
+    assert any(message in text for _, text in formulas.problems()), formulas.problems()
+
+
+def test_validate_lists_a_pages_ids_that_arent_formulas(tmp_path, monkeypatch):
+    _paged(tmp_path, monkeypatch, PAGED.replace('ids = ["listed"]', 'ids = ["listed", "gone"]')
+           .replace('description = "Circles and spheres."', 'ids = ["listed"]'))
+    found = formulas.validate(tmp_path / "formulas")
+    assert any("the page 'small-things' lists 'gone', which isn't one of the set's formulas" in m for m in found)
+    assert any("'listed' is listed on two pages, 'round-things' and 'small-things'" in m for m in found)
+
+
+def test_every_heat_transfer_formula_is_on_a_topic_page():
+    """A new formula that fits no rule would sit alone on the set's own page: give it a rule, or list it
+    in a page's ids, in kilojoule/formulas/heat_transfer/set.toml"""
+    ht = formulas.heat_transfer
+    assert [f.id for f in ht if ht.page_of(f) is None] == []
+    assert all(any(ht.page_of(f) == page for f in ht) for page in ht.pages)  # and no page is empty
+    assert formulas.hilpert.docs_url.endswith("/formulas/heat_transfer-external-convection.html#formula-heat-transfer-hilpert")
+    assert formulas.fin_efficiency.docs_url.endswith("/formulas/heat_transfer-fins.html#formula-heat-transfer-fin-efficiency")
+    # where a few that could go either way are
+    on = {i: ht.page_of(ht.formulas[i]).name for i in ("variable_h_lumped_temperature", "lumped_radiation_time",
+                                                       "meyer_tube", "film_boiling_radiation", "packed_bed",
+                                                       "overall_surface_efficiency", "film_temperature")}
+    assert on == {"variable_h_lumped_temperature": "transient-conduction", "lumped_radiation_time": "transient-conduction",
+                  "meyer_tube": "internal-convection", "film_boiling_radiation": "boiling-condensation",
+                  "packed_bed": "external-convection", "overall_surface_efficiency": "fins",
+                  "film_temperature": "convection-basics"}
+
+
+def test_every_link_between_the_built_in_sets_pages_finds_its_section(tmp_path):
+    import re
+
+    from kilojoule.formulas._docs import write
+    from kilojoule.formulas._sphinx import builtin_sets
+
+    write(tmp_path, builtin_sets())
+    anchors = {p.name: set(re.findall(r'<a id="([^"]+)"></a>', p.read_text(encoding="utf-8")))
+               for p in tmp_path.glob("*.md")}
+    sections = [a for found in anchors.values() for a in found if not re.search(r"-figure-\d+$", a)]
+    assert len(sections) == len(set(sections)) == len(formulas.ids())  # each formula's section, once
+    broken = []
+    for page in tmp_path.glob("*.md"):
+        for target in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
+            if target.startswith(("http", "_figures/")):
+                continue
+            file, _, fragment = target.partition("#")
+            if (file or page.name) not in anchors or (fragment and fragment not in anchors[file or page.name]):
+                broken.append(f"{page.name}: {target}")
+    assert broken == []
+
+
+def test_the_docs_build_is_told_of_a_generated_pages_anchors():
+    from types import SimpleNamespace
+
+    from docutils import nodes
+    from docutils.utils import new_document
+
+    from kilojoule.formulas._sphinx import Anchors
+
+    def read(docname):
+        document = new_document("page.md")
+        # as MyST reads `<a id="..."></a>` on a line of its own: two pieces of HTML in a paragraph
+        document += nodes.paragraph("", "", nodes.raw("", '<a id="formula-fluids-moody-friction-factor">', format="html"),
+                                    nodes.raw("", "</a>", format="html"))
+        document += nodes.raw("", "<b>not one</b>", format="html")
+        document.myst_slugs = {"moody": (3, "moody", "Moody friction factor")}
+        env = SimpleNamespace(docname=docname, config=SimpleNamespace(kilojoule_formulas_dir="formulas"),
+                              metadata={docname: {}})
+        document.settings.env = env
+        Anchors(document).apply()
+        return document.myst_slugs, env.metadata[docname]
+
+    slugs, metadata = read("formulas/fluids")
+    assert slugs["formula-fluids-moody-friction-factor"][1] == "formula-fluids-moody-friction-factor"
+    assert set(slugs) == {"moody", "formula-fluids-moody-friction-factor"} and metadata["myst_slugs"] is slugs
+    slugs, metadata = read("solver")  # a page of the docs' own is left alone
+    assert set(slugs) == {"moody"} and metadata == {}
 
 
 # ------------------------------------------------------------------ figures
@@ -1594,7 +1793,7 @@ def test_docs_pages_have_the_figures(tmp_path):
     write(tmp_path, builtin_sets())
     copied = tmp_path / "_figures" / "heat_transfer" / "figures" / "cylinder_crossflow.svg"
     assert copied.read_bytes() == formulas.hilpert.figures[0].path.read_bytes()
-    page = (tmp_path / "heat_transfer.md").read_text(encoding="utf-8")
+    page = (tmp_path / "heat_transfer-external-convection.md").read_text(encoding="utf-8")  # hilpert's topic
     assert "](_figures/heat_transfer/figures/cylinder_crossflow.svg)" in page
     assert page.count("cylinder_crossflow.svg") == 4  # once in each formula's section
     assert not stale.exists() and not stale.parent.exists()

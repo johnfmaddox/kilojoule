@@ -17,3 +17,148 @@ radiation = ["blackbody", "surface properties", "solar", "view factors", "enclos
 equipment = ["heat exchanger", "thermoelectric module", "heat pipe"]
 phase = ["pool boiling", "flow boiling", "film condensation", "dropwise condensation"]
 arrangement = ["parallel flow", "counterflow", "shell and tube", "cross flow"]
+
+# The set's docs, a page for each topic, in this order. A formula goes on the
+# page that lists its ID; otherwise on the page of the first rule below that
+# it fits. One that fits none stays on the set's own page.
+
+[[pages]]
+name = "steady-conduction"
+title = "Steady conduction"
+description = "Fourier's law, walls and thermal resistances, contact, heat generation, effective conductivity."
+
+[[pages]]
+name = "fins"
+title = "Fins"
+description = "Straight, pin and annular fins, and finned surfaces."
+ids = ["overall_surface_efficiency"]
+
+[[pages]]
+name = "multidimensional-conduction"
+title = "Conduction in two and three dimensions"
+description = "Shape factors, spreading resistance and finite-difference nodes."
+
+[[pages]]
+name = "transient-conduction"
+title = "Transient conduction"
+description = "Lumped capacitance, semi-infinite solids, series solutions, periodic heating and phase change."
+
+[[pages]]
+name = "convection-basics"
+title = "Convection basics"
+description = "Newton's law of cooling, the dimensionless groups and the analogies."
+ids = ["film_temperature"]
+
+[[pages]]
+name = "external-convection"
+title = "External forced convection"
+description = "Flat plates, cylinders, spheres, tube banks, packed beds and impinging jets."
+ids = ["ellipse_equivalent_diameter", "packed_bed", "packed_bed_outlet_temperature"]
+
+[[pages]]
+name = "internal-convection"
+title = "Internal forced convection"
+description = "Tubes, ducts, annuli and coils: laminar, turbulent and in the entry region."
+ids = ["surface_log_mean_temperature_difference"]
+
+[[pages]]
+name = "free-convection"
+title = "Free and mixed convection"
+description = "Plates, cylinders, spheres, channels and enclosures."
+
+[[pages]]
+name = "boiling-condensation"
+title = "Boiling and condensation"
+description = "Pool boiling, flow boiling, film and dropwise condensation."
+
+[[pages]]
+name = "heat-exchangers"
+title = "Heat exchangers"
+description = "The log mean temperature difference, effectiveness and NTU, and compact surfaces."
+
+[[pages]]
+name = "radiation"
+title = "Radiation"
+description = "Blackbody radiation, surface properties, view factors, enclosures, gases and solar radiation."
+
+[[pages]]
+name = "heat-pipes-thermoelectrics"
+title = "Heat pipes and thermoelectric modules"
+description = "Heat pipes' limits and wicks, and thermoelectric coolers and generators."
+
+[[page_rules]]
+page = "boiling-condensation"
+where = { phase = true }
+
+[[page_rules]]
+page = "heat-exchangers"
+where = { equipment = "heat exchanger" }
+
+[[page_rules]]
+page = "heat-exchangers"
+where = { arrangement = true }
+
+[[page_rules]]
+page = "heat-pipes-thermoelectrics"
+where = { equipment = true }
+
+[[page_rules]]
+page = "radiation"
+where = { radiation = true }
+
+[[page_rules]]
+page = "fins"
+where = { geometry = ["straight fin", "pin fin", "annular fin"] }
+
+# before free convection and radiation, so a lumped body that cools either way is here
+[[page_rules]]
+page = "transient-conduction"
+where = { conduction = ["transient", "lumped", "periodic", "phase change"] }
+
+[[page_rules]]
+page = "radiation"
+where = { mode = "radiation" }
+
+[[page_rules]]
+page = "free-convection"
+where = { convection = "free" }
+
+[[page_rules]]
+page = "free-convection"
+where = { flow = "enclosure" }
+
+[[page_rules]]
+page = "internal-convection"
+where = { flow = "internal" }
+
+[[page_rules]]
+page = "external-convection"
+where = { flow = "external" }
+
+[[page_rules]]
+page = "external-convection"
+where = { jet = true }
+
+[[page_rules]]
+page = "free-convection"
+where = { convection = "mixed" }
+
+[[page_rules]]
+page = "multidimensional-conduction"
+where = { conduction = ["two-dimensional", "three-dimensional", "numerical"] }
+
+[[page_rules]]
+page = "multidimensional-conduction"
+where = { geometry = "heat spreader" }
+
+[[page_rules]]
+page = "steady-conduction"
+where = { mode = "conduction" }
+
+[[page_rules]]
+page = "convection-basics"
+where = { mode = "convection" }
+
+[[page_rules]]
+page = "convection-basics"
+where = { convection = "forced" }

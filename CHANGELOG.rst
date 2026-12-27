@@ -65,6 +65,19 @@ kiloJoule now needs Python 3.14.
   docs/equations.md. The examples in these pages are run by
   ``tools/build_guides.py``, which writes what each gives into the page,
   so a guide shows what kiloJoule shows.
+- A formula set's docs can be split into a page for each topic:
+  ``[[pages]]`` and ``[[page_rules]]`` in its ``set.toml`` list the pages
+  and say which page a formula goes on, by its ID or by what it applies
+  to (docs/formulas.md, "Pages by topic"). ``heat_transfer``, whose one
+  page of 327 formulas was 3.9 MB, has twelve: steady conduction, fins,
+  conduction in two and three dimensions, transient conduction,
+  convection basics, external, internal and free convection, boiling and
+  condensation, heat exchangers, radiation, and heat pipes and
+  thermoelectric modules. A formula's ``docs_url``, search results and
+  the editor's views link to the page it's on;
+  ``FormulaSet.page_of(formula)`` says which. The docs build now
+  resolves the links to a formula's section and its figures, which were
+  about 3,200 warnings.
 - A reference written by hand, in place of the page sphinx-apidoc made
   for every module: docs/reference has twelve pages, grouped by what a
   notebook does (setup and settings, calculations, quantities, the

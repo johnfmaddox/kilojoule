@@ -363,6 +363,38 @@ title = "Heat and Mass Transfer: Fundamentals and Applications, 6th ed."
 publication = "McGraw-Hill, New York"
 ```
 
+### Pages by topic
+
+A large set's docs can be split into a page for each topic. List the pages in the set's `set.toml`, in the order the docs show them, then the rules that say which page a formula goes on:
+
+```toml
+[[pages]]
+name = "fins"                    # lower-case letters, digits and hyphens: its file is <set>-fins.md
+title = "Fins"
+description = "Straight, pin and annular fins, and finned surfaces."
+ids = ["overall_surface_efficiency"]     # these go here, whatever they apply to
+
+[[pages]]
+name = "boiling-condensation"
+title = "Boiling and condensation"
+
+[[page_rules]]                   # tried in order: the first one a formula fits says its page
+page = "boiling-condensation"
+where = { phase = true }         # any value for phase
+
+[[page_rules]]
+page = "fins"
+where = { geometry = ["straight fin", "pin fin", "annular fin"] }    # any of these
+```
+
+- **A formula goes on the page that lists its ID.** Otherwise it goes on the page of the first rule it fits.
+- **A rule's `where` names what the formula must apply to:** a value, a list of values of which any will do, or `true` for any value at all. With several keys, the formula must fit every one.
+- **A formula that fits no rule stays on the set's own page,** which lists the pages and every formula, each linked to its section.
+- **Links follow.** `f.docs_url`, search results and the editor's views go to the page a formula is on. The page's address is the set's with a hyphen and the page's name before `.html`: `.../heat_transfer-fins.html`.
+- **`kilojoule formulas validate` checks the pages:** a rule that names a page, a key or a value the set doesn't have is an error, and so is an ID that isn't one of the set's formulas or is listed on two pages.
+
+The built-in set `heat_transfer` has twelve pages, from steady conduction to heat pipes.
+
 ### Adding to another set's formula
 
 A file with `extends` adds references, a note, instructions or figures to a formula from another set, such as the textbook's equation number for a built-in correlation, without copying it. It can't change the equation, coefficients or range; a changed formula needs its own name.
@@ -406,7 +438,7 @@ A formula's full ID is `set.id` (`textbooks.text2.doubling` in a subset). `formu
 
 ### Pages for a set
 
-`kilojoule formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index of the sets that aren't subsets, into the folder `OUT`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
+`kilojoule formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index of the sets that aren't subsets, into the folder `OUT`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. A set with [pages by topic](#pages-by-topic) gets a file for each, `SET-PAGE.md`, beside its own. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 

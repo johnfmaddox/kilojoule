@@ -2375,7 +2375,7 @@ class Formula:
         formula_set = library.sets().get(self.set)
         if formula_set is None or formula_set.formulas.get(self.id) is not self:
             return None
-        page = formula_set.docs_url
+        page = formula_set.page_url(formula_set.page_of(self))  # the page of the set's docs it's on
         return f"{page}#{self.anchor}" if page else None
 
     def info(self) -> None:

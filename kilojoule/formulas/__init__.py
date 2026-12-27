@@ -203,6 +203,21 @@ def validate(path: str | Path | None = None) -> list[str]:
         for formula in formula_set:
             messages += [f"{formula.source_file or formula.qualified_id}: {m}"
                          for m in _formula_problems(formula, formula_set)]
+        messages += _page_problems(formula_set)
+    return messages
+
+
+def _page_problems(formula_set):
+    """What's wrong with the IDs a set's pages list (``[[pages]]`` in its set.toml)"""
+    where = f"{Path(formula_set.path) / 'set.toml'}" if formula_set.path else formula_set.name
+    messages, seen = [], {}
+    for page in formula_set.pages:
+        for name in page.ids:
+            if name not in formula_set.formulas:
+                messages.append(f"{where}: the page {page.name!r} lists {name!r}, which isn't one of the set's formulas")
+            elif name in seen:
+                messages.append(f"{where}: {name!r} is listed on two pages, {seen[name]!r} and {page.name!r}")
+            seen.setdefault(name, page.name)
     return messages
 
 

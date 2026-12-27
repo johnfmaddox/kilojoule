@@ -11,12 +11,47 @@ so the docs can't disagree with them. Only the built-in sets are read:
 a user's own sets and their ``extends`` never reach the docs, while the
 built-in sets' ``extends`` do (a formula's sources include the textbooks
 that number it). The folder is generated; keep it out of version control.
+
+A formula's section, and each of its figures, starts with an anchor
+written as HTML, ``<a id="formula-fluids-moody-friction-factor"></a>``,
+which Obsidian and GitHub take too. MyST doesn't know an HTML anchor, so
+it would warn about every link to one, on the page or from another
+(``heat_transfer-fins.md#formula-...``). :class:`Anchors` tells it about
+them as each generated page is read.
 """
 
 import logging
+import re
 from pathlib import Path
 
+from docutils import nodes
+from docutils.transforms import Transform
+
 logger = logging.getLogger(__name__)
+
+#: an anchor's opening tag: MyST reads ``<a id="..."></a>`` as two pieces of HTML in a paragraph
+_ANCHOR = re.compile(r'<a id="([^"]+)">')
+
+
+class Anchors(Transform):
+    """Make the HTML anchors of a generated formula page ones a Markdown
+    link can name, as a heading's is"""
+
+    # after MyST has the headings' own (its AddSlugIds, 700), before it
+    # resolves the page's links to them (its ResolveAnchorIds, 879)
+    default_priority = 800
+
+    def apply(self, **kwargs):
+        env = self.document.settings.env
+        folder = env.config.kilojoule_formulas_dir.strip("/") + "/"
+        slugs = getattr(self.document, "myst_slugs", None)
+        if slugs is None or not env.docname.startswith(folder):
+            return
+        for node in self.document.findall(nodes.raw):
+            if node.get("format") == "html":
+                for name in _ANCHOR.findall(node.astext()):
+                    slugs.setdefault(name, (node.line or 0, name, ""))
+        env.metadata[env.docname]["myst_slugs"] = slugs  # for links from other pages
 
 
 def builtin_sets():
@@ -41,4 +76,5 @@ def _generate(app):
 def setup(app):
     app.add_config_value("kilojoule_formulas_dir", "formulas", "env")
     app.connect("builder-inited", _generate)
+    app.add_transform(Anchors)
     return {"parallel_read_safe": True, "parallel_write_safe": True}
