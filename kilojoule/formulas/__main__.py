@@ -1,4 +1,4 @@
-"""``python -m kilojoule.formulas``: check formula sets, or write their docs
+"""``kilojoule formulas``: check formula sets, or write their docs
 
 - ``validate [PATH ...]``: with no path, check every set kiloJoule finds
   from the working folder; with paths, the sets in each folder. Exits
@@ -14,7 +14,7 @@ from . import ids, validate
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.formulas",
+    parser = argparse.ArgumentParser(prog="kilojoule formulas",
                                      description="Check kiloJoule formula sets, or write their docs.")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("validate", help="check formula files, examples included")

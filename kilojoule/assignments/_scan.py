@@ -11,8 +11,8 @@ takes the result as it is::
     result = sort_scans("Scans/HW3 Doe.pdf", maps="HW3-Worksheet.json")
     print(result.report())
 
-    python -m kilojoule.assignments scan Scans/*.pdf --map Homework/
-    python -m kilojoule.assignments scan stack.pdf --map HW3-Worksheet.json --stack
+    kilojoule assignments scan Scans/*.pdf --map Homework/
+    kilojoule assignments scan stack.pdf --map HW3-Worksheet.json --stack
 
 How the pages are sorted:
 

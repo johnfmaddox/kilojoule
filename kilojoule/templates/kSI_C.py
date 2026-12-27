@@ -8,7 +8,7 @@
         from kilojoule.symbols import *
         kj.setup("thermo", units="kSI", T="degC")
 
-    ``python -m kilojoule.migrate`` rewrites a notebook to use them.
+    ``kilojoule migrate`` rewrites a notebook to use them.
 """
 from kilojoule.templates._shim import load
 

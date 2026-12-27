@@ -8,7 +8,7 @@ const path = require("path");
 const vscode = require("vscode");
 const { escaped, openFile, openOutside, openStep, showText, toCheck } = require("./show");
 
-const GRADING = ["-P", "-m", "kilojoule.grading"];
+const GRADING = ["-P", "-m", "kilojoule", "grading"];
 const FILE = "grading.toml";
 
 class Grade {

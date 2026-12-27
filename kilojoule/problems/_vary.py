@@ -27,9 +27,9 @@ A **version** is one set of given values for a problem, named by a letter:
 
 From a terminal::
 
-    python -m kilojoule.assignments build FOLDER --version B
-    python -m kilojoule.problems check HT-0142 --versions 30
-    python -m kilojoule.problems salt FOLDER
+    kilojoule assignments build FOLDER --version B
+    kilojoule problems check HT-0142 --versions 30
+    kilojoule problems salt FOLDER
 """
 
 from __future__ import annotations
@@ -705,7 +705,7 @@ def read_plan(problem) -> Plan:
     plan.salt, plan.salt_file = find_salt(found.folder)
     if plan.salt_file is None:
         plan.warnings.append(f"no {SALT_FILE} in {found.folder.name} or a folder above it, so anyone with the "
-                             "notebook can draw the same versions: make one with python -m kilojoule.problems "
+                             "notebook can draw the same versions: make one with kilojoule problems "
                              "salt FOLDER (in the course folder, not published)")
     return plan
 
@@ -1342,7 +1342,7 @@ def _write_record(plan: Plan, version: Version):
 
     digest = hashlib.sha256(plan.notebook.read_bytes()).hexdigest()
     lines = ["# Written by kiloJoule: a version of a problem (roadmap feature 22, D129-D132).",
-             "# Made again by python -m kilojoule.assignments build FOLDER --version "
+             "# Made again by kilojoule assignments build FOLDER --version "
              f"{version.letter}; edits here are lost.",
              f"id = {toml_string(plan.id)}",
              f"version = {toml_string(version.letter)}",

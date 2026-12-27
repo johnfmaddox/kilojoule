@@ -5,8 +5,8 @@ through everything a course file lists, released or not: how each
 problem's, version's and assignment's build stands, and build those that
 aren't built or whose files changed since::
 
-    python -m kilojoule.course build ME325-2027sp.md --dry-run   # list them
-    python -m kilojoule.course build ME325-2027sp.md
+    kilojoule course build ME325-2027sp.md --dry-run   # list them
+    kilojoule course build ME325-2027sp.md
 """
 
 from __future__ import annotations

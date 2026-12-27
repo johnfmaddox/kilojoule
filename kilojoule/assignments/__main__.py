@@ -1,4 +1,4 @@
-"""``python -m kilojoule.assignments``: student versions, worksheets,
+"""``kilojoule assignments``: student versions, worksheets,
 assignment builds and sorting scans from the command line"""
 
 import argparse
@@ -35,7 +35,7 @@ def main(argv=None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(
-        prog="python -m kilojoule.assignments",
+        prog="kilojoule assignments",
         description="Make what students get from solution notebooks.",
     )
     commands = parser.add_subparsers(dest="command", required=True)

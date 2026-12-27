@@ -10,9 +10,9 @@ kj.problems.get("HT-0142").folder
 ```
 
 ```
-python -m kilojoule.problems search cylinder --kind exam
-python -m kilojoule.problems search --where geometry="tube bank"
-python -m kilojoule.problems show HT-0142
+kilojoule problems search cylinder --kind exam
+kilojoule problems search --where geometry="tube bank"
+kilojoule problems show HT-0142
 ```
 
 A problem can have [versions](#versions-of-a-problem) with other given values, drawn from ranges you mark on its givens. Assignments that draw problems from a bank are coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)).
@@ -80,18 +80,18 @@ convection = "forced"
 - **`kind`**: what it suits, `example`, `homework` or `exam`, for search. A problem that's only for exams, `kind = ["exam"]`, is built without answer checks for students, unless you ask for them ([more](assignments.md#the-answers-and-their-hashes)). To use an old exam problem as homework or an example, add that: `kind = ["exam", "homework"]`. Nothing else in the build depends on it.
 - **`topics`**: free words to search by. **`minutes`**: about how long it takes a student.
 - **`derived_from`**: the problem this one is a variant of (other unknowns, another geometry). Search lists a variant right after its problem.
-- **`formulas`**: the library formulas the solution calls, written by `python -m kilojoule.assignments build`, so you can find every problem that uses a correlation.
+- **`formulas`**: the library formulas the solution calls, written by `kilojoule assignments build`, so you can find every problem that uses a correlation.
 - **`[applies_to]`**: the problem's facets, a value or a list of values, from those the bank's `bank.toml` lists.
 - **`[vary]`** and **`require`**: the givens its [versions](#versions-of-a-problem) vary, and what each version must pass.
 
 ### Giving a problem its ID
 
 ```
-python -m kilojoule.problems new "heat-transfer/External Convection/Cylinder in Crossflow" --kind example
-python -m kilojoule.problems new heat-transfer/Internal*/*      # several, in order
+kilojoule problems new "heat-transfer/External Convection/Cylinder in Crossflow" --kind example
+kilojoule problems new heat-transfer/Internal*/*      # several, in order
 ```
 
-`new` writes `problem.toml` with the bank's next number, the title from the solution's first heading (without "Example 7.2:" and the like; `--title` gives another), the formulas its solution calls, and an empty `[applies_to]` to fill in. It keeps the number in `bank.toml` (`last`), so a deleted problem's number isn't given again. The bank is the nearest folder above with a `bank.toml` (`--bank` gives another). A problem that has an ID keeps it; `--renumber` gives it a new one, for a folder copied with its `problem.toml`. A notebook not yet in the problem layout moves in with `python -m kilojoule.assignments layout`.
+`new` writes `problem.toml` with the bank's next number, the title from the solution's first heading (without "Example 7.2:" and the like; `--title` gives another), the formulas its solution calls, and an empty `[applies_to]` to fill in. It keeps the number in `bank.toml` (`last`), so a deleted problem's number isn't given again. The bank is the nearest folder above with a `bank.toml` (`--bank` gives another). A problem that has an ID keeps it; `--renumber` gives it a new one, for a folder copied with its `problem.toml`. A notebook not yet in the problem layout moves in with `kilojoule assignments layout`.
 
 From Python: `kj.problems.new_problem(folder, kind=["example"])`.
 
@@ -130,8 +130,8 @@ solutions = true
 Record a use from a terminal, for one problem or several:
 
 ```
-python -m kilojoule.problems used HT-0142 HT-0150 --course ME321 --term sp23 --as "Exam 1" --kind exam
-python -m kilojoule.problems used HT-0142 --course ME321 --term su26 --as "Exam 1" --kind exam --date 2026-06-12 --solutions
+kilojoule problems used HT-0142 HT-0150 --course ME321 --term sp23 --as "Exam 1" --kind exam
+kilojoule problems used HT-0142 --course ME321 --term su26 --as "Exam 1" --kind exam --date 2026-06-12 --solutions
 ```
 
 `used` adds a `[[used]]` table to the problem's file, written the long way (`term = "Spring 2023"`), and skips a use the file has already (the same course, term, assignment and version). Options `--version`, `--public`, `--instructor` and `--note` fill in the rest. From Python: `kj.problems.record_use("HT-0142", "ME321", "sp23", "Exam 1", kind="exam")`.
@@ -151,7 +151,7 @@ Where formula sets are, in this order:
 banks = ["~/Banks/heat-transfer", "../Banks/thermodynamics"]
 ```
 
-Each place is a bank itself, or a folder of banks, one in each folder with a `bank.toml`. `python -m kilojoule.problems banks` lists the banks found and the places looked in. After adding or editing a problem in a running notebook, `kj.problems.reload()` reads the banks again.
+Each place is a bank itself, or a folder of banks, one in each folder with a `bank.toml`. `kilojoule problems banks` lists the banks found and the places looked in. After adding or editing a problem in a running notebook, `kj.problems.reload()` reads the banks again.
 
 ## Searching
 
@@ -169,10 +169,10 @@ The result is a table in Jupyter and in a terminal, narrowed further with `.sear
 From a terminal:
 
 ```
-python -m kilojoule.problems list [--bank HT]
-python -m kilojoule.problems search WORDS... [--where FACET=VALUE]... [--kind KIND]
-python -m kilojoule.problems search --kind exam --unused-since fa25 --course ME321
-python -m kilojoule.problems show HT-0142
+kilojoule problems list [--bank HT]
+kilojoule problems search WORDS... [--where FACET=VALUE]... [--kind KIND]
+kilojoule problems search --kind exam --unused-since fa25 --course ME321
+kilojoule problems show HT-0142
 ```
 
 `--unused-since ever` lists problems never used.
@@ -268,7 +268,7 @@ The build warns when a drawing still shows version A's value of a varied given i
 ### Building a version
 
 ```
-python -m kilojoule.assignments build "Coffee in a Travel Mug" --version B
+kilojoule assignments build "Coffee in a Travel Mug" --version B
 ```
 
 draws version B, writes the copy to `Versions/B/` (with the folder's other files: figures, data), runs it, and builds that folder as a problem folder: `Versions/B/Student/`, `Solution/` and `Instructor/`. `Versions/B/version.toml` records the problem's ID, the values drawn, the source's hash, and any draws rejected and why. `--version A` is refused: version A is the problem folder itself.
@@ -276,7 +276,7 @@ draws version B, writes the copy to `Versions/B/` (with the folder's other files
 **The draw is seeded** by the problem's ID, the letter, and a salt (roadmap D131), so version B is the same every time it's built, on any computer with the salt. The salt is a file, `.kilojoule-salt`, found in the problem's folder or a folder above it:
 
 ```
-python -m kilojoule.problems salt Courses/HT        # makes Courses/HT/.kilojoule-salt
+kilojoule problems salt Courses/HT        # makes Courses/HT/.kilojoule-salt
 ```
 
 Keep it out of anything published, since anyone with the notebook and the salt can draw the same versions. Without one, the build warns and draws without it. Copy it along with a bank you share, so others build the same versions.
@@ -294,7 +294,7 @@ A draw with every value the same as version A's is drawn again without running. 
 ### Checking the ranges
 
 ```
-python -m kilojoule.problems check HT-0003 --versions 10
+kilojoule problems check HT-0003 --versions 10
 ```
 
 draws versions B, C … as `build --version` would, in a scratch folder, and reports:
@@ -326,7 +326,7 @@ A course file publishes a version per offering with `vary: offering` (see [publi
 ## Checking the banks
 
 ```
-python -m kilojoule.problems validate
+kilojoule problems validate
 ```
 
 lists every problem in the banks' files: a file that isn't valid TOML, a missing or malformed ID, an ID another problem has (the second is skipped until it's renumbered), an ID with another bank's prefix, a kind or facet the bank doesn't list, a `derived_from` no bank has, fields kiloJoule doesn't know, two banks with one prefix, and problem folders with no `problem.toml`. It checks the authors, license, provenance and uses too: an origin it doesn't know, an adapted or copied problem with no source, a use with no course or a term it can't read, a kind, date or `true`/`false` it can't read, and a use given twice. Loading the banks in a notebook warns about the same things (`ProblemFileWarning`), skipping only what can't be used.

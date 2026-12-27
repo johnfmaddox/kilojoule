@@ -217,7 +217,7 @@ Its steps work as the Homework view's do: click one to run it in the terminal, t
 
 Mistakes in a course file or an assignment file are underlined as you write it: a folder that isn't there, a date that can't be read, a misspelled option. Until a course file's errors are fixed, the view shows them and nothing else.
 
-Everything it does is a command you can type: [`kilojoule.assignments build`](assignments.md#from-a-terminal), and [`kilojoule.course build` and `publish`](course-files.md#building-whats-out-of-date).
+Everything it does is a command you can type: [`kilojoule assignments build`](assignments.md#from-a-terminal), and [`kilojoule course build` and `publish`](course-files.md#building-whats-out-of-date).
 
 ## Grading
 

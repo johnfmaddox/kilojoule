@@ -6,6 +6,7 @@
 - A problem that's only for exams (`kind = ["exam"]` in its `problem.toml`) is built without answer checks for students. It needs kiloJoule 0.7.
 - Combining each student's work makes several PDFs at once.
 - `grading.toml` is checked as it's edited, with the kiloJoule extension's completion.
+- Steps run as the one `kilojoule` command kiloJoule 0.7 has for all of them, as the docs write them: `kilojoule assignments build`, `kilojoule course build`, `kilojoule grading sort`.
 
 ## 0.1.0
 

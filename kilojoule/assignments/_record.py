@@ -6,7 +6,7 @@ SHA-256, and what it wrote: ``Instructor/.kilojoule-build.json`` in a
 problem folder, ``.<name>-Build.json`` beside an assignment file. From it
 :func:`problem_status` and :func:`assignment_status` say how each stands
 without building anything, for an editor to show and for
-``python -m kilojoule.course build`` to build only what's out of date.
+``kilojoule course build`` to build only what's out of date.
 Neither file is published.
 
 A folder built before there was a record is judged by its student

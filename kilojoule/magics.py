@@ -8,14 +8,14 @@ went into it, then its result. A name with no value yet is an unknown,
 
 ``%%showcalc`` was the magic's name until kiloJoule 0.7.0. It still works,
 with a warning, and is removed in kiloJoule 1.0;
-``python -m kilojoule.migrate --write`` renames it in a notebook's cells.
+``kilojoule migrate --write`` renames it in a notebook's cells.
 
 Two of its flags are deprecated as well, and removed in kiloJoule 1.0
 (roadmap D224). ``--comments`` (``-c``) shows the cell's comments as text:
 a string in the cell does that. ``--passes N`` sets how many passes of
 every loop in the cell are shown: a loop written in the cell says so
 itself, with ``#[passes=N]`` on its line. Both still work and warn, and
-``python -m kilojoule.migrate --write`` rewrites the cells that use them.
+``kilojoule migrate --write`` rewrites the cells that use them.
 """
 
 import warnings
@@ -51,7 +51,7 @@ def _refuse_repeat_flags(line, name=_magic.NAME):
         raise UsageError(
             f"%%{name} {flag} was removed: write the loop in the cell instead, "
             f"`{loop}` with the code indented below it. "
-            "python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells."
+            "In a terminal, kilojoule migrate NOTEBOOK.ipynb rewrites a notebook's cells."
         )
 
 
@@ -170,7 +170,7 @@ _ARGUMENTS = [
 ]
 
 
-_MIGRATE = "`python -m kilojoule.migrate --write notebook.ipynb` rewrites a notebook's cells."
+_MIGRATE = "`kilojoule migrate --write notebook.ipynb` rewrites a notebook's cells."
 
 
 def _deprecated_flags(args, name=_magic.NAME):
@@ -293,7 +293,7 @@ class KilojouleMagics(Magics):
         warnings.warn_explicit(
             f"{percents}showcalc is now {percents}kilojoule (or {percents}kj for short): the old name "
             "is deprecated and will be removed in kiloJoule 1.0. "
-            "`python -m kilojoule.migrate --write notebook.ipynb` renames it in a notebook's cells.",
+            "`kilojoule migrate --write notebook.ipynb` renames it in a notebook's cells.",
             KilojouleDeprecationWarning,
             # the cell's first line, where the name is; a magic has no frame in the notebook to point at
             filename=f"{percents}showcalc", lineno=1, module="__main__",

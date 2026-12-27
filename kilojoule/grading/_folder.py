@@ -135,7 +135,7 @@ def read_grading(path) -> "Grading":
         found = find_grading(path)
         if found is None:
             raise GradingError(f"There's no {GRADING_FILE} in {path.resolve()}, or above it: make one with "
-                               "python -m kilojoule.grading new ASSIGNMENT")
+                               "kilojoule grading new ASSIGNMENT")
         path = found
     path = path.resolve()
     try:
@@ -159,7 +159,7 @@ def read_grading(path) -> "Grading":
 
 
 TEMPLATE = """\
-# What's graded in this folder (python -m kilojoule.grading).
+# What's graded in this folder (kilojoule grading).
 # It holds student records: keep it out of the course's files and of any repository.
 
 assignment = {assignment}

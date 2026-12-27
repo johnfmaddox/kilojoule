@@ -14,7 +14,7 @@ Obsidian and GitHub all show. Two things write them:
 - the Sphinx extension :mod:`kilojoule.formulas._sphinx`, for the built-in
   sets, each time kiloJoule's docs are built, so the docs can't disagree
   with the files;
-- ``python -m kilojoule.formulas docs OUT [PATH ...]``, for any set (a
+- ``kilojoule formulas docs OUT [PATH ...]``, for any set (a
   user's or a course's).
 """
 
@@ -26,7 +26,9 @@ from ._formula import textbook_of
 from ._sets import additions_text
 
 #: the front matter line that marks a page this module wrote
-GENERATED = "generated: python -m kilojoule.formulas docs (don't edit; edit the formula files)"
+GENERATED = "generated: kilojoule formulas docs (don't edit; edit the formula files)"
+#: what pages written before the ``kilojoule`` command said, so they're still known as this module's
+_GENERATED_BEFORE = GENERATED.replace("kilojoule formulas", "python -m " + "kilojoule.formulas")
 
 
 def _equation_latex(formula):
@@ -351,4 +353,7 @@ def write(out, sets, title="Formula sets", guide=None):
 def _generated(path):
     """Whether this module wrote the page at `path` (its front matter says so)"""
     text = path.read_text(encoding="utf-8")
-    return text.startswith("---") and GENERATED in text.split("---", 2)[1]
+    if not text.startswith("---"):
+        return False
+    front = text.split("---", 2)[1]
+    return GENERATED in front or _GENERATED_BEFORE in front

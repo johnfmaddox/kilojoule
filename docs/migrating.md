@@ -3,8 +3,8 @@
 kiloJoule's syntax may change until version 1.0. Every change that would break an existing notebook comes with a rule that rewrites the old form into the new one:
 
 ```bash
-python -m kilojoule.migrate "Ex13.1 Mass Fractions.ipynb"            # show the changes
-python -m kilojoule.migrate --write "Ex13.1 Mass Fractions.ipynb"    # make them
+kilojoule migrate "Ex13.1 Mass Fractions.ipynb"            # show the changes
+kilojoule migrate --write "Ex13.1 Mass Fractions.ipynb"    # make them
 ```
 
 - Without `--write`, nothing changes: the command shows each changed cell as a diff.

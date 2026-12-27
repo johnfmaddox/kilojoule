@@ -7,6 +7,7 @@
 - The Figures view: a picture of each part of a schematic or a cycle diagram. Insert one as a figure in a new cell, or add the part alone to a figure you've started.
 - Code inserted in a cell that isn't finished no longer repeats the cell's own imports.
 - `kilojoule.docs.inEditor`: turn it on to read a formula's **Docs** page in a tab beside the notebook, not in your browser.
+- The Homework view's steps run as the one `kilojoule` command kiloJoule 0.7 has for all of them: `python -m kilojoule homework check`, where it was `python -m kilojoule.homework check`.
 - `kilojoule.homework.show`: turn it off to leave the Homework view out, where there's nothing to check or turn in, such as an exam taken on a server.
 - A formula's new cell starts with `%%kilojoule`, the cell magic's new name (it was `%%showcalc`). The setting that turns the line off is now `kilojoule.insert.magic` (it was `kilojoule.insert.showcalc`).
 

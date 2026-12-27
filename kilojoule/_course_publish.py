@@ -21,7 +21,7 @@ repository's README::
     ---
     Welcome to ME 325.
 
-``python -m kilojoule.course publish ME325-2027sp.md`` copies into a
+``kilojoule course publish ME325-2027sp.md`` copies into a
 local clone of the repository every item whose ``release:`` date has
 come, and the solutions of those whose ``solutions:`` date has, then
 commits. Pushing is left to you.
@@ -46,7 +46,7 @@ commits. Pushing is left to you.
   ``vary: offering`` the version whose letter comes from the repository's
   name, so each offering's repository has its own numbers. At the top,
   either is the default for every problem; ``vary: offering`` passes over
-  problems with no varied givens. ``python -m kilojoule.course versions
+  problems with no varied givens. ``kilojoule course versions
   COURSE_FILE --build`` builds the versions a course file names.
 
 Publishing keeps a list of what it wrote, ``.kilojoule-published.json``,
@@ -413,10 +413,10 @@ def _published_problem(problem, entry: Entry, warnings, versions=None):
                             "written")
         return problem
     state = version_state(problem, letter)
-    build = f"python -m kilojoule.assignments build \"{problem.folder.name}\" --version {letter}"
+    build = f"kilojoule assignments build \"{problem.folder.name}\" --version {letter}"
     if state == "missing":
         warnings.append(f"{entry.written}: version {letter} of {problem.folder.name} isn't built, so it isn't "
-                        f"published: {build} (or python -m kilojoule.course versions COURSE_FILE --build)")
+                        f"published: {build} (or kilojoule course versions COURSE_FILE --build)")
         return None
     if state == "stale":
         warnings.append(f"{entry.written}: {problem.folder.name} changed since its version {letter} was drawn: "
@@ -438,7 +438,7 @@ def _problem_files(problem, dest: PurePosixPath, entry: Entry, on, warnings, ver
     files = {}
     if not problem.student.is_file():
         warnings.append(f"{entry.written}: no student version, {STUDENT_FOLDER}/{problem.student.name}: build the "
-                        f"problem first (python -m kilojoule.assignments build \"{problem.folder.name}\")")
+                        f"problem first (kilojoule assignments build \"{problem.folder.name}\")")
     else:
         _check_built(problem, entry, warnings)
     student = problem.student.parent
@@ -470,7 +470,7 @@ def _check_built(problem, entry: Entry, warnings):
     raw = problem.notebook.read_bytes().decode("utf-8")
     if made_from and made_from != hashlib.sha256(raw.encode("utf-8")).hexdigest():
         warnings.append(f"{entry.written}: the solution changed since its student version was made: build "
-                        f"it again (python -m kilojoule.assignments build \"{problem.folder.name}\")")
+                        f"it again (kilojoule assignments build \"{problem.folder.name}\")")
 
 
 def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None) -> Dict[str, Path]:

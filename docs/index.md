@@ -356,6 +356,7 @@ Checking and turning in homework <homework>
 VS Code extension <editor>
 JupyterLab extension <jupyterlab>
 In a browser <lite>
+The kilojoule command <command-line>
 Settings files <settings>
 Exporting a notebook <exporting>
 Migrating notebooks <migrating>

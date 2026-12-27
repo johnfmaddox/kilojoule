@@ -418,14 +418,16 @@ def _run_to_the_end(comm, **run):
 def test_a_kernel_runs_a_step_beside_itself_and_reads_it_back(kernel_comm, tmp_path):
     assert kernel_comm.ask("hello")["runs"] is True
     # a command line that says what's wrong and stops: a folder that's no course's
-    text, code, number = _run_to_the_end(kernel_comm, module="kilojoule.course", args=["update"], cwd=str(tmp_path))
+    text, code, number = _run_to_the_end(kernel_comm, module="kilojoule", args=["course", "update"], cwd=str(tmp_path))
     assert code == 1 and "isn't inside a course folder" in text and "\r" not in text
     # over and read: forgotten
     kernel_comm.receive({"content": {"data": {"id": 1, "method": "run.read", "params": {"id": number}}}})
     assert "error" in kernel_comm.sent[-1]
-    # only kiloJoule's own
-    kernel_comm.receive({"content": {"data": {"id": 2, "method": "run", "params": {"module": "http.server"}}}})
-    assert "isn't a command line an editor starts" in kernel_comm.sent[-1]["error"]
+    # only kiloJoule's own, and of those the ones an editor has a step for
+    for n, params in enumerate(({"module": "http.server"}, {"module": "kilojoule", "args": ["migrate", "--write", "x.ipynb"]},
+                                {"module": "kilojoule"}), 2):
+        kernel_comm.receive({"content": {"data": {"id": n, "method": "run", "params": params}}})
+        assert "isn't a command line an editor starts" in kernel_comm.sent[-1]["error"]
 
 
 @pytest.mark.skipif(sys.platform == "emscripten", reason="a browser's Python can't start another")

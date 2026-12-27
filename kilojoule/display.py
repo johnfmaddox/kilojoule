@@ -1900,7 +1900,7 @@ class Calculations:
             if kwargs.get(name):
                 raise TypeError(
                     f"`{name}` was removed: write a for loop in the cell instead "
-                    "(python -m kilojoule.migrate NOTEBOOK.ipynb rewrites a notebook's cells)"
+                    "(in a terminal, kilojoule migrate NOTEBOOK.ipynb rewrites a notebook's cells)"
                 )
             kwargs.pop(name, None)
         self.namespace = get_caller_namespace() if namespace is None else namespace

@@ -26,14 +26,14 @@
 
     From a terminal::
 
-        python -m kilojoule.rubric export  Problem.ipynb [--pdf]
-        python -m kilojoule.rubric render  Some-Rubric.md [--author "Last, First"]
-        python -m kilojoule.rubric combine Assignment-Rubric.md [-o Combined.md]
-        python -m kilojoule.rubric sheet   Assignment-Rubric.md --students names.txt -o Scores.xlsx
-        python -m kilojoule.rubric fill    Assignment-Rubric.md Scores.xlsx -o "Graded/{student}.md"
-        python -m kilojoule.rubric link    covers.csv --totals Totals.csv -o Totals-Names.csv
-        python -m kilojoule.rubric check   --students names.txt --problem Fin -o Checks
-        python -m kilojoule.rubric score   Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx
+        kilojoule rubric export  Problem.ipynb [--pdf]
+        kilojoule rubric render  Some-Rubric.md [--author "Last, First"]
+        kilojoule rubric combine Assignment-Rubric.md [-o Combined.md]
+        kilojoule rubric sheet   Assignment-Rubric.md --students names.txt -o Scores.xlsx
+        kilojoule rubric fill    Assignment-Rubric.md Scores.xlsx -o "Graded/{student}.md"
+        kilojoule rubric link    covers.csv --totals Totals.csv -o Totals-Names.csv
+        kilojoule rubric check   --students names.txt --problem Fin -o Checks
+        kilojoule rubric score   Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx
 """
 
 from __future__ import annotations

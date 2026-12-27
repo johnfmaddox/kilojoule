@@ -5,8 +5,8 @@ Students then run and edit those files in place, so a plain ``git pull`` of
 the instructor's later changes can stop with an error, or ask them to merge.
 :func:`update` brings the copy up to date without either::
 
-    python -m kilojoule.course update          # in the course folder
-    uv run python -m kilojoule.course update   # in a uv-managed course folder
+    kilojoule course update          # in the course folder
+    uv run kilojoule course update   # in a uv-managed course folder
 
 or, in a notebook::
 
@@ -32,10 +32,10 @@ installed: the course folder is a git repository, cloned with it.
 The instructor fills that repository from a course file, which lists what
 students get and when (see :func:`publish` and docs/course-files.md)::
 
-    python -m kilojoule.course build ME325-2027sp.md
-    python -m kilojoule.course publish ME325-2027sp.md
-    python -m kilojoule.course publish ME325-2027sp.md --dry-run --on 2027-03-01
-    python -m kilojoule.course versions ME325-2027sp.md --build
+    kilojoule course build ME325-2027sp.md
+    kilojoule course publish ME325-2027sp.md
+    kilojoule course publish ME325-2027sp.md --dry-run --on 2027-03-01
+    kilojoule course versions ME325-2027sp.md --build
 """
 
 import logging
@@ -264,7 +264,7 @@ def _build_main(argv):
     from ._course_build import course_builds
     from ._course_publish import CourseFileError
 
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.course build",
+    parser = argparse.ArgumentParser(prog="kilojoule course build",
                                      description="Build what a course file publishes that isn't built or is out of "
                                                  "date: problems, versions and assignments, released or not.")
     parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
@@ -327,7 +327,7 @@ def _versions_main(argv):
 
     from ._course_publish import CourseFileError
 
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.course versions",
+    parser = argparse.ArgumentParser(prog="kilojoule course versions",
                                      description="List the versions of problems a course file publishes "
                                                  "(version:, vary: offering), and build them.")
     parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
@@ -374,7 +374,7 @@ def _publish_main(argv):
 
     from ._course_publish import CourseFileError
 
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.course publish",
+    parser = argparse.ArgumentParser(prog="kilojoule course publish",
                                      description="Publish what a course file lists to the students' repository "
                                                  "(a local clone; committed, not pushed).")
     parser.add_argument("course_file", type=Path, metavar="COURSE_FILE")
@@ -399,23 +399,45 @@ def _publish_main(argv):
     return 0
 
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["publish"]:
-        return _publish_main(argv[1:])
-    if argv[:1] == ["build"]:
-        return _build_main(argv[1:])
-    if argv[:1] == ["versions"]:
-        return _versions_main(argv[1:])
-    if not argv or argv[0] in ("-h", "--help") or argv[0] != "update":
-        print(__doc__)
-        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
+def _update_main(argv):
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="kilojoule course update",
+                                     description="Bring a cloned course folder up to date with the instructor's "
+                                                 "copy. Nothing you wrote is overwritten or deleted.")
+    parser.add_argument("folder", nargs="?", default=".", metavar="FOLDER",
+                        help="the course folder, or one inside it (default: this one)")
+    args = parser.parse_args(argv)
     try:
-        update(argv[1] if len(argv) > 1 else ".")
+        update(args.folder)
     except CourseUpdateError as e:
         print(e, file=sys.stderr)
         return 1
     return 0
+
+
+_USAGE = """\
+usage: kilojoule course {update,build,publish,versions} ...
+
+A course's files: a student's copy kept up to date, and what its instructor publishes.
+
+  update [FOLDER]        bring a cloned course folder up to date, keeping your work
+  build COURSE_FILE      build what a course file publishes that isn't built or is out of date
+  publish COURSE_FILE    publish what a course file lists to the students' repository
+  versions COURSE_FILE   list the versions of problems a course file publishes, and build them
+
+What one takes: kilojoule course update --help
+"""
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    steps = {"update": _update_main, "build": _build_main, "publish": _publish_main, "versions": _versions_main}
+    if argv and argv[0] in steps:
+        return steps[argv[0]](argv[1:])
+    asked = argv[:1] in (["-h"], ["--help"])
+    print(_USAGE, end="", file=sys.stdout if asked else sys.stderr)
+    return 0 if asked else 2
 
 
 if __name__ == "__main__":

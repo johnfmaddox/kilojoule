@@ -5,7 +5,7 @@ layout (see :mod:`._layout`) from its source notebook, whatever the
 problem is for: a worked example, a homework problem, or an old exam
 problem used again as an example::
 
-    python -m kilojoule.assignments build "Cylinder in Crossflow"
+    kilojoule assignments build "Cylinder in Crossflow"
 
 writes, from ``Cylinder in Crossflow.ipynb``:
 
@@ -116,7 +116,7 @@ def find_problem(path) -> ProblemFolder:
         old = sorted((path / SOLUTION_FOLDER).glob(f"*{SOLUTION_SUFFIX}.ipynb"))
         if old:
             raise ValueError(f"{path} is in the older layout, its source in {SOLUTION_FOLDER}/: move it with "
-                             f"python -m kilojoule.assignments layout \"{path}\"")
+                             f"kilojoule assignments layout \"{path}\"")
         raise ValueError(f"{path} isn't a problem folder: it has no notebook at its top")
     if len(found) > 1:
         raise ValueError(f"{path} has more than one notebook at its top: " + ", ".join(p.name for p in found))
@@ -315,7 +315,7 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
                     causes.setdefault(cause, found_[0])
             raise ValueError(made.describe() + ": " + "; ".join(
                 f"{CAUSES.get(c, c)} ({first})" for c, first in causes.items()) +
-                "; python -m kilojoule.problems check says which givens' ranges lead to them")
+                "; kilojoule problems check says which givens' ranges lead to them")
         problem, execute = made.notebook, False  # the version is run as it's drawn
     found = find_problem(problem)
     by_default = checks is None

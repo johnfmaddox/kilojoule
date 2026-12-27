@@ -406,12 +406,12 @@ A formula's full ID is `set.id` (`textbooks.text2.doubling` in a subset). `formu
 
 ### Pages for a set
 
-`python -m kilojoule.formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index of the sets that aren't subsets, into the folder `OUT`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
+`kilojoule formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index of the sets that aren't subsets, into the folder `OUT`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 
 ```bash
-python -m kilojoule.formulas validate Courses/formulas
+kilojoule formulas validate Courses/formulas
 ```
 
 This reads every file and checks that symbols are declared, units convert, both sides of each equation have the same dimensions, references are found, `applies_to` values are ones the set declares, and every example gives the value it expects. `kj.formulas.validate(path)` does the same in a notebook, and `kj.formulas.validate()` checks every set found.

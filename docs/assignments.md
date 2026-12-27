@@ -155,8 +155,8 @@ export_worksheet()        # this notebook -> <name>-Worksheet.tex, .pdf and .jso
 ```
 
 ```
-python -m kilojoule.assignments worksheet "ME321-Fa26-Exam1-P1.ipynb"
-python -m kilojoule.assignments worksheet Exams/ --no-pdf      # the .tex and page maps only
+kilojoule assignments worksheet "ME321-Fa26-Exam1-P1.ipynb"
+kilojoule assignments worksheet Exams/ --no-pdf      # the .tex and page maps only
 ```
 
 Run the solution and save it first: the states table, a figure drawn by code and the answer lines' units come from its outputs. A Given cell that was never run gets a warning.
@@ -218,7 +218,7 @@ Closed book. Show your work on the pages provided.
 ```
 
 ```
-python -m kilojoule.assignments build ME321-26Fa-Exam1-Rubric.md
+kilojoule assignments build ME321-26Fa-Exam1-Rubric.md
 ```
 
 ```python
@@ -282,7 +282,7 @@ copies: 45
 - **`versions: 4`** deals versions A to D in turn, in printing order, so copies next to each other in the stack differ. A list picks the letters (`versions: [B, C, D]` keeps version A, the one in the bank, off the exam), and `versions: unique` gives every copy a [different exam](#a-different-exam-for-every-student). `--versions` overrides it. A copy has one letter, printed on its cover beside its number, for all its problems; one with no varied givens is the same on every copy.
 - **`draw: 2`** makes two problem numbers. The problems it draws from are split between them, so no copy gets one twice, and each is used about equally often, never on two copies in a row when there's a choice. The draw comes from the assignment's name and the course's salt, so building again deals the same, and asking for more copies adds to it.
 - **`from:`** lists IDs or paths; **`where:`** searches the banks as [`kj.problems.search()`](problems.md#searching) does. A search can find more problems as the bank grows, which changes the deal, so list the IDs for an exam once you've chosen.
-- **A version that isn't built**, or whose source changed since, is drawn and run first. `python -m kilojoule.problems check ID --versions 4` beforehand shows whether the ranges are good.
+- **A version that isn't built**, or whose source changed since, is drawn and run first. `kilojoule problems check ID --versions 4` beforehand shows whether the ranges are good.
 - **Without `copies:`** everybody has the same: `version:` picks one version and `draw:` one draw. More than one version needs copies.
 
 `build` reports what it dealt, and warns when two versions came out with the same values, when a version's text or figure still shows version A's value, and when the problems a number is drawn from have different points. It writes, besides the files above:
@@ -305,8 +305,8 @@ copies: 45
 ```
 
 ```
-python -m kilojoule.assignments build Exam1-Rubric.md                              # 45 copies, by number
-python -m kilojoule.assignments build Exam1-Rubric.md --roster ferpa/roster.csv    # one for each student, by name
+kilojoule assignments build Exam1-Rubric.md                              # 45 copies, by number
+kilojoule assignments build Exam1-Rubric.md --roster ferpa/roster.csv    # one for each student, by name
 ```
 
 - **What's different:** each copy's problems get values no other copy has. If a problem runs out (its ranges give 18 sets of values and there are 45 copies), some copies share its values but differ in another problem, and the build says so. It stops if two whole exams would be the same: vary more givens, or give them wider ranges or smaller steps. A problem with no varied givens is the same on every copy, which the build lists too.
@@ -362,8 +362,8 @@ print(result.report())
 ```
 
 ```
-python -m kilojoule.assignments scan Scans/ --map Homework/
-python -m kilojoule.assignments scan stack.pdf --map "HW3-Worksheet.json" --stack -o sorted/
+kilojoule assignments scan Scans/ --map Homework/
+kilojoule assignments scan stack.pdf --map "HW3-Worksheet.json" --stack -o sorted/
 ```
 
 - **The maps** are found by the key in the codes: give the page maps (`<name>-Worksheet.json`), student versions (which carry their maps), or folders to look for maps in. Maps written before the codes (step 7) have no key, so export those worksheets again.
@@ -420,8 +420,8 @@ Students get `Student/`, and `Solution/` when solutions are handed out; never th
 One command makes all of it, whatever the problem is for: a worked example, a homework problem, or an old exam problem used again as an example (D124):
 
 ```
-python -m kilojoule.assignments build "Cylinder in Crossflow"
-python -m kilojoule.assignments build "Cylinder in Crossflow" --execute    # run the source first
+kilojoule assignments build "Cylinder in Crossflow"
+kilojoule assignments build "Cylinder in Crossflow" --execute    # run the source first
 ```
 
 ```python
@@ -441,9 +441,9 @@ It writes:
 To move a problem you already have into the layout:
 
 ```
-python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb" --dry-run
-python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
-python -m kilojoule.assignments build "Ex7.3-Tube Bank"
+kilojoule assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb" --dry-run
+kilojoule assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
+kilojoule assignments build "Ex7.3-Tube Bank"
 ```
 
 The problem's folder is the notebook's, or its parent's when the notebook is in a `Jupyter` folder (`--folder` gives another). The notebook goes to the folder's top with the files beside it; the folder's other files stay where they are. What was made from the notebook (its `student` folder, worksheet, rubric and exports) is removed, for `build` to make again, and an `Instructor` folder is made. Links in the notebook's Markdown are rewritten to where their files went. A code cell that names a file by a path that no longer works is listed for you to check. A folder with other notebooks in it is refused: give the problem a folder of its own first.
@@ -462,15 +462,15 @@ print(problem_status("Homework/Fin"))            # Fin: out of date (sketch.png 
 print(assignment_status("Homework/HW 7.md"))
 ```
 
-In VS Code, [the instructor's extension](editor.md#building-and-publishing) shows this, and builds with a click. `python -m kilojoule.course build` builds [everything a course file lists](course-files.md#building-whats-out-of-date).
+In VS Code, [the instructor's extension](editor.md#building-and-publishing) shows this, and builds with a click. `kilojoule course build` builds [everything a course file lists](course-files.md#building-whats-out-of-date).
 
 ## From a terminal
 
 ```
-python -m kilojoule.assignments student "ME325 HW1.ipynb"
-python -m kilojoule.assignments student Homework/ --dry-run        # every solution under a folder
-python -m kilojoule.assignments student "ME325 HW1.ipynb" --run    # and run it from the top
-python -m kilojoule.assignments student "HW1.ipynb" -o handout/ --include data.csv --overwrite
+kilojoule assignments student "ME325 HW1.ipynb"
+kilojoule assignments student Homework/ --dry-run        # every solution under a folder
+kilojoule assignments student "ME325 HW1.ipynb" --run    # and run it from the top
+kilojoule assignments student "HW1.ipynb" -o handout/ --include data.csv --overwrite
 ```
 
 - A folder stands for every notebook under it, outside `student` folders and less the student versions of problem folders.
@@ -482,7 +482,7 @@ python -m kilojoule.assignments student "HW1.ipynb" -o handout/ --include data.c
 CoCalc's nbgrader metadata marks the opposite way: what to remove. `export_student()` refuses a notebook that still has it. Convert it first with [the migrate tool](migrating.md):
 
 ```
-python -m kilojoule.migrate --write "ME325 HW1.ipynb"
+kilojoule migrate --write "ME325 HW1.ipynb"
 ```
 
 - Each cell CoCalc kept gets `#[student]` (`<!--[student]-->` in Markdown), with `locked` added for a locked or graded cell, unless it's part of the problem statement.

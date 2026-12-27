@@ -72,8 +72,8 @@ export_pdf(header_left="ME 321", header_right="Homework 3", footer_center="Page 
 
 `export_html()` and `export_pdf()` export a notebook as it was saved, without running it. To run notebooks from the top and export each, from a terminal or a build:
 
-- **A course's problems:** `python -m kilojoule.assignments build` runs each solution and writes its student version, worksheet, PDF and web page ([Student versions](assignments.md)).
-- **A student's homework:** `python -m kilojoule.homework export` checks the notebook and makes the files to turn in ([Checking and turning in homework](homework.md)).
+- **A course's problems:** `kilojoule assignments build` runs each solution and writes its student version, worksheet, PDF and web page ([Student versions](assignments.md)).
+- **A student's homework:** `kilojoule homework export` checks the notebook and makes the files to turn in ([Checking and turning in homework](homework.md)).
 - **Any folder of notebooks:** `tools/pdf_export/export_notebook_to_pdf.py`, in kiloJoule's repository, runs a notebook and writes its PDF with nothing but the standard library, for a build server.
 
 ## In a browser

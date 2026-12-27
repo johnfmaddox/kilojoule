@@ -5,13 +5,13 @@
     from kilojoule.assignments import export_student
     export_student()                    # this notebook -> student/<name>.ipynb
 
-    python -m kilojoule.assignments student "ME325 HW1.ipynb" --run
-    python -m kilojoule.assignments student Homework/ --dry-run
-    python -m kilojoule.assignments worksheet "ME325 HW1.ipynb"
-    python -m kilojoule.assignments build ME321-26Fa-Exam1.md
-    python -m kilojoule.assignments build "Cylinder in Crossflow"   # a problem folder: Student/, Solution/, Instructor/
-    python -m kilojoule.assignments layout "HW1/ME325 HW1.ipynb"     # into a problem folder's layout
-    python -m kilojoule.assignments scan Scans/ --map Homework/
+    kilojoule assignments student "ME325 HW1.ipynb" --run
+    kilojoule assignments student Homework/ --dry-run
+    kilojoule assignments worksheet "ME325 HW1.ipynb"
+    kilojoule assignments build ME321-26Fa-Exam1.md
+    kilojoule assignments build "Cylinder in Crossflow"   # a problem folder: Student/, Solution/, Instructor/
+    kilojoule assignments layout "HW1/ME325 HW1.ipynb"     # into a problem folder's layout
+    kilojoule assignments scan Scans/ --map Homework/
 
 The student version keeps the problem statement and the cells and
 statements marked ``#[student]``, and gets a scaffold cell for each

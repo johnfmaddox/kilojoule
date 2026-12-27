@@ -167,7 +167,7 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None, copy=No
             if choice.source is not None:
                 raise FileNotFoundError(
                     f"{manifest.name} lists {entry}, whose rubric {path.name} isn't beside it: export it from "
-                    "the notebook (export_rubric(), or python -m kilojoule.assignments build)")
+                    "the notebook (export_rubric(), or kilojoule assignments build)")
             raise FileNotFoundError(f"{manifest.name} lists {entry}, which doesn't exist ({path})")
         problem_front, problem_body = split_front_matter(path.read_text(encoding="utf-8"))
         title = front_matter_value(problem_front, "title")

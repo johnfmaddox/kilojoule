@@ -3,8 +3,8 @@
 Before you turn a notebook in, it should run from the top without an error, and be saved as something anyone can open. Two commands do that for you:
 
 ```bash
-uv run python -m kilojoule.homework check "HW1.1a.ipynb"
-uv run python -m kilojoule.homework export "HW1.1a.ipynb"
+uv run kilojoule homework check "HW1.1a.ipynb"
+uv run kilojoule homework export "HW1.1a.ipynb"
 ```
 
 Run them in a terminal in the notebook's folder. In VS Code, the [Homework view](editor.md#checking-and-turning-in-homework) runs them for you.
@@ -54,7 +54,7 @@ A PDF needs LaTeX on your computer (MiKTeX on Windows, MacTeX on a Mac, TeX Live
 Give the assignment's folder instead of a notebook:
 
 ```bash
-uv run python -m kilojoule.homework export "Homework 3" --handwork "HW3 pages.pdf"
+uv run kilojoule homework export "Homework 3" --handwork "HW3 pages.pdf"
 ```
 
 Every notebook in it that you've started goes in one `Homework 3/Submission` folder. The ones you haven't are left out, and it says so. Hand work on the assignment's worksheet is divided between its problems.
@@ -62,7 +62,7 @@ Every notebook in it that you've started goes in one `Homework 3/Submission` fol
 ## Turning it in
 
 ```bash
-uv run python -m kilojoule.homework turn-in "Homework 3"
+uv run kilojoule homework turn-in "Homework 3"
 ```
 
 opens the `Submission` folder and the web page your course takes homework on, such as the assignment's on Canvas. Upload the files there, signed in as yourself. kiloJoule sends nothing itself, and never needs your password or a key.

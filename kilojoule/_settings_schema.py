@@ -231,7 +231,7 @@ def bank_schema(folder=None):
         "title": {"type": "string", "description": "the bank's name, for lists"},
         "description": {"type": "string", "description": "what's in it"},
         "last": {"type": "integer", "minimum": 0,
-                 "description": "the highest number given so far, kept by python -m kilojoule.problems new"},
+                 "description": "the highest number given so far, kept by kilojoule problems new"},
         "exclude": {"type": ["array", "string"], "items": {"type": "string"},
                     "description": "folders in the bank that aren't part of it"},
         **_RIGHTS,

@@ -233,7 +233,7 @@ class StudentExport:
 class NbgraderMetadataError(ValueError):
     """The solution still marks its cells with nbgrader metadata, which
     the student export doesn't read (D83): convert it first with
-    ``python -m kilojoule.migrate --write``"""
+    ``kilojoule migrate --write``"""
 
 
 class EditedByHandError(FileExistsError):
@@ -1015,7 +1015,7 @@ def student_notebook(nb: dict, name="notebook", checks=None):
     if graded:
         raise NbgraderMetadataError(
             f"{name}: {len(graded)} cell(s) have nbgrader metadata (first: cell {graded[0]}), which marks what "
-            "to remove; kiloJoule marks what to keep. Convert it first: python -m kilojoule.migrate --write "
+            "to remove; kiloJoule marks what to keep. Convert it first: kilojoule migrate --write "
             f"\"{name}\"")
     warnings, reports, produced, shown = [], [], {}, []
     statement = statement_cells(nb.get("cells", []))

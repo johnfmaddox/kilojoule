@@ -40,8 +40,8 @@
     next to a course's ``kilojoule.toml``). Upgrades never touch either.
     The fields are :class:`Formula`'s arguments plus ``schema = 1``; the
     built-in files in ``kilojoule/formulas/heat_transfer/`` are examples.
-    After adding or editing one, :func:`reload`; ``python -m
-    kilojoule.formulas validate PATH`` checks a set, examples included.
+    After adding or editing one, :func:`reload`; ``kilojoule formulas
+    validate PATH`` checks a set, examples included.
 
     A file with ``extends = "set.id"`` adds references, a note or
     instructions to another set's formula (a textbook's equation numbers,

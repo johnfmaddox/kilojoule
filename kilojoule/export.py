@@ -205,7 +205,7 @@ def get_notebook_path(filename=None):
 
     Resolution order: an explicit `filename` if given; else the
     `KILOJOULE_NOTEBOOK` environment variable, which kilojoule's own
-    headless runs (``python -m kilojoule.assignments build --execute``)
+    headless runs (``kilojoule assignments build --execute``)
     set for the kernel; else CoCalc's
     `COCALC_JUPYTER_FILENAME` environment variable (fast, and the only
     thing that reliably works inside CoCalc); else `ipynbname`, which

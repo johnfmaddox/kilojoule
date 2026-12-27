@@ -50,6 +50,10 @@ Homepage = "https://github.com/johnfmaddox/kilojoule"
 Documentation = "https://kilojoule.readthedocs.io"
 Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
+# The one command, `kilojoule course update` (kilojoule/_cli.py says which module answers to which name)
+[project.scripts]
+kilojoule = "kilojoule._cli:main"
+
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
 test = ["pytest", "pytest-xdist", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml", "ipywidgets>=8"]  # pytest-xdist: the tests on several cores, pytest tests/ -n auto --dist loadfile (loadfile keeps the golden replay to one worker)

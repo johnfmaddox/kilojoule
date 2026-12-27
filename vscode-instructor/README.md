@@ -34,6 +34,6 @@ Exams printed as numbered copies are graded without names. Work that comes in la
 
 ## How it works
 
-Each step is one of kiloJoule's own commands, run in the terminal, so you see what it does and can type it yourself: `python -m kilojoule.assignments build`, `python -m kilojoule.course build` or `publish`, and `python -m kilojoule.grading`. **Run all**, on a heading, does the steps that are out of date, and stops at one that fails.
+Each step is one of kiloJoule's own commands, run in the terminal, so you see what it does and can type it yourself: `kilojoule assignments build`, `kilojoule course build` or `publish`, and `kilojoule grading`. **Run all**, on a heading, does the steps that are out of date, and stops at one that fails.
 
 It uses the same Python as the kiloJoule extension. Building PDFs needs LaTeX, scored rubrics need [pandoc](https://pandoc.org/installing.html), grading needs `pip install "kilojoule[grading,scan]"`, and publishing needs [git](https://git-scm.com/downloads).

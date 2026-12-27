@@ -192,7 +192,7 @@ def test_only_the_attachments_a_kept_cell_shows_are_kept():
 
 
 def test_nbgrader_metadata_is_refused():
-    with pytest.raises(NbgraderMetadataError, match="kilojoule.migrate --write"):
+    with pytest.raises(NbgraderMetadataError, match="kilojoule migrate --write"):
         student(md("# T"), code("x = 1", nbgrader={"remove": True}))
 
 

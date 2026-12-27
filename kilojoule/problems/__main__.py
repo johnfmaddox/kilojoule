@@ -1,18 +1,18 @@
-"""``python -m kilojoule.problems``: problem banks from a terminal
+"""``kilojoule problems``: problem banks from a terminal
 (roadmap feature 22)
 
 ::
 
-    python -m kilojoule.problems list [--bank HT]
-    python -m kilojoule.problems search cylinder crossflow [--where geometry="circular cylinder"] [--kind exam]
-    python -m kilojoule.problems show HT-0142
-    python -m kilojoule.problems search --unused-since fa25 --course ME321 --kind exam
-    python -m kilojoule.problems new FOLDER [--bank BANK] [--title TITLE] [--kind exam] [--renumber]
-    python -m kilojoule.problems used HT-0142 --course ME321 --term sp23 --assignment "Exam 1" --kind exam
-    python -m kilojoule.problems validate [--strict]
-    python -m kilojoule.problems banks
-    python -m kilojoule.problems check HT-0142 [--versions 30] [--no-sensitivity]
-    python -m kilojoule.problems salt [FOLDER]
+    kilojoule problems list [--bank HT]
+    kilojoule problems search cylinder crossflow [--where geometry="circular cylinder"] [--kind exam]
+    kilojoule problems show HT-0142
+    kilojoule problems search --unused-since fa25 --course ME321 --kind exam
+    kilojoule problems new FOLDER [--bank BANK] [--title TITLE] [--kind exam] [--renumber]
+    kilojoule problems used HT-0142 --course ME321 --term sp23 --assignment "Exam 1" --kind exam
+    kilojoule problems validate [--strict]
+    kilojoule problems banks
+    kilojoule problems check HT-0142 [--versions 30] [--no-sensitivity]
+    kilojoule problems salt [FOLDER]
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from ._bank import KINDS, USE_KINDS, ProblemFileWarning, Term, roots
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.problems",
+    parser = argparse.ArgumentParser(prog="kilojoule problems",
                                      description="Find, list and register problems in problem banks.")
     parser.add_argument("--from", dest="start", metavar="FOLDER",
                         help="look for kilojoule.toml from this folder (default: the working folder)")

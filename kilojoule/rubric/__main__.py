@@ -1,4 +1,4 @@
-"""Command line for kilojoule rubrics: ``python -m kilojoule.rubric --help``"""
+"""Command line for kilojoule rubrics: ``kilojoule rubric --help``"""
 
 import argparse
 import sys
@@ -17,7 +17,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     parser = argparse.ArgumentParser(
-        prog="python -m kilojoule.rubric",
+        prog="kilojoule rubric",
         description="Write, combine, and render grading rubrics for kilojoule notebooks.",
     )
     sub = parser.add_subparsers(dest="command", required=True)

@@ -32,8 +32,9 @@ from .snippets._syntax import text_of as snippet_text
 PROTOCOL = 1
 #: the comm's name, in a notebook's kernel
 COMM = "kilojoule.editor"
-#: the command lines an editor may start beside a notebook's kernel (``run``)
-RUNNABLE = ("kilojoule.homework", "kilojoule.course")
+#: the command lines an editor may start beside a notebook's kernel (``run``):
+#: a module and, for the ``kilojoule`` command, the first word after it
+RUNNABLE = ("kilojoule homework", "kilojoule course")
 
 METHODS = {}
 
@@ -704,14 +705,17 @@ class _Run:
 @_method("run")
 def _run(session, module, args=(), cwd=None):
     """Start one of kiloJoule's command lines (`RUNNABLE`) with this
-    Python, as ``python -P -m module args`` in the folder `cwd`, and
-    answer at once with its ``id``. ``run.read`` gives what it writes."""
-    if module not in RUNNABLE:
-        raise ValueError(f"{module} isn't a command line an editor starts: {', '.join(RUNNABLE)}")
+    Python, as ``python -P -m module args`` in the folder `cwd`
+    (``python -P -m kilojoule homework check ...``), and answer at once
+    with its ``id``. ``run.read`` gives what it writes."""
+    args = [str(a) for a in args]
+    line = " ".join([module, *args[:1]])
+    if line not in RUNNABLE:
+        raise ValueError(f"{line} isn't a command line an editor starts: {', '.join(RUNNABLE)}")
     if sys.platform == "emscripten":
         raise OSError("A browser's Python can't start another. Use JupyterLab on a computer for this.")
     number = max(session.runs, default=0) + 1
-    session.runs[number] = _Run(module, [str(a) for a in args], cwd)
+    session.runs[number] = _Run(module, args, cwd)
     return {"id": number}
 
 

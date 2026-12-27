@@ -115,7 +115,7 @@ def load(namespace):
         f"    import kilojoule as kj\n"
         f"    from kilojoule.symbols import *\n"
         f"    kj.{setup_call(template)}\n"
-        f"`python -m kilojoule.migrate notebook.ipynb` does this for a whole notebook.",
+        f"In a terminal, `kilojoule migrate notebook.ipynb` does this for a whole notebook.",
         KilojouleDeprecationWarning,
         skip_file_prefixes=_SKIP,
     )

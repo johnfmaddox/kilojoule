@@ -732,7 +732,7 @@ def _make_versions(deal: Deal) -> List[str]:
               if c.version != "A" and version_state(find_problem(c.source), c.version) != "built"]
     for choice, made in zip(wanted, make_versions([(c.source, c.version) for c in wanted])):
         if not made.ok:
-            raise ValueError(f"{deal.name(choice)}: {made.describe()}: python -m kilojoule.problems check "
+            raise ValueError(f"{deal.name(choice)}: {made.describe()}: kilojoule problems check "
                              f"\"{choice.id or choice.source.parent}\" says which givens' ranges lead to them")
         warnings += [f"{deal.name(choice)}: {w}" for w in made.warnings]
     return warnings

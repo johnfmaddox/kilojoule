@@ -4,14 +4,14 @@ Before turning a notebook in, it should be run from the top (**Restart and
 Run All**), its answers checked, and exported to a file anyone can open.
 These two commands do that to a copy, in a fresh kernel::
 
-    python -m kilojoule.homework check "HW1.1a.ipynb"
-    python -m kilojoule.homework export "HW1.1a.ipynb"
-    python -m kilojoule.homework export "HW1.1a.ipynb" --handwork "HW1 pages.pdf"
+    kilojoule homework check "HW1.1a.ipynb"
+    kilojoule homework export "HW1.1a.ipynb"
+    kilojoule homework export "HW1.1a.ipynb" --handwork "HW1 pages.pdf"
 
 or, for every notebook of an assignment, its folder::
 
-    python -m kilojoule.homework export "Homework 3"
-    python -m kilojoule.homework turn-in "Homework 3"
+    kilojoule homework export "Homework 3"
+    kilojoule homework turn-in "Homework 3"
 
 - **check** says which cells stop with an error, and which of the answers
   the notebook can check are right.
@@ -607,7 +607,7 @@ def turn_in(path, *, show=True, quiet=False):
     made = folder / SUBMISSION
     files = sorted(f for f in made.iterdir() if f.is_file()) if made.is_dir() else []
     path = Path(path)
-    again = f'python -m kilojoule.homework export "{path}"'
+    again = f'kilojoule homework export "{path}"'
     if not files:
         raise HomeworkError(f"The files to turn in haven't been made yet:\n  {again}")
     names = {f.name for f in files}
@@ -713,7 +713,7 @@ def _html(text):
 def main(argv=None):
     import argparse
 
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.homework",
+    parser = argparse.ArgumentParser(prog="kilojoule homework",
                                      description="Check a homework notebook, and make the files to turn in.",
                                      epilog="The notebook itself is never changed. Save it first.")
     commands = parser.add_subparsers(dest="command", required=True)

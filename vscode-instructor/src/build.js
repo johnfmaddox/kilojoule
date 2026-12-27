@@ -8,7 +8,7 @@ const path = require("path");
 const vscode = require("vscode");
 const { openFile, openStep, standing, toCheck } = require("./show");
 
-const BUILD = ["-P", "-m", "kilojoule.assignments", "build"];
+const BUILD = ["-P", "-m", "kilojoule", "assignments", "build"];
 const GUIDE = "https://github.com/johnfmaddox/kilojoule/blob/devel/docs/assignments.md#problem-folders";
 
 class Build {

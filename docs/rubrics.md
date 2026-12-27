@@ -168,7 +168,7 @@ problems:
 ---
 ```
 
-Paths are relative to this file. A notebook's rubric is `<notebook>-Rubric.md` beside it (in `Instructor/Rubric/` for a problem folder's source), as `export_rubric()` writes it (`python -m kilojoule.assignments build` writes them all). Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed by its `.md` path.
+Paths are relative to this file. A notebook's rubric is `<notebook>-Rubric.md` beside it (in `Instructor/Rubric/` for a problem folder's source), as `export_rubric()` writes it (`kilojoule assignments build` writes them all). Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed by its `.md` path.
 
 > [!note]
 > Before 2026-12-23 the list was `rubrics:`, of rubric files. A file that still has it gets an error saying how to convert it: rename the key to `problems:`, and list each notebook in place of the `-Rubric.md` beside it.
@@ -189,12 +189,12 @@ render_rubric("Grading/Smith-P1.md", author="Smith, Pat")   # a copy with scores
 From a terminal:
 
 ```
-python -m kilojoule.rubric export  ME321-26Fa-FinalExam-P1.ipynb --pdf
-python -m kilojoule.rubric render  ME321-26Fa-FinalExam-P1-Rubric.md --author "Smith, Pat"
-python -m kilojoule.rubric combine ME321-26Fa-FinalExam-Rubric.md -o Combined.md
-python -m kilojoule.rubric combine ME321-26Fa-FinalExam-Rubric.md -o Grading/Smith.md --author "Smith, Pat"
-python -m kilojoule.rubric sheet   ME321-26Fa-FinalExam-Rubric.md --students names.txt -o Scores.xlsx --codes Codes.csv
-python -m kilojoule.rubric fill    ME321-26Fa-FinalExam-Rubric.md Scores.xlsx -o "Graded/{student}-Rubric.md" --codes Codes.csv --pdf --totals Totals.csv
+kilojoule rubric export  ME321-26Fa-FinalExam-P1.ipynb --pdf
+kilojoule rubric render  ME321-26Fa-FinalExam-P1-Rubric.md --author "Smith, Pat"
+kilojoule rubric combine ME321-26Fa-FinalExam-Rubric.md -o Combined.md
+kilojoule rubric combine ME321-26Fa-FinalExam-Rubric.md -o Grading/Smith.md --author "Smith, Pat"
+kilojoule rubric sheet   ME321-26Fa-FinalExam-Rubric.md --students names.txt -o Scores.xlsx --codes Codes.csv
+kilojoule rubric fill    ME321-26Fa-FinalExam-Rubric.md Scores.xlsx -o "Graded/{student}-Rubric.md" --codes Codes.csv --pdf --totals Totals.csv
 ```
 
 ## Grading a class
@@ -229,7 +229,7 @@ split_grading_packets("Packets", "Return/{student}.pdf", marked_dir="Packets_Mar
 
 `students` is a list of names, such as `["Doe, Jane", "Roe, Rick"]`. File patterns use `{student}` and `{problem}`, and may use wildcards.
 
-For an assignment built with its worksheet (`python -m kilojoule.assignments build`), put each student's hand work beside their code first, and build the packets from those PDFs:
+For an assignment built with its worksheet (`kilojoule assignments build`), put each student's hand work beside their code first, and build the packets from those PDFs:
 
 ```python
 from kilojoule.rubric import combine_handwork, build_grading_packets
@@ -275,7 +275,7 @@ link_scores(copies, totals="Totals.csv", output="Totals-Names.csv",
 - **The number the student typed** (`Copy = 48217`, which a numbered exam's notebook asks for) is checked against the cover's: a notebook with no number typed in, or another copy's number, is listed. A notebook the pattern doesn't find by name (a student filed under another name) is found by the number typed in it, and listed. The combined PDF, the packets, the score sheet and the rubrics are all by number.
 - **Linking** comes after grading: `link_scores()` writes the totals by name (a `name` column, then `copy`, the problems and the total, sorted by name, for the gradebook), and copies each file to return to one named for the student, with their cover first when `covers_pdf=` is given. It lists copies with scores and no name, and students with no scores.
 - **Sorting again keeps the names** already typed into `covers.csv`.
-- From a terminal: `python -m kilojoule.rubric sheet Exam-Rubric.md --students Sorted/covers.csv -o Scores.xlsx` (the copy numbers, names typed in or not), and `python -m kilojoule.rubric link Sorted/covers.csv --totals Totals.csv -o Totals-Names.csv --file "Return/{student}.pdf=Return_Named/{name}.pdf" --covers-pdf Sorted/covers.pdf`.
+- From a terminal: `kilojoule rubric sheet Exam-Rubric.md --students Sorted/covers.csv -o Scores.xlsx` (the copy numbers, names typed in or not), and `kilojoule rubric link Sorted/covers.csv --totals Totals.csv -o Totals-Names.csv --file "Return/{student}.pdf=Return_Named/{name}.pdf" --covers-pdf Sorted/covers.pdf`.
 
 #### Copies with different versions
 
@@ -325,7 +325,7 @@ print(result.report())
 - **Numbered copies:** give the copy numbers as `students`. When the notebooks are named for the students, give `copies=read_covers("Sorted/covers.csv")` and use `{name}` in the pattern. Each notebook is found and its typed number checked as [`combine_handwork()` does](#grading-numbered-copies), and the check and its Checks page are by number: the student's name is replaced in the errors, and the page leaves out the notebook's file name. (The check's `.json` still says which file it read.)
 - **Copies with different versions:** `dealt=` gives each copy's own problems ([above](#copies-with-different-versions)).
 - This runs students' code on your computer, as nbgrader does, in its own process. The kernel needs this kiloJoule (the last cell imports `kilojoule.rubric._collect`).
-- From a terminal: `python -m kilojoule.rubric check --students names.txt --problem Fin/ --notebook "Submissions/{student}/{problem}.ipynb" -o Checks` (`--timeout`, `--kernel`, `--again`). For numbered copies, `--copies covers.csv --dealt Exam-Rubric.md` in place of `--students` and `--problem`.
+- From a terminal: `kilojoule rubric check --students names.txt --problem Fin/ --notebook "Submissions/{student}/{problem}.ipynb" -o Checks` (`--timeout`, `--kernel`, `--again`). For numbered copies, `--copies covers.csv --dealt Exam-Rubric.md` in place of `--students` and `--problem`.
 
 ### Scoring correct answers
 
@@ -360,7 +360,7 @@ Each value an item records is compared with the student's:
   close = "5%"
   ```
 
-- Close the sheet in Excel first. From a terminal: `python -m kilojoule.rubric score Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx --checks Checks` (`--problem`, repeatable; `--close`; `--no-notes`).
+- Close the sheet in Excel first. From a terminal: `kilojoule rubric score Fin/Instructor/Rubric/Fin-Rubric.md Scores.xlsx --checks Checks` (`--problem`, repeatable; `--close`; `--no-notes`).
 
 #### The grader's note
 

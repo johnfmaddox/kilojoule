@@ -9,7 +9,7 @@ const vscode = require("vscode");
 const { problemFolder } = require("./build");
 const { escaped, openFile, showText, standing, toCheck } = require("./show");
 
-const COURSE = ["-P", "-m", "kilojoule.course"];
+const COURSE = ["-P", "-m", "kilojoule", "course"];
 const MOST = 15; // builds listed one by one
 
 class Course {
@@ -263,7 +263,7 @@ class Course {
           await vscode.workspace.saveAll(false);
           return {
             program: await this.kit.findPython(vscode.Uri.file(file)), cwd: path.dirname(what),
-            args: ["-P", "-m", "kilojoule.assignments", "build", path.basename(what), ...(item.version ? ["--version", item.version] : [])],
+            args: ["-P", "-m", "kilojoule", "assignments", "build", path.basename(what), ...(item.version ? ["--version", item.version] : [])],
             after: () => this.after(),
           };
         },

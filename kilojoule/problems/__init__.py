@@ -12,8 +12,8 @@ folder changes::
     kj.problems.get("HT-0142").folder
     kj.problems.browse()          # the same with widgets, in a notebook
 
-    python -m kilojoule.problems search cylinder --where geometry="circular cylinder"
-    python -m kilojoule.problems new "Banks/heat-transfer/External/Cylinder in Crossflow"
+    kilojoule problems search cylinder --where geometry="circular cylinder"
+    kilojoule problems new "Banks/heat-transfer/External/Cylinder in Crossflow"
 
 A bank's ``bank.toml`` gives its prefix and the facets its problems may
 use (D128)::
@@ -69,7 +69,7 @@ a given's line, or ``[vary]`` in its ``problem.toml``, and
 
     D = Quantity(25, 'mm')          #[vary=20..40 step=5]
 
-    python -m kilojoule.problems check HT-0142 --versions 30
+    kilojoule problems check HT-0142 --versions 30
 
 See :mod:`kilojoule.problems._bank` for the details.
 """

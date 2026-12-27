@@ -6,12 +6,12 @@ and your own. This module says which there are and what's in them, checks
 them without running a notebook, and tells an editor what can go where the
 cursor is::
 
-    python -m kilojoule.settings                    # the files for this folder
-    python -m kilojoule.settings files "Homework 3"
-    python -m kilojoule.settings check              # check those files
-    python -m kilojoule.settings check HT/bank.toml
-    python -m kilojoule.settings check ME325-2027sp.md
-    python -m kilojoule.settings schema problem.toml > problem.schema.json
+    kilojoule settings                    # the files for this folder
+    kilojoule settings files "Homework 3"
+    kilojoule settings check              # check those files
+    kilojoule settings check HT/bank.toml
+    kilojoule settings check ME325-2027sp.md
+    kilojoule settings schema problem.toml > problem.schema.json
 
 :func:`check` also reads a problem bank's ``bank.toml``, a problem's
 ``problem.toml`` and a grading folder's ``grading.toml``. It uses the checks kiloJoule makes when it reads the
@@ -1065,7 +1065,7 @@ def template(own=False) -> str:
 def main(argv=None):
     import argparse
 
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.settings",
+    parser = argparse.ArgumentParser(prog="kilojoule settings",
                                      description="The settings files that apply to a notebook, and what's wrong with them.")
     commands = parser.add_subparsers(dest="command")
     listing = commands.add_parser("files", help="the kilojoule.toml files for a folder's notebooks (the default)")

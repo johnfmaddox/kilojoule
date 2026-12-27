@@ -749,7 +749,7 @@ class Library:
                     if problem.id in problems:
                         issues.append((path, f"has the ID {problem.id}, which {problems[problem.id].file} "
                                              "has already; it's skipped. Give it a new number: "
-                                             "python -m kilojoule.problems new FOLDER --renumber"))
+                                             "kilojoule problems new FOLDER --renumber"))
                         continue
                     problems[problem.id] = problem
         for problem in problems.values():
@@ -788,7 +788,7 @@ class Library:
         self.banks()
         found = list(self._issues) + [
             (folder, "is a problem folder with no problem.toml: "
-                     "python -m kilojoule.problems new FOLDER gives it an ID")
+                     "kilojoule problems new FOLDER gives it an ID")
             for folder in self._unregistered]
         if strict:
             for pid in sorted(self._problems):
@@ -942,7 +942,7 @@ def problem_text(pid: str, title: str, kind=(), formulas=(), description="") -> 
         "",
         "[applies_to]",
         "",
-        "# Each time it's used, a [[used]] table: python -m kilojoule.problems used ID --course ... adds one",
+        "# Each time it's used, a [[used]] table: kilojoule problems used ID --course ... adds one",
         "# [[used]]",
         "# course = \"ME321\"",
         "# term = \"Spring 2023\"",
@@ -968,7 +968,7 @@ def new_problem(folder, bank=None, title=None, kind=(), renumber=False) -> NewPr
     ``bank.toml`` (``last``)
 
     :param folder: the problem folder (its source at the top, D145;
-        ``python -m kilojoule.assignments layout`` moves a notebook there)
+        ``kilojoule assignments layout`` moves a notebook there)
     :param bank: the bank's folder (default: the nearest folder above
         `folder` with a ``bank.toml``)
     :param title: its title (default: the solution's first heading,

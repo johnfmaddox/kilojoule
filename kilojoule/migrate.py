@@ -4,8 +4,8 @@ kilojoule's syntax may change until version 1.0. Each change that would
 break an existing notebook comes with a rule here that rewrites the old
 form into the new one::
 
-    python -m kilojoule.migrate NOTEBOOK.ipynb ...           # show the changes
-    python -m kilojoule.migrate --write NOTEBOOK.ipynb ...   # make them
+    kilojoule migrate NOTEBOOK.ipynb ...           # show the changes
+    kilojoule migrate --write NOTEBOOK.ipynb ...   # make them
 
 Without ``--write`` nothing is changed: the changes are shown as a diff of
 each cell. With it, only the sources of the changed cells are rewritten;
@@ -1282,7 +1282,7 @@ def describe(path, changes) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m kilojoule.migrate",
+        prog="kilojoule migrate",
         description="Rewrite notebooks written for an older kilojoule. Shows the changes unless --write is given.",
     )
     parser.add_argument("notebooks", nargs="+", type=Path, metavar="NOTEBOOK")

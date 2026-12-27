@@ -22,16 +22,16 @@ After you save the file, run the notebook's `kj.setup()` cell again to use the c
 ## In a terminal
 
 ```bash
-python -m kilojoule.settings                     # the files for this folder, and what they set
-python -m kilojoule.settings files "Homework 3"  # for another folder
-python -m kilojoule.settings check               # check them
-python -m kilojoule.settings check HT/bank.toml  # check one file
-python -m kilojoule.settings check ME325-2027sp.md  # a course file or an assignment file
+kilojoule settings                     # the files for this folder, and what they set
+kilojoule settings files "Homework 3"  # for another folder
+kilojoule settings check               # check them
+kilojoule settings check HT/bank.toml  # check one file
+kilojoule settings check ME325-2027sp.md  # a course file or an assignment file
 ```
 
 `check` finds what `kj.setup()` would stop at, and what it passes over without a word, such as a `[display]` section in a course's file. It ends with an error if a file has a mistake in it, and not for a warning.
 
-For another editor that checks TOML with a JSON Schema, `python -m kilojoule.settings schema` writes one. Add `bank.toml`, `problem.toml` or `grading.toml` for theirs.
+For another editor that checks TOML with a JSON Schema, `kilojoule settings schema` writes one. Add `bank.toml`, `problem.toml` or `grading.toml` for theirs.
 
 ## What goes in a course's file
 

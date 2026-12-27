@@ -10,17 +10,17 @@ says what's graded and where students' work is::
 
 Each step is a command, run in that folder (docs/grading.md)::
 
-    python -m kilojoule.grading new "../../Courses/ME325/Exams/Exam 1/Exam 1.md"
-    python -m kilojoule.grading               # how each step stands
-    python -m kilojoule.grading sort          # the scans, by their codes
-    python -m kilojoule.grading check         # run the notebooks
-    python -m kilojoule.grading sheet         # Scores.xlsx
-    python -m kilojoule.grading score         # what's answered correctly
-    python -m kilojoule.grading combine       # hand work beside the code
-    python -m kilojoule.grading packets       # a PDF per problem to mark
-    python -m kilojoule.grading fill          # scored rubrics
-    python -m kilojoule.grading return        # each student's PDF
-    python -m kilojoule.grading link          # copy numbers to names
+    kilojoule grading new "../../Courses/ME325/Exams/Exam 1/Exam 1.md"
+    kilojoule grading               # how each step stands
+    kilojoule grading sort          # the scans, by their codes
+    kilojoule grading check         # run the notebooks
+    kilojoule grading sheet         # Scores.xlsx
+    kilojoule grading score         # what's answered correctly
+    kilojoule grading combine       # hand work beside the code
+    kilojoule grading packets       # a PDF per problem to mark
+    kilojoule grading fill          # scored rubrics
+    kilojoule grading return        # each student's PDF
+    kilojoule grading link          # copy numbers to names
 
 or in Python, ``run("sort", "Exam 1")`` and so on. What each step made,
 and from what, is kept in ``.kilojoule-grading.json`` there, so a step

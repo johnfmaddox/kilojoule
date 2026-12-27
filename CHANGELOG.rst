@@ -8,7 +8,7 @@ Notebooks start with a new header: ``import kilojoule as kj``, ``from
 kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
 course profile from a ``kilojoule.toml``. The cell magic is now
 ``%%kilojoule``, or ``%%kj`` for short; ``%%showcalc`` still works, with
-a warning. ``python -m kilojoule.migrate
+a warning. ``kilojoule migrate
 --write`` rewrites older notebooks (see docs/migrating.md). New in this
 release: the solver (equations with unknowns, differential equations
 and integrals), the optimizer, the formula library (with widgets to
@@ -33,7 +33,7 @@ kiloJoule now needs Python 3.14.
   states an equation, ``--solve`` solves), and the new name says which
   package reads it. ``%%showcalc`` and the line magic ``%showcalc`` still
   work until kiloJoule 1.0 and warn each time they run.
-  ``python -m kilojoule.migrate --write notebook.ipynb`` renames them
+  ``kilojoule migrate --write notebook.ipynb`` renames them
   (rule ``kilojoule-magic``). The entries below are written with the new
   name.
 - New guides for the core of kiloJoule, which had none: the
@@ -55,13 +55,23 @@ kiloJoule now needs Python 3.14.
   matplotlib, scipy and IPython's ``Image`` under kiloJoule's name, and
   a notebook imports them itself (``import numpy as np``, ``import
   matplotlib.pyplot as plt``, ``from IPython.display import Image``).
-  ``python -m kilojoule.migrate`` adds the ``Image`` import where an
+  ``kilojoule migrate`` adds the ``Image`` import where an
   older notebook uses it, as it does the other two. ``dir(kj)``, and so
   ``kj.`` + Tab in Jupyter, no longer lists the modules behind the API
   (``kj.display``, ``kj.organization``, ``kj.common`` and the like),
   which import as before, and it lists ``kj.conduction``,
   ``kj.radiation``, ``kj.reactions``, ``kj.equilibrium``,
   ``kj.problems`` and ``kj.figures`` before their first use.
+- One command, ``kilojoule``, for everything kiloJoule does from a
+  terminal: ``kilojoule course update``, ``kilojoule homework export
+  NOTEBOOK``, ``kilojoule assignments build FOLDER``. ``kilojoule``
+  alone lists the commands, and ``--help`` after one says what it
+  takes. ``python -m kilojoule ...`` is the same command, for a Python
+  whose programs aren't on the path. Each command was a module's
+  before (``python -m kilojoule.course update``): those forms still
+  work, and the docs, help and messages now use the one command.
+  ``kilojoule course update --help`` shows its help, where it took
+  ``--help`` for a folder. See docs/command-line.md.
 - Deprecated: two of the cell magic's flags, removed in kiloJoule 1.0.
   Both still work and warn each time the cell runs, and neither is in the
   magic's help any more. ``%%kilojoule --comments`` (``-c``) showed the
@@ -71,7 +81,7 @@ kiloJoule now needs Python 3.14.
   changed nothing, goes with it. ``%%kilojoule --passes N`` set how many
   passes of every loop in the cell are shown. A loop written in the cell
   says so itself, with ``#[passes=N]`` at the end of its ``for`` or
-  ``while`` line. ``python -m kilojoule.migrate --write notebook.ipynb``
+  ``while`` line. ``kilojoule migrate --write notebook.ipynb``
   rewrites both (rules ``comments-flag`` and ``passes-flag``): each
   comment the flag showed becomes a string, a raw one if it has a
   backslash, and each loop that took its number from the flag gets the
@@ -489,7 +499,7 @@ kiloJoule now needs Python 3.14.
 - Problem folders: one layout for a problem in a problem bank, a course
   folder and a student's copy (roadmap D145-D147). The source,
   ``<name>.ipynb``, is at the folder's top with its files and
-  ``problem.toml``. ``python -m kilojoule.assignments build FOLDER``
+  ``problem.toml``. ``kilojoule assignments build FOLDER``
   (``build_problem``) writes three folders from it, whatever the problem
   is for: an example, homework, or an old exam problem used again.
   ``Student/`` has the student version, the worksheet's PDF, the
@@ -500,12 +510,12 @@ kiloJoule now needs Python 3.14.
   rubric and the worksheet's source (in ``Rubric/``) and
   ``<name>-Answers.toml``, every rubric item's answers in plain text.
   Each folder also gets its notebook as Markdown (``export_markdown``).
-  ``python -m kilojoule.assignments layout NOTEBOOK`` moves an existing
+  ``kilojoule assignments layout NOTEBOOK`` moves an existing
   notebook into the layout, as it does a folder in the layout of
   development builds (``Solution/<name>-Solution.ipynb``).
   ``export_student`` and ``export_worksheet`` follow the layout for a
   notebook in it. See docs/assignments.md.
-- ``python -m kilojoule.course publish COURSE.md`` publishes a course to
+- ``kilojoule course publish COURSE.md`` publishes a course to
   its students' repository. The course file, in an assignment file's
   format, lists what goes in each folder; entries can have a
   ``release:`` date and a ``solutions:`` date. Publishing writes into a
@@ -620,7 +630,7 @@ kiloJoule now needs Python 3.14.
   (``~/...``) when that is far up or on another drive, so an exported
   PDF no longer shows the user's folders.
 - New ``kilojoule.course``: a course hands out its files as a git
-  repository, and ``python -m kilojoule.course update`` (or
+  repository, and ``kilojoule course update`` (or
   ``kilojoule.course.update()``) brings a student's copy up to date
   without losing their work. A file both the student and the instructor
   changed is updated, with the student's version kept beside it as
@@ -643,7 +653,7 @@ kiloJoule now needs Python 3.14.
     ``.tex``) and its page map (``.json``): the statement, then pages
     for each part's hand work. The course's style and preamble come
     from its profile.
-  - ``build_assignment()`` (``python -m kilojoule.assignments build``)
+  - ``build_assignment()`` (``kilojoule assignments build``)
     builds an exam or homework set from a short Markdown file listing
     its notebooks: each student version and rubric, one worksheet with a
     cover page and appendix, and the assignment's rubric.
@@ -652,7 +662,7 @@ kiloJoule now needs Python 3.14.
     ``extra=N`` (``extra: N`` in an assignment file) adds extra-work
     sheets, which hand work places after the page before them. Needs
     TeX's ``qrcode`` package; ``codes=False`` leaves the codes out.
-  - ``sort_scans()`` (``python -m kilojoule.assignments scan``) reads
+  - ``sort_scans()`` (``kilojoule assignments scan``) reads
     those codes from scanned worksheets and writes each student's pages
     in the worksheet's order, turned upright, blank backs left out, and
     labeled as the worksheet's pages are, so hand work placement takes
@@ -669,7 +679,7 @@ kiloJoule now needs Python 3.14.
   - Grading numbered copies by number: ``read_covers()`` reads the covers
     list with the names typed in, ``combine_handwork(copies=...)``
     exports each notebook with the student's name replaced by the copy
-    number, and ``link_scores()`` (``python -m kilojoule.rubric link``)
+    number, and ``link_scores()`` (``kilojoule rubric link``)
     joins the numbers to the names after grading, for the totals and the
     PDFs to return, each with its cover first. A numbered exam's student
     version asks for the copy number (``Copy = 0``, checked by
@@ -680,7 +690,7 @@ kiloJoule now needs Python 3.14.
     work placement and ``sort_scans()`` cut such a page between its
     parts, so each part's piece goes before its heading; scans are cut
     where the page's QR code says, even when crooked or scaled.
-  - Problem banks (``kj.problems``, ``python -m kilojoule.problems``):
+  - Problem banks (``kj.problems``, ``kilojoule problems``):
     folders of problems, each registered by its ``problem.toml``
     with an ID that outlasts courses and terms (``HT-0142``), a title,
     what it suits, facets, and the library formulas its solution calls.
@@ -693,7 +703,7 @@ kiloJoule now needs Python 3.14.
     where it came from (``[provenance]``: original, adapted or copied,
     and from what) and each time it was used (``[[used]]``: course,
     term, assignment, whether its solution or the problem went public).
-    ``python -m kilojoule.problems used HT-0142 --course ME321 --term
+    ``kilojoule problems used HT-0142 --course ME321 --term
     sp23 --as "Exam 1"`` records a use; search finds problems by course,
     term, author, license or origin, or not used since a term
     (``--unused-since fa25``); ``validate --strict`` lists problems
@@ -705,12 +715,12 @@ kiloJoule now needs Python 3.14.
     together), says what values it can take; the line's own value is
     version A. ``build FOLDER --version B`` draws version B, seeded by
     the problem's ID, the letter and a salt (``.kilojoule-salt``, made by
-    ``python -m kilojoule.problems salt``), writes the values into a copy
+    ``kilojoule problems salt``), writes the values into a copy
     in ``Versions/B/`` (the given lines, and the statement where
     ``<!--[given D]-->`` or ``%[given D]`` follows a value), runs it, and
     draws again when it raises an error, warns of a formula or property
     out of range, leaves an answer unsolved, non-finite or of the wrong
-    sign, or fails a ``require`` line. ``python -m kilojoule.problems
+    sign, or fails a ``require`` line. ``kilojoule problems
     check ID --versions N`` reports the rejected draws by cause and
     given, and the givens that change no answer.
   - A course file publishes versions (roadmap feature 22, step 3):
@@ -718,7 +728,7 @@ kiloJoule now needs Python 3.14.
     ``vary: offering`` the version whose letter comes from the
     repository's name, so each term's repository has its own numbers.
     A version that isn't built is skipped, never replaced by version A;
-    ``python -m kilojoule.course versions COURSE_FILE --build`` builds
+    ``kilojoule course versions COURSE_FILE --build`` builds
     those a course file names.
   - Assignments with versions and drawn problems (roadmap feature 22,
     step 4): an assignment file lists problems by bank ID or path,
@@ -762,7 +772,7 @@ kiloJoule now needs Python 3.14.
     numbered copies) or ``build --checks none`` leaves the students'
     file out, for an exam. New marker words for rubric items:
     ``[3 manual]`` (never scored automatically) and ``[3 tol=5%]``.
-  - ``check_submissions()`` (``python -m kilojoule.rubric check``) runs
+  - ``check_submissions()`` (``kilojoule rubric check``) runs
     each student's notebook for a problem headless, in a kernel of its
     own and a temporary copy of its folder, going on past errors and
     stopping a cell at a time limit, and collects what it ends with: the
@@ -776,7 +786,7 @@ kiloJoule now needs Python 3.14.
     worksheet's in ``Instructor/Rubric/Worksheet-files/`` and each
     Markdown file's images in ``Markdown_files/``, not in folders named
     for the title, which a long title took past Windows' path limit.
-  - ``score_checks()`` (``python -m kilojoule.rubric score``) scores the
+  - ``score_checks()`` (``kilojoule rubric score``) scores the
     items each student answered correctly, from their checks and the
     problem's answers, in the score sheet's blank cells: full points,
     green, with a comment saying what matched (roadmap feature 23, step
@@ -804,7 +814,7 @@ kiloJoule now needs Python 3.14.
     ``check_submissions(dealt=...)`` checks only what each copy was
     dealt, and ``check_submissions(copies=...)`` finds notebooks named
     for the students and leaves the names out of the Checks pages
-    (``python -m kilojoule.rubric check --copies --dealt``). A notebook
+    (``kilojoule rubric check --copies --dealt``). A notebook
     of another version is listed and noted for the grader.
   - Generated check cells (roadmap D86, feature 23 step 5): a build
     whose checks are ``find`` puts a locked ``kj.check_solutions([...])``
@@ -818,7 +828,7 @@ kiloJoule now needs Python 3.14.
     its heading, matched by the page map the student version carries.
     ``combine_handwork()`` does it for a whole class when grading. Needs
     ``pypdf``, and ``pypdfium2`` or ``pdftoppm`` for HTML.
-  - ``python -m kilojoule.migrate`` has an ``nbgrader`` rule, which turns
+  - ``kilojoule migrate`` has an ``nbgrader`` rule, which turns
     CoCalc's nbgrader metadata into ``#[student]`` markers.
 - 15 correlations for impinging jets in ``heat_transfer``, from the
   review by Zuckerman and Lior (2006), each citing its own source too:
@@ -1088,7 +1098,7 @@ kiloJoule now needs Python 3.14.
 - ``Formula.template()`` takes options (``template(geometry="sphere")``):
   they're written in, and the arguments only other choices use are left
   out.
-- ``python -m kilojoule.homework check`` and ``export`` (roadmap feature
+- ``kilojoule homework check`` and ``export`` (roadmap feature
   24, step 3): run a copy of a notebook from the top, say which cells
   stop and which answers are right, and fill a ``Submission`` folder
   with the notebook as it ran and its HTML or PDF, hand work included.
@@ -1096,7 +1106,7 @@ kiloJoule now needs Python 3.14.
   A course says whether it takes a PDF or HTML in its ``kilojoule.toml``
   (``[homework] format = "pdf"``).
   The notebook itself is never changed. See docs/homework.md.
-- ``python -m kilojoule.homework turn-in``, and **Turn them in** in the
+- ``kilojoule homework turn-in``, and **Turn them in** in the
   Homework view, open the ``Submission`` folder and the web page to
   upload it to, which a course gives in its ``kilojoule.toml``
   (``[homework] turn_in``, or an assignment's own in
@@ -1105,7 +1115,7 @@ kiloJoule now needs Python 3.14.
   ``uv sync`` and ``kilojoule.course update`` to the files to turn in,
   each run in the terminal, with its state and **Run all**.
   ``kilojoule.course.status()`` says how a course folder stands.
-- ``python -m kilojoule.settings`` (roadmap feature 24, step 4): the
+- ``kilojoule settings`` (roadmap feature 24, step 4): the
   ``kilojoule.toml`` files that apply to a folder's notebooks and what
   each sets. ``check`` finds the mistakes in one, or in a problem bank's
   ``bank.toml`` or ``problem.toml``, without running a notebook, and says
@@ -1115,12 +1125,12 @@ kiloJoule now needs Python 3.14.
 - The VS Code extension's Settings view (0.4.0): the settings a notebook
   uses, and the file and line each is from. Settings files are checked,
   completed and explained as they're edited.
-- ``python -m kilojoule.course build`` builds the problems, versions and
+- ``kilojoule course build`` builds the problems, versions and
   assignments a course file lists that aren't built or whose files
   changed since (``--dry-run`` lists them). Each build leaves a record of
   what it was made from, which ``problem_status()`` and
   ``assignment_status()`` in ``kilojoule.assignments`` compare.
-- ``python -m kilojoule.settings check`` takes a course file or an
+- ``kilojoule settings check`` takes a course file or an
   assignment file too, and lists every mistake with its line.
 - An assignment file can list a problem's folder, not only its notebook,
   and a listed file that isn't there is said by name.
@@ -1135,13 +1145,13 @@ kiloJoule now needs Python 3.14.
   the parts of the hand work's pages with writing on them, and
   ``remove_background=True``, to leave out the worksheet's grid and print
   where it was written on as a PDF. A course sets them in ``[homework]``,
-  and ``python -m kilojoule.homework export`` has ``--crop`` and
+  and ``kilojoule homework export`` has ``--crop`` and
   ``--remove-background``. See docs/assignments.md.
-- ``combine_handwork()``, and ``python -m kilojoule.grading combine``,
+- ``combine_handwork()``, and ``kilojoule grading combine``,
   export several students' notebooks at once, in processes of their own:
   about four times as fast with six. ``jobs=`` (``--jobs``) says how
   many. See docs/grading.md.
-- ``python -m kilojoule.grading`` (``kilojoule.grading``) grades an
+- ``kilojoule grading`` (``kilojoule.grading``) grades an
   assignment from one folder, whose ``grading.toml`` says what's graded:
   sort the scans, check the notebooks, make the score sheet, score the
   correct answers, build the packets, fill in the rubrics, and make each
@@ -1400,7 +1410,7 @@ kiloJoule now needs Python 3.14.
   *`` now gives the math, ``Quantity``, ``qty`` and ``Unknown`` only, and
   no longer gives ``np`` or ``plt``. ``moody_friction_factor`` is
   ``kj.formulas.moody_friction_factor``; ``properties_dict`` is gone.
-  ``python -m kilojoule.migrate`` rewrites a notebook (rule
+  ``kilojoule migrate`` rewrites a notebook (rule
   ``kj-namespace``); the template shims still give the old names until
   1.0. ``%%kilojoule`` drops ``kj.`` from what it shows. See
   docs/migrating.md.
@@ -1512,8 +1522,8 @@ kiloJoule now needs Python 3.14.
   ``params["formulas.out_of_range"]`` can make that an error or turn it
   off. Formulas are TOML files in sets: 46 built in (thermodynamics,
   heat transfer, friction factors), plus your own in kiloJoule's config
-  folder or a course folder next to its ``kilojoule.toml``; ``python -m
-  kilojoule.formulas validate`` checks a set. See docs/formulas.md.
+  folder or a course folder next to its ``kilojoule.toml``; ``kilojoule
+  formulas validate`` checks a set. See docs/formulas.md.
 - Formulas in ``%%kilojoule``: ``#= formulas.NAME(...)`` shows one (with
   the cell's names, or ``.solved_for("x")``) and runs nothing; a
   calculation ``Nu_D = formulas.dittus_boelter(...)`` shows it written
@@ -1527,7 +1537,7 @@ kiloJoule now needs Python 3.14.
   ``.where(flow="external")`` keeps the formulas that apply to a value
   and ``.where(Re_D=2e4)`` the formulas whose range admits a value,
   showing the case that applies. Each formula's name links to its
-  section in the docs. ``python -m kilojoule.formulas docs OUT`` writes
+  section in the docs. ``kilojoule formulas docs OUT`` writes
   a page per set; the docs have a page for each built-in set, generated
   from the formula files at each build. A set of one's own links to its
   pages when its ``set.toml`` gives ``docs``.
@@ -1983,7 +1993,7 @@ kiloJoule now needs Python 3.14.
   once and a line per pass, with the values of ``i``. The old flags
   raise an error that says so, and so do ``Calculations``' ``repeat_for``
   and ``repeat_n`` arguments.
-- New: ``python -m kilojoule.migrate NOTEBOOK.ipynb`` rewrites notebooks
+- New: ``kilojoule migrate NOTEBOOK.ipynb`` rewrites notebooks
   written for an older kilojoule, starting with the rule for the repeat
   flags. It shows the changes as a diff, and makes them with
   ``--write``, keeping the notebook's JSON formatting. Each later
@@ -2155,7 +2165,7 @@ kiloJoule now needs Python 3.14.
   part whose score is given above it; it renders as a dash and counts for
   nothing itself. A file with no problem headings can have a problem score
   line (``( 83 / 90 )``) at the top, before its parts.
-  - Command line: ``python -m kilojoule.rubric sheet`` and ``fill``.
+  - Command line: ``kilojoule rubric sheet`` and ``fill``.
 - ``export_pdf`` can put text in the page header and footer:
   ``header_left``, ``header_center``, ``header_right``, ``footer_left``,
   ``footer_center``, and ``footer_right`` (LaTeX ``fancyhdr``). The text
@@ -2213,8 +2223,8 @@ kiloJoule now needs Python 3.14.
   in Markdown), then ``export_rubric(pdf=True)`` writes
   ``<notebook>-Rubric.md`` (and a PDF) next to the notebook. Problem
   rubrics render on their own and combine into one assignment rubric
-  (``combine_rubrics()``/``render_rubric()``, or ``python -m
-  kilojoule.rubric``). The pandoc filter and LaTeX template ship with
+  (``combine_rubrics()``/``render_rubric()``, or ``kilojoule
+  rubric``). The pandoc filter and LaTeX template ship with
   kilojoule. See ``docs/rubrics.md``.
 - ``%%kilojoule --rubric LETTERS`` sets how the cell's marked calculations
   appear in the rubric: any of ``s`` (symbolic), ``n`` (numbers
@@ -2510,7 +2520,7 @@ kiloJoule now needs Python 3.14.
 - ``sec``, ``csc``, ``cot`` and ``ln`` are exported by ``from kilojoule
   import *``, and ``moody_friction_factor`` moved to
   ``kilojoule.friction`` (the ``ht`` template still has it).
-- ``python -m kilojoule.migrate`` has three new rules
+- ``kilojoule migrate`` has three new rules
   (``docs/migrating.md``): ``template-imports`` turns a template import
   into ``from kilojoule import *`` and ``setup(...)``, with lines for the
   names the template gave that the notebook uses; ``gamma-column``
@@ -2521,7 +2531,7 @@ kiloJoule now needs Python 3.14.
   ``store_solutions`` and ``check_solutions``, so regenerate the
   solution hashes of a migrated notebook. Notebooks that import two
   templates or assign ``k`` themselves are left alone, with a note.
-- ``python -m kilojoule.migrate --write`` rewrites only the sources of
+- ``kilojoule migrate --write`` rewrites only the sources of
   the cells it changed, so the rest of a notebook stays byte for byte
   as it was, whatever JSON style it was saved in (one line, ASCII
   escapes, hand-edited indentation). A file that isn't a notebook is

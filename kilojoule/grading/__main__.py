@@ -1,8 +1,8 @@
 """Grading an assignment, step by step (docs/grading.md)::
 
-    python -m kilojoule.grading new ASSIGNMENT [FOLDER] [--students FILE]
-    python -m kilojoule.grading [status] [FOLDER]
-    python -m kilojoule.grading STEP [FOLDER]
+    kilojoule grading new ASSIGNMENT [FOLDER] [--students FILE]
+    kilojoule grading [status] [FOLDER]
+    kilojoule grading STEP [FOLDER]
 
 STEP is sort, check, sheet, score, combine, packets, fill, return or link.
 FOLDER is the one with grading.toml, or one inside it (default: this one).
@@ -28,7 +28,7 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or (argv[0] not in STEPS and argv[0] not in ("new", "status", "-h", "--help")):
         argv = ["status", *argv]
-    parser = argparse.ArgumentParser(prog="python -m kilojoule.grading", description=__doc__,
+    parser = argparse.ArgumentParser(prog="kilojoule grading", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="step", required=True, metavar="STEP")
     new = commands.add_parser("new", help="start a grading folder")

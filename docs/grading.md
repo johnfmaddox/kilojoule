@@ -5,9 +5,9 @@ Grade an assignment one step at a time, from students' scans and notebooks to a 
 The steps are buttons in [VS Code](editor.md#grading), or commands you type in the folder:
 
 ```bash
-python -m kilojoule.grading new "../../ME325/Exams/Exam 1/Exam 1.md"   # start: write grading.toml
-python -m kilojoule.grading                                            # how each step stands
-python -m kilojoule.grading sort                                       # do one
+kilojoule grading new "../../ME325/Exams/Exam 1/Exam 1.md"   # start: write grading.toml
+kilojoule grading                                            # how each step stands
+kilojoule grading sort                                       # do one
 ```
 
 They use the functions in [Grading rubrics](rubrics.md#grading-a-class), where each is explained and has more options.

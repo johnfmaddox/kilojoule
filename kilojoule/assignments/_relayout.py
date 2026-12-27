@@ -3,8 +3,8 @@ D145)
 
 ::
 
-    python -m kilojoule.assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
-    python -m kilojoule.assignments layout "Ex7.3-Tube Bank"      # one in the older layout
+    kilojoule assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
+    kilojoule assignments layout "Ex7.3-Tube Bank"      # one in the older layout
 
 The problem's folder is the notebook's (its parent's, when the notebook
 is in a ``Jupyter`` folder). The notebook goes to the folder's top, with
@@ -82,7 +82,7 @@ class Relayout:
                 shown = os.path.relpath(self.folder)
             except ValueError:  # another drive
                 shown = str(self.folder)
-            lines.append(f"Next: python -m kilojoule.assignments build \"{shown}\"")
+            lines.append(f"Next: kilojoule assignments build \"{shown}\"")
         return "\n".join(lines)
 
 

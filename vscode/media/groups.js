@@ -6,7 +6,7 @@
 // steps its own way.
 //
 // What a step does is written as data:
-//   run    a kiloJoule command line: {module, args, cwd, save, confirm}.
+//   run    a kiloJoule command line (`python -m kilojoule homework check ...`): {module, args, cwd, save, confirm}.
 //          save: "notebook" or "all", what to save first. confirm:
 //          {message, yes}, to ask before it runs.
 //   act    something else, by name: {do: "show", file, line}, ...
@@ -111,7 +111,7 @@
   function notebookGroup(now, { file, unsaved, handwork, format = "" }) {
     const made = now.export;
     /** @param {string} command @param {string[]} [more] @returns {Run} */
-    const run = (command, more = []) => ({ module: "kilojoule.homework", args: [command, base(file), ...more], cwd: dir(file), save: "notebook" });
+    const run = (command, more = []) => ({ module: "kilojoule", args: ["homework", command, base(file), ...more], cwd: dir(file), save: "notebook" });
     /** @type {Step[]} */
     const steps = [
       {
@@ -150,7 +150,7 @@
       {
         id: "export-all", label: "Make the files for every problem", state: "todo", note: when ? ago(when) : "",
         tooltip: "Checks each problem's notebook you've started, and puts what to turn in for all of them in one `Submission` folder.",
-        run: { module: "kilojoule.homework", args: ["export", folder, ...exportArguments(format, handwork)], cwd: folder, save: "all" },
+        run: { module: "kilojoule", args: ["homework", "export", folder, ...exportArguments(format, handwork)], cwd: folder, save: "all" },
       },
     ];
     if (when) steps.push(openStep("open-all", join(made, first)));
@@ -216,7 +216,7 @@
       tooltip: "Brings in what your instructor has added or changed. Your work stays: a file you both changed is kept "
         + "beside the new one, as `name (mine)`.",
       run: {
-        module: "kilojoule.course", args: ["update"], cwd: root, save: "all",
+        module: "kilojoule", args: ["course", "update"], cwd: root, save: "all",
         confirm: files?.ahead ? {
           message: `You've made ${files.ahead === 1 ? "a commit" : `${files.ahead} commits`} in ${base(root)}. Getting the latest `
             + "files turns that back into changes in your files; nothing in them is lost.",
