@@ -72,6 +72,42 @@ test("a formula's math and figures are drawn, citing the profile's textbook", as
   assert.match(formula.figures[0].src, /^data:image/);
 });
 
+test("a formula's Docs link opens in the browser, or beside the notebook if asked", async () => {
+  const p = page(api.formulas);
+  await p.ask({ type: "show", asked: 1, id: "heat_transfer.hilpert" });
+  assert.match(p.last("shown").item.docs, /^https?:.*\/formulas\/heat_transfer\.html#formula-heat-transfer-hilpert$/);
+  // a page nothing answers for, so the test reaches nothing outside
+  const docs = "http://localhost:9/formulas/heat_transfer.html";
+  const config = vscode.workspace.getConfiguration("kilojoule");
+  const tabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs);
+  const had = new Set(tabs());
+  const beside = vscode.window.tabGroups.activeTabGroup; // the notebook's
+  const added = () => tabs().filter((t) => !had.has(t));
+  const browsed = [];
+  api.formulas.browse = async (uri) => browsed.push(uri.toString(true)) > 0; // in place of the browser
+  try {
+    await p.ask({ type: "open", href: `${docs}#formula-heat-transfer-hilpert`, docs: true });
+    assert.deepStrictEqual(browsed, [`${docs}#formula-heat-transfer-hilpert`]);
+    assert.strictEqual(added().length, 0);
+    await config.update("docs.inEditor", true, vscode.ConfigurationTarget.Global);
+    await p.ask({ type: "open", href: "http://localhost:9/a-source", docs: false }); // only the docs' pages
+    assert.strictEqual(browsed.length, 2);
+    await p.ask({ type: "open", href: `${docs}#formula-heat-transfer-hilpert`, docs: true });
+    const [tab] = await until(() => added().length === 1 && added(), "the docs' tab");
+    assert.ok(beside.tabs.some((t) => /a\.ipynb/.test(t.label)));
+    assert.notStrictEqual(tab.group.viewColumn, beside.viewColumn);
+    // another formula of the page: the same tab
+    await p.ask({ type: "open", href: `${docs}#formula-heat-transfer-churchill-bernstein`, docs: true });
+    await sleep(1500);
+    assert.strictEqual(added().length, 1);
+    assert.strictEqual(browsed.length, 2);
+  } finally {
+    delete api.formulas.browse;
+    await config.update("docs.inEditor", undefined, vscode.ConfigurationTarget.Global);
+    await vscode.window.tabGroups.close(added());
+  }
+});
+
 test("every formula's math is drawn without an error", async () => {
   const { formulas } = await api.kilojoule.ask("formulas.find", {});
   const wrong = [];

@@ -262,6 +262,9 @@ kiloJoule now needs Python 3.14.
   The Figures view, in the VS Code extension (0.6.0) and the JupyterLab
   extension, shows them and inserts a figure in a new cell, or a part
   alone at the cursor. See docs/editor.md.
+- In the VS Code extension, a formula's Docs link can open its page in
+  a tab beside the notebook, not in the browser
+  (``kilojoule.docs.inEditor``, in VS Code's settings).
 - The VS Code extension's Homework view can be left out
   (``kilojoule.homework.show``, in VS Code's settings), for where
   there's nothing to check or turn in, such as an exam taken on a

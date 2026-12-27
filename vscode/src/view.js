@@ -165,6 +165,44 @@ ${body(this.page)}
     }
   }
 
+  /**
+   * Open a link from a page: in the browser, or, for a page of the docs when
+   * the user asks for it (`kilojoule.docs.inEditor`), in a tab beside the
+   * notebook
+   * @param {string} href @param {boolean} docs whether it's the docs page of what's shown
+   */
+  async follow(href, docs) {
+    const inEditor = docs && vscode.workspace.getConfiguration("kilojoule").get("docs.inEditor");
+    if (!(inEditor && (await this.beside(href)))) await this.browse(vscode.Uri.parse(href));
+  }
+
+  /**
+   * Show a web page in a tab beside the notebook: in VS Code's integrated
+   * browser where it has one (on a desktop), where a tab already on that
+   * page is used again, else in its Simple Browser (VS Code in a browser)
+   * @param {string} href @returns {Promise<boolean>} false if neither took it
+   */
+  async beside(href) {
+    const ways = [
+      ["workbench.action.browser.open", { url: href, openToSide: true, reuseUrlFilter: href.split("#")[0] }],
+      ["simpleBrowser.api.open", vscode.Uri.parse(href), { viewColumn: vscode.ViewColumn.Beside }],
+    ];
+    for (const [command, ...how] of ways) {
+      try {
+        await vscode.commands.executeCommand(command, ...how);
+        return true;
+      } catch (error) {
+        this.kilojoule.log.debug(`${command}: ${error}`); // not in this VS Code
+      }
+    }
+    return false;
+  }
+
+  /** @param {vscode.Uri} uri */
+  browse(uri) {
+    return vscode.env.openExternal(uri);
+  }
+
   // ------------------------------------------------------- what pages ask
 
   /** @param {vscode.Webview} page @param {any} message */
@@ -189,7 +227,7 @@ ${body(this.page)}
           page.postMessage({ type: "copied", button: message.button ?? "copy" });
           break;
         case "open":
-          if (/^https?:/.test(message.href)) await vscode.env.openExternal(vscode.Uri.parse(message.href));
+          if (/^https?:/.test(message.href)) await this.follow(message.href, !!message.docs);
           break;
         case "setup":
           await this.session.insertSetup();

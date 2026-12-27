@@ -371,6 +371,11 @@
           "default": true,
           "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets or figures, opens it."
         },
+        "kilojoule.docs.inEditor": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Open a formula's **Docs** link in a tab of VS Code, beside the notebook. Off: in your browser."
+        },
         "kilojoule.homework.show": {
           "type": "boolean",
           "default": true,

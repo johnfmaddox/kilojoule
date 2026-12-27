@@ -240,7 +240,8 @@ window.kjPage = function (start, own) {
     e.preventDefault();
     e.stopPropagation();
     const href = link.getAttribute("href");
-    if (!own.link?.(href, shown)) post({ type: "open", href });
+    // docs: the item's own page in the docs, which a host may open beside the notebook
+    if (!own.link?.(href, shown)) post({ type: "open", href, docs: !!shown?.docs && href === shown.docs });
   });
 
   /** A checkbox whose setting the page keeps */

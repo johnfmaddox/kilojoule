@@ -38,3 +38,4 @@ It runs that Python to search the formulas, so it works only in a trusted folder
 | `kilojoule.homework.show` | show the Homework view (on); off where there's nothing to check or turn in, such as an exam taken on a server |
 | `kilojoule.homework.format` | what **Make the files to turn in** makes: what the `course` takes, `html`, `pdf` (needs LaTeX) or `both` |
 | `kilojoule.window.alwaysOnTop` | keep a view's window above VS Code's |
+| `kilojoule.docs.inEditor` | open a formula's **Docs** link in a tab of VS Code, beside the notebook (off: in your browser) |

@@ -30,6 +30,7 @@ Click the kiloJoule icon in the activity bar, or **Find a Formula** in the noteb
 - **Words** search names, descriptions, symbols and sources, as `kj.formulas.search()` does.
 - **Narrow the list** has a drop-down for each way the formulas differ (the flow, the geometry …), and takes a value: `Re_D = 2e4` keeps the formulas whose range admits it.
 - The formula picked is shown below, with its equation, figures, range, assumptions, symbols and sources. A formula under **See also** opens there too.
+- **Docs**, under a formula, opens its page in these docs in your browser, or, with the `kilojoule.docs.inEditor` setting on, in a tab beside the notebook.
 
 If the notebook's `kj.setup()` names a textbook, or a profile that does, the sources give that book's equation numbers. A course's own formulas are listed with the rest.
 
