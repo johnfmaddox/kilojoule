@@ -13,6 +13,8 @@ kiloJoule is a Python package for engineering and science calculations in Jupyte
 ![PyPI - License](https://img.shields.io/pypi/l/kilojoule)
 [![Tests](https://github.com/johnfmaddox/kilojoule/actions/workflows/tests.yml/badge.svg)](https://github.com/johnfmaddox/kilojoule/actions/workflows/tests.yml)
 
+**[Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb)**, with nothing to install.
+
 A notebook starts with three lines, then says what's known:
 
 ```python
@@ -100,7 +102,9 @@ The cell also shows how it got there: the cost as a formula, its derivative, and
 
 ## Get started
 
-kiloJoule needs Python 3.14 or later.
+To try kiloJoule first, [open it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb): Python runs in the page, so the first cell takes about a minute.
+
+To use it for your own work, install it. kiloJoule needs Python 3.14 or later.
 
 ```bash
 pip install kilojoule

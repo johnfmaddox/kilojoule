@@ -17,8 +17,9 @@ an output is written as the release's (``CITATION.cff``), not the working
 copy's. Afterward the pages are checked (``--check`` does only this, and so
 does ``tests/test_front_page.py``): the numbers they state against the
 library ("137 fluids" must be exact, "more than 300 formulas" must be true),
-the cells and outputs ``index.md`` names, and the README's code against the
-examples.
+the cells and outputs ``index.md`` names, the notebook a link to the browser
+site opens (``tools/build_lite.py`` makes it), and the README's code against
+the examples.
 """
 
 import argparse
@@ -32,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "docs" / "front"
@@ -270,6 +272,12 @@ def check():
     for name in re.findall(r"^```\{include\} front/out/([\w-]+\.md)", index, re.M):
         if not (OUT / name).exists():
             problems.append(f"index.md includes front/out/{name}, which isn't built")
+    site = (ROOT / "tools" / "build_lite.py").read_text(encoding="utf-8")
+    for path, text in pages.items():
+        for name in re.findall(r"github\.io/kilojoule/lab/index\.html\?path=([^)\s\"]+)", text):
+            if f'("{unquote(name)}"' not in site:
+                problems.append(f"{path.name} links to the browser site's {unquote(name)!r}, "
+                                "which tools/build_lite.py doesn't make")
     for block in re.findall(r"```python\n(.*?)```", pages.get(ROOT / "README.md", ""), re.S):
         if block.strip("\n") not in shown.values():
             problems.append(f"README.md has code that isn't a shown cell of docs/front: {block.strip()[:60]!r}…")

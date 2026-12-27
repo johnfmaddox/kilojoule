@@ -7,7 +7,7 @@ kiloJoule is a Python package for engineering and science calculations in Jupyte
 :::
 
 :::{container} kj-links
-[Get started](#get-started) [What it does](#what-it-does) [Source on GitHub](https://github.com/johnfmaddox/kilojoule)
+[Get started](#get-started) [Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) [What it does](#what-it-does) [Source on GitHub](https://github.com/johnfmaddox/kilojoule)
 :::
 
 A notebook starts with three lines, then says what's known:
@@ -259,7 +259,9 @@ kiloJoule's extension for VS Code searches the formulas beside the notebook and 
 
 ## Get started
 
-kiloJoule needs Python 3.14 or later.
+To try kiloJoule with nothing to install, [open it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb). Python itself runs in the page, so the first cell takes about a minute, and the notebooks there are yours to change. See [In a browser](lite.md) for what works there.
+
+To use it for your own work, install it. kiloJoule needs Python 3.14 or later.
 
 ```bash
 pip install kilojoule
