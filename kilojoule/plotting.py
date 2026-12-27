@@ -14,7 +14,7 @@ from .common import (
 from .units import ureg, Quantity, units_text
 from ._lazy import pyplot as plt, call_after_import
 from ._logging import verbose_logging
-from . import _sources
+from .references import _sources
 from IPython.display import display as mpldisplay
 from IPython.display import clear_output, HTML
 import numpy as np
@@ -1525,7 +1525,7 @@ class PropertyPlot:
         Displayed as an HTML ``<figure>``/``<figcaption>`` (rather than
         letting IPython display the `Figure` object directly) so the
         caption below it survives through to the PDF export too (see
-        :func:`kilojoule._pdf_export.html_figure_to_latex`), and doubles
+        :func:`kilojoule.export._pdf.html_figure_to_latex`), and doubles
         as the image's alt text for accessibility.
 
         :param caption: caption text to show below the figure, and as its

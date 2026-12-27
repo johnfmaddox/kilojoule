@@ -8,7 +8,7 @@ import pytest
 import kilojoule
 import kilojoule as kj
 from kilojoule import Design, Equation, Unknown, params, styles
-from kilojoule._matrix import MixedArray, is_marked
+from kilojoule._tensors._matrix import MixedArray, is_marked
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity

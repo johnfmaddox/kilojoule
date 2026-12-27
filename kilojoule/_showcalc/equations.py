@@ -37,7 +37,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import unknowns
-from .. import _index, _matrix, styles
+from .. import styles
+from .._tensors import _index, _matrix
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
 

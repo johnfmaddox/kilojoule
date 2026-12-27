@@ -10,7 +10,7 @@ cylindrical or spherical coordinates::
 
 A field is a quantity whose magnitude is an expression of the coordinates,
 or an unknown function of them (``Unknown("K", of=(x, y))``). A vector
-field is a vector (:func:`kilojoule._matrix.vector`) with a component for
+field is a vector (:func:`kilojoule._tensors._matrix.vector`) with a component for
 each coordinate given. How they're shown on a ``%%kilojoule`` line is
 :mod:`kilojoule._showcalc.nabla`'s.
 """
@@ -35,7 +35,7 @@ class Coordinates:
     title = ""
 
     def __init__(self, *variables, **named):
-        from ._showcalc import calculus
+        from .._showcalc import calculus
 
         name = type(self).__name__
         if len(variables) > len(self.roles):
@@ -85,7 +85,7 @@ class Coordinates:
     @property
     def symbols(self) -> tuple:
         """The symbols of the variables given"""
-        from ._showcalc import calculus
+        from .._showcalc import calculus
 
         return tuple(calculus._variable_parts(v)[0] for v in self.variables)
 
@@ -181,7 +181,7 @@ class Spherical(Coordinates):
 def _sine(angle):
     import sympy
 
-    from .units import Quantity
+    from ..units import Quantity
 
     magnitude = getattr(angle, "magnitude", angle)
     units = getattr(angle, "units", None)
@@ -209,7 +209,7 @@ def tidy(value):
     is, for the solver."""
     import sympy
 
-    from .units import Quantity
+    from ..units import Quantity
 
     magnitude = getattr(value, "magnitude", value)
     if not isinstance(magnitude, sympy.Basic):
@@ -234,8 +234,8 @@ def _derivative(value, coordinates, place):
     """∂(value)/∂u, u the coordinate at `place` of the three; 0 if it
     isn't given, for nothing depends on it. By an angle, it's per radian,
     without the unit."""
-    from ._showcalc import calculus
-    from .units import Quantity
+    from .._showcalc import calculus
+    from ..units import Quantity
 
     role = coordinates.roles[place]
     if role not in coordinates.given or _matrix._is_zero(value):
@@ -276,7 +276,7 @@ def _plus(a, b):
     0.1*3*x is 0, not 5.6e-17*x"""
     import sympy
 
-    from .units import Quantity
+    from ..units import Quantity
 
     units = getattr(a, "units", None)
     if units is not None and hasattr(b, "units"):
@@ -298,7 +298,7 @@ def _plus(a, b):
 def _field(value, what):
     """`value`, a scalar field, as a quantity: a solved function's closed
     form"""
-    from ._showcalc import calculus
+    from .._showcalc import calculus
 
     if isinstance(value, calculus.SolvedFunction):
         if not value.symbolic:
@@ -394,7 +394,7 @@ def div(field, coordinates=None):
 
 def _zero(field, coordinates, order=1):
     """0 in the units of `field` over a length to the `order`"""
-    from .units import Quantity
+    from ..units import Quantity
 
     length = next((v for role, v in coordinates.given.items() if role not in coordinates.angles), None)
     units = getattr(field, "units", None)

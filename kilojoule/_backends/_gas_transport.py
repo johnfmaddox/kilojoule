@@ -34,10 +34,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import MissingPropertyError
-from .references import Correlation, get as _ref
+from ..common import MissingPropertyError
+from ..references import Correlation, get as _ref
 
-DATA = Path(__file__).resolve().parent / "gas_data" / "nasa_transport.csv"
+DATA = Path(__file__).resolve().parent.parent / "gas_data" / "nasa_transport.csv"
 
 DILUTE = 0.05
 """The highest density the fits are used at, as a fraction of the

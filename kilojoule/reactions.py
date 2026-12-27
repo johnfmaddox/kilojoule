@@ -49,7 +49,7 @@
 
     Source: the NASA Glenn thermodynamic database (McBride, Zehe and
     Gordon, NASA/TP-2002-211556) as distributed with NASA CEA, evaluated
-    by :mod:`kilojoule._nasa`. The fits cover 200 K (or 298.15 K for most
+    by :mod:`kilojoule._backends._nasa`. The fits cover 200 K (or 298.15 K for most
     fuels) to 6000 K or more.
 """
 import functools
@@ -60,7 +60,8 @@ from fractions import Fraction
 import numpy as np
 from scipy.optimize import brentq
 
-from kilojoule import _nasa, substances
+from kilojoule import substances
+from kilojoule._backends import _nasa
 from kilojoule.tables import combustion
 from kilojoule.units import Quantity
 
@@ -587,7 +588,9 @@ def equilibrium(state, reactants=None, p=None, T=None, h=None, species=None, tra
     :raises ValueError: for an amount, T or p that's missing, or a state
         of another substance
     """
-    from kilojoule import _gibbs, _sources, references
+    from kilojoule import references
+    from kilojoule._backends import _gibbs
+    from kilojoule.references import _sources
     from kilojoule.mixtures import COMPOSITION_COLUMNS, Mixture
     from kilojoule.organization import _mixture_name, _rows_define
     from kilojoule.units import to_keeping_substance

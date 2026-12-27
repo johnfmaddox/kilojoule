@@ -54,7 +54,7 @@ than letting nbconvert manage a hidden temp file) so failures are inspectable:
 
 This module intentionally has no dependencies beyond the standard library
 (rather than importing the equivalent logic from the installed `kilojoule`
-package's `kilojoule._pdf_export`), so it can execute a notebook from scratch
+package's `kilojoule.export._pdf`), so it can execute a notebook from scratch
 with an arbitrary `--kernel` in a bare environment (e.g. CI). Keep the two in
 sync by hand if the table/LaTeX-fixing logic changes.
 

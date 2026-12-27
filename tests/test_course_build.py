@@ -11,8 +11,8 @@ import pytest
 pytest.importorskip("yaml")
 
 from kilojoule import editor, settings  # noqa: E402
-from kilojoule._course_build import course_items, course_status, find_course_files  # noqa: E402
-from kilojoule._course_publish import read_course_file  # noqa: E402
+from kilojoule.course._build import course_items, course_status, find_course_files  # noqa: E402
+from kilojoule.course._publish import read_course_file  # noqa: E402
 from kilojoule.assignments import build_assignment, build_problem, problem_status  # noqa: E402
 from kilojoule.assignments._record import RECORD, assignment_status  # noqa: E402
 from kilojoule.course import build, main, publish  # noqa: E402

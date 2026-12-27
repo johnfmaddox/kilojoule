@@ -681,7 +681,7 @@ def test_a_label_in_an_if_body_is_numbered(_labels_fresh):
 
 
 def test_the_pdf_export_restores_labels_and_references(_labels_fresh):
-    from kilojoule._pdf_export import restore_equation_labels
+    from kilojoule.export._pdf import restore_equation_labels
 
     output = _calc('"See \\\\eqref{eq:x}."\nx = 1  #[eq:x]\n').cell_output
     nb = {"cells": [{"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": output}}]}]}
@@ -824,7 +824,7 @@ def test_a_hidden_line_ignores_tex():
 
 
 def test_the_pdf_export_restores_a_label_after_tex_after(_labels_fresh):
-    from kilojoule._pdf_export import restore_equation_labels
+    from kilojoule.export._pdf import restore_equation_labels
 
     output = _calc('x = 1  #[eq:x tex.after="\\quad\\text{(a)}"]\n').cell_output
     nb = {"cells": [{"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": output}}]}]}

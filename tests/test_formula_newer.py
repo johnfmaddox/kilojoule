@@ -2,7 +2,7 @@
 The correlations and exact solutions newer than the textbooks', against
 numbers their papers print: Huang and El-Genk's jet, Lienhard's flat
 plate, Meyer et al.'s tubes, Muzychka and Yovanovich's ducts, Khan et
-al.'s tube banks and ellipses, spreading resistance (kilojoule._spreading),
+al.'s tube banks and ellipses, spreading resistance (kilojoule.formulas._spreading),
 the shape factor of two arcs, Cooper's pool boiling, Kim and Mudawar's
 two-phase flow and Martin's chevron plates.
 """
@@ -10,7 +10,7 @@ two-phase flow and Martin's chevron plates.
 import numpy as np
 import pytest
 
-from kilojoule import _spreading
+from kilojoule.formulas import _spreading
 from kilojoule import Quantity, formulas as F
 
 

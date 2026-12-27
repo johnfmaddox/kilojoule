@@ -240,7 +240,7 @@ references.all_references()                     # every source kiloJoule uses
 
 The government reports are public domain or released for unlimited public use, and the journal papers are open access or hosted by a government laboratory, except Cheng (2008), whose equation is also written out in Volk and Kähler's open code. ASTM D341 is a standard sold by ASTM; kiloJoule uses only the form of its equation.
 
-To add a correlation to kiloJoule, follow the steps in the `kilojoule.references` docstring: one `Reference` per source in `kilojoule/_bibliography.py`, one `Correlation` per property, and tests against values the source prints.
+To add a correlation to kiloJoule, follow the steps in the `kilojoule.references` docstring: one `Reference` per source in `kilojoule/references/_bibliography.py`, one `Correlation` per property, and tests against values the source prints.
 
 ## Moving from `Bergman.Properties`
 

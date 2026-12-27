@@ -1,11 +1,11 @@
-"""Tests for kilojoule._toml: where things are in a TOML file"""
+"""Tests for kilojoule.settings._toml: where things are in a TOML file"""
 
 import tomllib
 from pathlib import Path
 
 import pytest
 
-from kilojoule import _toml
+from kilojoule.settings import _toml
 
 ROOT = Path(__file__).resolve().parent.parent
 

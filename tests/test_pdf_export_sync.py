@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Guards against kilojoule/_pdf_export.py and
+"""Guards against kilojoule/export/_pdf.py and
 tools/pdf_export/export_notebook_to_pdf.py drifting apart.
 
 The standalone script intentionally duplicates (rather than imports) the
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from kilojoule import _pdf_export as module_impl
+from kilojoule.export import _pdf as module_impl
 
 _STANDALONE_PATH = (
     Path(__file__).resolve().parent.parent / "tools" / "pdf_export" / "export_notebook_to_pdf.py"
@@ -98,9 +98,9 @@ _SHARED_NAMES = [
 
 @pytest.mark.parametrize("name", _SHARED_NAMES)
 def test_shared_name_exists_in_both(standalone, name):
-    assert hasattr(module_impl, name), f"{name!r} missing from kilojoule._pdf_export"
+    assert hasattr(module_impl, name), f"{name!r} missing from kilojoule.export._pdf"
     assert hasattr(standalone, name), (
-        f"{name!r} exists in kilojoule._pdf_export but not in the standalone "
+        f"{name!r} exists in kilojoule.export._pdf but not in the standalone "
         "script -- the two have drifted out of sync"
     )
 

@@ -47,7 +47,7 @@ import logging
 
 import numpy as np
 
-from . import _view_factors
+from .formulas import _view_factors
 from .units import Quantity
 
 logger = logging.getLogger(__name__)

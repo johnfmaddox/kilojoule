@@ -760,9 +760,9 @@ def add_pyromat_keys(subs, nasa):
 
 
 def native_T_min(sp):
-    """The lowest temperature kilojoule._nasa evaluates a gas at: 10 K for a
+    """The lowest temperature kilojoule._backends._nasa evaluates a gas at: 10 K for a
     constant c_p = 5/2 R first fit, else its first fit's, or 298.15 K if lower"""
-    from kilojoule import _nasa
+    from kilojoule._backends import _nasa
 
     if tuple(sp.fits[0][2]) == _nasa._MONATOMIC:
         return _nasa.T_MONATOMIC

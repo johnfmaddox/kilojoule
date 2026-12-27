@@ -45,12 +45,12 @@ import kilojoule.constants as constants
 from kilojoule import aliases
 from kilojoule.organization import QuantityTable, ProcessTable
 from kilojoule.display import Calculations, Equation, Summary, Text, set_latex
-from kilojoule._sources import Sources
+from kilojoule.references._sources import Sources
 from kilojoule._showcalc.unknowns import Design, Unknown
 from kilojoule._cancel import cancel
-from kilojoule._fields import Cartesian, Cylindrical, Spherical, curl, div, grad, laplacian
-from kilojoule._index import Index, kronecker, levi_civita, tensor
-from kilojoule._matrix import cross, det, dot, inv, matrix, norm, vector
+from kilojoule._tensors._fields import Cartesian, Cylindrical, Spherical, curl, div, grad, laplacian
+from kilojoule._tensors._index import Index, kronecker, levi_civita, tensor
+from kilojoule._tensors._matrix import cross, det, dot, inv, matrix, norm, vector
 # an independent variable, a derivative and a value at a point (kj.Variable,
 # kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name
 from kilojoule._showcalc.calculus import Integral, Variable, at, d

@@ -1,7 +1,7 @@
 """
     check_nasa_parity
     ~~~~~~~~~~~~~~~~~
-    Compare kiloJoule's native ideal-gas backend (kilojoule._nasa) with
+    Compare kiloJoule's native ideal-gas backend (kilojoule._backends._nasa) with
     PYroMat, species by species, for the parity test that decides when
     PYroMat can be dropped (roadmap, D17).
 
@@ -35,7 +35,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kilojoule import _nasa, substances  # noqa: E402
+from kilojoule import substances
+from kilojoule._backends import _nasa  # noqa: E402
 
 
 def compare(sub):

@@ -9,7 +9,7 @@ import pytest
 
 import kilojoule as kj
 from kilojoule import Equation, Unknown, params, styles
-from kilojoule._index import Indexed
+from kilojoule._tensors._index import Indexed
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity

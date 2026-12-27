@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests for QuantityTable's HTML caption support (kilojoule.organization),
 added so the same caption appears in both the HTML and PDF export of a
-state table (see kilojoule._pdf_export.html_table_to_latex, which reads it
+state table (see kilojoule.export._pdf.html_table_to_latex, which reads it
 back out of the <caption> tag added here)."""
 
 import re

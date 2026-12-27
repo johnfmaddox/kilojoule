@@ -217,7 +217,7 @@ class _Figures:
         """A Markdown cell's text ready for pandoc: attachments and
         embedded images as files, ``<img>`` as a Markdown image, HTML
         tables and figures as raw LaTeX"""
-        from .._pdf_export import html_table_to_latex
+        from ..export._pdf import html_table_to_latex
 
         def attachment(src):
             if not src.startswith("attachment:"):
@@ -925,7 +925,7 @@ def compile_worksheet(tex: Path, engine=None, passes: int = 2, positions: bool =
         :func:`read_positions` (from :func:`read_copy_positions`, a list,
         with `copies`)
     """
-    from .._pdf_export import compile_latex, pick_latex_engine
+    from ..export._pdf import compile_latex, pick_latex_engine
 
     engine = pick_latex_engine(engine)
     pages = tex.with_suffix(".pages")

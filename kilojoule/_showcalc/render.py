@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import calculus, indices, nabla, unknowns
-from .. import _fields, _index, _matrix
+from .._tensors import _fields, _index, _matrix
 from .. import styles
 
 logger = logging.getLogger(__name__)
@@ -39,17 +39,17 @@ _SPECIAL_FUNCTIONS = {
     "erf": "\\operatorname{erf}", "erfc": "\\operatorname{erfc}", "erfinv": "\\operatorname{erf}^{-1}",
     "ierfc": "\\operatorname{ierfc}", "Gamma": "\\Gamma", "exp1": "E_{1}",
     "blackbody_fraction": "F_{0 \\rightarrow \\lambda}",
-    # the exact series of transient conduction (kilojoule._transient)
+    # the exact series of transient conduction (kilojoule.formulas._transient)
     "plane_wall_theta": "\\theta^*_{\\mathrm{wall}}", "cylinder_theta": "\\theta^*_{\\mathrm{cyl}}",
     "sphere_theta": "\\theta^*_{\\mathrm{sph}}",
     "plane_wall_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{wall}}",
     "cylinder_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{cyl}}",
     "sphere_Q_ratio": "\\left(Q/Q_o\\right)_{\\mathrm{sph}}",
     "erfcx": "\\operatorname{erfcx}",
-    # spreading resistance and the elliptic integrals (kilojoule._spreading)
+    # spreading resistance and the elliptic integrals (kilojoule.formulas._spreading)
     "rectangle_spreading": "\\psi_{\\mathrm{rect}}", "rectangle_spreading_at": "\\psi_{\\mathrm{rect}}",
     "disk_spreading": "\\psi_{\\mathrm{disk}}", "ellipk": "K", "ellipe": "E",
-    # view factors between rectangles (kilojoule._view_factors)
+    # view factors between rectangles (kilojoule.formulas._view_factors)
     "parallel_rectangles": "F_{\\parallel}", "perpendicular_rectangles": "F_{\\perp}",
 }
 

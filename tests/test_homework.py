@@ -199,7 +199,7 @@ def test_what_cant_be_done_is_said(tmp_path, monkeypatch, capsys, args, says):
 
 
 def test_a_pdf_without_latex_says_to_use_html(tmp_path, monkeypatch, capsys):
-    from kilojoule import _pdf_export
+    from kilojoule.export import _pdf as _pdf_export
 
     def missing(*args):
         raise RuntimeError("no LaTeX here")
@@ -233,7 +233,7 @@ def test_pandoc_is_found_in_its_python_package(tmp_path, monkeypatch):
     import sys
     import types
 
-    from kilojoule import _pdf_export
+    from kilojoule.export import _pdf as _pdf_export
 
     monkeypatch.setenv("PATH", str(tmp_path / "nothing"))
     monkeypatch.setitem(sys.modules, "pypandoc", None)

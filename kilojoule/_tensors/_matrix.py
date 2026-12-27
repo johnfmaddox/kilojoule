@@ -37,7 +37,7 @@ def is_marked(value) -> bool:
 def _rebuilt(array, numbers):
     """`numbers` as a quantity like `array`: in its units, and shown as it
     is"""
-    from .units import display_units, mark_temperature
+    from ..units import display_units, mark_temperature
 
     found = mark_temperature(type(array)(numbers, array.units), display_units(array))
     return mark(found) if is_marked(array) else found
@@ -45,7 +45,7 @@ def _rebuilt(array, numbers):
 
 def _times_units(numbers, a, b):
     """`numbers` in the units of `a` times those of `b`"""
-    from .units import Quantity
+    from ..units import Quantity
 
     if not (hasattr(a, "units") or hasattr(b, "units")):
         return numbers
@@ -204,7 +204,7 @@ def _reduced(value):
 
 
 def _dimension(value):
-    from .units import Quantity
+    from ..units import Quantity
 
     return Quantity(1, value.units).to_base_units().units if hasattr(value, "units") else Quantity(1, "").units
 
@@ -231,7 +231,7 @@ def collected(items):
     """`items`, an array of quantities and numbers, as one quantity if
     they have one dimension, else a :class:`MixedArray`. A 0 without units
     takes the others'."""
-    from .units import Quantity, display_units, mark_temperature
+    from ..units import Quantity, display_units, mark_temperature
 
     flat = [item for item in items.flat if not _is_zero(item)]
     if not flat:
@@ -247,7 +247,7 @@ def collected(items):
 
 
 def _made(what, values, units, dimensions):
-    from .units import ABSOLUTE_UNITS, Quantity, mark_temperature
+    from ..units import ABSOLUTE_UNITS, Quantity, mark_temperature
 
     if isinstance(values, MixedArray) or is_array(values):
         if len(shape(values)) != dimensions:
@@ -258,7 +258,7 @@ def _made(what, values, units, dimensions):
         elif isinstance(values, np.ndarray):
             values = Quantity(np.array(values), "") if values.dtype != object else collected(values)
         elif hasattr(values, "units"):
-            from .units import display_units
+            from ..units import display_units
 
             values = mark_temperature(Quantity(np.array(values.magnitude), values.units), display_units(values))
         return mark(values) if hasattr(values, "units") else values
@@ -324,7 +324,7 @@ def matrix(rows, units=None):
     """
     found = _made("matrix", rows, units, 2)
     if isinstance(found, MixedArray):
-        from .units import Quantity
+        from ..units import Quantity
 
         row_units, column_units = _factors(found)
         items = found.items.copy()
@@ -342,7 +342,7 @@ def _factors(matrix):
     """``(row units, column units)`` whose products are the units of the
     elements of `matrix`, a :class:`MixedArray`; ``None`` for a row or a
     column of zeros without units"""
-    from .units import Quantity
+    from ..units import Quantity
 
     items = matrix.items
     if items.ndim != 2:
@@ -391,7 +391,7 @@ def _square(matrix, name):
 
 def inv(matrix):
     """The inverse of `matrix`, in one over its units"""
-    from .units import Quantity
+    from ..units import Quantity
 
     _square(matrix, "inv")
     if isinstance(matrix, MixedArray):
@@ -408,7 +408,7 @@ def inv(matrix):
 
 def det(matrix):
     """The determinant of `matrix`, with its units"""
-    from .units import Quantity
+    from ..units import Quantity
 
     _square(matrix, "det")
     if isinstance(matrix, MixedArray):
@@ -491,7 +491,7 @@ def is_matrix_line(nodes, namespace) -> bool:
                 case ast.BinOp(op=ast.MatMult()):
                     return True
                 case ast.Name(id=name) if name in namespace and type(namespace[name]).__name__ == "Index" \
-                        and type(namespace[name]).__module__ == "kilojoule._index":
+                        and type(namespace[name]).__module__ == "kilojoule._tensors._index":
                     return True
                 case ast.Call() if function_name(child, namespace) is not None:
                     return True

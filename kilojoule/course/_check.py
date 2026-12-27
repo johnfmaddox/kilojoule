@@ -2,7 +2,7 @@
 feature 24, step 5), for :func:`kilojoule.settings.check`
 
 Both are Markdown with YAML front matter: a course file has ``contents:``
-(:mod:`kilojoule._course_publish`), an assignment file ``problems:``
+(:mod:`kilojoule.course._publish`), an assignment file ``problems:``
 (:mod:`kilojoule.assignments._assignment`). Each is read by the code that
 publishes or builds it, which says what it can't follow and where.
 """
@@ -15,8 +15,8 @@ import re
 from pathlib import Path
 from typing import List, Optional
 
-from ._toml import Entry
-from .rubric._frontmatter import front_matter_value, split_front_matter
+from ..settings._toml import Entry
+from ..rubric._frontmatter import front_matter_value, split_front_matter
 
 #: an assignment file's keys
 ASSIGNMENT_KEYS = ("title", "date", "author", "profile", "problems", "appendix", "extra", "copies", "codes", "checks",
@@ -98,7 +98,7 @@ def yaml_error(text: str) -> Optional[tuple]:
 
 def check_course(path: Path, text: str, note):
     """Note what's wrong with a course file"""
-    from ._course_publish import KEYS, CourseFileError, _yaml, read_course_file
+    from ._publish import KEYS, CourseFileError, _yaml, read_course_file
 
     try:
         data = _yaml(split_front_matter(text)[0], path.name)
@@ -124,10 +124,10 @@ def check_course(path: Path, text: str, note):
 
 def check_assignment(path: Path, text: str, note):
     """Note what's wrong with an assignment file"""
-    from .assignments import _assignment as made
-    from .assignments._dealt import _Banks, _entry_slots, plan_deal
-    from .rubric._answers import CHECKS
-    from .rubric._render import problem_entries
+    from ..assignments import _assignment as made
+    from ..assignments._dealt import _Banks, _entry_slots, plan_deal
+    from ..rubric._answers import CHECKS
+    from ..rubric._render import problem_entries
 
     front = split_front_matter(text)[0]
 

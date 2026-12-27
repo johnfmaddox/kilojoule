@@ -668,7 +668,7 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
         raise
     configure_states(kilojoule.states, name, system, temperature)
     configure_processes(kilojoule.processes, name, system, temperature)
-    from kilojoule import _sources
+    from kilojoule.references import _sources
 
     _sources.clear()  # kj.Sources() lists what this run uses (feature 19)
     from ._showcalc import labels, unknowns

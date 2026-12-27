@@ -10,7 +10,8 @@ import warnings
 import pytest
 
 import kilojoule.tables
-from kilojoule import _liquids, realfluid
+from kilojoule import realfluid
+from kilojoule._backends import _liquids
 from kilojoule.common import (
     KilojouleDeprecationWarning,
     MissingDataFileError,

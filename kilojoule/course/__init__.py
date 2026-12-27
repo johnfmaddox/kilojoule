@@ -207,7 +207,7 @@ def update(path=".", *, quiet=False):
 def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock=True, clone=None):
     """Publish what a course file lists to the students' repository: a
     local clone of it, committed but not pushed (the instructor's side;
-    see :mod:`kilojoule._course_publish`)
+    see :mod:`kilojoule.course._publish`)
 
     :param course_file: the course file (Markdown with front matter)
     :param on: the date to publish as of (default: today)
@@ -218,9 +218,9 @@ def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock
     :param lock: run ``uv lock`` when ``pyproject.toml`` changed
     :param clone: publish into this folder instead of the course file's
         clone (to try it out)
-    :returns: a :class:`~kilojoule._course_publish.PublishResult`
+    :returns: a :class:`~kilojoule.course._publish.PublishResult`
     """
-    from ._course_publish import publish as _publish
+    from ._publish import publish as _publish
 
     return _publish(course_file, on=on, write=write, commit=commit, overwrite=overwrite, lock=lock, clone=clone)
 
@@ -238,7 +238,7 @@ def build(course_file, everything=False, quiet=False, **build_options):
     :returns: for each it built, ``(item, its status before, the build or
         the error it stopped with)``
     """
-    from ._course_build import build_course, course_items
+    from ._build import build_course, course_items
 
     if not quiet:
         total = len(course_items(read_course_file(course_file)))
@@ -261,8 +261,8 @@ def build(course_file, everything=False, quiet=False, **build_options):
 def _build_main(argv):
     import argparse
 
-    from ._course_build import course_builds
-    from ._course_publish import CourseFileError
+    from ._build import course_builds
+    from ._publish import CourseFileError
 
     parser = argparse.ArgumentParser(prog="kilojoule course build",
                                      description="Build what a course file publishes that isn't built or is out of "
@@ -302,15 +302,15 @@ def versions(course_file, build=False, **build_options):
     (:func:`~kilojoule.assignments.build_problem` with `build_options`)
 
     :returns: ``(needed, built)``: each
-        :class:`~kilojoule._course_publish.NeededVersion`, and for each
+        :class:`~kilojoule.course._publish.NeededVersion`, and for each
         one built, ``(needed, ProblemBuild or the error)``
     """
-    from ._course_publish import course_versions
+    from ._publish import course_versions
 
     needed = course_versions(course_file)
     built = []
     if build:
-        from .assignments import build_problem
+        from ..assignments import build_problem
 
         for item in needed:
             if item.state == "built":
@@ -325,7 +325,7 @@ def versions(course_file, build=False, **build_options):
 def _versions_main(argv):
     import argparse
 
-    from ._course_publish import CourseFileError
+    from ._publish import CourseFileError
 
     parser = argparse.ArgumentParser(prog="kilojoule course versions",
                                      description="List the versions of problems a course file publishes "
@@ -364,7 +364,7 @@ def _versions_main(argv):
 
 def read_course_file(path):
     """Read a course file: what it lists, and where it publishes to"""
-    from ._course_publish import read_course_file as _read
+    from ._publish import read_course_file as _read
 
     return _read(path)
 
@@ -372,7 +372,7 @@ def read_course_file(path):
 def _publish_main(argv):
     import argparse
 
-    from ._course_publish import CourseFileError
+    from ._publish import CourseFileError
 
     parser = argparse.ArgumentParser(prog="kilojoule course publish",
                                      description="Publish what a course file lists to the students' repository "
@@ -439,6 +439,3 @@ def main(argv=None):
     print(_USAGE, end="", file=sys.stdout if asked else sys.stderr)
     return 0 if asked else 2
 
-
-if __name__ == "__main__":
-    sys.exit(main())

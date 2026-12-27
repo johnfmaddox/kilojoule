@@ -28,7 +28,7 @@
     copy hosted by a government lab) and say which in
     :attr:`Reference.access`. Then:
 
-    1. Add one :class:`Reference` per source to ``kilojoule/_bibliography.py``,
+    1. Add one :class:`Reference` per source to ``kilojoule/references/_bibliography.py``,
        with a key of the first author's surname and the year
        (``"Assael2012"``; add a letter for a second source of the same
        author and year). Key a standard by its designation
@@ -211,7 +211,7 @@ def _registry():
     registry = {}
     for ref in REFERENCES:
         if registry.setdefault(ref.key, ref) is not ref:
-            raise ValueError(f"two references in kilojoule._bibliography have the key {ref.key!r}")
+            raise ValueError(f"two references in kilojoule.references._bibliography have the key {ref.key!r}")
     return registry
 
 

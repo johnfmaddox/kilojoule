@@ -355,7 +355,7 @@ def derivative(of, variable, order=1):
     by each of the coordinates `variable`, either of them one value;
     summed over an index in both, as ``kj.d(V[i])/kj.d(X[i])`` is"""
     from . import _fields
-    from ._showcalc import calculus
+    from .._showcalc import calculus
 
     if order != 1:
         raise TypeError("a second derivative in index notation is written as one of the other, which says what's "
@@ -424,7 +424,7 @@ def ordered(value, names):
 
 
 def _unitless(array):
-    from .units import Quantity
+    from ..units import Quantity
 
     return Quantity(array, "")
 

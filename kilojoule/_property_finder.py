@@ -124,7 +124,7 @@ def items():
 
 def _has_ideal_gas(sub):
     """Whether kilojoule.idealgas has the substance: NASA lists a few gases with no fits, only an enthalpy of formation"""
-    from kilojoule import _nasa
+    from kilojoule._backends import _nasa
 
     if sub.ideal_gas != "nasa" or sub.components:
         return bool(sub.ideal_gas)

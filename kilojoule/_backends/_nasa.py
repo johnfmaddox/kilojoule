@@ -207,7 +207,7 @@ class IdealGas:
             name, formula or identifier
         :raises ValueError: if NASA has no gas for the substance
         """
-        from . import substances
+        from .. import substances
 
         sub = substances.get(substance, stacklevel=2)
         if sub.components:

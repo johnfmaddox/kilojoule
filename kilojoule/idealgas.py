@@ -7,7 +7,7 @@
 
     The values come from NASA's 9-coefficient fits (McBride, Zehe and
     Gordon, NASA/TP-2002-211556), evaluated by kiloJoule
-    (:mod:`kilojoule._nasa`). The gases whose NASA fits start at 298.15 K,
+    (:mod:`kilojoule._backends._nasa`). The gases whose NASA fits start at 298.15 K,
     where PYroMat's start lower (ethane, propane, n-butane and 145 others),
     use PYroMat instead, so no temperature range is lost (D17, until a
     parity test drops PYroMat). Each substance has one source, fixed when
@@ -38,7 +38,8 @@ from .plotting import PropertyPlot
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
-from . import _nasa, conventions, substances
+from . import conventions, substances
+from ._backends import _nasa
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ def _molar_entropy_type(unit_system):
 
 
 class _PyromatGas:
-    """A PYroMat ideal gas with the interface of :class:`kilojoule._nasa.IdealGas`:
+    """A PYroMat ideal gas with the interface of :class:`kilojoule._backends._nasa.IdealGas`:
     K, kPa, kJ/kmol and kJ/(kmol K), floats or arrays"""
 
     def __init__(self, key):

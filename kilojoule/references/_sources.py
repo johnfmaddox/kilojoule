@@ -55,7 +55,7 @@ _DEPTH = contextvars.ContextVar("kilojoule_sources_depth", default=0)
 #: a list collecting records instead of the ledger, inside :func:`capturing`
 _CAPTURE = contextvars.ContextVar("kilojoule_sources_capture", default=None)
 #: the package's folder, to tell a notebook's code from kiloJoule's own
-_PACKAGE = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
+_PACKAGE = os.path.normcase(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 PROPERTY = "property"
 FORMULA = "formula"
@@ -273,7 +273,7 @@ def _table_only():
 def symbol(name):
     """How a property is named in the list: ``"h"`` for
     ``"specific_enthalpy"``, ``"k"`` for ``"thermal_conductivity"``"""
-    from .aliases import DEFAULTS, NAMES
+    from ..aliases import DEFAULTS, NAMES
 
     for short, full in DEFAULTS.items():
         if full == name and short.isidentifier() and len(short) <= 5:
@@ -285,7 +285,7 @@ def symbol(name):
 # ------------------------------------------------------------------ software
 
 #: what ``software=`` can list: name -> (distribution, module, reference key, group);
-#: kiloJoule's reference (key None) comes from CITATION.cff (kilojoule._citation)
+#: kiloJoule's reference (key None) comes from CITATION.cff (kilojoule.references._citation)
 #: group "data" libraries are listed when they supplied values; "stack" ones
 #: only with ``software="all"``, when they're loaded
 SOFTWARE = {
@@ -326,7 +326,7 @@ def _software(which, table_software=None):
     `table_software` maps a library to the subjects it served only in the
     states table"""
     from . import _citation
-    from .references import get
+    from . import get
 
     if which in (None, False, "none"):
         return []
@@ -464,7 +464,7 @@ def latex_to_text(value):
 
 
 def _bibtex_reference(key, kind, fields):
-    from .references import Reference
+    from . import Reference
 
     def get(name):
         return latex_to_text(fields.get(name, ""))
@@ -601,7 +601,7 @@ class Sources:
 def _sort_key(use):
     ref = use.reference
     first = ref.authors[0] if ref.authors else (ref.label or ref.publication or ref.key)
-    from .references import _surname
+    from . import _surname
 
     return (_surname(first).lower(), str(ref.cited_year), ref.title.lower())
 
@@ -650,7 +650,7 @@ def _sentence(text):
 
 def _markdown_reference(ref):
     """A reference as Markdown, its publication in italics and its link live"""
-    from .references import _join
+    from . import _join
 
     who = _join(ref.authors) or ref.label or ref.publication
     text = f"{_escape(who)} ({_escape(ref.cited_year)}). {_escape(_sentence(ref.title))}"

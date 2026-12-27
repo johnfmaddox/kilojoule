@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule._nasa, the native ideal-gas backend: values agree
+"""Tests for kilojoule._backends._nasa, the native ideal-gas backend: values agree
 with PYroMat where both use NASA's data, inverse functions round-trip,
 mixtures add their entropy of mixing, and the range is enforced."""
 
 import numpy as np
 import pytest
 
-from kilojoule import _nasa
+from kilojoule._backends import _nasa
 
 pm = pytest.importorskip("pyromat")
 

@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from kilojoule import _sources, diffusion
+from kilojoule import diffusion
+from kilojoule.references import _sources
 from kilojoule.units import Quantity
 
 ROOT = Path(__file__).resolve().parents[1]

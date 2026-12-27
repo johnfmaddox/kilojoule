@@ -18,7 +18,7 @@ import base64
 from pathlib import Path
 
 # so a notebook can `from kilojoule.export import export_pdf, export_rubric`
-from .rubric import export_rubric  # noqa: F401
+from ..rubric import export_rubric  # noqa: F401
 
 IN_COCALC = "COCALC_JUPYTER_FILENAME" in os.environ
 """Whether this process is running inside a CoCalc-hosted Jupyter kernel."""
@@ -430,7 +430,7 @@ def export_html(
     n_attachments_fixed = resolve_cell_attachments(nb)
     sanitized_ipynb = f"{stem}.export-sanitized.ipynb"
     if handwork is not None:
-        from .assignments import _handwork
+        from ..assignments import _handwork
 
         placement = _handwork.place_handwork(Path(nb_file).absolute(), nb, handwork, page_map, crop, remove_background)
         for w in placement.warnings:
@@ -571,7 +571,7 @@ def export_pdf(
     `tools/pdf_export/export_notebook_to_pdf.py` script; the rest (3-8) are
     specific to this function -- extracting attachment images to real
     files rewritten as Markdown image syntax, wrapping a too-wide `align`
-    row at real measured break points (see :mod:`kilojoule._pdf_export`'s
+    row at real measured break points (see :mod:`kilojoule.export._pdf`'s
     equation-wrapping section), inserting the blank line pandoc needs
     before an interrupting list, converting a sequentially-labeled list to
     `enumerate`, and patching in tighter margins/no `\\maketitle`. This
@@ -669,7 +669,7 @@ def export_pdf(
     import html
     import shutil
     import warnings
-    from . import _pdf_export as _pdf
+    from . import _pdf
 
     nb_path = get_notebook_path(filename)
     if filename is None:
@@ -722,13 +722,13 @@ def export_pdf(
         # The worksheet's hand-laid-out statement (a raw LaTeX cell in the
         # Given section) repeats the notebook's own: blank it, keeping the
         # cell so the hand work's cell positions still hold.
-        from .assignments._worksheet import statement_layout_cells
+        from ..assignments._worksheet import statement_layout_cells
 
         layout = statement_layout_cells(nb.get("cells", []))
         for i in layout:
             nb["cells"][i]["source"] = ""
         if handwork is not None:
-            from .assignments import _handwork
+            from ..assignments import _handwork
 
             placement = _handwork.place_handwork(nb_path, nb, handwork, page_map, crop, remove_background)
             for w in placement.warnings:

@@ -576,7 +576,7 @@ def derivative(of, variable, order=1, power=1):
     """The `order`\\ th derivative of `of` with respect to `variable`"""
     import sympy
 
-    from .. import _index
+    from .._tensors import _index
 
     if isinstance(of, _index.Indexed) or isinstance(variable, _index.Indexed):
         return _index.derivative(of, variable, order)
@@ -636,7 +636,7 @@ def _at_arrays(f, given):
     import numpy as np
     import sympy
 
-    from .. import _matrix
+    from .._tensors import _matrix
     from ..units import Quantity, display_units, mark_temperature
 
     if isinstance(f, SolvedFunction):
@@ -675,7 +675,7 @@ def _at_one(f, name, variable, value):
     """`f` with `value` for its variable `variable`, named `name`"""
     import numpy as np
 
-    from .. import _matrix
+    from .._tensors import _matrix
 
     if _matrix.shape(f) and not isinstance(f, SolvedFunction):
         items = np.empty(_matrix.shape(f), dtype=object)
@@ -804,7 +804,7 @@ def call_forms(node, namespace, bound=frozenset()) -> list:
 
 def _is_operator(node, namespace) -> bool:
     """Whether call `node` is ``kj.grad`` or ``kj.laplacian``, of a scalar"""
-    from .. import _matrix
+    from .._tensors import _matrix
 
     return _matrix.function_name(node, namespace) in ("grad", "laplacian")
 
@@ -812,7 +812,7 @@ def _is_operator(node, namespace) -> bool:
 def _coordinate_names(system, namespace) -> tuple:
     """The names the variables of coordinate `system` have in the
     namespace; none if one has no name there"""
-    from .._fields import Coordinates
+    from .._tensors._fields import Coordinates
 
     if not isinstance(system, Coordinates):
         return ()

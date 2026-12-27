@@ -1,6 +1,6 @@
 // @ts-check
 // The Course view: from a course file to the students' repository
-// (kilojoule/course.py)
+// (kilojoule/course/)
 "use strict";
 
 const fs = require("fs");

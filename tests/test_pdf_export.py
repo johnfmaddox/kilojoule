@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule._pdf_export -- the table/figure/equation/list fixups
+"""Tests for kilojoule.export._pdf -- the table/figure/equation/list fixups
 export_pdf() applies to a notebook before/after nbconvert --to latex.
 
 These exercise pure string/data transforms; only the test of Greek letters in
@@ -14,7 +14,7 @@ import subprocess
 
 import pytest
 
-from kilojoule import _pdf_export as pdfx
+from kilojoule.export import _pdf as pdfx
 
 _PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 _PNG_B64 = base64.b64encode(_PNG_BYTES).decode("ascii")

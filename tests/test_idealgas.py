@@ -11,7 +11,8 @@ import warnings
 import numpy as np
 import pytest
 
-from kilojoule import _nasa, substances
+from kilojoule import substances
+from kilojoule._backends import _nasa
 from kilojoule.common import AmbiguousSubstanceWarning, MissingPropertyError
 
 from kilojoule.idealgas import Properties

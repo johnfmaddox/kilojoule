@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tests for the transient conduction formulas added with the exact series
-(kilojoule._transient): general lumped capacitance, the exact series and
+(kilojoule.formulas._transient): general lumped capacitance, the exact series and
 their heat, Table 5.2's surface heat flux, product solutions, periodic
 heating and the transient finite-difference nodes. Each is checked
 against something independent of it: Bergman's Table 5.1, a numerical
@@ -16,7 +16,7 @@ from scipy import special
 from scipy.integrate import quad, solve_ivp
 
 from kilojoule import Quantity, formulas, params
-from kilojoule import _transient
+from kilojoule.formulas import _transient
 from kilojoule.formulas._sets import library
 
 

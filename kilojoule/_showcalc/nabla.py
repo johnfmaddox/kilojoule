@@ -2,12 +2,12 @@
 ``kj.grad(T, xy)`` is shown as ∇T, ``kj.div(q, xy)`` as ∇·q,
 ``kj.curl(V, xyz)`` as ∇×V and ``kj.laplacian(T, xy)`` as ∇²T. With
 ``#[expand]``, each is written out in its coordinates. The values are
-:mod:`kilojoule._fields`'s.
+:mod:`kilojoule._tensors._fields`'s.
 """
 
 import ast
 
-from .. import _fields, _matrix
+from .._tensors import _fields, _matrix
 
 OPERATORS = {"grad": "\\nabla ", "div": "\\nabla \\cdot ", "curl": "\\nabla \\times ", "laplacian": "\\nabla^{2} "}
 

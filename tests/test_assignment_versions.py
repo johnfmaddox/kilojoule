@@ -286,7 +286,7 @@ def test_a_warning_for_several_versions_is_said_once(course):
 
 
 def test_pictures_placed_on_the_page_get_a_second_pass(tmp_path, monkeypatch):
-    from kilojoule import _pdf_export
+    from kilojoule.export import _pdf as _pdf_export
 
     passes = []
 
@@ -434,7 +434,7 @@ def test_a_notebook_of_another_version_is_reported(course):
 
 @needs_pandoc
 def test_publishing_hands_out_every_version(course):
-    from kilojoule._course_publish import _entry_files, read_course_file
+    from kilojoule.course._publish import _entry_files, read_course_file
 
     _built(course)
     (course / "C.md").write_text("---\ntitle: C\nrepo: https://x.org/me/C\ncontents:\n  .:\n    - Exam/Exam-Rubric.md\n"
@@ -854,7 +854,7 @@ def test_folder_names_are_file_names():
 def test_publishing_a_unique_exam_hands_out_each_copy(course, tmp_path):
     import datetime
 
-    from kilojoule._course_publish import _entry_files, read_course_file
+    from kilojoule.course._publish import _entry_files, read_course_file
 
     _, result, _ = _built(course, "  - HT-0001\n  - HT-0002\n", UNIQUE.format(3))
     (course / "C.md").write_text("---\ntitle: C\nrepo: https://x.org/me/C\ncontents:\n  .:\n    - Exam/Exam-Rubric.md\n"

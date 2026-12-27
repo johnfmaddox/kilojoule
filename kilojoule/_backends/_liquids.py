@@ -27,10 +27,10 @@ from functools import lru_cache
 
 import numpy as np
 
-from .aliases import PropertyNames, keywords
-from .common import preferred_units_from_type, input_units_from_type, to_preferred
-from .references import Correlation, get as _ref
-from .units import Quantity
+from ..aliases import PropertyNames, keywords
+from ..common import preferred_units_from_type, input_units_from_type, to_preferred
+from ..references import Correlation, get as _ref
+from ..units import Quantity
 
 __all__ = ["LiquidProperties", "liquids", "find"]
 
@@ -488,7 +488,7 @@ class LiquidProperties(PropertyNames):
         self._spec = spec
         self.fluid = self.name = spec.name
         self.description = spec.description
-        from ._setup import session_unit_system
+        from .._setup import session_unit_system
 
         self.unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         preferred_units_from_type("temperature", self.unit_system)  # an unknown system fails here
@@ -514,7 +514,7 @@ class LiquidProperties(PropertyNames):
 
     def _sources_for(self, name):
         """The correlations behind property `name`, for ``kj.Sources()``"""
-        from ._sources import symbol
+        from ..references._sources import symbol
 
         short = "rho" if name == "specific_volume" else symbol(name)
         correlations = self._spec.correlations

@@ -1,6 +1,6 @@
 // @ts-check
 // The Homework view: a student's steps, from getting the course's files to
-// making what's turned in (kilojoule/course.py and kilojoule/homework.py)
+// making what's turned in (kilojoule/course/ and kilojoule/homework.py)
 "use strict";
 
 const { execFile } = require("child_process");

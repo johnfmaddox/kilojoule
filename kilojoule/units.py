@@ -21,8 +21,8 @@ from pint import UnitRegistry
 from pint.util import UnitsContainer as _UnitsContainer
 
 from ._cancel import Canceled as _Canceled
-from . import _index
-from ._matrix import MixedArray as _MixedArray, is_marked as _is_marked, mark as _mark
+from ._tensors import _index
+from ._tensors._matrix import MixedArray as _MixedArray, is_marked as _is_marked, mark as _mark
 
 # The inverse hyperbolic functions give a plain number, not an angle as
 # pint has it (arccosh(3) in rad), so a shape factor 2 pi L/arccosh(2z/D)
@@ -1100,13 +1100,13 @@ class SubstanceQuantity(TemperatureQuantity):
 @_implements("linalg.inv", "function")
 def _inverse(a):
     """``np.linalg.inv`` of a matrix with units, which pint leaves out"""
-    from ._matrix import inv
+    from ._tensors._matrix import inv
 
     return inv(a)
 
 
 def _as_matrix(result, *operands):
-    """`result`, marked as a vector or a matrix (:mod:`kilojoule._matrix`)
+    """`result`, marked as a vector or a matrix (:mod:`kilojoule._tensors._matrix`)
     if one of the `operands` it was calculated from is"""
     if any(_is_marked(operand) for operand in operands):
         _mark(result)

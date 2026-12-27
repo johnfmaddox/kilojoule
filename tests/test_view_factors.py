@@ -13,7 +13,8 @@ import pytest
 from scipy import integrate
 
 import kilojoule as kj
-from kilojoule import Quantity, _view_factors, formulas as F
+from kilojoule import Quantity, formulas as F
+from kilojoule.formulas import _view_factors
 from kilojoule.radiation import area, rectangle, view_factor
 
 

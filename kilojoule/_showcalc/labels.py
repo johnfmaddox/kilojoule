@@ -13,7 +13,7 @@ numbering is best effort.
 
 The tag carries its label in a LaTeX comment, ``\\tag{3}
 %kilojoule-label{eq:first-law}``, so the PDF export
-(:func:`kilojoule._pdf_export.restore_equation_labels`) can put back a
+(:func:`kilojoule.export._pdf.restore_equation_labels`) can put back a
 real ``\\label`` and let LaTeX number the equation by its place in the
 document. (KaTeX, which draws a notebook's math in VS Code, knows
 ``\\tag`` but not ``\\label``, ``\\ref`` or ``\\eqref``.)

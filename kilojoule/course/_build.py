@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, List, Optional, Tuple
 
-from ._course_publish import (MANIFEST, CourseFile, Entry, _entry_problems, _git, _is_assignment, publish, read_course_file,
+from ._publish import (MANIFEST, CourseFile, Entry, _entry_problems, _git, _is_assignment, publish, read_course_file,
                               wanted_version)
 
 
@@ -40,8 +40,8 @@ class CourseItem:
 
     def status(self):
         """How its build stands now, a :class:`~kilojoule.assignments.BuildStatus`"""
-        from .assignments import BuildStatus, assignment_status, problem_status
-        from .problems._vary import VERSIONS_FOLDER
+        from ..assignments import BuildStatus, assignment_status, problem_status
+        from ..problems._vary import VERSIONS_FOLDER
 
         if self.assignment:
             return assignment_status(self.path)
@@ -54,7 +54,7 @@ class CourseItem:
 
     def build(self, **options):
         """Build it, and return its report's object"""
-        from .assignments import build_assignment, build_problem
+        from ..assignments import build_assignment, build_problem
 
         if self.assignment:
             return build_assignment(self.path, pdf=options.get("pdf", True))
@@ -64,7 +64,7 @@ class CourseItem:
 def find_course_files(folder, below: int = 2) -> List[Path]:
     """The course files (Markdown with ``contents:``) in a folder, in
     those above it, and up to `below` folders down, nearest first"""
-    from ._course_check import kind
+    from ._check import kind
 
     def among(files):
         for file in sorted(files):
@@ -115,8 +115,8 @@ def course_items(course: CourseFile) -> List[CourseItem]:
 
 
 def _assignment_problems(entry: Entry) -> List[Tuple[object, str]]:
-    from .assignments import find_problem, in_layout
-    from .assignments._dealt import rubric_items
+    from ..assignments import find_problem, in_layout
+    from ..assignments._dealt import rubric_items
 
     try:
         choices = [c for *_, c in rubric_items(entry.path)]
@@ -197,7 +197,7 @@ def clone_status(clone: Path) -> CloneStatus:
 
 def course_status(course_file, on=None, clone=None) -> dict:
     """How a course file's publishing stands, for an editor to show:
-    ``publish``, a dry run's :class:`~kilojoule._course_publish.PublishResult`;
+    ``publish``, a dry run's :class:`~kilojoule.course._publish.PublishResult`;
     ``clone``, a :class:`CloneStatus`; ``coming``, what's released later,
     each ``(date, what, entry)``, soonest first"""
     course = read_course_file(course_file)

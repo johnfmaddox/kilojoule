@@ -69,8 +69,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Union
 
-from .problems._vary import version_state
-from .rubric._frontmatter import split_front_matter
+from ..problems._vary import version_state
+from ..rubric._frontmatter import split_front_matter
 
 #: the clone's list of the files publishing wrote
 MANIFEST = ".kilojoule-published.json"
@@ -219,7 +219,7 @@ def _folder(key, where: str) -> str:
 def offering_letter(name: str) -> str:
     """The letter of an offering's versions (``vary: offering``, D131):
     ``B`` to ``Z``, from its repository's name (``ME325-2027sp``)"""
-    from .problems._vary import letters
+    from ..problems._vary import letters
 
     digest = hashlib.sha256(name.strip().lower().encode("utf-8")).digest()
     return letters(1, start=1 + int.from_bytes(digest[:8], "big") % 25)[0]
@@ -227,7 +227,7 @@ def offering_letter(name: str) -> str:
 
 def _version_options(options: dict, where: str):
     """``(version, vary)`` from ``version:`` and ``vary:``"""
-    from .problems._vary import VaryError, check_letter
+    from ..problems._vary import VaryError, check_letter
 
     version, vary = options.get("version"), options.get("vary")
     if version is not None and vary is not None:
@@ -374,7 +374,7 @@ def _walk(folder: Path, exclude, skip=()) -> List[Path]:
 def _is_assignment(path: Path) -> bool:
     if path.suffix.lower() != ".md" or not path.is_file():
         return False
-    from .rubric._frontmatter import front_matter_value
+    from ..rubric._frontmatter import front_matter_value
 
     front = split_front_matter(path.read_text(encoding="utf-8"))[0]
     return front_matter_value(front, "problems") is not None
@@ -386,7 +386,7 @@ def wanted_version(problem, entry: Entry) -> Optional[str]:
 
     :raises CourseFileError: if its varied givens can't be read
     """
-    from .problems._vary import VaryError, has_varied_givens
+    from ..problems._vary import VaryError, has_varied_givens
 
     if entry.version is not None:
         return None if entry.version == "A" else entry.version
@@ -403,8 +403,8 @@ def _published_problem(problem, entry: Entry, warnings, versions=None):
     """The problem folder to publish for `problem`: its version's
     (``Versions/C``), the problem itself, or ``None`` when the version
     isn't built"""
-    from .assignments._problem import find_problem
-    from .problems._vary import VERSIONS_FOLDER
+    from ..assignments._problem import find_problem
+    from ..problems._vary import VERSIONS_FOLDER
 
     letter = wanted_version(problem, entry)
     if letter is None:
@@ -430,7 +430,7 @@ def _problem_files(problem, dest: PurePosixPath, entry: Entry, on, warnings, ver
     """What a problem folder publishes: its ``Student`` folder, and its
     ``Solution`` folder once the solution is released; for a version
     (``version:``, ``vary: offering``), those of ``Versions/<letter>``"""
-    from .assignments._layout import SOLUTION_FOLDER, STUDENT_FOLDER
+    from ..assignments._layout import SOLUTION_FOLDER, STUDENT_FOLDER
 
     problem = _published_problem(problem, entry, warnings, versions)
     if problem is None:
@@ -476,14 +476,14 @@ def _check_built(problem, entry: Entry, warnings):
 def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None) -> Dict[str, Path]:
     """Repository path -> source file, for one released entry; `versions`
     gets each problem published as a version, and its letter"""
-    from .assignments._layout import INSTRUCTOR_FOLDER, in_layout
-    from .assignments._problem import find_problem, is_problem
+    from ..assignments._layout import INSTRUCTOR_FOLDER, in_layout
+    from ..assignments._problem import find_problem, is_problem
 
     base = PurePosixPath(entry.folder) if entry.folder != "." else PurePosixPath()
     if is_problem(entry.path):
         return _problem_files(find_problem(entry.path), base / entry.title, entry, on, warnings, versions)
     if _is_assignment(entry.path):
-        from .assignments._dealt import assigned_problem, read_dealt, rubric_items
+        from ..assignments._dealt import assigned_problem, read_dealt, rubric_items
 
         title = entry.title if entry.title != entry.path.name else entry.path.stem.removesuffix("-Rubric")
         dest = base / title
@@ -541,9 +541,9 @@ def _entry_files(entry: Entry, on: _dt.date, warnings: List[str], versions=None)
 def _inner_problems(entry: Entry) -> List[Path]:
     """The problem folders inside a folder entry, less versions' folders
     and what it excludes"""
-    from .assignments._layout import INSTRUCTOR_FOLDER
-    from .assignments._problem import is_problem
-    from .problems._vary import VERSIONS_FOLDER
+    from ..assignments._layout import INSTRUCTOR_FOLDER
+    from ..assignments._problem import is_problem
+    from ..problems._vary import VERSIONS_FOLDER
 
     found = []
     for above, folders, _ in os.walk(entry.path):
@@ -559,7 +559,7 @@ def _entry_problems(entry: Entry) -> List:
     """The problem folders an entry publishes that can be versions: the
     entry itself, or those inside a folder (an assignment file's versions
     are its own, made when it's built)"""
-    from .assignments._problem import find_problem, is_problem
+    from ..assignments._problem import find_problem, is_problem
 
     if is_problem(entry.path):
         return [find_problem(entry.path)]

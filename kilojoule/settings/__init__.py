@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from . import _toml
-from ._params import (AUTO_SECTIONS, CONFIG_FILE, DEFINITION_SECTIONS, PROFILE_ONLY_SECTIONS, TOOL_SECTIONS,
+from .._params import (AUTO_SECTIONS, CONFIG_FILE, DEFINITION_SECTIONS, PROFILE_ONLY_SECTIONS, TOOL_SECTIONS,
                       ParameterError, config_dir, definition_files, params)
 
 __all__ = ["files", "check", "schema", "complete", "hover", "template", "SettingsFile", "Finding", "FILES"]
@@ -151,7 +151,7 @@ def check(path, text=None) -> List[Finding]:
 
 def _check_markdown(path, text, lines):
     """A course file or an assignment file, by its front matter"""
-    from . import _course_check
+    from ..course import _check as _course_check
 
     kind = _course_check.kind(text)
     if not kind:
@@ -169,7 +169,7 @@ def _check_markdown(path, text, lines):
 def places(path) -> dict:
     """The line, from 0, of each key and list item of a course or
     assignment file's front matter, by its path"""
-    from . import _course_check
+    from ..course import _check as _course_check
 
     text = Path(path).read_text(encoding="utf-8")
     lines = _Lines(text)
@@ -238,7 +238,7 @@ def _check_settings(data, path, note):
 
 def _check_loose(section, values, own, note):
     """A section of settings at the top of a file"""
-    from ._setup import _PROFILE_KEYS
+    from .._setup import _PROFILE_KEYS
 
     if section in PROFILE_ONLY_SECTIONS:
         note(f"[{section}] can change results, so it applies only from a profile a notebook names: "
@@ -253,7 +253,7 @@ def _check_loose(section, values, own, note):
 
 def _check_section(section, values, at, note):
     """The settings of a section, each with its own check"""
-    from ._params import _SECTIONS
+    from .._params import _SECTIONS
 
     if not isinstance(values, dict):
         note(f"{section} must be a table, [{'.'.join(at)}]", *at)
@@ -285,7 +285,7 @@ def _try(note, at, function, *arguments):
 
 
 def _check_profile(name, definition, data, path, note):
-    from . import _setup
+    from .. import _setup
 
     at = ("profiles", name)
     if not isinstance(definition, dict):
@@ -323,7 +323,7 @@ def _check_profile(name, definition, data, path, note):
 
 
 def _check_units(value, at, note):
-    from . import _setup
+    from .. import _setup
 
     table = {"system": value} if isinstance(value, str) else value
     if not isinstance(table, dict):
@@ -348,7 +348,7 @@ def _check_units(value, at, note):
 
 
 def _check_textbook(value, at, path, note):
-    from ._settings_schema import _textbooks
+    from ._schema import _textbooks
 
     books = _try(note, at, params._parameters["formulas.textbooks"].check, value)
     known = _textbooks(path.parent)
@@ -376,7 +376,7 @@ def _read(path) -> Optional[dict]:
 
 
 def _check_convention_name(value, at, data, path, note):
-    from .conventions import BUILT_IN
+    from ..conventions import BUILT_IN
 
     if not isinstance(value, str):
         note(f"convention must be a convention's name, such as \"standard\", not {value!r}", *at)
@@ -388,7 +388,7 @@ def _check_convention_name(value, at, data, path, note):
 
 
 def _check_convention(name, definition, data, path, note):
-    from . import conventions
+    from .. import conventions
 
     at = ("conventions", name)
     if name in conventions.BUILT_IN or not isinstance(definition, dict):
@@ -424,7 +424,7 @@ def _unknown_keys(section, values, known, note):
 
 
 def _check_homework(values, path, own, note):
-    from .homework import FORMATS, SHOWN, is_web_page
+    from ..homework import FORMATS, SHOWN, is_web_page
 
     if own:
         note("[homework] is read from a course's kilojoule.toml, not from your own settings file.", "homework", part="key",
@@ -447,7 +447,7 @@ def _check_homework(values, path, own, note):
 
 
 def _check_problems(values, path, own, note):
-    from .problems._bank import _bank_folders
+    from ..problems._bank import _bank_folders
 
     _unknown_keys("problems", values, ("banks",), note)
     listed = values.get("banks", [])
@@ -467,7 +467,7 @@ def _check_problems(values, path, own, note):
 
 
 def _check_grading(values, path, own, note):
-    from .rubric._autoscore import _close as share
+    from ..rubric._autoscore import _close as share
 
     _unknown_keys("grading", values, ("close",), note)
     if "close" in values:
@@ -481,21 +481,21 @@ _TOOLS = {"homework": _check_homework, "problems": _check_problems, "grading": _
 
 
 def _check_bank(data, path, note):
-    from .problems._bank import read_bank
+    from ..problems._bank import read_bank
 
     bank, found = read_bank(path.parent, "listed", data)
     _bank_notes(bank, found, note)
 
 
 def _check_grading_folder(data, path, note):
-    from .grading._folder import check_grading
+    from ..grading._folder import check_grading
 
     check_grading(data, path, note)
 
 
 def _check_problem(data, path, note):
-    from .problems._bank import enclosing_bank, read_bank, read_problem
-    from .problems._vary import VaryError, _read_sets, _toml_spec
+    from ..problems._bank import enclosing_bank, read_bank, read_problem
+    from ..problems._vary import VaryError, _read_sets, _toml_spec
 
     root = enclosing_bank(path.parent)
     bank = read_bank(root, "listed")[0] if root else None
@@ -604,7 +604,7 @@ def read(path) -> SettingsFile:
 
 def toml_text(value) -> str:
     """A value as TOML writes it, on one line"""
-    from ._settings_schema import _plain
+    from ._schema import _plain
 
     value = _plain(value)
     if isinstance(value, dict):
@@ -664,8 +664,8 @@ def applied(arguments, options) -> List[Applied]:
     :param arguments: the call's positional arguments
     :param options: its keyword arguments
     """
-    from . import _setup
-    from ._params import _SECTIONS, user_config_file, user_display_settings
+    from .. import _setup
+    from .._params import _SECTIONS, user_config_file, user_display_settings
 
     def names(settings):
         """The keys of :meth:`Parameters.changed` that `settings` sets"""
@@ -740,7 +740,7 @@ def schema(name=CONFIG_FILE, folder=None) -> dict:
     :param folder: where the file is, for what its course or its bank adds:
         a textbook, a facet (Default value = None)
     """
-    from . import _settings_schema
+    from . import _schema as _settings_schema
 
     makers = {CONFIG_FILE: _settings_schema.settings_schema, "bank.toml": _settings_schema.bank_schema,
               "problem.toml": _settings_schema.problem_schema, "grading.toml": _settings_schema.grading_schema}
@@ -787,7 +787,7 @@ def _inside(text) -> str:
 
 def _value_snippet(node):
     """A value to fill in, as a VS Code snippet"""
-    from .snippets._syntax import escape
+    from ..snippets._syntax import escape
 
     if "x-insert" in node:
         return node["x-insert"]
@@ -867,7 +867,7 @@ def complete(path, text, line, column) -> List[dict]:
     root = schema(path.name, path.parent)
     entries = _toml.read(text)
     make = {"header": _headers, "key": _keys, "value": _offers}[place.kind]
-    from .snippets._syntax import text_of
+    from ..snippets._syntax import text_of
 
     found = []
     for item in make(root, place, entries, text, offset, _own(path)):
@@ -906,7 +906,7 @@ def _tables(node, entries, own, above=(), deep=True):
 
 def _headers(root, place, entries, text, offset, own):
     """``[…]``: the tables there can be"""
-    from .snippets._syntax import escape
+    from ..snippets._syntax import escape
 
     start = text.rfind("[", text.rfind("\n", 0, offset) + 1, offset) + 1
     rest = re.match(r"[^\]\n]*(\]*)", text[offset:])
@@ -926,7 +926,7 @@ def _headers(root, place, entries, text, offset, own):
 
 def _keys(root, place, entries, text, offset, own):
     """``… =``: what a table can set and doesn't yet"""
-    from .snippets._syntax import escape
+    from ..snippets._syntax import escape
 
     node = _node(root, place.path)
     word = re.match(r"[A-Za-z0-9_-]*\"?", text[offset:])[0]
@@ -954,7 +954,7 @@ def _keys(root, place, entries, text, offset, own):
 
 def _offers(root, place, entries, text, offset, own):
     """``= …``: a key's values"""
-    from .snippets._syntax import escape
+    from ..snippets._syntax import escape
 
     if len(place.quote) == 3 or "\n" in place.text:
         return
@@ -1120,6 +1120,3 @@ def _check_command(paths):
             errors += any(f.severity == "error" for f in found)
     return 1 if errors else 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

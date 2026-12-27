@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule._citation: kiloJoule's own citation, read from
+"""Tests for kilojoule.references._citation: kiloJoule's own citation, read from
 CITATION.cff by kj.Sources() (feature 19)"""
 
 import re
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import kilojoule as kj
-from kilojoule import _citation
+from kilojoule.references import _citation
 
 ROOT = Path(__file__).resolve().parent.parent / "CITATION.cff"
 

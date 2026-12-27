@@ -3,7 +3,7 @@ which subscripts are in it, and how they're written.
 
 ``t[i] = sigma[i, j]*n[j]`` gives the name ``t`` the array of its right
 side (:func:`target`); plain Python has no ``t`` to put it in. The
-arithmetic is :mod:`kilojoule._index`'s.
+arithmetic is :mod:`kilojoule._tensors._index`'s.
 """
 
 import ast
@@ -11,7 +11,7 @@ import copy
 
 import numpy as np
 
-from .. import _fields, _index, _matrix
+from .._tensors import _fields, _index, _matrix
 
 
 def parts(node) -> list:
@@ -164,7 +164,7 @@ def subscript(texts) -> str:
 
 
 def value_latex(value) -> str:
-    """An :class:`~kilojoule._index.Indexed` value as LaTeX: its array
+    """An :class:`~kilojoule._tensors._index.Indexed` value as LaTeX: its array
     with its indices as a subscript"""
     from ..display import array_latex, name_to_latex
 

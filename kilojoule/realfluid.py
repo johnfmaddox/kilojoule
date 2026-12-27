@@ -16,12 +16,12 @@
     A few liquids CoolProp lacks -- engine oils, ethylene glycol, glycerin
     and mercury -- kiloJoule computes itself from cited correlations, at
     atmospheric pressure; ``Properties("mercury")`` opens one and
-    :func:`liquids` lists them (see :mod:`kilojoule._liquids`).
+    :func:`liquids` lists them (see :mod:`kilojoule._backends._liquids`).
 
     Where CoolProp has no viscosity or thermal conductivity model for a
     gas, such as carbon monoxide, kiloJoule uses NASA's fit for the dilute
     gas, for states up to 5% of the critical density (see
-    :mod:`kilojoule._gas_transport`). ``Properties(...).source`` names
+    :mod:`kilojoule._backends._gas_transport`). ``Properties(...).source`` names
     the source of each property.
 """
 import functools
@@ -43,8 +43,9 @@ from .common import (
 )
 from .plotting import PropertyPlot
 from .aliases import PropertyNames, keywords
-from . import _broadcast, _gas_transport, _liquids, conventions, substances
-from ._liquids import LiquidProperties, liquids
+from . import _broadcast, conventions, substances
+from ._backends import _gas_transport, _liquids
+from ._backends._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
@@ -478,7 +479,7 @@ def _cited(fluid, group):
     CoolProp has no transport model (`own` is ``"mu"`` or ``"k"``), else
     the paper CoolProp cites (`own` empty); cached, as each property
     call records them for ``kj.Sources()``"""
-    from ._sources import coolprop_reference
+    from .references._sources import coolprop_reference
 
     own = {"VISCOSITY": "mu", "CONDUCTIVITY": "k"}.get(group)
     if own:
@@ -502,7 +503,7 @@ class Properties(PropertyNames, SubstanceUnits):
 
     For the liquids kiloJoule computes itself (:func:`liquids`, e.g.
     ``"mercury"``), this opens a
-    :class:`~kilojoule._liquids.LiquidProperties` instead: its properties
+    :class:`~kilojoule._backends._liquids.LiquidProperties` instead: its properties
     depend on temperature alone.
 
     :param fluid: fluid name (Default value = None)
@@ -667,7 +668,7 @@ class Properties(PropertyNames, SubstanceUnits):
 
     def _sources_for(self, name):
         """The sources of property `name` (a full name), for ``kj.Sources()``"""
-        from ._sources import COOLPROP_GROUPS, symbol
+        from .references._sources import COOLPROP_GROUPS, symbol
 
         groups = COOLPROP_GROUPS.get(name, ("EOS",))
         found = []

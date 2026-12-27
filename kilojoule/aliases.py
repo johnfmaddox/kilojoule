@@ -284,7 +284,7 @@ def _record_sources(cls):
     The wrapper is one more frame between a notebook and the method: a
     warning a property method gives should find the notebook's line with
     ``skip_file_prefixes``, not ``stacklevel``."""
-    from . import _sources
+    from .references import _sources
 
     if "_sources_for" not in {k for c in cls.__mro__ for k in vars(c)}:
         return
@@ -343,7 +343,7 @@ class PropertyNames:
             self._label or type(self).__name__)
 
     def _sources_software(self, name):
-        """The libraries (``kilojoule._sources.SOFTWARE``) that supplied
+        """The libraries (``kilojoule.references._sources.SOFTWARE``) that supplied
         property `name`"""
         return ()
 

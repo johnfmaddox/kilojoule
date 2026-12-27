@@ -15,7 +15,7 @@ section that applies by itself, so only in the user's own file.
 
 from pathlib import Path
 
-from ._params import (AUTO_SECTIONS, _SECTIONS, _parameters)
+from .._params import (AUTO_SECTIONS, _SECTIONS, _parameters)
 
 DRAFT = "http://json-schema.org/draft-07/schema#"
 
@@ -23,7 +23,7 @@ DRAFT = "http://json-schema.org/draft-07/schema#"
 def _plain(value):
     """A setting's value as a TOML file would have it, or ``None`` if it
     can't be written there"""
-    from .styles import Style
+    from ..styles import Style
 
     if isinstance(value, (set, frozenset)):
         return sorted(value)
@@ -43,7 +43,7 @@ def _parameter(key, parameter):
     if default is not None:
         found["default"] = default
     if key == "properties.aliases":
-        from . import aliases
+        from .. import aliases
 
         found["additionalProperties"] = {"type": "string", "enum": sorted(aliases.NAMES)}
         found["x-keys"] = sorted(aliases.DEFAULTS)
@@ -87,7 +87,7 @@ _ABOUT = {
 
 def _substances():
     """The substances most used: those CoolProp has"""
-    from . import substances
+    from .. import substances
 
     return sorted((s.name for s in substances.all_substances() if s.sources.get("coolprop")),
                   key=lambda name: (not name[0].isalpha(), name.lower()))
@@ -96,7 +96,7 @@ def _substances():
 def _textbooks(folder):
     """The textbooks there are: the library's, and a course's own beside
     a ``kilojoule.toml`` above `folder`"""
-    from .formulas._sets import library
+    from ..formulas._sets import library
 
     found = set(library.sets()["textbooks"].subsets if "textbooks" in library.sets() else ())
     for place in (folder, *folder.parents) if folder else ():
@@ -107,7 +107,7 @@ def _textbooks(folder):
 
 
 def _profile(parameters, folder):
-    from ._setup import _PROFILE_KEYS, PRESETS, SYSTEMS
+    from .._setup import _PROFILE_KEYS, PRESETS, SYSTEMS
 
     units = _parameter("units.T", parameters["units.T"])
     fields = {
@@ -143,7 +143,7 @@ def _profile(parameters, folder):
 
 
 def _convention():
-    from .conventions import BUILT_IN, NAMED
+    from ..conventions import BUILT_IN, NAMED
 
     value = {"type": "string", "description": "a substance's zero"}
     state = {key: {**value, "description": text, "examples": [example]} for key, text, example in (
@@ -171,7 +171,7 @@ def settings_schema(folder=None):
 
     :param folder: where it is, for the course's own textbooks
     """
-    from .homework import FORMATS
+    from ..homework import FORMATS
 
     parameters = _parameters()
     sections = {
@@ -222,7 +222,7 @@ _RIGHTS = {
 
 def bank_schema(folder=None):
     """The schema of a ``bank.toml``"""
-    from .problems._bank import BANK_FIELDS, SCHEMA
+    from ..problems._bank import BANK_FIELDS, SCHEMA
 
     fields = {
         "schema": {"type": "integer", "enum": [SCHEMA], "description": "the version of this file's layout"},
@@ -244,7 +244,7 @@ def bank_schema(folder=None):
 
 def problem_schema(folder=None):
     """The schema of a ``problem.toml``, with the facets of the bank it's in"""
-    from .problems._bank import (BANK_FILE, KINDS, ORIGINS, PROBLEM_FIELDS, PROVENANCE_FIELDS, SCHEMA, USE_FIELDS,
+    from ..problems._bank import (BANK_FILE, KINDS, ORIGINS, PROBLEM_FIELDS, PROVENANCE_FIELDS, SCHEMA, USE_FIELDS,
                                  USE_KINDS, enclosing_bank, read_bank)
 
     text = {"type": "string"}
@@ -329,7 +329,7 @@ def problem_schema(folder=None):
 
 def grading_schema(folder=None):
     """The schema of a ``grading.toml``"""
-    from .grading._folder import KEYS, NOTEBOOKS
+    from ..grading._folder import KEYS, NOTEBOOKS
 
     text = {"type": "string"}
     fields = {

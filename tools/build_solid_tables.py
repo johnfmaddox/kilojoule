@@ -136,7 +136,7 @@ CEA_COMMIT = "62ecfcc64ce9b87461417c42b0aef437a77864eb"  # as in build_combustio
 THERMO_URL = f"https://raw.githubusercontent.com/nasa/cea/{CEA_COMMIT}/data/thermo.inp"
 R = 8.314472  # J/(mol K), the value NASA/TP-2002-211556 uses
 
-# Sources, by their keys in kilojoule/_bibliography.py, which cites them in full
+# Sources, by their keys in kilojoule/references/_bibliography.py, which cites them in full
 NBS8 = "Powell1966"  # NSRDS-NBS 8
 NBS16 = "Ho1968"  # NSRDS-NBS 16
 NASA = "McBride2002"  # NASA Glenn, as distributed with NASA CEA
@@ -425,7 +425,7 @@ class Poly:
     """A property as a polynomial in T (K), as its source prints it:
     value = c0 + c1 T + c2 T^2 + ..., times ``factor`` to SI units."""
 
-    source: str  # key in kilojoule/_bibliography.py
+    source: str  # key in kilojoule/references/_bibliography.py
     where: str
     coefficients: tuple  # as printed, as strings, lowest power first
     T_min: float
@@ -572,7 +572,7 @@ class Material:
     k: object = None  # (TABLES key, column), a Poly in W/(m K), a Nist, or SRD (NIST SRD 81)
     cp: object = ()  # NASA species low temperature to high, (CP_TABLES key, column), a Poly,
     # or a Nist
-    density: tuple = ()  # (kg/m^3, source's key in kilojoule/_bibliography.py, where in it)
+    density: tuple = ()  # (kg/m^3, source's key in kilojoule/references/_bibliography.py, where in it)
     formula: str = ""
     note: str = ""
     emissivity: Emissivity = None
@@ -1609,7 +1609,7 @@ def build_surfaces(out):
                  "tools/build_solid_tables.py from tools/solid_sources/surfaces.csv; do not "
                  "edit by hand. The emissivity is the total normal emissivity unless the note "
                  "says otherwise, used from T_min to T_max in K. Each source is a key in "
-                 "kilojoule/_bibliography.py.",
+                 "kilojoule/references/_bibliography.py.",
         # the words before the comma, where several surfaces share them: "white paint"
         "ambiguous": {f: n for f, n in families.items() if len(n) > 1 and words(f) not in names},
         "surfaces": surfaces,
@@ -1667,7 +1667,7 @@ def build(thermo, out):
                  "emissivity of an ideal surface, a 'table' with the source's uncertainty "
                  "(+/-, in emissivity units) at each row. A property from measurements "
                  "lists them in 'records' and their scatter in 'uncertainty'. Each source "
-                 "is a key in kilojoule/_bibliography.py.",
+                 "is a key in kilojoule/references/_bibliography.py.",
         "ambiguous": AMBIGUOUS,
         "materials": materials,
     }

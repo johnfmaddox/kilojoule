@@ -27,7 +27,7 @@ from .common import (
 from ._lazy import LazyModule
 from ._showcalc import unknowns as _unknowns
 from ._logging import verbose_logging
-from . import _sources
+from .references import _sources
 from IPython.display import display, HTML, Math, Latex, Markdown
 import re
 import html
@@ -44,7 +44,7 @@ pd = LazyModule("pandas")  # loads when a table is first displayed
 default_table_caption = "State Properties"
 """Caption shown above a :meth:`QuantityTable.display` table, in both the
 notebook's own HTML output and (via
-:func:`kilojoule._pdf_export.html_table_to_latex`, which reads it back out
+:func:`kilojoule.export._pdf.html_table_to_latex`, which reads it back out
 of the ``<caption>`` tag added here) the PDF export."""
 
 table_sig_figs = 4
@@ -1356,7 +1356,7 @@ class QuantityTable:
         :param transpose: transpose the table before rendering (Default value = False)
         :param caption: caption shown above the table, via a native HTML
             ``<caption>`` element -- also what
-            :func:`kilojoule._pdf_export.html_table_to_latex` reads back
+            :func:`kilojoule.export._pdf.html_table_to_latex` reads back
             out to caption the same table in the PDF export, so the two
             stay in sync automatically (Default value = None, uses
             `default_table_caption`; pass `False`/`""` for no caption)

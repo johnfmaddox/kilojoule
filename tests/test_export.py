@@ -9,7 +9,7 @@ import warnings
 from pathlib import Path
 
 import kilojoule.export as export_mod
-from kilojoule import _pdf_export as pdfx
+from kilojoule.export import _pdf as pdfx
 from kilojoule.export import (
     _decoded_len,
     _looks_like_valid_asset,

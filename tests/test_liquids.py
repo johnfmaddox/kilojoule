@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for the liquids kiloJoule computes itself (kilojoule._liquids),
+"""Tests for the liquids kiloJoule computes itself (kilojoule._backends._liquids),
 opened through realfluid.Properties: each correlation reproduces values
 its source prints, and the objects answer like realfluid's, with errors
 for temperatures outside a source's range and for ambiguous names."""
@@ -7,7 +7,8 @@ for temperatures outside a source's range and for ambiguous names."""
 import numpy as np
 import pytest
 
-from kilojoule import _liquids, realfluid
+from kilojoule import realfluid
+from kilojoule._backends import _liquids
 from kilojoule.units import Quantity
 
 

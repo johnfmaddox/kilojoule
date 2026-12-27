@@ -402,7 +402,7 @@ def turn_in_page(path):
 
 def _no_pdf():
     """Why a PDF can't be made on this computer, or ``None``"""
-    from ._pdf_export import find_pandoc, pick_latex_engine
+    from .export._pdf import find_pandoc, pick_latex_engine
 
     try:
         pick_latex_engine()

@@ -5,7 +5,9 @@ import numpy as np
 import pytest
 
 import kilojoule
-from kilojoule import _gibbs, _sources, display, params, reactions, substances
+from kilojoule import display, params, reactions, substances
+from kilojoule._backends import _gibbs
+from kilojoule.references import _sources
 from kilojoule._setup import configure_processes, configure_states
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations

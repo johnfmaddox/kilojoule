@@ -29,7 +29,7 @@ REPOSITORY = "https://github.com/johnfmaddox/kilojoule"
 def path():
     """CITATION.cff: the package's copy (an installed wheel), else the
     repository's (a checkout or an editable install), else ``None``"""
-    package = Path(__file__).resolve().parent
+    package = Path(__file__).resolve().parent.parent
     for candidate in (package / "CITATION.cff", package.parent / "CITATION.cff"):
         if candidate.is_file():
             return candidate
@@ -126,7 +126,7 @@ def reference():
     CITATION.cff: its authors, the year and version of the release it
     names, its license and repository; keyed by the first author's
     surname and that year (``"Maddox2026"``)"""
-    from .references import Reference
+    from . import Reference
 
     cff = metadata()
     authors = []

@@ -1,5 +1,5 @@
 // @ts-check
-// Marking what's wrong with a file as it's written (kilojoule/settings.py)
+// Marking what's wrong with a file as it's written (kilojoule/settings/)
 "use strict";
 
 const vscode = require("vscode");

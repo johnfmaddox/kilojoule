@@ -1,5 +1,5 @@
 """
-    _pdf_export
+    export._pdf
     ~~~~~~~~~~~
     Shared helpers behind :func:`kilojoule.export.export_pdf`: turn a
     kilojoule notebook into a properly-typeset PDF via `nbconvert --to
@@ -70,7 +70,7 @@ from pathlib import Path
 # convention), which would shadow a plain `import html`.
 import html as _html_stdlib
 
-from .export import sanitize_notebook_outputs
+from . import sanitize_notebook_outputs
 
 # Matches a *whole* `<img ...>` tag referencing `attachment:NAME`, unlike
 # export._ATTACHMENT_IMG_RE (which matches only through the closing quote

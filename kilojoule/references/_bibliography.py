@@ -7,7 +7,7 @@
     source here (see :mod:`kilojoule.references` for the conventions).
 """
 
-from .references import Reference
+from . import Reference
 
 _NBS = "National Bureau of Standards, Washington, DC"
 _PUBLIC = "public domain (US Government work)"
@@ -1577,7 +1577,7 @@ REFERENCES = (
         doi="10.1016/S0065-2717(08)70153-9", access=_PAYWALLED,
     ),
     # ---- software, for kj.Sources() (feature 19); keyed by name when there's
-    # no paper to cite; kiloJoule's own comes from CITATION.cff (kilojoule._citation).
+    # no paper to cite; kiloJoule's own comes from CITATION.cff (kilojoule.references._citation).
     # A long author list ends in "et al." (BibTeX "and others").
     Reference(
         key="Pint", authors=(), year="2012-2026", title="Pint: makes units easy",

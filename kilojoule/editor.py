@@ -758,7 +758,7 @@ def _builds(session, path):
     problem folder a notebook alone in its folder would make, built"""
     from pathlib import Path
 
-    from kilojoule import _course_check
+    from kilojoule.course import _check as _course_check
     from kilojoule.assignments import _record, assignment_status, find_problem, in_layout, problem_status
     from kilojoule.problems import _vary
 
@@ -789,7 +789,7 @@ def _builds(session, path):
 @_method("course.files")
 def _course_files(session, folder):
     """The course files in and around a folder"""
-    from kilojoule._course_build import find_course_files
+    from kilojoule.course._build import find_course_files
 
     return {"files": [str(f) for f in find_course_files(folder)]}
 
@@ -797,7 +797,7 @@ def _course_files(session, folder):
 @_method("course.builds")
 def _course_builds(session, path):
     """How the build of each thing a course file publishes stands"""
-    from kilojoule._course_build import course_builds
+    from kilojoule.course._build import course_builds
 
     return {"items": [{**_build_status(status), "assignment": item.assignment, "path": str(item.path),
                        "folder": item.entry.folder} for item, status in course_builds(path)]}
@@ -806,11 +806,11 @@ def _course_builds(session, path):
 @_method("course.publishing")
 def _course_publishing(session, path, on=None):
     """What publishing a course file would do now, and how its clone
-    stands (:func:`kilojoule._course_build.course_status`)"""
+    stands (:func:`kilojoule.course._build.course_status`)"""
     import datetime
 
     from kilojoule import settings
-    from kilojoule._course_build import course_status
+    from kilojoule.course._build import course_status
 
     status = course_status(path, on=datetime.date.fromisoformat(on) if on else None)
     result, clone, course = status["publish"], status["clone"], status["course"]

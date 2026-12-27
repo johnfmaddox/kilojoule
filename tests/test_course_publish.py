@@ -15,7 +15,7 @@ pytest.importorskip("yaml")
 
 from kilojoule.assignments import build_problem  # noqa: E402
 from kilojoule.course import main, publish, read_course_file  # noqa: E402
-from kilojoule._course_publish import MANIFEST, CourseFileError  # noqa: E402
+from kilojoule.course._publish import MANIFEST, CourseFileError  # noqa: E402
 
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
@@ -350,7 +350,7 @@ def varied_problem(root, name, letters=()):
 
 
 def test_offering_letters_come_from_the_repository_name():
-    from kilojoule._course_publish import offering_letter
+    from kilojoule.course._publish import offering_letter
 
     seen = {offering_letter(f"ME325-20{year}sp") for year in range(20, 40)}
     assert seen <= set("BCDEFGHIJKLMNOPQRSTUVWXYZ") and len(seen) > 5
@@ -358,7 +358,7 @@ def test_offering_letters_come_from_the_repository_name():
 
 
 def test_a_course_file_names_versions(tmp_path):
-    from kilojoule._course_publish import offering_letter
+    from kilojoule.course._publish import offering_letter
 
     root = tmp_path / "course"
     varied_problem(root, "Rod")
@@ -407,7 +407,7 @@ def test_an_assignment_file_takes_no_version_from_the_course_file(tmp_path):
 
 
 def test_publishing_hands_out_the_offerings_version(tmp_path):
-    from kilojoule._course_publish import offering_letter
+    from kilojoule.course._publish import offering_letter
 
     letter = offering_letter("ME999-2027sp")
     root = tmp_path / "course"

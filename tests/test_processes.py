@@ -454,7 +454,7 @@ def test_an_undefined_name_like_a_process_column_takes_its_units():
 
 
 def test_the_pdf_export_keeps_a_process_label_as_math():
-    from kilojoule._pdf_export import html_table_to_latex
+    from kilojoule.export._pdf import html_table_to_latex
 
     _, processes = table()
     processes[1, 2, "q"] = kJ_kg(10)

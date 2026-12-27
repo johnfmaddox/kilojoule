@@ -9,7 +9,9 @@ from importlib import resources
 
 import pytest
 
-from kilojoule import _bibliography, _gas_transport, _liquids, realfluid, references, solid
+from kilojoule import realfluid, references, solid
+from kilojoule.references import _bibliography
+from kilojoule._backends import _gas_transport, _liquids
 from kilojoule.references import Correlation, Reference
 
 

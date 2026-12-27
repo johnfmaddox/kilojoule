@@ -1,6 +1,6 @@
 """Build step pyproject.toml can't express: ship CITATION.cff, which GitHub
 and Zenodo need at the repository's root, inside the package, where
-``kj.Sources()`` reads it (kilojoule/_citation.py). Everything else about
+``kj.Sources()`` reads it (kilojoule/references/_citation.py). Everything else about
 the build is in pyproject.toml."""
 
 import shutil

@@ -7,7 +7,8 @@ import textwrap
 import pytest
 
 import kilojoule as kj
-from kilojoule import Quantity, _sources
+from kilojoule import Quantity
+from kilojoule.references import _sources
 from kilojoule.references import Reference
 
 

@@ -1,7 +1,7 @@
 // @ts-check
 // The Settings view, and help with writing a settings file: the
 // kilojoule.toml files that apply to the notebook in use, what they set,
-// and what's wrong with them (kilojoule/settings.py)
+// and what's wrong with them (kilojoule/settings/)
 "use strict";
 
 const fs = require("fs");

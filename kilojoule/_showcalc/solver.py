@@ -49,7 +49,7 @@ import math
 import threading
 from dataclasses import dataclass, field, replace
 
-from .. import _index, _matrix
+from .._tensors import _index, _matrix
 from . import calculus as _calculus
 from . import unknowns as _unknowns
 

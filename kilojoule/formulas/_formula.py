@@ -31,7 +31,9 @@ from pathlib import Path
 import numpy as np
 
 from . import _charts, _figures
-from .. import _broadcast, _math, _sources, _spreading, _transient, _view_factors
+from .. import _broadcast, _math
+from ..references import _sources
+from . import _spreading, _transient, _view_factors
 
 logger = logging.getLogger(__name__)
 
@@ -80,16 +82,16 @@ FUNCTIONS = {
     "Gamma": (_math.Gamma, None, None),
     "exp1": (_math.exp1, None, None),
     "blackbody_fraction": (_math.blackbody_fraction, None, None),
-    # the exact series of transient conduction (kilojoule._transient): in
+    # the exact series of transient conduction (kilojoule.formulas._transient): in
     # the grammar only, not star-exported
     **{name: (function, None, None) for name, function in _transient.FUNCTIONS.items()},
     "erfcx": (_transient.erfcx, None, None),
     # the series of thermal spreading resistance and the complete elliptic
-    # integrals (kilojoule._spreading), likewise
+    # integrals (kilojoule.formulas._spreading), likewise
     **{name: (function, None, None) for name, function in _spreading.FUNCTIONS.items()},
     "ellipk": (_spreading.ellipk, None, None),
     "ellipe": (_spreading.ellipe, None, None),
-    # the sums of the view factors between rectangles (kilojoule._view_factors)
+    # the sums of the view factors between rectangles (kilojoule.formulas._view_factors)
     **{name: (function, None, None) for name, function in _view_factors.FUNCTIONS.items()},
 }
 
@@ -126,7 +128,7 @@ SPECIAL_FUNCTIONS = {
         "    n = _np.arange(1, 2001)\n"
         "    return 15/_np.pi**4*_np.sum(_np.exp(-n*x)/n*(x**3 + 3*x**2/n + 6*x/n**2 + 6/n**3))\n\n"),
     # no sympy function: each evaluates numerically, and copied code
-    # sums the series as kilojoule._transient does
+    # sums the series as kilojoule.formulas._transient does
     **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _transient.CODE)
        for name, function in _transient.FUNCTIONS.items()},
     # exp(x**2) erfc(x), written out for sympy

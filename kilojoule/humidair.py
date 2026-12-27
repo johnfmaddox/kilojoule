@@ -368,7 +368,7 @@ def _cited(name):
     al. 2009, 2012) models; kinematic viscosity also needs the density,
     from RP-1485."""
     from . import references
-    from ._sources import _coolprop_library, coolprop_reference
+    from .references._sources import _coolprop_library, coolprop_reference
 
     rp1485 = [_coolprop_library().get("Herrmann-2009")]
     group = _TRANSPORT_GROUPS.get(name)

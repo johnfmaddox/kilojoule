@@ -76,7 +76,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .. import _index, _matrix
+from .._tensors import _index, _matrix
 from . import indices
 
 logger = logging.getLogger(__name__)

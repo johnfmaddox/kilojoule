@@ -7,7 +7,8 @@ cover dilute gases only, and say where the values come from."""
 import numpy as np
 import pytest
 
-from kilojoule import _gas_transport, realfluid
+from kilojoule import realfluid
+from kilojoule._backends import _gas_transport
 from kilojoule.common import MissingPropertyError
 from kilojoule.units import Quantity
 
@@ -48,7 +49,7 @@ def test_arrays_and_a_join_between_intervals():
 def test_the_fits_agree_with_coolprop_for_simple_gases(fluid, nasa):
     # the same kind of fit as CO's, checked where CoolProp has a reference model
     import CoolProp.CoolProp as CP
-    from kilojoule._gas_transport import _evaluate, _fits
+    from kilojoule._backends._gas_transport import _evaluate, _fits
 
     T = 300.0
     table = _fits()[fluid]

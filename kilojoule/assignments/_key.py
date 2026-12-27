@@ -265,7 +265,7 @@ def write_key(tex: Path, title: str, deal: Deal, problems, numbers: List[str], p
     tex.write_text(latex, encoding="utf-8", newline="\n")
     if not pdf:
         return tex, warnings
-    from .._pdf_export import compile_latex, pick_latex_engine
+    from ..export._pdf import compile_latex, pick_latex_engine
 
     try:
         out = compile_latex(tex, pick_latex_engine(engine), passes=2)

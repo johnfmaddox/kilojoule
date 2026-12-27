@@ -61,7 +61,7 @@ from ._showcalc.render import (
     with_index_values,
     without_conversion,
 )
-from . import _fields, _index, _matrix
+from ._tensors import _fields, _index, _matrix
 from .common import get_caller_namespace
 from .organization import Column, ProcessTable, QuantityTable
 from .rubric import _answers as _rubric_answers
