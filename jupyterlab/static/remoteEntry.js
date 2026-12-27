@@ -12,7 +12,8 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
 (() => {
   "use strict";
   const NAME = "kilojoule";
-  const VERSION = "0.1.0";
+  /** kiloJoule's own, written here when its wheel is built (setup.py); 0.0.0 in a checkout */
+  const VERSION = "0.0.0";
   /** the kilojoule.editor protocol it speaks */
   const PROTOCOL = 1;
   const COMM = "kilojoule.editor";

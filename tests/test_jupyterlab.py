@@ -118,3 +118,20 @@ def test_every_vs_code_color_the_pages_use_has_one_in_jupyterlab():
     given = set(re.findall(r"(--vscode-[\w-]+):", (ROOT / "jupyterlab" / "static" / "lab.css").read_text(encoding="utf-8")))
     # a button's border is left to its fallback, as in VS Code's default themes
     assert used - given == {"--vscode-button-border"}
+
+
+def test_the_wheel_gives_the_extension_kilojoules_own_version(script):
+    # in the repository both files say 0.0.0, a checkout's; setup.py writes the release's as the wheel is laid out
+    import ast
+
+    package = json.loads((ROOT / "jupyterlab" / "package.json").read_text(encoding="utf-8"))
+    assert package["version"] == _constant(script, "VERSION") == "0.0.0"
+    setup = (ROOT / "setup.py").read_text(encoding="utf-8")
+    assert '"install_data": InstallData' in setup and re.search(r'\^\(  const VERSION = \)', setup)
+    tree = ast.parse(setup)
+    names = {"re": re}
+    exec(compile(ast.Module([n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "lab_version"], []), "setup.py", "exec"), names)
+    lab_version = names["lab_version"]
+    # as a JavaScript package writes a version
+    assert [lab_version(v) for v in ("0.7.0", "0.7.0rc1", "0.6.1.dev350", "0.7.1.post2", "1.0", "0.7.0+local")] == [
+        "0.7.0", "0.7.0-rc.1", "0.6.1-dev.350", "0.7.1-post.2", "1.0.0", "0.7.0"]

@@ -16,7 +16,7 @@ The first five are the VS Code extension's own pages, and the other two list the
 
 ## Getting it
 
-It comes with kiloJoule: `pip install kilojoule` in the Python that runs JupyterLab, then start JupyterLab again. It needs JupyterLab 4 or Jupyter Notebook 7. The [site that runs in a browser](lite.md) has it too.
+It comes with kiloJoule: `pip install kilojoule` in the Python that runs JupyterLab, then start JupyterLab again. `jupyter labextension list` shows it as `kilojoule`, with kiloJoule's own version. It needs JupyterLab 4 or Jupyter Notebook 7. The [site that runs in a browser](lite.md) has it too.
 
 Where JupyterLab and the notebooks' kernels have different Pythons, as on some hubs, kiloJoule goes in both: the views come from JupyterLab's, and what they show from the kernel's.
 
@@ -99,6 +99,8 @@ Your own settings file is outside the folder JupyterLab shows, unless JupyterLab
 `jupyterlab/` has the extension: three files of plain JavaScript and a stylesheet that names VS Code's colors after JupyterLab's. There's no build step and no Node. The pages themselves are `vscode/media/`'s files, and the wheel puts both where JupyterLab looks (`share/jupyter/labextensions/kilojoule`).
 
 `jupyterlab/static/stops.js` is the Tab stops: it reads a snippet as VS Code writes one and keeps its parts' places in the cell's editor, with JupyterLab's own CodeMirror. An editor that isn't CodeMirror's gets the code as text.
+
+The extension has kiloJoule's version. In the repository its `package.json` and `remoteEntry.js` say 0.0.0; `setup.py` writes the release's into both as the wheel is laid out (0.7.0, or 0.6.1-dev.350 for a build between releases). The extension asks for its other files by that version, so a browser doesn't keep an earlier release's.
 
 The extension runs `kilojoule.editor.listen()` in the kernel, then opens a comm named `kilojoule.editor`. Each message is a request of [the same kind VS Code sends](editor.md) (`formulas.find`, `snippets.show`, …), and each answer a message back. So it needs nothing on the Jupyter server, and works where there is none.
 

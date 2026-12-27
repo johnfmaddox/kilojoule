@@ -359,6 +359,8 @@ kiloJoule now needs Python 3.14.
   (``kilojoule.homework.show``, in VS Code's settings), for where
   there's nothing to check or turn in, such as an exam taken on a
   server.
+- The JupyterLab extension has kiloJoule's own version, which
+  ``jupyter labextension list`` shows.
 - A Plots view in the VS Code and JupyterLab extensions: a fluid's
   property diagrams, the psychrometric chart, and a property of any
   substance or material against temperature, drawn in the view from

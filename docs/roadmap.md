@@ -2770,7 +2770,7 @@ Documented in [jupyterlab.md](jupyterlab.md). The choices below are for review; 
 - **In kiloJoule's wheel** (`[tool.setuptools.data-files]`), so `pip install kilojoule` is all there is to it. *Considered:* a package of its own with no requirements, lighter where JupyterLab's Python isn't the kernel's; it can be split off later.
 - **Drawing:** JupyterLab's own Markdown and MathJax, as a notebook's Markdown cell.
 - **Tried in** JupyterLite (JupyterLab's and Jupyter Notebook's interfaces, `tools/test_lite.py`), and by hand in a JupyterLab 4.7 server and Jupyter Notebook 7.7: the views, inserting, a restarted kernel, a notebook without kiloJoule in its cells.
-- Not yet: settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; a file name for `remoteEntry.js` that changes with its version, so a browser's cache can't hold an old one; a test in a JupyterLab server in CI.
+- Not yet: settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; a test in a JupyterLab server in CI.
 - Tests: `tests/test_jupyterlab.py` (7), `tests/test_editor.py` (the comm), `tools/test_lite.py --only views`.
 
 #### In JupyterLab, step 2 built 2026-12-26: Tab stops
