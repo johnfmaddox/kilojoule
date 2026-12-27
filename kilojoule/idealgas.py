@@ -234,7 +234,7 @@ class Properties(PropertyNames, SubstanceUnits):
             :class:`~kilojoule.common.AmbiguousSubstanceWarning`), a CAS
             number, InChI or InChIKey, or a
             :class:`~kilojoule.substances.Substance`
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_K" before ``setup()``)
+        :param unit_system: unit system for return values, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None: ``setup()``'s units, or "kSI_K" before ``setup()``)
         :param verbose: show debug messages from this object's property
             lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
         :param aliases: shortcuts for this object only, e.g.

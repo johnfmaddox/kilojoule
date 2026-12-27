@@ -156,7 +156,7 @@ class PropertyPlot:
         :param y_units: units for the y-axis; defaults to the preferred units for `y` under `unit_system` (Default value = None)
         :param property_table: a property source (e.g. `realfluid.Properties`) providing per-property lookup methods and a `.fluid`/`.unit_system` (Default value = None)
         :param saturation: plot the saturation dome immediately (Default value = False)
-        :param unit_system: unit system for default axis units -- one of 'SI_C', 'SI_K', 'English_F', 'English_R'; defaults to `property_table.unit_system` (Default value = None)
+        :param unit_system: unit system for default axis units -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"``; defaults to `property_table.unit_system` (Default value = None)
         :param fig: existing matplotlib Figure to draw into; a new one is created if omitted (Default value = None)
         :param subplot: `(nrows, ncols, index)` subplot spec passed to `fig.add_subplot`; a single full-figure axes is used if omitted (Default value = None)
         :param log_x: use a log scale for the x-axis (Default value = False)

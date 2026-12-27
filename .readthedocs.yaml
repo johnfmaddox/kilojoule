@@ -9,7 +9,7 @@ build:
 sphinx:
   configuration: docs/conf.py
 
-# Install kilojoule itself (the module reference imports it) with the docs
+# Install kilojoule itself (the reference imports it) with the docs
 # extra: Sphinx, MyST for the Markdown pages, and Mermaid for diagrams.
 python:
   install:

@@ -391,13 +391,6 @@ class Properties(PropertyNames):
     :mod:`kilojoule.aliases` (``phi``; ``w`` and ``omega``; ``k``).
     Specific values are per kg of dry air unless the name says otherwise
     (``humid_air_specific_enthalpy``, short name ``h_ha``).
-
-    :param p: pressure (Default value = 1 atm)
-    :param unit_system: units for return values - one of 'SI_C','SI_K','English_F','English_R' (Default = 'SI_C')
-    :param aliases: shortcuts for this object only (Default value = None)
-    :param convention: where h and s are zero (Default value = None:
-        ``setup()``'s, or ``"standard"``)
-    :returns: an object with methods to evaluate humid air properties
     """
 
     _label = "humidair.Properties"
@@ -406,7 +399,7 @@ class Properties(PropertyNames):
         """
         :param p: pressure the air is at, used as a default for `p` in
             property lookups that don't specify it (Default value = None, 1 atm)
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
+        :param unit_system: unit system for return values, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
         :param aliases: shortcuts for this object only (Default value = None)
         :param convention: where h and s are zero: ``"standard"``,
             ``"formation"``, ``"legacy"`` or one defined in a

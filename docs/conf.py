@@ -11,7 +11,6 @@ import os
 import re
 import sys
 import inspect
-import shutil
 
 # -- Path setup --------------------------------------------------------------
 
@@ -26,17 +25,20 @@ __location__ = os.path.join(
 # under src/), so the docs root's parent is what needs to be on sys.path.
 sys.path.insert(0, os.path.join(__location__, ".."))
 
-# -- Run sphinx-apidoc -------------------------------------------------------
-# Write the module reference pages (docs/api, not in git) on every build, so
-# Read the Docs and local builds need no separate apidoc step. autodoc then
-# imports kilojoule, so build in an environment where it is installed.
+# -- The reference -----------------------------------------------------------
+# docs/reference/*.md say what's documented, name by name: the functions and
+# classes a notebook calls, grouped by what they're for. autodoc writes each
+# one's signature and docstring, so it imports kilojoule: build in an
+# environment where it is installed. (sphinx-apidoc used to write a page for
+# every module into docs/api on each build: the internal and the deprecated
+# ones too, and nothing for a name like kj.setup that lives in a private
+# module.)
 
-from sphinx.ext import apidoc
-
-output_dir = os.path.join(__location__, "api")
-module_dir = os.path.join(__location__, "../kilojoule")
-shutil.rmtree(output_dir, ignore_errors=True)
-apidoc.main(["--force", "--module-first", "-o", output_dir, module_dir])
+# A class shows what its docstring says and what its __init__'s does: some
+# describe their arguments in one and some in the other.
+autoclass_content = "both"
+# Members in the order a page names them, or the order they're written in.
+autodoc_member_order = "bysource"
 
 # -- General configuration ---------------------------------------------------
 
@@ -99,8 +101,51 @@ def _markdown_callouts(app, docname, source):
         source[0] = _CALLOUT.sub(_callout, source[0])
 
 
+# A docstring names a starred argument as it's written, ``:param *known:`` and
+# ``:param **kwargs:``, which reStructuredText reads as the start of emphasis.
+# Escape the stars as the docstring is read, so the library's docstrings can
+# stay as they read best in the code.
+_STARRED = re.compile(r"^(\s*:(?:param|type)\s+(?:[\w.]+\s+)?)(\*{1,2})(?=\w)")
+
+
+def _starred_arguments(app, what, name, obj, options, lines):
+    for i, line in enumerate(lines):
+        lines[i] = _STARRED.sub(lambda m: m.group(1) + "\\*" * len(m.group(2)), line)
+
+
+# A docstring says which decision of the roadmap it follows: "(D35)",
+# "(roadmap feature 14, D29)". That's for whoever works on the code. Leave it
+# out of the reference: a note alone goes with its parentheses, and one that
+# shares them with other words goes by itself, "(D134; default: ...)".
+_NOTE_WORD = r"(?:roadmap|feature \d+|step \d+|D\d{1,3}(?:\s?[-–]\s?D?\d{1,3})?)"
+_NOTE = re.compile(rf"{_NOTE_WORD}(?: {_NOTE_WORD})*")
+_PARENTHESES = re.compile(r"([ \t]*)\(([^()]*)\)([ \t]*)")
+
+
+def _without_notes(match):
+    lead, inner, trail = match.groups()
+    pieces = re.split(r"(\s*[,;]\s*)", inner)
+    items, separators = pieces[0::2], pieces[1::2]
+    kept = [i for i, item in enumerate(items) if not _NOTE.fullmatch(" ".join(item.split()))]
+    if len(kept) == len(items):
+        return match.group(0)
+    if not kept:
+        # at the start of a line, the line keeps its indentation: a field's text is indented
+        starts_line = match.start() == 0 or match.string[match.start() - 1] == "\n"
+        return lead if starts_line else trail
+    return lead + "(" + "".join((separators[i - 1] if n else "") + items[i] for n, i in enumerate(kept)) + ")" + trail
+
+
+def _internal_notes(app, what, name, obj, options, lines):
+    text = "\n".join(lines)
+    if "roadmap" in text or re.search(r"\bD\d", text):
+        lines[:] = _PARENTHESES.sub(_without_notes, text).split("\n")
+
+
 def setup(app):
     app.connect("source-read", _markdown_callouts)
+    app.connect("autodoc-process-docstring", _starred_arguments)
+    app.connect("autodoc-process-docstring", _internal_notes)
 
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
@@ -138,7 +183,8 @@ release = ""  # Is set by calling `setup.py docs`
 # tools/build_walkthrough.py builds its pages from (docs/walkthroughs.md).
 # These patterns are applied inside _static too, so "walkthroughs/*" would
 # leave the built pages (_static/walkthroughs/*.html) out of the site.
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out", "walkthroughs/*.md"]
+# api: the pages an older build's sphinx-apidoc left in a working copy.
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out", "walkthroughs/*.md", "api"]
 
 # The reST default role (used for this markup: `text`) to use for all documents.
 # default_role = None

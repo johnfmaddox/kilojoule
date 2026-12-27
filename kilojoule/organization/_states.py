@@ -134,7 +134,7 @@ class QuantityTable:
             when not given explicitly (Default value = None)
         :param unit_system: unit system used to infer units for `properties`
             given as a list/tuple, and for columns added later without
-            explicit units -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_C")
+            explicit units -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = "kSI_C")
         :param add_to_namespace: if given, also bind each column as a
             variable in this namespace (or the caller's namespace if `True`) (Default value = None)
         """
@@ -203,7 +203,7 @@ class QuantityTable:
 
         :param property: property symbol for the new column
         :param units: units for the column (Default value = None, inferred from `unit_system`/`property` if not given)
-        :param unit_system: unit system to infer units from if `units` is not given -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None, falls back to `self.unit_system`)
+        :param unit_system: unit system to infer units from if `units` is not given -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None, falls back to `self.unit_system`)
         :param add_to_namespace: if given, also bind the new column as a
             variable in this namespace (or the caller's namespace if `True`) (Default value = None)
         :returns: the new column's `Column`

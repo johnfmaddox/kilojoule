@@ -505,12 +505,6 @@ class Properties(PropertyNames, SubstanceUnits):
     ``"mercury"``), this opens a
     :class:`~kilojoule._backends._liquids.LiquidProperties` instead: its properties
     depend on temperature alone.
-
-    :param fluid: fluid name (Default value = None)
-    :param unit_system: units for return values - one of 'SI_C','SI_K','English_F','English_R' (Default = 'SI_C')
-    :param aliases: shortcuts for this object only, e.g.
-        ``{"k": "heat_capacity_ratio"}`` (see :func:`kilojoule.aliases.set`)
-    :returns: an object with methods to evaluate real fluid properties
     """
 
     _label = "realfluid.Properties"
@@ -536,7 +530,7 @@ class Properties(PropertyNames, SubstanceUnits):
             :class:`~kilojoule.substances.Substance`, or a CoolProp
             mixture or backend string (``"HEOS::Water[0.5]&Ethanol[0.5]"``),
             passed to CoolProp as it is
-        :param unit_system: unit system for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
+        :param unit_system: unit system for return values, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
         :param aliases: shortcuts for this object only (Default value = None)
         :param convention: where h and s are zero: ``"standard"``,
             ``"formation"``, ``"legacy"`` or one defined in a

@@ -46,6 +46,18 @@ kiloJoule now needs Python 3.14.
   docs/equations.md. The examples in these pages are run by
   ``tools/build_guides.py``, which writes what each gives into the page,
   so a guide shows what kiloJoule shows.
+- A reference written by hand, in place of the page sphinx-apidoc made
+  for every module: docs/reference has twelve pages, grouped by what a
+  notebook does (setup and settings, calculations, quantities, the
+  tables, properties, reactions, solving and optimizing, matrices,
+  formulas and sources, conduction and radiation, figures, and
+  exporting and teaching). Each lists its names in a table with a link
+  to the guide, then shows each one's signature and docstring. Names
+  that had no entry before are there (``kj.setup``, ``kj.params``,
+  ``kj.solve``, ``kj.minimize``, ``kj.Sources``, ``kj.matrix``), and the
+  internal and deprecated modules no longer are.
+  tests/test_reference.py fails when a page names something that's
+  gone, or when a name on ``kj`` isn't on any page.
 - Two pages to start from: docs/install.md (installing with uv, pip or
   conda, the notebook programs, what each optional feature needs, and
   what to do when it goes wrong) and docs/first-notebook.md, which works

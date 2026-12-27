@@ -85,7 +85,7 @@ class Column:
         """
         :param property_symbol: symbol this column represents, e.g. 'T' (Default value = None)
         :param units: units to store values in (Default value = None, inferred from `property_symbol`/`unit_system` via :meth:`set_units`)
-        :param unit_system: unit system used to infer `units` when not given explicitly -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "SI_C")
+        :param unit_system: unit system used to infer `units` when not given explicitly -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = "SI_C")
         """
         self.dict = {}
         self.species = {}

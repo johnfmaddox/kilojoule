@@ -370,7 +370,7 @@ Migrating notebooks <migrating>
 :maxdepth: 1
 :caption: Reference
 
-Module reference <api/modules>
+Reference <reference/index>
 Changelog <changelog>
 ```
 
