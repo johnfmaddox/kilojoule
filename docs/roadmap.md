@@ -2685,7 +2685,8 @@ Documented in [lite.md](lite.md). Not one of the steps above: it came from askin
 - **`tools/build_lite.py`:** the wheel, four notebooks made from `kj.snippets`, and `jupyter lite build` with a `pyodide-lock.json` that has kiloJoule, so there's no `%pip install` cell. Pyodide comes from its CDN; the site is 27 MB. ipywidgets is loaded as the kernel starts, since no cell imports it.
 - **Found on the way:** Pyodide 314.0.8 ships sympy 1.14 with mpmath 1.4.1, which sympy's metadata refuses (`mpmath<1.4`), so the lock is resolved with an override; `jupyter lite build`'s `--pyodide-lock-wheels` option doesn't take a value on the command line (0.9.0), so the script writes `jupyter_lite_config.json`.
 - **`tools/test_lite.py`** runs the site's notebooks in a browser with Playwright.
-- Not yet: a GitHub Pages workflow (lite.md lists what it needs); Firefox and Safari; a `kilojoule.toml` beside a notebook; CoolProp's slow start in Pyodide (about 80 s), not reported to Pyodide; a JupyterLab extension for the formulas and snippets views, on a kernel comm.
+- **`.github/workflows/lite.yml`** publishes the site to GitHub Pages on each release. Two repository settings are needed first (lite.md).
+- Not yet: Firefox and Safari; a `kilojoule.toml` beside a notebook; CoolProp's slow start in Pyodide (about 80 s), not reported to Pyodide; a JupyterLab extension for the formulas and snippets views, on a kernel comm.
 - Tests: `tests/test_browser.py` (6), `tests/test_solver.py`.
 
 ### 25. Matrices, vectors and tensors

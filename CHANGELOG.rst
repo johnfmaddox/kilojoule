@@ -48,7 +48,8 @@ kiloJoule now needs Python 3.14.
   optimizer work without threads, with no time limit
   (``solver.time_limit``). ``tools/build_lite.py`` builds a site to try
   kiloJoule in, with four notebooks and no install cell, and
-  ``tools/test_lite.py`` runs them in a browser. Exporting, homework
+  ``tools/test_lite.py`` runs them in a browser. A workflow publishes
+  the site with GitHub Pages on each release. Exporting, homework
   checks and course tools still need an installed Python. See
   docs/lite.md.
 - The solver and the optimizer work in plain Python: a script, a

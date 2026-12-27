@@ -1,0 +1,63 @@
+# Publishes the site where kiloJoule runs in a browser (JupyterLite) to
+# GitHub Pages: https://johnfmaddox.github.io/kilojoule/
+# tools/build_lite.py builds it; docs/lite.md describes it.
+#
+# Set up once, in the repository's settings:
+#   - Pages > Build and deployment > Source: GitHub Actions
+#   - Environments > github-pages > Deployment branches and tags: add the
+#     tag rule v*. By default only the default branch may deploy, and a
+#     release runs from its tag.
+name: Browser site
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    # Manually publish the selected branch or tag, e.g. to set the site up
+    # before the next release. From a branch other than the default one,
+    # the github-pages environment has to allow that branch too.
+
+# one deployment at a time, and a running one is left to finish
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # setuptools-scm needs the full history (and tags) to compute
+          # the version of the wheel that goes into the site.
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9.0.0
+        with:
+          python-version: '3.14'
+          # No uv.lock/requirements*.txt is committed; see tests.yml.
+          enable-cache: false
+      - name: Install package
+        # the build reads the notebooks' cells from kilojoule.snippets
+        run: uv sync
+      - name: Build the site
+        run: uv run python tools/build_lite.py -o _site
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # to deploy to Pages
+      id-token: write   # to verify where the deployment comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

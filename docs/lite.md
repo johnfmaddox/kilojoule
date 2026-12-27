@@ -47,14 +47,13 @@ Calculations with units, `%%showcalc`, the solver and the optimizer, the formula
 
 ## Publishing it with GitHub Pages
 
-Not set up yet. A workflow needs:
+`.github/workflows/lite.yml` builds the site and publishes it at `https://johnfmaddox.github.io/kilojoule/` each time a release is published, from the release's tag. It can also be run by hand from the **Actions** tab, for a chosen branch or tag.
 
-- **A full checkout** (`fetch-depth: 0`): the wheel's version comes from the tags.
-- **uv and Python 3.14**, then `uv sync` and `uv run python tools/build_lite.py -o _site`. The script imports kiloJoule for the snippets, so it runs in the project's environment.
-- **`actions/upload-pages-artifact`** with `_site`, and a second job with `actions/deploy-pages`, with `pages: write` and `id-token: write` permissions and the `github-pages` environment.
-- **Pages turned on** in the repository's settings, with **GitHub Actions** as the source. This is done once, by hand.
-- **A choice of what publishes:** each push to `devel`, or each release. A site built from a release can't show features newer than it.
+Two settings in the repository, made once:
 
-The site's address would be `https://johnfmaddox.github.io/kilojoule/`. Read the Docs keeps the documentation; the two don't meet. The script writes `.nojekyll`, so Pages serves every file as it is.
+- **Settings → Pages → Build and deployment → Source:** GitHub Actions.
+- **Settings → Environments → github-pages → Deployment branches and tags:** add the tag rule `v*`. Only the default branch may deploy otherwise, and a release runs from its tag, so the deployment would be refused.
 
-Running `tools/test_lite.py` in the workflow before the upload would catch a kiloJoule change that breaks in a browser. It adds a Playwright install and a few minutes.
+The site shows the released kiloJoule, so a feature on `devel` isn't there until its release. Read the Docs keeps the documentation; the two don't meet.
+
+The workflow doesn't run `tools/test_lite.py`. Run it yourself before a release when the solver, the display or the requirements have changed.
