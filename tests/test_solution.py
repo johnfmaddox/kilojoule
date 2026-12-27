@@ -19,6 +19,9 @@ from kilojoule.units import Quantity
 def _fresh():
     params.reset(user_file=False)
     unknowns.reset()
+    # a test in another file may have left the tables set up for its own units
+    kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
+    kilojoule._setup.configure_processes(kilojoule.processes, "thermo", "kSI", "K")
     tables = [kilojoule.states, kilojoule.processes]
     before = [(dict(t.dict), list(t._shown), set(t._removed)) for t in tables]
     yield

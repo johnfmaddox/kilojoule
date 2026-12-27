@@ -25,6 +25,9 @@ def session(monkeypatch, tmp_path, restore_formula_library):
     yield editor.Session()
     os.chdir(folder)
     params._restore(saved)
+    # a session's setup also sets the tables' units: back to the ones kiloJoule starts with
+    kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
+    kilojoule._setup.configure_processes(kilojoule.processes, "thermo", "kSI", "K")
     restore_formula_library()
 
 
