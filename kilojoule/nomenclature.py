@@ -33,16 +33,23 @@
     notebook names, and from its ``nomenclature=`` argument, each one over
     the last. A name none of them mentions keeps its default.
 
+    In a notebook, :func:`alias` adds an alias or moves one, after
+    ``kj.setup()``::
+
+        kj.nomenclature.alias(pres="pressure", lam="thermal_conductivity")
+
     The table is the settings section ``kj.params["nomenclature"]``, so
     ``params.context`` and ``params.reset()`` work on it as on any other.
 """
+
+import difflib
 
 import keyword
 import tomllib
 from pathlib import Path
 from types import MappingProxyType
 
-__all__ = ["DEFAULTS", "current", "symbol", "aliases", "short_names", "latex", "full_names",
+__all__ = ["DEFAULTS", "alias", "current", "symbol", "aliases", "short_names", "latex", "full_names",
            "full_name", "table"]
 
 _FILE = Path(__file__).with_name("nomenclature.toml")
@@ -226,6 +233,79 @@ def aliases(name):
     """
     value = _entries.get(name)
     return () if value is None else _others(value)
+
+
+def alias(**names):
+    """Add aliases, or change what they stand for, from a notebook::
+
+        kj.nomenclature.alias(pres="pressure")     # pres is one more name for pressure
+        kj.nomenclature.alias(pres="power")        # now it's power's, and no longer pressure's
+        kj.nomenclature.alias(pres=None)           # no alias pres
+        kj.nomenclature.alias(lam="k", P="p")      # a full name by its symbol
+
+    An alias is one more short name: a name for the full name's column
+    (``pres[1]``, ``kj.pres``), its property (``water.pres``) and its
+    keyword (``pres=``), shown as the full name's symbol. The notebook's
+    own names are bound as ``kj.setup()`` binds them: a name the notebook
+    gave a value keeps it, and a line says so.
+
+    It lasts until the next ``kj.setup()``, which starts from the
+    course's nomenclature again, so call it after ``kj.setup()``.
+    Running it again changes nothing. A course's own aliases belong
+    under ``[nomenclature]`` in its ``kilojoule.toml``.
+
+    :param names: ``alias="full_name"`` (or the full name's symbol), or
+        ``alias=None`` to remove it
+    :raises NomenclatureError: for an alias that isn't a Python name or
+        is a full name, a full name the nomenclature doesn't have, or
+        removing a name that is a symbol
+    """
+    from ._params import ParameterError, params
+
+    entries = {name: {"symbol": _short(value), "aliases": list(_others(value)), "latex": _raw(value)}
+               for name, value in _entries.items()}
+    touched = set()
+    for new, target in names.items():
+        if not _is_name(new):
+            raise NomenclatureError(f"nomenclature.alias: {new!r} can't be an alias: use a Python name "
+                                    "that doesn't start with an underscore")
+        if new in entries:
+            raise NomenclatureError(f"nomenclature.alias: {new!r} is a full name, so it can't be an alias")
+        full = None
+        if target is not None:
+            full = target if target in entries else full_name(target) if isinstance(target, str) else None
+            if full is None:
+                close = difflib.get_close_matches(str(target), list(entries), n=3)
+                hint = (" Did you mean " + " or ".join(repr(c) for c in close) + "?") if close else ""
+                raise NomenclatureError(
+                    f"nomenclature.alias: {target!r} isn't a full name or a symbol of the nomenclature."
+                    f"{hint} kj.nomenclature.current() lists them.")
+        elif not any(new in entry["aliases"] for entry in entries.values()):
+            owners = [name for name, entry in entries.items() if entry["symbol"] == new]
+            if owners:
+                raise NomenclatureError(
+                    f"nomenclature.alias: {new!r} is the symbol of {owners[0]}, not an alias. Give "
+                    f"{owners[0]} another symbol with kj.setup(nomenclature={{{owners[0]!r}: ...}}).")
+        for name, entry in entries.items():
+            if new in entry["aliases"] and name != full:
+                entry["aliases"].remove(new)  # an alias has one full name
+                touched.add(name)
+        if full is not None and new != entries[full]["symbol"] and new not in entries[full]["aliases"]:
+            entries[full]["aliases"].append(new)
+            touched.add(full)
+    if touched:
+        try:
+            params.update({SECTION: {name: {k: v for k, v in entries[name].items() if v} for name in touched}})
+        except ParameterError as error:
+            raise NomenclatureError(str(error)) from None
+    # the notebook's own names, as setup() binds them
+    from . import _setup
+
+    _, kept = _setup.bind_names(_setup._notebook_namespace())
+    own = sorted(name for name in kept if name in names)
+    if own:
+        print(f"{', '.join(own)} in the notebook "
+              f"{'keep their own values' if len(own) > 1 else 'keeps its own value'}.")
 
 
 def short_names(name):

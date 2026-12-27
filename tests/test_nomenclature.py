@@ -167,6 +167,44 @@ def test_an_alias_names_the_column_the_property_and_the_keyword(capsys):
         assert not hasattr(kilojoule, name), name
 
 
+def test_a_notebook_adds_changes_and_removes_an_alias(capsys):
+    ns = notebook('kj.setup("thermo", T="degC", quiet=True)', 'water = kj.realfluid.Properties("Water")',
+                  'P = 5.0  # the notebook\'s own',
+                  'kj.nomenclature.alias(pres="pressure", lam="k", P="p")')
+    assert capsys.readouterr().out == "P in the notebook keeps its own value.\n"
+    assert nomenclature.short_names("pressure") == ("p", "pres", "P")
+    assert nomenclature.aliases("thermal_conductivity") == ("lam",)  # named by its symbol
+    assert ns["pres"] is ns["pressure"] is kilojoule.pres is kilojoule.P and ns["P"] == 5.0
+    assert ns["lam"] is kilojoule.thermal_conductivity
+    assert to_latex("pres[1]") == "{ p }_{ 1 }" and to_latex("lam_water") == r"k_{\mathrm{water}}"
+    water, T1, p1 = ns["water"], Quantity(20, "degC"), Quantity(100, "kPa")
+    assert water.lam(T=T1, pres=p1) == water.thermal_conductivity(T=T1, p=p1)
+    exec('kj.nomenclature.alias(pres="pressure")', ns)  # again: nothing changes
+    assert nomenclature.short_names("pressure") == ("p", "pres", "P") and capsys.readouterr().out == ""
+    exec('kj.nomenclature.alias(pres="power")', ns)  # moved
+    assert nomenclature.aliases("pressure") == ("P",) and nomenclature.aliases("power") == ("pres",)
+    assert ns["pres"] is kilojoule.pres is kilojoule.Wdot and to_latex("pres") == r"\dot{W}"
+    exec("kj.nomenclature.alias(pres=None, P=None)", ns)
+    assert nomenclature.differences() == {"thermal_conductivity": {"symbol": "k", "aliases": ["lam"]}}
+    assert not hasattr(kilojoule, "pres") and to_latex("pres") == r"\mathrm{pres}"
+    exec('kj.setup("thermo", quiet=True)', ns)  # the next setup() starts again
+    assert nomenclature.differences() == {} and not hasattr(kilojoule, "lam")
+
+
+@pytest.mark.parametrize("names, message", [
+    ({"2p": "pressure"}, "can't be an alias"),
+    ({"density": "pressure"}, "is a full name"),
+    ({"pres": "presure"}, "isn't a full name or a symbol.*Did you mean 'pressure'"),
+    ({"pres": 3}, "isn't a full name or a symbol"),
+    ({"rho": None}, "is the symbol of density, not an alias"),
+])
+def test_an_alias_that_cant_be_made_is_refused(names, message):
+    with pytest.raises(nomenclature.NomenclatureError, match=message):
+        nomenclature.alias(**names)
+    assert nomenclature.differences() == {}
+    nomenclature.alias(nope=None)  # removing an alias there isn't: nothing to do
+
+
 def test_a_symbol_comes_before_an_alias_of_the_same_name():
     # nu is the kinematic viscosity's symbol; as an alias of the specific volume it's a course's
     # choice, which has the first claim

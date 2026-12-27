@@ -56,6 +56,7 @@ What a notebook's first cell calls, and what changes how every cell after it beh
 | --- | --- |
 | `kj.nomenclature.current()` | the nomenclature in effect, full name to short name |
 | `kj.nomenclature.symbol()` | the short name of a full name |
+| `kj.nomenclature.alias()` | adds an alias from a notebook, or changes or removes one |
 | `kj.nomenclature.aliases()` | a full name's other short names |
 | `kj.nomenclature.short_names()` | a full name's symbol and aliases |
 | `kj.nomenclature.full_names()` | the full names a short name stands for |
@@ -67,6 +68,8 @@ What a notebook's first cell calls, and what changes how every cell after it beh
 .. autofunction:: kilojoule.nomenclature.current
 
 .. autofunction:: kilojoule.nomenclature.symbol
+
+.. autofunction:: kilojoule.nomenclature.alias
 
 .. autofunction:: kilojoule.nomenclature.aliases
 

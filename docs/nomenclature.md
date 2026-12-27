@@ -413,7 +413,60 @@ After `kj.setup()`, each short name of the nomenclature is a name for its column
 
 The next `kj.setup()` starts from kiloJoule's defaults again, so deleting an entry and running the cell again takes effect.
 
-## Changing it in a notebook
+## Adding an alias in a notebook
+
+`kj.nomenclature.alias()` adds an alias from a notebook, or changes what one stands for. Each argument is `alias="full_name"`; the full name can be given by its symbol.
+
+```python
+kj.setup("thermo", T="degC", quiet=True)
+kj.nomenclature.alias(pres="pressure", lam="k")
+kj.nomenclature.short_names("pressure"), kj.nomenclature.short_names("thermal_conductivity")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> (('p', 'pres'), ('k', 'lam'))
+> ```
+<!-- kj:end -->
+
+```python
+%%kilojoule
+temperature[1] = Quantity(20, "degC")
+pres[1] = Quantity(1, "atm")
+lam_water = water.lam(T=T[1], pres=pres[1])
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   {T}_{ 1 } &=  20\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {p}_{ 1 } &=  1\ \mathrm{atm}  = 1\ \mathrm{atm} \cdot \left( \frac{ 101.325\ \mathrm{kPa} }{ 1\ \mathrm{atm} } \right) = 101.33\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   k_{\mathrm{water}} &=  \underset{ \mathrm{water} }{ k }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ k }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.59801\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **An alias has one full name.** `kj.nomenclature.alias(pres="power")` afterwards moves `pres` from the pressure to the power.
+- **`alias=None` removes it:** `kj.nomenclature.alias(pres=None)`.
+- **The notebook's names are bound as `kj.setup()` binds them.** A name the notebook gave its own value keeps it, and a printed line says which.
+- **It lasts until the next `kj.setup()`**, which starts from the course's nomenclature again. So the call goes after `kj.setup()`, and running the cell again gives the same result.
+- **A symbol isn't changed this way.** Give a full name another symbol with `kj.setup(nomenclature={...})`, or in the course's file.
+
+A course's own aliases belong in its `kilojoule.toml`, so every notebook has them. The command is for one notebook's own.
+
+## Changing it through the settings
 
 The nomenclature is a section of [kiloJoule's settings](setup.md), so it can be read and changed there too:
 

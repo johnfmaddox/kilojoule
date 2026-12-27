@@ -37,6 +37,7 @@ kiloJoule now needs Python 3.14.
   ``kj.setup(nomenclature=...)``; an entry can carry LaTeX of its own,
   and aliases (``pressure = ["p", "P", "pres"]``), each one more name
   for the column, the property and the keyword, shown as the symbol.
+  ``kj.nomenclature.alias(pres="pressure")`` adds one from a notebook.
   A property lookup written with the full name is shown named over its
   substance, then as its symbol with the values.
   **Changed:** ``k``, ``gamma`` and ``epsilon`` are symbols of the
