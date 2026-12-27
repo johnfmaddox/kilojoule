@@ -15,7 +15,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #fff; color: var(--ink); }
-body { font: 16px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+body { font: 1rem/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 #kj-app { max-width: 1180px; margin: 0 auto; padding: 14px 16px 18px; }
 
 .kj-head h1 { margin: 0 0 4px; font-size: 1.3rem; line-height: 1.25; color: var(--navy); }
@@ -59,7 +59,7 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
             text-transform: uppercase; color: var(--quiet); }
 .kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--panel);
                border: 1px solid var(--line); border-radius: 6px;
-               font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+               font: 0.8125rem/1.55 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
 .kj-code .ln { display: block; padding: 0 10px 0 calc(8px + 4ch); text-indent: -4ch;
                 border-left: 4px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
 .kj-code .ln.magic { color: var(--quiet); }
@@ -91,6 +91,26 @@ html:not(.js) .kj-step { margin-bottom: 28px; padding-bottom: 20px; border-botto
 }
 @keyframes kj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes kj-flash { from { background: #ffd27a; } to { background: var(--new); } }
+
+/* Pages (?print, or ?print=a4): every step, each on a page of its own, for
+   the browser to print as a PDF. The type is set at three quarters of its
+   size on a screen, so the layout a wide window has fits the paper. A page
+   says which walkthrough and which step it is, since it may be read alone. */
+.kj-where { display: none; }
+html.print { font-size: 12px; }
+html.print.a4 { font-size: 11.6px; }
+.print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.print #kj-app { max-width: none; padding: 0; }
+.print .kj-bar, .print .kj-hear, .print .kj-given:not([open]) { display: none; }
+.print .kj-step { break-after: page; break-inside: avoid; }
+.print .kj-step:last-of-type { break-after: auto; }
+.print .kj-where { display: flex; justify-content: space-between; gap: 1em; margin: 0 0 8px;
+                   padding-bottom: 4px; border-bottom: 1px solid var(--line);
+                   color: var(--quiet); font-size: 0.85rem; font-weight: 600; }
+.print .kj-step:first-of-type .kj-where-title { visibility: hidden; }  /* it's above, on the first page */
+.print .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; }
+.print .kj-code pre, .print .kj-out-box { overflow: visible; }
+.print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new { animation: none; }
 
 /* A still, for a picture of one step (?still): no buttons, a set width */
 .still #kj-app { width: 960px; max-width: none; margin: 0; }
@@ -266,10 +286,29 @@ window.MathJax = {
     show(to);
   });
 
+  // Pages: every step shown and typeset, the first with its givens open,
+  // then the page says it's ready and the browser prints it.
+  function pages(paper) {
+    const sheet = document.createElement("style");
+    sheet.textContent = paper === "a4" ? "@page { size: A4 portrait; margin: 12.7mm; }"
+                                       : "@page { size: letter portrait; margin: 0.5in; }";
+    document.head.appendChild(sheet);
+    root.classList.add("print");
+    if (paper === "a4") root.classList.add("a4");
+    steps.forEach((step) => { step.hidden = false; });
+    const given = steps[0] && steps[0].querySelector("details.kj-given");
+    if (given) given.open = true;
+    const all = (window.MathJax && MathJax.typesetPromise) ? MathJax.typesetPromise(steps).catch(() => {})
+                                                           : Promise.resolve();
+    all.then(() => { steps.forEach(fit); root.dataset.ready = "print"; });
+  }
+
   window.kjStart = () => {
     if (started) return;
     started = true;
     root.classList.add("js");
+    const asked = new URLSearchParams(location.search);
+    if (asked.has("print")) { pages(asked.get("print")); return; }
     show((parseInt(location.hash.slice(1), 10) || 1) - 1);
     if (new URLSearchParams(location.search).has("play")) begin();
     let width = app.clientWidth;

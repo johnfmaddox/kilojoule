@@ -1,7 +1,8 @@
 """Build walkthroughs: a solution developed a step at a time, as a page to
 step through and as an animated picture
 
-    python tools/build_walkthrough.py [FILE ...] [-o FOLDER] [--no-gif] [--browser PATH]
+    python tools/build_walkthrough.py [FILE ...] [-o FOLDER] [--no-gif] [--no-pdf]
+                                      [--paper letter|a4] [--browser PATH]
 
 A walkthrough is written as a Markdown file (``docs/walkthroughs/*.md``,
 which this builds when no file is named) that also reads as a lesson:
@@ -26,7 +27,11 @@ warns stops the build. The results are
   disk, put on any web server, or shown in a frame, as
   ``docs/walkthroughs.md`` does;
 - ``NAME.gif``: the steps as an animated picture, for a README or a slide,
-  where a script can't run (taken with Edge or Chrome).
+  where a script can't run;
+- ``NAME.pdf``: the steps a page each, to print, hand out or read on a
+  tablet. Its text is text, not a picture of it.
+
+The picture and the PDF are made by Edge or Chrome, from the page.
 
 docs/walkthroughs.md describes the file and the page.
 """
@@ -64,6 +69,8 @@ SOUNDS = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "oga": "a
           "opus": "audio/ogg", "wav": "audio/wav"}
 #: past this, a page's recordings are worth making smaller (bytes)
 HEAVY = 2_000_000
+#: the paper a PDF's pages can be, and what the page is asked for it with
+PAPERS = {"letter": "?print", "a4": "?print=a4"}
 
 
 class WalkthroughError(Exception):
@@ -344,6 +351,8 @@ def page(walkthrough, outputs, source_name, recordings=None):
         parts.append(
             f'<section class="kj-step" data-seconds="{seconds(step)}" '
             f'aria-label="Step {number} of {total}: {html.escape(step.title)}">'
+            f'<p class="kj-where"><span class="kj-where-title">{html.escape(walkthrough.title)}</span>'
+            f"<span>Step {number} of {total}</span></p>"
             f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{voice}{render(step.text)}</div>'
             '<div class="kj-work">'
             f'<div class="kj-code"><p class="kj-label">The cell so far</p>{given}{rows}</div>'
@@ -393,6 +402,31 @@ def stills(path, count, program):
     return frames
 
 
+def handout(path, count, program, paper="letter"):
+    """A built page as a PDF with a step on each page, printed by the browser; gives its path and a note, if any
+
+    The note says when the PDF hasn't a page for each step: a step taller than the paper runs on."""
+    target = path.with_suffix(".pdf")
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(
+            [program, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+             f"--user-data-dir={folder}/profile", "--virtual-time-budget=20000",
+             f"--print-to-pdf={target}", path.resolve().as_uri() + PAPERS[paper]],
+            check=True, capture_output=True, timeout=300)
+    if not target.is_file() or target.stat().st_size < 1000:
+        raise WalkthroughError(f"{path.name}: the browser didn't print it")
+    note = None
+    try:  # pypdf comes with kiloJoule's grading and test requirements, not with kiloJoule
+        from pypdf import PdfReader
+    except ImportError:
+        return target, note
+    printed = len(PdfReader(target).pages)
+    if printed != count:
+        note = (f"{target.name} has {printed} pages for {count} steps: a step is taller than a page of "
+                f"{paper} paper. Shorter steps, or fewer lines shown in one, keep each to its page.")
+    return target, note
+
+
 def animate(frames, times, path):
     """An animated GIF of the stills, each up for its step's time; the last one longer, then around again"""
     from PIL import Image
@@ -404,8 +438,8 @@ def animate(frames, times, path):
     path.write_bytes(buffer.getvalue())
 
 
-def build(source, folder, program=None, gif=True, log=print):
-    """Build one walkthrough's page, and its picture when there's a browser for it"""
+def build(source, folder, program=None, gif=True, pdf=True, paper="letter", log=print):
+    """Build one walkthrough's page and, when there's a browser for them, its picture and its PDF"""
     from concurrent.futures import ThreadPoolExecutor
 
     walkthrough = parse(source.read_text(encoding="utf-8"), source.stem)
@@ -435,6 +469,11 @@ def build(source, folder, program=None, gif=True, log=print):
         frames = stills(built, len(walkthrough.steps), program)
         animate(frames, [seconds(step) for step in walkthrough.steps], folder / f"{source.stem}.gif")
         made.append(folder / f"{source.stem}.gif")
+    if pdf and program:
+        printed, note = handout(built, len(walkthrough.steps), program, paper)
+        made.append(printed)
+        if note:
+            log(note)
     return made
 
 
@@ -445,16 +484,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("files", nargs="*", type=Path, help="walkthroughs to build (default: docs/walkthroughs/*.md)")
     parser.add_argument("-o", "--output", type=Path, help="where the results go (default: docs/_static/walkthroughs)")
-    parser.add_argument("--no-gif", action="store_true", help="only the page")
-    parser.add_argument("--browser", help="Edge, Chrome or Chromium, for the animated picture")
+    parser.add_argument("--no-gif", action="store_true", help="leave out the animated picture")
+    parser.add_argument("--no-pdf", action="store_true", help="leave out the PDF")
+    parser.add_argument("--paper", choices=sorted(PAPERS), default="letter", help="the PDF's paper (default: letter)")
+    parser.add_argument("--browser", help="Edge, Chrome or Chromium, for the animated picture and the PDF")
     args = parser.parse_args()
 
-    program = None if args.no_gif else browser(args.browser)
-    if not program and not args.no_gif:
-        print("No Edge or Chrome found: the animated pictures aren't made (--browser PATH names one).")
+    wanted = not (args.no_gif and args.no_pdf)
+    program = browser(args.browser) if wanted else None
+    if wanted and not program:
+        print("No Edge or Chrome found: the animated picture and the PDF aren't made (--browser PATH names one).")
     try:
         for source in args.files or sorted(SOURCES.glob("*.md")):
-            for made in build(source, args.output or BUILT, program, gif=not args.no_gif):
+            for made in build(source, args.output or BUILT, program, gif=not args.no_gif,
+                              pdf=not args.no_pdf, paper=args.paper):
                 print(f"{made}  ({made.stat().st_size / 1024:.0f} kB)")
     except WalkthroughError as error:
         print(error)

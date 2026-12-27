@@ -208,6 +208,19 @@ def test_a_page_with_no_recordings_has_no_sound(tool):
     assert "<audio " not in page and 'class="kj-listen"' not in page
 
 
+def test_each_step_says_where_it_is_for_a_page_read_alone(tool):
+    """In the PDF a step is a page, which names the walkthrough and the step"""
+    page = tool.page(tool.parse(SMALL, "small"), [None, None, None], "small.md")
+    assert page.count('<p class="kj-where">') == 3
+    assert '<span class="kj-where-title">A small one</span><span>Step 2 of 3</span>' in page
+
+
+def test_the_pdfs_paper_is_asked_of_the_page(tool):
+    assert tool.PAPERS == {"letter": "?print", "a4": "?print=a4"}
+    player = tool.PLAYER.read_text(encoding="utf-8")
+    assert 'asked.has("print")' in player and "size: A4 portrait" in player and "size: letter portrait" in player
+
+
 def test_an_empty_cell_is_said_to_be_empty(tool):
     walkthrough = tool.parse("# T\n## One\nOnly words.\n", "test")
     assert tool.stages(walkthrough) == [[]]

@@ -274,7 +274,7 @@ def check():
         if not (OUT / name).exists():
             problems.append(f"index.md includes front/out/{name}, which isn't built")
     for path, text in pages.items():
-        for name in sorted(set(re.findall(r"_static/walkthroughs/([\w-]+\.(?:html|gif))", text))):
+        for name in sorted(set(re.findall(r"_static/walkthroughs/([\w-]+\.(?:html|gif|pdf))", text))):
             if not (ROOT / "docs" / "_static" / "walkthroughs" / name).exists():
                 problems.append(f"{path.name} shows the walkthrough {name}, which isn't built "
                                 "(tools/build_walkthrough.py)")
