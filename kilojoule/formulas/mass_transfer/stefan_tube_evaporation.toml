@@ -26,3 +26,9 @@ D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_
 L = { quantity = "height of the gas column", units = "m", positive = true }
 x_A_L = { quantity = "mole fraction of the vapor at the top of the column", latex = 'x_{A,L}' }
 x_A_0 = { quantity = "mole fraction of the vapor at the liquid surface", latex = 'x_{A,0}' }
+
+[[figures]]
+file = "figures/stefan_tube.svg"
+symbols = ["N_A", "L", "x_A_L", "x_A_0"]
+caption = "Evaporation into a column of still gas: the vapor diffuses up the tube to a stream that carries it away"
+credit = "Drawn for kiloJoule, MIT license"

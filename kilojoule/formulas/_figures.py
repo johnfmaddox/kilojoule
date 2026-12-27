@@ -26,6 +26,8 @@ FIELDS = ("file", "caption", "alt", "credit", "symbols")
 #: a thumbnail's height in a search result's table, in pixels (a height,
 #: so wide and tall figures make rows of one height)
 THUMBNAIL_HEIGHT = 72
+#: the folder, beside a figure, of small copies for those tables
+THUMBNAILS = "thumbnails"
 _TEXT_FIELDS = FIELDS[:4]
 
 
@@ -78,15 +80,25 @@ class Figure:
             parts.append(_markdown_text(f"[added by {self.added_by}]"))
         return " ".join(parts)
 
+    @property
+    def thumbnail_path(self):
+        """The file a thumbnail of it holds: ``thumbnails/<its name>.png``
+        in its folder, a small copy of it, if there is one, and otherwise
+        the figure itself. A detailed figure with a small copy keeps a
+        table of search results light."""
+        small = self.path.parent / THUMBNAILS / (self.path.stem + ".png")
+        return small if small.is_file() else self.path
+
     def thumbnail(self, height=THUMBNAIL_HEIGHT):
-        """It as a small inline image, an HTML ``<img>`` holding its data,
-        for a table cell in a notebook's Markdown; its caption shows on
-        hover"""
-        data = base64.b64encode(self.path.read_bytes()).decode("ascii")
+        """It as a small inline image, an HTML ``<img>`` holding its data
+        (:attr:`thumbnail_path`'s), for a table cell in a notebook's
+        Markdown; its caption shows on hover"""
+        source = self.thumbnail_path
+        data = base64.b64encode(source.read_bytes()).decode("ascii")
         alt = html.escape(self.text, quote=True).replace("|", "&#124;")
         title = html.escape(self.caption or self.text, quote=True).replace("|", "&#124;")
         # a table squeezes an image to fit its column unless told not to
-        return (f'<img src="data:{self.mimetype};base64,{data}" height="{height}" '
+        return (f'<img src="data:{FORMATS[source.suffix.lower()]};base64,{data}" height="{height}" '
                 f'style="height: {height}px; width: auto; max-width: none" alt="{alt}" title="{title}">')
 
     def _repr_mimebundle_(self, include=None, exclude=None):

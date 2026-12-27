@@ -1491,7 +1491,7 @@ def test_a_formula_has_figures():
     assert "**Figure** (`.figures` shows it):" in h.markdown()
     assert "`figures/cylinder_crossflow.svg`" in h.markdown()
     assert formulas.flat_plate_laminar_local.solved_for("Re_x").figures == formulas.flat_plate_laminar_local.figures
-    assert formulas.newton_cooling.figures == ()
+    assert formulas.prandtl_number.figures == ()
 
 
 def test_figures_are_shown_with_their_captions(shown):
@@ -1518,14 +1518,15 @@ def test_search_results_show_their_formulas_figures(shown):
     assert figures.labels == (
         "**Circular cylinder, forward stagnation point; Churchill–Bernstein; Hilpert; Zukauskas**",)
     assert "`.figures` shows the figure of these formulas." in found.markdown()
-    assert "figures" not in formulas.search("carnot").markdown()
+    assert "figures" not in formulas.search("stoichiometric").markdown()  # none of them has one
     figures._ipython_display_()
     assert shown[0].data == "**Circular cylinder, forward stagnation point; Churchill–Bernstein; Hilpert; Zukauskas**"
     # a formula can have more than one; the formulas sharing one head it once
     free = formulas.search("free convection").figures
     assert free.labels[:2] == ("**Horizontal plate, free convection**",) * 2
     assert ("**Vertical plate, free convection, power law; Churchill–Chu, vertical plate; "
-            "Churchill–Chu, vertical plate, laminar**") in free.labels
+            "Churchill–Chu, vertical plate, laminar; Vertical plate, uniform heat flux, surface temperature; "
+            "Ostrach, laminar vertical plate (similarity solution)**") in free.labels
 
 
 def test_a_figure_of_ones_own(tmp_path, monkeypatch):
@@ -1651,7 +1652,7 @@ def test_a_notebook_shows_thumbnails_in_the_search_table():
     assert grashof.split(" | ")[1] == ""  # no figure, an empty cell
     # text stays text: printing, markdown() and the docs have none
     assert "<img" not in str(found) and "<img" not in found.markdown()
-    assert "| Figure |" not in formulas.search("carnot")._repr_markdown_()
+    assert "| Figure |" not in formulas.search("stoichiometric")._repr_markdown_()
     default = params["formulas.thumbnails"]
     try:
         params["formulas.thumbnails"] = False

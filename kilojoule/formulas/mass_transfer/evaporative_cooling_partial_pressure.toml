@@ -29,3 +29,9 @@ p_A_sat = { quantity = "saturation pressure of the vapor at T_s", units = "Pa", 
 T_s = { quantity = "surface temperature", units = "K", positive = true }
 p_A_inf = { quantity = "partial pressure of the vapor in the free stream", units = "Pa", latex = 'p_{A,\infty}' }
 T_inf = { quantity = "free-stream temperature", units = "K", positive = true }
+
+[[figures]]
+file = "figures/wet_plate.svg"
+symbols = ["T_s"]
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

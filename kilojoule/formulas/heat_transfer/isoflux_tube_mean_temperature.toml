@@ -25,3 +25,9 @@ P = { quantity = "tube perimeter", units = "m", positive = true }
 x = { quantity = "distance from the inlet", units = "m" }
 mdot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
 c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["T_m_i"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

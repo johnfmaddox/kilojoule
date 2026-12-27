@@ -22,3 +22,9 @@ v_2 = { quantity = "specific volume at state 2", units = "m^3/kg", positive = tr
 [[examples]]
 given = { p_1 = 100, v_1 = 0.861, v_2 = 0.5 }
 expect = { w_b = -46.794 }
+
+[[figures]]
+file = "figures/boundary_work.svg"
+symbols = ["w_b", "v_1", "v_2", "p_1"]
+caption = "Boundary work is the area under a process on pressure-volume axes: here a polytropic expansion, beside an isothermal one"
+credit = "Drawn for kiloJoule, MIT license"

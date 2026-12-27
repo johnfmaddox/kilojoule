@@ -48,3 +48,9 @@ expect = { Vdot = 0.0675313 }
 [[examples]]
 given = { H = "0.3 m", b = "2 m", weir = "broad-crested" }
 expect = { Vdot = 0.56019 }
+
+[[figures]]
+file = "figures/weirs_and_gate.svg"
+symbols = ["H", "P_w", "theta", "weir"]
+caption = "A sharp-crested weir, a V-notch, a broad-crested weir and a sluice gate"
+credit = "Drawn for kiloJoule, MIT license"

@@ -22,3 +22,9 @@ gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', posit
 [[examples]]
 given = { T_1 = "300 K", T_3 = "1300 K", gamma = 1.4 }
 expect = { r_p = 13.0148 }
+
+[[figures]]
+file = "figures/brayton_cycle.svg"
+symbols = ["T_1", "T_3", "r_p"]
+caption = "Temperature against entropy for the air-standard Brayton cycle"
+credit = "Drawn for kiloJoule, MIT license"

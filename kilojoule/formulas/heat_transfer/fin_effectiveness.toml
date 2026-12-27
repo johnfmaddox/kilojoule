@@ -26,3 +26,9 @@ T_inf = { quantity = "fluid temperature", units = "K" }
 [[examples]]
 given = { q_f = "8.3 W", h = 100, A_cb = 1.9634954e-5, T_b = 373.15, T_inf = 298.15 }
 expect = { epsilon_f = 56.36 }
+
+[[figures]]
+file = "figures/fin_uniform.svg"
+symbols = ["T_b", "T_inf", "h"]
+caption = "A fin of uniform cross section, area A_c and perimeter P, length L, its base at T_b, in a fluid at T_inf with convection coefficient h; x is measured from the base"
+credit = "Drawn for kiloJoule, MIT license"

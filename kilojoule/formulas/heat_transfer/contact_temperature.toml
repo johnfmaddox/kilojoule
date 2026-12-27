@@ -35,3 +35,9 @@ c_p_B = { quantity = "specific heat of solid B", units = "J/kg/K", positive = tr
 [[examples]]
 given = { e_A = 1193.52, T_Ai = 307.15, e_B = 24000, T_Bi = 293.15 }
 expect = { T_s = 293.814 }
+
+[[figures]]
+file = "figures/two_solids_contact.svg"
+symbols = ["T_s", "T_Ai", "T_Bi"]
+caption = "Two solids at different temperatures brought into contact: the interface takes one temperature at once and keeps it"
+credit = "Drawn for kiloJoule, MIT license"

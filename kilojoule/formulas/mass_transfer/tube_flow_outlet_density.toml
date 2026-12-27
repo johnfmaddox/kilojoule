@@ -29,3 +29,9 @@ rho = { quantity = "density of the mixture", units = "kg/m^3", latex = '\rho', p
 P = { quantity = "tube perimeter", units = "m", positive = true }
 x = { quantity = "distance from the inlet", units = "m" }
 mdot = { quantity = "mass flow rate of the mixture", units = "kg/s", latex = '\dot{m}', positive = true }
+
+[[figures]]
+file = "figures/wet_tube.svg"
+symbols = ["rho_A_m", "rho_A_s", "rho_A_m_i", "x"]
+caption = "Flow through a tube with a wet or subliming wall: the mean vapor density rises along it toward the density at the wall"
+credit = "Drawn for kiloJoule, MIT license"

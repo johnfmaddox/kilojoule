@@ -27,3 +27,9 @@ omega_e = "15 deg/h"
 N_d = { quantity = "length of the day", units = "h", latex = 'N' }
 phi = { quantity = "latitude, positive north", units = "deg", latex = '\phi' }
 delta = { quantity = "declination", units = "deg", latex = '\delta' }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["delta"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"

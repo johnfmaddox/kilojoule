@@ -23,3 +23,9 @@ h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
 [[examples]]
 given = { Vel_i = "50 m/s", h_i = "3000 kJ/kg", h_e = "2900 kJ/kg" }
 expect = { Vel_e = 450 }
+
+[[figures]]
+file = "figures/adiabatic_nozzle.svg"
+symbols = ["Vel_e", "Vel_i", "h_i", "h_e"]
+caption = "An adiabatic nozzle: enthalpy turned into kinetic energy"
+credit = "Drawn for kiloJoule, MIT license"

@@ -35,3 +35,9 @@ expect = { h_pump = 25 }
 [[examples]]
 given = { p_1 = "300 kPa", p_2 = "100 kPa", rho = "1000 kg/m^3", V_1 = "1 m/s", V_2 = "4 m/s", z_2 = "10 m", h_L = "3 m" }
 expect = { h_pump = -6.62954 }
+
+[[figures]]
+file = "figures/pipe_system.svg"
+symbols = ["h_pump", "p_1", "p_2", "z_1", "z_2", "h_L"]
+caption = "A pump lifting liquid from one reservoir to another"
+credit = "Drawn for kiloJoule, MIT license"

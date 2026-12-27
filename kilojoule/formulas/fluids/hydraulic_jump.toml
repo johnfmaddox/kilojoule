@@ -20,3 +20,9 @@ Fr_1 = { quantity = "Froude number before the jump, V_1/sqrt(g y_1)", latex = '\
 [[examples]]
 given = { y_1 = "0.3 m", Fr_1 = 4 }
 expect = { y_2 = 1.55367 }
+
+[[figures]]
+file = "figures/hydraulic_jump.svg"
+symbols = ["y_1", "y_2"]
+caption = "A hydraulic jump from a shallow fast flow to a deep slow one"
+credit = "Drawn for kiloJoule, MIT license"

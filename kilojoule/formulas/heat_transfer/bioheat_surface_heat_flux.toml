@@ -28,3 +28,9 @@ L = { quantity = "thickness of the layer", units = "m", positive = true }
 [[examples]]
 given = { k = "0.5 W/m/K", m_b = "60 1/m", T_eq = "310.5 K", T_1 = "307.15 K", T_2 = "300.15 K", L = "0.03 m" }
 expect = { q_1 = -0.612151 }
+
+[[figures]]
+file = "figures/bioheat_layer.svg"
+symbols = ["T_1", "T_2", "L", "T_eq", "q_1"]
+caption = "A layer of perfused tissue between two surfaces of known temperature"
+credit = "Drawn for kiloJoule, MIT license"

@@ -21,3 +21,9 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 [[examples]]
 given = { D = 0.05, L = 25, Re_D = 1000, Pr = 7 }
 expect = { Gz_D = 14.0 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D", "L", "Re_D", "Gz_D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

@@ -52,3 +52,9 @@ expect = { eta_f = 0.656924 }
 [[examples]]
 given = { m = "50 1/m", r = "0.01 m", M = "0.02 m", L = "0.03 m", fin = "hexagonal, tubes staggered" }
 expect = { eta_f = 0.691336 }
+
+[[figures]]
+file = "figures/finned_tubes.svg"
+symbols = ["M", "L", "fin"]
+caption = "A tube with circular fins, and a plate fin shared by tubes in line and staggered"
+credit = "Drawn for kiloJoule, MIT license"

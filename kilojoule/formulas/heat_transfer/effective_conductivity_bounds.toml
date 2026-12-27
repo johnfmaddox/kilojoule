@@ -38,3 +38,9 @@ expect = { k_eff = 0.5756 }
 [[examples]]
 given = { k_1 = "0.026 W/m/K", k_2 = "1.4 W/m/K", phi = 0.6, arrangement = "series" }
 expect = { k_eff = 0.0428034 }
+
+[[figures]]
+file = "figures/composite_media.svg"
+symbols = ["arrangement"]
+caption = "Four arrangements of two materials: layers along the heat flow, layers across it, spheres in a matrix, mixed grains"
+credit = "Drawn for kiloJoule, MIT license"

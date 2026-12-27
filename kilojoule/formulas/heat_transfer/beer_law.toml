@@ -22,3 +22,9 @@ L = { quantity = "thickness of the layer", units = "m", positive = true }
 [[examples]]
 given = { kappa = 0.5, L = 2 }
 expect = { tau = 0.367879 }
+
+[[figures]]
+file = "figures/gas_layer.svg"
+symbols = ["L", "kappa", "tau"]
+caption = "Radiation through a layer of absorbing gas, and from a gas volume to its enclosure"
+credit = "Drawn for kiloJoule, MIT license"

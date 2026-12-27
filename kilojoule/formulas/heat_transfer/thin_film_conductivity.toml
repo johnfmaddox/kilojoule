@@ -39,3 +39,9 @@ expect = { k_film = 209.35 }
 [[examples]]
 given = { k = "237 W/m/K", lambda_mfp = "35 nm", L = "100 nm", direction = "along the film" }
 expect = { k_film = 219.397 }
+
+[[figures]]
+file = "figures/thin_film.svg"
+symbols = ["L", "lambda_mfp", "direction"]
+caption = "A thin film: heat conducted across it and along it"
+credit = "Drawn for kiloJoule, MIT license"

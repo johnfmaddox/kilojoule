@@ -29,3 +29,9 @@ sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N
 rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
 rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[figures]]
+file = "figures/condensation_tubes.svg"
+symbols = ["t", "S", "r_1", "r_2"]
+caption = "Film condensation on a horizontal tube, on a tier of tubes, and on a tube with fins"
+credit = "Drawn for kiloJoule, MIT license"

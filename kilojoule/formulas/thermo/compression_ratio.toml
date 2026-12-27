@@ -20,3 +20,9 @@ V_c = { quantity = "clearance volume, left at top dead center", units = "m^3", l
 [[examples]]
 given = { V_d = "0.0005 m^3", V_c = "0.0000625 m^3" }
 expect = { r = 9 }
+
+[[figures]]
+file = "figures/reciprocating_cycles.svg"
+symbols = ["r"]
+caption = "Pressure against volume for the air-standard Otto, Diesel and dual cycles"
+credit = "Drawn for kiloJoule, MIT license"

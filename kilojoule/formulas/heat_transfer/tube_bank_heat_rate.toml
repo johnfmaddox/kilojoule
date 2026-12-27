@@ -26,3 +26,9 @@ N = { quantity = "total number of tubes", positive = true }
 hbar = { quantity = "average convection coefficient", units = "W/m^2/K", latex = '\overline{h}', positive = true }
 D = { quantity = "tube outside diameter", units = "m", positive = true }
 Delta_T_lm = { quantity = "log mean temperature difference", units = "K", latex = '\Delta T_{\mathrm{lm}}' }
+
+[[figures]]
+file = "figures/tube_bank.svg"
+symbols = ["D"]
+caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
+credit = "Drawn for kiloJoule, MIT license"

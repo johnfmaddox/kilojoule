@@ -22,3 +22,9 @@ radiation = ["solar"]
 G_on = { quantity = "extraterrestrial irradiance normal to the rays", units = "W/m^2", latex = 'G_{on}', positive = true }
 S_c = { quantity = "solar constant", units = "W/m^2", default = "1368 W/m^2", latex = 'S_c', positive = true }
 n = { quantity = "day of the year", positive = true }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["n"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"

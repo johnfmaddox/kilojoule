@@ -21,3 +21,9 @@ equipment = ["heat pipe"]
 epsilon = { quantity = "porosity of the wick", latex = '\varepsilon', positive = true }
 N = { quantity = "mesh number, the wires per length", units = "1/m", positive = true }
 d = { quantity = "wire diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/wicks.svg"
+symbols = ["N", "d", "epsilon"]
+caption = "Two wicks: a wire screen and sintered spheres"
+credit = "Drawn for kiloJoule, MIT license"

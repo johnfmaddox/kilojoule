@@ -80,3 +80,9 @@ equation = "Nu_D = 4.44 + 0.29*(b/a - 4)"
 [[cases]]
 when = { surface = "isothermal", condition = "b/a >= 8" }
 equation = "Nu_D = 7.54 - 15.52*(a/b)"
+
+[[figures]]
+file = "figures/duct_sections.svg"
+symbols = ["a", "b"]
+caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
+credit = "Drawn for kiloJoule, MIT license"

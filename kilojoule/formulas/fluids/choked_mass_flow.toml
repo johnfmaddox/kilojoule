@@ -24,3 +24,9 @@ R_gas = { quantity = "gas constant of the gas, the universal constant over its m
 [[examples]]
 given = { A_t = "1e-4 m^2", p_0 = "500 kPa", T_0 = "300 K", gamma = 1.4, R_gas = "287.05 J/kg/K" }
 expect = { m_dot = 0.116668 }
+
+[[figures]]
+file = "figures/nozzle.svg"
+symbols = ["A_t", "p_0", "T_0"]
+caption = "A converging-diverging nozzle, sonic at its throat"
+credit = "Drawn for kiloJoule, MIT license"

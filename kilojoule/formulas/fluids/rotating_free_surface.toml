@@ -20,3 +20,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { omega = "10 rad/s", r = "0.1 m" }
 expect = { z = 0.0509858 }
+
+[[figures]]
+file = "figures/rigid_body_liquid.svg"
+symbols = ["z", "omega", "r"]
+caption = "A liquid in an accelerating tank and in a rotating one"
+credit = "Drawn for kiloJoule, MIT license"

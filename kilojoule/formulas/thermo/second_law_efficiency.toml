@@ -20,3 +20,8 @@ X_expended = { quantity = "exergy expended: the drop in exergy of the source, or
 [[examples]]
 given = { X_recovered = "300 kJ", X_expended = "400 kJ" }
 expect = { eta_II = 0.75 }
+
+[[figures]]
+file = "figures/exergy_stream.svg"
+caption = "A stream brought reversibly to the state of its environment: the work is its flow exergy"
+credit = "Drawn for kiloJoule, MIT license"

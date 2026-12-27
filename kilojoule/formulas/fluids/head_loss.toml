@@ -24,3 +24,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { f = 0.02, L = "100 m", D = "0.05 m", K_sum = 5, V = "2 m/s" }
 expect = { h_L = 9.17745 }
+
+[[figures]]
+file = "figures/pipe_system.svg"
+symbols = ["h_L"]
+caption = "A pump lifting liquid from one reservoir to another"
+credit = "Drawn for kiloJoule, MIT license"

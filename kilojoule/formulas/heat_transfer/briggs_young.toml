@@ -28,3 +28,9 @@ t = { quantity = "fin thickness", units = "m", positive = true }
 [[examples]]
 given = { Re_D = 8000, Pr = 0.7, s = "2.3 mm", l = "16 mm", t = "0.4 mm" }
 expect = { Nu_D = 44.7861 }
+
+[[figures]]
+file = "figures/finned_tubes.svg"
+symbols = ["s", "l", "t"]
+caption = "A tube with circular fins, and a plate fin shared by tubes in line and staggered"
+credit = "Drawn for kiloJoule, MIT license"

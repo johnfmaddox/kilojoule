@@ -51,3 +51,9 @@ equation = "f = (73 + 2.25*(b/a - 4))/Re_D"
 [[cases]]
 when = { condition = "b/a >= 8" }
 equation = "f = (96 - 112*(a/b))/Re_D"
+
+[[figures]]
+file = "figures/duct_sections.svg"
+symbols = ["a", "b"]
+caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
+credit = "Drawn for kiloJoule, MIT license"

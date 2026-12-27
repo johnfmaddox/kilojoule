@@ -28,3 +28,9 @@ h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
 [[examples]]
 given = { v = 0.001, p_i = 100, p_e = 5000, h_i = 113, h_e = 120 }
 expect = { eta_p = 0.7 }
+
+[[figures]]
+file = "figures/isentropic_efficiencies.svg"
+symbols = ["h_i", "h_e"]
+caption = "Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression"
+credit = "Drawn for kiloJoule, MIT license"

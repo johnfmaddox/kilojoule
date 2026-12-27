@@ -20,3 +20,9 @@ dp_dT = { quantity = "slope of the saturation pressure with temperature", units 
 [[examples]]
 given = { T = "373.15 K", v_fg = "1.6720 m^3/kg", dp_dT = "3.616 kPa/K" }
 expect = { h_fg = 2256.05 }
+
+[[figures]]
+file = "figures/phase_diagram.svg"
+symbols = ["dp_dT", "T"]
+caption = "Pressure against temperature for a pure substance, with its three phases"
+credit = "Drawn for kiloJoule, MIT license"

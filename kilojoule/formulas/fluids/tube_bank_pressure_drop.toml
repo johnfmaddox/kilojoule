@@ -25,3 +25,8 @@ chi = { quantity = "correction factor for the pitch ratios", latex = '\chi', pos
 rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
 V_max = { quantity = "maximum velocity in the bank", units = "m/s", latex = 'V_{\max}', positive = true }
 f = { quantity = "friction factor", positive = true }
+
+[[figures]]
+file = "figures/tube_bank.svg"
+caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
+credit = "Drawn for kiloJoule, MIT license"

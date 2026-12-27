@@ -25,3 +25,8 @@ rho = { quantity = "density of the mixture", units = "kg/m^3", latex = '\rho', p
 c_p = { quantity = "specific heat of the mixture", units = "J/kg/K", positive = true }
 Le = { quantity = "Lewis number", latex = '\mathrm{Le}', positive = true }
 n = { quantity = "Prandtl and Schmidt number exponent", positive = true, default = 0.3333333333333333 }
+
+[[figures]]
+file = "figures/wet_plate.svg"
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

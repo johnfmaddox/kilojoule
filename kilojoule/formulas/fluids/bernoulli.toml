@@ -23,3 +23,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { p_1 = "200 kPa", rho = "1000 kg/m^3", V_1 = "2 m/s", V_2 = "8 m/s", z_2 = "3 m" }
 expect = { p_2 = 140580 }
+
+[[figures]]
+file = "figures/streamline.svg"
+symbols = ["p_1", "p_2", "V_1", "V_2", "z_1", "z_2", "rho"]
+caption = "Two points on a streamline, for Bernoulli's equation"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,1390 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="316.8pt" height="216pt" viewBox="0 0 316.8 216" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 216 
+L 316.8 216 
+L 316.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 39.12 183.5 
+L 277.68 183.5 
+L 277.68 5 
+L 39.12 5 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 39.12 183.5 
+L 39.12 5 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-sun_through_the_year-2" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-2" x="39.12" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1 -->
+      <g style="fill: #1a1a1a" transform="translate(36.995 196.851) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-sun_through_the_year-3" d="M 2682 0 
+L 2682 198 
+L 2477 198 
+C 1901 198 1882 269 1882 506 
+L 1882 4096 
+C 1882 4250 1882 4262 1734 4262 
+C 1338 3853 774 3853 570 3853 
+L 570 3654 
+C 698 3654 1075 3654 1408 3821 
+L 1408 506 
+C 1408 275 1389 198 813 198 
+L 608 198 
+L 608 0 
+C 832 19 1389 19 1645 19 
+C 1901 19 2458 19 2682 0 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-sun_through_the_year-3"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 98.104615 183.5 
+L 98.104615 5 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-2" x="98.104615" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 91 -->
+      <g style="fill: #1a1a1a" transform="translate(93.854615 196.851) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-sun_through_the_year-4" d="M 2925 2106 
+C 2925 3827 2189 4262 1619 4262 
+C 1267 4262 954 4147 678 3859 
+C 416 3571 269 3302 269 2822 
+C 269 2022 832 1395 1549 1395 
+C 1939 1395 2202 1664 2349 2035 
+L 2349 1830 
+C 2349 333 1683 38 1312 38 
+C 1203 38 858 51 685 269 
+C 966 269 1018 454 1018 563 
+C 1018 762 864 858 723 858 
+C 621 858 429 800 429 550 
+C 429 122 774 -141 1318 -141 
+C 2144 -141 2925 730 2925 2106 
+z
+M 2336 2694 
+C 2336 2163 2118 1542 1555 1542 
+C 1453 1542 1158 1542 960 1946 
+C 845 2182 845 2502 845 2816 
+C 845 3162 845 3462 979 3699 
+C 1152 4019 1395 4102 1619 4102 
+C 1914 4102 2125 3885 2234 3597 
+C 2310 3392 2336 2989 2336 2694 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-sun_through_the_year-4"/>
+       <use xlink:href="#kj-sun_through_the_year-3" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 157.744615 183.5 
+L 157.744615 5 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-2" x="157.744615" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 182 -->
+      <g style="fill: #1a1a1a" transform="translate(151.369615 196.851) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-sun_through_the_year-5" d="M 2925 1075 
+C 2925 1306 2854 1594 2611 1862 
+C 2490 1997 2387 2061 1978 2317 
+C 2438 2554 2752 2886 2752 3309 
+C 2752 3898 2182 4262 1600 4262 
+C 960 4262 442 3789 442 3194 
+C 442 3078 454 2790 723 2490 
+C 794 2413 1030 2253 1190 2144 
+C 819 1958 269 1600 269 966 
+C 269 288 922 -141 1594 -141 
+C 2317 -141 2925 390 2925 1075 
+z
+M 2470 3309 
+C 2470 2944 2221 2637 1837 2413 
+L 1043 2925 
+C 749 3117 723 3334 723 3443 
+C 723 3834 1139 4102 1594 4102 
+C 2061 4102 2470 3770 2470 3309 
+z
+M 2605 845 
+C 2605 371 2125 38 1600 38 
+C 1050 38 589 435 589 966 
+C 589 1338 794 1747 1338 2048 
+L 2125 1549 
+C 2304 1427 2605 1235 2605 845 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-sun_through_the_year-6" d="M 2874 1114 
+L 2714 1114 
+C 2682 922 2637 640 2573 544 
+C 2528 493 2106 493 1965 493 
+L 813 493 
+L 1491 1152 
+C 2490 2035 2874 2381 2874 3021 
+C 2874 3750 2298 4262 1517 4262 
+C 794 4262 320 3674 320 3104 
+C 320 2746 640 2746 659 2746 
+C 768 2746 992 2822 992 3085 
+C 992 3251 877 3418 653 3418 
+C 602 3418 589 3418 570 3411 
+C 717 3827 1062 4064 1434 4064 
+C 2016 4064 2291 3546 2291 3021 
+C 2291 2509 1971 2003 1619 1606 
+L 390 237 
+C 320 166 320 154 320 0 
+L 2694 0 
+L 2874 1114 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-sun_through_the_year-3"/>
+       <use xlink:href="#kj-sun_through_the_year-5" transform="translate(50 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-6" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 218.04 183.5 
+L 218.04 5 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-2" x="218.04" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 274 -->
+      <g style="fill: #1a1a1a" transform="translate(211.665 196.851) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-sun_through_the_year-7" d="M 3104 4122 
+L 1549 4122 
+C 768 4122 755 4205 730 4326 
+L 570 4326 
+L 358 3008 
+L 518 3008 
+C 538 3110 595 3514 678 3590 
+C 723 3629 1222 3629 1306 3629 
+L 2630 3629 
+L 1914 2618 
+C 1338 1754 1126 864 1126 211 
+C 1126 147 1126 -141 1421 -141 
+C 1715 -141 1715 147 1715 211 
+L 1715 538 
+C 1715 890 1734 1242 1786 1587 
+C 1811 1734 1901 2285 2182 2682 
+L 3046 3898 
+C 3104 3974 3104 3987 3104 4122 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-sun_through_the_year-8" d="M 3014 1056 
+L 3014 1254 
+L 2374 1254 
+L 2374 4166 
+C 2374 4294 2374 4333 2272 4333 
+C 2214 4333 2195 4333 2144 4256 
+L 179 1254 
+L 179 1056 
+L 1882 1056 
+L 1882 499 
+C 1882 269 1869 198 1395 198 
+L 1261 198 
+L 1261 0 
+C 1523 19 1856 19 2125 19 
+C 2394 19 2733 19 2995 0 
+L 2995 198 
+L 2861 198 
+C 2387 198 2374 269 2374 499 
+L 2374 1056 
+L 3014 1056 
+z
+M 1920 1254 
+L 358 1254 
+L 1920 3642 
+L 1920 1254 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-sun_through_the_year-6"/>
+       <use xlink:href="#kj-sun_through_the_year-7" transform="translate(50 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-8" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 277.68 183.5 
+L 277.68 5 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-2" x="277.68" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 365 -->
+      <g style="fill: #1a1a1a" transform="translate(271.305 196.851) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-sun_through_the_year-9" d="M 2925 1094 
+C 2925 1619 2522 2118 1856 2253 
+C 2381 2426 2752 2874 2752 3379 
+C 2752 3904 2189 4262 1574 4262 
+C 928 4262 442 3878 442 3392 
+C 442 3181 582 3059 768 3059 
+C 966 3059 1094 3200 1094 3386 
+C 1094 3706 794 3706 698 3706 
+C 896 4019 1318 4102 1549 4102 
+C 1811 4102 2163 3962 2163 3386 
+C 2163 3309 2150 2938 1984 2656 
+C 1792 2349 1574 2330 1414 2323 
+C 1363 2317 1210 2304 1165 2304 
+C 1114 2298 1069 2291 1069 2227 
+C 1069 2157 1114 2157 1222 2157 
+L 1504 2157 
+C 2029 2157 2266 1722 2266 1094 
+C 2266 224 1824 38 1542 38 
+C 1267 38 787 147 563 525 
+C 787 493 986 634 986 877 
+C 986 1107 813 1235 627 1235 
+C 474 1235 269 1146 269 864 
+C 269 282 864 -141 1562 -141 
+C 2342 -141 2925 442 2925 1094 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-sun_through_the_year-10" d="M 2925 1306 
+C 2925 2118 2355 2733 1645 2733 
+C 1210 2733 973 2406 845 2099 
+L 845 2253 
+C 845 3872 1638 4102 1965 4102 
+C 2118 4102 2387 4064 2528 3846 
+C 2432 3846 2176 3846 2176 3558 
+C 2176 3360 2330 3264 2470 3264 
+C 2573 3264 2765 3322 2765 3571 
+C 2765 3955 2483 4262 1952 4262 
+C 1133 4262 269 3437 269 2022 
+C 269 314 1011 -141 1606 -141 
+C 2317 -141 2925 461 2925 1306 
+z
+M 2349 1312 
+C 2349 1005 2349 685 2240 454 
+C 2048 70 1754 38 1606 38 
+C 1203 38 1011 422 973 518 
+C 858 819 858 1331 858 1446 
+C 858 1946 1062 2586 1638 2586 
+C 1741 2586 2035 2586 2234 2189 
+C 2349 1952 2349 1626 2349 1312 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-sun_through_the_year-11" d="M 2874 1286 
+C 2874 2048 2349 2688 1658 2688 
+C 1350 2688 1075 2586 845 2362 
+L 845 3610 
+C 973 3571 1184 3526 1389 3526 
+C 2176 3526 2624 4109 2624 4192 
+C 2624 4230 2605 4262 2560 4262 
+C 2560 4262 2541 4262 2509 4243 
+C 2381 4186 2067 4058 1638 4058 
+C 1382 4058 1088 4102 787 4237 
+C 736 4256 710 4256 710 4256 
+C 646 4256 646 4205 646 4102 
+L 646 2208 
+C 646 2093 646 2042 736 2042 
+C 781 2042 794 2061 819 2099 
+C 890 2202 1126 2547 1645 2547 
+C 1978 2547 2138 2253 2189 2138 
+C 2291 1901 2304 1651 2304 1331 
+C 2304 1107 2304 723 2150 454 
+C 1997 205 1760 38 1466 38 
+C 998 38 634 378 525 755 
+C 544 749 563 742 634 742 
+C 845 742 954 902 954 1056 
+C 954 1210 845 1370 634 1370 
+C 544 1370 320 1325 320 1030 
+C 320 480 762 -141 1478 -141 
+C 2221 -141 2874 474 2874 1286 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-sun_through_the_year-9"/>
+       <use xlink:href="#kj-sun_through_the_year-10" transform="translate(50 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-11" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- day of the year -->
+     <g style="fill: #1a1a1a" transform="translate(130.409766 209.351) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-sun_through_the_year-12" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-13" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-14" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-15" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-16" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-17" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-18" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-19" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-20" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-21" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-sun_through_the_year-12"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(55.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-14" transform="translate(102.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(155.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(188.890625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-17" transform="translate(238.890625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(269.484375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(302.78125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-19" transform="translate(341.6875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(397.28125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(441.6875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-14" transform="translate(474.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(524.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(569.390625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-21" transform="translate(619.390625 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 39.12 162.903846 
+L 277.68 162.903846 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-sun_through_the_year-22" d="M 0 0 
+L -3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="162.903846" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- −20 -->
+      <g style="fill: #1a1a1a" transform="translate(17.507266 166.329346) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-sun_through_the_year-23" d="M 4614 1600 
+C 4614 1728 4493 1728 4403 1728 
+L 570 1728 
+C 480 1728 358 1728 358 1600 
+C 358 1472 480 1472 576 1472 
+L 4397 1472 
+C 4493 1472 4614 1472 4614 1600 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-sun_through_the_year-24" d="M 2944 2048 
+C 2944 2560 2912 3072 2688 3546 
+C 2394 4160 1869 4262 1600 4262 
+C 1216 4262 749 4096 486 3501 
+C 282 3059 250 2560 250 2048 
+C 250 1568 275 992 538 506 
+C 813 -13 1280 -141 1594 -141 
+C 1939 -141 2426 -6 2707 602 
+C 2912 1043 2944 1542 2944 2048 
+z
+M 2413 2125 
+C 2413 1645 2413 1210 2342 800 
+C 2246 192 1882 0 1594 0 
+C 1344 0 966 160 851 774 
+C 781 1158 781 1747 781 2125 
+C 781 2534 781 2957 832 3302 
+C 954 4064 1434 4122 1594 4122 
+C 1805 4122 2227 4006 2349 3373 
+C 2413 3014 2413 2528 2413 2125 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-6" transform="translate(77.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(127.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 39.12 128.576923 
+L 277.68 128.576923 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="128.576923" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- −10 -->
+      <g style="fill: #1a1a1a" transform="translate(17.507266 132.002423) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-3" transform="translate(77.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(127.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 39.12 94.25 
+L 277.68 94.25 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="94.25" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0 -->
+      <g style="fill: #1a1a1a" transform="translate(28.37 97.6755) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-24"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 39.12 59.923077 
+L 277.68 59.923077 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="59.923077" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 10 -->
+      <g style="fill: #1a1a1a" transform="translate(24.12 63.348577) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-3"/>
+       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 39.12 25.596154 
+L 277.68 25.596154 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="25.596154" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 20 -->
+      <g style="fill: #1a1a1a" transform="translate(24.12 29.021654) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-6"/>
+       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- declination, degrees -->
+     <g style="fill: #f47230" transform="translate(11.756797 130.647266) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-sun_through_the_year-25" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-26" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-27" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-28" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-29" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-30" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-31" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-sun_through_the_year-12"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(55.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-25" transform="translate(100 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-26" transform="translate(144.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(172.203125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(200 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(255.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(305.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(344.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(372.296875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(422.296875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(477.890625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(505.6875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-12" transform="translate(538.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(594.578125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-30" transform="translate(638.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-21" transform="translate(688.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(728.1875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(772.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-31" transform="translate(817 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 39.12 173.241868 
+L 41.086154 172.336881 
+L 43.052308 171.223685 
+L 45.018462 169.90525 
+L 47.64 167.834227 
+L 50.261538 165.414459 
+L 52.883077 162.657416 
+L 55.504615 159.576163 
+L 58.126154 156.185304 
+L 61.403077 151.535963 
+L 64.68 146.462497 
+L 67.956923 141.002467 
+L 71.889231 133.99727 
+L 76.476923 125.294606 
+L 81.72 114.805081 
+L 88.929231 99.788364 
+L 102.036923 72.358284 
+L 107.28 61.931568 
+L 111.867692 53.303701 
+L 115.8 46.376503 
+L 119.076923 40.99064 
+L 122.353846 35.99909 
+L 125.630769 31.43881 
+L 128.252308 28.123902 
+L 130.873846 25.122391 
+L 133.495385 22.448503 
+L 136.116923 20.114911 
+L 138.738462 18.132673 
+L 140.704615 16.882287 
+L 142.670769 15.838192 
+L 144.636923 15.003171 
+L 146.603077 14.379451 
+L 148.569231 13.968696 
+L 150.535385 13.772 
+L 152.501538 13.789888 
+L 154.467692 14.022313 
+L 156.433846 14.468653 
+L 158.4 15.12772 
+L 160.366154 15.997757 
+L 162.332308 17.076442 
+L 164.298462 18.360901 
+L 166.92 20.387606 
+L 169.541538 22.764374 
+L 172.163077 25.47994 
+L 174.784615 28.521435 
+L 177.406154 31.874442 
+L 180.683077 36.479424 
+L 183.96 41.512118 
+L 187.236923 46.935265 
+L 191.169231 53.901721 
+L 195.756923 62.567307 
+L 201 73.025815 
+L 207.553846 86.64011 
+L 222.627692 118.134383 
+L 227.870769 128.461097 
+L 232.458462 136.971983 
+L 236.390769 143.77834 
+L 239.667692 149.049968 
+L 242.944615 153.915877 
+L 246.221538 158.340041 
+L 248.843077 161.539188 
+L 251.464615 164.419425 
+L 254.086154 166.967102 
+L 256.707692 169.170144 
+L 259.329231 171.018111 
+L 261.295385 172.165734 
+L 263.261538 173.105605 
+L 265.227692 173.835219 
+L 267.193846 174.352629 
+L 269.16 174.656455 
+L 271.126154 174.745889 
+L 273.092308 174.620691 
+L 275.058462 174.281196 
+L 277.024615 173.728307 
+L 277.68 173.496829 
+L 277.68 173.496829 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 39.12 94.25 
+L 277.68 94.25 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 39.12 183.5 
+L 39.12 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 39.12 183.5 
+L 277.68 183.5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+  <g>
+   <g>
+    <g>
+     <g>
+      <defs>
+       <path id="kj-sun_through_the_year-32" d="M 0 0 
+L 3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="168.625" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- −15 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 172.0505) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-3" transform="translate(77.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-11" transform="translate(127.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="143.833333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- −10 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 147.258833) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-3" transform="translate(77.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(127.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="119.041667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- −5 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 122.467167) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-11" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="94.25" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 97.6755) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-24"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="69.458333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 5 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 72.883833) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-11"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="44.666667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 10 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 48.092167) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-3"/>
+       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="19.875" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 15 -->
+      <g style="fill: #1a1a1a" transform="translate(284.18 23.3005) scale(0.085 -0.085)">
+       <use xlink:href="#kj-sun_through_the_year-3"/>
+       <use xlink:href="#kj-sun_through_the_year-11" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- equation of time, minutes -->
+     <g style="fill: #257de0" transform="translate(310.143734 141.849336) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-sun_through_the_year-33" d="M 3373 -1242 
+L 3373 -1043 
+C 2944 -1043 2874 -1043 2874 -755 
+L 2874 2829 
+L 2733 2829 
+L 2490 2246 
+C 2406 2426 2144 2829 1632 2829 
+C 890 2829 218 2208 218 1376 
+C 218 576 838 -70 1581 -70 
+C 2029 -70 2291 205 2432 390 
+L 2432 -755 
+C 2432 -1043 2362 -1043 1933 -1043 
+L 1933 -1242 
+L 2650 -1222 
+L 3373 -1242 
+z
+M 2451 870 
+C 2451 666 2336 486 2195 333 
+C 2112 243 1907 70 1606 70 
+C 1139 70 749 640 749 1376 
+C 749 2138 1197 2669 1670 2669 
+C 2182 2669 2451 2112 2451 1773 
+L 2451 870 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-34" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-35" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-sun_through_the_year-20"/>
+      <use xlink:href="#kj-sun_through_the_year-33" transform="translate(44.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-34" transform="translate(97.203125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(152.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(202.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(241.703125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(269.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(319.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(375.09375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(408.390625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-17" transform="translate(458.390625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(488.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(522.28125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(561.1875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-35" transform="translate(588.984375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(672.28125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(716.6875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(744.484375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-35" transform="translate(777.78125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(861.078125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(888.875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-34" transform="translate(941.671875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(997.265625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(1036.171875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-31" transform="translate(1080.578125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 39.12 108.651094 
+L 43.052308 121.598848 
+L 46.329231 131.554626 
+L 48.950769 138.809553 
+L 51.572308 145.322134 
+L 53.538462 149.665546 
+L 55.504615 153.509363 
+L 57.470769 156.826789 
+L 59.436923 159.596358 
+L 60.747692 161.130266 
+L 62.058462 162.410144 
+L 63.369231 163.433788 
+L 64.68 164.200128 
+L 65.990769 164.709232 
+L 67.301538 164.962293 
+L 68.612308 164.961631 
+L 69.923077 164.710668 
+L 71.233846 164.21391 
+L 72.544615 163.476927 
+L 73.855385 162.506316 
+L 75.166154 161.309669 
+L 77.132308 159.109829 
+L 79.098462 156.453498 
+L 81.064615 153.377554 
+L 83.030769 149.922699 
+L 85.652308 144.803395 
+L 88.273846 139.201316 
+L 91.550769 131.70166 
+L 98.104615 115.969938 
+L 102.692308 105.225923 
+L 105.969231 98.093659 
+L 108.590769 92.873056 
+L 111.212308 88.185379 
+L 113.178462 85.068365 
+L 115.144615 82.325666 
+L 117.110769 79.981458 
+L 119.076923 78.054948 
+L 120.387692 77.009812 
+L 121.698462 76.159526 
+L 123.009231 75.505889 
+L 124.32 75.049636 
+L 125.630769 74.790437 
+L 126.941538 74.726902 
+L 128.252308 74.856592 
+L 129.563077 75.176029 
+L 130.873846 75.680724 
+L 132.184615 76.365193 
+L 134.150769 77.714624 
+L 136.116923 79.428216 
+L 138.083077 81.475967 
+L 140.049231 83.823841 
+L 142.670769 87.355613 
+L 145.292308 91.255649 
+L 149.224615 97.562525 
+L 157.744615 111.416467 
+L 160.366154 115.259829 
+L 162.987692 118.711599 
+L 164.953846 120.982326 
+L 166.92 122.936529 
+L 168.886154 124.53844 
+L 170.852308 125.756167 
+L 172.163077 126.340716 
+L 173.473846 126.735073 
+L 174.784615 126.933115 
+L 176.095385 126.929701 
+L 177.406154 126.720699 
+L 178.716923 126.303012 
+L 180.027692 125.674596 
+L 181.338462 124.834473 
+L 182.649231 123.782745 
+L 183.96 122.520594 
+L 185.926154 120.238068 
+L 187.892308 117.499589 
+L 189.858462 114.322645 
+L 191.824615 110.729906 
+L 193.790769 106.749009 
+L 196.412308 100.893872 
+L 199.033846 94.495277 
+L 202.310769 85.887486 
+L 206.898462 73.097656 
+L 215.418462 49.183981 
+L 218.695385 40.693497 
+L 221.316923 34.446261 
+L 223.938462 28.811492 
+L 225.904615 25.052995 
+L 227.870769 21.741958 
+L 229.836923 18.916091 
+L 231.803077 16.608699 
+L 233.113846 15.372775 
+L 234.424615 14.387282 
+L 235.735385 13.658388 
+L 237.046154 13.191191 
+L 238.356923 12.989689 
+L 239.667692 13.056762 
+L 240.978462 13.394155 
+L 242.289231 14.002466 
+L 243.6 14.881143 
+L 244.910769 16.028481 
+L 246.221538 17.441629 
+L 247.532308 19.1166 
+L 249.498462 22.108504 
+L 251.464615 25.655916 
+L 253.430769 29.731636 
+L 255.396923 34.303371 
+L 258.018462 41.105877 
+L 260.64 48.623881 
+L 263.916923 58.855823 
+L 267.849231 72.037464 
+L 275.058462 97.319821 
+L 277.68 106.414519 
+L 277.68 106.414519 
+" clip-path="url(#kj-sun_through_the_year-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 39.12 183.5 
+L 39.12 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 1.25; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 277.68 183.5 
+L 277.68 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 1.25; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 39.12 183.5 
+L 277.68 183.5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 1.25; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-sun_through_the_year-1">
+   <rect x="39.12" y="5" width="238.56" height="178.5"/>
+  </clipPath>
+ </defs>
+</svg>

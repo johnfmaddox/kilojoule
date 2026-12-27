@@ -49,3 +49,9 @@ expect = { w_in = 229.78 }
 [[examples]]
 given = { R = "0.287 kJ/kg/K", T_1 = "300 K", p_1 = "100 kPa", p_2 = "800 kPa", process = "isothermal" }
 expect = { w_in = 179.04 }
+
+[[figures]]
+file = "figures/compression_paths.svg"
+symbols = ["p_1", "p_2", "process", "w_in"]
+caption = "Pressure against volume for isothermal, polytropic and isentropic compression between two pressures"
+credit = "Drawn for kiloJoule, MIT license"

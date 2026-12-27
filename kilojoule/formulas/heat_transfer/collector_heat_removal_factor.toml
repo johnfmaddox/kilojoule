@@ -25,3 +25,9 @@ c_p = { quantity = "specific heat of the fluid", units = "J/kg/K", latex = 'c_p'
 A_c = { quantity = "collector area", units = "m^2", latex = 'A_c', positive = true }
 U_L = { quantity = "overall loss coefficient of the collector", units = "W/m^2/K", latex = 'U_L', positive = true }
 F_p = { quantity = "collector efficiency factor", latex = "F'", positive = true }
+
+[[figures]]
+file = "figures/flat_plate_collector.svg"
+symbols = ["U_L"]
+caption = "A flat-plate solar collector in section"
+credit = "Drawn for kiloJoule, MIT license"

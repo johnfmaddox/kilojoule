@@ -32,3 +32,9 @@ D = { quantity = "tube diameter", units = "m", positive = true }
 C = { quantity = "coil diameter", units = "m", positive = true }
 mu = { quantity = "viscosity at the mean temperature", units = "Pa*s", latex = '\mu', positive = true }
 mu_s = { quantity = "viscosity at the surface temperature", units = "Pa*s", latex = '\mu_s', positive = true }
+
+[[figures]]
+file = "figures/helical_coil.svg"
+symbols = ["D", "C"]
+caption = "A tube wound into a helical coil: the tube's diameter D, the coil's diameter C between tube centers, and the secondary flow that the bend drives"
+credit = "Drawn for kiloJoule, MIT license"

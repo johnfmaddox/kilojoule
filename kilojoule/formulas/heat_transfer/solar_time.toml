@@ -27,3 +27,9 @@ t_std = { quantity = "standard (clock) time", units = "h", latex = 't_{std}' }
 L_st = { quantity = "longitude of the time zone's standard meridian, degrees west", units = "deg", latex = 'L_{st}' }
 L_loc = { quantity = "longitude of the place, degrees west", units = "deg", latex = 'L_{loc}' }
 E_t = { quantity = "equation of time", units = "min", latex = 'E' }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["E_t"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"

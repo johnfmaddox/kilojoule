@@ -22,3 +22,8 @@ expect = { F_d = 1 }
 [[examples]]
 given = { C = 2, P = 2 }
 expect = { F_d = 2 }
+
+[[figures]]
+file = "figures/phase_diagram.svg"
+caption = "Pressure against temperature for a pure substance, with its three phases"
+credit = "Drawn for kiloJoule, MIT license"

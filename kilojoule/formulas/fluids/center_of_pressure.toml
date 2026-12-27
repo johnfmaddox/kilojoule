@@ -21,3 +21,9 @@ A = { quantity = "area of the surface", units = "m^2", positive = true }
 [[examples]]
 given = { y_c = "1.5 m", I_c = "4.5 m^4", A = "6 m^2" }
 expect = { y_p = 2 }
+
+[[figures]]
+file = "figures/submerged_surface.svg"
+symbols = ["A", "y_p", "y_c"]
+caption = "The hydrostatic force on a tilted plane surface and its center of pressure"
+credit = "Drawn for kiloJoule, MIT license"

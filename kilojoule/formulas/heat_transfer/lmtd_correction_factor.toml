@@ -35,3 +35,8 @@ expect = { F = 0.803296 }
 [[examples]]
 given = { P = 0.4, R = 1 }
 expect = { F = 0.920937 }
+
+[[figures]]
+file = "figures/heat_exchangers.svg"
+caption = "Flow arrangements of heat exchangers: parallel flow, counterflow, cross-flow, and a shell with two tube passes"
+credit = "Drawn for kiloJoule, MIT license"

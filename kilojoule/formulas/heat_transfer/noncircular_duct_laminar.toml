@@ -53,3 +53,8 @@ equation = "Nu_D = 3.11"
 [[cases]]
 when = { shape = "equilateral triangle", surface = "isothermal" }
 equation = "Nu_D = 2.49"
+
+[[figures]]
+file = "figures/duct_sections.svg"
+caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
+credit = "Drawn for kiloJoule, MIT license"

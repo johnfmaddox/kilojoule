@@ -80,3 +80,9 @@ expect = { C = 6.53363 }
 [[examples]]
 given = { m_flux = "100 kg/s/m^2", X = 0.1, D_h = "0.5 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m" }
 expect = { C = 2.22342 }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+symbols = ["X", "m_flux", "D_h"]
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

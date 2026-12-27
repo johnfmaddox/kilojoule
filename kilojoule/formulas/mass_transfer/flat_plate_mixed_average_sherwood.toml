@@ -26,3 +26,9 @@ Shbar_L = { quantity = "average Sherwood number", latex = '\overline{\mathrm{Sh}
 Re_L = { quantity = "Reynolds number at the trailing edge", latex = '\mathrm{Re}_L', positive = true }
 Re_x_c = { quantity = "Reynolds number at transition", latex = '\mathrm{Re}_{x,c}' }
 Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
+
+[[figures]]
+file = "figures/wet_plate.svg"
+symbols = ["Shbar_L", "Re_L"]
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

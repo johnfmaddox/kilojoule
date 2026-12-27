@@ -26,3 +26,9 @@ Nubar_L = { quantity = "average Nusselt number, based on the wall spacing", late
 Ra_L = { quantity = "Rayleigh number, based on the wall spacing", latex = '\mathrm{Ra}_L', positive = true }
 H = { quantity = "cavity height", units = "m", positive = true }
 L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }
+
+[[figures]]
+file = "figures/enclosures.svg"
+symbols = ["H", "L", "Ra_L", "Nubar_L"]
+caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
+credit = "Drawn for kiloJoule, MIT license"

@@ -19,3 +19,9 @@ T_c_i = { quantity = "cold fluid inlet temperature", units = "K", positive = tru
 [[examples]]
 given = { C_min = 3000, T_h_i = 333.15, T_c_i = 303.15 }
 expect = { q_max = 90000 }
+
+[[figures]]
+file = "figures/exchanger_temperatures.svg"
+symbols = ["T_h_i", "T_c_i"]
+caption = "The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"
+credit = "Drawn for kiloJoule, MIT license"

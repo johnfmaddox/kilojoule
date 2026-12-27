@@ -19,3 +19,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { q = "2 m^2/s" }
 expect = { y_c = 0.741617 }
+
+[[figures]]
+file = "figures/specific_energy.svg"
+symbols = ["y_c"]
+caption = "Depth against specific energy for one flow rate per width"
+credit = "Drawn for kiloJoule, MIT license"

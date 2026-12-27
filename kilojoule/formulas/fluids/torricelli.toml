@@ -16,3 +16,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { h = "5 m" }
 expect = { V = 9.90285 }
+
+[[figures]]
+file = "figures/pitot_and_tank.svg"
+symbols = ["V", "h"]
+caption = "A Pitot-static tube in a stream, and a jet from an opening in a tank"
+credit = "Drawn for kiloJoule, MIT license"

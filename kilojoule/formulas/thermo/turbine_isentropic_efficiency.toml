@@ -24,3 +24,9 @@ h_e_s = { quantity = "specific enthalpy at the exit pressure and the inlet entro
 [[examples]]
 given = { h_i = 3000, h_e = 2500, h_e_s = 2400 }
 expect = { eta_t = 0.83333 }
+
+[[figures]]
+file = "figures/isentropic_efficiencies.svg"
+symbols = ["h_i", "h_e", "h_e_s"]
+caption = "Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression"
+credit = "Drawn for kiloJoule, MIT license"

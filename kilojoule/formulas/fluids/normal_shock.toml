@@ -60,3 +60,9 @@ expect = { ratio = 1.6875 }
 [[examples]]
 given = { Ma_1 = 2, gamma = 1.4, property = "stagnation pressure" }
 expect = { ratio = 0.720874 }
+
+[[figures]]
+file = "figures/shocks.svg"
+symbols = ["Ma_1"]
+caption = "A normal shock, an oblique shock on a wedge, and an expansion fan around a corner"
+credit = "Drawn for kiloJoule, MIT license"

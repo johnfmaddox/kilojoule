@@ -66,3 +66,9 @@ equation = "Nu = 4.23 + 0.8*(D_i/D_o - 0.25)"
 [[cases]]
 when = { heated = "outer", condition = "0.5 <= D_i/D_o <= 1" }
 equation = "Nu = 4.43 + 0.86*(D_i/D_o - 0.5)"
+
+[[figures]]
+file = "figures/annulus.svg"
+symbols = ["D_i", "D_o"]
+caption = "Flow in the annulus between two concentric tubes, with a heat flux at the inner surface and at the outer"
+credit = "Drawn for kiloJoule, MIT license"

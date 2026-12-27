@@ -19,3 +19,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { mu = "1e-3 Pa*s", Gamma_f = "0.1 kg/s/m", rho = "1000 kg/m^3" }
 expect = { delta_f = 0.000312752 }
+
+[[figures]]
+file = "figures/falling_film.svg"
+symbols = ["delta_f", "Gamma_f", "rho", "mu", "g"]
+caption = "A liquid film falling down a wall"
+credit = "Drawn for kiloJoule, MIT license"

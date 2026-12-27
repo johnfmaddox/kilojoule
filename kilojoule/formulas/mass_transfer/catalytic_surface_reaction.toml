@@ -25,3 +25,9 @@ C = { quantity = "total molar concentration", units = "kmol/m^3", positive = tru
 x_A_L = { quantity = "mole fraction of A at the outer edge of the layer", latex = 'x_{A,L}' }
 L = { quantity = "layer thickness", units = "m", positive = true }
 D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }
+
+[[figures]]
+file = "figures/reacting_layers.svg"
+symbols = ["N_A", "k_1", "x_A_L", "L"]
+caption = "Diffusion with a first-order reaction: at a catalytic surface under a still layer, and throughout a layer"
+credit = "Drawn for kiloJoule, MIT license"

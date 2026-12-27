@@ -36,3 +36,9 @@ expect = { k_eff = 1.34449 }
 [[examples]]
 given = { k_l = "0.679 W/m/K", k_w = "400 W/m/K", epsilon = 0.4, wick = "sintered spheres" }
 expect = { k_eff = 200.424 }
+
+[[figures]]
+file = "figures/wicks.svg"
+symbols = ["epsilon", "wick"]
+caption = "Two wicks: a wire screen and sintered spheres"
+credit = "Drawn for kiloJoule, MIT license"

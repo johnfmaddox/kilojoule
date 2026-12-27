@@ -43,3 +43,9 @@ expect = { ratio = 0.686531 }
 [[examples]]
 given = { N_1 = "1750 rpm", N_2 = "1450 rpm", D_ratio = 1.1, quantity = "power" }
 expect = { ratio = 0.916122 }
+
+[[figures]]
+file = "figures/pump_curves.svg"
+symbols = ["N_1", "N_2"]
+caption = "A pump's head against flow rate at two speeds, with the points that correspond"
+credit = "Drawn for kiloJoule, MIT license"

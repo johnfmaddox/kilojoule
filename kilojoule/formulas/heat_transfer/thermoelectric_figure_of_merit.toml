@@ -39,3 +39,8 @@ expect = { Z = 0.0015625 }
 [[examples]]
 given = { S = "200e-6 V/K", rho_e = "1e-5 ohm*m", k = "1.5 W/m/K", of = "material" }
 expect = { Z = 0.00266667 }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

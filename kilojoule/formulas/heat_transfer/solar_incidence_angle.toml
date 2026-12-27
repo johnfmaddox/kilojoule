@@ -28,3 +28,9 @@ gamma = { quantity = "azimuth of the surface: zero facing south, west positive",
 [[examples]]
 given = { phi = "38 deg", delta = "-13.62 deg", omega = "-22.5 deg", beta = "45 deg", gamma = "15 deg" }
 expect = { theta = 33.4832 }
+
+[[figures]]
+file = "figures/sun_angles.svg"
+symbols = ["theta", "beta", "gamma"]
+caption = "The sun's zenith angle, and its angle of incidence on a tilted surface"
+credit = "Drawn for kiloJoule, MIT license"

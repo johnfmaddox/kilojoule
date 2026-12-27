@@ -19,3 +19,9 @@ P_w = { quantity = "wetted perimeter", units = "m", latex = 'P', positive = true
 [[examples]]
 given = { A = "2 m^2", P_w = "4 m" }
 expect = { R_h = 0.5 }
+
+[[figures]]
+file = "figures/open_channel.svg"
+symbols = ["A", "P_w", "R_h"]
+caption = "Uniform flow in an open channel: along the channel, and its cross-section"
+credit = "Drawn for kiloJoule, MIT license"

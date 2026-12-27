@@ -20,3 +20,9 @@ d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', posi
 [[examples]]
 given = { epsilon = 0.4, d_p = "2 mm" }
 expect = { K = 3.95062e-09 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["d_p", "epsilon"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

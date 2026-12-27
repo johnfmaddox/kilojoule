@@ -25,3 +25,9 @@ gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', posit
 [[examples]]
 given = { beta = "40 deg", Ma_1 = 2, gamma = 1.4 }
 expect = { theta = 10.6229 }
+
+[[figures]]
+file = "figures/shocks.svg"
+symbols = ["Ma_1", "beta", "theta"]
+caption = "A normal shock, an oblique shock on a wedge, and an expansion fan around a corner"
+credit = "Drawn for kiloJoule, MIT license"

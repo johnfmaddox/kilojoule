@@ -23,3 +23,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { a_x = "2 m/s^2" }
 expect = { theta = 11.527 }
+
+[[figures]]
+file = "figures/rigid_body_liquid.svg"
+symbols = ["theta", "a_x", "a_z"]
+caption = "A liquid in an accelerating tank and in a rotating one"
+credit = "Drawn for kiloJoule, MIT license"

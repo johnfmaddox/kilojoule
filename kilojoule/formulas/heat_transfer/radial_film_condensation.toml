@@ -50,3 +50,9 @@ C = 0.729
 [[cases]]
 when = { geometry = "inside a horizontal tube, low vapor velocity" }
 C = 0.555
+
+[[figures]]
+file = "figures/condensation_tubes.svg"
+symbols = ["D", "T_sat", "T_s"]
+caption = "Film condensation on a horizontal tube, on a tier of tubes, and on a tube with fins"
+credit = "Drawn for kiloJoule, MIT license"

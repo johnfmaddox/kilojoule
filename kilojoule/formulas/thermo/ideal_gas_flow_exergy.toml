@@ -26,3 +26,9 @@ p_0 = { quantity = "pressure of the environment", units = "kPa", latex = 'p_0', 
 [[examples]]
 given = { c_p = "1.005 kJ/kg/K", T = "600 K", T_0 = "300 K", R = "0.287 kJ/kg/K", p = "800 kPa", p_0 = "100 kPa" }
 expect = { psi = 271.556 }
+
+[[figures]]
+file = "figures/exergy_stream.svg"
+symbols = ["psi", "T_0", "p_0", "T", "p"]
+caption = "A stream brought reversibly to the state of its environment: the work is its flow exergy"
+credit = "Drawn for kiloJoule, MIT license"

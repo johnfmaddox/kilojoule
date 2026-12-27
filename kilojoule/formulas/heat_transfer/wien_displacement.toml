@@ -23,3 +23,9 @@ T = { quantity = "absolute temperature of the surface", units = "K", positive = 
 [[examples]]
 given = { T = 5800 }
 expect = { lambda_max = 0.499616 }
+
+[[figures]]
+file = "figures/blackbody_spectrum.svg"
+symbols = ["T", "lambda_max"]
+caption = "The spectral emissive power of a blackbody at four temperatures, with the line of the peaks and a band of wavelengths"
+credit = "Drawn for kiloJoule, MIT license"

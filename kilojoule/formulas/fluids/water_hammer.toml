@@ -20,3 +20,9 @@ Delta_V = { quantity = "drop in the flow's velocity", units = "m/s", latex = '\D
 [[examples]]
 given = { rho = "1000 kg/m^3", a = "1191.37 m/s", Delta_V = "2 m/s" }
 expect = { Delta_p = 2.38274e+06 }
+
+[[figures]]
+file = "figures/water_hammer.svg"
+symbols = ["a", "Delta_p"]
+caption = "A pressure wave travelling up a pipe from a valve that has just closed"
+credit = "Drawn for kiloJoule, MIT license"

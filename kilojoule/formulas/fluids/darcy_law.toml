@@ -21,3 +21,9 @@ L = { quantity = "thickness of the medium along the flow", units = "m", positive
 [[examples]]
 given = { K = "1e-10 m^2", Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "0.1 m" }
 expect = { V = 0.001 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["V", "L", "Delta_p"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

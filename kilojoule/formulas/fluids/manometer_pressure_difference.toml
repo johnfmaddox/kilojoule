@@ -25,3 +25,9 @@ expect = { Delta_p = 24712.8 }
 [[examples]]
 given = { rho_m = "13600 kg/m^3", h = "0.76 m" }
 expect = { Delta_p = 101362 }
+
+[[figures]]
+file = "figures/hydrostatics.svg"
+symbols = ["rho", "h", "rho_m"]
+caption = "Pressure at a depth, and a U-tube manometer"
+credit = "Drawn for kiloJoule, MIT license"

@@ -68,3 +68,9 @@ expect = { p = 2511.02 }
 [[examples]]
 given = { h = "40 km" }
 expect = { p = 277.522 }
+
+[[figures]]
+file = "figures/standard_atmosphere.svg"
+symbols = ["p", "h"]
+caption = "Temperature and pressure of the standard atmosphere against altitude"
+credit = "Drawn for kiloJoule, MIT license"

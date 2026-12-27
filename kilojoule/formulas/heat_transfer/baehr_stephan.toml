@@ -29,3 +29,9 @@ surface = "isothermal"
 Nubar_D = { quantity = "average Nusselt number from the inlet to x", latex = '\overline{\mathrm{Nu}}_D', positive = true }
 Gz_D = { quantity = "Graetz number", latex = '\mathrm{Gz}_D', positive = true }
 Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["Nubar_D", "Gz_D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

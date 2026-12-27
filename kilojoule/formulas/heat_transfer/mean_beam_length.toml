@@ -60,3 +60,9 @@ expect = { L_e = 0.95 }
 [[examples]]
 given = { V = 1, A = 6, geometry = "any shape" }
 expect = { L_e = 0.6 }
+
+[[figures]]
+file = "figures/gas_layer.svg"
+symbols = ["L_e"]
+caption = "Radiation through a layer of absorbing gas, and from a gas volume to its enclosure"
+credit = "Drawn for kiloJoule, MIT license"

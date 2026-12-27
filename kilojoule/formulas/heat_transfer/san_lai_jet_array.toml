@@ -51,3 +51,9 @@ expect = { Nu_0 = 46.2081 }
 [[examples]]
 given = { Re_D = 2e4, H = "50 mm", S = "120 mm", D = "10 mm" }
 expect = { Nu_0 = 48.0696 }
+
+[[figures]]
+file = "figures/jet_arrays.svg"
+symbols = ["H", "D"]
+caption = "An array of round jets striking a plate, from the side, where the spent fluid leaves as a cross flow, and the nozzles' pattern from above"
+credit = "Drawn for kiloJoule, MIT license"

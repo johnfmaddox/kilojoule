@@ -17,3 +17,9 @@ V = { quantity = "velocity", units = "m/s" }
 [[examples]]
 given = { f = "40 Hz", L = "0.05 m", V = "10 m/s" }
 expect = { St = 0.2 }
+
+[[figures]]
+file = "figures/vortex_street.svg"
+symbols = ["f", "V"]
+caption = "Vortices shed in turn from the two sides of a cylinder"
+credit = "Drawn for kiloJoule, MIT license"

@@ -22,3 +22,8 @@ T_2 = { quantity = "temperature of boundary 2", units = "K" }
 [[examples]]
 given = { S = 2.5, k = 0.5, T_1 = 350, T_2 = 280 }
 expect = { q = 87.5 }
+
+[[figures]]
+file = "figures/shape_factors.svg"
+caption = "The systems of the shape factors: each boundary at T_1 (red) or T_2 (blue), in a medium of conductivity k"
+credit = "Drawn for kiloJoule, MIT license"

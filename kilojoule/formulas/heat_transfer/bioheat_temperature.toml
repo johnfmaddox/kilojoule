@@ -29,3 +29,9 @@ x = { quantity = "distance from the surface at T_1", units = "m" }
 [[examples]]
 given = { T_eq = "310.539 K", T_1 = "307.15 K", T_2 = "300.15 K", m_b = "60 1/m", L = "0.03 m", x = "0.01 m" }
 expect = { T = 306.552 }
+
+[[figures]]
+file = "figures/bioheat_layer.svg"
+symbols = ["T_1", "T_2", "L", "x", "T_eq"]
+caption = "A layer of perfused tissue between two surfaces of known temperature"
+credit = "Drawn for kiloJoule, MIT license"

@@ -37,3 +37,9 @@ equation = "k_eff = k*0.386*(Pr/(0.861 + Pr))**(1/4)*Ra**(1/4)"
 [[cases]]
 when = { geometry = "spheres", condition = "0.7 <= Pr <= 4000 and Ra <= 1e4" }
 equation = "k_eff = k*0.74*(Pr/(0.861 + Pr))**(1/4)*Ra**(1/4)"
+
+[[figures]]
+file = "figures/concentric_gap.svg"
+symbols = ["k_eff"]
+caption = "Free convection in the gap between concentric cylinders, or spheres, at two temperatures"
+credit = "Drawn for kiloJoule, MIT license"

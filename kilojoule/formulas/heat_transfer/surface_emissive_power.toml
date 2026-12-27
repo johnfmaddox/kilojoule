@@ -23,3 +23,9 @@ T = { quantity = "absolute temperature of the surface", units = "K", positive = 
 [[examples]]
 given = { epsilon = 0.8, T = 500 }
 expect = { E = 2835.187 }
+
+[[figures]]
+file = "figures/surface_radiation.svg"
+symbols = ["E", "epsilon", "T"]
+caption = "Radiation at a surface: what becomes of the irradiation G, and the radiosity J that leaves an opaque surface"
+credit = "Drawn for kiloJoule, MIT license"

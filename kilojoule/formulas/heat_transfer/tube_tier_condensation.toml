@@ -24,3 +24,9 @@ hbar_DN = { quantity = "average coefficient over the N tubes", units = "W/m^2/K"
 hbar_D = { quantity = "coefficient of the top tube", units = "W/m^2/K", latex = '\overline{h}_D', positive = true }
 N = { quantity = "number of tubes in the tier", positive = true }
 n = { quantity = "exponent", positive = true, default = 0.25 }
+
+[[figures]]
+file = "figures/condensation_tubes.svg"
+symbols = ["N"]
+caption = "Film condensation on a horizontal tube, on a tier of tubes, and on a tube with fins"
+credit = "Drawn for kiloJoule, MIT license"

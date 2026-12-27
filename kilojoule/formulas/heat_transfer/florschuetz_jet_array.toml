@@ -51,3 +51,9 @@ expect = { Nu_D = 45.1982 }
 [[examples]]
 given = { Re_D = 1e4, Pr = 0.7, H = "20 mm", S_x = "50 mm", S_y = "50 mm", D = "10 mm", G_c = "10 kg/m^2/s", G_j = "50 kg/m^2/s", arrangement = "staggered" }
 expect = { Nu_D = 42.5426 }
+
+[[figures]]
+file = "figures/jet_arrays.svg"
+symbols = ["H", "S_x", "S_y", "D", "G_c", "G_j", "arrangement"]
+caption = "An array of round jets striking a plate, from the side, where the spent fluid leaves as a cross flow, and the nozzles' pattern from above"
+credit = "Drawn for kiloJoule, MIT license"

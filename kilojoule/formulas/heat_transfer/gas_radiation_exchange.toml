@@ -28,3 +28,9 @@ T_s = { quantity = "temperature of the surface", units = "K", positive = true }
 [[examples]]
 given = { A_s = 1, epsilon_g = 0.2, alpha_g = 0.15, T_g = 1000, T_s = 500 }
 expect = { q_net = 10809.151 }
+
+[[figures]]
+file = "figures/gas_layer.svg"
+symbols = ["T_g", "T_s", "epsilon_g", "alpha_g"]
+caption = "Radiation through a layer of absorbing gas, and from a gas volume to its enclosure"
+credit = "Drawn for kiloJoule, MIT license"

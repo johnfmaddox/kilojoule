@@ -63,3 +63,9 @@ expect = { alpha_v = 0.983359 }
 [[examples]]
 given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", model = "Baroczy" }
 expect = { alpha_v = 0.951198 }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+symbols = ["alpha_v", "X"]
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

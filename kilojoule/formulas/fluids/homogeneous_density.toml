@@ -21,3 +21,9 @@ rho_h = { quantity = "homogeneous density", units = "kg/m^3", latex = '\rho_h', 
 X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
 rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
 rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+symbols = ["X"]
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

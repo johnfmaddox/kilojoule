@@ -26,3 +26,9 @@ expect = { F = 0.367658 }
 [[examples]]
 given = { lambda_2 = 2, T = 1000 }
 expect = { F = 0.066730 }
+
+[[figures]]
+file = "figures/blackbody_spectrum.svg"
+symbols = ["T", "lambda_1", "lambda_2"]
+caption = "The spectral emissive power of a blackbody at four temperatures, with the line of the peaks and a band of wavelengths"
+credit = "Drawn for kiloJoule, MIT license"

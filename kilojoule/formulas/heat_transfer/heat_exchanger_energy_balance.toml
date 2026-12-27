@@ -39,3 +39,9 @@ expect = { q = 60000 }
 [[examples]]
 given = { fluid = "cold", mdot_c = 0.5, c_p_c = 4000, T_c_i = 293.15, T_c_o = 323.15 }
 expect = { q = 60000 }
+
+[[figures]]
+file = "figures/exchanger_temperatures.svg"
+symbols = ["T_h_i", "T_h_o", "T_c_i", "T_c_o"]
+caption = "The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"
+credit = "Drawn for kiloJoule, MIT license"

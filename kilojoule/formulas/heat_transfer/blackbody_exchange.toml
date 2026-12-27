@@ -25,3 +25,8 @@ T_j = { quantity = "temperature of surface j", units = "K", positive = true }
 [[examples]]
 given = { A_i = 1, F_ij = 0.2, T_i = 500, T_j = 300 }
 expect = { q_ij = 616.9367 }
+
+[[figures]]
+file = "figures/radiation_networks.svg"
+caption = "Two surfaces that form an enclosure and the network between them, with a reradiating surface as a third node"
+credit = "Drawn for kiloJoule, MIT license"

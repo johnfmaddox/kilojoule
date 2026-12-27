@@ -27,3 +27,9 @@ T_sur = { quantity = "temperature of the surroundings", units = "K", positive = 
 [[examples]]
 given = { epsilon = 0.8, A_s = 2, T_s = 500, T_sur = 300 }
 expect = { q_rad = 4935.494 }
+
+[[figures]]
+file = "figures/radiation_shield.svg"
+symbols = ["A_s", "T_s", "T_sur", "epsilon"]
+caption = "A radiation shield between two large planes, and a small surface in large surroundings"
+credit = "Drawn for kiloJoule, MIT license"

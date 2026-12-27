@@ -27,3 +27,9 @@ C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
 [[examples]]
 given = { b = "3 m", a = "0.2 m", y_1 = "2 m" }
 expect = { Vdot = 2.22543 }
+
+[[figures]]
+file = "figures/weirs_and_gate.svg"
+symbols = ["a", "y_1"]
+caption = "A sharp-crested weir, a V-notch, a broad-crested weir and a sluice gate"
+credit = "Drawn for kiloJoule, MIT license"

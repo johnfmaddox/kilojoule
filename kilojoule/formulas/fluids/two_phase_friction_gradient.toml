@@ -25,3 +25,8 @@ C = { quantity = "Chisholm's parameter, the interaction of the phases" }
 [[examples]]
 given = { dp_dz_l = "1 kPa/m", dp_dz_v = "4 kPa/m", C = 10 }
 expect = { dp_dz = 25000.0 }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

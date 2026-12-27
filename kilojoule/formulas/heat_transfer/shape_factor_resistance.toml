@@ -19,3 +19,8 @@ k = { quantity = "thermal conductivity of the medium", units = "W/m/K", positive
 [[examples]]
 given = { S = 2.5, k = 0.5 }
 expect = { R_t = 0.8 }
+
+[[figures]]
+file = "figures/shape_factors.svg"
+caption = "The systems of the shape factors: each boundary at T_1 (red) or T_2 (blue), in a medium of conductivity k"
+credit = "Drawn for kiloJoule, MIT license"

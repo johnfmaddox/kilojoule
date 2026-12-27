@@ -21,3 +21,9 @@ k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
 [[examples]]
 given = { k = 2, dT_dx = -100 }
 expect = { q_x = 200 }
+
+[[figures]]
+file = "figures/rate_laws.svg"
+symbols = ["q_x", "dT_dx", "k"]
+caption = "The three rate laws: conduction through a solid, convection from a surface to a fluid, radiation between a surface and its surroundings"
+credit = "Drawn for kiloJoule, MIT license"

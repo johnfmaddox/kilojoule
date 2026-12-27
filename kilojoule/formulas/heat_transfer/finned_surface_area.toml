@@ -19,3 +19,9 @@ A_b = { quantity = "area of the exposed base (the prime surface)", units = "m^2"
 [[examples]]
 given = { N = 10, A_f = 0.002, A_b = 0.03 }
 expect = { A_t = 0.05 }
+
+[[figures]]
+file = "figures/fin_array.svg"
+symbols = ["A_t", "N", "A_f", "A_b"]
+caption = "An array of fins on a base: the area of the fins, the exposed base between them, and the contact at each fin's root"
+credit = "Drawn for kiloJoule, MIT license"

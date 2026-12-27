@@ -31,3 +31,9 @@ C_sf = { quantity = "surface-fluid coefficient", latex = 'C_{s,f}', positive = t
 Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
 n = { quantity = "Prandtl number exponent (1 for water, 1.7 for other liquids)", positive = true, default = 1 }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+symbols = ["q_s", "Delta_T_e"]
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

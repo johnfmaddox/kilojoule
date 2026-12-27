@@ -27,3 +27,9 @@ Ar = { quantity = "Archimedes number", latex = '\mathrm{Ar}', positive = true }
 [[examples]]
 given = { mu = "1.8e-5 Pa*s", rho = "1.2 kg/m^3", d_p = "0.5 mm", rho_p = "2500 kg/m^3" }
 expect = { V_mf = 0.18846 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["d_p"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

@@ -38,3 +38,9 @@ equation = "Nu_x = Nu_x_0/(1 - (xi/x)**(3/4))**(1/3)"
 [[cases]]
 when = { regime = "turbulent" }
 equation = "Nu_x = Nu_x_0/(1 - (xi/x)**(9/10))**(1/9)"
+
+[[figures]]
+file = "figures/unheated_start.svg"
+symbols = ["xi", "x"]
+caption = "A flat plate with an unheated starting length: the thermal boundary layer starts where the heating does"
+credit = "Drawn for kiloJoule, MIT license"

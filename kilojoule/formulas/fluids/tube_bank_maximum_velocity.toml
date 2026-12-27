@@ -40,3 +40,9 @@ equation = "V_max = S_T/(S_T - D)*V"
 [[cases]]
 when = { arrangement = "staggered", condition = "(S_L**2 + (S_T/2)**2)**(1/2) < (S_T + D)/2" }
 equation = "V_max = S_T/(2*((S_L**2 + (S_T/2)**2)**(1/2) - D))*V"
+
+[[figures]]
+file = "figures/tube_bank.svg"
+symbols = ["S_T", "S_L", "D", "V", "arrangement"]
+caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
+credit = "Drawn for kiloJoule, MIT license"

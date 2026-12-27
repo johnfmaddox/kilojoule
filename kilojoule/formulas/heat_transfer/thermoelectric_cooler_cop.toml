@@ -28,3 +28,9 @@ M_z = { quantity = "sqrt(1 + Z T_avg)", latex = "M", positive = true }
 [[examples]]
 given = { Z = "0.0015625 1/K", T_h = "300 K", T_c = "270 K" }
 expect = { COP = 0.372309 }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+symbols = ["T_h", "T_c"]
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

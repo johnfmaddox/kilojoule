@@ -28,3 +28,9 @@ M_z = { quantity = "sqrt(1 + Z T_avg), the best load over the module's resistanc
 [[examples]]
 given = { Z = "0.0015625 1/K", T_h = "500 K", T_c = "300 K" }
 expect = { eta = 0.058622 }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+symbols = ["T_h", "T_c"]
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

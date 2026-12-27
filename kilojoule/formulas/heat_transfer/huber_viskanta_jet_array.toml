@@ -28,3 +28,9 @@ D = { quantity = "nozzle diameter", units = "m", positive = true }
 [[examples]]
 given = { Re_D = 1e4, Pr = 0.7, H = "20 mm", S = "50 mm", D = "10 mm" }
 expect = { Nubar_D = 50.1126 }
+
+[[figures]]
+file = "figures/jet_arrays.svg"
+symbols = ["H", "D"]
+caption = "An array of round jets striking a plate, from the side, where the spent fluid leaves as a cross flow, and the nozzles' pattern from above"
+credit = "Drawn for kiloJoule, MIT license"

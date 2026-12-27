@@ -27,3 +27,9 @@ A = { quantity = "area of the surface", units = "m^2", positive = true }
 [[examples]]
 given = { T = 500, J = 3000, epsilon = 0.8, A = 2 }
 expect = { q = 4351.8745 }
+
+[[figures]]
+file = "figures/surface_radiation.svg"
+symbols = ["J", "epsilon", "T"]
+caption = "Radiation at a surface: what becomes of the irradiation G, and the radiosity J that leaves an opaque surface"
+credit = "Drawn for kiloJoule, MIT license"

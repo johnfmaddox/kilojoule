@@ -48,3 +48,9 @@ expect = { N = 0.104938 }
 [[examples]]
 given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", m_flux = "50 kg/s/m^2", D = "0.015 m", orientation = "horizontal" }
 expect = { N = 0.130714 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

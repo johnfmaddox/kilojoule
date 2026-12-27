@@ -20,3 +20,9 @@ interface = "solubility"
 C_A = { quantity = "molar concentration of A in the solid at the surface", units = "kmol/m^3", latex = 'C_A(0)' }
 S = { quantity = "solubility", units = "kmol/m^3/bar", positive = true }
 p_A = { quantity = "partial pressure of A in the gas", units = "bar", latex = 'p_A(0)' }
+
+[[figures]]
+file = "figures/diffusion_wall.svg"
+symbols = ["C_A", "S", "p_A"]
+caption = "Steady diffusion of a species through a wall, and the three laws for its concentration where a gas meets a solid or a liquid"
+credit = "Drawn for kiloJoule, MIT license"

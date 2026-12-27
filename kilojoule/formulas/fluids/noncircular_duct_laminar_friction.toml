@@ -35,3 +35,8 @@ equation = "f = 96/Re_D"
 [[cases]]
 when = { shape = "equilateral triangle" }
 equation = "f = 53/Re_D"
+
+[[figures]]
+file = "figures/duct_sections.svg"
+caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
+credit = "Drawn for kiloJoule, MIT license"

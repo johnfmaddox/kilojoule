@@ -20,3 +20,8 @@ A = { quantity = "area of the interface", units = "m^2", positive = true }
 [[examples]]
 given = { R_tc = 1e-4, A = 0.01 }
 expect = { R_t = 0.01 }
+
+[[figures]]
+file = "figures/contact_joint.svg"
+caption = "Two rough surfaces pressed together: solid spots and gaps"
+credit = "Drawn for kiloJoule, MIT license"

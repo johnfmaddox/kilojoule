@@ -42,3 +42,9 @@ equation = "Nubar_L = Nubar_L_90*sin(tau)**(1/4)"
 [[cases]]
 when = "90 <= tau < 180"
 equation = "Nubar_L = 1 + (Nubar_L_90 - 1)*sin(tau)"
+
+[[figures]]
+file = "figures/enclosures.svg"
+symbols = ["H", "L", "tau", "Nubar_L"]
+caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
+credit = "Drawn for kiloJoule, MIT license"

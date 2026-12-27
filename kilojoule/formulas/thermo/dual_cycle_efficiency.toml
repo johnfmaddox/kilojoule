@@ -23,3 +23,9 @@ gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', posit
 [[examples]]
 given = { r = 16, r_c = 1.5, r_p = 1.6, gamma = 1.4 }
 expect = { eta = 0.650447 }
+
+[[figures]]
+file = "figures/reciprocating_cycles.svg"
+symbols = ["r", "r_c", "r_p"]
+caption = "Pressure against volume for the air-standard Otto, Diesel and dual cycles"
+credit = "Drawn for kiloJoule, MIT license"

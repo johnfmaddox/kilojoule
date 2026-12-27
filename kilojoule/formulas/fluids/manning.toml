@@ -26,3 +26,9 @@ S_0 = { quantity = "slope of the channel bed, the drop per length", latex = 'S_0
 [[examples]]
 given = { n = 0.013, R_h = "0.5 m", S_0 = 0.001 }
 expect = { V = 1.53239 }
+
+[[figures]]
+file = "figures/open_channel.svg"
+symbols = ["V", "S_0", "R_h"]
+caption = "Uniform flow in an open channel: along the channel, and its cross-section"
+credit = "Drawn for kiloJoule, MIT license"

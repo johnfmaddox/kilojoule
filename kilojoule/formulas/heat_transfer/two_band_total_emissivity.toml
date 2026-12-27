@@ -23,3 +23,9 @@ T = { quantity = "temperature of the surface (of the source, for absorptivity)",
 [[examples]]
 given = { epsilon_1 = 0.1, epsilon_2 = 0.8, lambda_c = 2, T = 1000 }
 expect = { epsilon = 0.753289 }
+
+[[figures]]
+file = "figures/blackbody_spectrum.svg"
+symbols = ["T"]
+caption = "The spectral emissive power of a blackbody at four temperatures, with the line of the peaks and a band of wavelengths"
+credit = "Drawn for kiloJoule, MIT license"

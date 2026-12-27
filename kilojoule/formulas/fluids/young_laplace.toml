@@ -19,3 +19,9 @@ R = { quantity = "radius of the drop or bubble", units = "m", positive = true }
 [[examples]]
 given = { sigma = "0.0728 N/m", R = "1 mm" }
 expect = { Delta_p = 145.6 }
+
+[[figures]]
+file = "figures/surface_tension.svg"
+symbols = ["sigma", "Delta_p", "R"]
+caption = "Capillary rise in a tube, and the pressure inside a drop"
+credit = "Drawn for kiloJoule, MIT license"

@@ -26,3 +26,8 @@ A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = t
 [[examples]]
 given = { Re_A = 500, epsilon = 0.5, A = "25 cm^2" }
 expect = { L_h = 1.09261 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

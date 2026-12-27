@@ -21,3 +21,9 @@ Re_delta = { quantity = "film Reynolds number", latex = '\mathrm{Re}_\delta', po
 m_dot = { quantity = "condensate mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
 mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
 b = { quantity = "width of the surface", units = "m", positive = true }
+
+[[figures]]
+file = "figures/film_condensation.svg"
+symbols = ["m_dot", "b"]
+caption = "Film condensation on a vertical plate: the condensate film thickens as it runs down"
+credit = "Drawn for kiloJoule, MIT license"

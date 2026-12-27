@@ -24,3 +24,9 @@ dp_dz = { quantity = "frictional pressure gradient (a pressure drop per length)"
 dp_dz_lo = { quantity = "frictional pressure gradient of all the flow as liquid", units = "Pa/m", latex = '\left(dp/dz\right)_{lo}', positive = true }
 dp_dz_vo = { quantity = "frictional pressure gradient of all the flow as vapor", units = "Pa/m", latex = '\left(dp/dz\right)_{vo}', positive = true }
 X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+symbols = ["X"]
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

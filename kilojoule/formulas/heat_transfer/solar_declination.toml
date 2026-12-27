@@ -25,3 +25,9 @@ delta_0 = "23.45 deg"
 [symbols]
 delta = { quantity = "declination, positive north", units = "deg", latex = '\delta' }
 n = { quantity = "day of the year", positive = true }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["delta", "n"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"

@@ -29,3 +29,9 @@ A_cb = { quantity = "cross-sectional area of a fin at its base", units = "m^2", 
 [[examples]]
 given = { N = 100, A_f = 0.001, A_t = 0.12, eta_f = 0.9, h = 100, R_tc = 1e-4, A_cb = 1e-5 }
 expect = { eta_oc = 0.561404 }
+
+[[figures]]
+file = "figures/fin_array.svg"
+symbols = ["A_t", "N", "A_f", "R_tc", "h"]
+caption = "An array of fins on a base: the area of the fins, the exposed base between them, and the contact at each fin's root"
+credit = "Drawn for kiloJoule, MIT license"

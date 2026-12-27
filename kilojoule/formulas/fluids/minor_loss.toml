@@ -21,3 +21,9 @@ V = { quantity = "mean velocity in the pipe", units = "m/s" }
 [[examples]]
 given = { K_L = 0.9, rho = "1000 kg/m^3", V = "2 m/s" }
 expect = { Delta_p = 1800 }
+
+[[figures]]
+file = "figures/area_change.svg"
+symbols = ["V"]
+caption = "A sudden expansion and a sudden contraction of a pipe"
+credit = "Drawn for kiloJoule, MIT license"

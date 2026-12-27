@@ -23,3 +23,8 @@ F_ji = { quantity = "view factor from j to i", latex = "F_{ji}" }
 [[examples]]
 given = { A_i = 1, A_j = 4, F_ij = 0.8 }
 expect = { F_ji = 0.2 }
+
+[[figures]]
+file = "figures/radiation_networks.svg"
+caption = "Two surfaces that form an enclosure and the network between them, with a reradiating surface as a third node"
+credit = "Drawn for kiloJoule, MIT license"

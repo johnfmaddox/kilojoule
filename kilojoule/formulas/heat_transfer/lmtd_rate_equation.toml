@@ -22,3 +22,9 @@ Delta_T_lm = { quantity = "log mean temperature difference", units = "K" }
 given = { U = 131.8, A = 50, Delta_T_lm = 10.9229 }
 expect = { q = 71982 }
 tolerance = 0.001
+
+[[figures]]
+file = "figures/exchanger_temperatures.svg"
+symbols = ["Delta_T_lm"]
+caption = "The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"
+credit = "Drawn for kiloJoule, MIT license"

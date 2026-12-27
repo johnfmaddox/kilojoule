@@ -25,3 +25,9 @@ expect = { Pdot = 1.81481e+06 }
 [[examples]]
 given = { C_P = 0.45, rho = "1.225 kg/m^3", A = "5000 m^2", V = "10 m/s" }
 expect = { Pdot = 1.37812e+06 }
+
+[[figures]]
+file = "figures/turbomachines.svg"
+symbols = ["A", "V"]
+caption = "A centrifugal impeller with its outlet velocities, and the stream tube through a wind turbine"
+credit = "Drawn for kiloJoule, MIT license"

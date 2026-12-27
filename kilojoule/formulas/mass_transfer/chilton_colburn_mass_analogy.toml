@@ -25,3 +25,8 @@ convection = "forced"
 St_m = { quantity = "mass transfer Stanton number", latex = '\mathrm{St}_m', positive = true }
 C_f = { quantity = "friction coefficient", latex = 'C_f', positive = true }
 Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
+
+[[figures]]
+file = "figures/wet_plate.svg"
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

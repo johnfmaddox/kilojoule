@@ -41,3 +41,9 @@ expect = { h_c = 9009.17 }
 [[examples]]
 given = { k_s = "150 W/m/K", m_s = 0.1, sigma_s = "2 um", P = "1 MPa", E_c = "110 GPa", deformation = "elastic" }
 expect = { h_c = 2558.4 }
+
+[[figures]]
+file = "figures/contact_joint.svg"
+symbols = ["P", "sigma_s", "m_s"]
+caption = "Two rough surfaces pressed together: solid spots and gaps"
+credit = "Drawn for kiloJoule, MIT license"

@@ -21,3 +21,9 @@ Delta_rho_A_lm = { quantity = "log mean vapor density difference", units = "kg/m
 rho_A_s = { quantity = "vapor density at the surface", units = "kg/m^3", latex = '\rho_{A,s}' }
 rho_A_m_i = { quantity = "mean vapor density at the inlet", units = "kg/m^3", latex = '\rho_{A,m,i}' }
 rho_A_m_o = { quantity = "mean vapor density at the outlet", units = "kg/m^3", latex = '\rho_{A,m,o}' }
+
+[[figures]]
+file = "figures/wet_tube.svg"
+symbols = ["rho_A_s", "rho_A_m_i"]
+caption = "Flow through a tube with a wet or subliming wall: the mean vapor density rises along it toward the density at the wall"
+credit = "Drawn for kiloJoule, MIT license"

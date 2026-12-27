@@ -19,3 +19,9 @@ D = { quantity = "diameter of the larger pipe", units = "m", positive = true }
 [[examples]]
 given = { d = "0.05 m", D = "0.1 m" }
 expect = { K_L = 0.5625 }
+
+[[figures]]
+file = "figures/area_change.svg"
+symbols = ["d", "D"]
+caption = "A sudden expansion and a sudden contraction of a pipe"
+credit = "Drawn for kiloJoule, MIT license"

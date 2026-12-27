@@ -22,3 +22,8 @@ rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l'
 sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
 h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
 mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"

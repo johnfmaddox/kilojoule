@@ -27,3 +27,9 @@ omega = { quantity = "humidity ratio, mass of water vapor per mass of dry air", 
 [[examples]]
 given = { T = "298.15 K", omega = 0.01 }
 expect = { h = 50.625 }
+
+[[figures]]
+file = "figures/psychrometric_chart.svg"
+symbols = ["omega", "T"]
+caption = "Humidity ratio against temperature at several relative humidities, at one atmosphere"
+credit = "Drawn for kiloJoule, MIT license"

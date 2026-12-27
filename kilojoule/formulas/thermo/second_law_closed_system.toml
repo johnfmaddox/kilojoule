@@ -26,3 +26,9 @@ S_gen = { quantity = "entropy generated", units = "kJ/K" }
 [[examples]]
 given = { m = 2, s_1 = 1.2, s_2 = 1.5, Q = 100, T_b = 300 }
 expect = { S_gen = 0.26667 }
+
+[[figures]]
+file = "figures/energy_balances.svg"
+symbols = ["Q", "m", "T_b"]
+caption = "A closed system and a control volume in steady flow: the heat, work and mass that cross each boundary"
+credit = "Drawn for kiloJoule, MIT license"

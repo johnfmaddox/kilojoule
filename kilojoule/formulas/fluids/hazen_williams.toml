@@ -26,3 +26,9 @@ D = { quantity = "pipe diameter", units = "m", positive = true }
 [[examples]]
 given = { L = "100 m", Vdot = "0.01 m^3/s", C_HW = 130, D = "0.1 m" }
 expect = { h_L = 1.90345 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

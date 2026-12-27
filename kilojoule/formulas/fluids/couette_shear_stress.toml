@@ -20,3 +20,9 @@ h = { quantity = "thickness of the fluid layer", units = "m", positive = true }
 [[examples]]
 given = { mu = "0.1 Pa*s", V = "2 m/s", h = "0.001 m" }
 expect = { tau = 200 }
+
+[[figures]]
+file = "figures/laminar_flows.svg"
+symbols = ["h", "V", "mu"]
+caption = "Laminar flow in a tube, between plates, with a sliding plate, and in an annulus"
+credit = "Drawn for kiloJoule, MIT license"

@@ -20,3 +20,8 @@ w_t = { quantity = "work out of the turbine per unit mass", units = "kJ/kg", lat
 [[examples]]
 given = { w_c = "250 kJ/kg", w_t = "600 kJ/kg" }
 expect = { bwr = 0.416667 }
+
+[[figures]]
+file = "figures/brayton_cycle.svg"
+caption = "Temperature against entropy for the air-standard Brayton cycle"
+credit = "Drawn for kiloJoule, MIT license"

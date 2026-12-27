@@ -27,3 +27,9 @@ Ra_S = { quantity = "Rayleigh number, based on the spacing", latex = '\mathrm{Ra
 S = { quantity = "plate spacing", units = "m", positive = true }
 L = { quantity = "plate length", units = "m", positive = true }
 theta = { quantity = "tilt of the channel from the vertical", units = "deg", latex = '\theta' }
+
+[[figures]]
+file = "figures/plate_channel.svg"
+symbols = ["S", "L", "theta", "Ra_S", "Nubar_S"]
+caption = "Free convection between parallel plates: a vertical channel and a tilted one"
+credit = "Drawn for kiloJoule, MIT license"

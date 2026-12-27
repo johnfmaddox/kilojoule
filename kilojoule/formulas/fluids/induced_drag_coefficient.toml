@@ -20,3 +20,9 @@ e_o = { quantity = "span efficiency: 1 for an elliptical lift distribution", lat
 [[examples]]
 given = { C_L = 0.8, AR = 8, e_o = 0.9 }
 expect = { C_Di = 0.0282942 }
+
+[[figures]]
+file = "figures/wing.svg"
+symbols = ["AR"]
+caption = "An airfoil at an angle of attack, and a wing's planform"
+credit = "Drawn for kiloJoule, MIT license"

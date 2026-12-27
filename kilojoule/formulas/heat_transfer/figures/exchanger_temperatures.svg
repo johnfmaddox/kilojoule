@@ -1,0 +1,1423 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="417.6pt" height="194.4pt" viewBox="0 0 417.6 194.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 194.4 
+L 417.6 194.4 
+L 417.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 17.5 176.9 
+L 206.3 176.9 
+L 206.3 17.851 
+L 17.5 17.851 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <!-- position along the exchanger -->
+     <g style="fill: #1a1a1a" transform="translate(58.618281 187.751) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-exchanger_temperatures-1" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-2" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-3" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-4" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-5" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-6" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-7" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-8" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-9" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-10" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-11" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-12" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-13" d="M 3302 0 
+L 3302 198 
+C 2957 198 2842 211 2694 397 
+L 1837 1504 
+C 2029 1747 2272 2061 2426 2227 
+C 2624 2458 2886 2554 3187 2560 
+L 3187 2758 
+C 3021 2746 2829 2739 2662 2739 
+C 2470 2739 2131 2752 2048 2758 
+L 2048 2560 
+C 2182 2547 2234 2464 2234 2362 
+C 2234 2259 2170 2176 2138 2138 
+L 1741 1638 
+L 1242 2285 
+C 1184 2349 1184 2362 1184 2400 
+C 1184 2496 1280 2554 1408 2560 
+L 1408 2758 
+L 717 2739 
+C 582 2739 282 2746 109 2758 
+L 109 2560 
+C 557 2560 563 2554 864 2170 
+L 1498 1344 
+C 1197 960 1197 947 896 582 
+C 589 211 211 198 77 198 
+L 77 0 
+C 243 13 442 19 608 19 
+L 1216 0 
+L 1216 198 
+C 1075 218 1030 301 1030 397 
+C 1030 538 1216 749 1606 1210 
+L 2093 570 
+C 2144 499 2227 397 2227 358 
+C 2227 301 2170 205 1997 198 
+L 1997 0 
+L 2688 19 
+C 2861 19 3110 13 3302 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-14" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-15" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-exchanger_temperatures-1"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(58.390625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-3" transform="translate(108.390625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(147.796875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(175.59375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(214.5 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(242.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(292.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(347.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(381.1875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(431.1875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(458.984375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(508.984375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(564.578125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(614.578125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(647.875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(686.78125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(742.375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(786.78125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(820.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-13" transform="translate(864.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-14" transform="translate(917.28125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(958.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(1014.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(1064.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(1120.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(1170.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(1214.484375 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <!-- temperature -->
+     <g style="fill: #1a1a1a" transform="translate(11.850469 120.186047) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-exchanger_temperatures-16" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-17" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-exchanger_temperatures-5"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(38.90625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(83.3125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-1" transform="translate(166.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(225 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(269.40625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(308.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(358.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(397.515625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(453.109375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(492.3125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 24.492593 37.732125 
+L 27.455556 39.818138 
+L 30.418519 41.827799 
+L 33.381481 43.763904 
+L 36.344444 45.629145 
+L 39.307407 47.426115 
+L 42.27037 49.157313 
+L 45.233333 50.825147 
+L 48.196296 52.431936 
+L 51.159259 53.979914 
+L 54.122222 55.471233 
+L 57.085185 56.907968 
+L 60.048148 58.292116 
+L 63.011111 59.625603 
+L 65.974074 60.910281 
+L 68.937037 62.147939 
+L 71.9 63.340297 
+L 74.862963 64.489012 
+L 77.825926 65.595683 
+L 80.788889 66.661848 
+L 83.751852 67.688989 
+L 86.714815 68.678536 
+L 89.677778 69.631864 
+L 92.640741 70.550299 
+L 95.603704 71.435117 
+L 98.566667 72.28755 
+L 101.52963 73.108783 
+L 104.492593 73.899957 
+L 107.455556 74.662173 
+L 110.418519 75.396491 
+L 113.381481 76.103932 
+L 116.344444 76.785479 
+L 119.307407 77.442081 
+L 122.27037 78.07465 
+L 125.233333 78.684066 
+L 128.196296 79.271176 
+L 131.159259 79.836798 
+L 134.122222 80.381717 
+L 137.085185 80.906691 
+L 140.048148 81.41245 
+L 143.011111 81.899698 
+L 145.974074 82.369111 
+L 148.937037 82.821344 
+L 151.9 83.257024 
+L 154.862963 83.676757 
+L 157.825926 84.081128 
+L 160.788889 84.470698 
+L 163.751852 84.846009 
+L 166.714815 85.207583 
+L 169.677778 85.555923 
+L 172.640741 85.891514 
+L 175.603704 86.214821 
+L 178.566667 86.526294 
+L 181.52963 86.826368 
+L 184.492593 87.115458 
+L 187.455556 87.393967 
+L 190.418519 87.662282 
+L 193.381481 87.920777 
+L 196.344444 88.16981 
+L 199.307407 88.409728 
+" clip-path="url(#kj-exchanger_temperatures-18)" style="fill: none; stroke: #c8362d; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 24.492593 153.04265 
+L 27.455556 151.102173 
+L 30.418519 149.23272 
+L 33.381481 147.431692 
+L 36.344444 145.696585 
+L 39.307407 144.024985 
+L 42.27037 142.414568 
+L 45.233333 140.863095 
+L 48.196296 139.368407 
+L 51.159259 137.928428 
+L 54.122222 136.541154 
+L 57.085185 135.204657 
+L 60.048148 133.917077 
+L 63.011111 132.676624 
+L 65.974074 131.481574 
+L 68.937037 130.330265 
+L 71.9 129.221095 
+L 74.862963 128.152523 
+L 77.825926 127.123061 
+L 80.788889 126.13128 
+L 83.751852 125.175799 
+L 86.714815 124.255291 
+L 89.677778 123.368474 
+L 92.640741 122.514116 
+L 95.603704 121.691029 
+L 98.566667 120.898068 
+L 101.52963 120.134131 
+L 104.492593 119.398155 
+L 107.455556 118.689117 
+L 110.418519 118.00603 
+L 113.381481 117.347946 
+L 116.344444 116.713949 
+L 119.307407 116.103156 
+L 122.27037 115.51472 
+L 125.233333 114.947821 
+L 128.196296 114.401672 
+L 131.159259 113.875512 
+L 134.122222 113.368611 
+L 137.085185 112.880263 
+L 140.048148 112.40979 
+L 143.011111 111.956536 
+L 145.974074 111.519872 
+L 148.937037 111.099191 
+L 151.9 110.693907 
+L 154.862963 110.303457 
+L 157.825926 109.927299 
+L 160.788889 109.564908 
+L 163.751852 109.215781 
+L 166.714815 108.879433 
+L 169.677778 108.555396 
+L 172.640741 108.243219 
+L 175.603704 107.942468 
+L 178.566667 107.652725 
+L 181.52963 107.373587 
+L 184.492593 107.104666 
+L 187.455556 106.845588 
+L 190.418519 106.595992 
+L 193.381481 106.355532 
+L 196.344444 106.123874 
+L 199.307407 105.900694 
+" clip-path="url(#kj-exchanger_temperatures-18)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 17.5 176.9 
+L 17.5 17.851 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 17.5 176.9 
+L 206.3 176.9 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- $T_{h,i}$ -->
+    <g style="fill: #1a1a1a" transform="translate(27.988889 31.2909) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-exchanger_temperatures-19" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-exchanger_temperatures-20" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-exchanger_temperatures-21" d="M 634 -1153 
+Q 634 -1125 659 -1100 
+Q 891 -878 1019 -587 
+Q 1147 -297 1147 25 
+L 1147 103 
+Q 1044 0 891 0 
+Q 744 0 641 103 
+Q 538 206 538 353 
+Q 538 503 641 603 
+Q 744 703 891 703 
+Q 1119 703 1216 492 
+Q 1313 281 1313 25 
+Q 1313 -331 1170 -651 
+Q 1028 -972 769 -1228 
+Q 744 -1241 728 -1241 
+Q 697 -1241 665 -1212 
+Q 634 -1184 634 -1153 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-exchanger_temperatures-22" d="M 500 459 
+Q 500 578 550 709 
+L 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+L 997 672 
+Q 909 459 909 288 
+Q 909 97 1056 97 
+Q 1306 97 1473 364 
+Q 1641 631 1709 941 
+Q 1722 978 1759 978 
+L 1838 978 
+Q 1863 978 1878 961 
+Q 1894 944 1894 922 
+Q 1894 916 1888 903 
+Q 1800 541 1583 234 
+Q 1366 -72 1044 -72 
+Q 819 -72 659 83 
+Q 500 238 500 459 
+z
+M 1222 3878 
+Q 1222 4013 1334 4122 
+Q 1447 4231 1581 4231 
+Q 1691 4231 1761 4164 
+Q 1831 4097 1831 3994 
+Q 1831 3850 1717 3742 
+Q 1603 3634 1466 3634 
+Q 1363 3634 1292 3704 
+Q 1222 3775 1222 3878 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_{h,o}$ -->
+    <g style="fill: #1a1a1a" transform="translate(181.191111 81.968503) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-exchanger_temperatures-23" d="M 1288 -72 
+Q 984 -72 748 72 
+Q 513 216 384 459 
+Q 256 703 256 1013 
+Q 256 1447 498 1872 
+Q 741 2297 1142 2562 
+Q 1544 2828 1984 2828 
+Q 2222 2828 2408 2747 
+Q 2594 2666 2731 2519 
+Q 2869 2372 2942 2175 
+Q 3016 1978 3016 1747 
+Q 3016 1413 2875 1089 
+Q 2734 766 2489 502 
+Q 2244 238 1928 83 
+Q 1613 -72 1288 -72 
+z
+M 1300 97 
+Q 1584 97 1820 290 
+Q 2056 484 2207 779 
+Q 2359 1075 2440 1403 
+Q 2522 1731 2522 1997 
+Q 2522 2275 2383 2469 
+Q 2244 2663 1972 2663 
+Q 1597 2663 1315 2342 
+Q 1034 2022 892 1576 
+Q 750 1131 750 763 
+Q 750 484 892 290 
+Q 1034 97 1300 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_{c,i}$ -->
+    <g style="fill: #1a1a1a" transform="translate(27.988889 165.195283) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-exchanger_temperatures-24" d="M 750 763 
+Q 750 484 892 290 
+Q 1034 97 1300 97 
+Q 1681 97 2032 272 
+Q 2384 447 2606 756 
+Q 2625 775 2656 775 
+Q 2688 775 2720 739 
+Q 2753 703 2753 672 
+Q 2753 647 2741 634 
+Q 2506 306 2109 117 
+Q 1713 -72 1288 -72 
+Q 981 -72 747 73 
+Q 513 219 384 462 
+Q 256 706 256 1013 
+Q 256 1444 497 1869 
+Q 738 2294 1138 2561 
+Q 1538 2828 1978 2828 
+Q 2266 2828 2495 2689 
+Q 2725 2550 2725 2278 
+Q 2725 2103 2623 1979 
+Q 2522 1856 2350 1856 
+Q 2247 1856 2176 1920 
+Q 2106 1984 2106 2088 
+Q 2106 2238 2215 2344 
+Q 2325 2450 2472 2450 
+L 2484 2450 
+Q 2409 2559 2267 2611 
+Q 2125 2663 1972 2663 
+Q 1597 2663 1315 2342 
+Q 1034 2022 892 1576 
+Q 750 1131 750 763 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_{c,o}$ -->
+    <g style="fill: #1a1a1a" transform="translate(182.041111 118.053327) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 24.492593 152.37183 
+Q 24.492593 95.387387 24.492593 38.402945 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 26.492593 148.37183 
+L 24.492593 152.37183 
+L 22.492593 148.37183 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 22.492593 42.402945 
+L 24.492593 38.402945 
+L 26.492593 42.402945 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 199.307407 105.229873 
+Q 199.307407 97.155211 199.307407 89.080548 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 201.307407 101.229873 
+L 199.307407 105.229873 
+L 197.307407 101.229873 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 197.307407 93.080548 
+L 199.307407 89.080548 
+L 201.307407 93.080548 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $\Delta T_1$ -->
+    <g style="fill: #5f5f5f" transform="translate(34.981481 97.988387) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-exchanger_temperatures-25" d="M 347 0 
+Q 294 0 294 50 
+Q 297 56 298 59 
+Q 300 63 300 72 
+L 2503 4513 
+Q 2531 4581 2619 4581 
+L 2706 4581 
+Q 2794 4581 2822 4513 
+L 5025 72 
+Q 5028 66 5029 61 
+Q 5031 56 5031 50 
+Q 5031 0 4978 0 
+L 347 0 
+z
+M 769 513 
+L 4141 513 
+L 2456 3909 
+L 769 513 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-exchanger_temperatures-26" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\Delta T_2$ -->
+    <g style="fill: #5f5f5f" transform="translate(173.263519 99.756211) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-exchanger_temperatures-27" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- parallel flow -->
+    <g style="fill: #5f5f5f" transform="translate(89.337148 11.851) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-exchanger_temperatures-28" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 4442 
+L 2643 4403 
+C 2618 4403 2611 4410 2586 4422 
+C 2381 4512 2118 4512 2048 4512 
+C 1376 4512 678 4154 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2451 2560 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+M 2451 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4077 1568 4371 2042 4371 
+C 2099 4371 2272 4371 2451 4314 
+C 2394 4288 2291 4224 2291 4058 
+C 2291 3942 2342 3846 2451 3808 
+L 2451 2758 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-exchanger_temperatures-29" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-exchanger_temperatures-1"/>
+     <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(144.796875 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(194.796875 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(222.59375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(250.390625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(294.796875 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(322.59375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(355.890625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(411.484375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(458.6875 0)"/>
+    </g>
+   </g>
+  </g>
+  <g>
+   <g>
+    <path d="M 223.8 176.9 
+L 412.6 176.9 
+L 412.6 17.851 
+L 223.8 17.851 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <!-- position along the exchanger -->
+     <g style="fill: #1a1a1a" transform="translate(264.918281 187.751) scale(0.085 -0.085)">
+      <use xlink:href="#kj-exchanger_temperatures-1"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(58.390625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-3" transform="translate(108.390625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(147.796875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(175.59375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(214.5 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(242.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(292.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(347.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(381.1875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(431.1875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(458.984375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(508.984375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(564.578125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(614.578125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(647.875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(686.78125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(742.375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(786.78125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(820.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-13" transform="translate(864.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-14" transform="translate(917.28125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(958.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(1014.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(1064.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(1120.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(1170.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(1214.484375 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <!-- temperature -->
+     <g style="fill: #1a1a1a" transform="translate(218.150469 120.186047) rotate(-90) scale(0.085 -0.085)">
+      <use xlink:href="#kj-exchanger_temperatures-5"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(38.90625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(83.3125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-1" transform="translate(166.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(225 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(269.40625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(308.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(358.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(397.515625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(453.109375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(492.3125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 230.792593 37.732125 
+L 233.755556 39.251956 
+L 236.718519 40.568231 
+L 239.681481 41.817242 
+L 242.644444 43.024485 
+L 245.607407 44.201591 
+L 248.57037 45.355223 
+L 251.533333 46.489695 
+L 254.496296 47.608018 
+L 257.459259 48.712411 
+L 260.422222 49.804575 
+L 263.385185 50.885852 
+L 266.348148 51.95733 
+L 269.311111 53.019905 
+L 272.274074 54.074329 
+L 275.237037 55.121242 
+L 278.2 56.161194 
+L 281.162963 57.194661 
+L 284.125926 58.222063 
+L 287.088889 59.243771 
+L 290.051852 60.260112 
+L 293.014815 61.271383 
+L 295.977778 62.277847 
+L 298.940741 63.279745 
+L 301.903704 64.277295 
+L 304.866667 65.270696 
+L 307.82963 66.260131 
+L 310.792593 67.245766 
+L 313.755556 68.227756 
+L 316.718519 69.206245 
+L 319.681481 70.181365 
+L 322.644444 71.153239 
+L 325.607407 72.121983 
+L 328.57037 73.087703 
+L 331.533333 74.050501 
+L 334.496296 75.010471 
+L 337.459259 75.967702 
+L 340.422222 76.922277 
+L 343.385185 77.874276 
+L 346.348148 78.823772 
+L 349.311111 79.770836 
+L 352.274074 80.715535 
+L 355.237037 81.657933 
+L 358.2 82.59809 
+L 361.162963 83.536062 
+L 364.125926 84.471905 
+L 367.088889 85.40567 
+L 370.051852 86.337408 
+L 373.014815 87.267165 
+L 375.977778 88.194986 
+L 378.940741 89.120916 
+L 381.903704 90.044996 
+L 384.866667 90.967266 
+L 387.82963 91.887764 
+L 390.792593 92.806526 
+L 393.755556 93.723589 
+L 396.718519 94.638985 
+L 399.681481 95.552748 
+L 402.644444 96.46491 
+L 405.607407 97.3755 
+" clip-path="url(#kj-exchanger_temperatures-30)" style="fill: none; stroke: #c8362d; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 230.792593 84.121417 
+L 233.755556 85.810118 
+L 236.718519 87.272645 
+L 239.681481 88.660436 
+L 242.644444 90.001817 
+L 245.607407 91.309712 
+L 248.57037 92.591526 
+L 251.533333 93.85205 
+L 254.496296 95.094631 
+L 257.459259 96.321735 
+L 260.422222 97.53525 
+L 263.385185 98.736669 
+L 266.348148 99.9272 
+L 269.311111 101.107839 
+L 272.274074 102.279421 
+L 275.237037 103.442658 
+L 278.2 104.598159 
+L 281.162963 105.746457 
+L 284.125926 106.888015 
+L 287.088889 108.023245 
+L 290.051852 109.152514 
+L 293.014815 110.276148 
+L 295.977778 111.394441 
+L 298.940741 112.507661 
+L 301.903704 113.61605 
+L 304.866667 114.719829 
+L 307.82963 115.819201 
+L 310.792593 116.914351 
+L 313.755556 118.005451 
+L 316.718519 119.092661 
+L 319.681481 120.176128 
+L 322.644444 121.255988 
+L 325.607407 122.33237 
+L 328.57037 123.405393 
+L 331.533333 124.475168 
+L 334.496296 125.541802 
+L 337.459259 126.605391 
+L 340.422222 127.66603 
+L 343.385185 128.723806 
+L 346.348148 129.778802 
+L 349.311111 130.831096 
+L 352.274074 131.880762 
+L 355.237037 132.92787 
+L 358.2 133.972489 
+L 361.162963 135.01468 
+L 364.125926 136.054505 
+L 367.088889 137.092022 
+L 370.051852 138.127286 
+L 373.014815 139.160349 
+L 375.977778 140.191263 
+L 378.940741 141.220074 
+L 381.903704 142.246829 
+L 384.866667 143.271573 
+L 387.82963 144.294349 
+L 390.792593 145.315196 
+L 393.755556 146.334154 
+L 396.718519 147.351261 
+L 399.681481 148.366554 
+L 402.644444 149.380067 
+L 405.607407 150.391833 
+" clip-path="url(#kj-exchanger_temperatures-30)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.8 176.9 
+L 223.8 17.851 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 223.8 176.9 
+L 412.6 176.9 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- $T_{h,i}$ -->
+    <g style="fill: #1a1a1a" transform="translate(234.288889 31.2909) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_{h,o}$ -->
+    <g style="fill: #1a1a1a" transform="translate(387.491111 109.528133) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_{c,i}$ -->
+    <g style="fill: #1a1a1a" transform="translate(389.191111 162.544467) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_{c,o}$ -->
+    <g style="fill: #1a1a1a" transform="translate(234.288889 96.27405) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 230.792593 83.450596 
+Q 230.792593 60.926771 230.792593 38.402945 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 232.792593 79.450596 
+L 230.792593 83.450596 
+L 228.792593 79.450596 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 228.792593 42.402945 
+L 230.792593 38.402945 
+L 232.792593 42.402945 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 405.607407 149.721013 
+Q 405.607407 123.883667 405.607407 98.04632 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 407.607407 145.721013 
+L 405.607407 149.721013 
+L 403.607407 145.721013 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 403.607407 102.04632 
+L 405.607407 98.04632 
+L 407.607407 102.04632 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $\Delta T_1$ -->
+    <g style="fill: #5f5f5f" transform="translate(241.281481 63.527771) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\Delta T_2$ -->
+    <g style="fill: #5f5f5f" transform="translate(379.563519 126.484667) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- counterflow -->
+    <g style="fill: #5f5f5f" transform="translate(296.936719 11.851) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-14"/>
+     <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(150 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(202.796875 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(241.703125 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(286.109375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(325.3125 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(380.90625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(428.109375 0)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-exchanger_temperatures-18">
+   <rect x="17.5" y="17.851" width="188.8" height="159.049"/>
+  </clipPath>
+  <clipPath id="kj-exchanger_temperatures-30">
+   <rect x="223.8" y="17.851" width="188.8" height="159.049"/>
+  </clipPath>
+ </defs>
+</svg>

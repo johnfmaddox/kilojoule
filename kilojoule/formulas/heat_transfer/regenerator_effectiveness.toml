@@ -23,3 +23,8 @@ arrangement = ["counterflow"]
 epsilon = { quantity = "effectiveness of the regenerator", latex = '\varepsilon', positive = true }
 epsilon_cf = { quantity = "effectiveness of a counterflow exchanger of the same NTU and capacity ratio", latex = '\varepsilon_{cf}', positive = true }
 C_r = { quantity = "matrix capacity rate over the smaller stream's capacity rate", latex = 'C_r^*', positive = true }
+
+[[figures]]
+file = "figures/regenerator_wheel.svg"
+caption = "A rotary regenerator: a matrix wheel turning between a hot and a cold stream"
+credit = "Drawn for kiloJoule, MIT license"

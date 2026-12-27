@@ -19,3 +19,9 @@ eta_f = { quantity = "fin efficiency", positive = true }
 [[examples]]
 given = { h = 50, A_f = 0.01, eta_f = 0.8 }
 expect = { R_tf = 2.5 }
+
+[[figures]]
+file = "figures/fin_uniform.svg"
+symbols = ["h"]
+caption = "A fin of uniform cross section, area A_c and perimeter P, length L, its base at T_b, in a fluid at T_inf with convection coefficient h; x is measured from the base"
+credit = "Drawn for kiloJoule, MIT license"

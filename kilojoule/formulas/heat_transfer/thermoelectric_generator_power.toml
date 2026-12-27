@@ -24,3 +24,9 @@ R_e = { quantity = "electrical resistance of the module", units = "ohm", latex =
 T_h = { quantity = "temperature of the module's hot side", units = "K", latex = "T_h", positive = true }
 T_c = { quantity = "temperature of the module's cold side", units = "K", latex = "T_c", positive = true }
 R_L = { quantity = "resistance of the load", units = "ohm", latex = "R_L", positive = true }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+symbols = ["T_h", "T_c", "R_L"]
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

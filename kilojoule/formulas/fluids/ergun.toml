@@ -26,3 +26,9 @@ d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', posi
 [[examples]]
 given = { L = "1 m", mu = "1.8e-5 Pa*s", V = "0.5 m/s", rho = "1.2 kg/m^3", epsilon = 0.4, d_p = "2 mm" }
 expect = { Delta_p = 4359.37 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["V", "L", "Delta_p", "d_p", "epsilon"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

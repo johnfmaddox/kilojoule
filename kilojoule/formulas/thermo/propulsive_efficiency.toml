@@ -19,3 +19,9 @@ Vel_0 = { quantity = "flight velocity", units = "m/s", latex = 'V_0' }
 [[examples]]
 given = { Vel_e = "900 m/s", Vel_0 = "250 m/s" }
 expect = { eta_p = 0.434783 }
+
+[[figures]]
+file = "figures/jet_engine.svg"
+symbols = ["Vel_e", "Vel_0"]
+caption = "A jet engine: air in at the flight speed, exhaust out faster"
+credit = "Drawn for kiloJoule, MIT license"

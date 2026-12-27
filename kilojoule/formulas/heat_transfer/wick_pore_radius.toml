@@ -34,3 +34,9 @@ expect = { r_eff = 0.000127 }
 [[examples]]
 given = { d = "1e-4 m", wick = "sintered spheres" }
 expect = { r_eff = 2.1e-5 }
+
+[[figures]]
+file = "figures/wicks.svg"
+symbols = ["N", "d", "wick"]
+caption = "Two wicks: a wire screen and sintered spheres"
+credit = "Drawn for kiloJoule, MIT license"

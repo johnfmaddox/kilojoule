@@ -38,3 +38,9 @@ expect = { Delta_T_lm = 10.922871 }
 [[examples]]
 given = { arrangement = "parallel flow", T_h_i = 373.15, T_h_o = 343.15, T_c_i = 293.15, T_c_o = 313.15 }
 expect = { Delta_T_lm = 50.977272 }
+
+[[figures]]
+file = "figures/exchanger_temperatures.svg"
+symbols = ["T_h_i", "T_h_o", "T_c_i", "T_c_o", "Delta_T_lm"]
+caption = "The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"
+credit = "Drawn for kiloJoule, MIT license"

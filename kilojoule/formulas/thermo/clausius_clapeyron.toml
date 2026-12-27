@@ -23,3 +23,8 @@ T_2 = { quantity = "temperature at state 2", units = "K", positive = true }
 [[examples]]
 given = { p_1 = "101.325 kPa", h_fg = "2257 kJ/kg", R = "0.4615 kJ/kg/K", T_1 = "373.15 K", T_2 = "393.15 K" }
 expect = { p_2 = 197.366 }
+
+[[figures]]
+file = "figures/phase_diagram.svg"
+caption = "Pressure against temperature for a pure substance, with its three phases"
+credit = "Drawn for kiloJoule, MIT license"

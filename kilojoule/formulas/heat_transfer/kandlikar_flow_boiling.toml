@@ -51,3 +51,9 @@ equation = "h = h_sp*((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*1 + 1058*
 [[cases]]
 when = { orientation = "horizontal", condition = "(m_flux/rho_l)**2/(g*D) < 0.04" }
 equation = "h = h_sp*((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) + abs((0.6683*(rho_l/rho_v)**0.1*X**0.16*(1 - X)**0.64*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 1058*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf) - (1.136*(rho_l/rho_v)**0.45*X**0.72*(1 - X)**0.08*2.63*((m_flux/rho_l)**2/(g*D))**0.3 + 667.2*(q_flux/(m_flux*h_fg))**0.7*(1 - X)**0.8*G_sf)))/2"
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "q_flux", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

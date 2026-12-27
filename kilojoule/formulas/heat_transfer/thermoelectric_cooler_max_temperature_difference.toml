@@ -22,3 +22,9 @@ equipment = ["thermoelectric module"]
 Delta_T_max = { quantity = "largest temperature difference between the sides", units = "K", latex = '\Delta T_{max}', positive = true }
 Z = { quantity = "figure of merit of the module", units = "1/K", positive = true }
 T_c = { quantity = "temperature of the module's cold side", units = "K", latex = 'T_c', positive = true }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+symbols = ["T_c"]
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

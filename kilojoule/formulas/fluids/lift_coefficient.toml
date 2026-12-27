@@ -21,3 +21,9 @@ V = { quantity = "free-stream velocity", units = "m/s", positive = true }
 [[examples]]
 given = { F_L = "5000 N", A_p = "16 m^2", rho = "1.2 kg/m^3", V = "50 m/s" }
 expect = { C_L = 0.208333 }
+
+[[figures]]
+file = "figures/wing.svg"
+symbols = ["F_L", "V", "A_p"]
+caption = "An airfoil at an angle of attack, and a wing's planform"
+credit = "Drawn for kiloJoule, MIT license"

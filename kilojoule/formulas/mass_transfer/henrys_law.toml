@@ -22,3 +22,9 @@ interface = "solubility"
 x_A = { quantity = "mole fraction of A in the liquid at the surface", latex = 'x_A(0)' }
 p_A = { quantity = "partial pressure of A in the gas", units = "bar", latex = 'p_A(0)' }
 H = { quantity = "Henry's constant", units = "bar", positive = true }
+
+[[figures]]
+file = "figures/diffusion_wall.svg"
+symbols = ["p_A", "x_A", "H"]
+caption = "Steady diffusion of a species through a wall, and the three laws for its concentration where a gas meets a solid or a liquid"
+credit = "Drawn for kiloJoule, MIT license"

@@ -22,3 +22,9 @@ D = { quantity = "diameter of the cylinder", units = "m", positive = true }
 [[examples]]
 given = { Re_D = 10000, V = "10 m/s", D = "0.05 m" }
 expect = { f = 39.522 }
+
+[[figures]]
+file = "figures/vortex_street.svg"
+symbols = ["f", "V", "D"]
+caption = "Vortices shed in turn from the two sides of a cylinder"
+credit = "Drawn for kiloJoule, MIT license"

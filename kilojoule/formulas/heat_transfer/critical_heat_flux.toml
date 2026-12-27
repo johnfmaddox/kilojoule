@@ -38,3 +38,9 @@ C = 0.131
 [[cases]]
 when = { geometry = "horizontal plate" }
 C = 0.149
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+symbols = ["q_max"]
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

@@ -20,3 +20,9 @@ geometry = ["noncircular duct", "annulus", "parallel plates"]
 D_h = { quantity = "hydraulic diameter", units = "m", latex = 'D_h', positive = true }
 A_c = { quantity = "flow cross-sectional area", units = "m^2", latex = 'A_c', positive = true }
 P = { quantity = "wetted perimeter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/duct_sections.svg"
+symbols = ["D_h", "A_c", "P"]
+caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
+credit = "Drawn for kiloJoule, MIT license"

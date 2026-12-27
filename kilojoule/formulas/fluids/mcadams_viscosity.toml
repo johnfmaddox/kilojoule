@@ -22,3 +22,9 @@ mu_h = { quantity = "homogeneous viscosity", units = "Pa*s", latex = '\mu_h', po
 X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
 mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
 mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+symbols = ["X"]
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

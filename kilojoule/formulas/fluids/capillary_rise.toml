@@ -22,3 +22,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { sigma = "0.0728 N/m", rho = "998 kg/m^3", r = "0.5 mm" }
 expect = { h = 0.0297536 }
+
+[[figures]]
+file = "figures/surface_tension.svg"
+symbols = ["h", "sigma", "theta", "rho", "r"]
+caption = "Capillary rise in a tube, and the pressure inside a drop"
+credit = "Drawn for kiloJoule, MIT license"

@@ -33,3 +33,9 @@ V = { quantity = "velocity approaching the bank", units = "m/s", positive = true
 N_T = { quantity = "number of tubes in each row across the flow", latex = 'N_T', positive = true }
 S_T = { quantity = "transverse pitch", units = "m", latex = 'S_T', positive = true }
 c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }
+
+[[figures]]
+file = "figures/tube_bank.svg"
+symbols = ["S_T", "D", "V", "T_i"]
+caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
+credit = "Drawn for kiloJoule, MIT license"

@@ -19,3 +19,9 @@ y_2 = { quantity = "depth after the jump", units = "m", latex = 'y_2', positive 
 [[examples]]
 given = { y_1 = "0.3 m", y_2 = "1.55362 m" }
 expect = { h_L = 1.05675 }
+
+[[figures]]
+file = "figures/hydraulic_jump.svg"
+symbols = ["y_1", "y_2"]
+caption = "A hydraulic jump from a shallow fast flow to a deep slow one"
+credit = "Drawn for kiloJoule, MIT license"

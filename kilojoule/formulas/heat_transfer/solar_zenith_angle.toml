@@ -29,3 +29,9 @@ expect = { theta_z = 55.7658 }
 [[examples]]
 given = { phi = "38 deg", delta = "23.45 deg", omega = "0 deg" }
 expect = { theta_z = 14.55 }
+
+[[figures]]
+file = "figures/sun_angles.svg"
+symbols = ["theta_z"]
+caption = "The sun's zenith angle, and its angle of incidence on a tilted surface"
+credit = "Drawn for kiloJoule, MIT license"

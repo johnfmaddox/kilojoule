@@ -34,3 +34,9 @@ expect = { K = 3.88989e-10 }
 [[examples]]
 given = { d = "1e-4 m", epsilon = 0.4, wick = "sintered spheres" }
 expect = { K = 1.18519e-11 }
+
+[[figures]]
+file = "figures/wicks.svg"
+symbols = ["d", "epsilon", "wick"]
+caption = "Two wicks: a wire screen and sintered spheres"
+credit = "Drawn for kiloJoule, MIT license"

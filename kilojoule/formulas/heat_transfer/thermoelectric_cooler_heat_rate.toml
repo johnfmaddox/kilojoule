@@ -41,3 +41,9 @@ expect = { q = 7 }
 [[examples]]
 given = { K_t = "0.4 W/K", S = "0.05 V/K", I = "2 A", R_e = "4 ohm", T_h = "300 K", T_c = "270 K", side = "hot" }
 expect = { q = 26 }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+symbols = ["T_h", "T_c", "I", "side"]
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

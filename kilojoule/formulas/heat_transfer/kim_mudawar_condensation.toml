@@ -76,3 +76,9 @@ expect = { h = 1500.16 }
 [[examples]]
 given = { m_flux = "900 kg/s/m^2", X = 0.02, D_h = "2 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, dp_dz = "20.0 kPa/m", dp_dz_v = "0.4 kPa/m" }
 expect = { h = 1654.18 }
+
+[[figures]]
+file = "figures/in_tube_condensation.svg"
+symbols = ["D_h"]
+caption = "Condensation inside a horizontal tube: an annular film at a high mass flux, a pool along the bottom at a low one"
+credit = "Drawn for kiloJoule, MIT license"

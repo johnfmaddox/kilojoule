@@ -23,3 +23,8 @@ expect = { ratio = 0.528282 }
 [[examples]]
 given = { gamma = 1.3 }
 expect = { ratio = 0.545728 }
+
+[[figures]]
+file = "figures/nozzle.svg"
+caption = "A converging-diverging nozzle, sonic at its throat"
+credit = "Drawn for kiloJoule, MIT license"

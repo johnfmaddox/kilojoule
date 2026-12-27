@@ -70,3 +70,9 @@ m = 0.500
 when = { shape = "plate, back face", condition = "7000 <= Re_D <= 8e4" }
 C = 0.191
 m = 0.667
+
+[[figures]]
+file = "figures/noncircular_cylinders.svg"
+symbols = ["shape", "Re_D", "Nubar_D"]
+caption = "Cylinders that are not round in a cross flow: the Reynolds and Nusselt numbers use the height D across the flow"
+credit = "Drawn for kiloJoule, MIT license"

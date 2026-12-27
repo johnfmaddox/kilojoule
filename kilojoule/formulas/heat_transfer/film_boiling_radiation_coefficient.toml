@@ -23,3 +23,8 @@ h_rad = { quantity = "radiation coefficient", units = "W/m^2/K", latex = 'h_{\ma
 epsilon = { quantity = "emissivity of the surface", latex = '\varepsilon', positive = true }
 T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
 T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

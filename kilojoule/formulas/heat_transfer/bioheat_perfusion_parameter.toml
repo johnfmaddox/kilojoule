@@ -25,3 +25,9 @@ omega = { quantity = "blood perfusion rate, volume of blood per volume of tissue
 rho_b = { quantity = "density of blood", units = "kg/m^3", latex = '\rho_b', positive = true }
 c_b = { quantity = "specific heat of blood", units = "J/kg/K", latex = 'c_b', positive = true }
 k = { quantity = "thermal conductivity of the tissue", units = "W/m/K", positive = true }
+
+[[figures]]
+file = "figures/bioheat_layer.svg"
+symbols = ["omega"]
+caption = "A layer of perfused tissue between two surfaces of known temperature"
+credit = "Drawn for kiloJoule, MIT license"

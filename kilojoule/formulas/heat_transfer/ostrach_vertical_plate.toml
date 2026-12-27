@@ -37,3 +37,8 @@ equation = "Nu = (Gr/4)**(1/4)*0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*P
 [[cases]]
 when = { extent = "average" }
 equation = "Nu = (4/3)*(Gr/4)**(1/4)*0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*Pr)**(1/4)"
+
+[[figures]]
+file = "figures/vertical_plate_free_convection.svg"
+caption = "Free convection from a vertical plate of height L at T_s in still fluid at T_inf (a hot plate shown): the boundary layer thickens as it rises, and Ra_L uses the height L"
+credit = "Drawn for kiloJoule, MIT license"

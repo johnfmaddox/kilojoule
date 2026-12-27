@@ -42,3 +42,8 @@ expect = { U = 89.92257 }
 [[examples]]
 given = { basis = "inner surface", h_i = 5000, h_o = 100, D_i = 0.022, D_o = 0.027, k = 15, Rprimeprime_f_i = 0.0004, Rprimeprime_f_o = 0.0002 }
 expect = { U = 110.359518 }
+
+[[figures]]
+file = "figures/overall_coefficient.svg"
+caption = "The resistances in series between a hot and a cold fluid, across a wall with fouling on both sides"
+credit = "Drawn for kiloJoule, MIT license"

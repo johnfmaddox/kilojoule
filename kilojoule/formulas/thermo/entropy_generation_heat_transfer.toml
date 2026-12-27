@@ -20,3 +20,9 @@ T_L = { quantity = "temperature of the body that receives it", units = "K", posi
 [[examples]]
 given = { Q = "1000 kJ", T_H = "600 K", T_L = "300 K" }
 expect = { S_gen = 1.66667 }
+
+[[figures]]
+file = "figures/heat_engine_and_refrigerator.svg"
+symbols = ["T_H", "T_L"]
+caption = "A heat engine and a refrigerator or heat pump between two reservoirs"
+credit = "Drawn for kiloJoule, MIT license"

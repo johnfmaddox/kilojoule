@@ -55,3 +55,9 @@ expect = { h = 6804.35 }
 [[examples]]
 given = { m_flux = "300 kg/s/m^2", X = 0.3, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, q_flux = "30 kW/m^2", h_fg = "178 kJ/kg", p_r = 0.164, P_ratio = 0.75 }
 expect = { h = 5825.8 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "q_flux", "D_h"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

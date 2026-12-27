@@ -85,3 +85,9 @@ equation = "Nu = (5.099 + 0.705*(D_i/D_o - 0.6))/(1 - q_i/q_o*(0.2455 + 0.2675*(
 [[cases]]
 when = { surface = "outer", condition = "0.8 <= D_i/D_o <= 1" }
 equation = "Nu = (5.24 + 0.725*(D_i/D_o - 0.8))/(1 - q_i/q_o*(0.299 + 0.235*(D_i/D_o - 0.8)))"
+
+[[figures]]
+file = "figures/annulus.svg"
+symbols = ["D_i", "D_o", "q_i", "q_o"]
+caption = "Flow in the annulus between two concentric tubes, with a heat flux at the inner surface and at the outer"
+credit = "Drawn for kiloJoule, MIT license"

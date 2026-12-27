@@ -71,3 +71,8 @@ equation = "C_sf = 0.0101"
 [[cases]]
 when = { pair = "ethyl alcohol, chromium" }
 equation = "C_sf = 0.0027"
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

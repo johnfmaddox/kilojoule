@@ -28,3 +28,9 @@ sigma = { quantity = "ratio of the minimum free-flow area to the frontal area", 
 f = { quantity = "friction factor of the core", positive = true }
 A = { quantity = "total heat transfer area", units = "m^2", positive = true }
 A_ff = { quantity = "minimum free-flow area", units = "m^2", latex = 'A_{\mathrm{ff}}', positive = true }
+
+[[figures]]
+file = "figures/compact_core.svg"
+symbols = ["G", "v_i", "v_o", "sigma", "A", "A_ff"]
+caption = "Flow through a heat exchanger's core: it contracts into the passages, rubs along them, and expands on leaving"
+credit = "Drawn for kiloJoule, MIT license"

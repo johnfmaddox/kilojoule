@@ -44,3 +44,9 @@ expect = { C_d = 0.982898 }
 [[examples]]
 given = { beta = 0.5, meter = "venturi" }
 expect = { C_d = 0.98 }
+
+[[figures]]
+file = "figures/flow_meters.svg"
+symbols = ["beta", "meter"]
+caption = "An orifice plate, a flow nozzle and a venturi in a pipe"
+credit = "Drawn for kiloJoule, MIT license"

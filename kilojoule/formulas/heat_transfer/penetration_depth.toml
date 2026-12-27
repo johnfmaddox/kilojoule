@@ -26,3 +26,8 @@ t = { quantity = "time since the change at the surface", units = "s", positive =
 [[examples]]
 given = { alpha = 1e-7, t = 100 }
 expect = { delta_p = 0.00735626 }
+
+[[figures]]
+file = "figures/semi_infinite_solid.svg"
+caption = "A semi-infinite solid initially at T_i; from t = 0 its surface (x = 0) is held at T_s, receives a flux q''_o, or is exposed to a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"

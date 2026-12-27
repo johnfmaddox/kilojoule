@@ -25,3 +25,9 @@ A = { quantity = "area normal to the diffusion", units = "m^2", positive = true 
 L = { quantity = "thickness of the medium", units = "m", positive = true }
 C_A_1 = { quantity = "molar concentration of A at face 1", units = "kmol/m^3", latex = 'C_{A,s1}' }
 C_A_2 = { quantity = "molar concentration of A at face 2", units = "kmol/m^3", latex = 'C_{A,s2}' }
+
+[[figures]]
+file = "figures/diffusion_wall.svg"
+symbols = ["N_A", "L", "C_A_1", "C_A_2"]
+caption = "Steady diffusion of a species through a wall, and the three laws for its concentration where a gas meets a solid or a liquid"
+credit = "Drawn for kiloJoule, MIT license"

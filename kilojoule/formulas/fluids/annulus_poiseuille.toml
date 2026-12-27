@@ -25,3 +25,9 @@ r_i = { quantity = "outer radius of the inner tube", units = "m", latex = 'r_i',
 [[examples]]
 given = { Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "1 m", r_o = "0.01 m", r_i = "0.005 m" }
 expect = { Vdot = 0.000494738 }
+
+[[figures]]
+file = "figures/laminar_flows.svg"
+symbols = ["mu", "r_o", "r_i", "Delta_p", "L"]
+caption = "Laminar flow in a tube, between plates, with a sliding plate, and in an annulus"
+credit = "Drawn for kiloJoule, MIT license"

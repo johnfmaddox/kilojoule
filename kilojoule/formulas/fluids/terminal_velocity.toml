@@ -23,3 +23,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { D = "1 mm", rho_p = "2500 kg/m^3", rho = "1000 kg/m^3", C_D = 0.8 }
 expect = { V_t = 0.156578 }
+
+[[figures]]
+file = "figures/falling_sphere.svg"
+symbols = ["V_t", "D", "rho_p", "rho"]
+caption = "The forces on a sphere falling at its terminal velocity"
+credit = "Drawn for kiloJoule, MIT license"

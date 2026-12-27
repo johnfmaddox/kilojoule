@@ -23,3 +23,9 @@ eta_f = { quantity = "fin efficiency", positive = true }
 [[examples]]
 given = { A_f = 0.9, A = 1, eta_f = 0.7 }
 expect = { eta_o = 0.73 }
+
+[[figures]]
+file = "figures/fin_array.svg"
+symbols = ["A_f"]
+caption = "An array of fins on a base: the area of the fins, the exposed base between them, and the contact at each fin's root"
+credit = "Drawn for kiloJoule, MIT license"

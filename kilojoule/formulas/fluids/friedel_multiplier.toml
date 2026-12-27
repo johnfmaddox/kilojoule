@@ -47,3 +47,9 @@ H = { quantity = "Friedel's H", positive = true }
 [[examples]]
 given = { X = 0.2, m_flux = "300 kg/s/m^2", D = "0.015 m", rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", sigma = "0.055 N/m", f_lo = 0.0058, f_vo = 0.0031 }
 expect = { phi_lo2 = 124.533 }
+
+[[figures]]
+file = "figures/two_phase_tube.svg"
+symbols = ["X", "m_flux", "D"]
+caption = "Annular two-phase flow in a tube: along it and across it"
+credit = "Drawn for kiloJoule, MIT license"

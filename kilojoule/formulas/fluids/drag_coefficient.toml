@@ -20,3 +20,9 @@ F_D = { quantity = "drag force", units = "N", latex = 'F_D', positive = true }
 A_f = { quantity = "frontal area", units = "m^2", latex = 'A_f', positive = true }
 rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
 V = { quantity = "free-stream velocity", units = "m/s", positive = true }
+
+[[figures]]
+file = "figures/drag_curves.svg"
+symbols = ["C_D"]
+caption = "Drag coefficients of a smooth sphere and a smooth cylinder against the Reynolds number"
+credit = "Drawn for kiloJoule, MIT license"

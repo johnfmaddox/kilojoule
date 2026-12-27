@@ -21,3 +21,9 @@ BG = { quantity = "height of the center of gravity above the center of buoyancy"
 [[examples]]
 given = { I_w = "53.3333 m^4", V_d = "40 m^3", BG = "0.8 m" }
 expect = { GM = 0.533332 }
+
+[[figures]]
+file = "figures/floating_body.svg"
+symbols = ["V_d", "GM", "BG"]
+caption = "A floating body: buoyant force, center of buoyancy, metacenter"
+credit = "Drawn for kiloJoule, MIT license"

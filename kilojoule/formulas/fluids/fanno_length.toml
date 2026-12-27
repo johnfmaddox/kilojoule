@@ -25,3 +25,9 @@ expect = { fL_D = 1.06906 }
 [[examples]]
 given = { Ma = 2, gamma = 1.4 }
 expect = { fL_D = 0.304997 }
+
+[[figures]]
+file = "figures/duct_flow.svg"
+symbols = ["fL_D", "Ma"]
+caption = "Flow in a duct of constant area with friction (Fanno) and with heating (Rayleigh)"
+credit = "Drawn for kiloJoule, MIT license"

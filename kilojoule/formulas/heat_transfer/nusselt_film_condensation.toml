@@ -44,3 +44,9 @@ equation = "Nu = 0.943*(rho_l*g*(rho_l - rho_v)*h_fg_mod*L**3/(mu_l*k_l*(T_sat -
 [[cases]]
 when = { extent = "local" }
 equation = "Nu = (rho_l*g*(rho_l - rho_v)*h_fg_mod*L**3/(4*mu_l*k_l*(T_sat - T_s)))**(1/4)"
+
+[[figures]]
+file = "figures/film_condensation.svg"
+symbols = ["L", "T_sat", "T_s", "g"]
+caption = "Film condensation on a vertical plate: the condensate film thickens as it runs down"
+credit = "Drawn for kiloJoule, MIT license"

@@ -24,3 +24,9 @@ h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{f
 sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
 rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
 r_hs = { quantity = "hydraulic radius of the pores at the wick's surface", units = "m", latex = 'r_{h,s}', positive = true }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+symbols = ["A_v"]
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"

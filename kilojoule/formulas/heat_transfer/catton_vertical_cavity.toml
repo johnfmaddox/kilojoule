@@ -35,3 +35,9 @@ equation = "Nubar_L = 0.22*(Pr/(0.2 + Pr)*Ra_L)**0.28*(H/L)**(-1/4)"
 [[cases]]
 when = "1 <= H/L < 2 and Ra_L*Pr/(0.2 + Pr) >= 1e3 and Pr >= 1e-3"
 equation = "Nubar_L = 0.18*(Pr/(0.2 + Pr)*Ra_L)**0.29"
+
+[[figures]]
+file = "figures/enclosures.svg"
+symbols = ["H", "L", "Ra_L", "Nubar_L"]
+caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
+credit = "Drawn for kiloJoule, MIT license"

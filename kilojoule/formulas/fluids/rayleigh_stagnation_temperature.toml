@@ -25,3 +25,9 @@ expect = { ratio = 0.691358 }
 [[examples]]
 given = { Ma = 2, gamma = 1.4 }
 expect = { ratio = 0.793388 }
+
+[[figures]]
+file = "figures/duct_flow.svg"
+symbols = ["Ma"]
+caption = "Flow in a duct of constant area with friction (Fanno) and with heating (Rayleigh)"
+credit = "Drawn for kiloJoule, MIT license"

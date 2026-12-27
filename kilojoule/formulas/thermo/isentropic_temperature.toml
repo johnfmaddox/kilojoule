@@ -39,3 +39,9 @@ expect = { T_2 = 543.434 }
 [[examples]]
 given = { T_1 = "300 K", v_1 = "0.86 m^3/kg", v_2 = "0.0956 m^3/kg", gamma = 1.4, given = "volumes" }
 expect = { T_2 = 722.333 }
+
+[[figures]]
+file = "figures/compression_paths.svg"
+symbols = ["p_1", "p_2"]
+caption = "Pressure against volume for isothermal, polytropic and isentropic compression between two pressures"
+credit = "Drawn for kiloJoule, MIT license"

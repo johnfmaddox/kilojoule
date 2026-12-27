@@ -29,3 +29,9 @@ h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{f
 sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
 rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+symbols = ["q_min"]
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

@@ -31,3 +31,9 @@ rho = { quantity = "gas density at the inlet", units = "kg/m^3", latex = '\rho',
 V = { quantity = "gas velocity at the inlet", units = "m/s", positive = true }
 A_c_b = { quantity = "cross-sectional area of the bed", units = "m^2", latex = 'A_{c,b}', positive = true }
 c_p = { quantity = "gas specific heat", units = "J/kg/K", positive = true }
+
+[[figures]]
+file = "figures/packed_bed.svg"
+symbols = ["V", "T_i", "T_o", "T_s"]
+caption = "A fluid flowing through a packed bed of particles, which it cools or heats, or takes a species from"
+credit = "Drawn for kiloJoule, MIT license"

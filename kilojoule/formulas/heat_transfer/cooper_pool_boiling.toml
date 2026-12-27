@@ -45,3 +45,9 @@ expect = { h = 5811.77 }
 [[examples]]
 given = { q_s = "50 kW/m^2", p_r = 0.0892, M = "102.03 kg/kmol", R_p = "0.3 um", heater = "horizontal copper cylinder" }
 expect = { h = 7094.06 }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+symbols = ["q_s"]
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

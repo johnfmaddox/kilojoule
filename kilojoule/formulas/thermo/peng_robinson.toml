@@ -32,3 +32,9 @@ alpha = { quantity = "temperature function of the attraction", latex = '\alpha',
 [[examples]]
 given = { R = "0.4615 kJ/kg/K", T = "700 K", v = "0.05 m^3/kg", T_c = "647.1 K", p_c = "22064 kPa", omega = 0.344 }
 expect = { p = 5939.1 }
+
+[[figures]]
+file = "figures/cubic_isotherms.svg"
+symbols = ["p", "v", "T", "T_c", "p_c"]
+caption = "Isotherms of a cubic equation of state near the critical point"
+credit = "Drawn for kiloJoule, MIT license"

@@ -39,3 +39,9 @@ equation = "f = 27/Re_D**0.725*(D/C)**0.1375"
 [[cases]]
 when = "Re_D*(D/C)**(1/2) > 300"
 equation = "f = 7.2/Re_D**0.5*(D/C)**0.25"
+
+[[figures]]
+file = "figures/helical_coil.svg"
+symbols = ["D", "C"]
+caption = "A tube wound into a helical coil: the tube's diameter D, the coil's diameter C between tube centers, and the secondary flow that the bend drives"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,1354 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="406.8pt" height="165.6pt" viewBox="0 0 406.8 165.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 165.6 
+L 406.8 165.6 
+L 406.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 190.8 129.6 
+L 284.4 129.6 
+L 284.4 28.8 
+L 190.8 28.8 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #eef0f2; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 298.8 129.6 
+L 392.4 129.6 
+L 392.4 28.8 
+L 298.8 28.8 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #eef0f2; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 190.8 129.6 
+L 237.6 129.6 
+L 237.6 79.2 
+L 190.8 79.2 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #fbe4df; stroke: #c8362d; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 322.2 90 
+L 345.6 106.2 
+L 369 90 
+L 369 68.4 
+L 345.6 52.2 
+L 322.2 68.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #fbe4df; stroke: #c8362d; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 32.4 97.2 
+L 147.6 97.2 
+L 147.6 64.8 
+L 32.4 64.8 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 41.4 129.6 
+L 45.72 129.6 
+L 45.72 32.4 
+L 41.4 32.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #b9c0c7; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 59.4 129.6 
+L 63.72 129.6 
+L 63.72 32.4 
+L 59.4 32.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #b9c0c7; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 77.4 129.6 
+L 81.72 129.6 
+L 81.72 32.4 
+L 77.4 32.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #b9c0c7; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 95.4 129.6 
+L 99.72 129.6 
+L 99.72 32.4 
+L 95.4 32.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #b9c0c7; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 113.4 129.6 
+L 117.72 129.6 
+L 117.72 32.4 
+L 113.4 32.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #b9c0c7; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 131.4 129.6 
+L 135.72 129.6 
+L 135.72 32.4 
+L 131.4 32.4 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #b9c0c7; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $s$ -->
+    <g style="fill: #1a1a1a" transform="translate(68.5625 16.281) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-2" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-2" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $l$ -->
+    <g style="fill: #1a1a1a" transform="translate(158.565 51.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-3" d="M 281 519 
+Q 281 538 286 575 
+Q 291 613 295 648 
+Q 300 684 300 703 
+L 1094 3872 
+Q 1119 3981 1125 4044 
+Q 1125 4147 709 4147 
+Q 647 4147 647 4231 
+Q 650 4247 661 4287 
+Q 672 4328 689 4350 
+Q 706 4372 738 4372 
+L 1600 4441 
+Q 1678 4441 1678 4359 
+L 756 678 
+Q 709 575 709 372 
+Q 709 97 897 97 
+Q 1094 97 1192 342 
+Q 1291 588 1369 941 
+Q 1381 978 1422 978 
+L 1497 978 
+Q 1522 978 1539 958 
+Q 1556 938 1556 916 
+Q 1481 606 1420 426 
+Q 1359 247 1225 87 
+Q 1091 -72 884 -72 
+Q 628 -72 454 93 
+Q 281 259 281 519 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-3" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $D$ -->
+    <g style="fill: #1a1a1a" transform="translate(8.3525 83.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-4" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3669 4372 
+Q 4116 4372 4450 4155 
+Q 4784 3938 4962 3570 
+Q 5141 3203 5141 2759 
+Q 5141 2269 4937 1778 
+Q 4734 1288 4368 881 
+Q 4003 475 3534 237 
+Q 3066 0 2572 0 
+L 313 0 
+z
+M 1509 275 
+Q 1509 225 1728 225 
+L 2472 225 
+Q 2828 225 3159 372 
+Q 3491 519 3750 775 
+Q 3991 1016 4175 1406 
+Q 4359 1797 4461 2222 
+Q 4563 2647 4563 3003 
+Q 4563 3263 4486 3472 
+Q 4409 3681 4270 3831 
+Q 4131 3981 3922 4064 
+Q 3713 4147 3450 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1538 416 
+Q 1509 338 1509 275 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-4" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- circular fins, thickness $t$ -->
+    <g style="fill: #5f5f5f" transform="translate(45.63 162.7755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-5" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-6" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-7" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-8" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-9" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-10" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-11" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-12" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-13" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-14" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-15" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-16" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-17" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-18" d="M 3270 0 
+L 3270 198 
+C 3034 198 2893 198 2650 538 
+L 1837 1683 
+C 1830 1696 1798 1734 1798 1754 
+C 1798 1779 2253 2163 2317 2214 
+C 2720 2541 2989 2554 3123 2560 
+L 3123 2758 
+C 2938 2739 2854 2739 2675 2739 
+C 2445 2739 2048 2752 1958 2758 
+L 1958 2560 
+C 2080 2554 2144 2483 2144 2400 
+C 2144 2272 2054 2195 2003 2150 
+L 1101 1370 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 877 19 
+L 1581 0 
+L 1581 198 
+C 1152 198 1082 198 1082 486 
+L 1082 1146 
+L 1491 1498 
+C 1984 819 2253 461 2253 346 
+C 2253 224 2144 198 2022 198 
+L 2022 0 
+L 2714 19 
+C 2899 19 3085 13 3270 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-19" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-20" d="M 397 519 
+Q 397 613 416 697 
+L 878 2534 
+L 206 2534 
+Q 141 2534 141 2619 
+Q 166 2759 225 2759 
+L 934 2759 
+L 1191 3803 
+Q 1216 3888 1291 3947 
+Q 1366 4006 1459 4006 
+Q 1541 4006 1595 3957 
+Q 1650 3909 1650 3828 
+Q 1650 3809 1648 3798 
+Q 1647 3788 1644 3775 
+L 1388 2759 
+L 2047 2759 
+Q 2113 2759 2113 2675 
+Q 2109 2659 2100 2621 
+Q 2091 2584 2075 2559 
+Q 2059 2534 2028 2534 
+L 1331 2534 
+L 872 684 
+Q 825 503 825 372 
+Q 825 97 1013 97 
+Q 1294 97 1511 361 
+Q 1728 625 1844 941 
+Q 1869 978 1894 978 
+L 1972 978 
+Q 1997 978 2012 961 
+Q 2028 944 2028 922 
+Q 2028 909 2022 903 
+Q 1881 516 1612 222 
+Q 1344 -72 997 -72 
+Q 744 -72 570 93 
+Q 397 259 397 519 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-5" transform="translate(0 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-6" transform="translate(44.399963 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-7" transform="translate(72.199936 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-5" transform="translate(111.399902 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-8" transform="translate(155.799866 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-9" transform="translate(211.399811 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-10" transform="translate(239.199783 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-7" transform="translate(289.199738 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(328.399704 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-12" transform="translate(361.699677 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-6" transform="translate(392.299652 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(420.099625 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(475.69957 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-15" transform="translate(515.099533 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(542.899506 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-16" transform="translate(576.199478 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-17" transform="translate(615.099442 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-6" transform="translate(670.699387 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-5" transform="translate(698.499359 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-18" transform="translate(742.899323 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(795.69928 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(851.299225 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(895.699188 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(935.099152 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(974.499115 0.5)"/>
+     <use xlink:href="#kj-finned_tubes-20" transform="translate(1007.799088 0.5)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 214.2 114.48 
+C 216.873247 114.48 219.437365 113.417908 221.327636 111.527636 
+C 223.217908 109.637365 224.28 107.073247 224.28 104.4 
+C 224.28 101.726753 223.217908 99.162635 221.327636 97.272364 
+C 219.437365 95.382092 216.873247 94.32 214.2 94.32 
+C 211.526753 94.32 208.962635 95.382092 207.072364 97.272364 
+C 205.182092 99.162635 204.12 101.726753 204.12 104.4 
+C 204.12 107.073247 205.182092 109.637365 207.072364 111.527636 
+C 208.962635 113.417908 211.526753 114.48 214.2 114.48 
+z
+" clip-path="url(#kj-finned_tubes-21)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 261 114.48 
+C 263.673247 114.48 266.237365 113.417908 268.127636 111.527636 
+C 270.017908 109.637365 271.08 107.073247 271.08 104.4 
+C 271.08 101.726753 270.017908 99.162635 268.127636 97.272364 
+C 266.237365 95.382092 263.673247 94.32 261 94.32 
+C 258.326753 94.32 255.762635 95.382092 253.872364 97.272364 
+C 251.982092 99.162635 250.92 101.726753 250.92 104.4 
+C 250.92 107.073247 251.982092 109.637365 253.872364 111.527636 
+C 255.762635 113.417908 258.326753 114.48 261 114.48 
+z
+" clip-path="url(#kj-finned_tubes-21)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 214.2 64.08 
+C 216.873247 64.08 219.437365 63.017908 221.327636 61.127636 
+C 223.217908 59.237365 224.28 56.673247 224.28 54 
+C 224.28 51.326753 223.217908 48.762635 221.327636 46.872364 
+C 219.437365 44.982092 216.873247 43.92 214.2 43.92 
+C 211.526753 43.92 208.962635 44.982092 207.072364 46.872364 
+C 205.182092 48.762635 204.12 51.326753 204.12 54 
+C 204.12 56.673247 205.182092 59.237365 207.072364 61.127636 
+C 208.962635 63.017908 211.526753 64.08 214.2 64.08 
+z
+" clip-path="url(#kj-finned_tubes-21)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 261 64.08 
+C 263.673247 64.08 266.237365 63.017908 268.127636 61.127636 
+C 270.017908 59.237365 271.08 56.673247 271.08 54 
+C 271.08 51.326753 270.017908 48.762635 268.127636 46.872364 
+C 266.237365 44.982092 263.673247 43.92 261 43.92 
+C 258.326753 43.92 255.762635 44.982092 253.872364 46.872364 
+C 251.982092 48.762635 250.92 51.326753 250.92 54 
+C 250.92 56.673247 251.982092 59.237365 253.872364 61.127636 
+C 255.762635 63.017908 258.326753 64.08 261 64.08 
+z
+" clip-path="url(#kj-finned_tubes-21)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- tubes in line -->
+    <g style="fill: #5f5f5f" transform="translate(214.553047 162.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-22" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-16"/>
+     <use xlink:href="#kj-finned_tubes-8" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-finned_tubes-22" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(152.890625 0)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(197.296875 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(236.703125 0)"/>
+     <use xlink:href="#kj-finned_tubes-6" transform="translate(270 0)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(297.796875 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(353.390625 0)"/>
+     <use xlink:href="#kj-finned_tubes-9" transform="translate(386.6875 0)"/>
+     <use xlink:href="#kj-finned_tubes-6" transform="translate(414.484375 0)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(442.28125 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(497.875 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 322.2 121.68 
+C 324.873247 121.68 327.437365 120.617908 329.327636 118.727636 
+C 331.217908 116.837365 332.28 114.273247 332.28 111.6 
+C 332.28 108.926753 331.217908 106.362635 329.327636 104.472364 
+C 327.437365 102.582092 324.873247 101.52 322.2 101.52 
+C 319.526753 101.52 316.962635 102.582092 315.072364 104.472364 
+C 313.182092 106.362635 312.12 108.926753 312.12 111.6 
+C 312.12 114.273247 313.182092 116.837365 315.072364 118.727636 
+C 316.962635 120.617908 319.526753 121.68 322.2 121.68 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 369 121.68 
+C 371.673247 121.68 374.237365 120.617908 376.127636 118.727636 
+C 378.017908 116.837365 379.08 114.273247 379.08 111.6 
+C 379.08 108.926753 378.017908 106.362635 376.127636 104.472364 
+C 374.237365 102.582092 371.673247 101.52 369 101.52 
+C 366.326753 101.52 363.762635 102.582092 361.872364 104.472364 
+C 359.982092 106.362635 358.92 108.926753 358.92 111.6 
+C 358.92 114.273247 359.982092 116.837365 361.872364 118.727636 
+C 363.762635 120.617908 366.326753 121.68 369 121.68 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 345.6 89.28 
+C 348.273247 89.28 350.837365 88.217908 352.727636 86.327636 
+C 354.617908 84.437365 355.68 81.873247 355.68 79.2 
+C 355.68 76.526753 354.617908 73.962635 352.727636 72.072364 
+C 350.837365 70.182092 348.273247 69.12 345.6 69.12 
+C 342.926753 69.12 340.362635 70.182092 338.472364 72.072364 
+C 336.582092 73.962635 335.52 76.526753 335.52 79.2 
+C 335.52 81.873247 336.582092 84.437365 338.472364 86.327636 
+C 340.362635 88.217908 342.926753 89.28 345.6 89.28 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 322.2 56.88 
+C 324.873247 56.88 327.437365 55.817908 329.327636 53.927636 
+C 331.217908 52.037365 332.28 49.473247 332.28 46.8 
+C 332.28 44.126753 331.217908 41.562635 329.327636 39.672364 
+C 327.437365 37.782092 324.873247 36.72 322.2 36.72 
+C 319.526753 36.72 316.962635 37.782092 315.072364 39.672364 
+C 313.182092 41.562635 312.12 44.126753 312.12 46.8 
+C 312.12 49.473247 313.182092 52.037365 315.072364 53.927636 
+C 316.962635 55.817908 319.526753 56.88 322.2 56.88 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 369 56.88 
+C 371.673247 56.88 374.237365 55.817908 376.127636 53.927636 
+C 378.017908 52.037365 379.08 49.473247 379.08 46.8 
+C 379.08 44.126753 378.017908 41.562635 376.127636 39.672364 
+C 374.237365 37.782092 371.673247 36.72 369 36.72 
+C 366.326753 36.72 363.762635 37.782092 361.872364 39.672364 
+C 359.982092 41.562635 358.92 44.126753 358.92 46.8 
+C 358.92 49.473247 359.982092 52.037365 361.872364 53.927636 
+C 363.762635 55.817908 366.326753 56.88 369 56.88 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 298.8 89.28 
+C 301.473247 89.28 304.037365 88.217908 305.927636 86.327636 
+C 307.817908 84.437365 308.88 81.873247 308.88 79.2 
+C 308.88 76.526753 307.817908 73.962635 305.927636 72.072364 
+C 304.037365 70.182092 301.473247 69.12 298.8 69.12 
+C 296.126753 69.12 293.562635 70.182092 291.672364 72.072364 
+C 289.782092 73.962635 288.72 76.526753 288.72 79.2 
+C 288.72 81.873247 289.782092 84.437365 291.672364 86.327636 
+C 293.562635 88.217908 296.126753 89.28 298.8 89.28 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 392.4 89.28 
+C 395.073247 89.28 397.637365 88.217908 399.527636 86.327636 
+C 401.417908 84.437365 402.48 81.873247 402.48 79.2 
+C 402.48 76.526753 401.417908 73.962635 399.527636 72.072364 
+C 397.637365 70.182092 395.073247 69.12 392.4 69.12 
+C 389.726753 69.12 387.162635 70.182092 385.272364 72.072364 
+C 383.382092 73.962635 382.32 76.526753 382.32 79.2 
+C 382.32 81.873247 383.382092 84.437365 385.272364 86.327636 
+C 387.162635 88.217908 389.726753 89.28 392.4 89.28 
+z
+" clip-path="url(#kj-finned_tubes-23)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- tubes staggered -->
+    <g style="fill: #5f5f5f" transform="translate(316.61832 162.750266) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-24" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-25" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-16"/>
+     <use xlink:href="#kj-finned_tubes-8" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-finned_tubes-22" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(152.890625 0)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(197.296875 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(236.703125 0)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(270 0)"/>
+     <use xlink:href="#kj-finned_tubes-16" transform="translate(309.40625 0)"/>
+     <use xlink:href="#kj-finned_tubes-10" transform="translate(348.3125 0)"/>
+     <use xlink:href="#kj-finned_tubes-24" transform="translate(398.3125 0)"/>
+     <use xlink:href="#kj-finned_tubes-24" transform="translate(448.3125 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(498.3125 0)"/>
+     <use xlink:href="#kj-finned_tubes-7" transform="translate(542.71875 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(581.921875 0)"/>
+     <use xlink:href="#kj-finned_tubes-25" transform="translate(626.328125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $2M$ -->
+    <g style="fill: #1a1a1a" transform="translate(207.91 150.921) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-26" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-27" d="M 325 0 
+Q 263 0 263 84 
+Q 266 100 275 137 
+Q 284 175 300 200 
+Q 316 225 347 225 
+Q 956 225 1056 616 
+L 1888 3956 
+Q 1900 4019 1900 4044 
+Q 1900 4113 1825 4122 
+Q 1703 4147 1363 4147 
+Q 1300 4147 1300 4231 
+Q 1303 4247 1312 4286 
+Q 1322 4325 1339 4348 
+Q 1356 4372 1381 4372 
+L 2509 4372 
+Q 2581 4372 2591 4300 
+L 3091 634 
+L 5422 4300 
+Q 5466 4372 5544 4372 
+L 6631 4372 
+Q 6694 4372 6694 4288 
+Q 6691 4272 6681 4233 
+Q 6672 4194 6655 4170 
+Q 6638 4147 6613 4147 
+Q 6222 4147 6069 4103 
+Q 5984 4075 5947 3928 
+L 5069 416 
+Q 5056 353 5056 325 
+Q 5056 300 5064 283 
+Q 5072 266 5086 261 
+Q 5100 256 5131 250 
+Q 5253 225 5594 225 
+Q 5656 225 5656 141 
+Q 5634 50 5621 25 
+Q 5609 0 5550 0 
+L 3878 0 
+Q 3816 0 3816 84 
+Q 3819 100 3828 139 
+Q 3838 178 3855 201 
+Q 3872 225 3897 225 
+Q 4288 225 4441 269 
+Q 4525 297 4563 441 
+L 5484 4147 
+L 2900 72 
+Q 2863 0 2772 0 
+Q 2691 0 2681 72 
+L 2138 4097 
+L 1259 588 
+Q 1253 572 1250 548 
+Q 1247 525 1241 494 
+Q 1241 328 1386 276 
+Q 1531 225 1741 225 
+Q 1806 225 1806 141 
+Q 1784 56 1770 28 
+Q 1756 0 1697 0 
+L 325 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-26" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-finned_tubes-27" transform="translate(50 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $2L$ -->
+    <g style="fill: #1a1a1a" transform="translate(167.0225 107.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-28" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 709 225 863 269 
+Q 947 297 984 441 
+L 1863 3956 
+Q 1875 4019 1875 4044 
+Q 1875 4113 1797 4122 
+Q 1678 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1297 4313 1309 4342 
+Q 1322 4372 1381 4372 
+L 3272 4372 
+Q 3328 4372 3328 4288 
+Q 3319 4222 3306 4184 
+Q 3294 4147 3244 4147 
+Q 2772 4147 2613 4116 
+Q 2456 4088 2419 3928 
+L 1544 416 
+Q 1516 338 1516 275 
+Q 1516 225 1734 225 
+L 2328 225 
+Q 2831 225 3143 425 
+Q 3456 625 3606 876 
+Q 3756 1128 3857 1398 
+Q 3959 1669 4006 1678 
+L 4063 1678 
+Q 4128 1678 4128 1594 
+L 3559 44 
+Q 3550 0 3500 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-26" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-finned_tubes-28" transform="translate(50 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- the piece of fin that belongs to one tube -->
+    <g style="fill: #5f5f5f" transform="translate(216.847812 16.950266) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-finned_tubes-29" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-30" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-finned_tubes-31" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 2835 
+L 2067 2778 
+C 1965 2771 1952 2765 1952 2765 
+C 1939 2758 1926 2758 1837 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4115 1632 4371 2029 4371 
+C 2221 4371 2451 4307 2579 4160 
+C 2317 4147 2278 3968 2278 3866 
+C 2278 3654 2445 3571 2566 3571 
+C 2714 3571 2861 3674 2861 3866 
+C 2861 4243 2509 4512 2035 4512 
+C 1440 4512 678 4186 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2112 2560 
+C 2406 2560 2451 2477 2451 2214 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-finned_tubes-16"/>
+     <use xlink:href="#kj-finned_tubes-17" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(138.90625 0)"/>
+     <use xlink:href="#kj-finned_tubes-29" transform="translate(172.203125 0)"/>
+     <use xlink:href="#kj-finned_tubes-6" transform="translate(227.796875 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(255.59375 0)"/>
+     <use xlink:href="#kj-finned_tubes-5" transform="translate(300 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(344.40625 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(388.8125 0)"/>
+     <use xlink:href="#kj-finned_tubes-30" transform="translate(422.109375 0)"/>
+     <use xlink:href="#kj-finned_tubes-12" transform="translate(472.109375 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(502.703125 0)"/>
+     <use xlink:href="#kj-finned_tubes-31" transform="translate(536 0)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(591.59375 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(647.1875 0)"/>
+     <use xlink:href="#kj-finned_tubes-16" transform="translate(680.484375 0)"/>
+     <use xlink:href="#kj-finned_tubes-17" transform="translate(719.390625 0)"/>
+     <use xlink:href="#kj-finned_tubes-10" transform="translate(774.984375 0)"/>
+     <use xlink:href="#kj-finned_tubes-16" transform="translate(824.984375 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(863.890625 0)"/>
+     <use xlink:href="#kj-finned_tubes-22" transform="translate(897.1875 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(955.578125 0)"/>
+     <use xlink:href="#kj-finned_tubes-9" transform="translate(999.984375 0)"/>
+     <use xlink:href="#kj-finned_tubes-30" transform="translate(1027.78125 0)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(1077.78125 0)"/>
+     <use xlink:href="#kj-finned_tubes-24" transform="translate(1133.375 0)"/>
+     <use xlink:href="#kj-finned_tubes-14" transform="translate(1183.375 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(1222.78125 0)"/>
+     <use xlink:href="#kj-finned_tubes-16" transform="translate(1256.078125 0)"/>
+     <use xlink:href="#kj-finned_tubes-30" transform="translate(1294.984375 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(1344.984375 0)"/>
+     <use xlink:href="#kj-finned_tubes-30" transform="translate(1378.28125 0)"/>
+     <use xlink:href="#kj-finned_tubes-13" transform="translate(1428.28125 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(1483.875 0)"/>
+     <use xlink:href="#kj-finned_tubes-11" transform="translate(1528.28125 0)"/>
+     <use xlink:href="#kj-finned_tubes-16" transform="translate(1561.578125 0)"/>
+     <use xlink:href="#kj-finned_tubes-8" transform="translate(1600.484375 0)"/>
+     <use xlink:href="#kj-finned_tubes-22" transform="translate(1656.078125 0)"/>
+     <use xlink:href="#kj-finned_tubes-19" transform="translate(1714.46875 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 63.72 29.52 
+L 63.72 17.28 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 77.4 29.52 
+L 77.4 17.28 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 64.628127 21.6 
+Q 70.56 21.6 76.491873 21.6 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 71.828127 24.12 
+L 64.628127 21.6 
+L 71.828127 19.08 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 69.291873 19.08 
+L 76.491873 21.6 
+L 69.291873 24.12 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 138.6 64.8 
+L 156.24 64.8 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 138.6 32.4 
+L 156.24 32.4 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 151.92 63.891873 
+Q 151.92 48.6 151.92 33.308127 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 154.44 56.691873 
+L 151.92 63.891873 
+L 149.4 56.691873 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 149.4 40.508127 
+L 151.92 33.308127 
+L 154.44 40.508127 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 29.52 97.2 
+L 15.48 97.2 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 29.52 64.8 
+L 15.48 64.8 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 19.8 96.291873 
+Q 19.8 81 19.8 65.708127 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 22.32 89.091873 
+L 19.8 96.291873 
+L 17.28 89.091873 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 17.28 72.908127 
+L 19.8 65.708127 
+L 22.32 72.908127 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 190.8 132.48 
+L 190.8 144.72 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 237.6 132.48 
+L 237.6 144.72 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 191.708127 140.4 
+Q 214.2 140.4 236.691873 140.4 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 198.908127 142.92 
+L 191.708127 140.4 
+L 198.908127 137.88 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 229.491873 137.88 
+L 236.691873 140.4 
+L 229.491873 142.92 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 187.92 129.6 
+L 175.68 129.6 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 187.92 79.2 
+L 175.68 79.2 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 180 128.691873 
+Q 180 104.4 180 80.108127 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 182.52 121.491873 
+L 180 128.691873 
+L 177.48 121.491873 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 177.48 87.308127 
+L 180 80.108127 
+L 182.52 87.308127 
+z
+" clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-finned_tubes-1">
+   <rect x="0" y="0" width="406.8" height="165.6"/>
+  </clipPath>
+  <clipPath id="kj-finned_tubes-21">
+   <rect x="190.8" y="28.8" width="93.6" height="100.8"/>
+  </clipPath>
+  <clipPath id="kj-finned_tubes-23">
+   <rect x="298.8" y="28.8" width="93.6" height="100.8"/>
+  </clipPath>
+ </defs>
+</svg>

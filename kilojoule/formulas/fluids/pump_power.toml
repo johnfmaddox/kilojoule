@@ -23,3 +23,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { rho = "1000 kg/m^3", Vdot = "0.01 m^3/s", h_pump = "25 m", eta = 0.7 }
 expect = { Pdot = 3502.38 }
+
+[[figures]]
+file = "figures/pipe_system.svg"
+symbols = ["h_pump", "Vdot"]
+caption = "A pump lifting liquid from one reservoir to another"
+credit = "Drawn for kiloJoule, MIT license"

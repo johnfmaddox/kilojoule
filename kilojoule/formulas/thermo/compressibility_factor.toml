@@ -21,3 +21,9 @@ T = { quantity = "temperature", units = "K", positive = true }
 [[examples]]
 given = { p = "10000 kPa", v = "0.02 m^3/kg", R = "0.4615 kJ/kg/K", T = "600 K" }
 expect = { Z = 0.722282 }
+
+[[figures]]
+file = "figures/compressibility_chart.svg"
+symbols = ["Z"]
+caption = "The compressibility factor against reduced pressure at several reduced temperatures"
+credit = "Drawn for kiloJoule, MIT license"

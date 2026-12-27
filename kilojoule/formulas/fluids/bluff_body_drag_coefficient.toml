@@ -65,3 +65,9 @@ expect = { C_D = 1.17 }
 [[examples]]
 given = { shape = "square cylinder, face forward" }
 expect = { C_D = 2.1 }
+
+[[figures]]
+file = "figures/bluff_bodies.svg"
+symbols = ["C_D", "shape"]
+caption = "Ten bluff shapes with their drag coefficients, the flow from the left"
+credit = "Drawn for kiloJoule, MIT license"

@@ -34,3 +34,9 @@ delta_f = { quantity = "fin thickness", units = "m", latex = '\delta_f', positiv
 [[examples]]
 given = { Re_Lp = 500, theta = "28 deg", F_p = "1.8 mm", L_p = "1.4 mm", F_l = "8 mm", T_d = "22 mm", L_l = "6.5 mm", T_p = "10 mm", delta_f = "0.1 mm" }
 expect = { j_H = 0.0200577 }
+
+[[figures]]
+file = "figures/louvered_fin.svg"
+symbols = ["theta", "F_p", "L_p", "F_l", "T_d", "L_l", "T_p"]
+caption = "A louvered fin between flat tubes: seen from the front, and a section through the louvers"
+credit = "Drawn for kiloJoule, MIT license"

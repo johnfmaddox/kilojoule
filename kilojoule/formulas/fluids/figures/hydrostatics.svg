@@ -1,0 +1,558 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="374.4pt" height="172.8pt" viewBox="0 0 374.4 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 172.8 
+L 374.4 172.8 
+L 374.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 28.8 147.6 
+L 158.4 147.6 
+L 158.4 43.2 
+L 28.8 43.2 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 237.6 140.4 
+L 237.6 100.8 
+L 255.6 100.8 
+L 255.6 122.4 
+L 309.6 122.4 
+L 309.6 46.8 
+L 327.6 46.8 
+L 327.6 140.4 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #b9c4cf"/>
+   </g>
+   <g>
+    <path d="M 237.6 100.8 
+L 255.6 100.8 
+L 255.6 25.2 
+L 237.6 25.2 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 309.6 46.8 
+L 327.6 46.8 
+L 327.6 25.2 
+L 309.6 25.2 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 255.6 100.8 
+L 360 100.8 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 28.8 21.6 
+L 28.8 147.6 
+L 158.4 147.6 
+L 158.4 21.6 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 28.8 43.2 
+L 158.4 43.2 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $p_0$ -->
+    <g style="fill: #1a1a1a" transform="translate(117.8 33.63) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-hydrostatics-2" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-hydrostatics-3" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-hydrostatics-2" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-hydrostatics-3" transform="translate(50.292969 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $p$ -->
+    <g style="fill: #1a1a1a" transform="translate(90.3 121.83) scale(0.1 -0.1)">
+     <use xlink:href="#kj-hydrostatics-2" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $h$ -->
+    <g style="fill: #1a1a1a" transform="translate(136.855 83.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-hydrostatics-4" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-hydrostatics-4" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\rho$ -->
+    <g style="fill: #1a1a1a" transform="translate(51.4 132.53) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-hydrostatics-5" d="M 178 -1203 
+Q 178 -1166 184 -1153 
+L 819 1403 
+Q 909 1747 1129 2076 
+Q 1350 2406 1662 2617 
+Q 1975 2828 2322 2828 
+Q 2600 2828 2808 2683 
+Q 3016 2538 3120 2302 
+Q 3225 2066 3225 1784 
+Q 3225 1475 3098 1144 
+Q 2972 813 2748 538 
+Q 2525 263 2234 95 
+Q 1944 -72 1625 -72 
+Q 1438 -72 1272 39 
+Q 1106 150 1013 331 
+L 634 -1178 
+Q 616 -1269 541 -1325 
+Q 466 -1381 372 -1381 
+Q 294 -1381 236 -1332 
+Q 178 -1284 178 -1203 
+z
+M 1638 97 
+Q 1978 97 2229 445 
+Q 2481 794 2614 1264 
+Q 2747 1734 2747 2059 
+Q 2747 2303 2640 2483 
+Q 2534 2663 2309 2663 
+Q 2031 2663 1818 2452 
+Q 1606 2241 1478 1956 
+Q 1350 1672 1269 1363 
+L 1094 647 
+Q 1134 416 1276 256 
+Q 1419 97 1638 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-hydrostatics-5" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 237.6 18 
+L 237.6 140.4 
+L 327.6 140.4 
+L 327.6 18 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 255.6 18 
+L 255.6 122.4 
+L 309.6 122.4 
+L 309.6 18 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 237.6 100.8 
+L 255.6 100.8 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 309.6 46.8 
+L 327.6 46.8 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $h$ -->
+    <g style="fill: #1a1a1a" transform="translate(354.655 76.401) scale(0.085 -0.085)">
+     <use xlink:href="#kj-hydrostatics-4" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $p_1$ -->
+    <g style="fill: #1a1a1a" transform="translate(242 12.03) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-hydrostatics-6" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-hydrostatics-2" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-hydrostatics-6" transform="translate(50.292969 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $p_2$ -->
+    <g style="fill: #1a1a1a" transform="translate(314 12.03) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-hydrostatics-7" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-hydrostatics-2" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-hydrostatics-7" transform="translate(50.292969 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\rho$ -->
+    <g style="fill: #1a1a1a" transform="translate(221.6 67.73) scale(0.1 -0.1)">
+     <use xlink:href="#kj-hydrostatics-5" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\rho_m$ -->
+    <g style="fill: #1a1a1a" transform="translate(276.65 155.93) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-hydrostatics-8" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1084 2828 1268 2676 
+Q 1453 2525 1453 2291 
+Q 1644 2541 1900 2684 
+Q 2156 2828 2444 2828 
+Q 2747 2828 2967 2673 
+Q 3188 2519 3188 2234 
+Q 3384 2513 3648 2670 
+Q 3913 2828 4225 2828 
+Q 4556 2828 4757 2648 
+Q 4959 2469 4959 2138 
+Q 4959 1875 4842 1503 
+Q 4725 1131 4550 672 
+Q 4459 450 4459 288 
+Q 4459 97 4609 97 
+Q 4859 97 5025 365 
+Q 5191 634 5259 941 
+Q 5278 978 5313 978 
+L 5388 978 
+Q 5413 978 5430 961 
+Q 5447 944 5447 922 
+Q 5447 916 5441 903 
+Q 5353 541 5136 234 
+Q 4919 -72 4594 -72 
+Q 4369 -72 4209 83 
+Q 4050 238 4050 459 
+Q 4050 572 4103 709 
+Q 4284 1191 4404 1569 
+Q 4525 1947 4525 2234 
+Q 4525 2413 4453 2538 
+Q 4381 2663 4213 2663 
+Q 3863 2663 3606 2448 
+Q 3350 2234 3163 1881 
+Q 3150 1819 3144 1784 
+L 2731 141 
+Q 2709 53 2632 -9 
+Q 2556 -72 2463 -72 
+Q 2388 -72 2330 -22 
+Q 2272 28 2272 109 
+Q 2272 147 2278 166 
+L 2688 1797 
+Q 2753 2059 2753 2234 
+Q 2753 2413 2679 2538 
+Q 2606 2663 2431 2663 
+Q 2197 2663 2000 2559 
+Q 1803 2456 1656 2286 
+Q 1509 2116 1388 1881 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-hydrostatics-5" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-hydrostatics-8" transform="translate(51.708984 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 46.08 31.32 
+L 61.92 31.32 
+L 54 43.2 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 48.456 46.74816 
+L 59.544 46.74816 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 50.832 50.29632 
+L 57.168 50.29632 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 107.28 43.2 
+L 135.72 43.2 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 107.28 118.8 
+L 135.72 118.8 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 131.4 44.108127 
+Q 131.4 81 131.4 117.891873 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 128.88 51.308127 
+L 131.4 44.108127 
+L 133.92 51.308127 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 133.92 110.691873 
+L 131.4 117.891873 
+L 128.88 110.691873 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 330.48 100.8 
+L 353.52 100.8 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 330.48 46.8 
+L 353.52 46.8 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 349.2 99.891873 
+Q 349.2 73.8 349.2 47.708127 
+" clip-path="url(#kj-hydrostatics-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 351.72 92.691873 
+L 349.2 99.891873 
+L 346.68 92.691873 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 346.68 54.908127 
+L 349.2 47.708127 
+L 351.72 54.908127 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 104.4 120.96 
+C 104.972839 120.96 105.522293 120.732409 105.927351 120.327351 
+C 106.332409 119.922293 106.56 119.372839 106.56 118.8 
+C 106.56 118.227161 106.332409 117.677707 105.927351 117.272649 
+C 105.522293 116.867591 104.972839 116.64 104.4 116.64 
+C 103.827161 116.64 103.277707 116.867591 102.872649 117.272649 
+C 102.467591 117.677707 102.24 118.227161 102.24 118.8 
+C 102.24 119.372839 102.467591 119.922293 102.872649 120.327351 
+C 103.277707 120.732409 103.827161 120.96 104.4 120.96 
+z
+" clip-path="url(#kj-hydrostatics-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-hydrostatics-1">
+   <rect x="0" y="0" width="374.4" height="172.8"/>
+  </clipPath>
+ </defs>
+</svg>

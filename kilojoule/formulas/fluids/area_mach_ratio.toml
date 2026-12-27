@@ -26,3 +26,9 @@ expect = { A_ratio = 1.6875 }
 [[examples]]
 given = { Ma = 0.5, gamma = 1.4 }
 expect = { A_ratio = 1.33984 }
+
+[[figures]]
+file = "figures/nozzle.svg"
+symbols = ["A_ratio", "Ma"]
+caption = "A converging-diverging nozzle, sonic at its throat"
+credit = "Drawn for kiloJoule, MIT license"

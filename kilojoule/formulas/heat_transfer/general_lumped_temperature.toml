@@ -38,3 +38,9 @@ c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
 [[examples]]
 given = { rho = 8000, V = 1e-6, c_p = 500, h = 100, A_sc = 6e-4, T_i = 300, T_inf = 300, Edot_g = 1, t = 60 }
 expect = { T = 309.8905 }
+
+[[figures]]
+file = "figures/lumped_body.svg"
+symbols = ["T", "rho", "V", "c_p", "h", "T_inf"]
+caption = "A body small or conductive enough to be at one temperature, exchanging heat with a fluid and with its surroundings"
+credit = "Drawn for kiloJoule, MIT license"

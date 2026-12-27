@@ -23,3 +23,9 @@ A_c = { quantity = "cross-sectional area of the fin", units = "m^2", positive = 
 [[examples]]
 given = { k = 398, P = 0.015707963, h = 100, A_c = 1.9634954e-5 }
 expect = { epsilon_f = 56.43 }
+
+[[figures]]
+file = "figures/fin_uniform.svg"
+symbols = ["A_c", "P", "h"]
+caption = "A fin of uniform cross section, area A_c and perimeter P, length L, its base at T_b, in a fluid at T_inf with convection coefficient h; x is measured from the base"
+credit = "Drawn for kiloJoule, MIT license"

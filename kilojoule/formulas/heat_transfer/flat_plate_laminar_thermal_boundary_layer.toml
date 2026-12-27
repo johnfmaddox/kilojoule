@@ -24,3 +24,9 @@ geometry = "flat plate"
 delta_t = { quantity = "thermal boundary layer thickness", units = "m", latex = '\delta_t', positive = true }
 delta = { quantity = "velocity boundary layer thickness", units = "m", latex = '\delta', positive = true }
 Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/unheated_start.svg"
+symbols = ["delta", "delta_t"]
+caption = "A flat plate with an unheated starting length: the thermal boundary layer starts where the heating does"
+credit = "Drawn for kiloJoule, MIT license"

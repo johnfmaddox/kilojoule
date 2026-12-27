@@ -30,3 +30,8 @@ equation = "epsilon = 1 - exp(-NTU)"
 [[examples]]
 given = { NTU = 2, C_r = 0.5 }
 expect = { epsilon = 0.702013 }
+
+[[figures]]
+file = "figures/heat_exchangers.svg"
+caption = "Flow arrangements of heat exchangers: parallel flow, counterflow, cross-flow, and a shell with two tube passes"
+credit = "Drawn for kiloJoule, MIT license"

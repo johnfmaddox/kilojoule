@@ -22,3 +22,9 @@ t = { quantity = "thickness of the pipe's wall", units = "m", positive = true }
 [[examples]]
 given = { K_f = "2.2 GPa", rho = "1000 kg/m^3", D = "0.5 m", E = "200 GPa", t = "0.01 m" }
 expect = { a = 1191.37 }
+
+[[figures]]
+file = "figures/water_hammer.svg"
+symbols = ["a", "D"]
+caption = "A pressure wave travelling up a pipe from a valve that has just closed"
+credit = "Drawn for kiloJoule, MIT license"

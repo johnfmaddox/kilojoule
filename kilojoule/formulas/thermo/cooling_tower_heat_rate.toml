@@ -25,3 +25,9 @@ h_a = { quantity = "enthalpy of the entering air", units = "kJ/kg", latex = 'h_{
 [[examples]]
 given = { epsilon_a = 0.6, mdot_a = "10 kg/s", h_sw = "129.5 kJ/kg", h_a = "58 kJ/kg" }
 expect = { Qdot = 429 }
+
+[[figures]]
+file = "figures/cooling_tower.svg"
+symbols = ["mdot_a", "h_a"]
+caption = "A counterflow cooling tower: water falls through air that rises"
+credit = "Drawn for kiloJoule, MIT license"

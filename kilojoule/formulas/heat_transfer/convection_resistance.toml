@@ -19,3 +19,9 @@ A_s = { quantity = "surface area", units = "m^2", positive = true }
 [[examples]]
 given = { h = 10, A_s = 2 }
 expect = { R_t = 0.05 }
+
+[[figures]]
+file = "figures/rate_laws.svg"
+symbols = ["h"]
+caption = "The three rate laws: conduction through a solid, convection from a surface to a fluid, radiation between a surface and its surroundings"
+credit = "Drawn for kiloJoule, MIT license"

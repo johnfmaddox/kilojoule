@@ -25,3 +25,9 @@ D = { quantity = "tube diameter", units = "m", positive = true }
 x = { quantity = "distance from where boiling begins", units = "m" }
 m_dot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
 h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["X", "q_flux", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

@@ -25,6 +25,23 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- Figures for the formulas that had none: 486 of the library's 544
+  formulas now show one, where 116 did. The 101 new drawings are made
+  with ``kj.figures``, in the course figure style, by
+  ``tools/build_formula_figures.py``: fluid statics, Bernoulli and flow
+  meters, pipe systems, drag, open channels, compressible flow and
+  turbomachines; cycles, exergy, real gases, phase diagrams and moist
+  air; cavities, heat exchangers, tube banks, boiling and condensation,
+  radiation exchange, lumped bodies, fin arrays and the sun's angles;
+  and the first figures of the mass transfer set. The formulas still
+  without one are definitions of dimensionless groups and property
+  relations with nothing to draw.
+- A figure can have a small copy for search tables: a PNG of the same
+  name in a ``thumbnails`` folder beside it is what a search result's
+  table shows in its place, so a notebook that searches the library
+  stays small. ``Figure.thumbnail_path`` is the file a thumbnail holds.
+  The drawn figures each have one; a figure without one is its own
+  thumbnail, as before.
 - More view factors in the formula library, each checked against
   numerical integration:
 

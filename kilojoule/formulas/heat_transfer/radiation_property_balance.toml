@@ -35,3 +35,9 @@ expect = { alpha = 0.05 }
 [[examples]]
 given = { rho_r = 0.2, medium = "opaque" }
 expect = { alpha = 0.8 }
+
+[[figures]]
+file = "figures/surface_radiation.svg"
+symbols = ["rho_r", "alpha", "tau"]
+caption = "Radiation at a surface: what becomes of the irradiation G, and the radiosity J that leaves an opaque surface"
+credit = "Drawn for kiloJoule, MIT license"

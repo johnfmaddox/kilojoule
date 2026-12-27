@@ -26,3 +26,9 @@ surface = "isothermal"
 Nubar_L = { quantity = "average Nusselt number, based on the plate spacing", latex = '\overline{\mathrm{Nu}}_L', positive = true }
 Ra_L = { quantity = "Rayleigh number, based on the plate spacing", latex = '\mathrm{Ra}_L', positive = true }
 Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[figures]]
+file = "figures/enclosures.svg"
+symbols = ["Ra_L", "Nubar_L"]
+caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
+credit = "Drawn for kiloJoule, MIT license"

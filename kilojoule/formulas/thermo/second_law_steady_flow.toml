@@ -28,3 +28,9 @@ Sdot_gen = { quantity = "entropy generation rate", latex = '\dot{S}_{gen}', unit
 [[examples]]
 given = { mdot = 3, s_i = 6.8, s_e = 7.0, Qdot = -50, T_b = 298 }
 expect = { Sdot_gen = 0.76779 }
+
+[[figures]]
+file = "figures/energy_balances.svg"
+symbols = ["Qdot", "mdot", "T_b", "Sdot_gen"]
+caption = "A closed system and a control volume in steady flow: the heat, work and mass that cross each boundary"
+credit = "Drawn for kiloJoule, MIT license"

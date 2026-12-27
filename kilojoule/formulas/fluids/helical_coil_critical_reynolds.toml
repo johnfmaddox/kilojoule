@@ -22,3 +22,9 @@ Re_D_c_h = { quantity = "critical Reynolds number of the coiled tube", latex = '
 Re_D_c = { quantity = "critical Reynolds number of a straight tube", latex = '\mathrm{Re}_{D,c}', positive = true, default = 2300 }
 D = { quantity = "tube diameter", units = "m", positive = true }
 C = { quantity = "coil diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/helical_coil.svg"
+symbols = ["D", "C"]
+caption = "A tube wound into a helical coil: the tube's diameter D, the coil's diameter C between tube centers, and the secondary flow that the bend drives"
+credit = "Drawn for kiloJoule, MIT license"

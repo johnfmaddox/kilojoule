@@ -1,0 +1,1144 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="316.8pt" height="230.4pt" viewBox="0 0 316.8 230.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 230.4 
+L 316.8 230.4 
+L 316.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 32.64 197.9 
+L 305.32 197.9 
+L 305.32 31.92 
+L 32.64 31.92 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 32.64 197.9 
+L 32.64 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-standard_atmosphere-2" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-2" x="32.64" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 200 -->
+      <g style="fill: #1a1a1a" transform="translate(26.265 211.251) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-3" d="M 2874 1114 
+L 2714 1114 
+C 2682 922 2637 640 2573 544 
+C 2528 493 2106 493 1965 493 
+L 813 493 
+L 1491 1152 
+C 2490 2035 2874 2381 2874 3021 
+C 2874 3750 2298 4262 1517 4262 
+C 794 4262 320 3674 320 3104 
+C 320 2746 640 2746 659 2746 
+C 768 2746 992 2822 992 3085 
+C 992 3251 877 3418 653 3418 
+C 602 3418 589 3418 570 3411 
+C 717 3827 1062 4064 1434 4064 
+C 2016 4064 2291 3546 2291 3021 
+C 2291 2509 1971 2003 1619 1606 
+L 390 237 
+C 320 166 320 154 320 0 
+L 2694 0 
+L 2874 1114 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-standard_atmosphere-4" d="M 2944 2048 
+C 2944 2560 2912 3072 2688 3546 
+C 2394 4160 1869 4262 1600 4262 
+C 1216 4262 749 4096 486 3501 
+C 282 3059 250 2560 250 2048 
+C 250 1568 275 992 538 506 
+C 813 -13 1280 -141 1594 -141 
+C 1939 -141 2426 -6 2707 602 
+C 2912 1043 2944 1542 2944 2048 
+z
+M 2413 2125 
+C 2413 1645 2413 1210 2342 800 
+C 2246 192 1882 0 1594 0 
+C 1344 0 966 160 851 774 
+C 781 1158 781 1747 781 2125 
+C 781 2534 781 2957 832 3302 
+C 954 4064 1434 4122 1594 4122 
+C 1805 4122 2227 4006 2349 3373 
+C 2413 3014 2413 2528 2413 2125 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-3"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 87.176 197.9 
+L 87.176 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-2" x="87.176" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 220 -->
+      <g style="fill: #1a1a1a" transform="translate(80.801 211.251) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-3"/>
+       <use xlink:href="#kj-standard_atmosphere-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 141.712 197.9 
+L 141.712 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-2" x="141.712" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 240 -->
+      <g style="fill: #1a1a1a" transform="translate(135.337 211.251) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-5" d="M 3014 1056 
+L 3014 1254 
+L 2374 1254 
+L 2374 4166 
+C 2374 4294 2374 4333 2272 4333 
+C 2214 4333 2195 4333 2144 4256 
+L 179 1254 
+L 179 1056 
+L 1882 1056 
+L 1882 499 
+C 1882 269 1869 198 1395 198 
+L 1261 198 
+L 1261 0 
+C 1523 19 1856 19 2125 19 
+C 2394 19 2733 19 2995 0 
+L 2995 198 
+L 2861 198 
+C 2387 198 2374 269 2374 499 
+L 2374 1056 
+L 3014 1056 
+z
+M 1920 1254 
+L 358 1254 
+L 1920 3642 
+L 1920 1254 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-3"/>
+       <use xlink:href="#kj-standard_atmosphere-5" transform="translate(50 0)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 196.248 197.9 
+L 196.248 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-2" x="196.248" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 260 -->
+      <g style="fill: #1a1a1a" transform="translate(189.873 211.251) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-6" d="M 2925 1306 
+C 2925 2118 2355 2733 1645 2733 
+C 1210 2733 973 2406 845 2099 
+L 845 2253 
+C 845 3872 1638 4102 1965 4102 
+C 2118 4102 2387 4064 2528 3846 
+C 2432 3846 2176 3846 2176 3558 
+C 2176 3360 2330 3264 2470 3264 
+C 2573 3264 2765 3322 2765 3571 
+C 2765 3955 2483 4262 1952 4262 
+C 1133 4262 269 3437 269 2022 
+C 269 314 1011 -141 1606 -141 
+C 2317 -141 2925 461 2925 1306 
+z
+M 2349 1312 
+C 2349 1005 2349 685 2240 454 
+C 2048 70 1754 38 1606 38 
+C 1203 38 1011 422 973 518 
+C 858 819 858 1331 858 1446 
+C 858 1946 1062 2586 1638 2586 
+C 1741 2586 2035 2586 2234 2189 
+C 2349 1952 2349 1626 2349 1312 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-3"/>
+       <use xlink:href="#kj-standard_atmosphere-6" transform="translate(50 0)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 250.784 197.9 
+L 250.784 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-2" x="250.784" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 280 -->
+      <g style="fill: #1a1a1a" transform="translate(244.409 211.251) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-7" d="M 2925 1075 
+C 2925 1306 2854 1594 2611 1862 
+C 2490 1997 2387 2061 1978 2317 
+C 2438 2554 2752 2886 2752 3309 
+C 2752 3898 2182 4262 1600 4262 
+C 960 4262 442 3789 442 3194 
+C 442 3078 454 2790 723 2490 
+C 794 2413 1030 2253 1190 2144 
+C 819 1958 269 1600 269 966 
+C 269 288 922 -141 1594 -141 
+C 2317 -141 2925 390 2925 1075 
+z
+M 2470 3309 
+C 2470 2944 2221 2637 1837 2413 
+L 1043 2925 
+C 749 3117 723 3334 723 3443 
+C 723 3834 1139 4102 1594 4102 
+C 2061 4102 2470 3770 2470 3309 
+z
+M 2605 845 
+C 2605 371 2125 38 1600 38 
+C 1050 38 589 435 589 966 
+C 589 1338 794 1747 1338 2048 
+L 2125 1549 
+C 2304 1427 2605 1235 2605 845 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-3"/>
+       <use xlink:href="#kj-standard_atmosphere-7" transform="translate(50 0)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 305.32 197.9 
+L 305.32 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-2" x="305.32" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 300 -->
+      <g style="fill: #1a1a1a" transform="translate(298.945 211.251) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-8" d="M 2925 1094 
+C 2925 1619 2522 2118 1856 2253 
+C 2381 2426 2752 2874 2752 3379 
+C 2752 3904 2189 4262 1574 4262 
+C 928 4262 442 3878 442 3392 
+C 442 3181 582 3059 768 3059 
+C 966 3059 1094 3200 1094 3386 
+C 1094 3706 794 3706 698 3706 
+C 896 4019 1318 4102 1549 4102 
+C 1811 4102 2163 3962 2163 3386 
+C 2163 3309 2150 2938 1984 2656 
+C 1792 2349 1574 2330 1414 2323 
+C 1363 2317 1210 2304 1165 2304 
+C 1114 2298 1069 2291 1069 2227 
+C 1069 2157 1114 2157 1222 2157 
+L 1504 2157 
+C 2029 2157 2266 1722 2266 1094 
+C 2266 224 1824 38 1542 38 
+C 1267 38 787 147 563 525 
+C 787 493 986 634 986 877 
+C 986 1107 813 1235 627 1235 
+C 474 1235 269 1146 269 864 
+C 269 282 864 -141 1562 -141 
+C 2342 -141 2925 442 2925 1094 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-8"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- temperature, K -->
+     <g style="fill: #f47230" transform="translate(140.266602 223.751) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-standard_atmosphere-9" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-10" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-11" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-12" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-13" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-14" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-15" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-16" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-17" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-18" d="M 4710 0 
+L 4710 198 
+C 4365 198 4230 224 4038 506 
+L 2560 2682 
+L 3712 3789 
+C 3763 3840 4102 4166 4621 4173 
+L 4621 4371 
+C 4454 4352 4250 4352 4077 4352 
+C 3846 4352 3482 4352 3264 4371 
+L 3264 4173 
+C 3520 4166 3558 4019 3558 3962 
+C 3558 3859 3494 3795 3443 3750 
+L 1440 1837 
+L 1440 3872 
+C 1440 4102 1453 4173 1946 4173 
+L 2099 4173 
+L 2099 4371 
+C 1875 4352 1402 4352 1158 4352 
+C 915 4352 435 4352 211 4371 
+L 211 4173 
+L 365 4173 
+C 858 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 909 19 1152 19 
+C 1395 19 1875 19 2099 0 
+L 2099 198 
+L 1946 198 
+C 1453 198 1440 269 1440 499 
+L 1440 1619 
+L 2182 2323 
+L 3341 608 
+C 3379 550 3437 467 3437 390 
+C 3437 198 3187 198 3059 198 
+L 3059 0 
+C 3283 19 3731 19 3974 19 
+L 4710 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-standard_atmosphere-9"/>
+      <use xlink:href="#kj-standard_atmosphere-10" transform="translate(38.90625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-11" transform="translate(83.3125 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-12" transform="translate(166.609375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-10" transform="translate(225 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-13" transform="translate(269.40625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-14" transform="translate(308.609375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-9" transform="translate(358.609375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-15" transform="translate(397.515625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-13" transform="translate(453.109375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-10" transform="translate(492.3125 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-16" transform="translate(536.71875 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-17" transform="translate(564.515625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-18" transform="translate(597.8125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 32.64 197.9 
+L 305.32 197.9 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-standard_atmosphere-19" d="M 0 0 
+L -3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-19" x="32.64" y="197.9" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0 -->
+      <g style="fill: #1a1a1a" transform="translate(21.89 201.3255) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-4"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 32.64 159.053617 
+L 305.32 159.053617 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-19" x="32.64" y="159.053617" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 11 -->
+      <g style="fill: #1a1a1a" transform="translate(17.64 162.479117) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-20" d="M 2682 0 
+L 2682 198 
+L 2477 198 
+C 1901 198 1882 269 1882 506 
+L 1882 4096 
+C 1882 4250 1882 4262 1734 4262 
+C 1338 3853 774 3853 570 3853 
+L 570 3654 
+C 698 3654 1075 3654 1408 3821 
+L 1408 506 
+C 1408 275 1389 198 813 198 
+L 608 198 
+L 608 0 
+C 832 19 1389 19 1645 19 
+C 1901 19 2458 19 2682 0 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-20"/>
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 32.64 127.270213 
+L 305.32 127.270213 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-19" x="32.64" y="127.270213" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 20 -->
+      <g style="fill: #1a1a1a" transform="translate(17.64 130.695713) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-3"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 32.64 84.89234 
+L 305.32 84.89234 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-19" x="32.64" y="84.89234" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 32 -->
+      <g style="fill: #1a1a1a" transform="translate(17.64 88.31784) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-8"/>
+       <use xlink:href="#kj-standard_atmosphere-3" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 32.64 31.92 
+L 305.32 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-19" x="32.64" y="31.92" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 47 -->
+      <g style="fill: #1a1a1a" transform="translate(17.64 35.3455) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-21" d="M 3104 4122 
+L 1549 4122 
+C 768 4122 755 4205 730 4326 
+L 570 4326 
+L 358 3008 
+L 518 3008 
+C 538 3110 595 3514 678 3590 
+C 723 3629 1222 3629 1306 3629 
+L 2630 3629 
+L 1914 2618 
+C 1338 1754 1126 864 1126 211 
+C 1126 147 1126 -141 1421 -141 
+C 1715 -141 1715 147 1715 211 
+L 1715 538 
+C 1715 890 1734 1242 1786 1587 
+C 1811 1734 1901 2285 2182 2682 
+L 3046 3898 
+C 3104 3974 3104 3987 3104 4122 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-5"/>
+       <use xlink:href="#kj-standard_atmosphere-21" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- altitude, km -->
+     <g style="fill: #1a1a1a" transform="translate(11.991 137.697969) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-standard_atmosphere-22" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-23" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-24" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-25" d="M 3270 0 
+L 3270 198 
+C 3034 198 2893 198 2650 538 
+L 1837 1683 
+C 1830 1696 1798 1734 1798 1754 
+C 1798 1779 2253 2163 2317 2214 
+C 2720 2541 2989 2554 3123 2560 
+L 3123 2758 
+C 2938 2739 2854 2739 2675 2739 
+C 2445 2739 2048 2752 1958 2758 
+L 1958 2560 
+C 2080 2554 2144 2483 2144 2400 
+C 2144 2272 2054 2195 2003 2150 
+L 1101 1370 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 877 19 
+L 1581 0 
+L 1581 198 
+C 1152 198 1082 198 1082 486 
+L 1082 1146 
+L 1491 1498 
+C 1984 819 2253 461 2253 346 
+C 2253 224 2144 198 2022 198 
+L 2022 0 
+L 2714 19 
+C 2899 19 3085 13 3270 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-standard_atmosphere-14"/>
+      <use xlink:href="#kj-standard_atmosphere-22" transform="translate(50 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-9" transform="translate(77.796875 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-23" transform="translate(116.703125 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-9" transform="translate(144.5 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-15" transform="translate(183.40625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-24" transform="translate(239 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-10" transform="translate(294.59375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-16" transform="translate(339 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-17" transform="translate(366.796875 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-25" transform="translate(400.09375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-11" transform="translate(452.890625 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 273.00742 197.9 
+L 78.04122 159.053617 
+L 78.04122 127.270213 
+L 110.76282 84.89234 
+L 225.28842 31.92 
+L 225.28842 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 32.64 159.053617 
+L 305.32 159.053617 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 32.64 127.270213 
+L 305.32 127.270213 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 32.64 84.89234 
+L 305.32 84.89234 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 32.64 197.9 
+L 32.64 31.92 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 32.64 197.9 
+L 305.32 197.9 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+  <g>
+   <g>
+    <g>
+     <g>
+      <defs>
+       <path id="kj-standard_atmosphere-26" d="M 0 0 
+L 0 -3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-26" x="32.64" y="31.92" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $\mathdefault{10^{-1}}$ -->
+      <g style="fill: #1a1a1a" transform="translate(24.14 23.771) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-standard_atmosphere-27" d="M 4614 1600 
+C 4614 1728 4493 1728 4403 1728 
+L 570 1728 
+C 480 1728 358 1728 358 1600 
+C 358 1472 480 1472 576 1472 
+L 4397 1472 
+C 4493 1472 4614 1472 4614 1600 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(0 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(49.999954 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-27" transform="translate(104.004199 41.384375) scale(0.7)"/>
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(158.464148 41.384375) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-26" x="115.244521" y="31.92" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $\mathdefault{10^{0}}$ -->
+      <g style="fill: #1a1a1a" transform="translate(109.082021 23.771) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(0 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(49.999954 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(104.004199 41.384375) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-26" x="197.849041" y="31.92" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $\mathdefault{10^{1}}$ -->
+      <g style="fill: #1a1a1a" transform="translate(191.686541 23.771) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(0 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(49.999954 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(104.004199 41.384375) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-standard_atmosphere-26" x="280.453562" y="31.92" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $\mathdefault{10^{2}}$ -->
+      <g style="fill: #1a1a1a" transform="translate(274.291062 23.771) scale(0.085 -0.085)">
+       <use xlink:href="#kj-standard_atmosphere-20" transform="translate(0 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-4" transform="translate(49.999954 0.095141)"/>
+       <use xlink:href="#kj-standard_atmosphere-3" transform="translate(104.004199 41.384375) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <!-- pressure, kPa -->
+     <g style="fill: #257de0" transform="translate(144.057734 12.291) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-standard_atmosphere-28" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-standard_atmosphere-29" d="M 3994 3181 
+C 3994 3808 3360 4371 2483 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 448 19 922 19 1165 19 
+C 1408 19 1888 19 2112 0 
+L 2112 198 
+L 1958 198 
+C 1466 198 1453 269 1453 499 
+L 1453 2022 
+L 2534 2022 
+C 3302 2022 3994 2541 3994 3181 
+z
+M 3334 3181 
+C 3334 2880 3334 2189 2317 2189 
+L 1434 2189 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2317 4173 
+C 3334 4173 3334 3494 3334 3181 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-standard_atmosphere-12"/>
+      <use xlink:href="#kj-standard_atmosphere-13" transform="translate(55.59375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-10" transform="translate(94.796875 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-28" transform="translate(139.203125 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-28" transform="translate(178.609375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-15" transform="translate(218.015625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-13" transform="translate(273.609375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-10" transform="translate(312.8125 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-16" transform="translate(357.21875 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-17" transform="translate(385.015625 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-25" transform="translate(418.3125 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-29" transform="translate(471.109375 0)"/>
+      <use xlink:href="#kj-standard_atmosphere-14" transform="translate(536.40625 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 280.92578 197.9 
+L 272.666179 191.19017 
+L 264.49276 184.833489 
+L 255.948921 178.476809 
+L 247.507978 172.473277 
+L 238.671379 166.469745 
+L 229.958366 160.819362 
+L 213.008304 150.224894 
+L 153.815922 113.144255 
+L 131.251589 98.665149 
+L 109.096029 84.186043 
+L 95.928499 75.357319 
+L 82.641907 66.175447 
+L 69.746773 56.993574 
+L 56.745999 47.458553 
+L 44.120258 37.923532 
+L 36.353589 31.92 
+L 36.353589 31.92 
+" clip-path="url(#kj-standard_atmosphere-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 32.64 197.9 
+L 32.64 31.92 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 1.25; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 32.64 197.9 
+L 305.32 197.9 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 1.25; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 32.64 31.92 
+L 305.32 31.92 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 1.25; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-standard_atmosphere-1">
+   <rect x="32.64" y="31.92" width="272.68" height="165.98"/>
+  </clipPath>
+ </defs>
+</svg>

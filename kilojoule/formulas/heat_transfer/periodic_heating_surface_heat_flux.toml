@@ -28,3 +28,8 @@ t = { quantity = "time", units = "s" }
 [[examples]]
 given = { k = 1, Delta_T = 10, omega = 7.27220521664304e-05, alpha = 5e-7, t = 0 }
 expect = { q_s = 85.27723 }
+
+[[figures]]
+file = "figures/semi_infinite_solid.svg"
+caption = "A semi-infinite solid initially at T_i; from t = 0 its surface (x = 0) is held at T_s, receives a flux q''_o, or is exposed to a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"

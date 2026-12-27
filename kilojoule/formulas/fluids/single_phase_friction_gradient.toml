@@ -52,3 +52,8 @@ expect = { dp_dz = 15472.7 }
 [[examples]]
 given = { m_flux_k = "5000 kg/s/m^2", D_h = "1 mm", rho = "1206.7 kg/m^3", mu = "195 uPa*s" }
 expect = { dp_dz = 250231.0 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

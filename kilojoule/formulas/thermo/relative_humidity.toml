@@ -19,3 +19,9 @@ p_g = { quantity = "saturation pressure of water at the air's temperature", unit
 [[examples]]
 given = { p_v = "1.6 kPa", p_g = "3.17 kPa" }
 expect = { phi = 0.504732 }
+
+[[figures]]
+file = "figures/psychrometric_chart.svg"
+symbols = ["phi"]
+caption = "Humidity ratio against temperature at several relative humidities, at one atmosphere"
+credit = "Drawn for kiloJoule, MIT license"

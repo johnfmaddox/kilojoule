@@ -37,3 +37,9 @@ expect = { r_cr = 0.011 }
 [[examples]]
 given = { k = 0.055, h = 5, geometry = "spherical wall" }
 expect = { r_cr = 0.022 }
+
+[[figures]]
+file = "figures/critical_insulation.svg"
+symbols = ["r_cr", "k", "h"]
+caption = "The resistance of an insulated tube or wire against the insulation's outer radius: least at the critical radius"
+credit = "Drawn for kiloJoule, MIT license"

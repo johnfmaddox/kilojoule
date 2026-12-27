@@ -23,3 +23,15 @@ A_s = { quantity = "surface area exposed to the fluid", units = "m^2", positive 
 [[examples]]
 given = { rho = 8000, V = 1e-6, c_p = 500, h = 100, A_s = 6e-4 }
 expect = { tau_t = 66.6667 }
+
+[[figures]]
+file = "figures/lumped_body.svg"
+symbols = ["rho", "V", "c_p", "h", "A_s"]
+caption = "A body small or conductive enough to be at one temperature, exchanging heat with a fluid and with its surroundings"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/lumped_response.svg"
+symbols = ["tau_t"]
+caption = "The temperature of a lumped body after the fluid's temperature steps: an exponential approach, 63 percent of the way in one time constant"
+credit = "Drawn for kiloJoule, MIT license"

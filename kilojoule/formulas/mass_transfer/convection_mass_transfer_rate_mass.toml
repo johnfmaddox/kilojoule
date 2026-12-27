@@ -21,3 +21,9 @@ h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex 
 A_s = { quantity = "surface area", units = "m^2", positive = true }
 rho_A_s = { quantity = "mass density of A at the surface", units = "kg/m^3", latex = '\rho_{A,s}' }
 rho_A_inf = { quantity = "mass density of A in the free stream", units = "kg/m^3", latex = '\rho_{A,\infty}' }
+
+[[figures]]
+file = "figures/wet_plate.svg"
+symbols = ["rho_A_inf", "rho_A_s", "n_A"]
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

@@ -58,3 +58,9 @@ expect = { T = 221.65 }
 [[examples]]
 given = { h = "40 km" }
 expect = { T = 251.05 }
+
+[[figures]]
+file = "figures/standard_atmosphere.svg"
+symbols = ["T", "h"]
+caption = "Temperature and pressure of the standard atmosphere against altitude"
+credit = "Drawn for kiloJoule, MIT license"

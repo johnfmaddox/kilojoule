@@ -22,3 +22,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { U_2 = "30 m/s", V_t2 = "20 m/s" }
 expect = { h_th = 61.183 }
+
+[[figures]]
+file = "figures/turbomachines.svg"
+symbols = ["U_2", "V_t2"]
+caption = "A centrifugal impeller with its outlet velocities, and the stream tube through a wind turbine"
+credit = "Drawn for kiloJoule, MIT license"

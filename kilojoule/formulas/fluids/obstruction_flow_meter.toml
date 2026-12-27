@@ -24,3 +24,9 @@ rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', pos
 [[examples]]
 given = { C_d = 0.61, d = "0.05 m", beta = 0.5, Delta_p = "20 kPa", rho = "1000 kg/m^3" }
 expect = { Vdot = 0.00782355 }
+
+[[figures]]
+file = "figures/flow_meters.svg"
+symbols = ["d", "Delta_p", "beta"]
+caption = "An orifice plate, a flow nozzle and a venturi in a pipe"
+credit = "Drawn for kiloJoule, MIT license"

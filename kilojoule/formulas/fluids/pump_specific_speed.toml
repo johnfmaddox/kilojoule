@@ -21,3 +21,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { omega = "1750 rpm", Vdot = "0.05 m^3/s", h_pump = "30 m" }
 expect = { N_s = 0.57686 }
+
+[[figures]]
+file = "figures/pump_curves.svg"
+symbols = ["Vdot", "h_pump"]
+caption = "A pump's head against flow rate at two speeds, with the points that correspond"
+credit = "Drawn for kiloJoule, MIT license"

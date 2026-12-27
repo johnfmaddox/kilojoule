@@ -19,3 +19,8 @@ flow = "internal"
 Pdot = { quantity = "pumping power", units = "W", latex = 'P' }
 Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p' }
 Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}', positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

@@ -68,3 +68,9 @@ expect = { q_max = 1.76214e+06 }
 [[examples]]
 given = { h_fg = "2202 kJ/kg", rho_v = "1.13 kg/m^3", rho_l = "943 kg/m^3", sigma = "0.055 N/m", R_b = "30 mm", geometry = "sphere" }
 expect = { q_max = 1.22192e+06 }
+
+[[figures]]
+file = "figures/boiling_bodies.svg"
+symbols = ["R_b", "geometry"]
+caption = "Three heaters in a pool at the peak heat flux: a flat plate, a horizontal cylinder and a sphere"
+credit = "Drawn for kiloJoule, MIT license"

@@ -21,3 +21,9 @@ u_2 = { quantity = "specific internal energy, state 2", units = "kJ/kg" }
 [[examples]]
 given = { W = -50, m = 2, u_1 = 300, u_2 = 350 }
 expect = { Q = 50 }
+
+[[figures]]
+file = "figures/energy_balances.svg"
+symbols = ["Q", "W", "m"]
+caption = "A closed system and a control volume in steady flow: the heat, work and mass that cross each boundary"
+credit = "Drawn for kiloJoule, MIT license"

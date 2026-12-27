@@ -37,3 +37,9 @@ expect = { eta = 0.482053 }
 [[examples]]
 given = { r_p = 10, gamma = 1.4, T_1 = "300 K", T_3 = "1300 K", cycle = "regenerative" }
 expect = { eta = 0.554454 }
+
+[[figures]]
+file = "figures/brayton_cycle.svg"
+symbols = ["T_1", "T_3", "r_p"]
+caption = "Temperature against entropy for the air-standard Brayton cycle"
+credit = "Drawn for kiloJoule, MIT license"

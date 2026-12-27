@@ -25,3 +25,9 @@ geometry = "sphere"
 Shbar_D = { quantity = "average Sherwood number", latex = '\overline{\mathrm{Sh}}_D', positive = true }
 Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
 Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
+
+[[figures]]
+file = "figures/droplet.svg"
+symbols = ["Shbar_D", "Re_D"]
+caption = "A drop or a wet sphere evaporating into a gas stream"
+credit = "Drawn for kiloJoule, MIT license"

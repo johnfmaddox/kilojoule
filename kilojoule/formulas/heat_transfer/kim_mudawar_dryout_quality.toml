@@ -41,3 +41,9 @@ Ca = { quantity = "capillary number", latex = '\mathrm{Ca}', positive = true }
 [[examples]]
 given = { m_flux = "300 kg/s/m^2", D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", sigma = "8.03 mN/m", q_flux = "30 kW/m^2", h_fg = "178 kJ/kg", p_r = 0.164 }
 expect = { X_di = 0.638319 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "q_flux", "D_h"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

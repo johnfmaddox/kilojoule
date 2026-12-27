@@ -23,3 +23,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { rho = "1000 kg/m^3", h_c = "3 m", A = "2 m^2" }
 expect = { F = 58839.9 }
+
+[[figures]]
+file = "figures/submerged_surface.svg"
+symbols = ["F", "p_0", "rho", "h_c", "A"]
+caption = "The hydrostatic force on a tilted plane surface and its center of pressure"
+credit = "Drawn for kiloJoule, MIT license"

@@ -17,3 +17,9 @@ T_inf = { quantity = "free-stream temperature", units = "K", positive = true }
 [[examples]]
 given = { T_s = 350, T_inf = 300 }
 expect = { T_f = 325 }
+
+[[figures]]
+file = "figures/rate_laws.svg"
+symbols = ["T_s", "T_inf"]
+caption = "The three rate laws: conduction through a solid, convection from a surface to a fluid, radiation between a surface and its surroundings"
+credit = "Drawn for kiloJoule, MIT license"

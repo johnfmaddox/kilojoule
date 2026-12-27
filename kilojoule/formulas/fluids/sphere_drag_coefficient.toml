@@ -29,3 +29,9 @@ expect = { C_D = 2415.22 }
 [[examples]]
 given = { Re_D = 10000 }
 expect = { C_D = 0.41672 }
+
+[[figures]]
+file = "figures/drag_curves.svg"
+symbols = ["C_D", "Re_D"]
+caption = "Drag coefficients of a smooth sphere and a smooth cylinder against the Reynolds number"
+credit = "Drawn for kiloJoule, MIT license"

@@ -21,3 +21,9 @@ v_min = { quantity = "smallest specific volume in the cycle", units = "m^3/kg", 
 [[examples]]
 given = { w_net = "500 kJ/kg", v_max = "0.86 m^3/kg", v_min = "0.0956 m^3/kg" }
 expect = { MEP = 654.108 }
+
+[[figures]]
+file = "figures/reciprocating_cycles.svg"
+symbols = ["v_max", "v_min"]
+caption = "Pressure against volume for the air-standard Otto, Diesel and dual cycles"
+credit = "Drawn for kiloJoule, MIT license"

@@ -38,3 +38,9 @@ expect = { C_L = 0.548311 }
 [[examples]]
 given = { alpha = "5 deg", alpha_0 = "-2 deg", AR = 8, wing = "finite span" }
 expect = { C_L = 0.614109 }
+
+[[figures]]
+file = "figures/wing.svg"
+symbols = ["alpha", "AR"]
+caption = "An airfoil at an angle of attack, and a wing's planform"
+credit = "Drawn for kiloJoule, MIT license"

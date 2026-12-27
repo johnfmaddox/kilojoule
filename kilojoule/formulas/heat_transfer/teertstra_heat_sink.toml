@@ -32,3 +32,9 @@ L = { quantity = "length of the fins in the flow direction", units = "m", positi
 [[examples]]
 given = { Re_b = 800, Pr = 0.71, b = "2 mm", L = "50 mm" }
 expect = { Nu_b = 4.22319 }
+
+[[figures]]
+file = "figures/heat_sink.svg"
+symbols = ["b", "L"]
+caption = "A plate-fin heat sink: from the front and from the side"
+credit = "Drawn for kiloJoule, MIT license"

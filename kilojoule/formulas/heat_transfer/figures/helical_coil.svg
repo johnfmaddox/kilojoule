@@ -1,0 +1,806 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="309.6pt" height="172.8pt" viewBox="0 0 309.6 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 172.8 
+L 309.6 172.8 
+L 309.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 144 140.4 
+L 50.4 129.24 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #c4c9cf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 144 118.08 
+L 50.4 106.92 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #c4c9cf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 144 95.76 
+L 50.4 84.6 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #c4c9cf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 144 73.44 
+L 50.4 62.28 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #c4c9cf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 144 51.12 
+L 50.4 39.96 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #c4c9cf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 50.4 129.24 
+L 144 118.08 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 12.4"/>
+   </g>
+   <g>
+    <path d="M 50.4 106.92 
+L 144 95.76 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 12.4"/>
+   </g>
+   <g>
+    <path d="M 50.4 84.6 
+L 144 73.44 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 12.4"/>
+   </g>
+   <g>
+    <path d="M 50.4 62.28 
+L 144 51.12 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 12.4"/>
+   </g>
+   <g>
+    <path d="M 50.4 39.96 
+L 144 28.8 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 12.4"/>
+   </g>
+   <g>
+    <path d="M 50.4 129.24 
+L 144 118.08 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #d9dcdf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 50.4 106.92 
+L 144 95.76 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #d9dcdf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 50.4 84.6 
+L 144 73.44 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #d9dcdf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 50.4 62.28 
+L 144 51.12 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #d9dcdf; stroke-width: 10"/>
+   </g>
+   <g>
+    <path d="M 50.4 39.96 
+L 144 28.8 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #d9dcdf; stroke-width: 10"/>
+   </g>
+   <g>
+    <!-- $C$ -->
+    <g style="fill: #1a1a1a" transform="translate(94.14 170.721) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_coil-2" d="M 934 1381 
+Q 934 997 1082 705 
+Q 1231 413 1514 248 
+Q 1797 84 2181 84 
+Q 2584 84 2957 290 
+Q 3331 497 3595 842 
+Q 3859 1188 3956 1575 
+Q 3969 1613 4006 1613 
+L 4084 1613 
+Q 4109 1613 4125 1595 
+Q 4141 1578 4141 1556 
+Q 4141 1550 4134 1538 
+Q 4025 1094 3711 705 
+Q 3397 316 2959 87 
+Q 2522 -141 2059 -141 
+Q 1559 -141 1162 84 
+Q 766 309 545 709 
+Q 325 1109 325 1613 
+Q 325 2150 565 2676 
+Q 806 3203 1212 3614 
+Q 1619 4025 2139 4269 
+Q 2659 4513 3194 4513 
+Q 3406 4513 3600 4448 
+Q 3794 4384 3959 4253 
+Q 4125 4122 4231 3950 
+L 4738 4500 
+Q 4738 4513 4769 4513 
+L 4806 4513 
+Q 4831 4513 4847 4491 
+Q 4863 4469 4863 4447 
+L 4428 2719 
+Q 4428 2675 4378 2675 
+L 4263 2675 
+Q 4213 2675 4213 2747 
+Q 4238 2888 4238 3084 
+Q 4238 3397 4131 3673 
+Q 4025 3950 3801 4119 
+Q 3578 4288 3256 4288 
+Q 2734 4288 2300 4025 
+Q 1866 3763 1564 3336 
+Q 1263 2909 1098 2389 
+Q 934 1869 934 1381 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_coil-2" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 248.4 109.8 
+C 255.560484 109.8 262.428657 106.95511 267.491883 101.891883 
+C 272.55511 96.828657 275.4 89.960484 275.4 82.8 
+C 275.4 75.639516 272.55511 68.771343 267.491883 63.708117 
+C 262.428657 58.64489 255.560484 55.8 248.4 55.8 
+C 241.239516 55.8 234.371343 58.64489 229.308117 63.708117 
+C 224.24489 68.771343 221.4 75.639516 221.4 82.8 
+C 221.4 89.960484 224.24489 96.828657 229.308117 101.891883 
+C 234.371343 106.95511 241.239516 109.8 248.4 109.8 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #f2f2f2; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $D$ -->
+    <g style="fill: #1a1a1a" transform="translate(244.8725 37.881) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_coil-3" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3669 4372 
+Q 4116 4372 4450 4155 
+Q 4784 3938 4962 3570 
+Q 5141 3203 5141 2759 
+Q 5141 2269 4937 1778 
+Q 4734 1288 4368 881 
+Q 4003 475 3534 237 
+Q 3066 0 2572 0 
+L 313 0 
+z
+M 1509 275 
+Q 1509 225 1728 225 
+L 2472 225 
+Q 2828 225 3159 372 
+Q 3491 519 3750 775 
+Q 3991 1016 4175 1406 
+Q 4359 1797 4461 2222 
+Q 4563 2647 4563 3003 
+Q 4563 3263 4486 3472 
+Q 4409 3681 4270 3831 
+Q 4131 3981 3922 4064 
+Q 3713 4147 3450 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1538 416 
+Q 1509 338 1509 275 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_coil-3" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- across the tube: -->
+    <g style="fill: #5f5f5f" transform="translate(218.946836 127.101) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_coil-4" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-5" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-6" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-7" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-8" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-9" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-10" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-11" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-12" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-13" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-14" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-15" d="M 1229 2419 
+C 1229 2605 1075 2758 890 2758 
+C 704 2758 550 2605 550 2419 
+C 550 2234 704 2080 890 2080 
+C 1075 2080 1229 2234 1229 2419 
+z
+M 1229 339 
+C 1229 525 1075 678 890 678 
+C 704 678 550 525 550 339 
+C 550 154 704 0 890 0 
+C 1075 0 1229 154 1229 339 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_coil-4"/>
+     <use xlink:href="#kj-helical_coil-5" transform="translate(50 0)"/>
+     <use xlink:href="#kj-helical_coil-6" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-helical_coil-7" transform="translate(133.609375 0)"/>
+     <use xlink:href="#kj-helical_coil-8" transform="translate(183.609375 0)"/>
+     <use xlink:href="#kj-helical_coil-8" transform="translate(223.015625 0)"/>
+     <use xlink:href="#kj-helical_coil-9" transform="translate(262.421875 0)"/>
+     <use xlink:href="#kj-helical_coil-10" transform="translate(295.71875 0)"/>
+     <use xlink:href="#kj-helical_coil-11" transform="translate(334.625 0)"/>
+     <use xlink:href="#kj-helical_coil-12" transform="translate(390.21875 0)"/>
+     <use xlink:href="#kj-helical_coil-9" transform="translate(434.625 0)"/>
+     <use xlink:href="#kj-helical_coil-10" transform="translate(467.921875 0)"/>
+     <use xlink:href="#kj-helical_coil-13" transform="translate(506.828125 0)"/>
+     <use xlink:href="#kj-helical_coil-14" transform="translate(562.421875 0)"/>
+     <use xlink:href="#kj-helical_coil-12" transform="translate(620.8125 0)"/>
+     <use xlink:href="#kj-helical_coil-15" transform="translate(665.21875 0)"/>
+    </g>
+    <!-- two vortices -->
+    <g style="fill: #5f5f5f" transform="translate(226.175156 137.301) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_coil-16" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-17" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_coil-18" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_coil-10"/>
+     <use xlink:href="#kj-helical_coil-16" transform="translate(36.109375 0)"/>
+     <use xlink:href="#kj-helical_coil-7" transform="translate(105.515625 0)"/>
+     <use xlink:href="#kj-helical_coil-9" transform="translate(155.515625 0)"/>
+     <use xlink:href="#kj-helical_coil-17" transform="translate(188.8125 0)"/>
+     <use xlink:href="#kj-helical_coil-7" transform="translate(238.8125 0)"/>
+     <use xlink:href="#kj-helical_coil-6" transform="translate(288.8125 0)"/>
+     <use xlink:href="#kj-helical_coil-10" transform="translate(328.015625 0)"/>
+     <use xlink:href="#kj-helical_coil-18" transform="translate(366.921875 0)"/>
+     <use xlink:href="#kj-helical_coil-5" transform="translate(394.71875 0)"/>
+     <use xlink:href="#kj-helical_coil-12" transform="translate(439.125 0)"/>
+     <use xlink:href="#kj-helical_coil-8" transform="translate(483.53125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 97.2 156.6 
+L 97.2 12.6 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke-dasharray: 4.8,1.8,1.2,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 234.191848 67.8512 
+L 234.744257 67.159871 
+L 235.418944 66.498987 
+L 236.209864 65.874466 
+L 237.109938 65.2919 
+L 238.111105 64.756506 
+L 239.204401 64.273078 
+L 240.380036 63.845943 
+L 241.627483 63.478928 
+L 242.935573 63.175318 
+L 244.292592 62.937832 
+L 245.68639 62.768596 
+L 247.104485 62.669126 
+L 248.534182 62.640312 
+L 249.962676 62.682413 
+L 251.377178 62.795051 
+L 252.765022 62.977217 
+L 254.113781 63.227282 
+L 255.411377 63.543005 
+L 256.646193 63.92156 
+L 257.80717 64.359556 
+L 258.883913 64.853073 
+L 259.866782 65.39769 
+L 260.746975 65.988532 
+L 261.516611 66.620307 
+L 262.168798 67.287359 
+L 262.697696 67.983716 
+L 263.098571 68.70314 
+L 263.367831 69.439191 
+L 263.503067 70.185279 
+L 263.503067 70.934721 
+L 263.367831 71.680809 
+L 263.098571 72.41686 
+L 262.697696 73.136284 
+L 262.168798 73.832641 
+L 261.516611 74.499693 
+L 260.746975 75.131468 
+L 259.866782 75.72231 
+L 258.883913 76.266927 
+L 257.80717 76.760444 
+L 256.646193 77.19844 
+L 255.411377 77.576995 
+L 254.113781 77.892718 
+L 252.765022 78.142783 
+L 251.377178 78.324949 
+L 249.962676 78.437587 
+L 248.534182 78.479688 
+L 247.104485 78.450874 
+L 245.68639 78.351404 
+L 244.292592 78.182168 
+L 242.935573 77.944682 
+L 241.627483 77.641072 
+L 240.380036 77.274057 
+L 239.204401 76.846922 
+L 238.111105 76.363494 
+L 237.109938 75.8281 
+L 236.209864 75.245534 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 238.111105 76.363494 
+Q 236.151476 74.816147 235.228247 74.087153 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 239.436235 81.538116 
+L 235.228247 74.087153 
+L 243.451964 76.452419 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 234.191848 92.3312 
+L 234.744257 91.639871 
+L 235.418944 90.978987 
+L 236.209864 90.354466 
+L 237.109938 89.7719 
+L 238.111105 89.236506 
+L 239.204401 88.753078 
+L 240.380036 88.325943 
+L 241.627483 87.958928 
+L 242.935573 87.655318 
+L 244.292592 87.417832 
+L 245.68639 87.248596 
+L 247.104485 87.149126 
+L 248.534182 87.120312 
+L 249.962676 87.162413 
+L 251.377178 87.275051 
+L 252.765022 87.457217 
+L 254.113781 87.707282 
+L 255.411377 88.023005 
+L 256.646193 88.40156 
+L 257.80717 88.839556 
+L 258.883913 89.333073 
+L 259.866782 89.87769 
+L 260.746975 90.468532 
+L 261.516611 91.100307 
+L 262.168798 91.767359 
+L 262.697696 92.463716 
+L 263.098571 93.18314 
+L 263.367831 93.919191 
+L 263.503067 94.665279 
+L 263.503067 95.414721 
+L 263.367831 96.160809 
+L 263.098571 96.89686 
+L 262.697696 97.616284 
+L 262.168798 98.312641 
+L 261.516611 98.979693 
+L 260.746975 99.611468 
+L 259.866782 100.20231 
+L 258.883913 100.746927 
+L 257.80717 101.240444 
+L 256.646193 101.67844 
+L 255.411377 102.056995 
+L 254.113781 102.372718 
+L 252.765022 102.622783 
+L 251.377178 102.804949 
+L 249.962676 102.917587 
+L 248.534182 102.959688 
+L 247.104485 102.930874 
+L 245.68639 102.831404 
+L 244.292592 102.662168 
+L 242.935573 102.424682 
+L 241.627483 102.121072 
+L 240.380036 101.754057 
+L 239.204401 101.326922 
+L 238.111105 100.843494 
+L 237.109938 100.3081 
+L 236.209864 99.725534 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 238.111105 100.843494 
+Q 236.151476 99.296147 235.228247 98.567153 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 239.436235 106.018116 
+L 235.228247 98.567153 
+L 243.451964 100.932419 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 190.8 140.4 
+Q 171.9 140.4 154.007782 140.4 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 164.087782 146.16 
+L 154.007782 140.4 
+L 164.087782 134.64 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 153 28.8 
+Q 171.9 28.8 189.792218 28.8 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 179.712218 23.04 
+L 189.792218 28.8 
+L 179.712218 34.56 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 50.4 143.28 
+L 50.4 164.52 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 144 143.28 
+L 144 164.52 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 51.308127 160.2 
+Q 97.2 160.2 143.091873 160.2 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 58.508127 162.72 
+L 51.308127 160.2 
+L 58.508127 157.68 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 135.891873 157.68 
+L 143.091873 160.2 
+L 135.891873 162.72 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 221.4 79.92 
+L 221.4 38.88 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 275.4 79.92 
+L 275.4 38.88 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 222.308127 43.2 
+Q 248.4 43.2 274.491873 43.2 
+" clip-path="url(#kj-helical_coil-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 229.508127 45.72 
+L 222.308127 43.2 
+L 229.508127 40.68 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 267.291873 40.68 
+L 274.491873 43.2 
+L 267.291873 45.72 
+z
+" clip-path="url(#kj-helical_coil-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-helical_coil-1">
+   <rect x="0" y="0" width="309.6" height="172.8"/>
+  </clipPath>
+ </defs>
+</svg>

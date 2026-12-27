@@ -36,3 +36,9 @@ expect = { f = 0.064 }
 [[examples]]
 given = { Re_D = 3000, e_D = 0.0001 }
 expect = { f = 0.043049 }
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+symbols = ["Re_D", "e_D"]
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

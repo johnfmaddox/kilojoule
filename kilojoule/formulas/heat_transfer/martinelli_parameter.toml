@@ -25,3 +25,9 @@ mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', p
 [[examples]]
 given = { X = 0.3, rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s" }
 expect = { X_tt = 0.465052 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["X"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

@@ -32,3 +32,9 @@ F_2R = { quantity = "view factor from 2 to the reradiating surface", positive = 
 [[examples]]
 given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, epsilon_2 = 0.8, A_1 = 1, A_2 = 1, F_12 = 0.5, F_1R = 0.5, F_2R = 0.5 }
 expect = { q_1 = 1682.5547 }
+
+[[figures]]
+file = "figures/radiation_networks.svg"
+symbols = ["T_1", "T_2", "epsilon_1", "epsilon_2", "A_1", "A_2", "F_12", "F_1R", "F_2R"]
+caption = "Two surfaces that form an enclosure and the network between them, with a reradiating surface as a third node"
+credit = "Drawn for kiloJoule, MIT license"

@@ -29,3 +29,9 @@ Ra_L = { quantity = "Rayleigh number, based on the wall spacing", latex = '\math
 tau = { quantity = "tilt from the horizontal", units = "deg", latex = '\tau' }
 H = { quantity = "cavity length along the walls", units = "m", positive = true }
 L = { quantity = "distance between the hot and cold walls", units = "m", positive = true }
+
+[[figures]]
+file = "figures/enclosures.svg"
+symbols = ["H", "L", "tau", "Ra_L", "Nubar_L"]
+caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
+credit = "Drawn for kiloJoule, MIT license"

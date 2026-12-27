@@ -25,3 +25,9 @@ D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_
 C_A_0 = { quantity = "molar concentration of A at the open face", units = "kmol/m^3", latex = 'C_{A,0}' }
 k_1 = { quantity = "first-order volumetric reaction rate constant", units = "1/s", latex = 'k_1', positive = true }
 L = { quantity = "layer thickness", units = "m", positive = true }
+
+[[figures]]
+file = "figures/reacting_layers.svg"
+symbols = ["N_A", "k_1", "L", "C_A_0"]
+caption = "Diffusion with a first-order reaction: at a catalytic surface under a still layer, and throughout a layer"
+credit = "Drawn for kiloJoule, MIT license"

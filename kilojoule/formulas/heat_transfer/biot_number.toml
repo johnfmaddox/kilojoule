@@ -20,3 +20,9 @@ k = { quantity = "thermal conductivity of the solid", units = "W/m/K", positive 
 [[examples]]
 given = { h = 100, L_c = 0.01, k = 50 }
 expect = { Bi = 0.02 }
+
+[[figures]]
+file = "figures/lumped_body.svg"
+symbols = ["h"]
+caption = "A body small or conductive enough to be at one temperature, exchanging heat with a fluid and with its surroundings"
+credit = "Drawn for kiloJoule, MIT license"

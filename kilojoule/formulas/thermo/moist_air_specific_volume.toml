@@ -24,3 +24,9 @@ p = { quantity = "total pressure", units = "kPa", positive = true, default = "10
 [[examples]]
 given = { T = "298.15 K", omega = 0.01 }
 expect = { v = 0.858204 }
+
+[[figures]]
+file = "figures/psychrometric_chart.svg"
+symbols = ["omega", "T"]
+caption = "Humidity ratio against temperature at several relative humidities, at one atmosphere"
+credit = "Drawn for kiloJoule, MIT license"

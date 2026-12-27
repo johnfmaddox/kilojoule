@@ -37,3 +37,9 @@ equation = "Nu = (Nu_F**n + Nu_N**n)**(1/n)"
 [[cases]]
 when = { flow = "opposing" }
 equation = "Nu = (Nu_F**n - Nu_N**n)**(1/n)"
+
+[[figures]]
+file = "figures/mixed_convection.svg"
+symbols = ["flow"]
+caption = "Forced flow together with free convection at a hot surface: assisting, opposing and transverse"
+credit = "Drawn for kiloJoule, MIT license"

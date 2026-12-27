@@ -26,3 +26,9 @@ rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive =
 u_m = { quantity = "mean velocity", units = "m/s", latex = 'u_m', positive = true }
 D = { quantity = "diameter (hydraulic diameter)", units = "m", positive = true }
 L = { quantity = "length", units = "m", positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+symbols = ["D"]
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

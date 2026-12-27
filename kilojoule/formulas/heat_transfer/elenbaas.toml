@@ -26,3 +26,9 @@ Nubar_S = { quantity = "average Nusselt number, based on the spacing", latex = '
 Ra_S = { quantity = "Rayleigh number, based on the spacing", latex = '\mathrm{Ra}_S', positive = true }
 S = { quantity = "plate spacing", units = "m", positive = true }
 L = { quantity = "plate height", units = "m", positive = true }
+
+[[figures]]
+file = "figures/plate_channel.svg"
+symbols = ["S", "L", "Ra_S", "Nubar_S"]
+caption = "Free convection between parallel plates: a vertical channel and a tilted one"
+credit = "Drawn for kiloJoule, MIT license"

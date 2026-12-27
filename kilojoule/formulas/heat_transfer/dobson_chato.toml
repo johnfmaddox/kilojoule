@@ -32,3 +32,9 @@ mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', p
 rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
 rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
 Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+
+[[figures]]
+file = "figures/in_tube_condensation.svg"
+symbols = ["D"]
+caption = "Condensation inside a horizontal tube: an annular film at a high mass flux, a pool along the bottom at a low one"
+credit = "Drawn for kiloJoule, MIT license"

@@ -27,3 +27,9 @@ S = { quantity = "solar radiation absorbed per area of collector", units = "W/m^
 U_L = { quantity = "overall loss coefficient of the collector", units = "W/m^2/K", latex = 'U_L', positive = true }
 T_i = { quantity = "temperature of the fluid entering", units = "K", latex = 'T_i' }
 T_a = { quantity = "ambient temperature", units = "K", latex = 'T_a' }
+
+[[figures]]
+file = "figures/flat_plate_collector.svg"
+symbols = ["S", "U_L", "T_i", "T_a"]
+caption = "A flat-plate solar collector in section"
+credit = "Drawn for kiloJoule, MIT license"

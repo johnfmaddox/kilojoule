@@ -31,3 +31,9 @@ expect = { psi = 1147.19 }
 [[examples]]
 given = { h = "3200 kJ/kg", h_0 = "105 kJ/kg", T_0 = "298.15 K", s = "6.9 kJ/kg/K", s_0 = "0.367 kJ/kg/K", Vel = "200 m/s" }
 expect = { psi = 1167.19 }
+
+[[figures]]
+file = "figures/exergy_stream.svg"
+symbols = ["psi", "T_0", "h", "h_0", "s", "s_0"]
+caption = "A stream brought reversibly to the state of its environment: the work is its flow exergy"
+credit = "Drawn for kiloJoule, MIT license"

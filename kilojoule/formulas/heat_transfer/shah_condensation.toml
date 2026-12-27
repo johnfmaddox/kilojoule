@@ -30,3 +30,9 @@ Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', pos
 k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
 X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
 p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

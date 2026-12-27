@@ -45,3 +45,9 @@ equation = "tau_star = 67*pi/180 + 0*H/L"
 [[cases]]
 when = "H/L > 12"
 equation = "tau_star = 70*pi/180 + 0*H/L"
+
+[[figures]]
+file = "figures/enclosures.svg"
+symbols = ["H", "L"]
+caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
+credit = "Drawn for kiloJoule, MIT license"

@@ -27,3 +27,9 @@ rho_g = { quantity = "reflectance of the ground", latex = '\rho_g', default = "0
 [[examples]]
 given = { G_b = "600 W/m^2", G_d = "150 W/m^2", theta = "30 deg", theta_z = "50 deg", beta = "45 deg" }
 expect = { G_T = 958.378 }
+
+[[figures]]
+file = "figures/sun_angles.svg"
+symbols = ["theta_z", "theta", "beta"]
+caption = "The sun's zenith angle, and its angle of incidence on a tilted surface"
+credit = "Drawn for kiloJoule, MIT license"

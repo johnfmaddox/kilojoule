@@ -34,3 +34,9 @@ equation = "Sh_D = 3.66 + 0*Re_D*Sc"
 [[cases]]
 when = "Re_D >= 1e4"
 equation = "Sh_D = 0.023*Re_D**(4/5)*Sc**0.4"
+
+[[figures]]
+file = "figures/wet_tube.svg"
+symbols = ["Sh_D", "Re_D"]
+caption = "Flow through a tube with a wet or subliming wall: the mean vapor density rises along it toward the density at the wall"
+credit = "Drawn for kiloJoule, MIT license"

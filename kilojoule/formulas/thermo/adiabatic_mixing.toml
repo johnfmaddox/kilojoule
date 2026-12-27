@@ -23,3 +23,9 @@ x_2 = { quantity = "property of stream 2 per unit mass", units = "kJ/kg", latex 
 [[examples]]
 given = { mdot_1 = "2 kg/s", x_1 = "50 kJ/kg", mdot_2 = "1 kg/s", x_2 = "80 kJ/kg" }
 expect = { x_3 = 60 }
+
+[[figures]]
+file = "figures/mixing_streams.svg"
+symbols = ["x_3", "mdot_1", "x_1", "mdot_2", "x_2"]
+caption = "Two streams mixing into one without heat transfer"
+credit = "Drawn for kiloJoule, MIT license"

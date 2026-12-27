@@ -30,3 +30,9 @@ eta_o_h = { quantity = "hot side overall surface efficiency", positive = true, d
 [[examples]]
 given = { h_c = 50, A_c = 10, eta_o_c = 0.8, Rprimeprime_f_c = 0.0002, R_w = 0.001, h_h = 1000, A_h = 2, Rprimeprime_f_h = 0.0001 }
 expect = { UA = 245.398773 }
+
+[[figures]]
+file = "figures/overall_coefficient.svg"
+symbols = ["h_c", "h_h", "A_c", "A_h", "R_w", "Rprimeprime_f_c", "Rprimeprime_f_h"]
+caption = "The resistances in series between a hot and a cold fluid, across a wall with fouling on both sides"
+credit = "Drawn for kiloJoule, MIT license"

@@ -24,3 +24,9 @@ h_f2 = { quantity = "enthalpy of saturated liquid water at the wet-bulb temperat
 [[examples]]
 given = { T_1 = "298.15 K", T_2 = "288.15 K", omega_2 = 0.01065, h_fg2 = "2465.4 kJ/kg", h_g1 = "2546.5 kJ/kg", h_f2 = "62.98 kJ/kg" }
 expect = { omega_1 = 0.00652159 }
+
+[[figures]]
+file = "figures/adiabatic_saturator.svg"
+symbols = ["omega_1", "T_1", "T_2", "omega_2"]
+caption = "An adiabatic saturator: air passes over water until it is saturated"
+credit = "Drawn for kiloJoule, MIT license"

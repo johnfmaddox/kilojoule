@@ -25,3 +25,9 @@ M_g = { quantity = "gas parameter, the temperature-jump distances of the two sur
 [[examples]]
 given = { k_g = "0.028 W/m/K", sigma_s = "2 um", P = "1 MPa", H_c = "1.5 GPa", M_g = "0.3 um" }
 expect = { h_g = 4294.37 }
+
+[[figures]]
+file = "figures/contact_joint.svg"
+symbols = ["P", "sigma_s", "k_g"]
+caption = "Two rough surfaces pressed together: solid spots and gaps"
+credit = "Drawn for kiloJoule, MIT license"

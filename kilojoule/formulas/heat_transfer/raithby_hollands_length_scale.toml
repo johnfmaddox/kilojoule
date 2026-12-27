@@ -33,3 +33,9 @@ equation = "L = 2*ln(r_o/r_i)**(4/3)/(r_i**(-3/5) + r_o**(-3/5))**(5/3)"
 [[cases]]
 when = { geometry = "spheres" }
 equation = "L = (1/r_i - 1/r_o)**(4/3)/(2**(1/3)*(r_i**(-7/5) + r_o**(-7/5))**(5/3))"
+
+[[figures]]
+file = "figures/concentric_gap.svg"
+symbols = ["r_i", "r_o"]
+caption = "Free convection in the gap between concentric cylinders, or spheres, at two temperatures"
+credit = "Drawn for kiloJoule, MIT license"

@@ -82,3 +82,8 @@ expect = { T = 392.2083 }
 [[examples]]
 given = { h = 500, k = 10, alpha = 1e-5, t = 20, L_1 = 0.02, x_1 = 0, x_s = 0.01, T_i = 500, T_inf = 300, geometry = "semi-infinite plate" }
 expect = { T = 415.2805 }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"

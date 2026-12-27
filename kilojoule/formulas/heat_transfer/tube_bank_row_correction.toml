@@ -109,3 +109,9 @@ equation = "C_2 = 0.99 + 0.0025*(N_L - 16)"
 [[cases]]
 when = { arrangement = "staggered", condition = "N_L >= 20" }
 equation = "C_2 = 1 + 0*N_L"
+
+[[figures]]
+file = "figures/tube_bank.svg"
+symbols = ["arrangement"]
+caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
+credit = "Drawn for kiloJoule, MIT license"

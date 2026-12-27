@@ -22,3 +22,8 @@ mode = ["convection", "radiation"]
 h = { quantity = "total heat transfer coefficient", units = "W/m^2/K", positive = true }
 h_conv = { quantity = "convection coefficient of the vapor film", units = "W/m^2/K", latex = 'h_{\mathrm{conv}}', positive = true }
 h_rad = { quantity = "radiation coefficient", units = "W/m^2/K", latex = 'h_{\mathrm{rad}}', positive = true }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

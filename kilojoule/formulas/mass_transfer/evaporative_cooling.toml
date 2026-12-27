@@ -26,3 +26,8 @@ h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", posi
 rho_A_sat = { quantity = "saturated vapor density at the surface temperature", units = "kg/m^3", latex = '\rho_{A,\mathrm{sat}}', positive = true }
 rho_A_inf = { quantity = "vapor density in the free stream", units = "kg/m^3", latex = '\rho_{A,\infty}' }
 
+[[figures]]
+file = "figures/wet_plate.svg"
+symbols = ["rho_A_inf", "rho_A_sat"]
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

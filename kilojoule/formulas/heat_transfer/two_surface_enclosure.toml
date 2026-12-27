@@ -71,3 +71,9 @@ expect = { q_12 = 2056.4558 }
 [[examples]]
 given = { T_1 = 500, T_2 = 300, epsilon_1 = 0.8, A_1 = 1, geometry = "small object in a large cavity" }
 expect = { q_12 = 2467.7469 }
+
+[[figures]]
+file = "figures/radiation_networks.svg"
+symbols = ["T_1", "T_2", "epsilon_1", "epsilon_2", "A_1", "A_2", "F_12"]
+caption = "Two surfaces that form an enclosure and the network between them, with a reradiating surface as a third node"
+credit = "Drawn for kiloJoule, MIT license"

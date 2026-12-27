@@ -26,3 +26,8 @@ geometry = "flat plate"
 Sh_x = { quantity = "local Sherwood number", latex = '\mathrm{Sh}_x', positive = true }
 Re_x = { quantity = "local Reynolds number", latex = '\mathrm{Re}_x', positive = true }
 Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
+
+[[figures]]
+file = "figures/wet_plate.svg"
+caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
+credit = "Drawn for kiloJoule, MIT license"

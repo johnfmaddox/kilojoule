@@ -25,3 +25,9 @@ L = { quantity = "length of the plates along the flow", units = "m", positive = 
 [[examples]]
 given = { b = "0.1 m", h = "0.001 m", Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "0.5 m" }
 expect = { Vdot = 1.66667e-05 }
+
+[[figures]]
+file = "figures/laminar_flows.svg"
+symbols = ["h", "mu", "Delta_p", "L"]
+caption = "Laminar flow in a tube, between plates, with a sliding plate, and in an annulus"
+credit = "Drawn for kiloJoule, MIT license"

@@ -133,3 +133,8 @@ expect = { Nu_A = 4.62517 }
 [[examples]]
 given = { Re_A = 500, Pr = 0.7, epsilon = 0.5, L = "2 m", A = "25 cm^2", surface = "isothermal", value = "local", shape = "sharp corners" }
 expect = { Nu_A = 2.98071 }
+
+[[figures]]
+file = "figures/duct_sections.svg"
+caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
+credit = "Drawn for kiloJoule, MIT license"

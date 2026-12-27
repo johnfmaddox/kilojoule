@@ -22,3 +22,9 @@ sigma_0 = "1 um"
 [symbols]
 m_s = { quantity = "mean absolute slope of the asperities", latex = 'm_s', positive = true }
 sigma_s = { quantity = "rms roughness", units = "m", latex = '\sigma_s', positive = true }
+
+[[figures]]
+file = "figures/contact_joint.svg"
+symbols = ["sigma_s", "m_s"]
+caption = "Two rough surfaces pressed together: solid spots and gaps"
+credit = "Drawn for kiloJoule, MIT license"

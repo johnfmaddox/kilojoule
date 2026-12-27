@@ -45,3 +45,9 @@ expect = { t = 486.0723 }
 [[examples]]
 given = { rho = 2700, V = 1e-6, c_p = 900, epsilon = 0.8, A_s = 6e-4, T_i = 800, T = 400, surroundings = "deep space" }
 expect = { t = 406.8742 }
+
+[[figures]]
+file = "figures/lumped_body.svg"
+symbols = ["T", "rho", "V", "c_p", "A_s", "epsilon", "T_sur"]
+caption = "A body small or conductive enough to be at one temperature, exchanging heat with a fluid and with its surroundings"
+credit = "Drawn for kiloJoule, MIT license"

@@ -30,3 +30,15 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 A_r = { quantity = "area ratio, nozzle area over the surface area per nozzle", latex = 'A_r', positive = true }
 H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
 D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/jet_arrays.svg"
+symbols = ["H", "D"]
+caption = "An array of round jets striking a plate, from the side, where the spent fluid leaves as a cross flow, and the nozzles' pattern from above"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["A_r", "D", "H", "Nubar_D", "Re_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"

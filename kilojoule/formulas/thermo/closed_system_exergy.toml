@@ -27,3 +27,9 @@ s_0 = { quantity = "specific entropy at the dead state", units = "kJ/kg/K", late
 [[examples]]
 given = { u = "2500 kJ/kg", u_0 = "105 kJ/kg", p_0 = "100 kPa", v = "0.2 m^3/kg", v_0 = "0.001 m^3/kg", T_0 = "298.15 K", s = "6.5 kJ/kg/K", s_0 = "0.367 kJ/kg/K" }
 expect = { phi = 586.346 }
+
+[[figures]]
+file = "figures/exergy_stream.svg"
+symbols = ["T_0", "p_0", "s", "s_0"]
+caption = "A stream brought reversibly to the state of its environment: the work is its flow exergy"
+credit = "Drawn for kiloJoule, MIT license"

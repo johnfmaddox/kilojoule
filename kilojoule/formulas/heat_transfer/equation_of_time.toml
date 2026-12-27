@@ -29,3 +29,9 @@ B = "2*pi*(n - 1)/365"
 E_t = { quantity = "equation of time: solar time less mean time", units = "min", latex = 'E' }
 n = { quantity = "day of the year", positive = true }
 B = { quantity = "the day as an angle, 2 pi (n - 1)/365", positive = true }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["E_t", "n"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"

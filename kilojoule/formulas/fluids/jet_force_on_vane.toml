@@ -23,3 +23,9 @@ expect = { F = 400 }
 [[examples]]
 given = { rho = "1000 kg/m^3", A = "1e-3 m^2", V = "20 m/s", theta = "180 deg" }
 expect = { F = 800 }
+
+[[figures]]
+file = "figures/jet_vane.svg"
+symbols = ["F", "V", "A", "theta"]
+caption = "A jet turned through an angle by a fixed vane"
+credit = "Drawn for kiloJoule, MIT license"

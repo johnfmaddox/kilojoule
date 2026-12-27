@@ -30,3 +30,9 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 A_r = { quantity = "area ratio, slot width over slot pitch", latex = 'A_r', positive = true }
 H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
 W = { quantity = "slot width", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["A_r", "H", "W", "Nubar", "Re"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"

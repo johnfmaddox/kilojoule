@@ -22,3 +22,9 @@ theta = { quantity = "zenith angle: from the surface's normal to the sun's rays"
 [[examples]]
 given = { theta = 30 }
 expect = { G_S = 1184.7228 }
+
+[[figures]]
+file = "figures/sun_angles.svg"
+symbols = ["theta"]
+caption = "The sun's zenith angle, and its angle of incidence on a tilted surface"
+credit = "Drawn for kiloJoule, MIT license"

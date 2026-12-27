@@ -22,3 +22,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { p_0 = "101325 Pa", rho = "1000 kg/m^3", h = "10 m" }
 expect = { p = 199392 }
+
+[[figures]]
+file = "figures/hydrostatics.svg"
+symbols = ["p", "p_0", "rho", "h"]
+caption = "Pressure at a depth, and a U-tube manometer"
+credit = "Drawn for kiloJoule, MIT license"

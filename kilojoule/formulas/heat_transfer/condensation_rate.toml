@@ -18,3 +18,9 @@ phase = ["film condensation", "dropwise condensation"]
 m_dot = { quantity = "condensation rate", units = "kg/s", latex = '\dot{m}' }
 q = { quantity = "heat rate to the surface", units = "W" }
 h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+
+[[figures]]
+file = "figures/film_condensation.svg"
+symbols = ["m_dot"]
+caption = "Film condensation on a vertical plate: the condensate film thickens as it runs down"
+credit = "Drawn for kiloJoule, MIT license"

@@ -32,3 +32,9 @@ gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', posit
 alpha_p = { quantity = "momentum accommodation coefficient", latex = '\alpha_p', positive = true }
 alpha_t = { quantity = "thermal accommodation coefficient", latex = '\alpha_t', positive = true }
 lambda_mfp = { quantity = "mean free path of the gas", units = "m", latex = '\lambda_{\mathrm{mfp}}', positive = true }
+
+[[figures]]
+file = "figures/slip_flow.svg"
+symbols = ["lambda_mfp"]
+caption = "A gas at a wall when its mean free path is not small beside the passage: the velocity slips and the temperature jumps"
+credit = "Drawn for kiloJoule, MIT license"

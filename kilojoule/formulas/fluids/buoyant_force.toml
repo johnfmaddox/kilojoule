@@ -20,3 +20,9 @@ g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true,
 [[examples]]
 given = { rho = "1000 kg/m^3", V_d = "0.01 m^3" }
 expect = { F_B = 98.0665 }
+
+[[figures]]
+file = "figures/floating_body.svg"
+symbols = ["F_B", "rho", "V_d"]
+caption = "A floating body: buoyant force, center of buoyancy, metacenter"
+credit = "Drawn for kiloJoule, MIT license"

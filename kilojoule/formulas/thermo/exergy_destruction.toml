@@ -20,3 +20,9 @@ S_gen = { quantity = "entropy generated", units = "kJ/K", latex = 'S_{gen}' }
 [[examples]]
 given = { T_0 = "298.15 K", S_gen = "0.5 kJ/K" }
 expect = { X_d = 149.075 }
+
+[[figures]]
+file = "figures/exergy_stream.svg"
+symbols = ["T_0"]
+caption = "A stream brought reversibly to the state of its environment: the work is its flow exergy"
+credit = "Drawn for kiloJoule, MIT license"

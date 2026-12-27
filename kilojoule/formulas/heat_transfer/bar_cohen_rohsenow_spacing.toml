@@ -45,3 +45,9 @@ equation = "S_opt = 2.12*(Ra_S/(S**4*L))**(-1/5)"
 [[cases]]
 when = { plates = "isoflux and insulated" }
 equation = "S_opt = 1.69*(Ra_S/(S**4*L))**(-1/5)"
+
+[[figures]]
+file = "figures/plate_channel.svg"
+symbols = ["S", "L", "Ra_S"]
+caption = "Free convection between parallel plates: a vertical channel and a tilted one"
+credit = "Drawn for kiloJoule, MIT license"

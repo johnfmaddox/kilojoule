@@ -22,3 +22,9 @@ interface = "evaporation"
 p_A = { quantity = "partial pressure of A in the gas at the surface", units = "Pa", latex = 'p_A(0)' }
 x_A = { quantity = "mole fraction of A in the liquid or solid", latex = 'x_A(0)' }
 p_A_sat = { quantity = "saturation pressure of A at the surface temperature", units = "Pa", latex = 'p_{A,\mathrm{sat}}', positive = true }
+
+[[figures]]
+file = "figures/diffusion_wall.svg"
+symbols = ["p_A", "x_A", "p_A_sat"]
+caption = "Steady diffusion of a species through a wall, and the three laws for its concentration where a gas meets a solid or a liquid"
+credit = "Drawn for kiloJoule, MIT license"
