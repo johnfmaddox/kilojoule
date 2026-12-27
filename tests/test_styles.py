@@ -333,28 +333,28 @@ def test_an_unknown_is_gray_with_an_orange_dot_ahead_of_it():
 def test_a_placeholder_is_a_plain_question_mark():
     # the name has the unknown's style; the ? is its value, still to find, whatever the style
     output = _calc("W = ...   # [kW]\n").cell_output
-    assert UNKNOWN % "W" + r" &=  ?\ \mathrm{kW}" in output
+    assert UNKNOWN % "W" + r" &=  {?}\ \mathrm{kW}" in output
     params["styles.unknown"] = Style("red", "underline", "?")
     output = _calc("Q = ...   # [kW]\n").cell_output
-    assert r"{\color{red}{{\underset{?}{\underline{Q}}}}} &=  ?\ \mathrm{kW}" in output
+    assert r"{\color{red}{{\underset{?}{\underline{Q}}}}} &=  {?}\ \mathrm{kW}" in output
 
 
 def test_a_declared_unknown_is_its_marked_name_equal_to_a_question_mark():
     namespace = {"Quantity": Quantity, "Unknown": Unknown}
     output = _calc("T_s = Unknown('degC')\nx = Unknown()\n", namespace).cell_output
-    assert UNKNOWN % "T_{s}" + r" &=  ?\ \mathrm{{}^{\circ}C}" in output
-    assert UNKNOWN % "x" + " &=  ? \n" in output and "unknown}" not in output
+    assert UNKNOWN % "T_{s}" + r" &=  {?}\ \mathrm{{}^{\circ}C}" in output
+    assert UNKNOWN % "x" + " &=  {?} \n" in output and "unknown}" not in output
     # an unnamed unknown where a value is listed: Q = ? kJ
-    assert unknowns.value_latex(Unknown("kJ")) == r"?\ \mathrm{kJ}"
+    assert unknowns.value_latex(Unknown("kJ")) == r"{?}\ \mathrm{kJ}"
     params["styles.unknown"] = Style("red", "underline", "?")
-    assert unknowns.value_latex(Unknown("kJ")) == r"?\ \mathrm{kJ}"
+    assert unknowns.value_latex(Unknown("kJ")) == r"{?}\ \mathrm{kJ}"
 
 
 def test_a_listed_unknown_has_the_mark_on_its_name():
     from kilojoule.display import Quantities
 
     listed = str(Quantities(["Q", "m"], namespace={"Q": Unknown("kJ"), "m": Quantity(2, "kg")}))
-    assert "{ " + UNKNOWN % "Q" + r" }&={ ?\ \mathrm{kJ} }" in listed
+    assert "{ " + UNKNOWN % "Q" + r" }&={ {?}\ \mathrm{kJ} }" in listed
     assert r"{ m }&={ 2\ \mathrm{kg} }" in listed
 
 

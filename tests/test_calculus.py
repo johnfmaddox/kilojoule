@@ -117,7 +117,7 @@ def test_a_cell_shows_the_variable_the_function_and_the_equations():
     namespace = _mug()
     output = Calculations(namespace=namespace, input_string=MUG).cell_output
     assert r"t &=  \text{variable}\ \left[ \mathrm{min} \right]" in output
-    assert r"?\left( t \right)\ \mathrm{{}^{\circ}C}" in output
+    assert r"{?}\left( t \right)\ \mathrm{{}^{\circ}C}" in output
     unknown_T = styles.apply("unknown", "T")
     assert (r"m  \cdot  c_{p}   \cdot  \frac{ \mathrm{d} " + unknown_T + r" }{ \mathrm{d} t }") in output
     assert unknown_T + r"\left( t_{0} \right) &= T_{0}" in output

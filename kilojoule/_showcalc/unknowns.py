@@ -2472,7 +2472,7 @@ def declaration_latex(value) -> str:
     elif calculus.is_function(value):
         # T = Unknown("degC", of=t), or of=(t, x)
         names = ",\\ ".join(name_to_latex(str(_magnitude(v))) for v in calculus.function_variables(value))
-        word = f"?\\left( {names} \\right)"
+        word = f"{{?}}\\left( {names} \\right)"
     elif is_design(value):
         word = "\\text{design variable}"
     else:
@@ -2493,7 +2493,7 @@ def placeholder_latex(value) -> str:
     """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
     plain ?, with its units. The target's name carries the unknown's
     style; the ? is its value, still to find, and is written as one"""
-    text = "?"
+    text = "{?}"  # a group: an ordinary symbol, spaced from the = as a value is
     units = getattr(value, "units", None)
     if units is None:
         return text
@@ -2650,7 +2650,7 @@ def value_latex(value, significant_figures=5) -> str:
         return array_latex(value)
     # an unnamed unknown, Unknown("kJ"), is shown as a ?: a value still to find
     unnamed = _classes()[1]
-    names = {s: "?" if isinstance(s, unnamed) else style(
+    names = {s: "{?}" if isinstance(s, unnamed) else style(
                  element_latex(s) if hasattr(s, "kilojoule_base") else name_to_latex(s.name), s)
              for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):

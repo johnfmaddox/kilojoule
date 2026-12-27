@@ -19,7 +19,7 @@
 ### Find
 
 \begin{align}
-  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{Q}}}} &=  ?\ \mathrm{W} 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{Q}}}} &=  {?}\ \mathrm{W} 
 \end{align}
 
 **Unknowns**

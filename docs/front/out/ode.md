@@ -3,7 +3,7 @@
 \end{align*}
 
 \begin{align*}
-  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} &=  ?\left( t \right)\ \mathrm{{}^{\circ}C} 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
 \end{align*}
 
 \begin{align*}
