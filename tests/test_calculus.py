@@ -15,7 +15,7 @@ from kilojoule._showcalc import calculus, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\color{red}{\underline{"
+UNKNOWN = r"{\underset{?}{"
 
 
 @pytest.fixture(autouse=True)
@@ -763,10 +763,10 @@ def test_a_function_of_two_variables_is_made_and_not_solved_yet():
     T = unknowns.registry(namespace).entries["T"].value
     assert [str(v.magnitude) for v in calculus.function_variables(T)] == ["t", "x"]
     # its derivatives are partial, its points in its variables' order
-    assert r"\frac{ \partial " + UNKNOWN + r"T}}}\left( t, x \right) }{ \partial t }" in output
+    assert r"\frac{ \partial " + UNKNOWN + r"T}}\left( t, x \right) }{ \partial t }" in output
     assert r"{\partial x}^{2}" in output
-    assert UNKNOWN + r"T}}}\left( 0, x \right) &= T_{i}" in output
-    assert UNKNOWN + r"T}}}\left( t, 0 \right) &= T_{s}" in output
+    assert UNKNOWN + r"T}}\left( 0, x \right) &= T_{i}" in output
+    assert UNKNOWN + r"T}}\left( t, 0 \right) &= T_{s}" in output
     assert ("**Not solved:** line 2 for $T$: $T$ is a function of more than one variable: a partial "
             "differential equation (line 2) isn't solved yet") in output
     assert "is an unknown function of $t$ and $x$" in output

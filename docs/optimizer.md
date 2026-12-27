@@ -16,13 +16,13 @@ kj.maximize(rho)
 ```
 
 > [!example] Output
-> $\boxed{T} = \text{design variable}\ [\mathrm{^\circ C}]$
+> $\underset{\diamond}{T} = \text{design variable}\ [\mathrm{^\circ C}]$
 >
-> $\rho = \mathrm{density}(T = \boxed{T},\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
+> $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
 >
-> **Maximized** $\rho$ over $\boxed{T} \in [0.01\ \mathrm{^\circ C},\ 10.0\ \mathrm{^\circ C}]$: a grid of 21 points, then Brent's method; 39 points evaluated.
+> **Maximized** $\rho$ over $\underset{\diamond}{T} \in [0.01\ \mathrm{^\circ C},\ 10.0\ \mathrm{^\circ C}]$: a grid of 21 points, then Brent's method; 39 points evaluated.
 >
-> $\rho = 999.97\ \mathrm{kg/m^3}$, $\boxed{T} = 3.9782\ \mathrm{^\circ C}$
+> $\rho = 999.97\ \mathrm{kg/m^3}$, $T = 3.9782\ \mathrm{^\circ C}$
 
 The line for $\rho$ was shown first with $T$ as a design variable. Once the search gives $T$ a value, the line is drawn again as a full calculation, as the solver's lines are ([Solving equations](solver.md#earlier-lines)).
 
@@ -40,7 +40,7 @@ refrigerant = Design(values=['R134a', 'R1234yf', 'R290'])
 - A list takes numbers in the declared units, quantities, a `range` or a numpy array. With no units, the values can be names, such as refrigerants, or `False` and `True`.
 - A table entry is declared the same way: `p[1] = Design('kPa', bounds=(2000, 15000))`.
 
-Until the search runs, a design variable is an unknown, shown boxed in purple (the `design` style). After it, it keeps that style wherever its value is shown, so "the optimizer picked this" reads differently from "the solver found this".
+Until the search runs, a design variable is an unknown, shown with an open diamond under it (the `design` style). Once the optimizer has picked its value, it's an ordinary value and looks like one. With `styles.mark_resolved` on, it has a filled diamond under it wherever its value is shown (the `optimized` style), so "the optimizer picked this" reads differently from "the solver found this", which gets a check mark ([Styles by role](styles.md#marking-found-values)).
 
 A design variable is one the equations leave free. An equation that also determines it is an error, since there would be nothing left to choose: make it an `Unknown(...)` for the solver instead.
 
@@ -67,9 +67,9 @@ kj.target(dp, Quantity(10, 'kPa'))
 ```
 
 > [!example] Output
-> **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over $\boxed{D} \in \{0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\}$: each of the 5 values tried; 5 points evaluated.
+> **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over $\underset{\diamond}{D} \in \{0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\}$: each of the 5 values tried; 5 points evaluated.
 >
-> $\mathrm{dp} = 6.321\ \mathrm{kPa}$, $\boxed{D} = 0.75\ \mathrm{in}$
+> $\mathrm{dp} = 6.321\ \mathrm{kPa}$, $D = 0.75\ \mathrm{in}$
 >
 > $\mathrm{dp}$ is $3.679\ \mathrm{kPa}$ (37 %) below the target; the nearest result above it is $48.0\ \mathrm{kPa}$, at $D = 0.5\ \mathrm{in}$.
 
@@ -95,7 +95,7 @@ front = kj.tradeoff(maximize=[eta_th, w_net], points=5)  #[plot]
 ```
 
 > [!example] Output
-> **Trade-off** between $\eta_{\mathrm{th}}$ (maximized) and $w_{\mathrm{net}}$ (maximized) over $\boxed{r_p} \in [2.0,\ 30.0]$: each objective optimized alone, then `eta_th` with `w_net` held to each of 3 levels between those optima (the ε-constraint method), each by a grid of 21 points, then Brent's method; 92 points evaluated, 5 on the front.
+> **Trade-off** between $\eta_{\mathrm{th}}$ (maximized) and $w_{\mathrm{net}}$ (maximized) over $\underset{\diamond}{r_p} \in [2.0,\ 30.0]$: each objective optimized alone, then `eta_th` with `w_net` held to each of 3 levels between those optima (the ε-constraint method), each by a grid of 21 points, then Brent's method; 92 points evaluated, 5 on the front.
 >
 > *The trade-off between eta_th and w_net over r_p: the 5 designs on its front*
 >
@@ -139,9 +139,9 @@ kj.maximize(w_t)
 ```
 
 > [!example] Output (the report)
-> **Maximized** $w_t$ over $\boxed{p_1} \in [2000\ \mathrm{kPa},\ 1.5 \times 10^4\ \mathrm{kPa}]$, within the limit on line 11: a grid of 21 points, then SLSQP; 30 points evaluated.
+> **Maximized** $w_t$ over $\underset{\diamond}{p_1} \in [2000\ \mathrm{kPa},\ 1.5 \times 10^4\ \mathrm{kPa}]$, within the limit on line 11: a grid of 21 points, then SLSQP; 30 points evaluated.
 >
-> $w_t = 1161.3\ \mathrm{kJ/kg}$, $\boxed{p_1} = 2922.0\ \mathrm{kPa}$, then the values solved on the way: $h_1$, $s_1$, $s_2$, $h_2$, $x_2 = 0.88$
+> $w_t = 1161.3\ \mathrm{kJ/kg}$, $p_1 = 2922.0\ \mathrm{kPa}$, then the values solved on the way: $h_1$, $s_1$, $s_2$, $h_2$, $x_2 = 0.88$
 >
 > - the limit `x[2] >= 0.88` (line 11) holds with equality: it sets the optimum
 
@@ -161,19 +161,19 @@ kj.minimize(w)
 ```
 
 > [!example] Output
-> **Minimized** $w$ over $\boxed{p_x} \in [110\ \mathrm{kPa},\ 1500\ \mathrm{kPa}]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated.
+> **Minimized** $w$ over $\underset{\diamond}{p_x} \in [110\ \mathrm{kPa},\ 1500\ \mathrm{kPa}]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated.
 >
-> $$w = \frac{2481}{\boxed{p_x}^{0.2857}} + 80.89\,\boxed{p_x}^{0.2857} - 603$$
+> $$w = \frac{2481}{{\underset{\diamond}{p_x}}^{0.2857}} + 80.89\,{\underset{\diamond}{p_x}}^{0.2857} - 603$$
 >
-> $$\frac{dw}{d\boxed{p_x}} = -\frac{708.9}{\boxed{p_x}^{1.2857}} + \frac{23.11}{\boxed{p_x}^{0.7143}} = 0$$
+> $$\frac{dw}{d{\underset{\diamond}{p_x}}} = -\frac{708.9}{{\underset{\diamond}{p_x}}^{1.2857}} + \frac{23.11}{{\underset{\diamond}{p_x}}^{0.7143}} = 0$$
 >
-> It's zero at $\boxed{p_x} = 400.0\ \mathrm{kPa}$. The formula has $w$ in kJ/kg and $\boxed{p_x}$ in kPa. Compared with the ends of the range, where $w = 354.68\ \mathrm{kJ/kg}$ at $\boxed{p_x} = 110.0\ \mathrm{kPa}$ and $w = 357.69\ \mathrm{kJ/kg}$ at $\boxed{p_x} = 1500.0\ \mathrm{kPa}$, it's the smallest.
+> It's zero at ${\underset{\diamond}{p_x}} = 400.0\ \mathrm{kPa}$. The formula has $w$ in kJ/kg and ${\underset{\diamond}{p_x}}$ in kPa. Compared with the ends of the range, where $w = 354.68\ \mathrm{kJ/kg}$ at ${\underset{\diamond}{p_x}} = 110.0\ \mathrm{kPa}$ and $w = 357.69\ \mathrm{kJ/kg}$ at ${\underset{\diamond}{p_x}} = 1500.0\ \mathrm{kPa}$, it's the smallest.
 >
-> $w = 293.04\ \mathrm{kJ/kg}$, $\boxed{p_x} = 400.0\ \mathrm{kPa}$
+> $w = 293.04\ \mathrm{kJ/kg}$, $p_x = 400.0\ \mathrm{kPa}$
 
 The report shows the work, as a hand solution would: the objective as a formula in the design variable, with the equations it depends on put in and the known values substituted, its derivative set to zero, where that holds (and where it holds outside the range), and the candidates it was compared with. Over two or three ranges, each partial derivative is set to zero. With listed values, it's the best combination's ("With $n = 2$:"). Numbers are shown to 4 significant figures, exponents to 6.
 
-A target is solved the same way: where the objective equals the target, shown as the formula set equal to it, or, if it never does in the range, where the miss is least. A temperature is solved in K or °R, even with a target in °C or °F, so the formula is a power law without an offset: $T_b = \sqrt[4]{81 + 2.502 \times 10^{9}/\boxed{\varepsilon}} = 293.15\ \mathrm{K}$ for a target of 20 °C.
+A target is solved the same way: where the objective equals the target, shown as the formula set equal to it, or, if it never does in the range, where the miss is least. A temperature is solved in K or °R, even with a target in °C or °F, so the formula is a power law without an offset: $T_b = \sqrt[4]{81 + 2.502 \times 10^{9}/\underset{\diamond}{\varepsilon}} = 293.15\ \mathrm{K}$ for a target of 20 °C.
 
 The numeric search below takes over, with no note, when:
 

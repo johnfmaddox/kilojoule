@@ -282,13 +282,13 @@ CYCLE = (
 
 def test_showcalc_lists_design_variables():
     output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
-    assert r"${\color{purple}{\boxed{r_{p}}}}$ is a design variable on line 2; no units; between $2$ and $30$" in output
+    assert r"${\underset{\diamond}{r_{p}}}$ is a design variable on line 2; no units; between $2$ and $30$" in output
     assert "is a design variable on line 3; no units; one of $0$, $1$, $2$" in output
     assert "Unknown('units')" not in output
 
 
-DESIGN = r"{\color{purple}{\boxed{%s}}}"
-UNKNOWN = r"{\color{red}{\underline{%s}}}"
+DESIGN = r"{\underset{\diamond}{%s}}"
+UNKNOWN = r"{\underset{?}{%s}}"
 
 
 def test_design_variables_are_in_the_design_style():
@@ -323,11 +323,11 @@ def test_the_design_style_is_a_setting():
 
     with params.context(styles={"design": {"color": "teal", "decoration": "double underline"}}):
         output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
-    assert r"{\color{teal}{\underline{\underline{r_{p}}}}}" in output and "purple" not in output
+    assert r"{\color{teal}{\underline{\underline{r_{p}}}}}" in output and "diamond" not in output
     with params.context(styles={"design": None}):
         output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
     assert r"$r_{p}$ is a design variable" in output
-    assert params["styles.design"] == Style("purple", "boxed")
+    assert params["styles.design"] == Style(mark="diamond")
 
 
 def test_many_values_are_shortened_in_the_list():
@@ -409,7 +409,7 @@ def test_a_limit_between_different_dimensions_says_so():
 
 def test_a_limit_with_unknowns_is_shown_not_checked():
     output = _calc(CYCLE + "W >= Quantity(3, 'kPa')\n", p_1=Quantity(100, "kPa")).cell_output
-    assert r"{\color{red}{\underline{W}}} &\ge 3\ \mathrm{kPa}" in output
+    assert r"{\underset{?}{W}} &\ge 3\ \mathrm{kPa}" in output
     assert "wasn't run" not in output
 
 

@@ -13,7 +13,7 @@ from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\color{red}{\underline{"
+UNKNOWN = r"{\underset{?}{"
 
 
 @pytest.fixture(autouse=True)

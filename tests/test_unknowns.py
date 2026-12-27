@@ -52,7 +52,7 @@ def _squeezed(text):
     return text.replace("\\ ", "").replace(" ", "")
 
 
-UNKNOWN = r"{\color{red}{\underline{"
+UNKNOWN = r"{\underset{?}{"
 
 
 def test_an_undefined_name_is_an_unknown_and_the_cell_carries_on():
@@ -77,7 +77,7 @@ def test_show_adds_the_substituted_form_and_the_result_with_unknowns_as_symbols(
     namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
     output = _squeezed(_calc("h = c_p*(T_2 - T_1)  #[show=snr]\n", namespace).cell_output)
     assert "300\\mathrm{K}" in output
-    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}}-301.5" in output
+    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}-301.5" in output
 
 
 def test_the_notebook_default_for_lines_with_unknowns_is_a_setting(monkeypatch):
@@ -601,8 +601,8 @@ def test_a_placeholder_is_an_unknown_still_to_do_in_its_unit_comments_units():
     namespace = _namespace(Wdot_T=Quantity(5, "MW"))
     calc = _calc("Wdot_T = ...   # [MW]\nWdot_net = Wdot_T - Quantity(1, 'MW')\n", namespace)
     output = calc.cell_output
-    # the target, equal to a highlighted ?, in its units; the unit comment isn't shown
-    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}}&=" + UNKNOWN + r"?}}}\mathrm{MW}") in _squeezed(output)
+    # the target, marked as an unknown, equal to a ?, in its units; the unit comment isn't shown
+    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}&=?\mathrm{MW}") in _squeezed(output)
     assert "[MW]" not in output
     assert r"is still to do (line 2); units MW. It held $5\ \mathrm{MW}$ before this run; that's removed" in output
     # bound to nothing (guideline 3), and later lines use it as an unknown
@@ -620,7 +620,7 @@ def test_a_placeholder_without_a_unit_comment_takes_its_names_or_columns_units()
     output = calc.cell_output
     assert "units kJ/kg from its name" in output
     assert "units °C from its column" in output
-    assert "\\eta}}}$ is still to do (line 4); units dimensionless" in output
+    assert "\\eta}}$ is still to do (line 4); units dimensionless" in output
     assert "no units: give them in a comment, `answer = ...   # [kJ/kg]`" in output
     assert "2" not in states.dict["T"].dict  # the table isn't changed
 

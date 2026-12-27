@@ -135,7 +135,7 @@ def test_an_errors_note_has_the_line_as_written():
 
 def test_unknowns_outside_a_canceled_term():
     names, output = _run("y = z_1 + cancel(z_2)\n")
-    assert r"{\color{red}{\underline{z_{1}}}}+\cancel{z_{2}}" in output
+    assert r"{\underset{?}{z_{1}}}+\cancel{z_{2}}" in output
     listed = output.split("Unknowns")[1]
     assert "z_{1}" in listed and "z_{2}" not in listed
 

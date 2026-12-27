@@ -12,7 +12,7 @@ from kilojoule._showcalc import solver, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\color{red}{\underline{"
+UNKNOWN = r"{\underset{?}{"
 
 
 @pytest.fixture(autouse=True)
@@ -144,7 +144,7 @@ def test_without_the_solver_nothing_is_solved():
     namespace = _heating()
     plain = _calc(REASSIGNED, namespace, solve=None).cell_output
     assert "T_2" not in namespace and "Solved" not in plain
-    assert UNKNOWN + "T_{2}}}}" in plain
+    assert UNKNOWN + "T_{2}}}" in plain
 
 
 # ---------------------------------------------------------------- roots and bounds
@@ -465,7 +465,7 @@ def test_a_table_entry_line_is_drawn_again_and_keeps_its_solved_value():
 def test_with_the_solver_off_nothing_is_drawn_again():
     namespace = _heating()
     output = _calc(REASSIGNED, namespace, solve=False).cell_output
-    assert UNKNOWN + "T_{2}}}}" in output and "\\x00" not in output
+    assert UNKNOWN + "T_{2}}}" in output and "\\x00" not in output
 
 
 def test_the_rubric_gets_the_full_calculation(monkeypatch):
@@ -546,7 +546,7 @@ def test_an_earlier_line_shows_its_unknowns_again_when_the_values_are_cleared(sh
     # the line as first shown; its list of unknowns less q, which the
     # later cell's own equation solves
     assert restored.split("**Unknowns**")[0] == first.split("**Unknowns**")[0]
-    assert "T_{2}}}}$ isn't defined" in restored and "depends on" not in restored
+    assert "T_{2}}}$ isn't defined" in restored and "depends on" not in restored
 
 
 def test_a_later_cells_line_is_drawn_again_when_an_earlier_cell_re_solves(shown):

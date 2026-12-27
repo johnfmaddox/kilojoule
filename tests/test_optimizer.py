@@ -69,7 +69,7 @@ def test_a_range_is_searched_and_the_optimum_written_back():
     output = _calc(PARABOLA + "maximize(y, method='numeric')\n", namespace).cell_output
     assert namespace["r"] == pytest.approx(1.5, rel=1e-7)
     assert namespace["y"] == pytest.approx(2.25, rel=1e-12)
-    assert r"**Maximized** $y$ over ${\color{purple}{\boxed{r}}} \in \left[ 0.5,\ 4.0 \right]$" in output
+    assert r"**Maximized** $y$ over ${\underset{\diamond}{r}} \in \left[ 0.5,\ 4.0 \right]$" in output
     assert "a grid of 21 points, then Brent's method" in output
     registry = unknowns.registry(namespace)
     assert not registry.entries
@@ -142,7 +142,7 @@ def test_every_listed_value_is_tried():
     source = "N = Design(values=[1, 2, 3, 4])\ny = N*(5 - N)\nmaximize(y)\n"
     output = _calc(source, namespace).cell_output
     assert namespace["N"] == 2  # 6, tied with N = 3
-    assert r"{\color{purple}{\boxed{N}}} \in \{ 1, 2, 3, 4 \}" in output
+    assert r"{\underset{\diamond}{N}} \in \{ 1, 2, 3, 4 \}" in output
     assert "each of the 4 values tried; 4 points evaluated" in output
     assert "$N = 3$ gives the same value, within the tolerance" in output
 
@@ -254,9 +254,9 @@ def test_an_optimized_objective_has_a_value():
 
 def test_the_lines_are_drawn_again_with_the_optimum():
     output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
-    # y's line with r's value put in, and r in the design style
+    # y's line with r's value put in, and r an ordinary value now (D214)
     assert r"&=   1.5   \cdot  \left(  3 -  1.5   \right)" in output
-    assert r"y &=   {\color{purple}{\boxed{r}}}  \cdot" in output
+    assert r"y &=   r  \cdot" in output
 
 
 def test_running_the_cell_again_searches_again():
@@ -507,7 +507,7 @@ def test_a_target_met_over_a_range():
                    namespace).cell_output
     assert namespace["r"] == pytest.approx(2, rel=1e-9)
     assert namespace["y"] == pytest.approx(2, rel=1e-9)
-    assert ("**Met the target** $y = 2$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 1.6,\\ 4.0 \\right]$: "
+    assert ("**Met the target** $y = 2$ over ${\\underset{\\diamond}{r}} \\in \\left[ 1.6,\\ 4.0 \\right]$: "
             "a grid of 21 points, then Brent's method on the crossing;") in output
     assert "y &=  2.0  \\quad \\checkmark" in output
     assert unknowns.registry(namespace).solved["r"].method == "optimized"
@@ -661,7 +661,7 @@ def test_a_tradeoff_over_a_list_keeps_the_designs_none_beats():
     namespace = _namespace()
     output = _calc(LISTED + "front = tradeoff(maximize=a, minimize=b)\n", namespace).cell_output
     assert ("**Trade-off** between $a$ (maximized) and $b$ (minimized) over "
-            r"${\color{purple}{\boxed{r}}} \in \{ 1, 2, 3, 4 \}$: each of the 4 values tried, and those "
+            r"${\underset{\diamond}{r}} \in \{ 1, 2, 3, 4 \}$: each of the 4 values tried, and those "
             "another beats on every objective dropped; 4 points evaluated, 2 on the front.") in output
     front = namespace["front"]
     assert isinstance(front, Front) and len(front) == 2
@@ -842,7 +842,7 @@ def _intercooler_namespace():
 def test_a_formula_is_optimized_symbolically():
     namespace = _namespace()
     output = _calc(PARABOLA + "maximize(y)\n", namespace).cell_output
-    assert ("**Maximized** $y$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 0.5,\\ 4.0 \\right]$: symbolically, "
+    assert ("**Maximized** $y$ over ${\\underset{\\diamond}{r}} \\in \\left[ 0.5,\\ 4.0 \\right]$: symbolically, "
             "where its derivative is zero and at the ends of the range; 3 points evaluated.") in output
     assert namespace["r"] == pytest.approx(1.5, rel=1e-12)
     assert unknowns.registry(namespace).solved["r"].method == "optimized"
@@ -893,7 +893,7 @@ def test_symbolic_only_without_a_formula_is_not_optimized():
     namespace = _namespace(sqrt=__import__("numpy").sqrt)
     source = "r = Design(bounds=(1, 4))\nz = sqrt(r - 1)*(4 - r)\nmaximize(z, method='symbolic')\n"
     output = _calc(source, namespace).cell_output
-    assert ("**Not optimized:** $z$ over ${\\color{purple}{\\boxed{r}}} \\in \\left[ 1.0,\\ 4.0 \\right]$: no symbolic "
+    assert ("**Not optimized:** $z$ over ${\\underset{\\diamond}{r}} \\in \\left[ 1.0,\\ 4.0 \\right]$: no symbolic "
             "optimum: line 3 can't be worked out with symbols") in output
     assert "r" not in namespace
 
@@ -1039,7 +1039,7 @@ def test_tol_with_differential_evolution():
 
 def test_a_symbolic_optimum_shows_its_derivative():
     output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
-    r = r"{\color{purple}{\boxed{r}}}"
+    r = r"{\underset{\diamond}{r}}"
     assert ("\\begin{align}\n"
             f"  y &= - {r}^{{2}} + 3 {r} \\\\\n"
             f"  \\frac{{d y}}{{d {r}}} &= 3 - 2 {r} = 0\n"
@@ -1052,7 +1052,7 @@ def test_a_symbolic_optimum_shows_its_derivative():
 
 def test_the_intercoolers_derivative_has_its_units_and_exponents():
     output = _calc(INTERCOOLER + "minimize(w)\n", _intercooler_namespace()).cell_output
-    p = r"{\color{purple}{\boxed{p_{x}}}}"
+    p = r"{\underset{\diamond}{p_{x}}}"
     assert f"w &= \\frac{{2481}}{{{p}^{{0.2857}}}} + 80.89 {p}^{{0.2857}} - 603" in output
     assert f"&= - \\frac{{708.9}}{{{p}^{{1.2857}}}} + \\frac{{23.11}}{{{p}^{{0.7143}}}} = 0" in output
     assert f"The formula has $w$ in kJ/kg and ${p}$ in kPa." in output
@@ -1060,27 +1060,27 @@ def test_the_intercoolers_derivative_has_its_units_and_exponents():
 
 def test_a_derivative_zero_only_outside_the_range():
     output = _calc("r = Design(bounds=(0.5, 1))\ny = r*(3 - r)\nmaximize(y)\n", _namespace()).cell_output
-    assert "It's zero nowhere in the range: only at ${\\color{purple}{\\boxed{r}}} = 1.5$, outside the range." in output
+    assert "It's zero nowhere in the range: only at ${\\underset{\\diamond}{r}} = 1.5$, outside the range." in output
 
 
 def test_a_gradient_over_two_ranges():
     source = ("a = Design(bounds=(0, 2))\nb = Design(bounds=(0, 2))\nf = -(a - 1)**2 - (b - 0.5)**2 + a*b/4\n"
               "maximize(f)\n")
     output = _calc(source, _namespace()).cell_output
-    assert "\\frac{\\partial f}{\\partial {\\color{purple}{\\boxed{a}}}} &= " in output
-    assert "\\frac{\\partial f}{\\partial {\\color{purple}{\\boxed{b}}}} &= " in output
+    assert "\\frac{\\partial f}{\\partial {\\underset{\\diamond}{a}}} &= " in output
+    assert "\\frac{\\partial f}{\\partial {\\underset{\\diamond}{b}}} &= " in output
     assert "They're all zero at " in output
     assert "Compared with the 8 other candidates on the boundary of the ranges, it's the largest." in output
 
 
 def test_an_expression_objectives_derivative():
     output = _calc(PARABOLA + "maximize(y - r)\n", _namespace()).cell_output
-    assert "\\frac{d}{d {\\color{purple}{\\boxed{r}}}}\\left( " in output
+    assert "\\frac{d}{d {\\underset{\\diamond}{r}}}\\left( " in output
 
 
 def test_a_symbolic_targets_equation():
     output = _calc("r = Design(bounds=(1.6, 4))\ny = r*(3 - r)\ntarget(y, 2)\n", _namespace()).cell_output
-    r = r"{\color{purple}{\boxed{r}}}"
+    r = r"{\underset{\diamond}{r}}"
     assert f"  y &= - {r}^{{2}} + 3 {r} = 2\n" in output
     assert f"It holds at ${r} = 2.0$ (and at ${r} = 1.0$, outside the range)." in output
 
@@ -1105,7 +1105,7 @@ def test_a_unitless_design_variable_before_a_quantity_is_solved_symbolically():
 
 def test_a_celsius_targets_formula_is_in_kelvin():
     output = _calc(RADIATOR + "target(T_s, Quantity(20, 'degC'))\n", _radiator_namespace()).cell_output
-    eps = r"{\color{purple}{\boxed{\epsilon}}}"
+    eps = r"{\underset{\diamond}{\epsilon}}"
     assert f"T_{{s}} &= \\sqrt[4]{{81 + \\frac{{2.502 \\times 10^{{9}}}}{{{eps}}}}} = 293.15\\ \\mathrm{{K}}" in output
     assert "273" not in output.split("It holds")[0].split("T_{s} &= \\sqrt")[1]
     assert "The formula has $T_{s}$ in K." in output
@@ -1115,7 +1115,7 @@ def test_the_derivation_with_listed_values_is_the_best_ones():
     source = "r = Design(bounds=(0.5, 4))\nn = Design(values=[1, 2])\ny = r*(n + 2 - r)\nmaximize(y)\n"
     output = _calc(source, _namespace()).cell_output
     assert "With $n = 2$:" in output
-    assert "&= 4 - 2 {\\color{purple}{\\boxed{r}}} = 0" in output
+    assert "&= 4 - 2 {\\underset{\\diamond}{r}} = 0" in output
 
 
 def test_a_numeric_search_shows_no_derivation():

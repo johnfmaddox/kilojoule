@@ -19,9 +19,9 @@
 ### Find
 
 \begin{align}
-  {\color{red}{\underline{\dot{Q}}}} &=  \text{unknown}\ \left[ \mathrm{W} \right] 
+  {\underset{?}{\dot{Q}}} &=  \text{unknown}\ \left[ \mathrm{W} \right] 
 \end{align}
 
 **Unknowns**
 
-- ${\color{red}{\underline{\dot{Q}}}}$ is declared unknown on line 9; units W. It held a `ProcessColumn` before this run; that's removed
+- ${\underset{?}{\dot{Q}}}$ is declared unknown on line 9; units W. It held a `ProcessColumn` before this run; that's removed

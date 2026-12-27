@@ -30,7 +30,8 @@ def _plain(value):
     if isinstance(value, tuple):
         return list(value)
     if isinstance(value, Style):
-        return {k: v for k, v in (("color", value.color), ("decoration", value.decoration)) if v}
+        return {k: v for k, v in (("mark", value.mark), ("color", value.color),
+                                  ("decoration", value.decoration)) if v}
     return dict(value) if hasattr(value, "items") else value
 
 

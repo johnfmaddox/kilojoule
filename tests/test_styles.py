@@ -6,14 +6,14 @@ import logging
 import pytest
 
 import kilojoule
-from kilojoule import Style, display, params, setup, styles
+from kilojoule import Design, Style, Unknown, display, maximize, params, setup, styles
 from kilojoule._params import ParameterError, user_display_settings
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations, Equation
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
-EMPHASIS = r"{\color{blue}{\underline{\underline{"
+EMPHASIS = r"\underline{\underline{"
 
 
 @pytest.fixture(autouse=True)
@@ -21,9 +21,21 @@ def clean(tmp_path, monkeypatch):
     monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path / "config"))
     params.reset()
     unknowns.reset()
+    tables = [kilojoule.states, kilojoule.processes]
+    before = [(dict(t.dict), list(t._shown), set(t._removed)) for t in tables]
     yield
     unknowns.reset()
     params.reset(user_file=False)
+    for table, (columns, shown, removed) in zip(tables, before):
+        for name in set(table.dict) - set(columns):
+            del table.dict[name]
+        table._shown[:] = shown
+        table._removed.clear()
+        table._removed.update(removed)
+        for column in table.dict.values():
+            column.dict.clear()
+    kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
+    kilojoule._setup.configure_processes(kilojoule.processes, "thermo", "kSI", "K")
 
 
 def _calc(source, namespace=None, **kwargs):
@@ -49,10 +61,37 @@ def test_a_style_is_a_color_and_a_decoration():
 
 
 def test_applied_doesnt_style_twice():
-    style = Style("red", "underline")
-    once = style.apply("x")
-    assert style.applied(once) == once
-    assert style.applied("y") == style.apply("y")
+    for style in (Style("red", "underline"), Style(mark="?"), Style("teal", "boxed", "check"),
+                  Style("yellow", "shaded", "star")):
+        once = style.apply("x")
+        assert style.applied(once) == once
+        assert style.applied("y") == style.apply("y")
+
+
+def test_a_mark_goes_under_the_symbol():
+    # one group, so an exponent goes on the pair and the spacing is a symbol's
+    assert Style(mark="?").apply("T_{2}") == r"{\underset{?}{T_{2}}}"
+    assert Style(mark="check").apply("x") == r"{\underset{\checkmark}{x}}"
+    assert Style(mark="diamond").apply("x") == r"{\underset{\diamond}{x}}"
+    assert Style(mark="filled diamond").apply("x") == r"{\underset{\blacklozenge}{x}}"
+    assert Style(mark="?") and Style(mark="?").color is None
+
+
+def test_a_mark_with_a_color_and_a_decoration():
+    # the decoration is on the symbol, the mark under both, and the color on all of it
+    assert Style("red", mark="?").apply("x") == r"{\color{red}{{\underset{?}{x}}}}"
+    assert Style(decoration="underline", mark="?").apply("x") == r"{\underset{?}{\underline{x}}}"
+    assert Style("teal", "boxed", "check").apply("x") == r"{\color{teal}{{\underset{\checkmark}{\boxed{x}}}}}"
+    assert Style("yellow", "shaded", "star").apply("x") == r"{\underset{\star}{" + _shade("yellow", "x") + "}}"
+
+
+def test_the_marks_are_the_ones_every_renderer_draws():
+    # a filled star and a filled triangle have no glyph in Latin Modern Math (XeLaTeX, LuaLaTeX)
+    assert set(styles.MARKS) == {"?", "check", "circle", "filled circle", "diamond", "filled diamond", "square",
+                                 "filled square", "triangle", "star"}
+    assert "\\bigstar" not in styles.MARKS.values() and "\\blacktriangle" not in styles.MARKS.values()
+    for mark in styles.MARKS:
+        assert styles.MARKS[mark] in Style(mark=mark).apply("x")
 
 
 def _shade(color, latex):
@@ -99,8 +138,10 @@ def test_a_shaded_role_in_showcalc():
     ({"color": "BrickRed"}, "isn't a color"),  # a dvipsnames color KaTeX doesn't know
     ({"decoration": "underlined"}, "Did you mean 'underline'"),
     ({"decoration": "italic"}, "isn't a decoration"),
+    ({"mark": "chek"}, "Did you mean 'check'"),
+    ({"mark": "tick"}, "isn't a mark"),
 ])
-def test_unknown_colors_and_decorations_are_errors(kwargs, message):
+def test_unknown_colors_decorations_and_marks_are_errors(kwargs, message):
     with pytest.raises(ValueError, match=message):
         Style(**kwargs)
 
@@ -108,6 +149,8 @@ def test_unknown_colors_and_decorations_are_errors(kwargs, message):
 def test_a_style_from_a_dict_or_none():
     assert Style.of({"color": "green", "decoration": "boxed"}) == Style("green", "boxed")
     assert Style.of({"decoration": "boxed"}) == Style(decoration="boxed")
+    assert Style.of({"mark": "?"}) == Style(mark="?")
+    assert Style.of({"mark": "check", "color": "teal"}) == Style("teal", mark="check")
     assert Style.of(None) == Style()
     with pytest.raises(ValueError, match="'colour'"):
         Style.of({"colour": "red"})
@@ -122,20 +165,42 @@ def test_style_is_exported():
 # ------------------------------------------------------------ the settings
 
 
-def test_defaults_pair_color_with_a_second_cue():
-    assert params["styles.unknown"] == Style("red", "underline")
-    assert params["styles.emphasis"] == Style("blue", "double underline")
-    assert params["styles.design"] == Style("purple", "boxed")
-    assert params["styles.known"] == Style() and params["styles.result"] == Style()
+def test_defaults_are_black_marks_and_rules():
+    # D213: a ? under an unknown, an open diamond under a design variable, a double rule under an
+    # emphasized line, and nothing on a value, found or given
+    assert params["styles.unknown"] == Style(mark="?")
+    assert params["styles.design"] == Style(mark="diamond")
+    assert params["styles.emphasis"] == Style(decoration="double underline")
+    for role in ("known", "solved", "optimized", "result"):
+        assert params[f"styles.{role}"] == Style(), role
+    assert params["styles.mark_resolved"] is False
     for role in styles.ROLES:
-        default = params[f"styles.{role}"]
-        assert default.color is None or default.decoration is not None, role
+        assert params[f"styles.{role}"].color is None, role
+        assert params[f"styles.{role}"].decoration != "shaded", role  # MathJax 2 has no \\colorbox
 
 
-def test_defaults_differ_in_grayscale():
-    # without its color, each highlighted role still reads differently
-    decorations = [params[f"styles.{role}"].decoration for role in styles.ROLES if params[f"styles.{role}"]]
-    assert len(decorations) == len(set(decorations))
+def test_no_two_roles_look_alike():
+    # with found values marked too, each highlighted role still reads differently, without a color
+    params["styles.mark_resolved"] = True
+    shown = [styles.style(role) for role in styles.ROLES]
+    cues = [(style.mark, style.decoration) for style in shown if style]
+    assert len(cues) == 5 and len(cues) == len(set(cues))
+    # a design variable and the optimum picked for it: the same shape, open and filled
+    assert styles.style("design").mark == "diamond" and styles.style("optimized").mark == "filled diamond"
+
+
+def test_mark_resolved_marks_what_has_no_style_of_its_own():
+    assert styles.style("solved") == Style() and styles.style("optimized") == Style()
+    params["styles.mark_resolved"] = True
+    assert styles.style("solved") == Style(mark="check")
+    assert styles.style("optimized") == Style(mark="filled diamond")
+    assert styles.style("known") == Style() and styles.style("unknown") == Style(mark="?")
+    params["styles.solved"] = {"color": "teal"}
+    assert styles.style("solved") == Style("teal")  # its own style, whatever the switch says
+    params["styles.mark_resolved"] = False
+    assert styles.style("solved") == Style("teal") and styles.style("optimized") == Style()
+    with pytest.raises(ParameterError, match="styles.mark_resolved"):
+        params["styles.mark_resolved"] = "yes"
 
 
 def test_styles_are_set_checked_and_reset():
@@ -152,7 +217,7 @@ def test_styles_are_set_checked_and_reset():
         assert params["styles.result"] == Style("purple")
     assert params["styles.result"] == Style()
     params.reset(user_file=False)
-    assert params["styles.unknown"] == Style("red", "underline")
+    assert params["styles.unknown"] == Style(mark="?")
     assert "highlighted" in params.describe("styles.emphasis")
 
 
@@ -163,6 +228,10 @@ def test_users_file_styles_apply_by_themselves(tmp_path):
     assert user_display_settings(path) == {"styles.unknown": {"color": "magenta", "decoration": "boxed"}}
     params.reset()
     assert params["styles.unknown"] == Style("magenta", "boxed")
+    path.write_text('[styles]\nmark_resolved = true\nsolved = { mark = "filled circle" }\n', encoding="utf-8")
+    params.reset()
+    assert params["styles.mark_resolved"] is True
+    assert styles.style("solved") == Style(mark="filled circle") and styles.style("optimized").mark == "filled diamond"
     path.write_text('[styles]\nunknown = { color = "mauve" }\n', encoding="utf-8")
     with pytest.raises(ParameterError, match="isn't a color"):
         params.reset()
@@ -177,8 +246,11 @@ def test_setup_and_profiles_set_styles(tmp_path, monkeypatch):
     assert params["styles.unknown"] == Style(decoration="boxed")
     setup(profile="print", styles={"unknown": {"color": "green", "decoration": "underline"}}, quiet=True)
     assert params["styles.unknown"] == Style("green", "underline")  # arguments win
+    setup("thermo", styles={"mark_resolved": True, "unknown": {"mark": "circle"}}, quiet=True)
+    assert params["styles.mark_resolved"] is True and params["styles.unknown"] == Style(mark="circle")
     setup("thermo", quiet=True)
-    assert params["styles.unknown"] == Style("red", "underline")  # back to the default
+    assert params["styles.unknown"] == Style(mark="?")  # back to the default
+    assert params["styles.mark_resolved"] is False
     with pytest.raises(ParameterError, match="Did you mean 'styles.unknown'"):
         setup("thermo", styles={"unknwn": None}, quiet=True)
 
@@ -190,12 +262,101 @@ def test_the_unknown_role_follows_its_style():
     params["styles.unknown"] = Style("blue", "boxed")
     output = _calc("y = 2*x\n").cell_output
     assert r"{\color{blue}{\boxed{x}}}" in output and r"{\color{blue}{\boxed{y}}}" in output
-    assert r"\color{red}" not in output
+    assert r"\underset" not in output
+
+
+def test_an_unknown_has_a_question_mark_under_it():
+    output = _calc("y = 2*x**3\n").cell_output
+    assert r"{\underset{?}{y}} &=   2  \cdot  {{\underset{?}{x}}}^{3}" in output
+    assert r"- ${\underset{?}{x}}$ isn't defined" in output
+    assert r"\color" not in output and r"\underline" not in output
+
+
+def test_a_placeholder_isnt_a_question_mark_under_a_question_mark():
+    output = _calc("W = ...   # [kW]\n").cell_output
+    assert r"{\underset{?}{W}} &=  ?\ \mathrm{kW}" in output and r"\underset{?}{?}" not in output
+    params["styles.unknown"] = Style("red", "underline", "?")
+    output = _calc("Q = ...   # [kW]\n").cell_output
+    assert r"&=  {\color{red}{\underline{?}}}\ \mathrm{kW}" in output  # the rest of its style stays
+
+
+def test_an_unnamed_unknown_is_the_word_without_a_question_mark_under_it():
+    # where a value with no name of its own is listed: Q = unknown kJ
+    assert unknowns.value_latex(Unknown("kJ")) == r"\mathrm{unknown}\ \mathrm{kJ}"
+    params["styles.unknown"] = Style("red", "underline", "?")
+    assert unknowns.value_latex(Unknown("kJ")) == r"{\color{red}{\underline{\mathrm{unknown}}}}\ \mathrm{kJ}"
+    params["styles.unknown"] = Style(mark="circle")  # another mark stays
+    assert unknowns.value_latex(Unknown("kJ")) == r"{\underset{\circ}{\mathrm{unknown}}}\ \mathrm{kJ}"
 
 
 def test_known_has_no_style_by_default():
     output = _calc("a = 3\nb = 2*a\n").cell_output
-    assert r"\color" not in output
+    assert r"\color" not in output and r"\underset" not in output
+
+
+SOLVING = "h = c_p*(T_2 - T_1)\nq = h*2\nh = Quantity(100, 'kJ/kg')\ntau = T_2/T_1\n"
+
+
+def _heating():
+    return {"Quantity": Quantity, "Unknown": Unknown, "T_1": Quantity(300, "K"), "c_p": Quantity(1.005, "kJ/kg/K")}
+
+
+def test_a_solved_value_looks_like_any_other_by_default():
+    # D214: a value that was found is an ordinary value
+    output = _calc(SOLVING, _heating(), solve=True).cell_output
+    assert "**Solved** lines 2 and 4 for $T_{2}$" in output and "  T_{2} &= 399.5" in output
+    assert r"\tau &=  \frac{ T_{2} }{ T_{1} }" in output
+    assert r"\underset" not in output and r"\colorbox" not in output and "**Unknowns**" not in output
+
+
+def test_mark_resolved_puts_a_check_under_a_solved_value():
+    params["styles.mark_resolved"] = True
+    output = _calc(SOLVING, _heating(), solve=True).cell_output
+    assert r"  {\underset{\checkmark}{T_{2}}} &= 399.5" in output  # the report
+    assert r"\tau &=  \frac{ {\underset{\checkmark}{T_{2}}} }{ T_{1} }" in output  # a later line
+    assert r"\underset{?}" not in output  # nothing is left unknown
+
+
+def test_a_solved_values_own_style_is_used():
+    params["styles.solved"] = Style("teal", mark="filled circle")
+    output = _calc(SOLVING, _heating(), solve=True).cell_output
+    assert r"{\color{teal}{{\underset{\bullet}{T_{2}}}}} &= 399.5" in output
+
+
+PARABOLA = "r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\nmaximize(y, method='numeric')\nz = 2*r\n"
+
+
+def _designing():
+    return {"Quantity": Quantity, "Design": Design, "maximize": maximize}
+
+
+def test_a_design_variable_has_an_open_diamond_until_its_optimized():
+    output = _calc("r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\n", _designing(), solve=True).cell_output
+    design = r"{\underset{\diamond}{r}}"
+    assert design + r" &=  \text{design variable}" in output
+    assert r"{\underset{?}{y}} &=   " + design + r"  \cdot" in output
+    assert "- $" + design + "$ is a design variable on line 2" in output
+
+
+def test_an_optimized_value_looks_like_any_other_by_default():
+    output = _calc(PARABOLA, _designing(), solve=True).cell_output
+    design = r"{\underset{\diamond}{r}}"
+    # its own line and the report's range are about the variable being chosen
+    assert design + r" &=  \text{design variable}" in output
+    assert "**Maximized** $y$ over $" + design + r" \in \left[ 0.5,\ 4.0 \right]$" in output
+    # the optimum, and the lines that use it, are plain
+    assert "  r &= 1.5" in output and r"z &=   2  \cdot  r" in output
+    assert r"\blacklozenge" not in output and r"\checkmark" not in output
+
+
+def test_mark_resolved_fills_the_diamond_of_an_optimized_value():
+    params["styles.mark_resolved"] = True
+    output = _calc(PARABOLA, _designing(), solve=True).cell_output
+    optimized = r"{\underset{\blacklozenge}{r}}"
+    assert "  " + optimized + " &= 1.5" in output  # the report's optimum
+    assert r"z &=   2  \cdot  " + optimized in output  # a later line
+    assert r"y &=   " + optimized + r"  \cdot" in output  # an earlier line, drawn again
+    assert r"{\underset{\diamond}{r}} &=  \text{design variable}" in output  # still the variable chosen
 
 
 def test_the_known_role_styles_values_but_not_targets_or_indices():
@@ -257,9 +418,10 @@ def test_emph_attaches_and_combines():
 def test_emph_on_a_calculation_emphasizes_what_box_would_box():
     output = _calc("a = 3\nb = 2*a  #[emph]\nc = 2*a  #[emph box]\nd = 2*a  #[emph show=sn]\n").cell_output
     lines = _lines(output)
-    assert "&= " + EMPHASIS + "6}}}}" in lines
-    assert r"&= \boxed{ " + EMPHASIS + "6}}}} }" in lines  # inside the box
-    assert "= " + EMPHASIS + r"2  \cdot   3}}}" in output  # the last stage shown
+    assert "&= " + EMPHASIS + "6}}" in lines
+    assert r"&= \boxed{ " + EMPHASIS + "6}} }" in lines  # inside the box
+    assert "= " + EMPHASIS + r"2  \cdot   3}}" in output  # the last stage shown
+    assert r"\color" not in output  # black, as the rest of the line
     assert "&=  6" in _lines(_calc("a = 3\nb = 2*a\n").cell_output)  # without, as it was
 
 
@@ -271,11 +433,11 @@ def test_emph_follows_the_emphasis_style():
 
 def test_emph_on_shown_and_checked_equations():
     output = _calc("#= a = b  #[emph]\n").cell_output
-    assert "& " + EMPHASIS + "a = b}}}" in output
+    assert "& " + EMPHASIS + "a = b}}" in output
     output = _calc("a = 2\nb = 2\na == b  #[emph box]\n").cell_output
     (last,) = [line for line in _lines(output) if "checkmark" in line]
     # the whole row, inside the box; the check's mark stays outside
-    assert last == r"& \boxed{ " + EMPHASIS + r"2 = 2}}}} } \quad \checkmark", last
+    assert last == r"& \boxed{ " + EMPHASIS + r"2 = 2}} } \quad \checkmark", last
 
 
 def test_equation_emph_argument():
@@ -289,7 +451,7 @@ def test_equation_emph_argument():
 
 def test_emph_in_a_loop_body():
     output = _calc("for i in range(2):\n    #= b = 2*i  #[emph]\n    y = i\n").cell_output
-    assert "& " + EMPHASIS + r"b =  2  \cdot  i}}}} \qquad i=0" in output
+    assert "& " + EMPHASIS + r"b =  2  \cdot  i}} \qquad i=0" in output
     output = _calc("for i in range(2):\n    #= b = 2*i  #[emph show=n]\n    y = i\n").cell_output
     assert output.count(EMPHASIS) == 2  # each pass's line
 
@@ -303,7 +465,7 @@ def test_emph_on_a_statement_that_isnt_a_calculation_warns(caplog):
 def test_emph_isnt_in_the_rubric():
     _calc("a = 3\nb = 2*a  #[3 emph] Doubled\n")
     (item,) = list(_markers.SESSION_RUNS.values())[-1][0]["items"]
-    assert item["label"] == "Doubled" and r"\color" not in str(item)
+    assert item["label"] == "Doubled" and "underline" not in str(item)
 
 
 def test_hidden_emph_shows_nothing():

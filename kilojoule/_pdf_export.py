@@ -995,6 +995,10 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
     lines = [
         r"\documentclass[11pt]{article}",
         r"\usepackage{amsmath}",
+        # nbconvert's template loads amssymb too, before unicode-math: a
+        # style's check mark or filled diamond (kiloJoule's styles by role)
+        # is measured, not an error, under pdfLaTeX
+        r"\usepackage{amssymb}",
         r"\usepackage{cancel}",
         # nbconvert's template loads xcolor too: \color in a row (kiloJoule's
         # styles by role) is measured, not an error

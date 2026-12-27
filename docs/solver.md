@@ -98,7 +98,7 @@ A numeric solution starts from the guess, or a typical value for the unknown's k
 
 ## Earlier lines
 
-A line shown with unknowns is drawn again once the solver has given every one of them a value: as the cell would have shown it had they been known, with the values substituted and the result, and the solved values in the `solved` style. An `==` statement is drawn again checked (✓). The report stays where the solve happened, so the cell still says which lines gave which values. A line whose unknowns aren't all solved is left as it was.
+A line shown with unknowns is drawn again once the solver has given every one of them a value: as the cell would have shown it had they been known, with the values substituted and the result. An `==` statement is drawn again checked (✓). The report stays where the solve happened, so the cell still says which lines gave which values. A line whose unknowns aren't all solved is left as it was.
 
 A line in an earlier cell is drawn again too, in that cell's output, which is updated where it is. The earlier cell's list of unknowns leaves out the ones solved, and its output ends with a note saying which cell's solve drew it again:
 
@@ -115,7 +115,7 @@ Drawing a line again doesn't run its assignment again: a solved value stays the 
 
 ## Solved values
 
-A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`T[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it's highlighted in the `solved` style ([Styles by role](styles.md)).
+A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`T[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it looks like any other value; with `styles.mark_resolved` on, it has a check mark under it ([Styles by role](styles.md#marking-found-values)).
 
 kiloJoule keeps where each value came from: the equations, and so the cells. Running one of those cells again clears the value first, so the cell shows it as an unknown again and solves it again. A re-run gives the same output as the first run: an unknown an earlier cell declared or used still has the units, guess and bounds that cell gave it. When the value also took equations from another cell, the cleared cell says so: run that cell again to solve it.
 

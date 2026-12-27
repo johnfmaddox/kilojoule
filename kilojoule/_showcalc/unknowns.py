@@ -2485,8 +2485,8 @@ def declaration_latex(value) -> str:
 
 def placeholder_latex(value) -> str:
     """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
-    highlighted ?, with its units"""
-    text = style("?", value)
+    ? in the unknown's style, with its units"""
+    text = _said("?", value)
     units = getattr(value, "units", None)
     if units is None:
         return text
@@ -2578,17 +2578,17 @@ def _unit_text(units) -> str:
 # ------------------------------------------------------------------ display
 
 def known_role(namespace, value) -> str:
-    """The style role of a name or table entry with `value`: ``design``
-    for a design variable the optimizer gave it (roadmap feature 14),
-    ``solved`` if the solver gave it or the optimizer solved it on the
-    way (feature 4), else ``known``"""
+    """The style role of a name or table entry with `value`:
+    ``optimized`` for a design variable the optimizer gave it (roadmap
+    feature 14), ``solved`` if the solver gave it or the optimizer solved
+    it on the way (feature 4), else ``known``"""
     found = _REGISTRIES.get(id(namespace))
     if found is None or found.namespace is not namespace:
         return "known"
     for solved in found.solved.values():
         if solved.value is value:
             declared = getattr(solved.entry, "declaration", None)
-            return "design" if declared is not None and declared.design else "solved"
+            return "optimized" if declared is not None and declared.design else "solved"
     return "known"
 
 
@@ -2598,10 +2598,26 @@ def role(value=None) -> str:
     return "design" if is_design(value) else "unknown"
 
 
+def _said(latex: str, value=None) -> str:
+    """`latex` styled as the unknown `value`, where `latex` itself says
+    it's unknown: a placeholder's ``?``, or the word an unnamed unknown is
+    shown as. The style's own ``?`` mark is left off, since it would say
+    so twice"""
+    import dataclasses
+
+    from .. import styles
+
+    found = styles.style(role(value))
+    if found.mark == "?":
+        found = dataclasses.replace(found, mark=None)
+    return found.apply(latex)
+
+
 def style(latex: str, value=None) -> str:
     """`latex` styled as the unknown `value`: in ``params["styles.unknown"]``
-    (red and underlined unless changed), or ``params["styles.design"]``
-    for a design variable (purple and boxed; :mod:`kilojoule.styles`)"""
+    (a ``?`` under it unless changed), or ``params["styles.design"]``
+    for a design variable (an open diamond under it;
+    :mod:`kilojoule.styles`)"""
     from .. import styles
 
     return styles.apply(role(value), latex)
@@ -2640,7 +2656,10 @@ def value_latex(value, significant_figures=5) -> str:
         from ..display import array_latex
 
         return array_latex(value)
-    names = {s: style(element_latex(s) if hasattr(s, "kilojoule_base") else name_to_latex(s.name), s)
+    # an unnamed unknown, Unknown("kJ"), is shown as the word "unknown"
+    unnamed = _classes()[1]
+    names = {s: (_said if isinstance(s, unnamed) else style)(
+                 element_latex(s) if hasattr(s, "kilojoule_base") else name_to_latex(s.name), s)
              for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):
         return names[magnitude]

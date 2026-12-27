@@ -3309,7 +3309,7 @@ class Calculations:
         for name in designs + [n for n in written if n not in designs]:
             if isinstance(call.args[0], ast.Name) and str(name) == call.args[0].id:
                 continue  # the objective, shown first
-            role = "design" if name in designs else "solved"
+            role = "optimized" if name in designs else "solved"
             value = best.known[name]
             shown = _optimizer._value_latex(value, numeric_to_string)
             rows.append(f"  {styles.apply(role, _solver.name_latex(name))} &= {shown}")

@@ -372,7 +372,7 @@ def test_showcalc_lists_only_the_unknowns_it_uses(script, monkeypatch):
     monkeypatch.setattr("kilojoule.display.display", lambda out, **_: shown.append(out.data))
     names = script("x = Unknown('m')\nother_1 = Unknown('m')")
     Calculations(namespace=names, input_string="2*x + m == 7*m", solve=False)
-    assert "underline{x}" in shown[-1] and "other" not in shown[-1]
+    assert r"\underset{?}{x}" in shown[-1] and "other" not in shown[-1]
 
 
 def test_solve_is_exported():

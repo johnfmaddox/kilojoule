@@ -141,7 +141,7 @@ A notebook saved before kiloJoule recorded values has none to hash: the build sa
 
 `x = ...` is a placeholder: the answer still to do.
 
-- It's shown as the target equal to a highlighted ?, in the units of its unit comment (`# [MW]`; `# []` is dimensionless), else those of its name or its table column (`h_2`, `T[2]`). The unit comment isn't shown.
+- It's shown as the target, marked as an unknown, equal to a ?, in the units of its unit comment (`# [MW]`; `# []` is dimensionless), else those of its name or its table column (`h_2`, `T[2]`). The unit comment isn't shown.
 - The cell's list of unknowns says it's still to do. A later line that uses it is an unknown that depends on it, so the student version runs from the top without errors before any work is done.
 - It's bound to nothing: a value it held from an earlier run is removed, as for any unknown. In a plain cell, or with `%%showcalc --strict`, it's Python's `x = ...`, which binds `Ellipsis`.
 

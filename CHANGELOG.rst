@@ -25,6 +25,27 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- The default styles by role are now black marks in place of colored
+  boxes. An unknown has a ``?`` under it (was red and
+  underlined), a design variable an open diamond (was a purple box), and
+  an emphasized line a black double underline (was blue). A value the
+  solver found is no longer shaded lime: it looks like any other value,
+  as does a design variable once the optimizer has picked its value.
+  ``kj.setup(..., styles={"mark_resolved": True})`` marks them, with a
+  check under a solved value and a filled diamond under an optimized
+  one. To keep an old look, set it, for example
+  ``styles={"unknown": {"color": "red", "decoration": "underline"}}``.
+  See docs/styles.md.
+- A style can have a ``mark``, a small symbol under the name:
+  ``kj.Style(mark="?")``, with ``check``, ``circle``, ``filled circle``,
+  ``diamond``, ``filled diamond``, ``square``, ``filled square``,
+  ``triangle`` and ``star``. Each was checked in KaTeX, MathJax 2 and 3,
+  pdfLaTeX, XeLaTeX and LuaLaTeX.
+- A new style role, ``optimized``: a design variable the optimizer has
+  picked a value for. It had the ``design`` style before.
+- Known limit, now documented: the ``shaded`` decoration isn't drawn in
+  an HTML page exported by nbconvert, whose MathJax 2 has no
+  ``\colorbox``. No default style uses it any more.
 - Figures for the formulas that had none: 486 of the library's 544
   formulas now show one, where 116 did. The 101 new drawings are made
   with ``kj.figures``, in the course figure style, by

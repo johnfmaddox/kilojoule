@@ -269,9 +269,10 @@ def _shortcuts(value):
 
 
 def _style_parts():
-    from kilojoule.styles import COLORS, DECORATIONS
+    from kilojoule.styles import COLORS, DECORATIONS, MARKS
 
-    return {"color": {"enum": list(COLORS)}, "decoration": {"enum": list(DECORATIONS)}}
+    return {"color": {"enum": list(COLORS)}, "decoration": {"enum": list(DECORATIONS)},
+            "mark": {"enum": list(MARKS)}}
 
 
 @_takes(type="object", properties=_style_parts, additionalProperties=False)
@@ -567,9 +568,13 @@ def _parameters():
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "
-                                         "a Style, or a dict with color and decoration (kilojoule.styles)")
+                                         "a Style, or a dict with mark, color and decoration (kilojoule.styles)")
             for role, doc in styles.ROLES.items()
         },
+        "styles.mark_resolved": _Parameter(
+            False, _boolean,
+            "whether a value that was found is marked where styles.solved or styles.optimized gives it no "
+            "style: a check under what the solver found, a filled diamond under what the optimizer picked"),
     }
 
 

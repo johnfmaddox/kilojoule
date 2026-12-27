@@ -13,7 +13,7 @@ from kilojoule.organization import Column
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\color{red}{\underline{"
+UNKNOWN = r"{\underset{?}{"
 
 
 @pytest.fixture(autouse=True)
@@ -907,8 +907,8 @@ def test_canceled_terms_are_left_out_of_the_substituted_form():
         r"Q-\cancel{W}&=m\cdot\left(\cancel{\mathrm{KE}}+h\right)+\frac{\cancel{m}\cdotx}{\cancel{m}\cdoty}"
         r"+\overset{7}{\cancel{Z}}",
         # W and KE left out, the m's of the fraction too, Z as the 7 it cancels to
-        r"{\color{red}{\underline{Q}}}&=2\mathrm{kg}\cdot{\color{red}{\underline{h}}}"
-        r"+\frac{{\color{red}{\underline{x}}}}{{\color{red}{\underline{y}}}}+7",
+        r"{\underset{?}{Q}}&=2\mathrm{kg}\cdot{\underset{?}{h}}"
+        r"+\frac{{\underset{?}{x}}}{{\underset{?}{y}}}+7",
     ]
 
 
@@ -916,15 +916,15 @@ def test_canceled_terms_are_left_out_of_the_substituted_form():
     "side, substituted",
     [
         ("cancel(m)/V", r"=\frac{1}{2\mathrm{m}^{3}}"),  # a numerator canceled: 1
-        ("x/cancel(m)", r"={\color{red}{\underline{x}}}"),  # a denominator canceled: left out
-        ("cancel(W) - x", r"=-\left({\color{red}{\underline{x}}}\right)"),
+        ("x/cancel(m)", r"={\underset{?}{x}}"),  # a denominator canceled: left out
+        ("cancel(W) - x", r"=-\left({\underset{?}{x}}\right)"),
         ("cancel(m) + cancel(W)", "=0"),  # canceled whole: 0
     ],
 )
 def test_where_a_canceled_term_is_left_out(side, substituted):
     # q is known, so there's a substituted form
     rows = _rows(f"#= y = q = {side}  #[show=sn]\n", {"Quantity": Quantity, "V": Quantity(2, "m^3"), "q": 1})
-    assert rows[-1].replace("{\\color{red}{\\underline{y}}}", "y").endswith(substituted)
+    assert rows[-1].replace("{\\underset{?}{y}}", "y").endswith(substituted)
 
 
 def test_differentials_and_derivatives():
@@ -1049,7 +1049,7 @@ def test_display_forms_are_rendered_only_on_equation_lines():
 def test_a_display_forms_variables_outside_it_are_values():
     # T is Integral's variable inside it, and a value outside it
     rows = _rows("#= y = T + Integral(T, T)  #[show=sn]\n", {"Quantity": Quantity, "T": 7})
-    assert rows[1].startswith("{\\color{red}{\\underline{y}}}&=7+\\intT\\,\\mathrm{d}T")
+    assert rows[1].startswith("{\\underset{?}{y}}&=7+\\intT\\,\\mathrm{d}T")
 
 
 def test_equation_text_takes_the_same_grammar(shown):
