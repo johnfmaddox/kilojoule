@@ -121,7 +121,7 @@ The one you pick shows what it is, code that uses it, and where its values come 
 
 Humid air's lookup gives the pressure with the state, `humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)`. Clear the pressure's value to leave it out, and the lookup is at the pressure the properties were loaded with.
 
-The lookup's state number is one part, typed once: change the `1` and every name in the cell follows. **Insert cell**, **At cursor** and **Copy** work as they do for a formula. A lookup in a new cell starts with `%%showcalc`, unless you turn that off.
+The lookup's state number is one part, typed once: change the `1` and every name in the cell follows. **Insert cell**, **At cursor** and **Copy** work as they do for a formula. A lookup in a new cell starts with `%%kilojoule`, unless you turn that off.
 
 The view never touches your notebook's values: what it looks up is worked out beside them, with the same kiloJoule.
 

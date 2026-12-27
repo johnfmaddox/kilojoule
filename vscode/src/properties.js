@@ -15,7 +15,7 @@ class Properties extends View {
   }
 
   defaults() {
-    return { showcalc: vscode.workspace.getConfiguration("kilojoule.insert").get("showcalc") };
+    return { magic: vscode.workspace.getConfiguration("kilojoule.insert").get("magic") };
   }
 
   /** @param {any} state */
@@ -37,24 +37,24 @@ class Properties extends View {
     return { ...told, source: await draw(told.source) };
   }
 
-  /** @param {{where: "cell" | "cursor", id: string, model: string, what: string, given: any[], find: string, showcalc: boolean}} message */
+  /** @param {{where: "cell" | "cursor", id: string, model: string, what: string, given: any[], find: string, magic: boolean}} message */
   async insert({ where, ...call }) {
     const place = this.place(where);
     if (!place) return;
-    // among other code a lookup is its lines alone, with no %%showcalc line
-    const code = await this.code({ ...call, showcalc: call.showcalc && (!place.cursor || place.emptyCell) });
+    // among other code a lookup is its lines alone, with no %%kilojoule line
+    const code = await this.code({ ...call, magic: call.magic && (!place.cursor || place.emptyCell) });
     if (place.cursor) await insertAtCursor(place.cursor, code.snippet);
     else if (place.editor) await insertCells(place.editor, [code]);
   }
 
   /** @param {any} call */
   async copy(call) {
-    return (await this.code({ ...call, showcalc: false })).text;
+    return (await this.code({ ...call, magic: false })).text;
   }
 
-  /** @param {{id: string, model: string, what: string, given: any[], find: string, showcalc: boolean}} call */
-  code({ id, model, what, given, find, showcalc }) {
-    return this.kilojoule.ask("properties.code", { id, model, what, given, find, showcalc: what === "lookup" && showcalc, cells: this.target.cells });
+  /** @param {{id: string, model: string, what: string, given: any[], find: string, magic: boolean}} call */
+  code({ id, model, what, given, find, magic }) {
+    return this.kilojoule.ask("properties.code", { id, model, what, given, find, magic: what === "lookup" && magic, cells: this.target.cells });
   }
 }
 

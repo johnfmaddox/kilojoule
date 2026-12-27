@@ -493,8 +493,8 @@ def test_a_substances_properties_are_found_shown_looked_up_and_written(kernel_co
         # in the notebook's own name for kiloJoule
         cells = ["import kilojoule as kilo"]
         assert kernel_comm.ask("properties.code", id=water, cells=cells)["text"] == 'water = kilo.realfluid.Properties("water")'
-        code = kernel_comm.ask("properties.code", id=water, what="lookup", given=given, find="h", showcalc=True)
-        assert code["text"].startswith("%%showcalc\nT_1 = Quantity(100") and code["snippet"].count("${1:1}") == 1
+        code = kernel_comm.ask("properties.code", id=water, what="lookup", given=given, find="h", magic=True)
+        assert code["text"].startswith("%%kilojoule\nT_1 = Quantity(100") and code["snippet"].count("${1:1}") == 1
         kernel_comm.receive({"content": {"data": {"id": 3, "method": "properties.show", "params": {"id": "substance:none"}}}})
         assert "no properties for" in kernel_comm.sent[-1]["error"]
     finally:

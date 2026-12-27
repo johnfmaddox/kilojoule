@@ -515,13 +515,13 @@ def _state(session, id, model=None, given=()):
 
 
 @_method("properties.code")
-def _property_code(session, id, model=None, what="load", given=(), find=None, showcalc=False, cells=()):
+def _property_code(session, id, model=None, what="load", given=(), find=None, magic=False, cells=()):
     """The code to insert, as text and as a VS Code snippet: the line that
     loads its properties, or a property looked up at the state `given`"""
     from kilojoule import _property_finder as finder
 
     _, name = read_imports(cells)
-    snippet = finder.code(finder.get(id), model or None, name or _kilojoule_name(session), what, given, find or None, showcalc)
+    snippet = finder.code(finder.get(id), model or None, name or _kilojoule_name(session), what, given, find or None, magic)
     return {"snippet": snippet, "text": snippet_text(snippet)}
 
 

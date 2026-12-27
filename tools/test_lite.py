@@ -214,7 +214,7 @@ PROPERTIES = """async (fluid) => {
   seen.load = cells()[notebook.activeCellIndex];
   choose($("what"), "lookup");
   choose($("find"), "k");
-  $("showcalc").checked || $("showcalc").click();
+  $("magic").checked || $("magic").click();
   $("insert").click();
   await wait("the cell that looks it up", () => cells().length === before + 2, 30);
   seen.lookup = cells()[notebook.activeCellIndex];
@@ -281,7 +281,7 @@ def property_problems(page, fluid=False):
     check("copper's properties at 300 K", seen["copper"].get("T") == "300 K" and seen["copper"].get("k", "").startswith("398 W")
           and "rho" in seen["copper"] and seen["sources"], [seen["copper"], seen["sources"]])
     check("the cell that loads it", seen["load"] == 'copper = kj.solid.Properties("copper")', seen["load"])
-    check("the cell that looks a property up", seen["lookup"] == '%%showcalc\nT_1 = Quantity(300, "K")\nk_1 = copper.k(T=T_1)' and seen["stops"],
+    check("the cell that looks a property up", seen["lookup"] == '%%kilojoule\nT_1 = Quantity(300, "K")\nk_1 = copper.k(T=T_1)' and seen["stops"],
           [seen["lookup"], seen["stops"]])
     check("what's said of a state that can't be", "aren't units of temperature" in seen["wrong"], seen["wrong"])
     if fluid:
@@ -293,7 +293,7 @@ def property_problems(page, fluid=False):
         check("humid air at 1 atm", seen["atOneAtm"].get("omega") == "0.0099257 kg/kg" and seen["atOneAtm"].get("p") == "1 atm", seen["atOneAtm"])
         check("humid air at 80 kPa", seen["at80kPa"].get("omega") == "0.012617 kg/kg", seen["at80kPa"])
         check("humid air's lookup, with its pressure", seen["humidLookup"] == (
-            '%%showcalc\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)'),
+            '%%kilojoule\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)'),
             seen["humidLookup"])
     return found
 

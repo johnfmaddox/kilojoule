@@ -130,12 +130,12 @@ def test_humid_airs_state_is_two_properties_at_a_pressure():
     assert "'degC' aren't units of pressure" in omega({"name": "p", "value": "80", "units": "degC"})[2]
     # the lookup's code gives the pressure with the state, and what the view showed
     code = text_of(finder.code(humid, None, "kj", "lookup", [{"name": "p", "value": "80", "units": "kPa"}, *state], "omega"))
-    assert code == ('%%showcalc\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\n'
+    assert code == ('%%kilojoule\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\n'
                     "omega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)")
     names = {"Quantity": Quantity, "humid_air": finder.load(humid)}
-    exec(code.removeprefix("%%showcalc\n"), names)
+    exec(code.removeprefix("%%kilojoule\n"), names)
     assert f"{names['omega_1'].magnitude:.5g}" == "0.012617"
-    blank = text_of(finder.code(humid, None, "kj", "lookup", [{"name": "p", "value": "", "units": "atm"}, *state], "h", showcalc=False))
+    blank = text_of(finder.code(humid, None, "kj", "lookup", [{"name": "p", "value": "", "units": "atm"}, *state], "h", magic=False))
     assert blank == 'T_1 = Quantity(25, "degC")\nphi_1 = 0.5\nh_1 = humid_air.h(T=T_1, rel_hum=phi_1)'
 
 
@@ -160,14 +160,14 @@ def test_the_code_loads_it_or_looks_up_a_state_with_its_number_typed_once():
     assert text_of(finder.code(one("black paint, Parsons", "surface"))) == 'black_paint = kj.solid.Surface("black paint, Parsons")'
     given = [{"name": "T", "value": "100", "units": "degC"}, {"name": "x", "value": "1", "units": ""}]
     code = finder.code(water, "realfluid", "kj", "lookup", given, "s")
-    assert text_of(code) == '%%showcalc\nT_1 = Quantity(100, "degC")\nx_1 = 1\ns_1 = water.s(T=T_1, x=x_1)'
+    assert text_of(code) == '%%kilojoule\nT_1 = Quantity(100, "degC")\nx_1 = 1\ns_1 = water.s(T=T_1, x=x_1)'
     assert stops(code) == {1: "1", 2: "water", 0: ""} and code.count("$1") == 4
     # without a value yet, a place for it; among other code, no magic line; a property by its own symbol
-    blank = finder.code(one("copper", "solid"), None, "kj", "lookup", [{"name": "T", "value": "", "units": "K"}], "emissivity", showcalc=False)
+    blank = finder.code(one("copper", "solid"), None, "kj", "lookup", [{"name": "T", "value": "", "units": "K"}], "emissivity", magic=False)
     assert text_of(blank) == 'T_1 = Quantity(..., "K")\nepsilon_1 = copper.emissivity(T=T_1)'
     with pytest.raises(ValueError, match="no 'x'"):
         finder.code(one("copper", "solid"), None, "kj", "lookup", [], "x")
     # and the lookup it writes gives what the view showed
     names = {"kj": kilojoule, "Quantity": Quantity, "water": finder.load(water)}
-    exec(text_of(code).removeprefix("%%showcalc\n"), names)
+    exec(text_of(code).removeprefix("%%kilojoule\n"), names)
     assert f"{names['s_1'].magnitude:.4f}" == "7.3541"

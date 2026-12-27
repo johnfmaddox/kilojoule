@@ -557,7 +557,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
 
     class Properties extends Page {
       defaults() {
-        return { showcalc: true };
+        return { magic: true };
       }
 
       find(state) {
@@ -577,19 +577,19 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       async insert({ where, ...call }) {
         const place = this.session.place(where, this);
         if (!place) return;
-        // among other code a lookup is its lines alone, with no %%showcalc line
+        // among other code a lookup is its lines alone, with no %%kilojoule line
         const whole = !place.cursor || place.emptyCell;
-        const code = await this.code({ ...call, showcalc: call.showcalc && whole });
+        const code = await this.code({ ...call, magic: call.magic && whole });
         if (place.cursor) await this.session.insertAtCursor(place.notebook, code);
         else await this.session.insertCells(place.notebook, [code]);
       }
 
       async copy(call) {
-        return (await this.code({ ...call, showcalc: false })).text;
+        return (await this.code({ ...call, magic: false })).text;
       }
 
-      code({ id, model, what, given, find, showcalc }) {
-        return this.kilojoule.ask("properties.code", { id, model, what, given, find, showcalc: what === "lookup" && showcalc, cells: this.session.cells });
+      code({ id, model, what, given, find, magic }) {
+        return this.kilojoule.ask("properties.code", { id, model, what, given, find, magic: what === "lookup" && magic, cells: this.session.cells });
       }
     }
 

@@ -14,6 +14,8 @@ import json
 import re
 from dataclasses import dataclass
 
+from . import _magic
+
 #: the kinds, in the order they're listed: its heading, and what one is called
 KINDS = {
     "fluid": "Fluids", "humid air": "Humid air", "liquid": "Liquids",
@@ -429,7 +431,7 @@ def _escape(text):
     return escape(text)
 
 
-def code(item, model=None, kj="kj", what="load", given=(), find=None, showcalc=True):
+def code(item, model=None, kj="kj", what="load", given=(), find=None, magic=True):
     """The code to insert, as a VS Code snippet (Tab goes through its
     names; the state's number is typed once)
 
@@ -464,4 +466,4 @@ def code(item, model=None, kj="kj", what="load", given=(), find=None, showcalc=T
     lines.append(f"{symbol}_$1 = ${{2:{variable}}}.{find}({', '.join(arguments)})$0")
     # the state's number, typed once
     lines[0] = lines[0].replace("_$1", "_${1:1}", 1)
-    return ("%%showcalc\n" if showcalc else "") + "\n".join(lines)
+    return (f"{_magic.CELL}\n" if magic else "") + "\n".join(lines)

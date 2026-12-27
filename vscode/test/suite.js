@@ -349,12 +349,12 @@ test("its properties are loaded in a new cell, and a lookup goes in with the sta
   const p = page(api.properties);
   await p.ask({ type: "find", asked: 1, state: { text: "R134a", kind: "" } });
   const id = p.last("found").properties[0].id;
-  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "load", given: [], find: "h", showcalc: true });
+  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "load", given: [], find: "h", magic: true });
   assert.strictEqual(textOf(editor, 1), 'r134a = kj.realfluid.Properties("R134a")');
   const given = [{ name: "T", value: "-10", units: "degC" }, { name: "x", value: "1", units: "" }];
-  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "lookup", given, find: "h", showcalc: true });
-  assert.strictEqual(textOf(editor, 2), '%%showcalc\nT_1 = Quantity(-10, "degC")\nx_1 = 1\nh_1 = r134a.h(T=T_1, x=x_1)');
-  assert.strictEqual(await api.properties.copy({ id, model: "realfluid", what: "lookup", given, find: "s", showcalc: true }),
+  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "lookup", given, find: "h", magic: true });
+  assert.strictEqual(textOf(editor, 2), '%%kilojoule\nT_1 = Quantity(-10, "degC")\nx_1 = 1\nh_1 = r134a.h(T=T_1, x=x_1)');
+  assert.strictEqual(await api.properties.copy({ id, model: "realfluid", what: "lookup", given, find: "s", magic: true }),
     'T_1 = Quantity(-10, "degC")\nx_1 = 1\ns_1 = r134a.s(T=T_1, x=x_1)');
   // humid air: two of its properties at a pressure, which the lookup gives with them
   await p.ask({ type: "show", asked: 2, id: "humidair" });
@@ -362,7 +362,7 @@ test("its properties are loaded in a new cell, and a lookup goes in with the sta
   const humid = [{ name: "p", value: "80", units: "kPa" }, { name: "T", value: "25", units: "degC" }, { name: "rel_hum", value: "0.5", units: "" }];
   await p.ask({ type: "ask", what: "state", asked: 9, id: "humidair", model: "humidair", given: humid });
   assert.match(p.last("answered").result.rows.find((r) => r.name === "omega").text, /^0\.012617 /);
-  assert.strictEqual(await api.properties.copy({ id: "humidair", model: "humidair", what: "lookup", given: humid, find: "omega", showcalc: true }),
+  assert.strictEqual(await api.properties.copy({ id: "humidair", model: "humidair", what: "lookup", given: humid, find: "omega", magic: true }),
     'p_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)');
   await hold("properties");
 });

@@ -53,7 +53,7 @@
           <option value="lookup">a property at the state below</option>
         </select></label>
         <label class="pick" id="finding" hidden>find <select id="find" title="The property the inserted line looks up"></select></label>
-        <label id="withShowcalc" hidden title="Start a new cell with %%showcalc, so running it shows the calculation"><input id="showcalc" type="checkbox"> <code>%%showcalc</code></label>
+        <label id="withMagic" hidden title="Start a new cell with %%kilojoule, so running it shows the calculation"><input id="magic" type="checkbox"> <code>%%kilojoule</code></label>
       </div>
       <form id="state" aria-label="A state to look up">
         <div id="rows"></div>

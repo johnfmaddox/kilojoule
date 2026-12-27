@@ -8,7 +8,7 @@
   let asked = 0; // the last state asked for: an older answer is dropped
 
   // @ts-ignore
-  const page = window.kjPage({ kind: "", models: {}, rows: {}, fixed: {}, what: "load", find: {}, showcalc: undefined }, {
+  const page = window.kjPage({ kind: "", models: {}, rows: {}, fixed: {}, what: "load", find: {}, magic: undefined }, {
     items: "properties",
     count: (n) => `${n} substances and materials`,
     query: () => ({ kind: state.kind }),
@@ -33,11 +33,11 @@
       return [drawn(p.head), drawn(p.tail)];
     },
 
-    call: (p) => ({ id: p.id, model: model(), what: state.what, given: given(), find: $("find").value, showcalc: !!state.showcalc }),
+    call: (p) => ({ id: p.id, model: model(), what: state.what, given: given(), find: $("find").value, magic: !!state.magic }),
 
     defaults(data) {
-      state.showcalc ??= data.showcalc ?? true;
-      $("showcalc").checked = state.showcalc;
+      state.magic ??= data.magic ?? true;
+      $("magic").checked = state.magic;
     },
 
     cleared: () => (state.kind = ""),
@@ -118,7 +118,7 @@
 
   function drawWhat() {
     $("what").value = state.what;
-    $("finding").hidden = $("withShowcalc").hidden = state.what !== "lookup";
+    $("finding").hidden = $("withMagic").hidden = state.what !== "lookup";
   }
 
   $("kind").addEventListener("change", () => {
@@ -142,6 +142,6 @@
   });
   $("results").classList.add("lines");
   drawWhat();
-  page.keep("showcalc");
+  page.keep("magic");
   page.ready();
 })();
