@@ -21,6 +21,12 @@ shows the part kept; its ends can be dragged when the cut isn't right.
   list of which slide each belongs to (``narration.json``), and builds
   ``NAME - narrated.html``: the slides as a page that plays, one file.
 
+A deck can have a script, ``NAME.narration/script.md``: a ``## `` heading
+for each slide, in the slides' order, and under each what's said with the
+slide. It's shown under the slide, to read while recording, and it's the
+slide's captions in the page that plays. A walkthrough's script is its
+steps' own text.
+
 A recording belongs to its step or slide, not to a place in the order, so
 the recorder can be opened again later for one clip, and the walkthrough or
 deck can change in between:
@@ -222,15 +228,45 @@ def _fewer(picture):
 
 #: in a deck's page, a slide is no taller than the window: it's seen whole, as it is when shown.
 #: Not in a frame that fits itself to its page, where the two would each wait on the other; the
-#: recorder asks for it in its own frame, whose height is set.
+#: recorder asks for it in its own frame, whose height is set. What's said with a slide, its
+#: script, is under the slide, where captions are, with room left for a few lines of it.
 FIT = """<style>
 .kj-work.only-pic .kj-label { display: none; }
-.fit .kj-work.only-pic .kj-pic { width: min(100%%, calc((100vh - 210px) * %.5f)); margin: 0 auto; }
+.fit .kj-work.only-pic .kj-pic { width: min(100%%, calc((100vh - %dpx) * %.5f)); margin: 0 auto; }
+.kj-step { display: flex; flex-direction: column; }
+.kj-where { order: -1; }
+.kj-say { display: contents; }
+.kj-work { order: 1; margin-top: 4px; }
+.kj-say > :not(h2):not(.kj-hear) { order: 2; width: 100%%; max-width: 64em; margin: 10px auto 0; font-size: 1.06rem; }
+.kj-step.speaking .kj-say { border-left: 0; padding-left: 0; }
+.kj-step.speaking .kj-say > :not(h2):not(.kj-hear) { padding-left: 10px; border-left: 4px solid var(--orange); }
 </style>
-<script>
-if (window.parent === window && !/[?&](print|still)/.test(location.search)) document.documentElement.classList.add("fit");
-</script>
+<script>document.documentElement.dataset.kjSlides = "1";</script>
 </head>"""
+#: the height a deck's page keeps for what isn't the slide: its title and buttons, and with a script, some lines of it
+AROUND, AROUND_SCRIPT = 210, 350
+#: a deck's script, in its ``.narration`` folder
+SCRIPT = "script.md"
+
+
+def script(text):
+    """What a deck's script says with each slide: the text under each ``## `` heading, in order
+
+    The headings are for whoever reads the file; the first is the first
+    slide's, whatever it says. Front matter, and what comes before the
+    first heading, isn't any slide's."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    if lines and lines[0].strip() == "---" and "---" in lines[1:]:
+        lines = lines[lines.index("---", 1) + 1:]
+    found, fenced = [], False
+    for line in lines:
+        if line.startswith("```"):
+            fenced = not fenced
+        if line.startswith("## ") and not fenced:
+            found.append([])
+        elif found:
+            found[-1].append(line)
+    return ["\n".join(said).strip("\n") for said in found]
 
 
 class Lesson:
@@ -306,6 +342,7 @@ class Deck:
         self.base = self.folder = self.path.parent / f"{self.name}.narration"
         self.output = Path(output) if output else self.path.parent
         self.entries, self.pages, self.at, self.seen = [], [], {}, None
+        self.said = []  # what's said with each slide, where the deck has a script
 
     def _slides(self):
         """The deck's pages, each its title, words and picture; read again only when the file has changed"""
@@ -358,8 +395,17 @@ class Deck:
         return bool(entry.get("clip") and (self.folder / entry["clip"]).is_file()) \
             or (self.folder / "takes" / f"{entry['key']}.wav").is_file()
 
+    def script(self):
+        """What's said with each slide, in the slides' order, from the deck's script; [] without one"""
+        try:
+            found = script((self.folder / SCRIPT).read_text(encoding="utf-8"))
+        except OSError:
+            return []
+        return found[:len(self.pages)] + [""] * (len(self.pages) - len(found))
+
     def load(self):
         pages = self._slides()
+        self.said = self.script()
         entries = self._read()
         before = json.dumps(entries)
         entries = [entry for entry in entries if self._has(entry)]
@@ -372,14 +418,19 @@ class Deck:
                 entry = entries[self.at[to]]
                 entry.update(title=page["title"], text=page["text"], thumb=page["thumb"], page=to + 1)
                 clip = entry.get("clip", "")
-                items.append(Item(entry["key"], page["title"], page["text"],
+                items.append(Item(entry["key"], page["title"], self._told(to),
                                   clip if clip and (self.folder / clip).is_file() else ""))
             else:
-                items.append(Item(unused(slug(page["title"]), used), page["title"], page["text"]))
+                items.append(Item(unused(slug(page["title"]), used), page["title"], self._told(to)))
         self.entries = entries
         if json.dumps(entries) != before:
             self._write()
         return items
+
+    def _told(self, at):
+        """What a slide says and what's said with it: a recording is of both, and is out of date when either changes"""
+        said = self.said[at] if at < len(self.said) else ""
+        return self.pages[at]["text"] + (f"\n{said}" if said else "")
 
     def clip_name(self, number, key, kind):
         return f"{key}.{kind}"
@@ -424,19 +475,22 @@ class Deck:
         pictures, steps, recordings = {}, [], []
         for number, (page, item) in enumerate(zip(self.pages, items), 1):
             pictures[f"slide-{number}"] = ("image/png", page["png"], *page["size"])
-            steps.append(builder.Step(page["title"], picture=(f"Slide {number}", f"slide-{number}", 100)))
+            said = self.said[number - 1] if number <= len(self.said) else ""
+            steps.append(builder.Step(page["title"], said, picture=(f"Slide {number}", f"slide-{number}", 100)))
             clip = self.folder / item.clip if item.clip else None
             recordings.append((builder.SOUNDS[clip.suffix[1:].lower()], clip.read_bytes()) if clip else None)
         made = hashlib.sha256(self.path.read_bytes())
         for recording in recordings:
             made.update(recording[1] if recording else b"-")
+        made.update("\n\n".join(self.said).encode("utf-8"))
         deck = builder.Walkthrough(self.name, self.title, "", "", "", steps, made.hexdigest())
         folder = Path(folder)
         folder.mkdir(parents=True, exist_ok=True)
         page = folder / f"{self.name} - narrated.html"
         made = builder.page(deck, [None] * len(steps), self.path.name, recordings, pictures)
         wide, tall = self.pages[0]["size"]
-        page.write_text(made.replace("</head>", FIT % (wide / tall), 1), encoding="utf-8", newline="\n")
+        around = AROUND_SCRIPT if any(self.said) else AROUND
+        page.write_text(made.replace("</head>", FIT % (around, wide / tall), 1), encoding="utf-8", newline="\n")
         return page
 
     def wait(self):

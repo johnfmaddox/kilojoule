@@ -24,8 +24,9 @@ which this builds when no file is named) that also reads as a lesson:
   can be uncovered a part at a time. A walkthrough whose steps have
   pictures and no code is a tour: a guide to an interface.
 
-Each step's cell is run in a kernel of its own, as a notebook run from the
-top would give it, and what kiloJoule shows is kept. A step that raises or
+Each step's cell is run in a kernel of its own, as a notebook beside the
+walkthrough's file, run from the top, would give it, and what kiloJoule
+shows is kept. So a ``kilojoule.toml`` above the file applies to it. A step that raises or
 warns stops the build. In what a step shows, the part that comes from the
 lines the step adds is marked as those lines are, and what else is other
 than it was a step earlier (a line that has its numbers now, a number that
@@ -78,6 +79,8 @@ SOUNDS = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "oga": "a
           "opus": "audio/ogg", "wav": "audio/wav"}
 #: past this, a page's recordings are worth making smaller (bytes)
 HEAVY = 2_000_000
+#: a statement of more words than this can be folded away in the page
+LONG = 80
 #: a step's picture: an image on a line of its own, with how far down it's shown after a #
 PICTURE = re.compile(
     r"^[ \t]*!\[([^\]]*)\]\(\s*<?([^)\s>#]+\.(?:png|jpe?g|gif|svg|webp))(?:#([^)\s>]*))?>?\s*\)[ \t]*$", re.I | re.M)
@@ -131,6 +134,9 @@ class Walkthrough:
     # how its notebook styles a name by its role: (the TeX before the name, after it, whether the role is one of
     # MISSING). `run` reads them from the kernel; until then they're kiloJoule's defaults
     styles: list = field(default_factory=list)
+    # the folder its cells run in, as a notebook's would: the walkthrough's own, so the kilojoule.toml files
+    # above it apply (a course's profile) and a file a cell names is found. Without one, an empty folder
+    folder: str = ""
 
 
 def parse(text, name="walkthrough"):
@@ -269,7 +275,7 @@ def run(walkthrough, cell):
     with tempfile.TemporaryDirectory() as folder:
         try:
             NotebookClient(notebook, timeout=300, kernel_name="python3",
-                           resources={"metadata": {"path": folder}}).execute()
+                           resources={"metadata": {"path": walkthrough.folder or folder}}).execute()
         except CellExecutionError as error:
             raise WalkthroughError(f"{walkthrough.name}: this cell doesn't run:\n\n{source}\n\n"
                                    f"{str(error)[-600:]}") from None
@@ -763,9 +769,12 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
         f'<button type="button" class="kj-dot" aria-label="Step {n}: {html.escape(step.title)}" '
         f'title="{n}. {html.escape(step.title)}"></button>'
         for n, step in enumerate(walkthrough.steps, 1))
+    stated = f'<div class="kj-statement">{render(walkthrough.statement)}</div>'
+    if "<img" in stated or len(walkthrough.statement.split()) > LONG:
+        # a statement that takes much of a window can be folded away, so the steps have the room
+        stated = f'<details class="kj-problem" open><summary>The problem</summary>{stated}</details>'
     parts = [
-        f'<header class="kj-head"><h1>{html.escape(walkthrough.title)}</h1>'
-        f'<div class="kj-statement">{render(walkthrough.statement)}</div></header>',
+        f'<header class="kj-head"><h1>{html.escape(walkthrough.title)}</h1>{stated}</header>',
         '<nav class="kj-bar" aria-label="Steps">'
         '<button type="button" class="kj-move" id="kj-back">\u25C0 Back</button>'
         f'<span id="kj-counter" aria-live="polite">Step 1 of {total}</span>'
@@ -813,14 +822,17 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
         if step.picture and step.picture[1] in shown_pictures:
             what, file, upto = step.picture
             _, _, width, height = shown_pictures[file]
-            before = seen.get(file, 0)
-            seen[file] = max(before, upto)
+            already = seen.get(file, 0)
+            seen[file] = max(already, upto)
+            # what earlier steps uncovered is paler, beside what this one uncovers. A step that uncovers
+            # nothing more (the same picture again, as far down or less) shows it at its full strength
+            paler = already if upto > already else 0
             said = html.escape(what or "Picture")
             part = "" if upto >= 100 else f", its top {upto}%"
             picture = (f'<div class="kj-hand"><p class="kj-label">{said}</p>'
                        f'<div class="kj-pic kj-pic-{order.index(file) + 1}" role="img" aria-label="{said}{part}" '
                        f'style="aspect-ratio: {width:g} / {height * upto / 100:g}; '
-                       f'--seen: {100 * min(before, upto) / upto:.4g}%"></div></div>')
+                       f'--seen: {100 * paler / upto:.4g}%"></div></div>')
             # a step with a picture and no cell yet is the picture alone: a view of a program, or a first sketch
             layout = " with-pic" if cell else " only-pic"
             if not cell:
@@ -918,6 +930,7 @@ def build(source, folder, program=None, gif=True, pdf=True, paper="letter", log=
     from concurrent.futures import ThreadPoolExecutor
 
     walkthrough = parse(source.read_text(encoding="utf-8"), source.stem)
+    walkthrough.folder = str(source.resolve().parent)
     cells = stages(walkthrough)
     # each different cell is run once, in a kernel of its own, a few at a time;
     # a step that adds nothing shows what the one before it does

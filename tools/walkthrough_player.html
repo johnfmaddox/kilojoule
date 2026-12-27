@@ -75,6 +75,28 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
 }
 .kj-statement img, .kj-say img { max-width: 100%; height: auto; }
 .kj-statement img { max-height: 240px; }
+/* A picture that is a paragraph of its own in the statement, a sketch of the
+   problem, is beside the statement's text where there's the width for both,
+   so the steps under them start higher up. */
+.kj-statement::after { content: ""; display: block; clear: both; }
+@media (min-width: 860px) {
+  .kj-statement p:has(> img:only-child) { float: right; max-width: 40%; margin: 0 0 6px 18px; }
+}
+.print .kj-statement p:has(> img:only-child), .still .kj-statement p:has(> img:only-child) {
+  float: right; max-width: 40%; margin: 0 0 6px 18px; }
+.kj-statement p:has(> img:only-child) img { max-height: 300px; }
+.kj-statement ul, .kj-statement ol { margin: 0 0 8px; padding-left: 1.4em; }
+/* A long statement, or one with a picture, can be folded away under the
+   title, so the steps have the window. */
+.kj-problem > summary { cursor: pointer; color: var(--navy); font-size: 0.9rem; font-weight: 600; margin: 2px 0 4px; }
+.kj-problem > summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.print .kj-problem > summary, .still .kj-problem > summary { display: none; }
+/* In a window of its own (and in the recorder's frame), the cell and what
+   kiloJoule shows end at the window's foot and scroll inside themselves, and
+   a step opens at what it adds: in a long cell, the new lines and their
+   results are then in view with the text that's said about them. The script
+   sets the heights. */
+.fit .kj-out-box, .fit .kj-code > pre { position: relative; overflow-y: auto; }
 .kj-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
             text-transform: uppercase; color: var(--quiet); }
 .kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--panel);
@@ -196,7 +218,12 @@ window.MathJax = {
   const voice = (step) => step.querySelector("audio.kj-voice");
   let at = -1, playing = false, timer = null, waiting = null, started = false;
 
-  if (new URLSearchParams(location.search).has("still")) root.classList.add("still");
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("still")) root.classList.add("still");
+  // a window of its own: not a frame that sizes itself to this page, nor a picture or a print of it
+  if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");
+  const head = document.querySelector(".kj-head");
+  const problem = document.querySelector("details.kj-problem");
 
   // an embedding page sizes its frame to this (docs/walkthroughs.md has the listener)
   function report() {
@@ -226,6 +253,37 @@ window.MathJax = {
         const width = inside.getBoundingClientRect().width;
         if (width > room) {
           equation.style.fontSize = parseFloat(equation.dataset.size) * Math.max(0.6, room / width) + "px";
+        }
+      }
+    }
+  }
+
+  // With `fit`, what kiloJoule shows reaches the window's foot, no further, and
+  // is scrolled to the first thing the step adds or changes.
+  function frame(step, keep) {
+    const panels = [[step.querySelector(".kj-out-box"), ".kj-part.new, .kj-chg, .kj-part.changed"],
+                    [step.querySelector(".kj-code > pre"), ".ln.new"]];
+    for (const [box, added] of panels) {
+      if (!box) continue;
+      if (!root.classList.contains("fit")) { box.style.maxHeight = ""; continue; }
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      box.style.maxHeight = Math.max(300, window.innerHeight - top - 14) + "px";
+      if (keep) continue;
+      const first = box.querySelector(added);
+      box.scrollTop = first
+        ? Math.max(0, box.scrollTop + first.getBoundingClientRect().top - box.getBoundingClientRect().top - 44) : 0;
+    }
+    // A step that is its picture alone, in a tour: the picture is seen whole, no taller than the
+    // window has room for. A deck's page sizes its slides itself (it says so on the root).
+    const alone = step.querySelector(".kj-work.only-pic .kj-pic");
+    if (alone && !root.dataset.kjSlides) {
+      alone.style.width = "";
+      if (root.classList.contains("fit")) {
+        const size = alone.getBoundingClientRect();
+        const room = Math.max(320, window.innerHeight - (size.top + window.scrollY) - 14);
+        if (size.height > room) {
+          alone.style.width = Math.floor(size.width * room / size.height) + "px";
+          alone.style.margin = "0 auto";
         }
       }
     }
@@ -270,7 +328,7 @@ window.MathJax = {
     back.disabled = i === 0;
     next.disabled = i === steps.length - 1;
     try { history.replaceState(null, "", "#" + (i + 1)); } catch (error) { /* a file: page in a frame */ }
-    math(steps[i]).then(() => { fit(steps[i]); report(); root.dataset.ready = String(i + 1); });
+    math(steps[i]).then(() => { fit(steps[i]); frame(steps[i]); report(); root.dataset.ready = String(i + 1); });
   }
 
   function stop() {
@@ -346,8 +404,9 @@ window.MathJax = {
     steps.forEach((step) => { step.hidden = false; });
     const given = steps[0] && steps[0].querySelector("details.kj-given");
     if (given) given.open = true;
-    const all = (window.MathJax && MathJax.typesetPromise) ? MathJax.typesetPromise(steps).catch(() => {})
-                                                           : Promise.resolve();
+    if (problem) problem.open = true;
+    const all = (window.MathJax && MathJax.typesetPromise)
+      ? MathJax.typesetPromise(head ? [head, ...steps] : steps).catch(() => {}) : Promise.resolve();
     all.then(() => { steps.forEach(fit); root.dataset.ready = "print"; });
   }
 
@@ -355,10 +414,13 @@ window.MathJax = {
     if (started) return;
     started = true;
     root.classList.add("js");
-    const asked = new URLSearchParams(location.search);
     if (asked.has("print")) { pages(asked.get("print")); return; }
+    // the statement's math; the steps' is set as each is shown
+    const stated = (head && window.MathJax && MathJax.typesetPromise)
+      ? MathJax.typesetPromise([head]).catch(() => {}) : Promise.resolve();
+    stated.then(() => { if (at >= 0) { frame(steps[at], true); report(); } });
     show((parseInt(location.hash.slice(1), 10) || 1) - 1);
-    if (new URLSearchParams(location.search).has("play")) begin();
+    if (asked.has("play")) begin();
     let width = app.clientWidth;
     if ("ResizeObserver" in window) {
       new ResizeObserver(() => {
@@ -366,6 +428,13 @@ window.MathJax = {
         report();
       }).observe(app);
     }
+    // the panel's height follows the window's, the statement's when it's folded,
+    // and `fit` itself, which the recorder sets on the page in its frame
+    const again = () => { if (at >= 0) frame(steps[at], true); };
+    window.addEventListener("resize", again);
+    if (problem) problem.addEventListener("toggle", () => { again(); report(); });
+    new MutationObserver(() => { if (at >= 0) frame(steps[at]); })
+      .observe(root, { attributes: true, attributeFilter: ["class"] });
   };
   // MathJax calls kjStart when it's ready. If it can't be fetched, start
   // without it: the steps still work, with their equations as TeX.

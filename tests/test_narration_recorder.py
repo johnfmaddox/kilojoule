@@ -537,6 +537,43 @@ def test_a_decks_slides_are_what_is_recorded(recorder, deck):
     assert deck.finish()["written"] == []
 
 
+def test_a_decks_script_is_read_by_its_headings(recorder):
+    text = ("---\ntitle: Script\n---\n\n# Script\n\nNot any slide's.\n\n## 1. Title\n\nWelcome.\n\n"
+            "## 2. Goals\n\nTwo goals.\n\nThen a second paragraph.\n\n## 3. A picture\n\n## 4. Summary\n\nThe end.\n")
+    assert recorder.script(text) == ["Welcome.", "Two goals.\n\nThen a second paragraph.", "", "The end."]
+    assert recorder.script("No headings at all.") == []
+
+
+def test_a_decks_script_is_read_while_recording_and_is_its_captions(recorder, deck):
+    """NAME.narration/script.md: what's said with each slide, under the slide in the page that plays"""
+    folder = deck.file.parent / "Lecture 1.1 - Heat.narration"
+    folder.mkdir()
+    said = ["Welcome to the first lecture.", "Heat is an amount, and $q$ is a rate.", "", "That is the lecture."]
+    (folder / "script.md").write_text("# Script\n\n" + "".join(
+        f"## {n}. {title}\n\n{text}\n\n" for n, ((title, _), text) in enumerate(zip(SLIDES, said), 1)), encoding="utf-8")
+    later = deck.again()
+    assert later.source.said == said
+    shown = later.show().read_text(encoding="utf-8")
+    assert "Welcome to the first lecture." in shown and "Heat is an amount, and \\(q\\) is a rate." in shown
+    assert f"calc((100vh - {recorder.AROUND_SCRIPT}px)" in shown and ".kj-say { display: contents; }" in shown
+    assert 'document.documentElement.dataset.kjSlides = "1";' in shown  # the page sizes its slides itself
+    # a recording is of the slide and of what's said with it: it's out of date when the script changes
+    later.take(2, _wav(recorder))
+    assert not later.state()["steps"][1]["changed"]
+    (folder / "script.md").write_text((folder / "script.md").read_text(encoding="utf-8").replace(
+        "Heat is an amount", "Heat is an amount of energy"), encoding="utf-8")
+    again = deck.again()
+    assert [step["changed"] for step in again.state()["steps"]] == [False, True, False, False]
+    # a script shorter than the deck leaves the last slides without one
+    (folder / "script.md").write_text("## 1\n\nOnly the first.\n", encoding="utf-8")
+    assert deck.again().source.said == ["Only the first.", "", "", ""]
+
+
+def test_a_deck_without_a_script_is_as_before(recorder, deck):
+    shown = deck.show().read_text(encoding="utf-8")
+    assert deck.source.said == [] and f"calc((100vh - {recorder.AROUND}px)" in shown
+
+
 def test_a_slides_recording_stays_with_it_when_the_deck_changes(recorder, deck):
     deck.take(2, _wav(recorder))
     deck.take(3, _wav(recorder, seed=3))

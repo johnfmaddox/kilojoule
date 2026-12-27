@@ -170,7 +170,25 @@ Lecture 1.1 - ….narration/takes/     the takes as recorded
 - **A slide with no words**, a picture alone, is known by its picture, and only while the picture is the same.
 - It needs the `pypdfium2` package, which reads the PDF (`pip install pypdfium2`).
 
-A deck's page has no captions: a slide's words aren't what's said about it. A walkthrough shown in a lecture is recorded by itself, as above, and its page and the deck's page are two pages.
+**A deck's script.** A slide's words aren't what's said about it, so a deck can have a script: `script.md` in its `.narration` folder, with a `## ` heading for each slide, in the slides' order, and under each what's said with that slide.
+
+```markdown
+## 1. Title
+
+This is lecture 1.1. It's about what heat transfer adds to thermodynamics.
+
+## 2. Amount, rate and flux
+
+Heat is an amount of energy. The heat rate is how fast it crosses a surface, …
+```
+
+- **The recorder shows it under the slide**, to read while recording.
+- **It's the slide's captions** in the page that plays, under the slide, with a bar beside them while the slide's clip plays. Its math is set as a walkthrough's is.
+- **The headings are for you.** The first heading is the first slide's, whatever it says. A slide that has nothing said with it keeps its heading, with nothing under it, so the ones after it stay in step.
+- **A recording is of a slide and its script.** When either is edited after it was recorded, the recorder marks the slide as changed.
+- A deck without a `script.md` has no captions, as before.
+
+A walkthrough shown in a lecture is recorded by itself, as above, and its page and the deck's page are two pages.
 
 
 A recording made some other way, with a phone or another program, can be put through the same cleaning by itself:
@@ -181,7 +199,7 @@ python tools/voice_cleanup.py take.wav -o clip.mp3
 
 ## Pictures
 
-**In the text.** A picture named in the statement or in a step's text, as in any Markdown, goes inside the page with the rest: a sketch of the problem, say, in the statement.
+**In the text.** A picture named in the statement or in a step's text, as in any Markdown, goes inside the page with the rest. A picture that is a paragraph of its own in the statement, a sketch of the problem, sits beside the statement's text where the window is wide enough for both.
 
 **A step's picture.** A picture on a line of its own in a step has a panel of its own, with its description as the panel's label:
 
@@ -193,9 +211,9 @@ python tools/voice_cleanup.py take.wav -o clip.mp3
 In convection, …
 ```
 
-- **Hand work.** Write the solution on one page, in the order it's thought through, and save the page as a picture. In each step, `#to-N` after the picture's name shows its top N percent, so the page is uncovered a part at a time as the cell grows. What earlier steps showed is paler; what the step adds is at full strength. A step can also have a picture all its own, with no `#to-N`.
+- **Hand work.** Write the solution on one page, in the order it's thought through, and save the page as a picture. In each step, `#to-N` after the picture's name shows its top N percent, so the page is uncovered a part at a time as the cell grows. What earlier steps showed is paler; what the step adds is at full strength. A step that uncovers no more than the one before, as when a tour keeps one figure up, shows it all at full strength. A step can also have a picture all its own, with no `#to-N`.
 - **Beside the cell.** The picture and the cell have the left half, and what kiloJoule shows has the right, so the hand work and the typed work can be read against each other.
-- **A tour.** A walkthrough whose steps have pictures and no code is a guide to an interface: each step is its picture, at the full width, with its text above. So is a step that comes before the cell has any lines.
+- **A tour.** A walkthrough whose steps have pictures and no code is a guide to an interface, or an answer that is reasoned out on a figure: each step is its picture, with its text above. The picture has the full width, or less when that would make it taller than the window has room for. So is a step that comes before the cell has any lines.
 - **PNG, JPEG, GIF, SVG and WebP** pictures are taken. A picture is inside the page once, however many steps show it. One 1600 pixels wide is enough for a panel, and the build says so when the pictures pass 2 MB.
 
 The animated picture and the PDF have the pictures too.
@@ -207,7 +225,7 @@ python tools/build_walkthrough.py                    # every docs/walkthroughs/*
 python tools/build_walkthrough.py lesson.md -o out   # one file, to a folder
 ```
 
-The cell at each step is run in a kernel of its own, as a notebook run from the top would give it. A step that raises an error or warns stops the build and shows the cell. Six steps take a minute or two.
+The cell at each step is run in a kernel of its own, as a notebook beside the walkthrough's file, run from the top, would give it. So a `kilojoule.toml` above the file applies to it, and a course's walkthroughs can name the course's profile in `kj.setup(...)`. A step that raises an error or warns stops the build and shows the cell. Six steps take a minute or two.
 
 It writes three files for each walkthrough, into `docs/_static/walkthroughs` unless `-o` says where:
 
@@ -228,6 +246,8 @@ A step taller than a page runs on to the next, and the build says so. The steps 
 - What those lines show is marked the same way in what kiloJoule shows, so the two can be matched by eye.
 - What else isn't as it was a step earlier is marked in a second color: a line that has its numbers now, a name that joined the list of unknowns, what the solver found. When a step replaces a value, the numbers that follow from it are marked, each by itself. The label above the panel says which color is which, for the marks the step has. Nothing has to be written for either mark: the build sets each step's output beside the one before.
 - An equation wider than its panel is drawn smaller, so that all of it shows.
+- **A long statement folds away.** A statement of more than about 80 words, or one with a picture, has *The problem* above it: click it to fold the statement under the title and give the steps the window. Its math is set like the steps'.
+- **A step opens at what it adds.** In a window of its own, the cell and what kiloJoule shows end at the window's foot and scroll inside themselves, and each step is scrolled to its new lines and to what they show. In a long cell, the new work is then in view with the text about it. In a frame that fits itself to the page, as on this page, the panels are as tall as what's in them.
 - Without JavaScript the page is all the steps in order.
 
 To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walkthrough" src="…/NAME.html">`. For the frame to fit each step's height, the page also needs the few lines of [walkthrough-frame.js](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/_static/walkthrough-frame.js), which these docs load on every page. The front page has the same walkthrough.

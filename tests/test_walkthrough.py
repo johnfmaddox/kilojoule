@@ -493,7 +493,7 @@ def test_the_page_says_what_its_marks_mean_where_it_has_them(tool):
     first = _md(_line(2, _align("z &= x + y")) + "**Unknowns**\n\n- $x$ isn't defined\n- $y$ isn't defined\n")
     rest = _md(_line(2, _align("x &= 1")) + _line(3, _align("y &= 2")) + _line(4, _align("z &= x + y", "&= 3")))
     page = tool.page(walkthrough, [first, rest, rest], "small.md")
-    steps = page.split('<section class="kj-step"')[1:]
+    steps = [step.split("</section>")[0] for step in page.split('<section class="kj-step"')[1:]]
     key = lambda step: re.findall(r'<span class="kj-key (\w+)">([^<]+)</span>', step)  # noqa: E731
     assert key(steps[0]) == [("new", "from the added lines")]
     assert key(steps[1]) == [("new", "from the added lines"), ("changed", "changed by them")]
@@ -501,3 +501,67 @@ def test_the_page_says_what_its_marks_mean_where_it_has_them(tool):
     assert key(steps[2]) == [] and "kj-part" not in steps[2] and "kj-chg" not in steps[2]
     # MathJax is asked for the package \class is in
     assert '"[tex]/html"' in page and 'packages: { "[+]": ["html"] }' in page
+
+
+def test_a_long_statement_or_one_with_a_picture_can_be_folded_away(tool, tmp_path):
+    """The statement is above every step: one that takes much of a window folds under the title"""
+    from PIL import Image
+
+    short = tool.parse(SMALL, "small")
+    assert "kj-problem" not in tool.page(short, [None, None, None], "small.md").split("<body>")[1].split("<script>")[0]
+    Image.new("RGB", (40, 30), "white").save(tmp_path / "sketch.png")
+    pictured = tool.parse(SMALL.replace("What is asked.", "![The sketch](sketch.png)\n\nWhat is asked, $x$."), "small")
+    page = tool.page(pictured, [None, None, None], "small.md", folder=tmp_path)
+    assert '<details class="kj-problem" open><summary>The problem</summary><div class="kj-statement">' in page
+    assert 'alt="The sketch"' in page and "data:image/png;base64," in page
+    wordy = tool.parse(SMALL.replace("What is asked.", "What is asked. " * (tool.LONG // 3 + 1)), "small")
+    assert '<details class="kj-problem" open>' in tool.page(wordy, [None, None, None], "small.md")
+    # the page's script sets the statement's math, which is outside the steps, and prints it open
+    player = tool.PLAYER.read_text(encoding="utf-8")
+    assert "MathJax.typesetPromise([head])" in player and "if (problem) problem.open = true;" in player
+    assert ".kj-statement p:has(> img:only-child) { float: right;" in player
+
+
+def test_in_a_window_of_its_own_a_step_opens_at_what_it_adds(tool):
+    """The cell and what kiloJoule shows end at the window's foot and are scrolled to what's new; not in a
+    frame that sizes itself to the page, nor in a picture or a print of it"""
+    player = tool.PLAYER.read_text(encoding="utf-8")
+    assert 'if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");' in player
+    assert ".fit .kj-out-box, .fit .kj-code > pre { position: relative; overflow-y: auto; }" in player
+    assert '[step.querySelector(".kj-code > pre"), ".ln.new"]' in player
+    assert 'if (!root.classList.contains("fit")) { box.style.maxHeight = ""; continue; }' in player
+    # and a tour's picture is no taller than the window has room for; a deck's page sizes its own slides
+    assert 'const alone = step.querySelector(".kj-work.only-pic .kj-pic");' in player
+    assert "if (alone && !root.dataset.kjSlides) {" in player
+
+
+def test_the_cells_run_beside_the_walkthroughs_file(tool):
+    """So a kilojoule.toml above the file applies, as it would to a notebook there"""
+    import inspect
+
+    assert tool.parse(SMALL, "small").folder == ""  # a walkthrough that isn't a file's runs in an empty folder
+    assert '"path": walkthrough.folder or folder' in inspect.getsource(tool.run)
+    assert "walkthrough.folder = str(source.resolve().parent)" in inspect.getsource(tool.build)
+
+
+def test_a_picture_shown_again_is_at_its_full_strength(tool, tmp_path):
+    """Only what earlier steps uncovered is paler, and only beside something new: a tour that keeps one
+    figure up doesn't wash it out"""
+    _pictured(tmp_path)
+    walkthrough = tool.parse("# Tour\n## One\n![The figure](view.png)\n\nLook here.\n"
+                             "## Two\n![The figure](view.png)\n\nAnd here.\n"
+                             "## Three\n![The figure](view.png#to-50)\n\nIts top again.\n", "tour")
+    page = tool.page(walkthrough, [None, None, None], "t.md", None, tool.pictures(walkthrough, tmp_path), tmp_path)
+    steps = [part.split("</section>")[0] for part in page.split('<section class="kj-step"')[1:]]
+    assert all("--seen: 0%" in step for step in steps)
+
+
+def test_what_a_cell_shows_is_compared_across_a_step_with_a_picture(tool, tmp_path):
+    """A step's picture doesn't get in the way of marking what its lines changed since the step before"""
+    _pictured(tmp_path)
+    walkthrough = tool.parse(SMALL.replace("Say $x$ first.", "![Worked by hand](view.png#to-40)\n\nSay $x$ first."), "small")
+    first = _md(_line(2, _align("z &= x + y")) + "**Unknowns**\n\n- $x$ isn't defined\n- $y$ isn't defined\n")
+    rest = _md(_line(2, _align("x &= 1")) + _line(3, _align("y &= 2")) + _line(4, _align("z &= x + y", "&= 3")))
+    page = tool.page(walkthrough, [first, rest, rest], "small.md", None, tool.pictures(walkthrough, tmp_path), tmp_path)
+    steps = [part.split("</section>")[0] for part in page.split('<section class="kj-step"')[1:]]
+    assert 'class="kj-pic kj-pic-1"' in steps[0] and "\\class{kj-chg}{3}" in steps[1]
