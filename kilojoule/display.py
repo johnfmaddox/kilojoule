@@ -1788,7 +1788,18 @@ class _Redraw:
     a later solve that gives them new ones draws it again"""
     solved: str = ""
     """it drawn with the values, where that goes after the solver's
-    report and it stays as first shown in its place (D216)"""
+    report and its place keeps its symbolic form (D216)"""
+
+
+def _symbolic_only(options):
+    """A statement's display `options` for its symbolic form alone,
+    without a box or emphasis: how a solved line is left in its place
+    when its solved form goes in the report (D219)"""
+    from dataclasses import replace
+
+    if options is None:
+        return _rubric_markers.DisplayOptions(show="s")
+    return replace(options, show="s", box=False, emph=False)
 
 
 def _reads(node):
@@ -1923,6 +1934,9 @@ class Calculations:
         if solved_lines is not None and solved_lines not in SOLVED_LINES:
             raise TypeError(f"solved_lines must be one of {', '.join(map(repr, SOLVED_LINES))}, not {solved_lines!r}")
         self._in_report = (solved_lines or params["solver.solved_lines"]) == "in report"
+        # the relations whose solutions the report has written out (D218); here, not where a cell's
+        # parts are run, since a plain call (kj.solve) runs its equations its own way
+        self._written_relations = []
         # --no-solve: the optimizer doesn't search either (roadmap feature 14)
         self._no_search = solve is False
         self._optimizing = False  # whether the cell calls maximize(...) or minimize(...)
@@ -2318,13 +2332,17 @@ class Calculations:
         """
         solved = []
         others = [o for o in _unknowns.registry(self.namespace).outputs if o is not self]
+        written, self._written_relations = self._written_relations, []
         for output in others + [self] * own:
             mine = output is self
             drawn = output._redraw_ready(by=None if mine else self._cell, in_report=self._in_report)
-            if self._in_report:
-                solved += [redraw.solved for redraw in drawn]
-            elif drawn and not mine:
-                self._touch(output)
+            if drawn and not mine:
+                self._touch(output)  # drawn again there, or its marks taken off
+            # an equation whose solution the report wrote out isn't drawn again in it (D218)
+            solved += [redraw.solved for redraw in drawn
+                       if redraw.solved and not any(
+                           rel.line == redraw.node.lineno + 1 and output._cell.same(rel.cell, rel.statement)
+                           for rel in written)]
         return "\n\n".join(solved)
 
     def _redraw_ready(self, by=None, in_report=False) -> list:
@@ -2337,8 +2355,9 @@ class Calculations:
 
         :param by: the cell whose solve gave the values, if it's another
             (D98)
-        :param in_report: whether the line stays as first shown in its
-            place, and what's drawn is kept for the report (D216)
+        :param in_report: whether the line keeps its symbolic form in
+            its place, its names in the styles they have now (D219), and
+            what's drawn is kept for the report (D216)
         :returns: the lines drawn again
         """
         lenient = self.lenient
@@ -2357,21 +2376,33 @@ class Calculations:
             self.lenient = None
             quiet = logging.getLogger(__name__).level
             logging.getLogger(__name__).setLevel(logging.ERROR)  # its markers were warned about already
+            symbolic = None
             try:
                 value = self.process_node(redraw.node, redraw.options)
+                drawn = self.cell_output[start:]
+                if in_report:
+                    # in its place: its symbolic form alone, each name in the style it has now, so a
+                    # name that was an unknown loses its mark, or has the mark of a value found (D219)
+                    self.cell_output = self.cell_output[:start]
+                    try:
+                        self.process_node(redraw.node, _symbolic_only(redraw.options))
+                        symbolic = self.cell_output[start:]
+                    except Exception:
+                        logger.debug("line %d's symbolic form couldn't be drawn again", redraw.node.lineno + 1,
+                                     exc_info=True)
             except Exception:
                 logger.debug("line %d couldn't be drawn again", redraw.node.lineno + 1, exc_info=True)
                 continue
             finally:
                 logging.getLogger(__name__).setLevel(quiet)
                 self.lenient = lenient
-                drawn = self.cell_output[start:]
                 self.cell_output = self.cell_output[:start]
                 for name, old in saved + then:
                     _solver.restore(name, old, self.namespace)
                 redraw.drawn = self._values(redraw)  # not tried again with them
             if in_report:
-                redraw.markdown, redraw.solved = redraw.first, drawn.rstrip("\n")
+                redraw.solved = drawn.rstrip("\n")
+                redraw.markdown = redraw.first if symbolic is None else symbolic.rstrip("\n")
             else:
                 redraw.markdown, redraw.solved = drawn.rstrip("\n"), ""
             drew.append(redraw)
@@ -2388,11 +2419,11 @@ class Calculations:
         changed = False
         for redraw in self._redraws.values():
             if redraw.done and not self._ready(redraw):
-                changed = changed or not redraw.solved  # in the report, its place never changed
                 redraw.done, redraw.markdown, redraw.by, redraw.drawn = False, redraw.first, None, {}
                 redraw.solved = ""
                 if redraw.index in self._captured:
                     self._captured[redraw.index] = redraw.result
+                changed = True
         return changed
 
     def _ready(self, redraw) -> bool:
@@ -2484,6 +2515,7 @@ class Calculations:
             text = f"**Solved** {refs} for {names}, {how}"
             if block.note:
                 text += f" ({block.note})"
+            written = self._written(block) if self._in_report else None
             rows = []
             for name, value in block.values.items():
                 shown = styles.apply('solved', matrix_symbol(_solver.name_latex(name), value))
@@ -2491,10 +2523,43 @@ class Calculations:
                     # T(t) = its closed form, or how it was solved
                     variable = _solver.name_latex(str(value.symbol))
                     rows.append(f"  {shown}\\left( {variable} \\right) &= {value.describe_latex(significant_figures)}")
+                elif written is not None and name in written.rows:
+                    # T_2 = T_1 + h/c_p, then with the values, then its value (D218)
+                    stages = [*written.rows[name], numeric_to_string(value).strip()]
+                    rows.append(f"  {shown} &= " + " \\\\\n    &= ".join(stages))
                 else:
                     rows.append(f"  {shown} &= {numeric_to_string(value)}")
             parts.append(text + ":\n\n\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
         return "\n\n".join(parts)
+
+    def _written(self, block):
+        """Solved `block`'s solution written out with symbols
+        (:mod:`kilojoule._showcalc.solution`), if it was solved
+        symbolically and can be; else ``None``. Its equations are then
+        kept as the ones the report needn't draw again (D218)."""
+        from . import styles
+        from ._showcalc import solution
+
+        if block.method != "symbolic":
+            return None
+
+        def name_latex(name):
+            role = _unknowns.known_role(self.namespace, _solver.current(name, self.namespace))
+            return styles.apply(role, _solver.name_latex(name))
+
+        symbol = {"\\cdot": "dot", "\\times": "times"}.get(multiplication_symbol.strip())
+        try:
+            found = solution.written(block, block.unknowns, self.namespace, name_latex, numeric_to_string,
+                                     mul_symbol=symbol, timed=_solver._timed)
+        except solution.NotWritten as why:
+            logger.debug("the solution of %s isn't written out: %s", block.variables, why)
+            return None
+        except Exception:
+            # a fault in writing it out: the report gives the values, and the cell goes on
+            logger.debug("the solution of %s couldn't be written out", block.variables, exc_info=True)
+            return None
+        self._written_relations += found.relations
+        return found
 
     def _cleared_note(self) -> str:
         """Values the cell cleared that other cells' equations helped

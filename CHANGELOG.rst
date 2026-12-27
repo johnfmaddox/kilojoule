@@ -27,10 +27,15 @@ kiloJoule now needs Python 3.14.
 
 - A second way to show what the solver found. With
   ``kj.setup(..., solver={"solved_lines": "in report"})`` a line with
-  unknowns stays as it was first shown, and is drawn with the values
-  after the notes on what was solved, not again in its place. An earlier
-  cell's output is then left as it is, and the optimizer's lines follow
-  its report the same way. The default, ``"in place"``, is as before.
+  unknowns keeps its symbolic form where it is, and the solution is
+  written out after the note on what was solved: each unknown alone, as
+  an expression of the names its equations use, then with their values,
+  then its value, as in ``T_2 = h/c_p + T_1 = ... = 399.5 K``. Unknowns
+  solved numerically, and groups too large to write out, get their
+  values and their equations drawn with them. Once a line's unknowns
+  are solved it loses their ``?`` marks where it is, or gains check
+  marks with ``styles.mark_resolved``. The optimizer's lines follow its
+  report the same way. The default, ``"in place"``, is as before.
   See docs/solver.md.
 - The default styles by role are now black marks in place of colored
   boxes. An unknown has a ``?`` under it (was red and

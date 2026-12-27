@@ -28,7 +28,7 @@ h = Quantity(100, 'kJ/kg')
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
 > $T_2 = 126.35\ \mathrm{^\circ C}$
 
-Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)). To leave it as it was first shown and have the full calculation follow the note, see [After the report](#after-the-report).
+Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)). To keep it in symbolic form there and have the solution written out after the note, see [After the report](#after-the-report).
 
 ## Equations
 
@@ -116,8 +116,8 @@ Drawing a line again doesn't run its assignment again: a solved value stays the 
 
 | Setting | What it does |
 | --- | --- |
-| `"in place"` (default) | The line is drawn again where it is, as described above. |
-| `"in report"` | The line stays as it was first shown, with its unknowns marked. After the notes saying which lines were solved for what, each of those lines is drawn with the values. |
+| `"in place"` (default) | The line is drawn again where it is, with the values, as described above. |
+| `"in report"` | The line keeps its symbolic form where it is, and the solution is written out after the note saying which lines were solved for what. |
 
 ```python
 kj.setup("thermo", solver={"enabled": True, "solved_lines": "in report"})
@@ -130,21 +130,27 @@ h = Quantity(100, 'kJ/kg')
 ```
 
 > [!example] Output
-> $\underset{?}{h} = c_p\,(\underset{?}{T_2} - T_1)$
+> $h = c_p\,(T_2 - T_1)$
 >
 > $h = 100\ \mathrm{kJ/kg}$
 >
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
-> $T_2 = 126.35\ \mathrm{^\circ C}$
->
-> $h = c_p\,(T_2 - T_1) = 1.005\ \mathrm{kJ/kg\,K}\,(399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
+> $T_2 = \dfrac{h}{c_p} + T_1 = \dfrac{100\ \mathrm{kJ/kg}}{1.005\ \mathrm{kJ/kg\,K}} + 300\ \mathrm{K} = 126.35\ \mathrm{^\circ C}$
 
 The cell then reads as the equations as you wrote them, followed by their solution.
 
-- When one statement lets the solver find several groups of unknowns, the notes for all of them come first, then the lines, in the order they were written.
-- A line from an earlier cell is drawn in the report of the cell that solves it, before that cell's own lines. The earlier cell's output isn't changed, so nothing depends on the editor updating an output.
-- The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)).
-- The values, the checks (✓) and what a rubric item shows are the same either way. Only where the line is drawn differs.
+**The solution.** An unknown solved symbolically is written alone on the left: equal to an expression of the names its equations use, then that expression with their values, then its value. The equations it came from aren't drawn again.
+
+- The expression is worked out from the equations as written, with every name a symbol, and it's written only if it gives the solver's value with the known values put in. Where an equation has more than one root, it's the root the solver chose.
+- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a matrix equation, a differential equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, as it does in place, followed by each of those equations drawn with the values.
+- A value an equation gives outright, as in `q == Quantity(100, 'kJ/kg')`, is shown as its value alone.
+- When one statement lets the solver find several groups of unknowns, each group's solution follows its own note.
+
+**The lines in their places.** A line keeps its symbolic form. Once the solver has given its unknowns values, their marks change with them: by default a solved name has no mark, so the `?` under it goes; with `styles.mark_resolved` on, it has a check mark in place of the `?` ([Styles by role](styles.md#marking-found-values)). A line whose unknowns aren't all solved keeps its marks.
+
+- A line in an earlier cell loses its marks too, in that cell's output, which is updated where it is. Its list of unknowns leaves out the ones solved. If the values are cleared again, the marks come back.
+- The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)): in their places they lose their marks, and after the report each is drawn with the optimum.
+- The values, the checks (✓) and what a rubric item shows are the same either way.
 
 > [!note] Editors
 > Updating an earlier output uses Jupyter's display updates, which VS Code and JupyterLab support. An editor that doesn't support them leaves the earlier output as it was first shown; the later cell's report still says what was solved.

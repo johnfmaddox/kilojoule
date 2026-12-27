@@ -812,6 +812,10 @@ class Block:
     """what it's remembered by if it isn't solved"""
     group: object = None
     """the unknown function's :class:`_Group`, if it solves one"""
+    unknowns: list = field(default_factory=list)
+    """its variables as the solver had them (:class:`Variable`), kept
+    for writing its solution out (:mod:`.solution`): once solved, they're
+    no longer unknowns"""
 
     @property
     def solved(self) -> bool:
@@ -1317,6 +1321,7 @@ def _solve_block(block, namespace, registry, known, method):
     if any(v is None for v in variables):
         block.note = "an unknown went away"
         return
+    block.unknowns = variables
     # a #[solve=METHOD] marker on one of its equations
     asked = {}
     for rel in block.relations:

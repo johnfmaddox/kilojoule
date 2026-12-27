@@ -758,81 +758,122 @@ def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
     assert found["value"] == {"base": 1.5, "base_units": "m", "units": "m"}
 
 
-# ------------------------------------- solved lines after the report (D216)
+# ----------------------- solved lines after the report (D216, D218, D219)
 
 IN_REPORT = {"solved_lines": "in report"}
+FULL = "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}"  # line 2 drawn with its values
+T_2_WRITTEN = ("T_{2} &= \\frac{h}{c_{p}} + T_{1} \\\\\n"
+               "    &= \\frac{100\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}}{1.005\\ \\frac{\\mathrm{kJ}}"
+               "{\\left(\\mathrm{K} \\cdot \\mathrm{kg}\\right)}} + 300\\ \\mathrm{K} \\\\\n"
+               "    &= 399.5\\ \\mathrm{K}")
 
 
 def test_solved_lines_are_drawn_in_place_by_default():
     assert params["solver.solved_lines"] == "in place"
     output = _calc(REASSIGNED, _heating()).cell_output
-    # the line with T_2, drawn again where it was: before the report
+    # the line with T_2, drawn again where it was, before the report, which gives the value alone
     before, _, after = output.partition("**Solved**")
-    assert "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}" in before and UNKNOWN not in output
-    assert "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}" not in after
+    assert FULL in before and UNKNOWN not in output
+    assert FULL not in after and "T_{2} &= 399.5\\ \\mathrm{K}" in after and "\\frac{h}{c_{p}}" not in output
 
 
-def test_in_the_report_a_line_stays_as_first_shown_and_its_solved_form_follows_the_notes():
+def test_in_the_report_a_solved_line_keeps_its_symbolic_form_and_loses_its_marks():
+    # D219: in its place the equation as it was written, its names no longer marked as unknowns
+    output = _calc(REASSIGNED, _heating(), **IN_REPORT).cell_output
+    first = output.partition("**Solved**")[0]
+    assert "  h &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)  \n\\end{align}" in first
+    assert "  q &=   h  \\cdot  2  \n\\end{align}" in first
+    assert UNKNOWN not in output and "399.5" not in first and "**Unknowns**" not in output
+
+
+def test_in_the_report_a_symbolic_solution_is_written_out():
+    # D218: the unknown alone, as an expression of the names, then with their values, then its value
     namespace = _heating()
-    calc = _calc(REASSIGNED, namespace, **IN_REPORT)
-    output = calc.cell_output
-    first, _, rest = output.partition("**Solved**")
-    # in its place: symbolic, with its unknowns marked, as it was first shown
-    assert UNKNOWN + "h}} &=   c_{p}  \\cdot  \\left(  " + UNKNOWN + "T_{2}}} - T_{1}  \\right)" in first
-    assert UNKNOWN + "q}} &=   " + UNKNOWN + "h}}  \\cdot  2" in first
-    assert "399.5" not in first
-    # after the notes on what was solved: both notes, then each line with the values, in line order
-    notes, h_line, q_line = rest.split("\\begin{align}\n  h &=")[0], *rest.split("\\begin{align}\n  h &=")[1].split(
-        "\\begin{align}\n  q &=   h")
-    assert "lines 2 and 4 for $T_{2}$" in notes and "lines 3 and 4 for $q$" in notes
-    assert "1.005\\ \\frac{\\mathrm{kJ}}{\\left(\\mathrm{K} \\cdot \\mathrm{kg}\\right)}  \\cdot  \\left(  399.5" in h_line
-    assert "&= 100.0\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}" in h_line and "&= 200\\ " in q_line
-    assert UNKNOWN not in rest and "**Unknowns**" not in output
-    # the values are the same either way
+    output = _calc(REASSIGNED, namespace, **IN_REPORT).cell_output
+    assert "**Solved** lines 2 and 4 for $T_{2}$, symbolically:\n\n\\begin{align}\n  " + T_2_WRITTEN in output
+    assert ("**Solved** lines 3 and 4 for $q$, symbolically:\n\n\\begin{align}\n  q &= 2 \\cdot h \\\\\n"
+            "    &= 2 \\cdot 100\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}} \\\\\n"
+            "    &= 200.0\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}") in output
+    # the equations aren't drawn again with their values
+    assert FULL not in output
     assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
+
+
+def test_in_the_report_found_values_are_marked_when_thats_asked_for():
+    params["styles.mark_resolved"] = True
+    output = _calc(REASSIGNED, _heating(), **IN_REPORT).cell_output
+    solved = styles.apply("solved", "T_{2}")
+    assert solved == r"{\underset{\checkmark}{T_{2}}}"
+    # in its place, the solved name has the mark of a value found; h, which line 4 gave, has none
+    assert "  h &=   c_{p}  \\cdot  \\left(  " + solved + " - T_{1}  \\right)" in output
+    assert "  " + solved + " &= \\frac{h}{c_{p}} + T_{1}" in output
+    assert UNKNOWN not in output
 
 
 def test_the_setting_chooses_where_solved_lines_go():
     params["solver.solved_lines"] = "in report"
-    first = _calc(REASSIGNED, _heating()).cell_output.partition("**Solved**")[0]
-    assert UNKNOWN + "T_{2}}}" in first
+    assert FULL not in _calc(REASSIGNED, _heating()).cell_output
     unknowns.reset()
     # the cell's own argument wins
-    first = _calc(REASSIGNED, _heating(), solved_lines="in place").cell_output.partition("**Solved**")[0]
-    assert UNKNOWN not in first
+    assert FULL in _calc(REASSIGNED, _heating(), solved_lines="in place").cell_output.partition("**Solved**")[0]
     with pytest.raises(ParameterError, match="Did you mean 'in report'"):
         params["solver.solved_lines"] = "in reprt"
     with pytest.raises(TypeError, match="solved_lines must be one of 'in place', 'in report'"):
         _calc("a = 1\n", _heating(), solved_lines="after")
 
 
-def test_in_the_report_an_earlier_cells_output_is_left_alone(shown):
+def test_in_the_report_equations_solved_numerically_are_drawn_with_their_values():
+    # no expression to write: the value, then the equations with the values put in
+    output = _calc("h = c_p*(T_2 - T_1)\nh = Quantity(100, 'kJ/kg')\n", _heating(), solve="numeric",
+                   **IN_REPORT).cell_output
+    first, _, report = output.partition("**Solved**")
+    assert "  h &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)  \n\\end{align}" in first and FULL not in first
+    assert "numerically:\n\n\\begin{align}\n  T_{2} &= 399.5\\ \\mathrm{K}\n\\end{align}" in report
+    assert report.index("T_{2} &= 399.5") < report.index(FULL)
+    assert "\\frac{h}{c_{p}}" not in output
+
+
+def test_in_the_report_a_group_too_large_to_write_out_is_drawn_with_its_values():
+    # four unknowns: each one's expression would be too long to read, so the values, then the equations
+    source = "j_1 + j_2 + j_3 + j_4 == 10\nj_1 - j_2 == -1\nj_3 - j_2 == 1\nj_4 - j_3 == 1\n"
+    namespace = _namespace()
+    output = _calc(source, namespace, **IN_REPORT).cell_output
+    assert [float(namespace[f"j_{i}"]) for i in (1, 2, 3, 4)] == pytest.approx([1, 2, 3, 4])
+    first, _, report = output.partition("**Solved**")
+    assert "symbolically:" in report and "  j_{1} &=  1.0 " in report and "  j_{4} &=  4.0 " in report
+    # in their places the equations as written, unmarked; in the report, each checked with the values
+    assert "  j_{1} + j_{2} + j_{3} + j_{4} &= 10\n\\end{align}" in first and UNKNOWN not in output
+    assert report.count("\\checkmark") == 4 and "\\checkmark" not in first
+
+
+def test_in_the_report_an_earlier_cells_line_loses_its_marks_too(shown):
     namespace = _heating()
     earlier = _calc(EARLIER, namespace, **IN_REPORT)
-    first = earlier.cell_output
+    assert UNKNOWN + "T_{2}}}" in earlier.cell_output
     later = _calc(LATER, namespace, **IN_REPORT)
-    # nothing is updated: the earlier cell still shows its line with its unknowns
-    assert _updates(shown, earlier) == [] and earlier.cell_output == first
-    assert UNKNOWN + "T_{2}}}" in first and "**Drawn again**" not in first
-    # the later cell's report: what it solved, then the earlier line and its own, with the values
-    report = later.cell_output.partition("**Solved**")[2]
-    assert "line 2 of another cell for $T_{2}$" in report
-    assert "q &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)" in report
-    assert "349.75\\ \\mathrm{K} - 300\\ \\mathrm{K}" in report
-    assert report.index("349.75\\ \\mathrm{K} - 300") < report.index("\\quad \\checkmark")  # the earlier cell's first
+    (updated,) = _updates(shown, earlier)
+    # the earlier cell: its line as written, unmarked, with no values, no list of unknowns and no note
+    assert "  q &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)  \n\\end{align}" in updated
+    assert UNKNOWN not in updated and "349.75" not in updated
+    assert "**Unknowns**" not in updated and "**Drawn again**" not in updated
+    # the later cell: its own line unmarked too, and the solution written out in its report
+    first, _, report = later.cell_output.partition("**Solved**")
+    assert "  q &= 50\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}\n\\end{align}" in first and UNKNOWN not in later.cell_output
+    assert "line 2 of another cell for $T_{2}$, symbolically:\n\n\\begin{align}\n  T_{2} &= \\frac{q}{c_{p}} + T_{1}" in report
+    assert "&= 349.75\\ \\mathrm{K}" in report and "349.75\\ \\mathrm{K} - 300" not in report
     assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 50 / 1.005)
 
 
-def test_in_the_report_cleared_values_change_no_earlier_output(shown):
+def test_in_the_report_cleared_values_put_an_earlier_lines_marks_back(shown):
     namespace = _heating()
     earlier = _calc(EARLIER, namespace, **IN_REPORT)
+    first = earlier.cell_output
     _calc(LATER, namespace, **IN_REPORT)
-    # the later cell runs again: the values it solved with the earlier cell's equation are cleared,
-    # until that cell runs again; the earlier cell's output was never changed, so there's nothing to put back
+    # the later cell runs again: the values it solved with the earlier cell's equation are cleared
     again = _calc(LATER, namespace, **IN_REPORT)
-    assert _updates(shown, earlier) == [] and "T_2" not in namespace
-    assert "**Solved values cleared**" in again.cell_output
-    assert "349.75" not in again.cell_output
+    restored = _updates(shown, earlier)[-1]
+    assert "T_2" not in namespace and "**Solved values cleared**" in again.cell_output
+    assert restored.split("**Unknowns**")[0] == first.split("**Unknowns**")[0] and UNKNOWN in restored
 
 
 def test_in_the_report_a_rubric_item_still_gets_the_solved_line():
@@ -850,11 +891,25 @@ def test_in_the_report_the_optimizers_lines_follow_its_report():
     source = "r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\nmaximize(y, method='numeric')\n"
     output = _calc(source, namespace, **IN_REPORT).cell_output
     first, _, report = output.partition("**Maximized**")
-    design = styles.apply("design", "r")
-    # in its place: the line with the design variable, as first shown
-    assert UNKNOWN + "y}} &=   " + design + "  \\cdot  \\left(  3 - " + design + "  \\right)" in first
-    assert "1.5" not in first
+    # in its place: the line as written, unmarked now; the line that declares r keeps its mark
+    assert "  y &=   r  \\cdot  \\left(  3 - r  \\right)  \n\\end{align}" in first and "1.5" not in first
+    assert styles.apply("design", "r") + " &=  \\text{design variable}" in first
     # after the report's optimum: the line with it
-    assert report.index("r &= 1.5") < report.index("y &=   r  \\cdot  \\left(  3 - r  \\right)")
+    assert report.index("r &= 1.5") < report.index("y &=   r  \\cdot  \\left(  3 - r  \\right)  \\\\")
     assert "&=   1.5   \\cdot  \\left(  3 -  1.5   \\right)" in report
     assert namespace["r"] == pytest.approx(1.5)
+
+
+def test_in_the_report_a_fault_in_writing_a_solution_out_leaves_the_values(monkeypatch):
+    from kilojoule._showcalc import solution
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(solution, "written", broken)
+    namespace = _heating()
+    output = _calc(REASSIGNED, namespace, **IN_REPORT).cell_output
+    # as when it can't be written: the value, then the equation with the values
+    report = output.partition("**Solved**")[2]
+    assert "T_{2} &= 399.5\\ \\mathrm{K}" in report and FULL in report
+    assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
