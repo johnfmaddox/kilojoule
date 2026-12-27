@@ -97,6 +97,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       this.kernel = undefined;
       this.comm = undefined;
       this.version = "";
+      this.runs = false; // whether this kernel's Python can start another: not in a browser
       this.waiting = new Map();
       this.last = 0;
     }
@@ -134,6 +135,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         throw new SetupError(`This notebook's kiloJoule (${hello.version}) and these views don't match. Update the older of the two.`);
       }
       this.version = hello.version;
+      this.runs = !!hello.runs;
       return true;
     }
 
@@ -164,9 +166,13 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
   // ---------------------------------------------------------- the extension
 
   async function extension() {
-    const [{ INotebookTracker, NotebookActions }, { IRenderMimeRegistry }, { ICommandPalette }, { Widget }, { LabIcon, SidePanel }] =
+    const [{ INotebookTracker, NotebookActions }, { IRenderMimeRegistry }, apputils, { Widget }, { LabIcon, SidePanel }] =
       await Promise.all(["@jupyterlab/notebook", "@jupyterlab/rendermime", "@jupyterlab/apputils", "@lumino/widgets",
         "@jupyterlab/ui-components"].map(shared));
+    const { ICommandPalette } = apputils;
+    // for the Homework and Settings views, where this JupyterLab has them: choosing a file, and what's remembered
+    const [filebrowser, { IDocumentManager } = {}, { IStateDB } = {}, coreutils] = await Promise.all(
+      ["@jupyterlab/filebrowser", "@jupyterlab/docmanager", "@jupyterlab/statedb", "@jupyterlab/coreutils"].map((name) => shared(name).catch(() => undefined)));
 
     /** The notebook in use, kiloJoule answering for it, and the pages told of it */
     class Session {
@@ -177,6 +183,8 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         this.kilojoule = new Kilojoule();
         /** @type {any[]} */
         this.pages = [];
+        /** @type {any[]} */
+        this.views = []; // the lists of steps (views.js), told of the notebook as the pages are
         this.now = undefined; // what the pages were told last
         this.panel = undefined; // the notebook used last
         this.busy = Promise.resolve(); // one refresh at a time
@@ -203,12 +211,15 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       }
 
       async refreshNow({ again = false }) {
-        if (!this.pages.some((page) => page.isVisible)) return; // nothing shows it: the kernel is left alone
+        const pages = this.pages.some((page) => page.isVisible);
+        const views = this.views.filter((view) => view.isVisible);
+        if (!pages && !views.length) return; // nothing shows it: the kernel is left alone
         const panel = this.tracker.currentWidget ?? undefined;
         if (panel !== this.panel) {
           this.watch(panel);
           this.now = undefined;
         }
+        let problem;
         try {
           if (!panel) throw new SetupError("Open a notebook to see what its kiloJoule has.");
           if (!this.now) this.tell({ type: "starting" });
@@ -222,9 +233,11 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
           this.now = about;
           if (changed) this.tell(about);
         } catch (error) {
+          problem = error;
           this.now = undefined;
           this.tell({ type: "problem", message: String(error?.message ?? error), action: "retry" });
         }
+        for (const view of views) await view.look(problem ? undefined : { panel }, problem);
       }
 
       /** Follow this notebook's kernel: another one, or the same restarted */
@@ -239,11 +252,16 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
           this.refresh();
         };
         const status = (_, now) => (now === "restarting" || now === "autorestarting") && changed();
+        // saved, or changed since: the steps made from the file say so
+        const model = panel.context.model;
+        const dirty = (_, { name }) => name === "dirty" && this.views.some((view) => view.isVisible) && this.refresh();
         context.kernelChanged.connect(changed);
         context.statusChanged.connect(status);
+        model.stateChanged.connect(dirty);
         this.unwatch = () => {
           context.kernelChanged.disconnect(changed);
           context.statusChanged.disconnect(status);
+          model.stateChanged.disconnect(dirty);
         };
       }
 
@@ -529,9 +547,12 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       description: "kiloJoule's formulas, snippets and figure parts, beside the notebook",
       autoStart: true,
       requires: [INotebookTracker, IRenderMimeRegistry],
-      optional: [ICommandPalette],
-      activate: async (app, tracker, rendermime, palette) => {
-        const [svgstr] = await Promise.all([text("kj.svg"), styles(), script("skeleton.js"), script("page.js"), script("stops.js")]);
+      optional: [ICommandPalette, IDocumentManager, IStateDB].filter(Boolean),
+      activate: async (app, tracker, rendermime, ...optional) => {
+        // (a token JupyterLab doesn't share isn't asked for, so what's given is counted from the ones that are)
+        const [palette, documents, kept] = [ICommandPalette, IDocumentManager, IStateDB].map((token) => (token ? optional.shift() : undefined));
+        const [svgstr] = await Promise.all([text("kj.svg"), styles(), script("skeleton.js"), script("page.js"), script("stops.js"),
+          script("groups.js"), script("views.js")]);
         const session = new Session(app, tracker, rendermime);
         const panel = new SidePanel();
         panel.id = "kilojoule-panel";
@@ -580,7 +601,27 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
           app.commands.addCommand(command, { label, execute: () => session.key(what) });
           app.commands.addKeyBinding({ command, keys: [key], selector: ":not(.jp-mod-completer-active) > .kj-stops" });
         }
-        for (let index = 1; index < kinds.length; index++) panel.content.collapse(index); // the formulas have the room until another is asked for
+        // the lists of steps: what to do with the notebook, and what its settings files give it
+        // @ts-ignore
+        const { Homework, Settings } = window.kjViews({ Widget, apputils, filebrowser, coreutils, session, SetupError, setup: SETUP, documents, kept });
+        for (const [index, [Kind, label]] of [[Homework, "Show the Homework Steps"], [Settings, "Show the Settings Files"]].entries()) {
+          const made = new Kind();
+          panel.addWidget(made);
+          const command = `kilojoule:${made.id.replace("kilojoule-", "")}`;
+          app.commands.addCommand(command, {
+            label,
+            caption: `Open kiloJoule's ${made.title.label.toLowerCase()} view, beside the notebook`,
+            execute: () => alone(kinds.length + index),
+          });
+          palette?.addItem({ command, category: "kiloJoule" });
+        }
+        // a file saved or made may be a settings file, or what a step waits for
+        let soon;
+        app.serviceManager.contents.fileChanged.connect(() => {
+          clearTimeout(soon);
+          soon = setTimeout(() => session.views.some((view) => view.isVisible) && session.refresh(), 500);
+        });
+        for (let index = 1; index < kinds.length + 2; index++) panel.content.collapse(index); // the formulas have the room until another is asked for
         app.shell.add(panel, "right", { rank: 900, type: "kiloJoule" });
         // for a test to see, and to ask through
         // @ts-ignore

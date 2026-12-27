@@ -103,7 +103,7 @@ In any notebook, without the extension, `kj.gallery.search("arrow")` lists the p
 
 ## Checking and turning in homework
 
-Open **Homework** under the other views, with the notebook you're working on open. Click a step to run it. It runs in the terminal, where you can read what it did. The mark beside a step says how it stands:
+Open **Homework** under the other views, with the notebook you're working on open. Click a step to run it. It runs in the terminal, where you can read what it did. ([In JupyterLab](jupyterlab.md#checking-and-turning-in-homework), the same steps run beside the notebook's kernel.) The mark beside a step says how it stands:
 
 | Mark | Meaning |
 |---|---|

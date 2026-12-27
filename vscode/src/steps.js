@@ -4,6 +4,7 @@
 "use strict";
 
 const vscode = require("vscode");
+const { ago } = require("../media/groups");
 
 /**
  * How a step stands. done: nothing to do. look: it ran, and there's
@@ -262,12 +263,19 @@ async function agreed(message, yes) {
   return (await vscode.window.showWarningMessage(message, { modal: true }, yes)) === yes;
 }
 
-/** A time in words @param {number} time */
-function ago(time) {
-  const then = new Date(time);
-  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
-  const at = then.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return days <= 0 ? `today at ${at}` : days === 1 ? `yesterday at ${at}` : then.toLocaleDateString([], { month: "short", day: "numeric" });
+/**
+ * What runs a step of the list both extensions read (media/groups.js): its `run`, as a command line
+ * @param {{module: string, args: string[], cwd: string, confirm?: {message: string, yes: string}}} run
+ * @param {{python: () => Promise<string>, save: () => Promise<any>, after?: () => any}} how the Python to
+ *   run it with, saving what it reads, and what to do when it's over
+ * @returns {() => Promise<Command | undefined>}
+ */
+function commandOf(run, { python, save, after }) {
+  return async () => {
+    if (run.confirm && !(await agreed(run.confirm.message, run.confirm.yes))) return undefined;
+    await save();
+    return { program: await python(), args: ["-P", "-m", run.module, ...run.args], cwd: run.cwd, after };
+  };
 }
 
-module.exports = { StepsView, ago, agreed };
+module.exports = { StepsView, ago, agreed, commandOf };

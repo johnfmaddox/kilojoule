@@ -5,8 +5,10 @@
 Then it tries the Formulas, Snippets and Figures views of kiloJoule's JupyterLab
 extension (jupyterlab/), in JupyterLab's interface and in Jupyter Notebook's
 (``--only views`` for these alone): a search, the formula picked with its
-math drawn, a cell inserted from each view, and the Tab stops of what's
-inserted, with the keys pressed as a person would.
+math drawn, a cell inserted from each view, the Tab stops of what's
+inserted, with the keys pressed as a person would, and what the Settings and
+Homework views show where there's no Python but the browser's.
+tools/test_lab.py tries those two in a JupyterLab server.
 
 Needs Playwright with a browser (``pip install playwright``, ``playwright
 install chromium``) and the network, since the site takes Pyodide from its
@@ -152,6 +154,43 @@ TRY = """() => {
 }"""
 
 
+#: window.kjSee(id): a view's groups as the page shows them: [label, note, [[step id, state, label, note], ...]]
+SEE = """() => {
+  window.kjSee = (id) => {
+    const view = document.getElementById(`kilojoule-${id}`);
+    const text = (node, name) => node.querySelector(`:scope > .kj-${name}, :scope > button > .kj-${name}`)?.textContent ?? "";
+    return {
+      said: view.querySelector(".kj-said").hidden ? "" : view.querySelector(".kj-said").textContent,
+      log: view.querySelector(".kj-log pre")?.textContent ?? "",
+      heading: view.querySelector(".kj-log header .kj-label")?.textContent ?? "",
+      groups: [...view.querySelectorAll(".kj-group")].map(group => [
+        text(group.querySelector("header"), "label"), text(group.querySelector("header"), "note"),
+        [...group.querySelectorAll("li")].map(row => [row.dataset.step, row.dataset.state, text(row, "label"), text(row, "note")]),
+      ]),
+    };
+  };
+}"""
+
+
+def list_problems(page):
+    """Try the Settings and Homework views where Python runs in the browser; what's wrong, as lines of text"""
+    found = []
+    page.evaluate(SEE)
+
+    def shown(view, test, what):
+        page.evaluate(f"window.kjLab.session.app.commands.execute('kilojoule:{view}')")
+        try:
+            page.wait_for_function(f"(() => {{ const seen = window.kjSee('{view}'); return {test}; }})()", timeout=60_000)
+        except Exception:
+            seen = page.evaluate(f"window.kjSee('{view}')")
+            found.append(f"{what}: {json.dumps(seen)[:500]}")
+
+    # the notebook's settings are read where it is; a step that starts another Python can't run here, and says so
+    shown("settings", "seen.groups[0]?.[0] === 'This notebook' && seen.groups.at(-1)[0] === 'No file yet'", "the Settings view doesn't list the notebook")
+    shown("homework", "seen.groups.length === 0 && seen.said.includes(\"a browser's Python can't\")", "the Homework view doesn't say why it can't check")
+    return found
+
+
 def stop_problems(page):
     """Try the Tab stops in the notebook `VIEWS` left open, pressing the keys; what's wrong, as lines of text"""
     found = []
@@ -227,8 +266,15 @@ def stop_problems(page):
     page.evaluate(r"""window.kjTry.cells(['f(${1:a}, ${2:b})$0'])""")
     page.wait_for_timeout(150)
     keys.type("pr")
-    page.evaluate("window.kjLab.session.app.commands.execute('completer:invoke-notebook')")
-    page.wait_for_selector(".jp-Completer:not(.lm-mod-hidden) .jp-Completer-item", timeout=60_000)
+    for _ in range(30):  # JupyterLab gives a kernel a second to answer, and a busy one takes longer: asked again
+        page.evaluate("window.kjLab.session.app.commands.execute('completer:invoke-notebook')")
+        try:
+            page.wait_for_selector(".jp-Completer:not(.lm-mod-hidden) .jp-Completer-item", timeout=6_000)
+            break
+        except Exception:
+            continue
+    else:
+        return [*found, "JupyterLab's completions never came, to try the stops with"]
     keys.press("Tab")
     now = cell()
     check("Tab left a stop with completions open", now["stop"] == 1 and page.is_visible(".jp-Completer"), now)
@@ -365,6 +411,7 @@ def main():
             try:
                 found = view_problems(page.evaluate(VIEWS))
                 found += stop_problems(page)
+                found += list_problems(page)
             except Exception as error:  # what it waited for and didn't see
                 found = [str(error).splitlines()[0]]
             failed += bool(found)

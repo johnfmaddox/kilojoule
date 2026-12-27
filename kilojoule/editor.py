@@ -31,6 +31,8 @@ from .snippets._syntax import text_of as snippet_text
 PROTOCOL = 1
 #: the comm's name, in a notebook's kernel
 COMM = "kilojoule.editor"
+#: the command lines an editor may start beside a notebook's kernel (``run``)
+RUNNABLE = ("kilojoule.homework", "kilojoule.course")
 
 METHODS = {}
 
@@ -52,6 +54,8 @@ class Session:
         self.live = live
         self.folder = None
         self.setup = None
+        self.stamp = None  # in a kernel: what the notebook had set up at the last answer
+        self.runs = {}  # the command lines started for it, by number
         self.files = ()  # its settings files, and when each last changed
         self.prefix = "kj.formulas"
         self.messages = []
@@ -62,7 +66,8 @@ def _hello(session):
     import kilojoule
 
     return {"protocol": PROTOCOL, "version": kilojoule.__version__, "python": sys.executable,
-            "folder": os.path.dirname(kilojoule.__file__)}
+            "folder": os.path.dirname(kilojoule.__file__),
+            "runs": sys.platform != "emscripten"}  # whether this Python can start another (``run``): not in a browser
 
 
 # ------------------------------------------------------------ the notebook
@@ -156,7 +161,7 @@ def _context(session, folder=None, cells=()):
 
     prefix, setup = read_cells(cells)
     if session.live:
-        return _live_context(session, prefix)
+        return _live_context(session, prefix, setup)
     changed = False
     messages = []
     if folder and folder != session.folder and os.path.isdir(folder):
@@ -189,16 +194,19 @@ def _context(session, folder=None, cells=()):
             "messages": session.messages}
 
 
-def _live_context(session, prefix):
+def _live_context(session, prefix, setup):
     """The same answer in the notebook's kernel, where ``setup()`` has run
     or will: nothing is set up, reloaded or moved. ``changed`` says the
-    notebook has changed what the formulas show since the last answer."""
+    notebook has changed what the formulas show since the last answer.
+    The kernel's folder and the ``setup()`` line as written are kept, for
+    the settings that apply (``settings.show``)."""
     from kilojoule import params
     from kilojoule.formulas._sets import library
 
     now = (os.getcwd(), repr(params["formulas.textbooks"]), sum(len(s.formulas) for s in library.sets().values()))
-    changed = now != session.setup or (prefix or "kj.formulas") != session.prefix
-    session.setup, session.prefix = now, prefix or "kj.formulas"
+    changed = now != session.stamp or (prefix or "kj.formulas") != session.prefix
+    session.stamp, session.prefix = now, prefix or "kj.formulas"
+    session.folder, session.setup = now[0], setup
     session.messages = []  # the notebook's own setup() said what there was to say
     return {"changed": changed, "prefix": session.prefix, "imported": prefix is not None,
             "messages": session.messages}
@@ -485,6 +493,133 @@ def _course(session, folder):
     return course.status(folder)
 
 
+@_method("homework.made")
+def _made(session, folder):
+    """The ``Submission`` folder in `folder`, where what's turned in is
+    put: ``made``, its path; ``when`` it was last written (milliseconds
+    since 1970; 0 for never); and ``first``, a file in it"""
+    from pathlib import Path
+
+    made = Path(folder) / "Submission"
+    try:
+        names = sorted(f.name for f in made.iterdir())
+        when = made.stat().st_mtime * 1000
+    except OSError:
+        return {"made": str(made), "when": 0, "first": ""}
+    return {"made": str(made), "when": when, "first": names[0] if names else ""}
+
+
+# ------------------------------------------------------------ beside a kernel
+# What an editor with no files or programs of its own asks of a notebook's
+# kernel: JupyterLab's extension, which runs in a browser.
+
+
+@_method("notebook.place")
+def _place(session, path):
+    """Where this Python finds the notebook JupyterLab calls `path`, which
+    is counted from the folder JupyterLab shows: its ``path`` and
+    ``folder`` here, and ``root``, that folder JupyterLab shows (``None``
+    if the notebook isn't in one by those names)
+
+    :raises FileNotFoundError: if it isn't in the kernel's folder, nor
+        where the kernel was started for it
+    """
+    from pathlib import Path, PurePosixPath
+
+    served = PurePosixPath(path)
+    folders = dict.fromkeys(f for f in (os.getcwd(), os.path.dirname(os.environ.get("JPY_SESSION_NAME", ""))) if f)
+    file = next((Path(f, served.name) for f in folders if Path(f, served.name).is_file()), None)
+    if file is None:
+        raise FileNotFoundError(f"{served.name} isn't in its kernel's folder, {os.getcwd()}. "
+                                "Save the notebook, or restart its kernel.")
+    file = file.absolute()
+    above = len(served.parts)
+    same = [os.path.normcase(a) == os.path.normcase(b) for a, b in zip(file.parts[-above:], served.parts)]
+    root = file.parents[above - 1] if len(file.parts) > above and all(same) else None
+    return {"path": str(file), "folder": str(file.parent), "root": str(root) if root else None}
+
+
+@_method("files.there")
+def _there(session, paths):
+    """Whether each of `paths` is there"""
+    return {"there": [os.path.exists(path) for path in paths]}
+
+
+class _Run:
+    """A command line running beside the kernel, and what it has written
+    since it was last read. A thread reads it, so the kernel goes on
+    answering and running cells."""
+
+    def __init__(self, module, args, cwd):
+        import codecs
+        import subprocess
+        import threading
+
+        env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+        if env.get("MPLBACKEND", "").startswith("module://matplotlib_inline"):
+            del env["MPLBACKEND"]  # the kernel's own: it draws in a notebook
+        self.process = subprocess.Popen(
+            [sys.executable, "-P", "-m", module, *args], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.stopped = False
+        self._decode = codecs.getincrementaldecoder("utf-8")("replace").decode
+        self._lock = threading.Lock()
+        self._text = []
+        self._reader = threading.Thread(target=self._read, daemon=True)
+        self._reader.start()
+
+    def _read(self):
+        for chunk in iter(lambda: self.process.stdout.read1(4096), b""):
+            with self._lock:
+                self._text.append(self._decode(chunk))
+
+    def read(self):
+        """What it wrote since the last call, and whether it's over"""
+        done = self.process.poll() is not None and not self._reader.is_alive()
+        with self._lock:
+            text, self._text = "".join(self._text), []
+        return {"text": text.replace("\r\n", "\n"), "done": done,
+                "code": None if self.stopped or not done else self.process.returncode}
+
+    def stop(self):
+        self.stopped = True
+        if self.process.poll() is None:
+            self.process.terminate()
+
+
+@_method("run")
+def _run(session, module, args=(), cwd=None):
+    """Start one of kiloJoule's command lines (`RUNNABLE`) with this
+    Python, as ``python -P -m module args`` in the folder `cwd`, and
+    answer at once with its ``id``. ``run.read`` gives what it writes."""
+    if module not in RUNNABLE:
+        raise ValueError(f"{module} isn't a command line an editor starts: {', '.join(RUNNABLE)}")
+    if sys.platform == "emscripten":
+        raise OSError("A browser's Python can't start another. Use JupyterLab on a computer for this.")
+    number = max(session.runs, default=0) + 1
+    session.runs[number] = _Run(module, [str(a) for a in args], cwd)
+    return {"id": number}
+
+
+@_method("run.read")
+def _read_run(session, id):
+    """What a command line has written since it was last read: ``text``;
+    ``done``, whether it's over; and its exit ``code`` (``None`` while it
+    runs, and if it was stopped). One that's over is forgotten once read."""
+    told = session.runs[id].read()
+    if told["done"]:
+        del session.runs[id]
+    return told
+
+
+@_method("run.stop")
+def _stop_run(session, id):
+    """End a command line that's running"""
+    if id in session.runs:
+        session.runs[id].stop()
+    return {}
+
+
 # ------------------------------------------------------------ the instructor's
 
 
@@ -712,6 +847,27 @@ def _settings_template(session, own=False):
     from kilojoule import settings
 
     return {"text": settings.template(own)}
+
+
+@_method("settings.make")
+def _make_settings(session, path, own=False):
+    """Write a new settings file at `path`, never over one that's there;
+    ``made`` says whether it was written"""
+    from pathlib import Path
+
+    from kilojoule import settings
+    from kilojoule._params import CONFIG_FILE
+
+    file = Path(path)
+    if file.name != CONFIG_FILE:
+        raise ValueError(f"a settings file is named {CONFIG_FILE}")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with open(file, "x", encoding="utf-8") as out:
+            out.write(settings.template(own))
+    except FileExistsError:
+        return {"made": False}
+    return {"made": True}
 
 
 # ------------------------------------------------------------ the server

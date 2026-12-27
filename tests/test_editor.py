@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -352,3 +353,119 @@ def test_in_a_kernel_the_context_leaves_the_notebooks_setup_alone(kernel_comm, t
             "changed": False, "prefix": "kj.formulas", "imported": False, "messages": []}
     finally:
         params._restore(saved)
+
+
+def test_in_a_kernel_the_settings_are_what_the_notebook_set_up(kernel_comm, tmp_path, monkeypatch):
+    # settings.show reads the setup() line as written and the kernel's folder; nothing is set up for it
+    (tmp_path / "kilojoule.toml").write_text('[profiles.lab]\npreset = "heat transfer"\ntextbook = "bergman7"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("KILOJOULE_CONFIG_DIR", str(tmp_path / "config"))
+    saved = params._snapshot()
+    try:
+        kilojoule.setup(profile="lab", quiet=True)  # as the notebook's cell does
+        called = []
+        monkeypatch.setattr(kilojoule, "setup", lambda *args, **kwargs: called.append(args))
+        kernel_comm.ask("context", cells=["import kilojoule as kj\nkj.setup(profile='lab')"])
+        now = kernel_comm.ask("settings.show")
+        assert not called
+        assert [Path(f["path"]).name for f in now["files"]] == ["kilojoule.toml"]
+        assert now["notebook"]["profile"] == "lab" and Path(now["notebook"]["at"]["file"]) == tmp_path / "kilojoule.toml"
+        assert "formulas.textbooks" in [a["key"] for a in now["notebook"]["applied"]]
+        # a notebook with no setup() line has none to show
+        kernel_comm.ask("context", cells=["x = 1"])
+        assert kernel_comm.ask("settings.show")["notebook"] is None
+    finally:
+        params._restore(saved)
+
+
+def test_the_kernel_says_where_the_notebook_is(kernel_comm, tmp_path, monkeypatch):
+    folder = tmp_path / "course" / "HW 1"
+    folder.mkdir(parents=True)
+    (folder / "hw.ipynb").write_text("{}", encoding="utf-8")
+    monkeypatch.chdir(folder)
+    monkeypatch.delenv("JPY_SESSION_NAME", raising=False)
+    place = kernel_comm.ask("notebook.place", path="course/HW 1/hw.ipynb")
+    assert Path(place["path"]) == folder / "hw.ipynb" and Path(place["folder"]) == folder
+    assert Path(place["root"]) == tmp_path
+    # JupyterLab was started in the notebook's own folder
+    assert Path(kernel_comm.ask("notebook.place", path="hw.ipynb")["root"]) == folder
+    # by another name than the folders have: no saying which folder JupyterLab shows
+    assert kernel_comm.ask("notebook.place", path="elsewhere/hw.ipynb")["root"] is None
+    # a notebook that moved the kernel is where the kernel was started for it
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JPY_SESSION_NAME", str(folder / "hw.ipynb"))
+    assert Path(kernel_comm.ask("notebook.place", path="course/HW 1/hw.ipynb")["path"]) == folder / "hw.ipynb"
+    kernel_comm.receive({"content": {"data": {"id": 1, "method": "notebook.place", "params": {"path": "none.ipynb"}}}})
+    assert "isn't in its kernel's folder" in kernel_comm.sent[-1]["error"]
+    assert kernel_comm.ask("files.there", paths=[str(folder / "hw.ipynb"), str(folder / "no.pdf")]) == {"there": [True, False]}
+
+
+def _run_to_the_end(comm, **run):
+    import time
+
+    number = comm.ask("run", **run)["id"]
+    text = ""
+    for _ in range(600):
+        told = comm.ask("run.read", id=number)
+        text += told["text"]
+        if told["done"]:
+            return text, told["code"], number
+        time.sleep(0.1)
+    raise AssertionError(f"still running: {text}")
+
+
+@pytest.mark.skipif(sys.platform == "emscripten", reason="a browser's Python can't start another")
+def test_a_kernel_runs_a_step_beside_itself_and_reads_it_back(kernel_comm, tmp_path):
+    assert kernel_comm.ask("hello")["runs"] is True
+    # a command line that says what's wrong and stops: a folder that's no course's
+    text, code, number = _run_to_the_end(kernel_comm, module="kilojoule.course", args=["update"], cwd=str(tmp_path))
+    assert code == 1 and "isn't inside a course folder" in text and "\r" not in text
+    # over and read: forgotten
+    kernel_comm.receive({"content": {"data": {"id": 1, "method": "run.read", "params": {"id": number}}}})
+    assert "error" in kernel_comm.sent[-1]
+    # only kiloJoule's own
+    kernel_comm.receive({"content": {"data": {"id": 2, "method": "run", "params": {"module": "http.server"}}}})
+    assert "isn't a command line an editor starts" in kernel_comm.sent[-1]["error"]
+
+
+@pytest.mark.skipif(sys.platform == "emscripten", reason="a browser's Python can't start another")
+def test_a_step_that_runs_can_be_stopped(kernel_comm, tmp_path, monkeypatch):
+    # (a stand-in that never ends by itself)
+    (tmp_path / "forever.py").write_text("import time\nprint('started', flush=True)\ntime.sleep(600)\n", encoding="utf-8")
+    monkeypatch.setattr(editor, "RUNNABLE", ("forever",))
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    number = kernel_comm.ask("run", module="forever", cwd=str(tmp_path))["id"]
+    import time
+
+    text = ""
+    for _ in range(300):
+        text += kernel_comm.ask("run.read", id=number)["text"]
+        if "started" in text:
+            break
+        time.sleep(0.1)
+    assert "started" in text
+    kernel_comm.ask("run.stop", id=number)
+    for _ in range(300):
+        told = kernel_comm.ask("run.read", id=number)
+        if told["done"]:
+            break
+        time.sleep(0.1)
+    assert told["done"] and told["code"] is None
+
+
+def test_what_was_made_to_turn_in_and_a_new_settings_file(kernel_comm, tmp_path):
+    assert kernel_comm.ask("homework.made", folder=str(tmp_path)) == {"made": str(tmp_path / "Submission"), "when": 0, "first": ""}
+    (tmp_path / "Submission").mkdir()
+    for name in ("b.html", "a.ipynb"):
+        (tmp_path / "Submission" / name).write_text("", encoding="utf-8")
+    made = kernel_comm.ask("homework.made", folder=str(tmp_path))
+    assert made["first"] == "a.ipynb" and made["when"] > 0
+    # a settings file is written once, and never over one that's there
+    file = tmp_path / "new" / "kilojoule.toml"
+    assert kernel_comm.ask("settings.make", path=str(file)) == {"made": True}
+    assert file.read_text(encoding="utf-8") == kernel_comm.ask("settings.template")["text"]
+    file.write_text("# mine\n", encoding="utf-8")
+    assert kernel_comm.ask("settings.make", path=str(file)) == {"made": False}
+    assert file.read_text(encoding="utf-8") == "# mine\n"
+    kernel_comm.receive({"content": {"data": {"id": 1, "method": "settings.make", "params": {"path": str(tmp_path / "other.toml")}}}})
+    assert "is named kilojoule.toml" in kernel_comm.sent[-1]["error"]

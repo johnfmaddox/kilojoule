@@ -2732,7 +2732,7 @@ Documented in [jupyterlab.md](jupyterlab.md). The choices below are for review; 
 - **In kiloJoule's wheel** (`[tool.setuptools.data-files]`), so `pip install kilojoule` is all there is to it. *Considered:* a package of its own with no requirements, lighter where JupyterLab's Python isn't the kernel's; it can be split off later.
 - **Drawing:** JupyterLab's own Markdown and MathJax, as a notebook's Markdown cell.
 - **Tried in** JupyterLite (JupyterLab's and Jupyter Notebook's interfaces, `tools/test_lite.py`), and by hand in a JupyterLab 4.7 server and Jupyter Notebook 7.7: the views, inserting, a restarted kernel, a notebook without kiloJoule in its cells.
-- Not yet: settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; the Homework and Settings views, which need a terminal and files, so not JupyterLite; a file name for `remoteEntry.js` that changes with its version, so a browser's cache can't hold an old one; a test in a JupyterLab server in CI.
+- Not yet: settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; a file name for `remoteEntry.js` that changes with its version, so a browser's cache can't hold an old one; a test in a JupyterLab server in CI.
 - Tests: `tests/test_jupyterlab.py` (7), `tests/test_editor.py` (the comm), `tools/test_lite.py --only views`.
 
 #### In JupyterLab, step 2 built 2026-12-26: Tab stops
@@ -2748,6 +2748,20 @@ Asked for by the user 2026-12-26. Documented in [jupyterlab.md](jupyterlab.md#us
 - **The setup cell** the views offer is VS Code's now, with the presets as a list.
 - Tried in JupyterLite (both interfaces), a JupyterLab 4.7 server and Jupyter Notebook 7.7, with Chromium. `tools/test_lite.py --only views` presses the keys, and reads every snippet and every formula's call with `parse()` beside what the kernel reads of it.
 - Not tried: Firefox, Safari, a composing keyboard (the keys are left alone while one composes), JupyterLab 4.0.
+
+#### In JupyterLab, step 3 built 2026-12-27: the Homework and Settings views
+
+Asked for by the user 2026-12-26. Documented in [jupyterlab.md](jupyterlab.md#checking-and-turning-in-homework). The choices are for review, with no decision numbers yet.
+
+- **One list, two extensions.** What the two views list moved out of `vscode/src/homework.js` and `settings.js` into `vscode/media/groups.js`: groups, steps, states, notes and tooltips, with what a step does written as data (`run: {module, args, cwd, save, confirm}`, `act: {do: "show", file, line}`). VS Code turns a `run` into a command line for its terminal and JupyterLab into a request to the kernel, so a change to the words or the rules is one change. VS Code's suite passes unchanged. *Considered:* the same lists written again for JupyterLab, which would drift; and built in Python by `kilojoule.editor`, which pytest could check, but which would put the two views' wording in a third place and need times formatted for the reader's own clock.
+- **A step runs beside the kernel** (`run`, `run.read`, `run.stop`): the kernel starts `python -P -m kilojoule.homework …` with its own Python, a thread collects what it writes, and the page asks for it a few times a second. So it needs no terminal and nothing on the server, the Python is the notebook's by construction, and the kernel stays free for cells. Only `kilojoule.homework` and `kilojoule.course` can be started. *Considered:* JupyterLab's terminal, which a hub may turn off, has no way to say a command ended or how, and needs a shell's quoting; and sending each line over the comm from the thread, which rests on a kernel's comms being safe from other threads.
+- **Two names for a file.** `notebook.place` gives the notebook's path in the kernel and the folder JupyterLab shows, worked out from the path JupyterLab knows it by; the extension turns paths one way or the other from that. A file outside that folder (your own settings file, usually) can't be opened in JupyterLab, and the view says where it is.
+- **In a kernel, `settings.show` reads what is.** The kernel's folder and the `setup()` line as written are kept at each `context`; what's applied is what the kernel's settings are, so before the setup cell runs nothing is listed as set.
+- **Left out here:** **Set up the software** (`uv sync` would replace the files of the Python JupyterLab is running in; `uv run jupyter lab` does it at the start); the user's own choice of what to make (no settings of JupyterLab's yet); checking, completing and explaining a settings file as it's written (the file editor has no place for marks without `@codemirror/lint`, which JupyterLab doesn't share).
+- **In JupyterLite** the Settings view works on the browser's files; the Homework view says a browser's Python can't start another.
+- **A command opens its view alone**, the others folded, so four views share one side bar.
+- Tried by `tools/test_lab.py` (new) in a JupyterLab 4.7 server and Jupyter Notebook 7.7 with Chromium: a check, a change seen, Run all, the files made, hand work chosen in JupyterLab's dialog and taken out, the settings listed, a file opened at a line, one written wrong and saved, your own made. `tools/test_lite.py --only views` tries what the two show in JupyterLite. Tests: `tests/test_editor.py` (the kernel's new methods), `tests/test_jupyterlab.py`.
+- Not tried: a course folder's **Get the latest files** and an assignment's steps in JupyterLab (their rules are the ones VS Code's suite tries; the clicks here aren't), **Turn them in…**, a hub, Jupyter Notebook's file editor, a kernel other than ipykernel.
 
 ### 25. Matrices, vectors and tensors
 

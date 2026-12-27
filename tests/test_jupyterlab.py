@@ -54,7 +54,7 @@ def test_jupyterlab_finds_the_extension_where_its_package_says(shipped, script):
 def test_the_wheel_has_every_file_the_extension_loads(shipped, script):
     static = {Path(path).name for path in shipped[f"{FOLDER}/static"]}
     asked = set(re.findall(r'\b(?:script|text)\("([^"]+)"\)', script))
-    assert asked == {"skeleton.js", "page.js", "stops.js", "page.css", "lab.css", "kj.svg"}
+    assert asked == {"skeleton.js", "page.js", "stops.js", "groups.js", "views.js", "page.css", "lab.css", "kj.svg"}
     # and each page's own script, named by its id in skeleton.js
     skeleton = (ROOT / "vscode" / "media" / "skeleton.js").read_text(encoding="utf-8")
     pages = set(re.findall(r'^      id: "(\w+)",$', skeleton, re.MULTILINE))
@@ -65,7 +65,7 @@ def test_the_wheel_has_every_file_the_extension_loads(shipped, script):
 def test_the_pages_are_the_vs_code_extensions_own(shipped):
     # one copy of each: what's fixed for one host is fixed for the other
     for path in shipped[f"{FOLDER}/static"]:
-        assert path.startswith("vscode/media/") or Path(path).name in ("remoteEntry.js", "stops.js", "lab.css")
+        assert path.startswith("vscode/media/") or Path(path).name in ("remoteEntry.js", "stops.js", "views.js", "lab.css")
     page = (ROOT / "vscode" / "media" / "page.js").read_text(encoding="utf-8")
     assert "window.kjHost ?? vscodeHost()" in page
 
@@ -76,8 +76,27 @@ def test_the_extension_and_the_kernel_name_the_same_comm(script):
     listen = _constant(script, "LISTEN")
     compile(listen, "LISTEN", "exec")
     assert "kilojoule.editor.listen()" in listen
-    for method in re.findall(r'\.ask\("([\w.]+)"', script):
+    views = (ROOT / "jupyterlab" / "static" / "views.js").read_text(encoding="utf-8")
+    asked = re.findall(r'\.ask\("([\w.]+)"', script + views)
+    assert {"formulas.find", "snippets.insert", "homework.show", "settings.show", "run"} <= set(asked)
+    for method in asked:
         assert method in editor.METHODS, method
+
+
+def test_the_lists_of_steps_are_the_vs_code_extensions_own(shipped):
+    # groups.js says what the Homework and Settings views list, for both
+    assert "vscode/media/groups.js" in shipped[f"{FOLDER}/static"]
+    groups = (ROOT / "vscode" / "media" / "groups.js").read_text(encoding="utf-8")
+    views = (ROOT / "jupyterlab" / "static" / "views.js").read_text(encoding="utf-8")
+    for source in ("homework.js", "settings.js", "steps.js"):
+        assert 'require("../media/groups")' in (ROOT / "vscode" / "src" / source).read_text(encoding="utf-8")
+    assert "root.kjGroups = made" in groups and "window.kjGroups" in views
+    # every kind of thing a step does, one of the two views here does
+    done = set(re.findall(r'case "([\w-]+)":', views)) | set(re.findall(r'act\.do === "([\w-]+)"', views))
+    named = set(re.findall(r'\bdo: "([\w-]+)"', groups))
+    assert named - {"nothing"} <= done, named - done
+    # and each command line it runs, the kernel will start
+    assert set(re.findall(r'module: "([\w.]+)"', groups)) == set(editor.RUNNABLE)
 
 
 def test_what_it_runs_in_the_kernel_leaves_no_name_there(script, monkeypatch):

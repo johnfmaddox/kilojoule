@@ -9,7 +9,8 @@ const os = require("os");
 const path = require("path");
 const vscode = require("vscode");
 const { findPython, venvPython } = require("./backend");
-const { StepsView, ago, agreed } = require("./steps");
+const { StepsView, agreed, commandOf } = require("./steps");
+const { NO_SOFTWARE, homework: groups } = require("../media/groups");
 
 /**
  * @typedef {import("./steps").Step} Step
@@ -18,7 +19,6 @@ const { StepsView, ago, agreed } = require("./steps");
  */
 
 const UV_GUIDE = "https://docs.astral.sh/uv/getting-started/installation/";
-const NO_SOFTWARE = "Set up the software first";
 
 class Homework {
   /** @param {vscode.ExtensionContext} context @param {import("./view").Session} session */
@@ -63,11 +63,71 @@ class Homework {
     } catch (error) {
       trouble = String(error?.message ?? error);
     }
-    const groups = [];
-    if (course) groups.push(this.courseGroup(course, files, trouble));
-    if (notebook) groups.push(now ? this.notebookGroup(notebook, now) : this.troubleGroup(notebook, trouble));
-    if (now?.assignment) groups.push(this.assignmentGroup(now.assignment, now.turn_in));
-    return groups;
+    const unsaved = !!notebook?.isDirty;
+    const listed = [];
+    if (course) listed.push(this.courseGroup(course, files, trouble));
+    if (notebook) {
+      const file = notebook.uri.fsPath;
+      listed.push(now
+        ? groups.notebookGroup(now, { file, unsaved, handwork: this.handwork(file), format: this.format })
+        : groups.troubleGroup(file, trouble, { do: "choose-python" }));
+    }
+    if (now?.assignment) {
+      const made = path.join(now.assignment, "Submission");
+      const when = modified(made);
+      listed.push(groups.assignmentGroup(now.assignment, now.turn_in, {
+        made, when, first: when ? fs.readdirSync(made)[0] ?? "" : "", handwork: this.handwork(now.assignment), format: this.format }));
+    }
+    return listed.map((group) => ({ ...group, steps: group.steps.map((step) => this.bound(step, notebook)) }));
+  }
+
+  /**
+   * A step of the list both extensions read, as this one does it
+   * @param {any} step @param {vscode.NotebookDocument | undefined} notebook @returns {Step}
+   */
+  bound(step, notebook) {
+    if (step.command || typeof step.act === "function") return step; // this extension's own
+    const { run, act, clear } = step;
+    if (run) step = { ...step, command: commandOf(run, {
+      python: () => findPython(run.save === "notebook" && notebook ? notebook.uri : inside(run.cwd)),
+      save: async () => {
+        if (run.save !== "notebook") await vscode.workspace.saveAll(false);
+        else if (notebook?.isDirty && !(await notebook.save())) throw new Error("The notebook couldn't be saved.");
+      },
+      after: step.id === "update" ? () => (this.software = undefined) : undefined,
+    }) };
+    if (act) step = { ...step, act: () => this.act(act) };
+    return { ...step, clear: clear ? () => this.act(clear) : undefined };
+  }
+
+  /** @param {{do: string, [more: string]: any}} act */
+  async act(act) {
+    switch (act.do) {
+      case "handwork": {
+        const picked = await vscode.window.showOpenDialog({
+          title: "Your hand work", openLabel: "Use This PDF", filters: { PDF: ["pdf"] }, defaultUri: vscode.Uri.file(act.start),
+        });
+        if (picked?.length) await this.memory.update(`handwork:${act.what}`, picked[0].fsPath);
+        break;
+      }
+      case "forget-handwork":
+        await this.memory.update(`handwork:${act.what}`, undefined);
+        break;
+      case "reveal":
+        await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(act.file));
+        break;
+      case "turn-in": {
+        // the student does the uploading, signed in there: nothing is sent from here
+        if (act.confirm && !(await agreed(act.confirm.message, act.confirm.yes))) return;
+        const files = fs.readdirSync(act.folder);
+        await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(path.join(act.folder, files[0] ?? "")));
+        await vscode.env.openExternal(vscode.Uri.parse(act.url));
+        break;
+      }
+      case "choose-python":
+        await vscode.commands.executeCommand("kilojoule.choosePython");
+        break;
+    }
   }
 
   // --------------------------------------------------------- course files
@@ -75,7 +135,7 @@ class Homework {
   /** @param {string} root @param {any} files @param {string} trouble @returns {Group} */
   courseGroup(root, files, trouble) {
     const uv = findUv();
-    /** @type {Step[]} */
+    /** @type {any[]} */
     const steps = [{
       id: "setup", label: "Set up the software", ...this.softwareState(root, uv),
       tooltip: "Installs what the course uses, kiloJoule among it, in the course folder (`uv sync`). "
@@ -87,27 +147,8 @@ class Homework {
         },
       } : { act: () => vscode.env.openExternal(vscode.Uri.parse(UV_GUIDE)) }),
     }];
-    if (fs.existsSync(path.join(root, ".git"))) {
-      const when = files?.fetched ? files.fetched * 1000 : 0;
-      steps.push({
-        id: "update", label: "Get the latest files", always: true,
-        state: files?.behind ? "stale" : Date.now() - when < 20 * 3600e3 ? "done" : "todo",
-        note: trouble === NO_SOFTWARE ? "after the software" : files?.behind ? "there are new files" : when ? ago(when) : "",
-        tooltip: "Brings in what your instructor has added or changed. Your work stays: a file you both changed is kept "
-          + "beside the new one, as `name (mine)`.",
-        command: async () => {
-          if (files?.ahead && !(await agreed(
-            `You've made ${files.ahead === 1 ? "a commit" : `${files.ahead} commits`} in ${path.basename(root)}. Getting the latest `
-            + "files turns that back into changes in your files; nothing in them is lost.", "Get the Latest Files"))) return undefined;
-          await vscode.workspace.saveAll(false);
-          return {
-            program: await findPython(inside(root)), args: ["-P", "-m", "kilojoule.course", "update"], cwd: root,
-            after: () => (this.software = undefined),
-          };
-        },
-      });
-    }
-    return { id: "course", label: "Course files", note: path.basename(root), tooltip: root, steps };
+    if (fs.existsSync(path.join(root, ".git"))) steps.push(groups.updateStep(root, files, trouble));
+    return groups.courseGroup(root, steps);
   }
 
   /** What uv says of the course's .venv, asked again when its files change @param {string} root @param {string | undefined} uv @returns {Standing} */
@@ -135,81 +176,6 @@ class Homework {
     await this.session.restart();
   }
 
-  // --------------------------------------------------------- a notebook
-
-  /** @param {vscode.NotebookDocument} notebook @param {string} trouble @returns {Group} */
-  troubleGroup(notebook, trouble) {
-    const file = notebook.uri.fsPath;
-    /** @type {Step} */
-    const step = trouble === NO_SOFTWARE
-      ? { id: "trouble", label: trouble, icon: "arrow-up", act: () => {} }
-      : { id: "trouble", label: "kiloJoule isn't ready", state: "problem", note: trouble, tooltip: trouble,
-        act: () => vscode.commands.executeCommand("kilojoule.choosePython") };
-    return { id: `notebook:${file}`, label: path.basename(file, ".ipynb"), tooltip: file, steps: [step] };
-  }
-
-  /** @param {vscode.NotebookDocument} notebook @param {any} now what kiloJoule says of it @returns {Group} */
-  notebookGroup(notebook, now) {
-    const file = notebook.uri.fsPath;
-    const made = now.export;
-    /** @param {string} command @param {() => string[]} more */
-    const run = (command, more = () => []) => async () => {
-      if (notebook.isDirty && !(await notebook.save())) throw new Error("The notebook couldn't be saved.");
-      return {
-        program: await findPython(notebook.uri), cwd: path.dirname(file),
-        args: ["-P", "-m", "kilojoule.homework", command, path.basename(file), ...more()],
-      };
-    };
-    /** @type {Step[]} */
-    const steps = [
-      {
-        id: "check", label: "Check my answers", ...checkState(now.check, notebook.isDirty),
-        tooltip: "Runs a copy of the notebook from the top, as **Restart and Run All** does, and says which cells stop and "
-          + "which answers are right. Your notebook is saved first, and isn't changed.",
-        command: run("check"),
-      },
-      this.handworkStep("handwork", file),
-      {
-        id: "export", label: "Make the files to turn in", covers: ["check"], ...exportState(made, notebook.isDirty),
-        ...(now.trouble ? { note: "a PDF needs LaTeX, which isn't here" } : {}),
-        tooltip: "Checks the notebook the same way, then puts it, and "
-          + ({ html: "a page", pdf: "a PDF", both: "a page and a PDF" }[now.format] ?? "a copy")
-          + " anyone can open, in a `Submission` folder beside it." + (now.trouble ? `\n\n${now.trouble}` : ""),
-        command: run("export", () => this.exportArguments(file)),
-      },
-    ];
-    if (made?.files?.length) steps.push(openStep("open", path.join(made.folder, made.files[made.files.length - 1])));
-    // an assignment's notebooks are turned in together
-    if (made?.files?.length && now.turn_in && !now.assignment) {
-      steps.push(turnInStep("turn-in", made.folder, now.turn_in, made.current && !notebook.isDirty));
-    }
-    return { id: `notebook:${file}`, label: path.basename(file, ".ipynb"), note: now.started ? "" : "not started", tooltip: file, steps };
-  }
-
-  /** @param {string} folder @param {any} page where it's turned in @returns {Group} */
-  assignmentGroup(folder, page) {
-    const made = path.join(folder, "Submission");
-    const when = modified(made);
-    /** @type {Step[]} */
-    const steps = [
-      this.handworkStep("handwork-all", folder),
-      {
-        id: "export-all", label: "Make the files for every problem", state: "todo", note: when ? ago(when) : "",
-        tooltip: "Checks each problem's notebook you've started, and puts what to turn in for all of them in one `Submission` folder.",
-        command: async () => {
-          await vscode.workspace.saveAll(false);
-          return {
-            program: await findPython(inside(folder)), cwd: folder,
-            args: ["-P", "-m", "kilojoule.homework", "export", folder, ...this.exportArguments(folder)],
-          };
-        },
-      },
-    ];
-    if (when) steps.push(openStep("open-all", path.join(made, fs.readdirSync(made)[0] ?? "")));
-    if (when && page) steps.push(turnInStep("turn-in-all", made, page, true));
-    return { id: `assignment:${folder}`, label: "The whole assignment", note: path.basename(folder), tooltip: folder, steps };
-  }
-
   // --------------------------------------------------------- hand work
 
   /** The hand work chosen for a notebook or an assignment, if it's still there @param {string} what */
@@ -218,81 +184,9 @@ class Homework {
     return typeof file === "string" && fs.existsSync(file) ? file : undefined;
   }
 
-  /** @param {string} id @param {string} what @returns {Step} */
-  handworkStep(id, what) {
-    const chosen = this.handwork(what);
-    /** @param {string | undefined} file */
-    const keep = (file) => this.memory.update(`handwork:${what}`, file);
-    return {
-      id, label: chosen ? "Hand work" : "Add hand work…", icon: "file-pdf", input: true, note: chosen ? path.basename(chosen) : "if you have any",
-      tooltip: "A PDF of the worksheet with your hand work on it, written on a tablet or scanned. Each part's pages go with that part.",
-      act: async () => {
-        const picked = await vscode.window.showOpenDialog({
-          title: "Your hand work", openLabel: "Use This PDF", filters: { PDF: ["pdf"] },
-          defaultUri: vscode.Uri.file(chosen ? path.dirname(chosen) : id === "handwork" ? path.dirname(what) : what),
-        });
-        if (picked?.length) await keep(picked[0].fsPath);
-      },
-      clear: chosen ? () => keep(undefined) : undefined,
-    };
-  }
-
-  /** @param {string} what */
-  exportArguments(what) {
-    const handwork = this.handwork(what);
-    return [...(this.format ? ["--format", this.format] : []), ...(handwork ? ["--handwork", handwork] : [])];
-  }
-
   dispose() {
     this.view.dispose();
   }
-}
-
-/** @param {any} check @param {boolean} unsaved @returns {Standing} */
-function checkState(check, unsaved) {
-  if (!check) return { state: "todo", note: "" };
-  const found = [
-    check.errors ? `${check.errors} ${check.errors === 1 ? "cell" : "cells"} stopped` : "",
-    check.answers ? `${check.right} of ${check.answers} right` : check.errors ? "" : "runs from the top",
-  ].filter(Boolean).join(", ");
-  if (!check.current || unsaved) return { state: "stale", note: `changed since: ${found}` };
-  return { state: check.errors || check.right < check.answers ? "look" : "done", note: found };
-}
-
-/** @param {any} made @param {boolean} unsaved @returns {Standing} */
-function exportState(made, unsaved) {
-  if (!made) return { state: "todo", note: "" };
-  const when = ago(Date.parse(made.when));
-  return made.current && !unsaved ? { state: "done", note: when } : { state: "stale", note: `something changed since ${when}` };
-}
-
-/** @param {string} id @param {string} file @returns {Step} */
-function openStep(id, file) {
-  return {
-    id, label: "Show the files", icon: "folder-opened", tooltip: `Opens the folder to upload them from: \`${path.dirname(file)}\``,
-    act: () => vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(file)),
-  };
-}
-
-/**
- * Opens the page to upload the files to, and their folder. The student does
- * the uploading, signed in there: nothing is sent from here.
- * @param {string} id @param {string} folder @param {{url: string, own: boolean}} page
- * @param {boolean} current whether the files are of the notebook as it is @returns {Step}
- */
-function turnInStep(id, folder, page, current) {
-  const site = vscode.Uri.parse(page.url).authority;
-  return {
-    id, label: "Turn them in…", icon: "cloud-upload", note: page.own ? site : `${site}: find the assignment there`,
-    tooltip: `Opens \`${page.url}\`, and the folder with the files to upload to it.`,
-    act: async () => {
-      if (!current && !(await agreed("The notebook has changed since these files were made. Make them again to turn in what's in it now.",
-        "Turn In the Old Files"))) return;
-      const files = fs.readdirSync(folder);
-      await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(path.join(folder, files[0] ?? "")));
-      await vscode.env.openExternal(vscode.Uri.parse(page.url));
-    },
-  };
 }
 
 /** @param {string} file */

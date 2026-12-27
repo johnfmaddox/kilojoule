@@ -9,6 +9,7 @@ const path = require("path");
 const vscode = require("vscode");
 const { Checker, range } = require("./checks");
 const { StepsView } = require("./steps");
+const { settings: groups } = require("../media/groups");
 
 /**
  * @typedef {import("./steps").Step} Step
@@ -20,7 +21,6 @@ const FILES = NAMES.map((name) => ({ scheme: "file", pattern: `**/${name}` }));
 const KINDS = {
   table: vscode.CompletionItemKind.Module, key: vscode.CompletionItemKind.Property, value: vscode.CompletionItemKind.Value,
 };
-const ICONS = { profiles: "bookmark", conventions: "law", homework: "checklist", problems: "library", grading: "edit" };
 
 class Settings {
   /**
@@ -52,54 +52,28 @@ class Settings {
   async read() {
     const { uri, cells, document } = this.target;
     if (!uri && !vscode.workspace.workspaceFolders?.length) return [];
-    let now;
+    let listed;
     try {
       await this.kilojoule.use(uri, cells);
-      now = await this.kilojoule.ask("settings.show");
+      const folder = uri?.scheme === "file" ? path.dirname(uri.fsPath) : vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      listed = groups.groups(await this.kilojoule.ask("settings.show"), { notebook: document?.uri.fsPath, folder });
     } catch (error) {
-      const why = String(error?.message ?? error);
-      return [{ id: "trouble", label: "Settings", steps: [{
-        id: "trouble", label: "kiloJoule isn't ready", state: "problem", note: why, tooltip: why,
-        act: () => vscode.commands.executeCommand("kilojoule.choosePython") }] }];
+      listed = groups.trouble(String(error?.message ?? error), { do: "choose-python" });
     }
-    const groups = now.files.map((file) => fileGroup(file));
-    if (document) groups.unshift(this.notebookGroup(document, now.notebook));
-    /** @type {Step[]} */
-    const missing = [];
-    const folder = uri?.scheme === "file" ? path.dirname(uri.fsPath) : vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-    if (folder && !now.files.some((f) => !f.own))
-      missing.push({ id: "new-course", label: "Make one for this folder…", icon: "new-file", note: "units, a textbook, homework",
-        tooltip: `Settings for the notebooks in \`${folder}\` and the folders in it, to be used by those that name its profile.`,
-        act: () => this.make(path.join(folder, "kilojoule.toml"), false) });
-    if (!now.files.some((f) => f.own))
-      missing.push({ id: "new-own", label: "Make my own…", icon: "account", note: "how results look, in every notebook",
-        tooltip: `Your own settings, for every notebook on this computer: \`${now.own}\``, act: () => this.openOwn() });
-    if (missing.length) groups.push({ id: "new", label: "No file yet", steps: missing });
-    return groups;
+    // each step of the list both extensions read, as this one does it
+    return listed.map((group) => ({ ...group, steps: group.steps.map((step) => ({ ...step, act: () => this.act(step.act, document) })) }));
   }
 
-  /** What the notebook's setup() line gives it @param {vscode.NotebookDocument} document @param {any} now @returns {Group} */
-  notebookGroup(document, now) {
-    /** @type {Step[]} */
-    const steps = [];
-    const setup = () => showSetup(document);
-    if (!now) {
-      steps.push({ id: "setup", label: "No setup() line yet", icon: "info", note: "insert the setup cell",
-        tooltip: "Until the notebook has one, kiloJoule's defaults apply.", act: () => this.session.insertSetup() });
-    } else {
-      if (now.profile)
-        steps.push(now.at
-          ? { id: "profile", label: `Profile ${now.profile}`, icon: "bookmark", note: `from ${short(now.at.file)}`,
-            tooltip: `\`${now.at.file}\``, act: () => show(now.at.file, now.at.line) }
-          : { id: "profile", label: `Profile ${now.profile}`, state: "look", note: "no settings file here defines it",
-            tooltip: "`setup()` warns, and goes on with the preset's defaults. Click to see the line.", act: setup });
-      for (const { key, value, doc, source, at } of now.applied)
-        steps.push({ id: `set:${key}`, label: key, icon: "symbol-property", note: value,
-          tooltip: `${doc}\n\nFrom ${source === "profile" ? `the profile \`${now.profile}\`` : source === "preset" ? `the preset \`${now.preset}\``
-            : source === "setup()" ? "the notebook's `setup()`" : source || "kiloJoule"}.`,
-          act: at ? () => show(at.file, at.line) : setup });
+  /** @param {{do: string, [more: string]: any}} act @param {vscode.NotebookDocument | undefined} document */
+  act(act, document) {
+    switch (act.do) {
+      case "show": return show(act.file, act.line);
+      case "setup-line": return document && showSetup(document);
+      case "insert-setup": return this.session.insertSetup();
+      case "make": return this.make(act.file, act.own);
+      case "choose-python": return vscode.commands.executeCommand("kilojoule.choosePython");
     }
-    return { id: "notebook", label: "This notebook", note: path.basename(document.uri.fsPath, ".ipynb"), tooltip: document.uri.fsPath, steps };
+    return undefined;
   }
 
   /** Write a new settings file and open it @param {string} file @param {boolean} own */
@@ -180,32 +154,6 @@ class Settings {
     for (const w of this.watching) w.dispose();
   }
 }
-
-/** A settings file's group: what's wrong with it, then what's in it @param {any} file @returns {Group} */
-function fileGroup(file) {
-  const id = (what) => `${file.path}:${what}`;
-  const wrong = file.findings.length;
-  /** @type {Step[]} */
-  const steps = file.findings.map((f, n) => ({
-    id: id(`finding${n}`), label: `Line ${f.start[0] + 1}`, state: f.severity === "error" ? "problem" : "look", note: f.message,
-    tooltip: escaped(f.message), act: () => show(file.path, f.start[0]) }));
-  for (const s of file.sections) {
-    const [kind, name] = s.path;
-    steps.push({
-      id: id(s.name), label: kind === "profiles" ? `Profile ${name}` : kind === "conventions" ? `Convention ${name}` : `[${s.name}]`,
-      icon: s.applies ? ICONS[kind] ?? "settings" : "circle-slash", note: s.applies ? s.text : "does nothing here",
-      tooltip: s.applies ? `\`${s.text}\`` : "See what's wrong with this file, above.", act: () => show(file.path, s.line) });
-  }
-  if (!steps.length) steps.push({ id: id("empty"), label: "Nothing set", icon: "dash", act: () => show(file.path, 0) });
-  return { id: `file:${file.path}`, label: file.own ? "My own settings" : short(file.path),
-    note: wrong ? `${wrong} to look at` : file.own ? "every notebook" : "", tooltip: file.path, steps };
-}
-
-/** Text as Markdown shows it, brackets and all @param {string} text */
-const escaped = (text) => text.replace(/[\\`*_{}[\]()#+.!|<>-]/g, "\\$&");
-
-/** A settings file by its folder's name @param {string} file */
-const short = (file) => `${path.basename(path.dirname(file))}/${path.basename(file)}`;
 
 /** @param {vscode.TextDocument} document */
 const ours = (document) => document.uri.scheme === "file" && NAMES.includes(path.basename(document.uri.fsPath));
