@@ -1,9 +1,10 @@
 # The VS Code extension
 
-kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing, and takes homework from the course's files to what you turn in. It has four views:
+kiloJoule's extension for VS Code puts formulas and ready-made code in the notebook you're writing, and takes homework from the course's files to what you turn in. It has five views:
 
 - **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
 - **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
+- **Figures** has the parts of a schematic or a cycle diagram, each shown as it's drawn.
 - **Homework** has the steps for a course's homework, each run with a click.
 - **Settings** shows the `kilojoule.toml` files that apply to the notebook, and helps to write them.
 
@@ -15,7 +16,7 @@ It isn't on the Marketplace yet. From a clone of kiloJoule's repository:
 
 ```bash
 python tools/build_vscode.py
-code --install-extension dist/kilojoule-0.5.0.vsix
+code --install-extension dist/kilojoule-0.6.0.vsix
 ```
 
 or choose **Install from VSIX…** in the Extensions view's `…` menu. The same command makes `kilojoule-instructor-0.2.0.vsix`, a second extension for instructors: see [building and publishing](#building-and-publishing).
@@ -83,6 +84,22 @@ plt.show()$0
 - One with the same file name as one of kiloJoule's replaces it.
 
 A file with a mistake in it is left out, and the view says what's wrong with it.
+
+## Drawing a figure
+
+Open **Figures** under the snippets, or choose **Find a Figure Part** in the command palette. It shows a picture of each part [`kj.figures`](figures.md) draws: solids and fluids, arrows, labels and dimensions, and the turbines, pumps and pipes of a cycle diagram. The first few are whole figures to change into yours.
+
+| Button | Keys | What it does |
+|---|---|---|
+| **Insert cell** | Enter, or a double click | a new cell that draws the figure in the picture |
+| **Part at cursor** | Ctrl+Enter | the part alone, in a figure you've started |
+| **Copy part** | | the part alone, to paste |
+
+So start with **Insert cell**, then put the cursor on the next line of that cell and add parts with **Part at cursor**. Tab goes from one place or label to fill in to the next.
+
+A part alone is drawn on `ax`, the canvas, or added to `d`, the cycle diagram, as in the cells **Insert cell** makes. If your figure calls them something else, change the name. The names your notebook has for kiloJoule and `kj.figures` are used, and imports it doesn't have are added.
+
+In any notebook, without the extension, `kj.gallery.search("arrow")` lists the parts and `kj.gallery.get("tube")` shows one to copy.
 
 ## Checking and turning in homework
 
@@ -173,4 +190,4 @@ The view follows the `grading.toml` you opened last, or the one above the file y
 
 ## Where they go
 
-The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas or Snippets opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.
+The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas, Snippets or Figures opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.

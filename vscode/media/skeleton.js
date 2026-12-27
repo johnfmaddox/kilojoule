@@ -1,7 +1,7 @@
 // @ts-check
 // The pages' HTML, the same in every host: VS Code's extension takes it with
 // require(), JupyterLab's from window.kjSkeleton. A page's own script
-// (formulas.js, snippets.js) fills it in; page.js has what they share.
+// (formulas.js, snippets.js, figures.js) fills it in; page.js has what they share.
 (function (root, make) {
   // @ts-ignore
   if (typeof module === "object" && module.exports) module.exports = make();
@@ -41,6 +41,13 @@
       use: `<div class="line checks">
         <label id="withExample" title="Put a cell that defines the example's values first, so it runs as it is"><input id="example" type="checkbox"> With example data</label>
       </div>`,
+    },
+    figures: {
+      id: "figures",
+      title: "Figures",
+      placeholder: "tube, arrow, turbine…",
+      search: "",
+      use: `<p class="hint"><b>Insert cell</b> makes a figure like the one below. The part alone goes in a figure you've started.</p>`,
     },
   };
 

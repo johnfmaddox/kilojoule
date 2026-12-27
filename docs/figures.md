@@ -71,6 +71,8 @@ Metal and masonry have the ANSI section lines for steel (pairs) and brick (singl
 
 Each arrow and material differs from the others by its shape or pattern as well as its color, so a figure still reads when it's printed in grayscale.
 
+To see each part drawn, with its code to insert or copy, open the [VS Code extension's Figures view](editor.md#drawing-a-figure), or run `kj.gallery.search()` and `kj.gallery.get("tube")` in a notebook.
+
 ## Cycle diagrams
 
 Importing kiloJoule's cycle components makes the style [schemdraw](https://schemdraw.readthedocs.io)'s default, so a plain `schemdraw.Drawing()` made after that has it, circuits included, with 12 pt labels. Settings you made before the import are kept. For schemdraw's own look (2 pt black lines, 14 pt sans-serif), call `schemdraw.config()` after the import.

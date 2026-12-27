@@ -234,6 +234,51 @@ test("a course's own snippet is listed", async () => {
   }
 });
 
+// ------------------------------------------------------------- figures
+
+test("every figure part's page is drawn, with its picture in the list", async () => {
+  await open("p1.ipynb", [SETUP]);
+  await vscode.commands.executeCommand("kilojoule.figures.open");
+  const p = page(api.figures);
+  await p.ask({ type: "find", asked: 1, state: { text: "" } });
+  const { figures, total } = p.last("found");
+  assert.strictEqual(figures.length, total);
+  const wrong = [];
+  for (const { id, picture } of figures) {
+    const s = await api.figures.show(id);
+    if (!picture.startsWith("data:image/png") || !/<code/.test(s.code) || !/<h2/.test(s.head)) wrong.push(id);
+  }
+  assert.deepStrictEqual(wrong, []);
+});
+
+test("a part goes in a new cell as a figure of its own", async () => {
+  const editor = await open("p2.ipynb", [SETUP]);
+  editor.selections = [new vscode.NotebookRange(0, 1)];
+  const p = page(api.figures);
+  await p.ask({ type: "insert", where: "cell", id: "tube" });
+  assert.strictEqual(editor.notebook.cellCount, 2);
+  assert.match(textOf(editor, 1), /^fs = kj\.figures\nfs\.use_style\(\)\n\nfig, ax = fs\.canvas\(3, 3\)\nfs\.tube\(ax, /);
+  await p.ask({ type: "insert", where: "cell", id: "metal" });
+  assert.match(textOf(editor, 2), /^fig, ax = fs\.canvas\(/); // the notebook has the rest now
+});
+
+test("at the cursor it's the part alone, indented as the figure is", async () => {
+  const editor = await open("p3.ipynb", [SETUP, "from kilojoule.schemdraw import thermo\nwith kj.figures.drawing() as d:\n    "]);
+  editor.selections = [new vscode.NotebookRange(1, 2)];
+  await vscode.commands.executeCommand("notebook.cell.edit");
+  const text = await until(() => vscode.window.activeTextEditor?.document === editor.notebook.cellAt(1).document
+    && vscode.window.activeTextEditor, "the cell's editor");
+  text.selection = new vscode.Selection(2, 4, 2, 4);
+  await page(api.figures).ask({ type: "insert", where: "cursor", id: "turbine" });
+  assert.match(textOf(editor, 1), /as d:\n    turbine = d\.add\(thermo\.Turbine\(\)[^\n]*\)$/);
+  assert.match(await api.figures.copy({ id: "tube" }), /^kj\.figures\.tube\(ax, /);
+  if (process.env.KJ_TEST_HOLD === "figures") {
+    await vscode.commands.executeCommand("kilojoule.figures.open");
+    await vscode.commands.executeCommand("kilojoule.figures.openTab");
+  }
+  await hold("figures");
+});
+
 // ------------------------------------------------------------ homework
 
 /** A step as the view shows it now */

@@ -184,6 +184,7 @@ SETUP_CELL = "import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup(
     (["%matplotlib inline\nimport matplotlib.pyplot as plt"], {"plt"}, None),
     (["import kilojoule"], {"kj"}, "kilojoule"),
     (["from kilojoule import *", "import numpy", "import broken("], set(), None),
+    (["import numpy as np\nfor x in np.arange(3):\n    "], {"np"}, None),  # not finished
 ])
 def test_a_notebooks_imports(cells, have, name):
     assert editor.read_imports(cells) == (have, name)
@@ -211,6 +212,29 @@ def test_a_snippet_is_inserted_as_the_notebook_needs_it(session):
     assert "t = kilo.Variable('min')" in renamed["text"] and "kj." not in renamed["snippet"]
     inside, = ask(session, "snippets.insert", id="integrate", cells=[SETUP_CELL], example=True, cursor=True)["cells"]
     assert inside["text"].startswith("Qdot_0 = ") and "%%showcalc" not in inside["text"]
+
+
+# ---------------------------------------------------------------- figures
+
+
+def test_figure_parts_are_found_and_shown(session):
+    found = ask(session, "figures.find", text="tube")
+    assert "tube" in [p["id"] for p in found["figures"]] and found["total"] == len(kilojoule.gallery.ids())
+    assert all(p["picture"].startswith("data:image/png;base64,") for p in found["figures"])
+    tube = ask(session, "figures.show", id="tube")
+    assert tube["code"].startswith("```python\nfs.tube(ax, (1.5, 1.5)") and not tube["whole"]
+    assert ask(session, "figures.show", id="cycle")["whole"]
+
+
+def test_a_part_is_inserted_whole_or_alone(session):
+    whole, = ask(session, "figures.insert", id="tube", cells=[SETUP_CELL])["cells"]
+    assert whole["text"].startswith("fs = kj.figures\nfs.use_style()\n\nfig, ax = fs.canvas(3, 3)\nfs.tube(")
+    alone, = ask(session, "figures.insert", id="tube", cells=[SETUP_CELL, whole["text"]], whole=False)["cells"]
+    assert alone["text"].startswith("fs.tube(ax, (1.5, 1.5), 2.2") and "${2:2.2}" in alone["snippet"]
+    # in a block with nothing in it yet, which isn't Python until it has
+    started = "from kilojoule.schemdraw import thermo\nfs = kj.figures\nwith fs.drawing() as d:\n    "
+    pump, = ask(session, "figures.insert", id="pump", cells=[SETUP_CELL, started], whole=False)["cells"]
+    assert pump["text"].startswith("pump = d.add(thermo.Pump()")
 
 
 def test_the_settings_show_what_applies_and_where_it_is(session, tmp_path):

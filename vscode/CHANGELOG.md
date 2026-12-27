@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- The Figures view: a picture of each part of a schematic or a cycle diagram. Insert one as a figure in a new cell, or add the part alone to a figure you've started.
+- Code inserted in a cell that isn't finished no longer repeats the cell's own imports.
+
 ## 0.5.0
 
 - Shares its step lists and file checks with a second extension, kiloJoule for Instructors, which needs this version.

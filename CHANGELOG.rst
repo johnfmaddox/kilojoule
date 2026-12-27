@@ -244,6 +244,12 @@ kiloJoule now needs Python 3.14.
 - ``thermo.Pipe`` follows its drawing's line weight, color and type
   (``d.config(lw=1, color="gray", fontsize=10)``), as the other
   components do; it was always 2 pt black with 14 pt labels.
+- A gallery of the parts of a figure (``kj.gallery``): the solids,
+  fluids, arrows, labels and dimensions of ``kj.figures``, the cycle
+  components, and a few whole figures, each with its picture and code.
+  The VS Code extension's Figures view (0.6.0) shows them and inserts a
+  figure in a new cell, or a part alone at the cursor. See
+  docs/editor.md.
 - A JupyterLab extension, which comes with kiloJoule: the VS Code
   extension's Formulas and Snippets views beside the notebook, in
   JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the

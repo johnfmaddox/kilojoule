@@ -251,7 +251,7 @@ kiloJoule is made for courses as well as for calculations. The solution notebook
 
 ### In VS Code
 
-kiloJoule's extension for VS Code searches the formulas beside the notebook and inserts the one you pick. It has more than 20 snippets to start from, for plots, property diagrams, tables, and solver and optimizer cells. See [The VS Code extension](editor.md).
+kiloJoule's extension for VS Code searches the formulas beside the notebook and inserts the one you pick. It has more than 20 snippets to start from, for plots, property diagrams, tables, and solver and optimizer cells, and a gallery of parts for schematics and cycle diagrams. See [The VS Code extension](editor.md).
 
 :::{container} kj-picture
 ![The Formulas view beside a notebook: a search for "cylinder cross flow", and the Churchill-Bernstein correlation inserted and calculated](../vscode/images/formulas.png)

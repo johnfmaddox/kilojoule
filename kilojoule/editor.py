@@ -68,15 +68,20 @@ def _hello(session):
 # ------------------------------------------------------------ the notebook
 
 
-def _parsed(cells):
+def _parsed(cells, unfinished=False):
     """The syntax tree of each code cell that can be read, its magics left
-    out"""
+    out
+
+    :param unfinished: also each line that can be read alone of a cell that
+        can't be, such as one with a ``with`` block still to be filled in
+    """
     for text in cells:
         text = "\n".join("" if line.lstrip().startswith(("%", "!")) else line for line in text.splitlines())
         try:
             yield ast.parse(text)
         except (SyntaxError, ValueError):
-            continue
+            if unfinished:
+                yield from _parsed(line.strip() for line in text.splitlines())
 
 
 def read_imports(cells):
@@ -87,7 +92,7 @@ def read_imports(cells):
 
     lines = {line: name for line, name in IMPORTS.values()}
     have, kilojoule_name = set(), None
-    for tree in _parsed(cells):
+    for tree in _parsed(cells, unfinished=True):
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for name in node.names:
@@ -371,8 +376,6 @@ def _find_snippets(session, text=""):
 def _show_snippet(session, id):
     """A snippet, as Markdown, and what its example gives: a picture as
     data an ``<img>`` shows, or Markdown"""
-    import base64
-
     from kilojoule import snippets
     from kilojoule.assignments._markdown import _display_math
 
@@ -389,7 +392,7 @@ def _show_snippet(session, id):
         if kind == "text/markdown":
             markdown = _display_math(path.read_text(encoding="utf-8"))
         else:
-            picture = f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
+            picture = _picture(path)
     return {"id": s.id, "name": s.name, "category": s.category, "head": f"## {s.name}\n\n{s.description}",
             "code": f"```python\n{s.text}\n```", "tail": tail.strip(), "picture": picture, "output": markdown,
             "example": bool(s.before)}
@@ -415,6 +418,52 @@ def _insert_snippet(session, id, cells=(), example=False, cursor=False):
     if kilojoule_name and kilojoule_name != "kj":
         made = [re.sub(r"\bkj\.", f"{kilojoule_name}.", cell) for cell in made]
     return {"cells": [{"snippet": cell, "text": snippet_text(cell)} for cell in made]}
+
+
+# ------------------------------------------------------------ figures
+
+
+@_method("figures.find")
+def _find_figures(session, text=""):
+    """The gallery's parts with the words of `text` in them, each with its
+    picture (all of them together are about 100 kB)"""
+    from kilojoule import gallery
+
+    return {"total": len(gallery.ids()), "messages": [], "figures": [
+        {"id": p.id, "name": p.name, "category": p.category, "picture": _picture(p.picture)} for p in gallery.search(text)]}
+
+
+@_method("figures.show")
+def _show_figure(session, id):
+    """A part, as Markdown, its picture, and whether it's a whole figure"""
+    from kilojoule import gallery
+
+    p = gallery.get(id)
+    return {"id": p.id, "name": p.name, "category": p.category, "head": f"## {p.name}\n\n{p.description}",
+            "code": f"```python\n{p.text}\n```", "picture": _picture(p.picture), "whole": p.frame == "none"}
+
+
+@_method("figures.insert")
+def _insert_figure(session, id, cells=(), whole=True):
+    """The code to insert, as text and as a VS Code snippet, in the names
+    the notebook's `cells` use and with the imports they don't have
+
+    :param whole: a figure that draws the part's picture, or the part
+        alone, for a figure that's already started
+    """
+    from kilojoule import gallery
+
+    part, have = gallery.get(id), gallery.read(_parsed(cells, unfinished=True))
+    code = part.whole(have) if whole else part.alone(have)
+    return {"cells": [{"snippet": code, "text": snippet_text(code)}]}
+
+
+def _picture(path):
+    """A picture as data an ``<img>`` shows"""
+    import base64
+
+    kind = "image/svg+xml" if path.suffix == ".svg" else "image/png"
+    return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
 
 # ------------------------------------------------------------ homework

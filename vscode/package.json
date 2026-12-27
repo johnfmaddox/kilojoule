@@ -1,8 +1,8 @@
 {
   "name": "kilojoule",
   "displayName": "kiloJoule",
-  "description": "Search kiloJoule's formulas and snippets, insert them into a notebook, check and turn in homework, and edit settings",
-  "version": "0.5.0",
+  "description": "Search kiloJoule's formulas, snippets and figure parts, insert them into a notebook, check and turn in homework, and edit settings",
+  "version": "0.6.0",
   "publisher": "johnfmaddox",
   "license": "MIT",
   "repository": {
@@ -69,6 +69,14 @@
           "visibility": "collapsed"
         },
         {
+          "type": "webview",
+          "id": "kilojoule.figures",
+          "name": "Figures",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Figures",
+          "visibility": "collapsed"
+        },
+        {
           "id": "kilojoule.homework",
           "name": "Homework",
           "icon": "media/kj.svg",
@@ -117,6 +125,24 @@
       {
         "command": "kilojoule.snippets.openTab",
         "title": "Open Snippets in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.figures.open",
+        "title": "Find a Figure Part",
+        "category": "kiloJoule",
+        "icon": "$(symbol-color)"
+      },
+      {
+        "command": "kilojoule.figures.openWindow",
+        "title": "Open Figures in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.figures.openTab",
+        "title": "Open Figures in a Tab",
         "category": "kiloJoule",
         "icon": "$(split-horizontal)"
       },
@@ -229,6 +255,26 @@
           "group": "2_insert"
         },
         {
+          "command": "kilojoule.figures.openWindow",
+          "when": "view == kilojoule.figures",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.figures",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.figures.openTab",
+          "when": "view == kilojoule.figures",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.figures",
+          "group": "2_insert"
+        },
+        {
           "command": "kilojoule.homework.refresh",
           "when": "view == kilojoule.homework",
           "group": "navigation@1"
@@ -318,7 +364,7 @@
         "kilojoule.window.alwaysOnTop": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window** or **Open Snippets in a Window** opens it."
+          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets or figures, opens it."
         },
         "kilojoule.homework.format": {
           "type": "string",

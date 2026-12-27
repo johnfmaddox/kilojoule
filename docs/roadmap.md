@@ -2618,7 +2618,7 @@ An extension can't open a page directly in a window or choose its size: it opens
 3. ~~**Student workflow** (D166, D169–D171), before the spring term.~~ (built 2026-12-25)
 4. ~~**Settings** (D168, D172).~~ (built 2026-12-26)
 5. **Instructor's extension** (D165, D166, D198–D201, D203–D207): ~~building and publishing~~, ~~grading~~ (built 2026-12-26).
-6. **Figures:** ~~`figstyle.py` becomes `kilojoule.figures`~~ (D208–D210; built 2026-12-26), then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are.
+6. **Figures:** ~~`figstyle.py` becomes `kilojoule.figures`~~ (D208–D210; built 2026-12-26), ~~then a gallery of its parts and `kilojoule.schemdraw`'s, inserted as the formulas are~~ (D217; built 2026-12-26).
 
 #### Step 1, built 2026-12-25: formulas
 
@@ -2691,6 +2691,14 @@ Documented in [grading.md](grading.md).
 - **Pictures** for [figures.md](figures.md): `python tools/build_figure_docs.py`. Tests: `tests/test_figures.py`.
 - **Next:** the prototype's `figstyle.py` becomes a few lines that hand over to this module, once it's in the course's kiloJoule; then the gallery.
 - **Decided by the user 2026-12-26 (D209, D210), built the same day:** gray fluids, ANSI section lines, one large heat arrow, PDF with `.pgf` as an option, and the style as the cycle components' default. The identical-figures check above was made before these; course figures change when they're next drawn.
+
+#### Step 6, second part, built 2026-12-26: the figures gallery
+
+- **`kilojoule/gallery/`** (`kj.gallery`): 40 parts in `parts.toml`, each with the code around it in its picture. `Part.whole()` is a cell that draws the picture and `Part.alone()` is the part for a figure already started, both in the notebook's own names and without what it already has.
+- **Pictures:** `python tools/build_gallery.py [ID ...]`, 80 kB in all, so a search sends them with its answer.
+- **`kilojoule/editor.py`:** `figures.find`, `figures.show`, `figures.insert`. A cell that isn't valid Python yet, such as a `with` block with nothing in it, is now read a line at a time for its imports, for snippets too.
+- **The Figures view** (0.6.0): the list is a grid of pictures. Only in VS Code: the JupyterLab extension could take the same page.
+- Tests: `tests/test_gallery.py` (every part draws, and every part of `kj.figures` and `thermo` is in the gallery), `tests/test_editor.py`, `vscode/test/suite.js`.
 
 #### In a browser, built 2026-12-26: a JupyterLite site
 
@@ -3202,6 +3210,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D213 | Default styles by role (feature 2) | **Decided** (2026-12-26, user): black, with a mark under the symbol in place of a colored box. A `?` under an unknown, an open diamond under a design variable, a black double underline for emphasis. Considered, each drawn in six renderers: smaller marks, colored marks, open and filled shapes for every role, marks over or ahead of the symbol, the old colors with marks, and color alone |
 | D214 | Values that were found (feature 2) | **Decided** (2026-12-26, user): unmarked by default, since a found value is an ordinary value. One switch, `styles.mark_resolved`, marks them: a check under what the solver found, a filled mark under what the optimizer picked. **Built** (for review): the switch applies where `styles.solved` or `styles.optimized` sets no style, so a style set for either role is used as given |
 | D215 | A role for an optimized design variable (feature 2) | **Decided** (2026-12-26, user): a design variable and the value the optimizer picked for it have different symbols. **Built** (for review): a seventh role, `optimized`, with the design variable's diamond filled in (`\blacklozenge`); the declaring line and the report's range and derivation keep the `design` style |
+| D217 | The figures gallery (feature 24) | **For review** (built 2026-12-26): a view of its own, showing each part's picture; **Insert cell** makes a whole figure like the picture, and at the cursor or copied it's the part alone, on `ax` or `d`. kiloJoule's parts only: a course adds a figure of its own as a snippet. Considered: a category of the snippets, which would give a part without a figure to go in, and a checkbox to choose whole or alone |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 
