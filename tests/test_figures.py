@@ -55,6 +55,7 @@ def test_the_tokens_are_colors_and_patterns_matplotlib_knows():
     colors = [fs.INK, fs.INK2, fs.RULE, fs.HATCH, *fs.ROLE.values(), *fs.FLUID.values(), *fs.SERIES]
     colors += [m["fill"] for m in fs.MATERIALS.values()]
     assert all(is_color_like(c) for c in colors)
+    assert len(set(fs.FLUID.values())) == len(fs.FLUID)
     assert len(set(fs.SERIES)) == len(fs.SERIES)
 
 
@@ -234,6 +235,15 @@ def test_a_fluid_is_gray_unless_told_otherwise():
     fs.tube(ax, (2, 2), 1)
     gray = matplotlib.colors.to_rgba(fs.FLUID["neutral"])
     assert [p.get_facecolor() for p in ax.patches[:2]] == [gray, gray]
+
+
+def test_water_has_its_own_tint_and_air_is_empty():
+    _, ax = fs.canvas(4, 4)
+    fs.fluid(ax, 0, 0, 1, 1, "water")
+    fs.fluid(ax, 1, 0, 1, 1, "air")
+    water, air = ax.patches
+    assert water.get_facecolor() == matplotlib.colors.to_rgba(fs.FLUID["water"])
+    assert air.get_facecolor()[3] == 0
 
 
 # schemdraw and the cycle components -------------------------------------------

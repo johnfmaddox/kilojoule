@@ -88,8 +88,9 @@ ROLE = {  # what a mark means; each also differs by shape (docs/figures.md)
     "radiation": "#d98a00",  # wavy arrow, always labeled
 }
 
-# neutral, unless hot versus cold is the point of the figure
-FLUID = {"hot": "#fbe4df", "cold": "#e1ecf8", "neutral": "#f2f2f2"}
+# by fluid: water, air (empty) and neutral for any other; hot and cold are
+# for the same fluid at two temperatures
+FLUID = {"water": "#c8e8ee", "air": "none", "neutral": "#f2f2f2", "hot": "#fbe4df", "cold": "#e1ecf8"}
 
 # categorical plot series, fixed order (checked for color blindness)
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600",
@@ -432,9 +433,10 @@ def batt(ax, x, y, w, h, clip=None, zorder=1.1):
 
 
 def fluid(ax, x, y, w, h, kind="neutral", zorder=0):
-    """A fluid region: pale tint, no outline. It's gray unless hot versus
-    cold is the point of the figure: then ``kind`` is ``"hot"`` or
-    ``"cold"``."""
+    """A fluid region: pale tint, no outline. ``kind`` is ``"water"``,
+    ``"air"`` (nothing is filled in) or ``"neutral"``, gray, for any other
+    fluid. Where a figure has the same fluid at two temperatures, use
+    ``"hot"`` and ``"cold"`` instead."""
     ax.add_patch(Rectangle((x, y), w, h, facecolor=FLUID[kind], edgecolor="none", zorder=zorder))
 
 
@@ -545,7 +547,8 @@ def guide(ax, p1, p2):
 
 
 def tube(ax, c, D, wall=0.11, inside="neutral", material_kind="metal", zorder=3):
-    """A tube in cross-section: hatched annulus (cut solid), fluid inside."""
+    """A tube in cross-section: hatched annulus (cut solid), fluid inside.
+    ``inside`` is a kind of :func:`fluid`."""
     x, y = c
     R = D / 2
     ax.add_patch(Circle(c, R - wall, facecolor=FLUID[inside], edgecolor="none", zorder=zorder))

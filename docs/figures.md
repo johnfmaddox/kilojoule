@@ -56,7 +56,7 @@ Give values as quantities, not text, so the units are always set the same way. `
 | --- | --- |
 | `material(ax, x, y, w, h, kind)`, `material_polygon(ax, points, kind)` | a cut solid: `metal`, `masonry`, `board`, `wood`, `insulation` or `glass` |
 | `tube(ax, center, D)` | a tube in cross-section |
-| `fluid(ax, x, y, w, h)` | a fluid region, in gray; add `"hot"` or `"cold"` only when hot versus cold is the point of the figure |
+| `fluid(ax, x, y, w, h)` | a fluid region, in gray; add `"water"` for water (blue) or `"air"` for air (empty). When a figure has the same fluid at two temperatures, use `"hot"` and `"cold"` instead |
 | `section_lines(ax, patch, "metal")` | the section lines of `metal` or `masonry` over any matplotlib patch, such as a ring |
 | `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin), radiation (wavy) |
 | `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2` |

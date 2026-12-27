@@ -48,12 +48,14 @@ def style_card():
 
     heading(3.9, "Fluids and labels")
     for n, kind in enumerate(fs.FLUID):
-        fs.fluid(ax, 0.4 + 1.8 * n, 2.5, 1.4, 1, kind)
-        caption(1.1 + 1.8 * n, 2.2, kind)
-    fs.label(ax, (6, 3.2), r"T_\infty", Quantity(25, "degC"), ha="left")
-    caption(6, 2.55, "given", ha="left")
-    fs.label(ax, (8.4, 3.2), "q''", role="unknown", ha="left")
-    caption(8.4, 2.55, "unknown", ha="left")
+        fs.fluid(ax, 0.4 + 1.25 * n, 2.5, 1.05, 1, kind)
+        caption(0.925 + 1.25 * n, 2.2, kind)
+        if kind == "air":
+            caption(0.925 + 1.25 * n, 3, "(empty)")
+    fs.label(ax, (7, 3.2), r"T_\infty", Quantity(25, "degC"), ha="left")
+    caption(7, 2.55, "given", ha="left")
+    fs.label(ax, (9, 3.2), "q''", role="unknown", ha="left")
+    caption(9, 2.55, "unknown", ha="left")
     fs.tube(ax, (11.6, 3), 1)
     fs.center_mark(ax, (11.6, 3), 0.5)
     caption(11.6, 2.2, "tube")
