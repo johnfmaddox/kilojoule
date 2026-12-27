@@ -317,6 +317,7 @@ Student versions <assignments>
 Grading rubrics <rubrics>
 Grading from a folder <grading>
 Problem banks <problems>
+Walkthroughs <walkthroughs>
 Course files <course-files>
 Checking and turning in homework <homework>
 ```

@@ -134,8 +134,11 @@ release = ""  # Is set by calling `setup.py docs`
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # front/out: what the front page's examples give (tools/build_front_page.py),
-# included by index.md and not pages themselves
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out"]
+# included by index.md and not pages themselves. walkthroughs/*.md: what
+# tools/build_walkthrough.py builds its pages from (docs/walkthroughs.md).
+# These patterns are applied inside _static too, so "walkthroughs/*" would
+# leave the built pages (_static/walkthroughs/*.html) out of the site.
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out", "walkthroughs/*.md"]
 
 # The reST default role (used for this markup: `text`) to use for all documents.
 # default_role = None

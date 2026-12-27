@@ -1,0 +1,230 @@
+<!doctype html>
+<!-- A walkthrough: a solution developed a step at a time. Written by
+     tools/build_walkthrough.py from %%SOURCE%%; edit that, not this page.
+     One file: its styles and script are here, and only MathJax is fetched. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="kj-walkthrough-source" content="%%HASH%%">
+<title>%%TITLE%%</title>
+<style>
+:root {
+  --navy: #1f4e79; --orange: #e07a2f; --line: #d9dee4; --panel: #f6f8fa;
+  --ink: #1f2328; --quiet: #5b6673; --new: #fff3d6;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); }
+body { font: 16px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+#kj-app { max-width: 1180px; margin: 0 auto; padding: 14px 16px 18px; }
+
+.kj-head h1 { margin: 0 0 4px; font-size: 1.3rem; line-height: 1.25; color: var(--navy); }
+.kj-statement { color: var(--ink); font-size: 0.95rem; }
+.kj-statement p { margin: 0 0 8px; }
+
+/* The bar: where you are, and the buttons. It's above the step, so the
+   buttons stay where they are while the step under them grows. */
+.kj-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+          margin: 6px 0 12px; padding: 8px 0; border-top: 1px solid var(--line);
+          border-bottom: 1px solid var(--line); }
+.kj-bar button { font: inherit; font-weight: 600; cursor: pointer; }
+.kj-move { padding: 5px 12px; border: 1px solid var(--navy); border-radius: 6px;
+           background: #fff; color: var(--navy); }
+#kj-next { background: var(--navy); color: #fff; }
+.kj-move:disabled { opacity: 0.35; cursor: default; }
+.kj-move:focus-visible, .kj-dot:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+#kj-counter { min-width: 6.2em; font-weight: 600; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.kj-dots { display: flex; gap: 6px; align-items: center; flex: 1 1 auto; }
+.kj-dot { width: 14px; height: 14px; padding: 0; border-radius: 50%;
+          border: 2px solid var(--navy); background: #fff; }
+.kj-dot.seen { background: #b9cce0; }
+.kj-dot.on { background: var(--navy); }
+
+/* A step: what's said, then the cell beside what kiloJoule shows for it */
+.kj-say h2 { margin: 0 0 4px; font-size: 1.12rem; line-height: 1.3; }
+.kj-say p { margin: 0 0 8px; max-width: 62em; }
+.kj-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+@media (min-width: 860px) { .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; } }
+.kj-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
+            text-transform: uppercase; color: var(--quiet); }
+.kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--panel);
+               border: 1px solid var(--line); border-radius: 6px;
+               font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+.kj-code .ln { display: block; padding: 0 10px 0 calc(8px + 4ch); text-indent: -4ch;
+                border-left: 4px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kj-code .ln.magic { color: var(--quiet); }
+.kj-code .ln.new { background: var(--new); border-left-color: var(--orange); }
+.kj-given { margin: 0 0 8px; font-size: 0.9rem; }
+.kj-given summary { cursor: pointer; color: var(--navy); font-weight: 600; }
+.kj-given pre { margin-top: 6px; }
+.kj-out-box { padding: 4px 12px 8px; overflow-x: auto; font-size: 0.9rem; border: 1px solid var(--line);
+              border-left: 4px solid var(--orange); border-radius: 0 6px 6px 0; min-height: 3em; }
+.kj-out-box p, .kj-out-box ul { margin: 0.5em 0; }
+.kj-out-box mjx-container[display="true"] { margin: 0.5em 0 !important; }
+.kj-out-box img { max-width: 100%; height: auto; }
+.kj-out-box table { border-collapse: collapse; font-size: 0.85em; }
+.kj-out-box th, .kj-out-box td { border: 1px solid var(--line); padding: 3px 8px; }
+.kj-out-box code, .kj-say code, .kj-statement code {
+  font: 0.88em ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  background: var(--panel); padding: 1px 4px; border-radius: 4px; }
+.kj-nothing { color: var(--quiet); font-style: italic; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* With the script running, one step shows at a time. Without it, the page
+   is every step in order, which reads as a document. */
+.js .kj-step[hidden] { display: none; }
+html:not(.js) .kj-bar { display: none; }
+html:not(.js) .kj-step { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+@media (prefers-reduced-motion: no-preference) {
+  .kj-step.enter .kj-out-box { animation: kj-in 0.4s ease-out; }
+  .kj-step.enter .ln.new { animation: kj-flash 1.4s ease-out; }
+}
+@keyframes kj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes kj-flash { from { background: #ffd27a; } to { background: var(--new); } }
+
+/* A still, for a picture of one step (?still): no buttons, a set width */
+.still #kj-app { width: 960px; max-width: none; margin: 0; }
+.still .kj-move, .still .kj-given { display: none; }
+.still .kj-step.enter .kj-out-box, .still .kj-step.enter .ln.new { animation: none; }
+
+%%PYGMENTS%%
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["\\(", "\\)"]] },
+  startup: {
+    typeset: false,
+    ready() { MathJax.startup.defaultReady(); window.kjStart && window.kjStart(); }
+  }
+};
+</script>
+<script async src="%%MATHJAX%%"></script>
+</head>
+<body>
+<div id="kj-app">
+%%APP%%
+</div>
+<script>
+(() => {
+  const root = document.documentElement;
+  const app = document.getElementById("kj-app");
+  const steps = [...document.querySelectorAll(".kj-step")];
+  const dots = [...document.querySelectorAll(".kj-dot")];
+  const counter = document.getElementById("kj-counter");
+  const back = document.getElementById("kj-back");
+  const next = document.getElementById("kj-next");
+  const play = document.getElementById("kj-play");
+  const typeset = new Set();
+  let at = -1, timer = null, started = false;
+
+  if (new URLSearchParams(location.search).has("still")) root.classList.add("still");
+
+  // an embedding page sizes its frame to this (docs/walkthroughs.md has the listener)
+  function report() {
+    if (window.parent !== window) {
+      const height = Math.ceil(app.getBoundingClientRect().height) + 4;
+      window.parent.postMessage({ kjWalkthrough: true, height }, "*");
+    }
+  }
+
+  function math(step) {
+    if (typeset.has(step) || !window.MathJax || !MathJax.typesetPromise) return Promise.resolve();
+    typeset.add(step);
+    return MathJax.typesetPromise([step]).catch(() => {});
+  }
+
+  // An equation wider than its panel is drawn smaller, down to 60%, so it's
+  // all in view; past that the panel scrolls sideways.
+  function fit(step) {
+    for (const box of step.querySelectorAll(".kj-out-box")) {
+      const style = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      for (const equation of box.querySelectorAll('mjx-container[display="true"]')) {
+        const inside = equation.querySelector("mjx-math");
+        if (!inside) continue;
+        if (!equation.dataset.size) equation.dataset.size = getComputedStyle(equation).fontSize;
+        equation.style.fontSize = equation.dataset.size;
+        const width = inside.getBoundingClientRect().width;
+        if (width > room) {
+          equation.style.fontSize = parseFloat(equation.dataset.size) * Math.max(0.6, room / width) + "px";
+        }
+      }
+    }
+  }
+
+  function show(index) {
+    const i = Math.max(0, Math.min(steps.length - 1, index));
+    if (i === at) return;
+    steps.forEach((step, n) => { step.hidden = n !== i; });
+    steps[i].classList.remove("enter");
+    void steps[i].offsetWidth;            // so the entrance plays again
+    steps[i].classList.add("enter");
+    at = i;
+    counter.textContent = `Step ${i + 1} of ${steps.length}`;
+    dots.forEach((dot, n) => {
+      dot.classList.toggle("on", n === i);
+      dot.classList.toggle("seen", n < i);
+      if (n === i) dot.setAttribute("aria-current", "step"); else dot.removeAttribute("aria-current");
+    });
+    back.disabled = i === 0;
+    next.disabled = i === steps.length - 1;
+    try { history.replaceState(null, "", "#" + (i + 1)); } catch (error) { /* a file: page in a frame */ }
+    math(steps[i]).then(() => { fit(steps[i]); report(); root.dataset.ready = String(i + 1); });
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    timer = null;
+    play.textContent = "\u25B6 Play";
+    play.setAttribute("aria-pressed", "false");
+  }
+
+  function tick() {
+    timer = setTimeout(() => {
+      if (at >= steps.length - 1) { stop(); return; }
+      show(at + 1);
+      tick();
+    }, 1000 * Number(steps[at].dataset.seconds || 6));
+  }
+
+  back.addEventListener("click", () => { stop(); show(at - 1); });
+  next.addEventListener("click", () => { stop(); show(at + 1); });
+  dots.forEach((dot, n) => dot.addEventListener("click", () => { stop(); show(n); }));
+  play.addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (at >= steps.length - 1) show(0);
+    play.textContent = "\u275A\u275A Pause";
+    play.setAttribute("aria-pressed", "true");
+    tick();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: steps.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    stop();
+    show(to);
+  });
+
+  window.kjStart = () => {
+    if (started) return;
+    started = true;
+    root.classList.add("js");
+    show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+    let width = app.clientWidth;
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => {
+        if (app.clientWidth !== width && at >= 0) { width = app.clientWidth; fit(steps[at]); }
+        report();
+      }).observe(app);
+    }
+  };
+  // MathJax calls kjStart when it's ready. If it can't be fetched, start
+  // without it: the steps still work, with their equations as TeX.
+  if (window.MathJax && MathJax.typesetPromise) window.kjStart();
+  window.addEventListener("load", () => setTimeout(window.kjStart, 2500));
+})();
+</script>
+</body>
+</html>
