@@ -649,7 +649,7 @@ def test_course_set_next_to_kilojoule_toml(tmp_path, monkeypatch):
 
 def test_search_results_and_formulas_link_to_their_docs(tmp_path, monkeypatch):
     m = formulas.moody_friction_factor
-    page = "https://kilojoule.readthedocs.io/en/latest/formulas/fluids.html"
+    page = "https://kilojoule.readthedocs.io/en/latest/formulas/fluids-pipe-flow.html"
     assert m.docs_url == page + "#formula-fluids-moody-friction-factor"
     assert f"[**Moody friction factor**]({m.docs_url}) `fluids.moody_friction_factor`" in (
         formulas.search("friction").markdown())
@@ -658,7 +658,7 @@ def test_search_results_and_formulas_link_to_their_docs(tmp_path, monkeypatch):
     default = params["formulas.docs_url"]
     try:
         params["formulas.docs_url"] = "https://example.org/kj/"
-        assert m.docs_url == "https://example.org/kj/formulas/fluids.html#formula-fluids-moody-friction-factor"
+        assert m.docs_url == "https://example.org/kj/formulas/fluids-pipe-flow.html#formula-fluids-moody-friction-factor"
     finally:
         params["formulas.docs_url"] = default
     # a set of one's own links only if its set.toml says where its page is
@@ -1476,7 +1476,8 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
         "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "textbooks.md", "textbooks.bergman7.md",
         "textbooks.bergman8.md", "thermo.md", "_figures",
-        *(f"heat_transfer-{p.name}.md" for p in formulas.heat_transfer.pages)}
+        *(f"heat_transfer-{p.name}.md" for p in formulas.heat_transfer.pages),
+        *(f"fluids-{p.name}.md" for p in formulas.fluids.pages)}
 
 
 # ------------------------------------------------------------ a set's pages
@@ -1611,6 +1612,30 @@ def test_every_heat_transfer_formula_is_on_a_topic_page():
                   "meyer_tube": "internal-convection", "film_boiling_radiation": "boiling-condensation",
                   "packed_bed": "external-convection", "overall_surface_efficiency": "fins",
                   "film_temperature": "convection-basics"}
+
+
+def test_every_fluids_formula_is_on_a_topic_page():
+    """As for heat transfer: a new formula needs a rule it fits, or a place in a page's ids, in
+    kilojoule/formulas/fluids/set.toml"""
+    fluids = formulas.fluids
+    assert [f.id for f in fluids if fluids.page_of(f) is None] == []
+    assert all(any(fluids.page_of(f) == page for f in fluids) for page in fluids.pages)
+    from kilojoule.formulas import _docs
+
+    # a title with a colon is quoted in the page's front matter, which is YAML
+    page = next(page for page in fluids.pages if page.name == "external-flow")
+    text = _docs.topic_page(fluids, page, {}, {}, _docs._files([fluids]))
+    assert text.splitlines()[1] == 'title: "Fluid mechanics, External flow: drag, lift and boundary layers"'
+    assert _docs._yaml("Heat transfer, Fins") == "Heat transfer, Fins" and _docs._yaml("- a") == '"- a"'
+    assert [page.name for page in fluids.pages] == ["basics", "statics", "pipe-flow", "pumps-meters", "external-flow",
+                                                    "open-channel", "compressible", "two-phase-porous"]
+    on = {i: fluids.page_of(fluids.formulas[i]).name for i in (
+        "reynolds_number", "mach_number", "weir_flow_rate", "pump_power", "pumping_power", "ergun",
+        "tube_bank_pressure_drop", "martin_chevron_friction", "capillary_rise")}
+    assert on == {"reynolds_number": "basics", "mach_number": "compressible", "weir_flow_rate": "open-channel",
+                  "pump_power": "pumps-meters", "pumping_power": "pipe-flow", "ergun": "two-phase-porous",
+                  "tube_bank_pressure_drop": "external-flow", "martin_chevron_friction": "pipe-flow",
+                  "capillary_rise": "statics"}
 
 
 def test_every_link_between_the_built_in_sets_pages_finds_its_section(tmp_path):

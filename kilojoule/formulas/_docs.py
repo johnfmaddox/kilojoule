@@ -23,6 +23,8 @@ Obsidian and GitHub all show. Two things write them:
   user's or a course's).
 """
 
+import json
+import re
 from pathlib import Path
 
 from . import _figures
@@ -51,6 +53,14 @@ def _equation_latex(formula):
 
 def _text(value):
     return _markdown_text(str(value)).replace("|", "\\|")
+
+
+def _yaml(text):
+    """A title as a value of a page's front matter: in quotes when YAML
+    would read it as something else (``External flow: drag and lift``)"""
+    plain = re.fullmatch(r"[^\s\-?:,\[\]{}#&*!|>'\"%@`][^\n]*", text) and ": " not in text and " #" not in text \
+        and not text.endswith(":")
+    return text if plain else json.dumps(text, ensure_ascii=False)
 
 
 def page_file(formula_set, page=None):
@@ -255,7 +265,7 @@ def topic_page(formula_set, page, figure_paths=None, chart_paths=None, files=Non
     here = page_file(formula_set, page)
     formulas = [f for f in formula_set if formula_set.page_of(f) == page]
     set_title = formula_set.title + (" formulas" if formula_set.title != formula_set.name else "")
-    lines = ["---", f"title: {formula_set.title}, {page.title}", f"set: {formula_set.name}", f"page: {page.name}",
+    lines = ["---", f"title: {_yaml(formula_set.title + ', ' + page.title)}", f"set: {formula_set.name}", f"page: {page.name}",
              GENERATED, "---", "", f"# {page.title}", ""]
     if page.description:
         lines += [_text(page.description), ""]
@@ -288,7 +298,7 @@ def set_page(formula_set, figure_paths=None, pages=None, chart_paths=None, files
     title = formula_set.title
     if formula_set.formulas and formula_set.title != formula_set.name:
         title += " formulas"  # not a book or a set of subsets: "Heat transfer formulas"
-    lines = ["---", f"title: {title}", f"set: {formula_set.name}", GENERATED, "---", "",
+    lines = ["---", f"title: {_yaml(title)}", f"set: {formula_set.name}", GENERATED, "---", "",
              f"# {title}", ""]
     if formula_set.description:
         lines += [_text(formula_set.description), ""]
@@ -358,7 +368,7 @@ def index_page(sets, title="Formula sets", guide=None):
     intro = "Every formula in these sets, generated from the formula files."
     if guide:
         intro += f" See [Formulas]({guide}) for how to use and add them."
-    lines = ["---", f"title: {title}", GENERATED, "---", "", f"# {title}", "", intro, "",
+    lines = ["---", f"title: {_yaml(title)}", GENERATED, "---", "", f"# {title}", "", intro, "",
              "| Set | Formulas | Description |", "|---|---|---|"]
     sets = [s for s in sets if s.parent is None]  # subsets are on their parent's page
     for formula_set in sets:

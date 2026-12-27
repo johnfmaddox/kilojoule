@@ -105,7 +105,10 @@ kiloJoule now needs Python 3.14.
   conduction in two and three dimensions, transient conduction,
   convection basics, external, internal and free convection, boiling and
   condensation, heat exchangers, radiation, and heat pipes and
-  thermoelectric modules. A formula's ``docs_url``, search results and
+  thermoelectric modules. ``fluids`` (125 formulas) has eight: basic
+  relations and dimensionless groups, statics, pipes and ducts, pumps,
+  turbines and flow meters, external flow, open channels, compressible
+  flow, and two-phase flow and porous media. A formula's ``docs_url``, search results and
   the editor's views link to the page it's on;
   ``FormulaSet.page_of(formula)`` says which. The docs build now
   resolves the links to a formula's section and its figures, which were
