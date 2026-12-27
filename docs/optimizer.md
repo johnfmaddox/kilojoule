@@ -24,7 +24,7 @@ kj.maximize(rho)
 >
 > $\rho = 999.97\ \mathrm{kg/m^3}$, $T = 3.9782\ \mathrm{^\circ C}$
 
-The line for $\rho$ was shown first with $T$ as a design variable. Once the search gives $T$ a value, the line is drawn again as a full calculation, as the solver's lines are ([Solving equations](solver.md#earlier-lines)).
+The line for $\rho$ was shown first with $T$ as a design variable. Once the search gives $T$ a value, the line is drawn again as a full calculation, as the solver's lines are ([Solving equations](solver.md#earlier-lines)). With `solver.solved_lines` set to `"in report"`, the line stays as it was first shown and is drawn with the optimum after the report ([After the report](solver.md#after-the-report)).
 
 ## Design variables
 

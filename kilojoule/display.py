@@ -1786,6 +1786,9 @@ class _Redraw:
     drawn: dict = field(default_factory=dict)
     """the values of its unknowns and targets it was drawn again with:
     a later solve that gives them new ones draws it again"""
+    solved: str = ""
+    """it drawn with the values, where that goes after the solver's
+    report and it stays as first shown in its place (D216)"""
 
 
 def _reads(node):
@@ -1833,6 +1836,7 @@ class Calculations:
         passes=None,
         strict=False,
         solve=None,
+        solved_lines=None,
         **kwargs,
     ):
         """
@@ -1906,7 +1910,7 @@ class Calculations:
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
         self.strict = strict
-        from ._params import SOLVER_METHODS, params
+        from ._params import SOLVED_LINES, SOLVER_METHODS, params
 
         if solve is not None and not isinstance(solve, bool) and solve not in SOLVER_METHODS:
             raise TypeError(
@@ -1915,6 +1919,10 @@ class Calculations:
         # whether the solver (roadmap feature 4) runs on this cell, and how
         self.solve = params["solver.enabled"] if solve is None else bool(solve)
         self.solve_method = solve if isinstance(solve, str) else params["solver.method"]
+        # whether a solved line is drawn after the report, not in its place (D216)
+        if solved_lines is not None and solved_lines not in SOLVED_LINES:
+            raise TypeError(f"solved_lines must be one of {', '.join(map(repr, SOLVED_LINES))}, not {solved_lines!r}")
+        self._in_report = (solved_lines or params["solver.solved_lines"]) == "in report"
         # --no-solve: the optimizer doesn't search either (roadmap feature 14)
         self._no_search = solve is False
         self._optimizing = False  # whether the cell calls maximize(...) or minimize(...)
@@ -2046,10 +2054,17 @@ class Calculations:
     def _refresh_others(self):
         """Bring other cells' lines up to date with the values this cell
         left: put back those whose solved values are gone, and draw again
-        those the solver gave values, or new ones (D98)"""
+        those the solver gave values, or new ones (D98). With solved lines
+        in the report (D216), the others' outputs keep their lines as
+        first shown, and the ones this cell's values complete end this
+        cell's output"""
         for other in _unknowns.registry(self.namespace).outputs:
-            if other is not self and (other._undraw() | other._redraw_ready(by=self._cell)):
+            if other is not self and other._undraw():
                 self._touch(other)
+        solved = self._show_solved_lines(own=False)
+        if solved:
+            self._add_markdown(solved)
+            self._template = self.cell_output
 
     def _show(self):
         """Display the cell's output. With lines the solver can draw
@@ -2255,11 +2270,7 @@ class Calculations:
         if blocks:
             self._add_markdown(self._solver_report(blocks))
         if any(block.solved for block in blocks):
-            self._redraw_ready()
-            # earlier cells' lines too, in their outputs (D98)
-            for other in registry.outputs:
-                if other is not self and other._redraw_ready(by=self._cell):
-                    self._touch(other)
+            self._add_markdown(self._show_solved_lines())
 
     # ------------------------------------------------- redrawing (feature 4)
 
@@ -2293,7 +2304,30 @@ class Calculations:
             reads={n: self.namespace[n] for n in names if n in self.namespace},
             unknowns=frozenset(self.lenient.missing(reads)))
 
-    def _redraw_ready(self, by=None) -> bool:
+    def _show_solved_lines(self, own=True) -> str:
+        """Draw the lines that values just found complete: this cell's
+        and earlier cells'. In place (D96, D98), each where it was shown,
+        the earlier cells' outputs updated. In the report (D216,
+        ``solver.solved_lines``), each stays as first shown, and what's
+        returned is the lines drawn with the values, earlier cells' first,
+        to go after the report of what was solved.
+
+        :param own: whether this cell's own lines are drawn too
+        :returns: the solved lines as Markdown, for the report; empty in
+            place
+        """
+        solved = []
+        others = [o for o in _unknowns.registry(self.namespace).outputs if o is not self]
+        for output in others + [self] * own:
+            mine = output is self
+            drawn = output._redraw_ready(by=None if mine else self._cell, in_report=self._in_report)
+            if self._in_report:
+                solved += [redraw.solved for redraw in drawn]
+            elif drawn and not mine:
+                self._touch(output)
+        return "\n\n".join(solved)
+
+    def _redraw_ready(self, by=None, in_report=False) -> list:
         """Draw again each line kept for it whose unknowns all have values
         from the solver now: as the cell would have shown it had they been
         known, with the solved values in the ``solved`` style, and the
@@ -2303,10 +2337,12 @@ class Calculations:
 
         :param by: the cell whose solve gave the values, if it's another
             (D98)
-        :returns: whether a line was drawn again
+        :param in_report: whether the line stays as first shown in its
+            place, and what's drawn is kept for the report (D216)
+        :returns: the lines drawn again
         """
         lenient = self.lenient
-        drew = False
+        drew = []
         for token, redraw in self._redraws.items():
             if not self._ready(redraw) or (redraw.done and not self._stale(redraw)):
                 continue
@@ -2334,8 +2370,11 @@ class Calculations:
                 for name, old in saved + then:
                     _solver.restore(name, old, self.namespace)
                 redraw.drawn = self._values(redraw)  # not tried again with them
-            redraw.markdown = drawn.rstrip("\n")
-            drew = True
+            if in_report:
+                redraw.markdown, redraw.solved = redraw.first, drawn.rstrip("\n")
+            else:
+                redraw.markdown, redraw.solved = drawn.rstrip("\n"), ""
+            drew.append(redraw)
             if redraw.index in self._captured:
                 self._captured[redraw.index] = value
         return drew
@@ -2349,10 +2388,11 @@ class Calculations:
         changed = False
         for redraw in self._redraws.values():
             if redraw.done and not self._ready(redraw):
+                changed = changed or not redraw.solved  # in the report, its place never changed
                 redraw.done, redraw.markdown, redraw.by, redraw.drawn = False, redraw.first, None, {}
+                redraw.solved = ""
                 if redraw.index in self._captured:
                     self._captured[redraw.index] = redraw.result
-                changed = True
         return changed
 
     def _ready(self, redraw) -> bool:
@@ -2380,7 +2420,7 @@ class Calculations:
         """The lines another cell's solve drew again, and which cell"""
         by = {}
         for redraw in self._redraws.values():
-            if redraw.done and redraw.by is not None:
+            if redraw.done and redraw.by is not None and not redraw.solved:
                 by.setdefault(redraw.by, []).append(redraw.node.lineno + 1)
         parts = []
         for cell, rows in by.items():
@@ -3331,12 +3371,11 @@ class Calculations:
         notes = search.notes(result) + view_notes
         if notes:
             text += "\n\n" + "\n".join(f"- {n}" for n in notes)
+        # the lines the optimum completes: in their places, or here (D216)
+        solved = self._show_solved_lines()
+        if solved:
+            text += "\n\n" + solved
         text += views
-        self._redraw_ready()
-        # earlier cells' lines too, in their outputs (D98)
-        for other in _unknowns.registry(self.namespace).outputs:
-            if other is not self and other._redraw_ready(by=self._cell):
-                self._touch(other)
         return text
 
     def _tradeoff(self, node, call, request, lenient, options) -> str:

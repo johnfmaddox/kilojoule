@@ -1,7 +1,7 @@
 ---
 title: Solving equations
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Solving equations
@@ -28,7 +28,7 @@ h = Quantity(100, 'kJ/kg')
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
 > $T_2 = 126.35\ \mathrm{^\circ C}$
 
-Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)).
+Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)). To leave it as it was first shown and have the full calculation follow the note, see [After the report](#after-the-report).
 
 ## Equations
 
@@ -109,6 +109,42 @@ The later cell's report names the earlier line as well ("line 2 of cell [4]"). I
 A line is drawn with the values its other names had when it ran. If a later line gives `c_p` a new value, an earlier line that read `c_p` still shows the old one, which is also the one its equation was solved with.
 
 Drawing a line again doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
+
+### After the report
+
+`solver.solved_lines` chooses where a solved line is drawn:
+
+| Setting | What it does |
+| --- | --- |
+| `"in place"` (default) | The line is drawn again where it is, as described above. |
+| `"in report"` | The line stays as it was first shown, with its unknowns marked. After the notes saying which lines were solved for what, each of those lines is drawn with the values. |
+
+```python
+kj.setup("thermo", solver={"enabled": True, "solved_lines": "in report"})
+```
+
+```python
+%%showcalc
+h = c_p*(T_2 - T_1)
+h = Quantity(100, 'kJ/kg')
+```
+
+> [!example] Output
+> $\underset{?}{h} = c_p\,(\underset{?}{T_2} - T_1)$
+>
+> $h = 100\ \mathrm{kJ/kg}$
+>
+> **Solved** lines 2 and 3 for $T_2$, symbolically:
+> $T_2 = 126.35\ \mathrm{^\circ C}$
+>
+> $h = c_p\,(T_2 - T_1) = 1.005\ \mathrm{kJ/kg\,K}\,(399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
+
+The cell then reads as the equations as you wrote them, followed by their solution.
+
+- When one statement lets the solver find several groups of unknowns, the notes for all of them come first, then the lines, in the order they were written.
+- A line from an earlier cell is drawn in the report of the cell that solves it, before that cell's own lines. The earlier cell's output isn't changed, so nothing depends on the editor updating an output.
+- The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)).
+- The values, the checks (✓) and what a rubric item shows are the same either way. Only where the line is drawn differs.
 
 > [!note] Editors
 > Updating an earlier output uses Jupyter's display updates, which VS Code and JupyterLab support. An editor that doesn't support them leaves the earlier output as it was first shown; the later cell's report still says what was solved.

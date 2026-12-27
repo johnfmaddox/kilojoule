@@ -8,6 +8,7 @@ import pytest
 
 import kilojoule
 from kilojoule import Unknown, params, styles
+from kilojoule._params import ParameterError
 from kilojoule._showcalc import solver, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
@@ -755,3 +756,105 @@ def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
     saved = [s["metadata"]["kilojoule"] for s in shown if s.get("metadata")][-1]
     [found] = saved["find"]
     assert found["value"] == {"base": 1.5, "base_units": "m", "units": "m"}
+
+
+# ------------------------------------- solved lines after the report (D216)
+
+IN_REPORT = {"solved_lines": "in report"}
+
+
+def test_solved_lines_are_drawn_in_place_by_default():
+    assert params["solver.solved_lines"] == "in place"
+    output = _calc(REASSIGNED, _heating()).cell_output
+    # the line with T_2, drawn again where it was: before the report
+    before, _, after = output.partition("**Solved**")
+    assert "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}" in before and UNKNOWN not in output
+    assert "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}" not in after
+
+
+def test_in_the_report_a_line_stays_as_first_shown_and_its_solved_form_follows_the_notes():
+    namespace = _heating()
+    calc = _calc(REASSIGNED, namespace, **IN_REPORT)
+    output = calc.cell_output
+    first, _, rest = output.partition("**Solved**")
+    # in its place: symbolic, with its unknowns marked, as it was first shown
+    assert UNKNOWN + "h}} &=   c_{p}  \\cdot  \\left(  " + UNKNOWN + "T_{2}}} - T_{1}  \\right)" in first
+    assert UNKNOWN + "q}} &=   " + UNKNOWN + "h}}  \\cdot  2" in first
+    assert "399.5" not in first
+    # after the notes on what was solved: both notes, then each line with the values, in line order
+    notes, h_line, q_line = rest.split("\\begin{align}\n  h &=")[0], *rest.split("\\begin{align}\n  h &=")[1].split(
+        "\\begin{align}\n  q &=   h")
+    assert "lines 2 and 4 for $T_{2}$" in notes and "lines 3 and 4 for $q$" in notes
+    assert "1.005\\ \\frac{\\mathrm{kJ}}{\\left(\\mathrm{K} \\cdot \\mathrm{kg}\\right)}  \\cdot  \\left(  399.5" in h_line
+    assert "&= 100.0\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}" in h_line and "&= 200\\ " in q_line
+    assert UNKNOWN not in rest and "**Unknowns**" not in output
+    # the values are the same either way
+    assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
+
+
+def test_the_setting_chooses_where_solved_lines_go():
+    params["solver.solved_lines"] = "in report"
+    first = _calc(REASSIGNED, _heating()).cell_output.partition("**Solved**")[0]
+    assert UNKNOWN + "T_{2}}}" in first
+    unknowns.reset()
+    # the cell's own argument wins
+    first = _calc(REASSIGNED, _heating(), solved_lines="in place").cell_output.partition("**Solved**")[0]
+    assert UNKNOWN not in first
+    with pytest.raises(ParameterError, match="Did you mean 'in report'"):
+        params["solver.solved_lines"] = "in reprt"
+    with pytest.raises(TypeError, match="solved_lines must be one of 'in place', 'in report'"):
+        _calc("a = 1\n", _heating(), solved_lines="after")
+
+
+def test_in_the_report_an_earlier_cells_output_is_left_alone(shown):
+    namespace = _heating()
+    earlier = _calc(EARLIER, namespace, **IN_REPORT)
+    first = earlier.cell_output
+    later = _calc(LATER, namespace, **IN_REPORT)
+    # nothing is updated: the earlier cell still shows its line with its unknowns
+    assert _updates(shown, earlier) == [] and earlier.cell_output == first
+    assert UNKNOWN + "T_{2}}}" in first and "**Drawn again**" not in first
+    # the later cell's report: what it solved, then the earlier line and its own, with the values
+    report = later.cell_output.partition("**Solved**")[2]
+    assert "line 2 of another cell for $T_{2}$" in report
+    assert "q &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)" in report
+    assert "349.75\\ \\mathrm{K} - 300\\ \\mathrm{K}" in report
+    assert report.index("349.75\\ \\mathrm{K} - 300") < report.index("\\quad \\checkmark")  # the earlier cell's first
+    assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 50 / 1.005)
+
+
+def test_in_the_report_cleared_values_change_no_earlier_output(shown):
+    namespace = _heating()
+    earlier = _calc(EARLIER, namespace, **IN_REPORT)
+    _calc(LATER, namespace, **IN_REPORT)
+    # the later cell runs again: the values it solved with the earlier cell's equation are cleared,
+    # until that cell runs again; the earlier cell's output was never changed, so there's nothing to put back
+    again = _calc(LATER, namespace, **IN_REPORT)
+    assert _updates(shown, earlier) == [] and "T_2" not in namespace
+    assert "**Solved values cleared**" in again.cell_output
+    assert "349.75" not in again.cell_output
+
+
+def test_in_the_report_a_rubric_item_still_gets_the_solved_line():
+    from kilojoule.rubric import _markers
+
+    _calc("h = c_p*(T_2 - T_1)  #[3] Enthalpy change\nh = Quantity(100, 'kJ/kg')\n", _heating(), **IN_REPORT)
+    (item,) = list(_markers.SESSION_RUNS.values())[-1][0]["items"]
+    assert item["label"] == "Enthalpy change" and "399.5" in str(item)
+
+
+def test_in_the_report_the_optimizers_lines_follow_its_report():
+    from kilojoule import Design, maximize
+
+    namespace = {"Quantity": Quantity, "Design": Design, "maximize": maximize}
+    source = "r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\nmaximize(y, method='numeric')\n"
+    output = _calc(source, namespace, **IN_REPORT).cell_output
+    first, _, report = output.partition("**Maximized**")
+    design = styles.apply("design", "r")
+    # in its place: the line with the design variable, as first shown
+    assert UNKNOWN + "y}} &=   " + design + "  \\cdot  \\left(  3 - " + design + "  \\right)" in first
+    assert "1.5" not in first
+    # after the report's optimum: the line with it
+    assert report.index("r &= 1.5") < report.index("y &=   r  \\cdot  \\left(  3 - r  \\right)")
+    assert "&=   1.5   \\cdot  \\left(  3 -  1.5   \\right)" in report
+    assert namespace["r"] == pytest.approx(1.5)

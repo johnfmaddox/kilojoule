@@ -25,6 +25,13 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- A second way to show what the solver found. With
+  ``kj.setup(..., solver={"solved_lines": "in report"})`` a line with
+  unknowns stays as it was first shown, and is drawn with the values
+  after the notes on what was solved, not again in its place. An earlier
+  cell's output is then left as it is, and the optimizer's lines follow
+  its report the same way. The default, ``"in place"``, is as before.
+  See docs/solver.md.
 - The default styles by role are now black marks in place of colored
   boxes. An unknown has a ``?`` under it (was red and
   underlined), a design variable an open diamond (was a purple box), and
