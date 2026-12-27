@@ -62,6 +62,20 @@ kiloJoule now needs Python 3.14.
   which import as before, and it lists ``kj.conduction``,
   ``kj.radiation``, ``kj.reactions``, ``kj.equilibrium``,
   ``kj.problems`` and ``kj.figures`` before their first use.
+- Deprecated: two of the cell magic's flags, removed in kiloJoule 1.0.
+  Both still work and warn each time the cell runs, and neither is in the
+  magic's help any more. ``%%kilojoule --comments`` (``-c``) showed the
+  cell's comments as text. Write the text as a string instead, ``"..."``
+  on a line of its own or a triple-quoted string for several lines: it is
+  shown the same way with no flag. ``--no-comments`` (``-C``), which
+  changed nothing, goes with it. ``%%kilojoule --passes N`` set how many
+  passes of every loop in the cell are shown. A loop written in the cell
+  says so itself, with ``#[passes=N]`` at the end of its ``for`` or
+  ``while`` line. ``python -m kilojoule.migrate --write notebook.ipynb``
+  rewrites both (rules ``comments-flag`` and ``passes-flag``): each
+  comment the flag showed becomes a string, a raw one if it has a
+  backslash, and each loop that took its number from the flag gets the
+  marker. See docs/migrating.md.
 - A second way to show what the solver found. With
   ``kj.setup(..., solver={"solved_lines": "in report"})`` a line with
   unknowns keeps its symbolic form where it is, and the solution is

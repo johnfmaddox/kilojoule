@@ -1853,7 +1853,9 @@ class Calculations:
         """
         :param namespace: namespace to execute/evaluate statements in (Default value = None, uses the caller's namespace)
         :param input_string: source to process (Default value = None, uses the current cell's input history)
-        :param comments: re-display `#`-prefixed lines as Markdown instead of code (Default value = True)
+        :param comments: re-display `#`-prefixed lines as Markdown instead of code (Default value = True).
+            The cell magic's ``--comments``, which is deprecated (roadmap
+            D224): a string in the cell is shown as text without it.
         :param progression: show the full symbolic -> substituted -> numeric progression rather than just the final result (Default value = True)
         :param return_latex: currently unused (Default value = False)
         :param verbose: log debug messages while processing, shown under the
@@ -1874,7 +1876,8 @@ class Calculations:
             number or ``"all"``; a longer loop shows the first ones, a
             :math:`\\vdots` and the last. A loop's ``#[passes=8]`` marker
             still wins. (Default value = None: 5, and for a ``while`` loop
-            1, its last pass)
+            1, its last pass.) The cell magic's ``--passes``, which is
+            deprecated in favor of the marker (roadmap D224).
         :param strict: stop at the first undefined name, as Python does.
             Without it, an undefined name is an unknown: each line that
             uses it is shown with the unknowns highlighted, its target

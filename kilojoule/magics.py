@@ -9,11 +9,18 @@ went into it, then its result. A name with no value yet is an unknown,
 ``%%showcalc`` was the magic's name until kiloJoule 0.7.0. It still works,
 with a warning, and is removed in kiloJoule 1.0;
 ``python -m kilojoule.migrate --write`` renames it in a notebook's cells.
+
+Two of its flags are deprecated as well, and removed in kiloJoule 1.0
+(roadmap D224). ``--comments`` (``-c``) shows the cell's comments as text:
+a string in the cell does that. ``--passes N`` sets how many passes of
+every loop in the cell are shown: a loop written in the cell says so
+itself, with ``#[passes=N]`` on its line. Both still work and warn, and
+``python -m kilojoule.migrate --write`` rewrites the cells that use them.
 """
 
 import warnings
 
-from argparse import ArgumentTypeError
+from argparse import SUPPRESS, ArgumentTypeError
 
 from . import _magic
 from ._params import SOLVER_METHODS
@@ -63,21 +70,23 @@ def _passes(text):
     except ValueError as e:
         raise ArgumentTypeError(str(e)) from None
 
-#: the cell magic's flags, the same under each of its names
+#: the cell magic's flags, the same under each of its names. The
+#: deprecated ones (see :func:`_warn_deprecated_flags`) aren't in its help
 _ARGUMENTS = [
     argument(
         "-c",
         "--comments",
-        default=False,
+        default=None,
         action="store_true",
-        help="Show comments in the output",
+        help=SUPPRESS,  # deprecated (D224): a string in the cell is shown as text
     ),
     argument(
         "-C",
         "--no-comments",
         dest="comments",
+        default=None,
         action="store_false",
-        help="Don't show comments in the output",
+        help=SUPPRESS,  # deprecated (D224): comments aren't shown without it either
     ),
     argument(
         "-p",
@@ -113,11 +122,7 @@ _ARGUMENTS = [
         type=_passes,
         default=None,
         metavar="N",
-        help=(
-            "How many passes of a loop to show: a number, or 'all'. A longer "
-            "loop shows the first ones, a vertical ellipsis and the last. Default: 5 "
-            "for a for loop, and the last pass of a while loop"
-        ),
+        help=SUPPRESS,  # deprecated (D224): #[passes=N] on the loop's line
     ),
     argument(
         "--strict",
@@ -165,6 +170,53 @@ _ARGUMENTS = [
 ]
 
 
+_MIGRATE = "`python -m kilojoule.migrate --write notebook.ipynb` rewrites a notebook's cells."
+
+
+def _deprecated_flags(args, name=_magic.NAME):
+    """What to say about the deprecated flags in the parsed `args` of the
+    cell magic `name` (roadmap D224): a message for each one given
+
+    ``--comments`` showed the cell's comments as text, which a string in
+    the cell does without a flag. ``--passes`` set the number of passes
+    shown for every loop in the cell: a loop written in the cell says for
+    itself how many of its passes are shown.
+    """
+    messages = []
+    removed = "deprecated and will be removed in kiloJoule 1.0"
+    if args.comments:
+        messages.append(
+            f"%%{name} --comments (-c) is {removed}: write the text as a string in the cell instead, "
+            '"..." on a line of its own, or a triple-quoted string for several lines. '
+            "A string is shown as Markdown, as the comments were. " + _MIGRATE
+        )
+    elif args.comments is not None:
+        messages.append(
+            f"%%{name} --no-comments (-C) is {removed}: take it out. Comments aren't shown "
+            "without it either, and text the cell is to show is written as a string."
+        )
+    if args.passes is not None:
+        messages.append(
+            f"%%{name} --passes is {removed}. A `for` or `while` loop written in the cell is "
+            "shown as each of its equations once, then a line for each pass, and says for itself "
+            f"how many passes to show: write #[passes={args.passes}] at the end of the loop's "
+            "`for` or `while` line. " + _MIGRATE
+        )
+    return messages
+
+
+def _warn_deprecated_flags(args, name=_magic.NAME):
+    """Warn about each deprecated flag in `args`
+    (:func:`_deprecated_flags`), which still does what it did"""
+    for message in _deprecated_flags(args, name):
+        warnings.warn_explicit(
+            message,
+            KilojouleDeprecationWarning,
+            # the cell's first line, where the flag is; a magic has no frame in the notebook to point at
+            filename=f"%%{name}", lineno=1, module="__main__",
+        )
+
+
 def _flags(name):
     """A decorator that gives a magic the cell magic's flags, with `name`
     as the command its usage message shows"""
@@ -196,9 +248,10 @@ class KilojouleMagics(Magics):
 
         As a line magic (``%kilojoule <code>``), it shows `<code>`. As a
         cell magic (``%%kilojoule [flags]``), `line` holds the flags
-        ``-c``/``-C``, ``-p``/``-P``, ``-v``/``-V``, ``--passes``,
-        ``--strict``, ``--solve``/``--no-solve`` and ``--rubric``, and the
-        cell's code is shown accordingly.
+        ``-p``/``-P``, ``-v``/``-V``, ``--strict``,
+        ``--solve``/``--no-solve`` and ``--rubric``, and the cell's code is
+        shown accordingly. A string in the cell is shown as Markdown text;
+        comments aren't shown.
 
         A marker comment changes how one line of the cell is shown:
         ``#[hide]`` runs it without showing it, ``#[box]`` boxes the
@@ -207,8 +260,12 @@ class KilojouleMagics(Magics):
         go at the end of the line or on the line above, and combine with a
         rubric marker: ``#[3 show=r box] Compressor power``. On a ``for``
         or ``while`` line, ``#[passes=8]`` or ``#[passes=all]`` sets how
-        many passes of the loop are shown, as ``--passes`` does for the
-        cell.
+        many passes of the loop are shown.
+
+        ``-c``/``--comments`` (comments shown as text), ``-C`` and
+        ``--passes N`` (the number of passes for every loop in the cell)
+        are deprecated and removed in kiloJoule 1.0. They still work, with
+        a warning that says what to write instead.
 
         :param line: for a line magic, the code to show; for a cell
             magic, the flags (Default value = None)
@@ -250,7 +307,10 @@ class KilojouleMagics(Magics):
         else:
             _refuse_repeat_flags(line, name)
             args = parse_argstring(getattr(self, name), line)
-            Calculations(namespace=local_ns, input_string=cell, **vars(args))
+            _warn_deprecated_flags(args, name)
+            options = vars(args)
+            options["comments"] = bool(args.comments)
+            Calculations(namespace=local_ns, input_string=cell, **options)
 
 
 #: the class's name until kiloJoule 0.7.0, which older notebooks import to

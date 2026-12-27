@@ -14,10 +14,19 @@ Outputs are left as they are, so re-run a notebook after migrating it.
 
 The rules:
 
+- ``comments-flag`` (D224): ``%%kilojoule --comments`` (``-c``) showed
+  the cell's comments as text. Each comment it showed becomes a string,
+  which the cell shows without a flag, and the flag is taken out.
+  Comments it didn't show (in a loop's body, markers, ``#=`` lines) stay
+  comments.
 - ``repeat-flags``: ``%%showcalc --repeat-for "i in comps"`` (or ``-r``)
   ran the cell's code once for each value. The cell becomes a ``for``
   loop, which is shown as each equation once, then a line
   per pass. ``--repeat-n N`` (``-n``) becomes ``for _ in range(N):``.
+- ``passes-flag`` (D224): ``%%kilojoule --passes N`` set how many passes
+  of every loop in the cell are shown. Each loop without a ``passes=`` of
+  its own gets ``#[passes=N]`` on its ``for`` or ``while`` line, and the
+  flag is taken out.
 - ``kilojoule-magic`` (D223): ``%%showcalc``, the cell magic's name until
   kiloJoule 0.7.0, becomes ``%%kilojoule``, and the line magic
   ``%showcalc`` becomes ``%kilojoule``.
@@ -54,6 +63,7 @@ The rules:
 import argparse
 import ast
 import difflib
+import inspect
 import io
 import json
 import re
@@ -61,7 +71,7 @@ import shlex
 import sys
 import tokenize
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -233,6 +243,356 @@ def repeat_to_for(source: str) -> Optional[str]:
         code = "pass"
     line = shlex.join([others[0], *others[1:]])
     return f"{line}\n{header}\n{indent_block(code)}{trailing}"
+
+
+# -------------------------------------------------------- deprecated flags
+
+#: the cell magic's long flags, which it also takes shortened (``--comm``)
+MAGIC_LONG_FLAGS = (
+    "--comments", "--no-comments", "--progression", "--no-progression", "--verbose", "--not-verbose",
+    "--passes", "--strict", "--solve", "--no-solve", "--rubric",
+)
+#: its short flags, which take no value and can be written together (``-cP``)
+MAGIC_SHORT_FLAGS = "cCpPvV"
+_SHORT_FLAGS = re.compile(rf"-[{MAGIC_SHORT_FLAGS}]+")
+
+
+def _long_flag(word: str) -> tuple:
+    """``(flag, value)`` for a word of the magic's line that is one of its
+    long flags, in full or shortened to a start no other flag has, with the
+    value after its ``=`` (``None`` without one); ``(None, None)`` for any
+    other word"""
+    name, equals, value = word.partition("=")
+    if not name.startswith("--") or len(name) < 3:
+        return None, None
+    found = [name] if name in MAGIC_LONG_FLAGS else [f for f in MAGIC_LONG_FLAGS if f.startswith(name)]
+    if len(found) != 1:
+        return None, None
+    return found[0], (value if equals else None)
+
+
+def deprecated_flags(magic_line: str) -> tuple:
+    """The cell magic's deprecated flags in `magic_line` (D224):
+    ``(comments, passes, others)``. `comments` is ``True`` for
+    ``--comments`` (``-c``), ``False`` for ``--no-comments`` (``-C``) and
+    ``None`` for neither, the last one given if there are several;
+    `passes` is the value of ``--passes``, as written, or ``None``;
+    `others` is the rest of the line's words, the magic first.
+
+    :raises ValueError: if the line can't be split into arguments, or
+        ``--passes`` has no value
+    """
+    words = shlex.split(magic_line)
+    comments, passes, others = None, None, words[:1]
+    k = 1
+    while k < len(words):
+        word = words[k]
+        flag, value = _long_flag(word)
+        if flag in ("--comments", "--no-comments"):
+            comments = flag == "--comments"
+        elif flag == "--passes":
+            if value is None:
+                if k + 1 >= len(words):
+                    raise ValueError("`--passes` has no value")
+                k += 1
+                value = words[k]
+            passes = value
+        elif flag == "--rubric" and value is None and k + 1 < len(words):
+            others += [word, words[k + 1]]  # its value is a word of its own
+            k += 1
+        elif flag is None and _SHORT_FLAGS.fullmatch(word):
+            for letter in word[1:]:
+                if letter in "cC":
+                    comments = letter == "c"
+            kept = word.replace("c", "").replace("C", "")
+            if kept != "-":
+                others.append(kept)
+        else:
+            others.append(word)
+        k += 1
+    return comments, passes, others
+
+
+def _flagged_cell(source: str):
+    """``(comments, passes, magic line without them, newline, code)`` for a
+    kiloJoule cell; ``None`` for any other cell, and for a magic line that
+    can't be read (``repeat-flags`` says so if it can't be split into
+    arguments, and the magic does for a ``--passes`` with no value)"""
+    magic_line, newline, body = source.partition("\n")
+    if not _magic.is_magic_line(magic_line):
+        return None
+    try:
+        comments, passes, others = deprecated_flags(magic_line)
+    except ValueError:
+        return None
+    return comments, passes, shlex.join(others), newline, body
+
+
+def _parse_cell(body: str):
+    """A kiloJoule cell's code, parsed (:func:`kilojoule._showcalc.parse.parse_cell`)
+
+    :raises ValueError: if it isn't valid Python
+    """
+    from ._showcalc.parse import parse_cell
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)  # "\d" in a string
+            return parse_cell(body)
+    except SyntaxError as e:
+        raise ValueError(f"the cell's code doesn't parse ({e.msg}, line {e.lineno})") from None
+
+
+def _marker_bindings(body: str) -> list:
+    """What each marker in a cell's code applies to, written so that it
+    reads the same after lines are added to the cell: the rubric markers
+    in order, each with the statement or ``#=`` line it applies to; the
+    display options each statement, ``#=`` line and loop gets; and what
+    is wrong with the cell's markers"""
+    from .rubric import _markers
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        tree, markers = _markers.scan_code(body)
+        options, problems = _markers.scan_options(body)
+        problems = problems + _markers.comment_problems(body)
+    lines = body.split("\n")
+    loops = {} if tree is None else {
+        node.lineno: node for node in ast.walk(tree) if isinstance(node, (ast.For, ast.While))}
+
+    def target(key):
+        if key is None:
+            return None
+        if isinstance(key, _markers.EquationRef):
+            return lines[key.row - 1].strip()
+        if isinstance(key, _markers.LoopRef):
+            return "loop " + ast.dump(loops[key.row])
+        return ast.dump(tree.body[key])
+
+    found = [("marker", lines[m.line - 1].strip().rpartition("#")[2], m.trailing,
+              target(m.stmt if m.equation is None else _markers.EquationRef(m.equation))) for m in markers]
+    # an option's rows change when lines are added: how many there are doesn't
+    found += sorted(
+        ("options", str(target(key)), len(value.find_rows), repr(replace(value, label_row=None, find_rows=())))
+        for key, value in options.items())
+    found += [("problem", message) for _, message in sorted(problems)]
+    return found
+
+
+def string_literal(text_lines: list) -> list:
+    """The lines of Python source of a string that holds `text_lines` as
+    its text, as a kiloJoule cell shows it (its blank space at both ends
+    and its lines' shared indentation don't count): ``"..."`` for one
+    line, a triple-quoted string with its text on lines of their own for
+    several, and a raw string for text with a backslash (``r"$\\dot{m}$"``)
+    """
+    # as a string that starts on the line after its quotes is read: the
+    # lines' shared indentation goes, and the blank lines at both ends
+    wanted = inspect.cleandoc("\n" + "\n".join(text_lines))
+    lines = wanted.split("\n")
+    prefix = "r" if "\\" in wanted else ""
+    candidates = []
+    if len(lines) == 1:
+        wanted = wanted.strip()
+        candidates += [[f"{prefix}{quote}{wanted}{quote}"] for quote in ('"', "'", '"""', "'''")]
+    else:
+        candidates += [[f"{prefix}{quote}", *lines, quote] for quote in ('"""', "'''")]
+    candidates.append([repr(wanted)])
+    for candidate in candidates:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", SyntaxWarning)
+                value = ast.literal_eval("\n".join(candidate))
+        except (SyntaxError, ValueError):
+            continue
+        if isinstance(value, str) and inspect.cleandoc(value) == wanted:
+            return candidate
+    raise ValueError("a comment's text can't be written as a string: rewrite the cell by hand")  # never, with repr()
+
+
+def _comments_as_strings(body: str) -> str:
+    """A ``%%kilojoule --comments`` cell's code with each comment the flag
+    showed as a string, which is shown the same without it
+
+    The comments shown are those :attr:`kilojoule._showcalc.parse.Cell.parts`
+    gives: the ones on lines of their own outside the cell's statements,
+    and a comment ending a one-line statement, shown after it. Comment
+    lines one after another become one string. Markers and ``#=`` lines
+    stay as they are; a marker among the comment lines goes below their
+    string, so that it still applies to the statement under it.
+
+    :raises ValueError: if the code doesn't parse, or a marker would apply
+        to something else afterwards
+    """
+    from ._showcalc.parse import _first_row, _is_marker, is_placeholder, unit_comment
+    from .rubric import _markers
+
+    cell = _parse_cell(body)
+    lines = body.split("\n")
+    comments = cell._comments  # row -> (text, on a line of its own)
+    inside = set()
+    for statement in cell.statements:
+        inside.update(range(_first_row(statement.node), statement.node.end_lineno + 1))
+
+    def shown(row):
+        """Whether `row` is a comment line whose text the flag showed"""
+        text, own_line = comments.get(row, (None, False))
+        return (own_line and row not in inside and row not in cell._equation_rows
+                and not _is_marker(text) and not _markers._is_equation_comment(text))
+
+    def stays(row):
+        """Whether `row` is a comment line that stays one: a marker"""
+        text, own_line = comments.get(row, (None, False))
+        return own_line and row not in inside and row not in cell._equation_rows and not shown(row)
+
+    # row -> the lines that replace it
+    new = {}
+    row = 1
+    while row <= len(lines):
+        if not (shown(row) or stays(row)):
+            row += 1
+            continue
+        last = row
+        while last + 1 <= len(lines) and (shown(last + 1) or stays(last + 1)):
+            last += 1
+        rows = range(row, last + 1)
+        text = [comments[r][0].rstrip() for r in rows if shown(r)]
+        if any(line.strip() for line in text):
+            new[row] = string_literal(text) + [lines[r - 1] for r in rows if stays(r)]
+            new.update({r: [] for r in rows[1:]})
+        row = last + 1
+    for statement in cell.statements:
+        comment = statement.trailing_comment
+        if comment is None or not comment.strip() or _is_marker(comment) or (
+                is_placeholder(statement.node) and unit_comment(comment) is not None):
+            continue
+        row = statement.node.end_lineno
+        line = lines[row - 1]
+        code = line[: len(line) - len(comments[row][0]) - 1].rstrip()
+        new[row] = [code, *string_literal([comment])]
+    if not new:
+        return body
+    rewritten = "\n".join(line for row, old in enumerate(lines, start=1) for line in new.get(row, [old]))
+    if _marker_bindings(rewritten) != _marker_bindings(body):
+        raise ValueError(
+            "a marker would apply to something else once the cell's comments are strings: "
+            "rewrite the cell by hand (a string for each comment to show, then take out --comments)")
+    return rewritten
+
+
+def comments_to_strings(source: str) -> Optional[str]:
+    """Rule ``comments-flag`` (D224): a ``%%kilojoule --comments`` cell
+    (``-c``) with the comments the flag showed as strings, and without the
+    flag. ``--no-comments`` (``-C``), which changed nothing, is taken out
+    too.
+
+    :raises ValueError: if the cell can't be rewritten (code that doesn't
+        parse, or a marker that would apply to something else)
+    """
+    cell = _flagged_cell(source)
+    if cell is None or cell[0] is None:
+        return None
+    comments, passes, line, newline, body = cell
+    if passes is not None:
+        line += f" --passes {passes}"  # the next rule's
+    return f"{line}{newline}{_comments_as_strings(body) if comments else body}"
+
+
+def _mark_loops(body: str, count) -> str:
+    """A cell's code with ``#[passes=count]`` on each loop that took its
+    number of passes from the cell's ``--passes``
+
+    Those are the loops with no ``passes=`` of their own: the cell's
+    ``for`` and ``while`` statements, whose marker the loops inside them
+    follow too, and each loop inside an ``if`` statement. The marker ends
+    the loop's ``for`` or ``while`` line; it joins a marker already there,
+    and goes on the line above if the line ends in another comment.
+
+    :raises ValueError: if the code doesn't parse, or a loop can't be
+        marked
+    """
+    from .rubric import _markers
+
+    cell = _parse_cell(body)
+
+    def unmarked(cell):
+        """The loops of `cell` that would follow the cell's ``--passes``"""
+        options = cell.display_options
+        found = []
+
+        def visit(statements):
+            for statement in statements:
+                if isinstance(statement, (ast.For, ast.While)):
+                    own = options.get(_markers.LoopRef(statement.lineno))
+                    if own is None or not own.passes:
+                        found.append(statement)
+                if isinstance(statement, (ast.If, ast.For, ast.While)):
+                    visit(statement.body)
+                    visit(statement.orelse)
+
+        for index, node in enumerate(cell.tree.body):
+            own = options.get(index)
+            if isinstance(node, (ast.For, ast.While)):
+                if own is None or not own.passes:
+                    found.append(node)
+            elif isinstance(node, ast.If):
+                visit(node.body)
+                visit(node.orelse)
+        return found
+
+    loops = unmarked(cell)
+    if not loops:
+        return body
+    lines = body.split("\n")
+    marker = f"passes={count}"
+    above = []
+    for loop in loops:
+        header = loop.iter if isinstance(loop, ast.For) else loop.test
+        row = header.end_lineno
+        line = lines[row - 1]
+        text, _ = cell._comments.get(row, (None, False))
+        if text is None:
+            lines[row - 1] = f"{line.rstrip()}  #[{marker}]"
+        elif _markers.parse_marker(text) is not None and "]" in text:
+            close = text.index("]")
+            lines[row - 1] = f"{line[: len(line) - len(text)]}{text[:close]} {marker}{text[close:]}"
+        else:
+            above.append(loop.lineno)
+    for row in sorted(above, reverse=True):
+        indent = lines[row - 1][: len(lines[row - 1]) - len(lines[row - 1].lstrip())]
+        lines.insert(row - 1, f"{indent}#[{marker}]")
+    rewritten = "\n".join(lines)
+    left = unmarked(_parse_cell(rewritten))
+    if left:
+        raise ValueError(
+            f"#[{marker}] couldn't be put on the loop on line {left[0].lineno + 1} of the cell: "
+            "write it at the end of the loop's `for` or `while` line, and take out --passes")
+    return rewritten
+
+
+def passes_to_markers(source: str) -> Optional[str]:
+    """Rule ``passes-flag`` (D224): a ``%%kilojoule --passes N`` cell with
+    ``#[passes=N]`` on each of its loops that has no ``passes=`` of its
+    own, and without the flag. A cell with no loop only loses the flag,
+    which did nothing there.
+
+    :raises ValueError: if the cell can't be rewritten (a value that isn't
+        a number of passes, code that doesn't parse, or a loop that can't
+        be marked)
+    """
+    from .rubric._markers import normalize_passes
+
+    cell = _flagged_cell(source)
+    if cell is None or cell[1] is None:
+        return None
+    comments, passes, line, newline, body = cell
+    if comments is not None:
+        line += " --comments" if comments else " --no-comments"  # the rule before's
+    try:
+        count = normalize_passes(passes)
+    except ValueError as e:
+        raise ValueError(f"`--passes {passes}`: {e}") from None
+    return f"{line}{newline}{_mark_loops(body, count)}"
 
 
 # --------------------------------------------------------- template imports
@@ -592,7 +952,12 @@ def kilojoule_magic(source: str) -> Optional[str]:
 
 
 RULES = [
+    # before repeat-flags: a comment --repeat-for showed each time is a
+    # string by then, which a loop shows in each pass
+    Rule("comments-flag", lambda source, context: comments_to_strings(source)),
     Rule("repeat-flags", lambda source, context: repeat_to_for(source)),
+    # after it: the loop it writes is there to mark
+    Rule("passes-flag", lambda source, context: passes_to_markers(source)),
     Rule("kilojoule-magic", lambda source, context: kilojoule_magic(source)),
     Rule("template-imports", template_imports),
     Rule("gamma-column", gamma_column),

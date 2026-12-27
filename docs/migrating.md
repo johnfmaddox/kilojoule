@@ -57,6 +57,61 @@ h = c_p*(T_2 - T_1)
 - `%%showcalc` still works until kiloJoule 1.0, and warns each time it runs.
 - The rule writes `%%kilojoule`. Use `%%kj` where you'd rather type less: the two do the same thing.
 
+### `comments-flag`: the comments `--comments` showed become strings
+
+`%%kilojoule --comments` (or `-c`) showed the cell's comments as Markdown text, between its calculations. A string on a line of its own is shown the same way with no flag, so the flag is deprecated. It still works until kiloJoule 1.0, and warns each time the cell runs.
+
+```python
+%%kilojoule --comments
+# The mass flow rate, $\dot{m}$,
+# from the density at the inlet
+mdot = rho*V*A  # for one duct
+```
+
+becomes
+
+```python
+%%kilojoule
+r"""
+The mass flow rate, $\dot{m}$,
+from the density at the inlet
+"""
+mdot = rho*V*A
+"for one duct"
+```
+
+- Comment lines one after another become one string, and a blank line between comments starts another string.
+- Text with a backslash becomes a raw string (`r"..."`), so LaTeX stays as you wrote it.
+- A comment that ended a line was shown after the line. Its string goes on the line below.
+- Comments the flag never showed stay comments: those in the body of a loop or an `if`, those inside a statement written over several lines, markers (`#[3] Mass flow`, `#[hide]`), `#=` lines, and a placeholder's units (`x = ...  # [kW]`).
+- A marker among the comment lines goes below their string, directly above its statement, so it still applies to that statement.
+- `--no-comments` (`-C`) changed nothing, and is taken out.
+- This rule runs before `repeat-flags`. A comment that `--repeat-for` showed on each run is a string in the loop, which is shown in each pass.
+
+### `passes-flag`: `--passes N` becomes `#[passes=N]` on each loop
+
+`%%kilojoule --passes N` set how many passes are shown for every loop in the cell. A loop written in the cell says so itself: `#[passes=N]` at the end of its `for` or `while` line (see [Decisions and loops](calculations.md#decisions-and-loops)). The flag is deprecated. It still works until kiloJoule 1.0, and warns each time the cell runs.
+
+```python
+%%kilojoule --passes 8
+for i in range(20):
+    T[i] = T_0 + i*dT
+```
+
+becomes
+
+```python
+%%kilojoule
+for i in range(20):  #[passes=8]
+    T[i] = T_0 + i*dT
+```
+
+- Each loop that took its number from the flag gets the marker: the cell's own `for` and `while` statements, whose marker the loops inside them follow, and every loop inside an `if`.
+- A loop with a `passes=` of its own keeps it.
+- The marker joins a marker already on the line (`#[3 box]` becomes `#[3 box passes=8]`). If the line ends in an ordinary comment, the marker goes on a line of its own above the loop.
+- A cell with no loop only loses the flag, which did nothing there.
+- This rule runs after `repeat-flags`, so the loop that rule writes gets the marker.
+
 ### `template-imports`: a template import becomes `setup()`
 
 `from kilojoule.templates.<name> import *`, `from kilojoule.fluids import *`, `from kilojoule.thermo import *` and `from kilojoule.heat import *` each set up a notebook in their own way. They become the two import lines and a `kj.setup()` call (this rule writes `from kilojoule import *` and `setup(...)`, and [`kj-namespace`](#kj-namespace-import-kilojoule-as-kj) then rewrites them):

@@ -56,7 +56,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 <!-- kj:end -->
 
 > [!note]
-> The cell magic was named `%%showcalc` until kiloJoule 0.7.0. The old name still works, with a warning, until 1.0. [Migrating notebooks](migrating.md) renames it.
+> The cell magic was named `%%showcalc` until kiloJoule 0.7.0. The old name still works, with a warning, until 1.0. [Migrating notebooks](migrating.md) renames it. Two of its flags are deprecated the same way: `--comments` (`-c`), whose text a string in the cell shows, and `--passes N`, which a loop's own `#[passes=N]` replaces. The same tool rewrites both.
 
 ## What a calculation shows
 
