@@ -1,0 +1,373 @@
+---
+title: Calculations with %%kilojoule
+updated: 2026-12-27
+---
+
+# Calculations with `%%kilojoule`
+
+A cell that starts with `%%kilojoule` is read by kiloJoule. Each calculation in it is shown the way you'd write it out by hand: the equation in symbols, the same equation with its numbers and units, and the result. The code is ordinary Python, and the names it assigns are ordinary variables that later cells use.
+
+A notebook starts with three lines ([Setting up a notebook](setup.md)), and then says what's known:
+
+```python
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", T="degC")
+
+mdot = Quantity(2.5, "kg/s")
+c_p = Quantity(1.005, "kJ/kg/K")
+T_1 = Quantity(25, "degC")
+T_2 = Quantity(180, "degC")
+```
+
+Then a `%%kilojoule` cell calculates with it:
+
+```python
+%%kilojoule
+Qdot = mdot*c_p*(T_2 - T_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`%%kj` is a short form of the same thing, as `kj` is for the package. A line that starts with `%kilojoule` (or `%kj`) shows that one line, in a cell that is otherwise plain Python:
+
+```python
+%kj A_c = (pi*Quantity(50, "mm")**2/4).to("cm^2")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   A_{c} &=  \frac{  \pi  \cdot  {50\ \mathrm{mm}}^{2}  }{ 4 } \\
+>     &= \frac{   3.1416   \cdot  {\left(50\ \mathrm{mm} \right)}^{2}  }{ 4 } \cdot \left( \frac{ 1\ \mathrm{cm}^{2} }{ 100\ \mathrm{mm}^{2} } \right)\\
+>     &= 19.635\ \mathrm{cm}^{2}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+> [!note]
+> The cell magic was named `%%showcalc` until kiloJoule 0.7.0. The old name still works, with a warning, until 1.0. [Migrating notebooks](migrating.md) renames it.
+
+## What a calculation shows
+
+An assignment is shown in up to three stages:
+
+1. **In symbols.** The line as written, with each name as its symbol: `mdot` is $\dot{m}$ and `T_1` is $T_1$ ([Names and symbols](names.md)).
+2. **With values.** The same line with each name's value and units in its place.
+3. **The result,** in the units the calculation gives, or the ones you ask for with `.to(...)`.
+
+A stage that would repeat the one before it is left out, so `x = y` is one line. Three more things show in the stages:
+
+- **A unit conversion is a factor.** `.to("kW")` shows as the factor equal to one that does it, so the reader sees where the number changed.
+- **A property lookup shows what it was asked.** The substance is under the property, and the state is in the parentheses ([Substances](substances.md)).
+- **A temperature shows as the calculation used it.** A difference is in °C here, because that's what was subtracted. A ratio needs absolute temperatures, so it's written with `.to("K")` and shown in K ([Units and quantities](units.md#temperatures)).
+
+```python
+water = kj.realfluid.Properties("water")
+p_1 = Quantity(200, "kPa")
+```
+
+```python
+%%kilojoule
+h_1 = water.h(T=T_1, p=p_1)
+Qdot_MW = Qdot.to("MW")
+ratio = T_2.to("K")/T_1.to("K")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   h_{1} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = T_{1}, \mathrm{ p } = p_{1} \right)  = \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = 25\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 200\ \mathrm{kPa} \right) = 105.01\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = 0.38944\ \mathrm{MW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{ratio} &=  \frac{ T_{2} }{ T_{1} } \\
+>     &= \frac{ 453.15\ \mathrm{K} }{ 298.15\ \mathrm{K} }\\
+>     &= 1.5199
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+## Lines of a cell
+
+Each kind of line has its own way of being shown.
+
+| Line | What the cell shows |
+| --- | --- |
+| `x = ...` | the calculation, in its stages |
+| `"text"` | the text, as Markdown: a heading, a sentence, a list |
+| `t"text {x}"` | text with values in it ([Equations and text](equations.md#text-with-live-values)) |
+| `#= lhs = rhs` | an equation that is shown and never run ([Shown equations](equations.md#shown-equations)) |
+| `lhs == rhs` | an equation that is checked, or solved ([Checked equations](equations.md#checked-equations)) |
+| `if`, `for`, `while` | the branch that ran, or the passes of the loop ([below](#decisions-and-loops)) |
+| `# a comment` | nothing: a comment is for whoever reads the code |
+| anything else (`import`, `def`, a call) | nothing: it runs as it would in any cell |
+
+Text is a string on a line of its own. It's Markdown, so it can be a heading or hold math between `$` signs, and a string in triple quotes runs over several lines. Write `r"..."` when the text has a backslash in it, as LaTeX does.
+
+```python
+%%kilojoule
+"#### Heat added"
+r"The air is heated at constant pressure, so $\dot{Q} = \dot{m}\,\Delta h$."
+# kJ/s is kW; this comment isn't shown
+Qdot = mdot*c_p*(T_2 - T_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> **Heat added**
+>
+> The air is heated at constant pressure, so $\dot{Q} = \dot{m}\,\Delta h$.
+>
+> $$
+> \begin{aligned}
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+## Names with no value yet
+
+A name the notebook hasn't given a value is an *unknown*, not an error. The line is shown in symbols with the unknown marked, and the cell ends with a list of its unknowns and where each was used. That lets you write a solution in the order you think of it and fill in values as you find them. Running the cell again once the value exists shows the line in full.
+
+```python
+%%kilojoule
+Wdot_c = mdot*c_p*(T_3 - T_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   {\underset{?}{\dot{W}_{c}}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  {\underset{?}{T_{3}}} - T_{1}  \right)  
+> \end{aligned}
+> $$
+>
+> **Unknowns**
+>
+> - ${\underset{?}{T_{3}}}$ isn't defined; used on line 2; units °C from its name
+> - ${\underset{?}{\dot{W}_{c}}}$ (line 2) depends on ${\underset{?}{T_{3}}}$; units kW
+<!-- kj:end -->
+
+- The mark is a `?` under the symbol. [Styles by role](styles.md) changes it.
+- With the solver on, a cell's equations are solved for its unknowns ([Solving equations](solver.md)).
+- `--strict` turns this off for a cell: an undefined name stops it, as it does in Python.
+
+<!-- kj:raises -->
+```python
+%%kilojoule --strict
+Wdot_c = mdot*c_p*(T_3 - T_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   \dot{W}_{c} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{3} - T_{1}  \right)  \\
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  T_3 - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= ??
+> \end{aligned}
+> $$
+>
+> ```text
+> NameError: name 'T_3' is not defined
+> in this %%kilojoule statement:
+> 2	Wdot_c = mdot*c_p*(T_3 - T_1)
+> ```
+<!-- kj:end -->
+
+## Decisions and loops
+
+An `if` statement shows the condition that held, with its values, and then the lines of the branch that ran. A `for` loop shows each equation once and then a line for each pass.
+
+```python
+%%kilojoule
+if T_2 > Quantity(100, "degC"):
+    c_p_air = Quantity(1.02, "kJ/kg/K")
+else:
+    c_p_air = Quantity(1.005, "kJ/kg/K")
+for n in [1, 2, 3]:
+    Qdot_n = n*mdot*c_p_air*(T_2 - T_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> Since $T_{2} = 180\ \mathrm{{}^{\circ}C} > 100\ \mathrm{{}^{\circ}C}$:
+>
+> $$
+> \begin{aligned}
+>   c_{p,\mathrm{air}} &=  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{Q}_{n} &=    n  \cdot  \dot{m}   \cdot  c_{p,\mathrm{air}}   \cdot  \left(  T_{2} - T_{1}  \right)  \qquad n \in \left[ 1, 2, 3 \right] \\
+>   \dot{Q}_{n} &= 1   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 395.25\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 2   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 790.5\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 3   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 1185.8\ \frac{\mathrm{kJ}}{\mathrm{s}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- A `for` loop shows up to 5 passes. A longer one shows the first 4, a vertical ellipsis and the last.
+- A `while` loop shows its last pass, with the number of passes it took.
+- `#[passes=8]` on the loop's line shows that many, and `#[passes=all]` shows every one. The `display.loop_passes` setting changes the 5.
+- A loop inside a loop is shown with it, and each is shortened on its own.
+
+## Flags
+
+Flags go after the magic's name and apply to the whole cell.
+
+| Flag | What it does |
+| --- | --- |
+| `--solve` | solve this cell's equations for its unknowns, whatever the `solver.enabled` setting says |
+| `--solve numeric` | solve them that way: `auto`, `symbolic` or `numeric` ([How it solves](solver.md#how-it-solves)) |
+| `--no-solve` | don't solve this cell's equations |
+| `--strict` | stop at the first undefined name, as Python does |
+| `-P`, `--no-progression` | show each calculation as *symbols = result*, without the stage with values |
+| `-p`, `--progression` | show every stage (the default) |
+| `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) |
+| `-v`, `--verbose` | show kiloJoule's debugging messages for this cell |
+
+```python
+%%kilojoule --no-progression
+Qdot = mdot*c_p*(T_2 - T_1)
+h_2 = water.h(T=T_2, p=p_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{2} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = T_{2}, \mathrm{ p } = p_{1} \right)  = 2830.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+## Markers
+
+A marker is a comment that starts with a bracket, `#[...]`. It changes how one line is shown. It goes at the end of the line, or on a line of its own just above it.
+
+| Marker | What it does |
+| --- | --- |
+| `#[hide]` | run the line and don't show it |
+| `#[show=sr]` | the stages shown: `s` symbols, `n` numbers, `r` result |
+| `#[box]` | box the last stage |
+| `#[emph]` | put the last stage in the emphasis style ([Styles by role](styles.md)) |
+| `#[passes=8]`, `#[passes=all]` | on a `for` or `while` line: how many passes are shown |
+| `#[factors=off]` | show this line's unit conversions as converted values, not factors (`factors=on` where the setting is off) |
+| `#[eq:first-law]` | label the equation, which numbers it ([Equation labels](equations.md#equation-labels)) |
+| `#[tex.before="..."]`, `#[tex.after="..."]`, `#[tex.symbolic="..."]` | LaTeX of your own in the equation ([Raw LaTeX](equations.md#raw-latex)) |
+| `#[solve=numeric]` | solve the equations solved with this line that way ([How it solves](solver.md#how-it-solves)) |
+| `#[expand]` | write out the elements of a line in index notation or vector calculus ([Matrices and vectors](matrices.md)) |
+| `#[plot]`, `#[table]` | on an optimizer's line: plot the search, or list it ([Optimizing a design](optimizer.md)) |
+
+```python
+%%kilojoule
+Delta_T = T_2 - T_1               #[hide]
+q = c_p*Delta_T                   #[show=sr]
+Qdot = mdot*q                     #[box]
+Qdot_kW = Qdot.to("kW")           #[factors=off emph]
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   q &=   c_{p}  \cdot  \Delta{}T   = 155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{Q} &=   \dot{m}  \cdot  q  \\
+>     &=  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &= \boxed{ 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}} }
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{389.44\ \mathrm{kW}}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **Markers combine** in one bracket, separated by spaces: `#[show=sr box]`.
+- **On a line of its own**, a marker applies to the statement below it, unless a blank line comes first.
+- **`hide` works on any statement.** `box`, `emph`, `show=` and `tex.` work on calculations and equations, and `passes=` on a loop. kiloJoule warns when a marker can't apply, and when it's in a cell without `%%kilojoule`.
+- **`show=` replaces the cell's display for its line,** with or without `--no-progression`.
+- **A unit in brackets isn't a marker.** `# [kPa]` and `# [1/s]` are ordinary comments. A bracket with a word kiloJoule doesn't know, such as `#[bxo]`, is an ordinary comment too, with a warning.
+
+The same brackets carry what a course needs: a number makes the line a rubric item, `#[3] Compressor work` ([Grading rubrics](rubrics.md)), and `#[student]` and `#[find]` say what the student version keeps and asks for ([Student versions](assignments.md)). They combine with the markers above: `#[3 show=r box] Compressor work`.
+
+## Settings for the whole notebook
+
+`kj.setup()` takes the settings that change how every cell shows its work. The ones used most:
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `display.significant_figures` | significant figures of the values shown | 5 |
+| `display.conversion_factors` | show unit conversions as factors equal to one | on |
+| `display.loop_passes` | passes of a `for` loop shown | 5 |
+| `display.unknown_show` | stages of a line that has an unknown | `s` |
+| `display.multiplication_symbol` | what's written between the factors of a product | a centered dot |
+| `solver.enabled` | solve each cell's equations for its unknowns | off |
+
+```python
+kj.setup("thermo", T="degC", display={"significant_figures": 4}, quiet=True)
+```
+
+```python
+%%kilojoule
+Qdot = mdot*c_p*(T_2 - T_1)
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 389.4\ \frac{\mathrm{kJ}}{\mathrm{s}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+[Setting up a notebook](setup.md#settings) lists every setting.
+
+## From here
+
+- [Units and quantities](units.md): values with units, conversions and temperatures.
+- [Names and symbols](names.md): how a Python name becomes a symbol.
+- [Equations and text](equations.md): shown equations, checked equations, labels and text with values.
+- [State and process tables](tables.md): the states of a problem in one table.
+- [Solving equations](solver.md) and [Optimizing a design](optimizer.md).

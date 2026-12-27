@@ -2817,6 +2817,18 @@ Documented in [matrices.md](matrices.md#vector-calculus).
 - Not yet: partial differential equations in the solver; line, surface and volume integrals; fields solved numerically.
 - Tests: `tests/test_fields.py`.
 
+### 26. Guides for the core
+
+**Started 2026-12-27 (asked for by the user).** A review of the docs as Read the Docs would build them found guides for the newer parts and none for the core: the cell magic itself, units, `kj.setup()`, property diagrams, humid air, how a name becomes a symbol, and exporting. The cell's flags and markers were explained only in the rubrics guide.
+
+- **Written:** [Calculations with `%%kilojoule`](calculations.md) (the cell, its flags and its markers in one place), [Units and quantities](units.md), [Setting up a notebook](setup.md) (with every setting, listed from `kj.params` itself), [Names and symbols](names.md), [Property diagrams](property-diagrams.md), [Humid air](humid-air.md) and [Exporting a notebook](exporting.md). The docs' contents start with them, under "Start here".
+- **Moved:** shown equations, display forms, checked equations, equation labels, raw LaTeX and text with live values, from the rubrics guide to [Equations and text](equations.md). The rubrics guide keeps what a rubric adds and points there.
+- **The examples are run.** `tools/build_guides.py` runs each page's code blocks in a kernel, as a notebook run from the top, and writes what each gives into the page between two comments, as an `> [!example] Output` callout. So a page is plain Markdown that reads in Obsidian, on GitHub and in the built docs, and its outputs can't drift from the library: `--check` fails when a page isn't what a build would make it. A block that raises or warns stops the build, unless the page says that's the point. The docs' older guides still have outputs typed by hand; they can take the same comments.
+- **Left out on purpose:** `--comments` and `--passes`, deprecated under D224.
+- **Not written yet:** an installation page, a first-notebook tutorial, a hand-picked module reference in place of the generated one (which has no entry for `kj.setup` or `kj.solve`), and the heat transfer formula page split by topic.
+- **Found while writing, not fixed:** a line of constant property on a diagram (`plot_isobar`, `plot_isotherm`) draws a stray straight segment; a humid-air lookup given a plain number for a temperature or a humidity ratio fails with `'float' object has no attribute 'to'`; the humid-air states table shows two columns headed φ (`phi` and `rel_hum`).
+- Tests: `tests/test_guides.py`.
+
 ## Refactoring
 
 ### A. showcalc pipeline and the AST

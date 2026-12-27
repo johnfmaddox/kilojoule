@@ -1,0 +1,270 @@
+---
+title: Setting up a notebook
+updated: 2026-12-27
+---
+
+# Setting up a notebook
+
+A kiloJoule notebook starts with three lines:
+
+```python
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", units="kSI", T="degC")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty.
+> ```
+<!-- kj:end -->
+
+- **`import kilojoule as kj`** brings in the package. Everything you call is reached through it: `kj.setup`, `kj.states`, `kj.realfluid`, `kj.formulas`.
+- **`from kilojoule.symbols import *`** brings in the names you write inside calculations: `Quantity` and `qty`, `Unknown`, the math functions (`sqrt`, `exp`, `ln`, `sin`, `pi` and the rest), and the columns of the states and processes tables (`T`, `p`, `h`, `s`, `q`, `w` and the rest).
+- **`kj.setup(...)`** says what the notebook works with: the subject, the units, and any settings. It prints one line saying what it set up.
+
+Property objects are made after it, so they answer in the notebook's units:
+
+```python
+water = kj.realfluid.Properties("water")
+air = kj.idealgas.Properties("air")
+```
+
+## Presets
+
+The first argument is a preset. It chooses the columns of the [states table](tables.md) and the units used when you don't name them.
+
+| Preset | For | Units | Temperatures | The table also has |
+| --- | --- | --- | --- | --- |
+| `"thermo"` | thermodynamics: states of real fluids and ideal gases | kSI | K | the processes table: `q`, `w`, `Q`, `W`, `Qdot`, `Wdot` |
+| `"humid air"` | psychrometrics: humid air and water | kSI | °C | `omega`, `rel_hum`, `T_wb`, `T_dp`, `m_a`, `m_w` ([Humid air](humid-air.md)) |
+| `"fluids"` | fluid mechanics | SI | K | `density` |
+| `"heat transfer"` | heat transfer: solids and fluid properties | SI | K | `density` |
+
+Every preset's table has `T`, `p`, `v`, `h`, `s`, `x`, `Vel`, `Vol`, `Vdot`, `c_p` and `c_v`. `kj.states.add_property("Alt", "ft")` adds a column of your own.
+
+## Units and temperature
+
+`units=` names the unit system, and `T=` the unit temperatures are shown in.
+
+| `units=` | Pressure | Energy | Specific energy | `T=` |
+| --- | --- | --- | --- | --- |
+| `"SI"` | Pa | J | J/kg | `"K"` or `"degC"` |
+| `"kSI"` | kPa | kJ | kJ/kg | `"K"` or `"degC"` |
+| `"USCS"` | psi | Btu | Btu/lb | `"degR"` or `"degF"` |
+
+```python
+kj.setup("humid air", units="USCS")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> kiloJoule set up for humid air: USCS units, T in °F, states and processes tables empty.
+> ```
+<!-- kj:end -->
+
+The unit system is what the tables store and what property lookups answer in. It doesn't limit what you type: a value in any units goes into any calculation ([Units and quantities](units.md)). Temperatures are stored as absolute values and shown in the unit you name, so `T[2]/T[1]` works with `T="degC"` ([Temperatures](units.md#temperatures)).
+
+## Running it again
+
+`kj.setup()` starts from kiloJoule's defaults every time it runs, then applies what it's given. So:
+
+- **Deleting an argument and running the cell again takes effect.** Nothing is left over from the run before.
+- **The states and processes tables are emptied**, and so is the record of sources that `kj.Sources()` lists. Run the cells below it again.
+- **A notebook run from the top gives the same result every time**, whatever was run before in the same session.
+
+`quiet=True` leaves out the line it prints.
+
+## A course's settings
+
+A course keeps its choices in a file named `kilojoule.toml`, as a *profile*, and a notebook takes them by name:
+
+<!-- kj:skip -->
+```python
+kj.setup("heat transfer", profile="me325")
+```
+
+kiloJoule looks for the profile in the notebook's folder and the folders above it, so one file serves a whole course. An argument given to `setup()` replaces the profile's value. If no file defines the profile, `setup()` warns, says where it looked, and goes on with the preset's defaults, so a notebook copied away from its course still runs. [Settings files](settings.md) describes the file.
+
+## More arguments
+
+| Argument | What it sets | Example |
+| --- | --- | --- |
+| `convention=` | where enthalpy and entropy are zero ([Property conventions](conventions.md)) | `convention="formation"` |
+| `textbook=` | the textbook whose equation numbers formulas cite ([Formulas](formulas.md#textbooks)) | `textbook="bergman7"` |
+| `aliases=` | short names of properties ([Property names](property-names.md)) | `aliases={"k": "heat_capacity_ratio"}` |
+| `display=` | how values and equations are shown | `display={"significant_figures": 4}` |
+| `styles=` | how unknowns and found values are marked ([Styles by role](styles.md)) | `styles={"mark_resolved": True}` |
+| `names=` | the symbol a name is shown as ([Names and symbols](names.md)) | `names={"eff": r"\varepsilon"}` |
+| `solver=` | the solver's settings ([Solving equations](solver.md)) | `solver={"enabled": True}` |
+| `optimize=` | the optimizer's settings ([Optimizing a design](optimizer.md)) | `optimize={"grid_points": 41}` |
+| `matplotlib=` | Matplotlib's `rcParams`, for the notebook's plots | `matplotlib={"figure.dpi": 150}` |
+| `config=` | a settings file to look in for the profile | `config="../kilojoule.toml"` |
+
+```python
+kj.setup("thermo", T="degC", display={"significant_figures": 4}, solver={"enabled": True})
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty.
+> ```
+<!-- kj:end -->
+
+## Mistakes it catches
+
+`setup()` checks everything before it changes anything. A preset, unit or setting it doesn't know is an error that names the choices, and the notebook is left as it was:
+
+<!-- kj:raises -->
+```python
+kj.setup("thermo", units="metric")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> ParameterError: 'metric' isn't a unit system. The choices are 'SI', 'kSI', 'USCS'.
+> ```
+<!-- kj:end -->
+
+<!-- kj:raises -->
+```python
+kj.setup("thermo", T="degF")
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> ParameterError: T='degF' doesn't go with kSI units; use 'K' or 'degC'.
+> ```
+<!-- kj:end -->
+
+<!-- kj:raises -->
+```python
+kj.setup("thermo", display={"sig_figs": 4})
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.table_significant_figures' or 'display.index_start'?
+> ```
+<!-- kj:end -->
+
+## Settings
+
+Each argument above fills a section of `kj.params`, kiloJoule's settings. A setting's name is its section, a dot, and its key: `display={"significant_figures": 4}` sets `display.significant_figures`.
+
+```python
+kj.params["display.significant_figures"]
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> 4
+> ```
+<!-- kj:end -->
+
+```python
+print(kj.params.describe("solver.time_limit"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+> ```text
+> solver.time_limit: how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') (now 5.0, default 5.0)
+> ```
+<!-- kj:end -->
+
+- **Set them in `kj.setup()`**, so the notebook's first cell says everything about how it's shown. `kj.params["display.significant_figures"] = 3` changes one later, until `setup()` runs again.
+- **For a few lines only**, use `with kj.params.context(display={"significant_figures": 3}):`. The setting goes back when the block ends.
+- **For every notebook you open**, put display settings in your own `kilojoule.toml` ([Settings files](settings.md#what-goes-in-your-own)).
+
+Every setting, with its default:
+
+<!-- kj:setup
+from IPython.display import Markdown
+kj.params.reset(user_file=False)
+_rows = ["| Setting | What it's for | Default |", "| --- | --- | --- |"]
+for _line in kj.params.describe().split("\n"):
+    _key, _, _doc = _line.partition(": ")
+    if "." not in _key or _key.endswith("*"):
+        continue
+    _default = kj.params[_key]
+    if isinstance(_default, (frozenset, set, dict)) and len(_default) > 4:
+        _shown = f"{len(_default)} entries"
+    elif isinstance(_default, (frozenset, set)):
+        _shown = "`" + ", ".join(sorted(_default)) + "`" if _default else "none"
+    elif hasattr(_default, "mark"):
+        _parts = [f"{k} {getattr(_default, k)}" for k in ("mark", "color", "decoration") if getattr(_default, k)]
+        _shown = ", ".join(_parts) or "plain"
+    elif _default in (None, (), {}):
+        _shown = "none"
+    else:
+        _shown = f"`{_default!r}`"
+    _doc = _doc.replace("|", "\\|").replace("%%", "`%%").replace("`%%kilojoule", "`%%kilojoule`")
+    _doc = _doc.replace("(c_{p,\\mathrm{air}})", "(`c_{p,\\mathrm{air}}`)")
+    _rows.append(f"| `{_key}` | {_doc} | {_shown} |")
+display(Markdown("\n".join(_rows)))
+-->
+
+<!-- kj:output plain -->
+| Setting | What it's for | Default |
+| --- | --- | --- |
+| `properties.aliases` | shortcuts for property names, shortcut: full name (kilojoule.aliases) | 5 entries |
+| `properties.convention` | where h and s are zero: 'standard', 'formation', 'legacy', or a convention defined in a kilojoule.toml (kilojoule.conventions) | `'standard'` |
+| `properties.warn_ambiguous` | warn when a formula several substances share is taken as its default (kilojoule.substances) | `True` |
+| `units.system` | unit system of setup()'s states table and property objects: 'SI', 'kSI' or 'USCS' | none |
+| `units.T` | temperature unit of setup()'s states table: 'K', 'degC', 'degF' or 'degR' | none |
+| `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary | `5` |
+| `display.table_significant_figures` | significant figures of the smallest value in each column of a states table | `4` |
+| `display.table_max_decimals` | most decimal places in a table column before it switches to scientific notation | `6` |
+| `display.table_caption` | caption above a displayed states table | `'State Properties'` |
+| `display.loop_passes` | passes of a for loop `%%kilojoule` shows, unless the cell or loop says otherwise | `5` |
+| `display.unknown_show` | how a `%%kilojoule` line that uses an unknown is shown (s, n, r letters), unless its #[show=...] says otherwise; None shows it as the cell's other lines | `'s'` |
+| `display.equation_show` | how a shown equation (a `%%kilojoule` #= line, or Equation(...)) is shown (s, n letters), unless its #[show=...] or show= says otherwise | `'s'` |
+| `display.differential` | how the d of a differential on a `%%kilojoule` #= line (d(T)) is set: 'upright' (ISO 80000-2) or 'italic' | `'upright'` |
+| `display.vectors` | how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a vector, a matrix in bold) | `'plain'` |
+| `display.index_start` | the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most textbooks have it. Only the display changes | `0` |
+| `display.check_tolerance` | how closely the sides of a `%%kilojoule` `lhs == rhs` statement must agree to be checked: the largest fraction of the largest term on any side they may differ by | `1e-06` |
+| `display.conversion_factors` | show unit conversions in a calculation's substituted form as factors equal to one, (1 kJ / 1 kPa*m^3), unless its #[factors=off] or #[factors=on] says otherwise | `True` |
+| `display.rubric` | how marked calculations appear in the rubric (s, n, r letters), or None to match each cell | none |
+| `display.multiplication_symbol` | LaTeX between the factors of a product | `' \\cdot '` |
+| `display.upright_multichar_names` | set words in names upright (`c_{p,\mathrm{air}}`) | `True` |
+| `display.italic_multichar_exceptions` | letter groups kept italic in names (fg, xy, ...) | 14 entries |
+| `display.dimensionless_group_names` | dimensionless groups set in italics outside subscripts (Re, Nu, ...) | 52 entries |
+| `display.latex_pre_rules` | regex rules applied to a name before it's written as a symbol (set_latex(..., pre=True)) | none |
+| `display.latex_post_rules` | regex rules applied to a name's LaTeX (set_latex(..., post=True)) | none |
+| `formulas.out_of_range` | what a value outside a formula's stated range does: 'warn' (default), 'error' or 'ignore' (kilojoule.formulas) | `'warn'` |
+| `formulas.docs_url` | where kiloJoule's docs are, for the links from search results and formulas to the built-in formulas' pages (kilojoule.formulas) | `'https://kilojoule.readthedocs.io/en/latest/'` |
+| `formulas.textbooks` | the textbooks whose equation numbers formulas cite, by their subsets of the formula set textbooks, e.g. ['bergman7']; none by default (kj.setup(..., textbook=...)) | none |
+| `formulas.thumbnails` | show small copies of formulas' figures in a search result's table in a notebook (kilojoule.formulas) | `True` |
+| `solver.enabled` | solve the equations of `%%kilojoule` cells for their unknowns, unless a cell's --solve or --no-solve says otherwise | `False` |
+| `solver.method` | how the solver works: 'auto' tries a symbolic solution first and solves numerically if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; `%%kilojoule` --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker for the equations solved with its line | `'auto'` |
+| `solver.solved_lines` | where a line shown with unknowns is drawn once the solver, or the optimizer, has given them values: 'in place' draws it again where it is, in an earlier cell's output too; 'in report' leaves it as first shown and draws it, with the values, after the report of what was solved | `'in place'` |
+| `solver.variables` | the units of an independent variable a `%%kilojoule` call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m by default | 5 entries |
+| `solver.time_limit` | how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') | `5.0` |
+| `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |
+| `optimize.method` | how the optimizer searches: 'auto' symbolically where the objective works out to a formula in the design variables (no property calls) over at most three ranges, and numerically otherwise; 'symbolic' only symbolically; 'numeric' only numerically; method= says otherwise for one call | `'auto'` |
+| `optimize.max_combinations` | the most combinations of listed design values (Design(..., values=[...])) the optimizer tries one by one, each with a search over the ranges; past it, maximize and minimize search by differential evolution, and target and tradeoff stop | `1000` |
+| `styles.unknown` | how a name or table entry with no value yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | mark ? |
+| `styles.design` | how a design variable (Design(...)) the optimizer hasn't picked yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | mark diamond |
+| `styles.known` | how a name or table entry with a value, in a calculation's symbolic form is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
+| `styles.solved` | how a name or table entry whose value the solver found, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
+| `styles.optimized` | how a design variable the optimizer has picked a value for, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
+| `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
+| `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | decoration double underline |
+| `styles.mark_resolved` | whether a value that was found is marked where styles.solved or styles.optimized gives it no style: a check under what the solver found, a filled diamond under what the optimizer picked | `False` |
+<!-- kj:end -->
+
+Three more sections take entries of your own: `names` (a name's symbol), `abbreviations` (the letter a substance's units show, `kg_w` for water) and `matplotlib`.
+
+## From here
+
+- [Calculations with `%%kilojoule`](calculations.md): what a cell shows.
+- [Settings files](settings.md): a course's profile and your own settings.
+- [State and process tables](tables.md): the tables `setup()` makes.

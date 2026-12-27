@@ -289,11 +289,22 @@ from kilojoule.symbols import *
 kj.setup("thermo")
 ```
 
-`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing.
+`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing. [Setting up a notebook](setup.md) and [Calculations with `%%kilojoule`](calculations.md) are the places to start.
 
 kiloJoule is free and open source, under the MIT license. Its code is on [GitHub](https://github.com/johnfmaddox/kilojoule), where questions and bug reports are welcome.
 
 ## Guides
+
+```{toctree}
+:maxdepth: 1
+:caption: Start here
+
+Setting up a notebook <setup>
+Calculations with %%kilojoule <calculations>
+Units and quantities <units>
+Names and symbols <names>
+Equations and text <equations>
+```
 
 ```{toctree}
 :maxdepth: 1
@@ -317,6 +328,8 @@ Styles by role <styles>
 :caption: Properties
 
 Substances <substances>
+Humid air <humid-air>
+Property diagrams <property-diagrams>
 Heat-transfer properties <heat-transfer-properties>
 Combustion tables <combustion-tables>
 Property conventions <conventions>
@@ -344,6 +357,7 @@ VS Code extension <editor>
 JupyterLab extension <jupyterlab>
 In a browser <lite>
 Settings files <settings>
+Exporting a notebook <exporting>
 Migrating notebooks <migrating>
 ```
 

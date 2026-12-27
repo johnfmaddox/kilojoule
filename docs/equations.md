@@ -1,0 +1,307 @@
+---
+title: Equations and text
+updated: 2026-12-27
+---
+
+# Equations and text
+
+A `%%kilojoule` cell shows more than calculations. An equation can be shown without being run, an equation can be checked against its values, either can be numbered and referred to, and text can quote values the notebook worked out. [Calculations with `%%kilojoule`](calculations.md) covers the cell itself: its flags, and the markers these sections use.
+
+<!-- kj:setup
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", T="degC", quiet=True)
+mdot = Quantity(2.5, "kg/s")
+c_p = Quantity(1.005, "kJ/kg/K")
+T_1 = Quantity(25, "degC")
+T_2 = Quantity(180, "degC")
+Qdot = (mdot*c_p*(T_2 - T_1)).to("kW")
+-->
+
+## Shown equations
+
+A `#=` line in a `%%kilojoule` cell is an equation that's shown and never run: a governing equation, a rearrangement or an intermediate form. Each side of each `=` is a Python expression, so `h[2] - h[1] = q - w` can be written, which Python can't run.
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+#= Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)   #[3] Energy balance
+#= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in
+#= Wdot = mdot*(h[1] - h[2])                                       #[show=sn]
+Wdot = mdot*(h[1] - h[2])
+```
+
+For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
+
+```python
+%%kilojoule
+#= Qdot - Wdot = mdot*c_p*(T_2 - T_1)
+#= Qdot - Wdot = mdot*c_p*(T_2 - T_1)         #[show=sn]
+#= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>    389.44\ \mathrm{kW} - {\underset{?}{\dot{W}}}  &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \eta_{\mathrm{th}} &= \frac{ \dot{W}_{\mathrm{net}} }{ \dot{Q}_{\mathrm{in}} } =  1 - \frac{ \dot{Q}_{\mathrm{out}} }{ \dot{Q}_{\mathrm{in}} } 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- A `#=` line shows its symbolic form. With `show=sn`, a second line has the known values substituted and everything else as a symbol, highlighted as an unknown. `show=` takes only `s` and `n`, because an equation has no result. The `display.equation_show` setting changes the default.
+- Markers attach to a `#=` line as to a statement: at its end, or on their own line above it. `box` boxes its last line, and `hide` leaves it out. A label (`#[eq:energy]`) numbers it.
+- A rubric marker puts the equation in the rubric, in the stages the marker's letters give (`#[3 sn]`), else the cell's `--rubric`, `set_rubric_display()`, or how the notebook shows it.
+- Showing it runs nothing that could change anything. A name nothing defines is a symbol, and so is a `states` column's name used alone (`m` in `#= m = rho*Vol[1]`). A function call that might do more than calculate isn't evaluated (`??`). The cell's list of unknowns doesn't hear about the symbols.
+- An equation with a bracket left open goes on to the next `#=` line. A line of equals signs (`#=====`) is an ordinary comment.
+- In the body of an `if`, `for` or `while` statement, a `#=` line's indentation places it, as it would a statement: one indented after a body's last statement is still in the body. It's shown with the branch that ran, after the "Since …" line. Directly in a loop's body, its symbolic form goes on the loop's first lines once, as an assignment's equation does, and with `show=sn` each pass shown has a line with that pass's values substituted. In an `if` inside a loop it's shown in full in each pass, with the pass's index values in its subscripts (`h_2 - h_1`). Markers apply to it as at the top level: ending it, or on their own line directly above it.
+
+  <!-- kj:skip -->
+  ```python
+  %%kilojoule
+  for i in range(1, 4):
+      #= Qdot[i] = mdot*(h[i+1] - h[i])   #[show=sn]
+      Qdot[i] = mdot*(h[i+1] - h[i])
+  ```
+
+- A `#=` comment that ends a line of code, that's in any other statement (a `def`, a `with`, a `try`), or that's where no statement could be written (unindented between an `if`'s body and its `else`) isn't shown, and kilojoule warns.
+
+### Display forms
+
+A `#=` line is never run, so it can show what Python can't write: a canceled term, a sum over inlets, an integral, a derivative. These calls are shown, never looked up, so `d` or `Sum` can still be a variable elsewhere:
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+#= cancel(d(E_cv)/d(t), 0) = Qdot - cancel(Wdot) + mdot*(h[1] - h[2] + cancel((Vel[1]**2 - Vel[2]**2)/2))
+#= eta_c = cancel(mdot)*(h['2s'] - h[1])/(cancel(mdot)*(h[2] - h[1]))
+#= cancel(d(S_cv)/d(t), 0, "steady") = Sum(Qdot[j]/T[j], j) + Sum(mdot[i]*s[i], i) - Sum(mdot[e]*s[e], e) + Sdot_gen
+#= s[2] - s[1] = Integral(c_p/T, (T, T[1], T[2])) - R*log(p[2]/p[1])
+#= h_fg = T*v_fg*(partial(p)/partial(T))["sat"]
+#= Integral(delta(Q)/T, closed=True) <= 0
+#= Wdot ~= mdot*c_p*(T[1] - T[2])
+```
+
+| Written                                                    | Shown                                                                        | With values substituted (`show=n`)                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| `cancel(x)`                                                | `x` struck through                                                           | left out: as 0 in a sum, as 1 in a product         |
+| `cancel(x, 0)`                                             | struck through, the value above it                                           | the value                                          |
+| `cancel(x, 0, "steady")`, `cancel(x, "adiabatic")`         | the same, with the reason under it                                           | the value, or left out                             |
+| `d(x)`, `delta(x)`, `partial(x)`                           | dx, δx, ∂x; `d(E_cv)/d(t)` is the fraction dE/dt                             | as written                                         |
+| `d(T, 2)/d(x)**2`, `partial(T, 2)/(partial(x)*partial(y))` | d²T/dx², ∂²T/∂x∂y                                                            | as written                                         |
+| `partial(k*r*(partial(T)/partial(r)))/partial(r)`          | ∂/∂r (k r ∂T/∂r): the derivative of an operation is an operator              | as written                                         |
+| `P*d(V)`                                                   | P dV, with a thin space before the differential                             | `P`'s value                                        |
+| `(expr)[T]`, `(expr)[T, n]`, `(expr)["sat"]`               | `(expr)` with a subscript: a property held constant                          | `expr`'s values                                    |
+| `at(f, x=a)`, `at(f, "forward")`                           | `f` evaluated at x = a, or with the label under the bar                      | `a`'s value                                        |
+| `at(F, (x, a, b))`                                         | `F` between `a` and `b`                                                      | `a`'s and `b`'s values                             |
+| `Sum(f, i)`, `Sum(f, (i, 1, n))`, `Sum(f, "in")`           | ∑ over `i`, from `i = 1` to `n`, or with the text under it                   | the bounds' and `f`'s values, not `i`              |
+| `Product(…)`                                               | the same, with ∏                                                             | as `Sum`                                           |
+| `Integral(f, x)`, `Integral(f, (x, a, b))`                 | ∫ f dx, with the bounds                                                      | the bounds' and `f`'s values, not `x`              |
+| `Integral(f)`, `closed=True`                               | no dx (`f` has its own differential, `delta(Q)/T`); ∮ for a closed path      | `f`'s values                                       |
+| `Limit(f, x, a)`, `Limit(f, x, a, "+")` or `"-"`           | lim as x → a, or from above or below (also `dir="+"`); `oo` is ∞             | `a`'s and `f`'s values, not `x`                    |
+| `underbrace(x, "label")`, `overbrace(x, label)`            | a brace under or over `x`, with text, or an expression's symbol              | `x`'s values; the label as written                 |
+| `tex.NAME(a, b)`                                           | the LaTeX command `\NAME{a}{b}`: `tex.vec(V)`, `tex.bar(x)`, `tex.hat(n)`    | as written (an accent over a number means nothing) |
+| `a ~= b`                                                   | a ≈ b; `~=` splits the sides as `=` does                                     | ≈                                                  |
+
+- A string in a display form is text, so a reason or a label can have spaces.
+- A form's variables (a sum's index, an integral's or a limit's variable, what a differential applies to, what `at` evaluates at) stay symbols when values are substituted, even if the notebook has a value under that name. Outside the form the same name is a value as usual.
+- The d of a differential is upright (ISO 80000-2, `\mathrm{d}`). The `display.differential` setting, `"italic"`, gives the italic d many textbooks use.
+- `Sum`, `Product`, `Integral` and `Limit` take sympy's arguments, in sympy's order.
+- A side that's a comparison (`#= Integral(delta(Q)/T, closed=True) <= 0`) has no parentheses around it.
+- A form written another way (`cancel()`, `Limit(f, x)`) is an error that shows how it's written.
+- Display forms work only on `#=` lines and in `kj.Equation("…")`, except `cancel`, which works in calculations too (below). On a calculation or a `==` statement the others are ordinary calls: plain Python raises `NameError`, and `%%kilojoule` lists the name as undefined, with a note to write it on a `#=` line.
+
+**Canceled terms in a calculation.** `cancel(…)` is written the same way in an assignment or a `==` statement. The term is struck through in the symbolic form, and the line runs without it:
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+Q_in = m*(u[2] - u[1]) + cancel(Delta_KE) + cancel(W_out, 0, "rigid tank")
+cancel(d(E_cv)/d(t)) == Qdot - Wdot     # the solver has 0 == Qdot - Wdot
+```
+
+- `cancel(x)` counts as 0 in a sum and 1 in a product, and `cancel(x, v)` as `v`, as on a `#=` line. `x` isn't read, so `Delta_KE` doesn't have to be defined, and a misspelled name inside `cancel` isn't reported.
+- A right side that's canceled whole has no value to give: `W = cancel(m*w)` is an error, and `W = cancel(m*w, 0)` is 0.
+- `cancel` is also a function in plain Python (`kj.cancel`, and `from kilojoule.symbols import *` has it), with the same value: `5*kW + cancel(b)` is 5 kW. There `b` has to be defined, as in any call. An `if`'s condition and a function's body in a `%%kilojoule` cell use it this way.
+- If a notebook uses the name `cancel` for something else, that's what it means there; `kj.cancel(…)` still works.
+
+**Raw LaTeX in an equation.** `$…$` inside a side is shown as written, on both lines: `#= q = $-k\nabla T$`. A whole line of it, `#= $\oint \frac{\delta Q}{T} \le 0$`, takes markers (`box`, labels, rubric points, `tex.*`), which a raw string can't. It has no values to substitute, so `show=n` on it shows it as written, with a warning. An `=` or a `#` inside `$…$` is part of the LaTeX. A `$…$` that's an argument of `tex.NAME` is passed as written: `tex.textcolor($gray$, x)`. The LaTeX has to work in KaTeX (VS Code) and in LaTeX (the PDF), as for [raw LaTeX options](#raw-latex).
+
+`kj.Equation("…")` shows the same equations from any cell, a plain cell or a script as well as `%%kilojoule`, display forms and `~=` included:
+
+<!-- kj:skip -->
+```python
+kj.Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
+kj.Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
+```
+
+- The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `emph=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
+- It reads its values when it's created, from where it's created: the notebook, or a function's local variables.
+- It's only shown, unless you give it to the solver: `kj.solve(eq)`, or `solve=True` to keep it for `kj.solve()` ([Equation objects](solver.md#equation-objects)).
+- In a plain cell it's shown where it's written, and a cell that ends with it shows it once. `display(eq)` or `eq.display()` shows it again, including one created with `hide=True`. Outside IPython it prints its Markdown.
+- In a `%%kilojoule` cell it's part of the cell's output, in its place. Markers apply to it as to a `#=` line: `kj.Equation("…")  #[3 sn] Energy balance` is a rubric item. `eq = kj.Equation("…")` shows the equation, not a calculation.
+
+## Checked equations
+
+A statement `lhs == rhs` in a `%%kilojoule` cell is an equation that's evaluated. It's valid Python (in a plain cell it compares the sides and throws the answer away), so unlike a `#=` line it can be checked:
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+h[2] - h[1] == q_in - w_out           #[3] Energy balance
+Qdot_in - Wdot_out - mdot*(h[2] - h[1]) == 0
+```
+
+For example:
+
+```python
+%%kilojoule
+Qdot == mdot*c_p*(T_2 - T_1)
+Qdot == mdot*c_p*(T_2 - Quantity(30, "degC"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   389.44\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right)  \\
+>   389.44\ \mathrm{kW} &= 389.44\ \mathrm{kW} \quad \checkmark
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
+>   389.44\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
+>   389.44\ \mathrm{kW} &\neq 376.87\ \mathrm{kW} \qquad \left( \text{residual } 12.562\ \mathrm{kW},\ 3.2\,\% \right)
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- It shows like a calculation, with `=` for `==`: the symbolic form, the values substituted, and the check: each side's value, then ✓ if they agree, or ≠ and the residual (the first side less the second) where they don't, as a percentage of the larger side (of the largest term, for a balance written `… == 0`). A stage that repeats the one before is left out. Nothing is assigned.
+- The sides agree when they differ by no more than `display.check_tolerance` (default `1e-6`) times the largest term on either side, so a balance written `… == 0` is checked against its energies, not the zero. Sides with different dimensions don't agree, and say so.
+- With an unknown (a name nothing defines), it's shown with the unknowns highlighted, by default in its symbolic form only (`display.unknown_show`), and isn't checked; the unknowns are in the list at the end of the cell. With the solver on, it's one of the solver's equations ([Solving equations](solver.md)).
+- `show=` takes `s`, `n` and `r`, and `box` boxes the last line. A rubric marker puts it in the rubric in the stages its letters give, as for a calculation.
+- A chain, `a == b == c`, is checked pair by pair. Other comparisons (`x < 3`, `a == b < c`) are ordinary expressions, shown as their value.
+- In plain Python a `==` statement does nothing, so a `==` written for `=` raises no error (linters flag it: flake8-bugbear B015). In `%%kilojoule` the slip shows: the output has a check and no value assigned.
+
+## Equation labels
+
+A label numbers an equation so text can refer to it. It's a marker option, `eq:` and a name of letters, digits, hyphens, dots or colons (no underscores):
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+"The compressor follows the isentropic relation \eqref{eq:isentropic}."
+T[2] = T[1]*(p[2]/p[1])**((k-1)/k)                  #[eq:isentropic box]
+#= Qdot - Wdot = mdot*(h[2] - h[1])                 #[3 eq:first-law] Energy balance
+```
+
+For example:
+
+```python
+%%kilojoule
+r"The heat rate follows from the energy balance, \eqref{eq:energy}."
+Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
+```
+
+<!-- kj:output -->
+> [!example] Output
+> The heat rate follows from the energy balance, (1).
+>
+> $$
+> \begin{aligned}
+>   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \boxed{ 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- A label goes on a calculation, a `#=` line (in an `if`'s body too), a `==` statement or a `kj.Equation(…)` statement; `kj.Equation("…", label="eq:first-law")` labels one from any cell. On anything else, or in a loop's body, where the equation is shown more than once, it isn't numbered, and kilojoule warns. A label used twice in a cell numbers only the first.
+- In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's last line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `kj.setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
+- In the PDF, LaTeX numbers the equation by its place in the document, as it numbers every other line (so the number can differ from the notebook's), and references find it.
+- A reference is `\eqref{eq:first-law}`, "(2)", or `\ref{eq:first-law}`, "2". In text a `%%kilojoule` cell shows (a string) kilojoule writes the number in its place, outside `$…$` only. In a Markdown cell a reference works only in the PDF: VS Code shows it as written (and as an error inside `$…$`), because its math renderer, KaTeX, knows no references.
+
+## Raw LaTeX
+
+When the generated LaTeX isn't what you want, three options take LaTeX in quotes. They're rarely needed, so they're longer to write:
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+eta = Wdot_net/Qdot_in                    #[tex.after="\quad\text{(cycle)}"]
+Q = m*c*(T[2] - T[1])                     #[3 tex.symbolic="m\,c\,\Delta T"] Heat added
+#= eta_C = 1 - T_L/T_H                    #[tex.before="\text{Carnot:}\quad"]
+```
+
+| Option             | Effect                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `tex.before="…"`   | added at the start of the equation's first line                                              |
+| `tex.after="…"`    | added at the end of its last line, after a box and before its number                         |
+| `tex.symbolic="…"` | replaces the symbolic form of the right side: everything after the first `=`                 |
+
+- The value is taken literally, in math mode: spaces, commas, brackets and backslashes included, with no escapes. One holding a `"` goes in single quotes, `tex.after='…'`. A value can't hold the quote it's written in.
+- Only `tex.` options take quoted values. Grammar errors make the comment an ordinary comment, with a warning: a quote left open, text right after the closing quote, a value with no quotes (`tex.after=\quad`), an empty value, an unknown key (`tex.middle="…"`), or a key given twice in one marker. `# [tex]` (a pint unit) stays an ordinary comment; only `tex.` with a dot starts a marker.
+- On a calculation, `tex.symbolic` replaces the `s` stage. The target, the numbers substituted and the result are still generated, so the `n` and `r` lines stay as they were. With `show=` leaving out `s`, it isn't shown.
+- On a `#=` line, a `==` statement or a `kj.Equation(…)` statement, `tex.symbolic` replaces every side after the first on the symbolic line (`#= eta = W/Q = 1 - Q_L/Q` with `tex.symbolic="1 - T_L/T_H"` shows `\eta = 1 - T_L/T_H`). The line with values substituted, and a `==` statement's check, are generated as before. `kj.Equation("…", tex_before=…, tex_after=…, tex_symbolic=…)` takes them as arguments. A marker on a `kj.Equation(…)` statement replaces the argument with the same key and keeps the others.
+- Directly in a loop's body, a `#=` line's options apply to the form shown on the loop's first lines. With `show=n`, which has no such form, they apply to each pass's line instead. In an `if`'s body, they apply as at the top level.
+- The rubric item gets the same LaTeX. On a calculation, `tex.before` and `tex.after` frame whatever stages the rubric shows, and `tex.symbolic` is its `s` stage.
+- Options from several markers on one line combine. A later marker's value replaces an earlier one with the same key, with a warning.
+- kilojoule doesn't check the LaTeX. It has to work in KaTeX (VS Code) and in LaTeX (the PDF): avoid `\label`, `\eqref`, `\Aboxed` and `\intertext`, which KaTeX doesn't have, and `&` or `\\`, which would break the line's alignment.
+
+## Text with live values
+
+A template string, `t"…"` (Python 3.14), is text that quotes computed values without retyping them. In a `%%kilojoule` cell it's shown as Markdown, as a plain string is:
+
+<!-- kj:skip -->
+```python
+%%kilojoule
+t"The exit temperature {T[2]=} is below the limit {T_max}."
+t"The pressure is {p:.3 kPa}."
+```
+
+For example:
+
+```python
+%%kilojoule
+t"The heat rate is {Qdot=}, for a rise of {T_2 - T_1}."
+t"In other units it is {Qdot:hp}."
+```
+
+<!-- kj:output -->
+> [!example] Output
+> The heat rate is $\dot{Q} = 389.44\ \mathrm{kW}$, for a rise of $155\ \mathrm{\Delta {}^{\circ}C}$.
+>
+> In other units it is $522.24\ \mathrm{hp}$.
+<!-- kj:end -->
+
+The first line shows as: The exit temperature $T_2 = 549.12\ \mathrm{K}$ is below the limit $600\ \mathrm{K}$.
+
+- `{x}` is the value, as a calculation shows its result: a temperature in its display unit, an undefined name as a highlighted unknown (listed at the end of the cell). Text values go in as they are.
+- `{x=}` is the symbol and the value. Text that ends with the expression and `=` reads the same (`t"p = {p}"`).
+- After a `:`, `.3` gives 3 significant figures and a unit converts to it: `{p:kPa}`, `{p:.3 kPa}`. `!s` and `!r` give Python's own text for the value.
+- A multi-line one is indented like a docstring. A reference to an equation label needs its braces doubled, as in an f-string, and `rt"…"` saves doubling the backslash: `rt"From \eqref{{eq:first-law}}, …"`.
+- In a loop, a template string can name each pass: `t"Gas {c}:"`. A rubric marker on one makes an item with its text.
+- From any other cell, `kj.Text(t"…")` shows it, where it's written; `str()` gives its Markdown. In plain Python a template string isn't a `str`: `print(t"…")` shows its parts, and `t"…" + "text"` raises `TypeError`.
+
+## From here
+
+- [Calculations with `%%kilojoule`](calculations.md): the cell, its flags and its markers.
+- [Solving equations](solver.md): `==` statements with unknowns, solved.
+- [Grading rubrics](rubrics.md): equations and text as rubric items.
+- [Styles by role](styles.md): how unknowns in an equation are marked.

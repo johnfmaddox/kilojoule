@@ -163,3 +163,42 @@ article img {
   border: 1px solid var(--kj-line);
   border-radius: 6px;
 }
+
+/* What an example in a guide gives (`> [!example] Output` in its Markdown,
+   written by tools/build_guides.py): the same sheet as the front page's. */
+.admonition.example {
+  margin: 0 0 1.8em;
+  padding: 0.5em 1em 0.6em;
+  border: 1px solid var(--kj-line);
+  border-left: 4px solid var(--kj-orange);
+  border-radius: 0 6px 6px 0;
+  background: #fff;
+  color: #1f2328;
+  box-shadow: none;
+  overflow-x: auto;
+  font-size: inherit;
+}
+.admonition.example > .admonition-title {
+  margin: 0.1em 0 0.3em;
+  padding: 0;
+  background: none;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kj-quiet);
+}
+.admonition.example > .admonition-title::before {
+  display: none;   /* the theme's icon */
+}
+.admonition.example div.math,
+.admonition.example mjx-container[display="true"] {
+  margin: 0.5em 0 !important;
+}
+.admonition.example img {
+  max-width: 100%;
+  height: auto;
+}
+.admonition.example table {
+  font-size: 0.85em;
+}

@@ -36,6 +36,16 @@ kiloJoule now needs Python 3.14.
   ``python -m kilojoule.migrate --write notebook.ipynb`` renames them
   (rule ``kilojoule-magic``). The entries below are written with the new
   name.
+- New guides for the core of kiloJoule, which had none: the
+  ``%%kilojoule`` cell itself with its flags and markers in one place
+  (docs/calculations.md), units and quantities (docs/units.md),
+  ``kj.setup()`` and every setting (docs/setup.md), how a name becomes a
+  symbol (docs/names.md), property diagrams, humid air, and exporting.
+  The sections on shown equations, checked equations, equation labels,
+  raw LaTeX and text with values moved out of the rubrics guide into
+  docs/equations.md. The examples in these pages are run by
+  ``tools/build_guides.py``, which writes what each gives into the page,
+  so a guide shows what kiloJoule shows.
 - Renamed with it, none of them in a release before:
   ``Formula.code(style="kilojoule")`` (was ``"showcalc"``), a snippet's
   ``magic`` (was ``showcalc``), and the VS Code setting
