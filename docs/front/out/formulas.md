@@ -1,11 +1,11 @@
 \begin{align*}
-  Re_{D} &=  \frac{  V  \cdot  D  }{ \mathrm{ \underset{ air }{ nu } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right) } \\
-    &= \frac{ 6\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  25\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) }{ \mathrm{ \underset{ air }{ nu } }\left( \mathrm{ T } = 60\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) }\\
+  Re_{D} &=  \frac{  V  \cdot  D  }{ \underset{ \mathrm{air} }{ \mathrm{kinematic\ viscosity} }\left( T = T_{f}, p = p_{\mathrm{atm}} \right) } \\
+    &= \frac{ 6\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  25\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) }{ \underset{ \mathrm{air} }{ \nu }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) }\\
     &= 7908.0
 \end{align*}
 
 \begin{align*}
-  Pr &=  \mathrm{ \underset{ air }{ Pr } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ Pr } }\left( \mathrm{ T } = 60\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 0.70338
+  Pr &=  \underset{ \mathrm{air} }{ \mathrm{prandtl\ number} }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ Pr }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.70338
 \end{align*}
 
 \begin{align*}

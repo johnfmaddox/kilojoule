@@ -266,9 +266,9 @@ p[1], p[2] = Quantity(100, "kPa"), Quantity(800, "kPa")
 
 ```python
 %%kilojoule
-#= w[1, 2] = h[1] - h[2]
-#= eta_c = (h['2s'] - h[1])/(h[2] - h[1])
-r_p = p[2]/p[1]
+#= specific_work[1, 2] = specific_enthalpy[1] - specific_enthalpy[2]
+#= eta_c = (specific_enthalpy['2s'] - specific_enthalpy[1])/(specific_enthalpy[2] - specific_enthalpy[1])
+r_p = pressure[2]/pressure[1]
 ```
 
 <!-- kj:output -->
@@ -348,7 +348,7 @@ kj.setup("thermo", T="degC", quiet=True, names={"eff": r"\varepsilon", "NTU": r"
 
 ## Names to take care with
 
-- **The table's columns.** `from kilojoule.symbols import *` binds `T`, `p`, `v`, `u`, `h`, `s`, `x`, `m` and the other columns of the states table. Assigning to one, as in `h = Quantity(25, "W/m^2/K")`, makes it your variable from then on. The column is still there as `kj.h`, and as `kj.states.columns["h"]`.
+- **The table's columns.** `from kilojoule.symbols import *` binds `T`, `p`, `v`, `u`, `h`, `s`, `x`, `m` and the other columns of the states table. Assigning to one, as in `h = Quantity(25, "W/m^2/K")`, makes it your variable from then on. The column is still there as `kj.specific_enthalpy`, and as `kj.states.columns["h"]`.
 - **Python's own words.** `lambda`, `in`, `is`, `as`, `del` and `pass` can't be names. `lamda` is the Greek letter, and a subscript such as `T_in` is fine.
 - **A name can say what kind of quantity it is.** For a name with no value yet, kiloJoule reads its likely units from its spelling: `T_3` is a temperature. The list of unknowns at the end of a cell says what it took ([Names with no value yet](calculations.md#names-with-no-value-yet)).
 

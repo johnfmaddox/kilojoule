@@ -37,9 +37,9 @@ More options in the same bracket change how a line looks in the notebook: `hide`
 ```python
 %%kilojoule
 #[show=sr]
-T[2] = T[1]*(p[2]/p[1])**((k-1)/k)
-Wdot_c = mdot*c_p*(T[2] - T[1])   #[3 show=r box] Compressor power
-check = helper(T[2])              #[hide]
+temperature[2] = temperature[1]*(pressure[2]/pressure[1])**((k-1)/k)
+Wdot_c = mdot*c_p*(temperature[2] - temperature[1])   #[3 show=r box] Compressor power
+check = helper(temperature[2])              #[hide]
 ```
 
 - `show=` also sets how the line appears in the rubric, unless something more specific does (see [Equations](#equations)).
@@ -71,11 +71,11 @@ Calculations without a marker are left out of the rubric.
 %%kilojoule --no-progression
 "### Diffuser\n"
 #[3] Diffuser exit temperature
-T[1] = T[0].to('K') + V_aircraft**2/(2*c_p_air)
-p[1] = p[0]*(T[1].to('K')/T[0].to('K'))**(k_air/(k_air-1))   #[2 r]
-p[2] = p[1]*r_p
-T['2s'] = T[1].to('K')*(p[2]/p[1])**((k_air-1)/k_air)        #[4] Compressor exit temperature
-T[2] = T[1].to('K') + (T['2s']-T[1].to('K'))/eta_compressor  #[+]
+temperature[1] = temperature[0].to('K') + V_aircraft**2/(2*c_p_air)
+pressure[1] = pressure[0]*(temperature[1].to('K')/temperature[0].to('K'))**(k_air/(k_air-1))   #[2 r]
+pressure[2] = pressure[1]*r_p
+temperature['2s'] = temperature[1].to('K')*(pressure[2]/pressure[1])**((k_air-1)/k_air)        #[4] Compressor exit temperature
+temperature[2] = temperature[1].to('K') + (temperature['2s']-temperature[1].to('K'))/eta_compressor  #[+]
 #[+] Accept $T_2$ between 600 and 605 K
 ```
 
@@ -319,7 +319,7 @@ print(result.report())
 
 - **Each notebook runs from the top** in a kernel of its own (the notebook's, or `kernel_name=`), in a temporary copy of its folder, and goes on past errors. A cell that takes longer than `timeout=` seconds (60) is stopped, and the run goes on. Cells that export the notebook (`export_html`, `export_pdf`) aren't run.
 - **A problem given by its folder** gives its name for `{problem}`, and its `Student/` files (data files, `.solution_hashes`) are copied in beside each notebook first. A problem given by name is used as it is.
-- **What's collected:** each name bound to a quantity, a number or an array of numbers, and each entry of the states, processes and other quantity tables, named as code writes it (`T[2]`, `T['2s']`, `q[2, 3]`), with its value in base units and the units it was shown in. Names starting with `_`, modules, functions and what `from kilojoule.symbols import *` gave unchanged are left out.
+- **What's collected:** each name bound to a quantity, a number or an array of numbers, and each entry of the states, processes and other quantity tables, named as code writes it (`temperature[2]`, `temperature['2s']`, `specific_heat_transfer[2, 3]`), with its value in base units and the units it was shown in. Names starting with `_`, modules, functions and what `from kilojoule.symbols import *` gave unchanged are left out.
 - **`Checks/<student>-<problem>.json`** holds them, with the errors each cell raised (a cell stopped at the time limit as `Timeout`) and the cells not run. Values a cell after an error would have set are missing, so look at that work.
 - **Checking again** runs only notebooks that are new or changed since their check was written; `again=True` runs them all.
 - **Numbered copies:** give the copy numbers as `students`. When the notebooks are named for the students, give `copies=read_covers("Sorted/covers.csv")` and use `{name}` in the pattern. Each notebook is found and its typed number checked as [`combine_handwork()` does](#grading-numbered-copies), and the check and its Checks page are by number: the student's name is replaced in the errors, and the page leaves out the notebook's file name. (The check's `.json` still says which file it read.)
@@ -342,7 +342,7 @@ Each value an item records is compared with the student's:
 
 | Result | When |
 | --- | --- |
-| correct | The student's value of the same name (`hbar_i`, `T[2]`, however the index is written) agrees at the answers' 3 significant figures, rounded in base units as `check_solution()` rounds, with the same dimensions. Any units do: 0.00729 kW/(m²·K) is 7.29 W/(m²·K). `tol=5%` on the item's marker widens this. |
+| correct | The student's value of the same name (`hbar_i`, `temperature[2]`, however the index is written) agrees at the answers' 3 significant figures, rounded in base units as `check_solution()` rounds, with the same dimensions. Any units do: 0.00729 kW/(m²·K) is 7.29 W/(m²·K). `tol=5%` on the item's marker widens this. |
 | renamed | Not correct under its name, but a value of the same dimensions under another name agrees. |
 | close | The value of the same name is within 2%, or agrees apart from a slip: its sign, a factor of 1000, 273.15 (°C for K), or its units dropped (a plain number equal to the value in the solution's units or in base units). |
 | wrong, missing | Something else, or no such name. |
@@ -445,6 +445,6 @@ Grading packets need the `pypdf` package and score sheets need `openpyxl`: `pip 
 
 When a `%%kilojoule` cell with markers runs, it stores each marked item, including every stage of its equation's LaTeX, in its output's metadata. That data is saved with the notebook. `export_rubric()` reads it back in cell order, along with the markers and headings in Markdown cells.
 
-Each item also stores what its line assigned: each target as the solution writes it (`T[2]`, `Wdot_T`) and its value, in base units and in the units it's shown in. An `if`'s item stores what its branch assigned, a marked `kj.Summary([...])` the quantities it lists, and a `[+]` line adds its values to the item before it. Text, `#=` lines, `==` checks and loops store none: their items are graded by hand. A value is the one the line left, even if the cell assigns the name again later. The build writes them in plain text, as [the answers](assignments.md#the-answers-and-their-hashes) in `Instructor/<name>-Answers.toml`, and hashes the `find` answers for students.
+Each item also stores what its line assigned: each target as the solution writes it (`temperature[2]`, `Wdot_T`) and its value, in base units and in the units it's shown in. An `if`'s item stores what its branch assigned, a marked `kj.Summary([...])` the quantities it lists, and a `[+]` line adds its values to the item before it. Text, `#=` lines, `==` checks and loops store none: their items are graded by hand. A value is the one the line left, even if the cell assigns the name again later. The build writes them in plain text, as [the answers](assignments.md#the-answers-and-their-hashes) in `Instructor/<name>-Answers.toml`, and hashes the `find` answers for students.
 
 Run inside the notebook, `export_rubric()` also uses this session's results for cells whose saved source matches. That way a cell you ran but haven't saved yet still contributes current values.

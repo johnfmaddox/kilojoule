@@ -63,43 +63,111 @@ A column is a name you index: `h[1]` is the enthalpy of state 1, and `h[1:4]` th
 
 ### Of a state
 
-| Names | What they hold |
-| --- | --- |
-| `T`, `p`, `v`, `density` | temperature, pressure, specific volume, density |
-| `u`, `h`, `s` | specific internal energy, enthalpy and entropy |
-| `g` | specific Gibbs function. It's on `kj` only (`kj.g`), since a notebook often names gravity `g` |
-| `x`, `phase` | quality, and the phase by name |
-| `c_p`, `c_v`, `gamma`, `k` | specific heats, their ratio, and thermal conductivity |
-| `m`, `mdot` | mass and mass flow rate |
-| `Vol`, `volume`, `Vdot`, `Vel` | volume (two names), volume flow rate, and velocity |
-| `phi`, `psi` | specific exergy, and specific flow exergy. In a humid-air notebook `phi` is the relative humidity, as `rel_hum` is |
-| `X`, `Xdot` | exergy, and its rate |
-| `M`, `R`, `N` | molar mass, specific gas constant, and amount in moles |
-| `h_molar`, `s_molar`, `g_molar` | enthalpy, entropy and Gibbs function per mole |
-| `y`, `mf`, `p_i` | of a species in a mixture: mole fraction, mass fraction and partial pressure |
+Each column has a full name, and a short name that is its symbol in the [nomenclature](../nomenclature.md). Both are names for the same column: `kj.temperature is kj.T`. The short names below are kiloJoule's defaults; a course's nomenclature can change them.
+
+| Full name | Short name | What it holds |
+| --- | --- | --- |
+| `temperature` | `T` | temperature |
+| `pressure` | `p` | pressure |
+| `specific_volume` | `v` | specific volume |
+| `density` | `rho` | density |
+| `specific_internal_energy` | `u` | specific internal energy |
+| `specific_enthalpy` | `h` | specific enthalpy |
+| `specific_entropy` | `s` | specific entropy |
+| `specific_gibbs_energy` | `g` | specific Gibbs function. The short name is on `kj` only (`kj.g`), since a notebook often names gravity `g` |
+| `quality` | `x` | quality |
+| `phase` | `phase` | the phase, by name |
+| `isobaric_specific_heat` | `c_p` | specific heat at constant pressure |
+| `isochoric_specific_heat` | `c_v` | specific heat at constant volume |
+| `heat_capacity_ratio` | `gamma` | ratio of specific heats |
+| `thermal_conductivity` | `k` | thermal conductivity |
+| `mass` | `m` | mass |
+| `mass_flow_rate` | `mdot` | mass flow rate |
+| `volume` | `Vol` | volume |
+| `volumetric_flow_rate` | `Vdot` | volume flow rate |
+| `velocity` | `Vel` | velocity |
+| `specific_exergy` | `phi` | specific exergy. In a humid-air notebook `phi` is the relative humidity |
+| `specific_flow_exergy` | `psi` | specific flow exergy |
+| `exergy` | `X` | exergy |
+| `exergy_rate` | `Xdot` | rate of exergy |
+| `molar_mass` | `M` | molar mass |
+| `specific_gas_constant` | `R` | specific gas constant |
+| `amount` | `N` | amount in moles |
+| `molar_enthalpy` | `h_molar` | enthalpy per mole |
+| `molar_entropy` | `s_molar` | entropy per mole |
+| `molar_gibbs_energy` | `g_molar` | Gibbs function per mole |
+| `mole_fraction` | `y` | mole fraction of a species in a mixture |
+| `mass_fraction` | `mf` | mass fraction of a species |
+| `partial_pressure` | `p_i` | partial pressure of a species |
 
 ### Of humid air
 
-| Names | What they hold |
-| --- | --- |
-| `omega`, `rel_hum` | humidity ratio, and relative humidity |
-| `T_wb`, `T_dp` | wet-bulb and dew-point temperatures |
-| `p_w` | partial pressure of the water vapor |
-| `m_a`, `m_w`, `mdot_a`, `mdot_w` | mass and mass flow rate of the dry air, and of the water |
+| Full name | Short name | What it holds |
+| --- | --- | --- |
+| `humidity_ratio` | `omega` | humidity ratio |
+| `relative_humidity` | `phi`, `rel_hum` | relative humidity; `phi` in a humid-air notebook |
+| `wet_bulb_temperature` | `T_wb` | wet-bulb temperature |
+| `dew_point_temperature` | `T_dp` | dew-point temperature |
+| `water_vapor_pressure` | `p_w` | partial pressure of the water vapor |
+| `dry_air_mass` | `m_a` | mass of the dry air |
+| `water_mass` | `m_w` | mass of the water |
+| `dry_air_mass_flow_rate` | `mdot_a` | mass flow rate of the dry air |
+| `water_mass_flow_rate` | `mdot_w` | mass flow rate of the water |
 
 ### Of a process
 
-| Names | What they hold |
-| --- | --- |
-| `q`, `w` | heat and work per unit mass |
-| `Q`, `W` | heat and work |
-| `Qdot`, `Wdot` | rates of heat and work |
-| `Delta_T`, `Delta_h`, `Delta_s`, … | the change in a state's column over the process: `Delta_h[1, 2]` is `h[2] - h[1]` |
-| `Delta_H`, `Delta_S`, `Delta_U`, `Delta_G`, and each with `dot` | the change weighted by each state's amount: mass times specific enthalpy out, less the same in |
-| `H_in`, `H_out`, `Hdot_in`, `Hdot_out` | the enthalpy the inlets carry in, and the outlets carry out |
+| Full name | Short name | What it holds |
+| --- | --- | --- |
+| `specific_heat_transfer` | `q` | heat transfer per unit mass |
+| `specific_work` | `w` | work per unit mass |
+| `heat_transfer` | `Q` | heat transfer |
+| `work` | `W` | work |
+| `heat_transfer_rate` | `Qdot` | rate of heat transfer |
+| `power` | `Wdot` | power |
+| `Delta_internal_energy` | `Delta_U` | change in internal energy: each state's mass times its `u`, out less in |
+| `Delta_enthalpy` | `Delta_H` | change in enthalpy, weighted the same way |
+| `Delta_entropy` | `Delta_S` | change in entropy |
+| `Delta_gibbs_energy` | `Delta_G` | change in Gibbs function |
+| `Delta_internal_energy_rate` | `Delta_Udot` | rate of change in internal energy, weighted by each state's mass flow rate |
+| `Delta_enthalpy_rate` | `Delta_Hdot` | rate of change in enthalpy |
+| `Delta_entropy_rate` | `Delta_Sdot` | rate of change in entropy |
+| `Delta_gibbs_energy_rate` | `Delta_Gdot` | rate of change in Gibbs function |
+| `enthalpy_in` | `H_in` | enthalpy the inlets carry in |
+| `enthalpy_out` | `H_out` | enthalpy the outlets carry out |
+| `enthalpy_rate_in` | `Hdot_in` | rate of enthalpy in |
+| `enthalpy_rate_out` | `Hdot_out` | rate of enthalpy out |
 
-Every column of a state has its `Delta_` column:
+Every column of a state that has units has its `Delta_` column, the change over the process: `Delta_specific_enthalpy[1, 2]`, or `Delta_h[1, 2]`, is `h[2] - h[1]`.
 
-`Delta_N`, `Delta_T`, `Delta_T_dp`, `Delta_T_wb`, `Delta_Vdot`, `Delta_Vel`, `Delta_Vol`, `Delta_X`, `Delta_Xdot`, `Delta_density`, `Delta_g`, `Delta_g_molar`, `Delta_h`, `Delta_h_molar`, `Delta_k`, `Delta_m`, `Delta_m_a`, `Delta_m_w`, `Delta_mdot`, `Delta_mdot_a`, `Delta_mdot_w`, `Delta_omega`, `Delta_p`, `Delta_p_w`, `Delta_phi`, `Delta_psi`, `Delta_s`, `Delta_s_molar`, `Delta_u`, `Delta_v`, `Delta_volume`.
-
-The amount-weighted ones are `Delta_G`, `Delta_Gdot`, `Delta_H`, `Delta_Hdot`, `Delta_S`, `Delta_Sdot`, `Delta_U` and `Delta_Udot`.
+| Full name | Short name | Change in |
+| --- | --- | --- |
+| `Delta_temperature` | `Delta_T` | temperature |
+| `Delta_pressure` | `Delta_p` | pressure |
+| `Delta_specific_volume` | `Delta_v` | specific volume |
+| `Delta_specific_internal_energy` | `Delta_u` | specific internal energy |
+| `Delta_specific_enthalpy` | `Delta_h` | specific enthalpy |
+| `Delta_specific_entropy` | `Delta_s` | specific entropy |
+| `Delta_mass` | `Delta_m` | mass |
+| `Delta_mass_flow_rate` | `Delta_mdot` | mass flow rate |
+| `Delta_volume` | `Delta_Vol` | volume |
+| `Delta_volumetric_flow_rate` | `Delta_Vdot` | volume flow rate |
+| `Delta_velocity` | `Delta_Vel` | velocity |
+| `Delta_exergy` | `Delta_X` | exergy |
+| `Delta_exergy_rate` | `Delta_Xdot` | rate of exergy |
+| `Delta_specific_exergy` | `Delta_phi` | specific exergy |
+| `Delta_specific_flow_exergy` | `Delta_psi` | specific flow exergy |
+| `Delta_amount` | `Delta_N` | amount in moles |
+| `Delta_dry_air_mass` | `Delta_m_a` | mass of the dry air |
+| `Delta_water_mass` | `Delta_m_w` | mass of the water |
+| `Delta_dry_air_mass_flow_rate` | `Delta_mdot_a` | mass flow rate of the dry air |
+| `Delta_water_mass_flow_rate` | `Delta_mdot_w` | mass flow rate of the water |
+| `Delta_thermal_conductivity` | `Delta_k` | thermal conductivity |
+| `Delta_wet_bulb_temperature` | `Delta_T_wb` | wet-bulb temperature |
+| `Delta_dew_point_temperature` | `Delta_T_dp` | dew-point temperature |
+| `Delta_water_vapor_pressure` | `Delta_p_w` | partial pressure of the water vapor |
+| `Delta_humidity_ratio` | `Delta_omega` | humidity ratio |
+| `Delta_density` | `Delta_rho` | density |
+| `Delta_molar_enthalpy` | `Delta_h_molar` | enthalpy per mole |
+| `Delta_molar_entropy` | `Delta_s_molar` | entropy per mole |
+| `Delta_molar_gibbs_energy` | `Delta_g_molar` | Gibbs function per mole |
+| `Delta_specific_gibbs_energy` | `Delta_g` | specific Gibbs function |

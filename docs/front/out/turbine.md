@@ -1,13 +1,13 @@
 \begin{align*}
-  h_{1} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = T_{1}, \mathrm{ p } = p_{1} \right)  = \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = 400\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 3\ \mathrm{MPa} \right) = 3231.7\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+  h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 400\ \mathrm{{}^{\circ}C}, p = 3\ \mathrm{MPa} \right) = 3231.7\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 \end{align*}
 
 \begin{align*}
-  s_{1} &=  \mathrm{ \underset{ water }{ s } }\left( \mathrm{ T } = T_{1}, \mathrm{ p } = p_{1} \right)  = \mathrm{ \underset{ water }{ s } }\left( \mathrm{ T } = 400\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 3\ \mathrm{MPa} \right) = 6.9234\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+  s_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ entropy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ s }\left( T = 400\ \mathrm{{}^{\circ}C}, p = 3\ \mathrm{MPa} \right) = 6.9234\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
 \end{align*}
 
 \begin{align*}
-  h_{2s} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ p } = p_{2}, \mathrm{ s } = s_{1} \right)  = \mathrm{ \underset{ water }{ h } }\left( \mathrm{ p } = 10\ \mathrm{kPa}, \mathrm{ s } = 6.9234\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = 2193.0\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+  h_{2s} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( p = p_{2}, s = s_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( p = 10\ \mathrm{kPa}, s = 6.9234\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = 2193.0\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 \end{align*}
 
 \begin{align*}

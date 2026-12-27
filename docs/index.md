@@ -307,6 +307,7 @@ Setting up a notebook <setup>
 Calculations with %%kilojoule <calculations>
 Units and quantities <units>
 Names and symbols <names>
+Nomenclature <nomenclature>
 Equations and text <equations>
 ```
 

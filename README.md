@@ -33,9 +33,9 @@ A cell that starts with `%%kilojoule` then shows each calculation: the equation 
 
 ```python
 %%kilojoule
-h_1 = water.h(T=T_1, p=p_1)
-s_1 = water.s(T=T_1, p=p_1)
-h_2s = water.h(p=p_2, s=s_1)
+h_1 = water.specific_enthalpy(temperature=T_1, pressure=p_1)
+s_1 = water.specific_entropy(temperature=T_1, pressure=p_1)
+h_2s = water.specific_enthalpy(pressure=p_2, specific_entropy=s_1)
 Wdot_t = (eta_t*mdot*(h_1 - h_2s)).to("MW")
 ```
 
@@ -76,8 +76,8 @@ Differential equations, matrix equations and vector calculus are written the sam
 
 ```python
 %%kilojoule
-Re_D = (V*D/air.nu(T=T_f, p=p_atm)).to("")
-Pr = air.Pr(T=T_f, p=p_atm)
+Re_D = (V*D/air.kinematic_viscosity(temperature=T_f, pressure=p_atm)).to("")
+Pr = air.prandtl_number(temperature=T_f, pressure=p_atm)
 Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 ```
 

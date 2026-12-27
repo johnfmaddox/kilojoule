@@ -34,7 +34,7 @@ Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it 
 
 The solver's equations are:
 
-- `lhs == rhs` statements with an unknown: `Qdot_in - Wdot_out - mdot*(h[2] - h[1]) == 0`.
+- `lhs == rhs` statements with an unknown: `Qdot_in - Wdot_out - mdot*(specific_enthalpy[2] - specific_enthalpy[1]) == 0`.
 - Assignments whose right side uses an unknown: `h = c_p*(T_2 - T_1)` is the equation $h - c_p(T_2 - T_1) = 0$, in $h$ and $T_2$. A table entry works the same way: `h[2] = water.h(T=T[2], x=0)`.
 - An assignment of a value to a name that is an unknown from an earlier line. In the example above, line 3 doesn't replace line 2: both are equations, and together they give $T_2$. The report lists every line it combined, so a name reused for something else shows up there.
 
@@ -70,7 +70,7 @@ The marker applies only to that group: other equations in the cell are solved th
 
 `solver.time_limit` is how long, in seconds, SymPy may try before the group is solved numerically (`"auto"`) or left unsolved (`"symbolic"`): `kj.setup(..., solver={"time_limit": 20})`. A hard system can take SymPy a long time; the limit keeps a cell from hanging.
 
-A property call, such as `water.h(T=T[2], x=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
+A property call, such as `water.specific_enthalpy(temperature=temperature[2], quality=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
 
 A formula from the library called with an unknown is an expression of it, in the formula's output's units, even through the formula's `sinh`, `log`, `arccosh`, `erf` or Bessel functions:
 
@@ -92,7 +92,7 @@ a = Unknown(guess=1)                     # the root nearest 1
 T_s = Unknown('degC', bounds=(0, 100))   # between 0 and 100 °C
 ```
 
-Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `x[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them on both sides, and `None` is no bound on that side: `Unknown('m', bounds=(None, 0))` is a length of zero or less.
+Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `quality[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them on both sides, and `None` is no bound on that side: `Unknown('m', bounds=(None, 0))` is a length of zero or less.
 
 A numeric solution starts from the guess, or a typical value for the unknown's kind (300 K, 1 atm), and tries a few other starting points if that fails. It finds one root, so give a guess where more than one is possible.
 
@@ -157,7 +157,7 @@ The cell then reads as the equations as you wrote them, followed by their soluti
 
 ## Solved values
 
-A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`T[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it looks like any other value; with `styles.mark_resolved` on, it has a check mark under it ([Styles by role](styles.md#marking-found-values)).
+A solved value is an ordinary value: it goes into the notebook's namespace, or into its table (`temperature[2]`), so plain cells, plots and `kj.Summary()` see it. Where later lines use it, it looks like any other value; with `styles.mark_resolved` on, it has a check mark under it ([Styles by role](styles.md#marking-found-values)).
 
 kiloJoule keeps where each value came from: the equations, and so the cells. Running one of those cells again clears the value first, so the cell shows it as an unknown again and solves it again. A re-run gives the same output as the first run: an unknown an earlier cell declared or used still has the units, guess and bounds that cell gave it. When the value also took equations from another cell, the cleared cell says so: run that cell again to solve it.
 
@@ -301,9 +301,9 @@ A variable takes the units of the first value the cell gives it with units (`t_0
 t = "min"
 ```
 
-A function takes the units its name gives (T in K, shown in °C, as `T[2]` does) when they fit the first equation it's in. Otherwise it takes that equation's units: `q(r=R_o) == h*(T_s - T_inf)` gives q in W/m², not the processes table's kJ/kg. A function whose name gives no units (θ) also takes the equation's.
+A function takes the units its name gives (T in K, shown in °C, as `temperature[2]` does) when they fit the first equation it's in. Otherwise it takes that equation's units: `q(r=R_o) == h*(T_s - T_inf)` gives q in W/m², not the processes table's kJ/kg. A function whose name gives no units (θ) also takes the equation's.
 
-`from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would. The cell's list says so, and `T[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
+`from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would. The cell's list says so, and `temperature[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
 
 A function of more than one variable is made the same way: `T(t, x)`, or `Unknown(units, of=(t, x))`. Its derivatives are partial, $\partial T/\partial t$. `T(t=0, x=x)` and `T(t, x=0)` are its values at a point, shown as $T(0, x)$ and $T(t, 0)$. The solver keeps its equations and reports that a partial differential equation isn't solved yet.
 

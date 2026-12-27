@@ -247,6 +247,8 @@ def _check_loose(section, values, own, note):
         note(f"[{section}] can change results, so it applies only from a profile a notebook names: "
              f"[profiles.<name>.{section}]" + (". setup() stops at it here." if own else ". Here it does nothing."),
              section, part="key", severity="error" if own else "warning")
+    elif section == "nomenclature":
+        pass  # setup() reads a course's nomenclature from its own file, as it finds its formulas
     elif not own:
         instead = (f"in a profile, [profiles.<name>.{section}], or in" if section in _PROFILE_KEYS else "in")
         note(f"[{section}] does nothing here: only your own settings file applies it by itself. "
@@ -681,7 +683,8 @@ def applied(arguments, options) -> List[Applied]:
     given = {}
     for section in ("display", "styles", "solver", "optimize"):
         given.update({f"{section}.{k}": v for k, v in (options.get(section) or {}).items()})
-    for option, key in (("names", "names"), ("matplotlib", "matplotlib"), ("aliases", "properties.aliases"),
+    for option, key in (("names", "names"), ("nomenclature", "nomenclature"), ("matplotlib", "matplotlib"),
+                        ("aliases", "properties.aliases"),
                         ("convention", "properties.convention"), ("textbook", "formulas.textbooks"),
                         ("units", "units.system"), ("T", "units.T")):
         if options.get(option) is not None:
@@ -699,6 +702,13 @@ def applied(arguments, options) -> List[Applied]:
             sources.append(("profile", names({**settings, **units}), file, ("profiles", name)))
     if chosen in _setup.PRESETS:
         sources.append(("preset", names({**_setup.PRESETS[chosen].settings, "units.system": 1, "units.T": 1}), None, ()))
+    try:  # a course's nomenclature, the nearest file first
+        from .. import nomenclature
+
+        for entries, file in reversed(nomenclature.from_files(config=options.get("config"))):
+            sources.append(("the course's file", names({"nomenclature": entries}), file, ()))
+    except ParameterError:
+        pass
     own = user_config_file()
     if own is not None:
         try:

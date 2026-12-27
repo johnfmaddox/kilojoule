@@ -280,7 +280,7 @@ def test_quotient_of_temperatures_shows_kelvin(ns):
 
 def test_property_lookup_argument_shows_celsius(ns):
     (line,) = _lines("c = air.c_p(T=T[1], p=p[1])", ns)
-    assert rf"\mathrm{{ T }} = 30.0\ {C}" in line
+    assert rf"T = 30.0\ {C}" in line
 
 
 def test_temperature_plus_difference_shows_celsius(ns):

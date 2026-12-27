@@ -50,6 +50,7 @@ format = "pdf"
 | Section | What it's for |
 |---|---|
 | `[profiles.<name>]` | what a notebook that names the profile gets |
+| `[nomenclature]` | [the symbol each full name is shown and written as](nomenclature.md), for every notebook under the file |
 | `[conventions.<name>]` | [where *h* and *s* are zero](conventions.md) for some substances |
 | `[homework]` | [the format homework is turned in as, and the web pages it's turned in on](homework.md#what-a-course-takes) |
 | `[problems]` | [the folders of problem banks](problems.md) |
@@ -64,13 +65,14 @@ A profile can set:
 | `textbook` | the book whose equation numbers [formulas](formulas.md) cite |
 | `convention` | where *h* and *s* are zero |
 | `display`, `styles`, `names`, `matplotlib` | how results, names and plots look |
+| `nomenclature` | [symbols](nomenclature.md) to change from the course's |
 | `aliases`, `properties` | [property names](property-names.md) |
 | `solver`, `optimize` | how [the solver](solver.md) and [the optimizer](optimizer.md) search |
 | `worksheet` | a printed [worksheet's](assignments.md) style |
 
 ## What goes in your own
 
-`[display]`, `[styles]`, `[names]`, `[abbreviations]`, `[matplotlib]` and `[formulas]` apply to every notebook by themselves:
+`[display]`, `[styles]`, `[names]`, `[nomenclature]`, `[abbreviations]`, `[matplotlib]` and `[formulas]` apply to every notebook by themselves:
 
 ```toml
 [display]
@@ -81,7 +83,7 @@ significant_figures = 4
 ```
 
 > [!warning]
-> In a course's file these sections do nothing at the top level. Put them in a profile, as `[profiles.me325.display]`.
+> In a course's file these sections do nothing at the top level, other than `[nomenclature]`, which `kj.setup()` reads from a course's file as it finds the course's formulas. Put the others in a profile, as `[profiles.me325.display]`.
 
 Settings that can change a result (`units`, `properties`, `solver`, `optimize`) go in a profile, in either kind of file, so the notebook says it uses them.
 

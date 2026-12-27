@@ -625,7 +625,8 @@ def test_a_targets_units_are_checked_once_the_objective_has_them():
     namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
     source = ("T = Design('degC', bounds=(4, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"
               "target(rho, Quantity(1, 'kPa'))\n")
-    with pytest.raises(TypeError, match="the target doesn't convert to the objective's units"):
+    # rho has the density column's units from its name, so the check is made at once
+    with pytest.raises(TypeError, match="doesn't convert to the objective's units"):
         _calc(source, namespace)
 
 

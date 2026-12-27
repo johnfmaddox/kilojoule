@@ -27,6 +27,22 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- Nomenclature (``kj.nomenclature``, docs/nomenclature.md): every table
+  column has a full name (``temperature``, ``specific_enthalpy``,
+  ``mass_flow_rate``), and a nomenclature gives each full name its
+  symbol. ``%%kilojoule`` shows ``density[1]`` as ρ₁; ``kj.rho`` is
+  ``kj.density``; ``water.rho(T=...)`` is
+  ``water.density(temperature=...)``. A course changes symbols under
+  ``[nomenclature]`` in its ``kilojoule.toml``, in a profile, or with
+  ``kj.setup(nomenclature=...)``; an entry can carry LaTeX of its own.
+  A property lookup written with the full name is shown named over its
+  substance, then as its symbol with the values.
+  **Changed:** ``k``, ``gamma`` and ``epsilon`` are symbols of the
+  nomenclature, no longer defaults of ``kj.aliases``; a property
+  class's short names are found when used, so ``Properties.h`` on the
+  class no longer exists; the humid-air table has one φ column
+  (``phi`` is ``rel_hum`` there); the ``volume`` column is ``Vol``;
+  ``kj.setup("fluids")`` shows ``Vel`` as V and ``Vol`` as a script V.
 - The cell magic is renamed: ``%%showcalc`` is now ``%%kilojoule``, and
   ``%%kj`` is a short form that does the same thing. The cell does more
   than show a calculation (a name with no value is an unknown, ``==``

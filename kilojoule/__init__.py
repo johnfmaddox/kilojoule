@@ -97,13 +97,33 @@ states = _make_states()
 (
     T, p, v, u, h, s, x, phase, m, mdot, Vol, Vdot, Vel, X, Xdot, phi, psi, y, mf, M, N, R,
     c_v, c_p, gamma, m_a, m_w, mdot_a, mdot_w, k, T_wb, T_dp, p_w, rel_hum, omega,
-    density, volume, p_i, h_molar, s_molar, g_molar,
+    density, p_i, h_molar, s_molar, g_molar,
 ) = (states.dict[_name] for _name in (
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
     "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",
-    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "volume",
+    "mdot_a", "mdot_w", "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density",
     "p_i", "h_molar", "s_molar", "g_molar",
 ))
+# Each column under its full name (kilojoule._setup.FULL_NAMES), the name
+# kiloJoule defines it under: kj.temperature is kj.T. The short names above
+# are the default nomenclature's (kilojoule.nomenclature); setup() binds a
+# course's own. Written out for editors; tests check the lists.
+(
+    temperature, pressure, specific_volume, specific_internal_energy, specific_enthalpy,
+    specific_entropy, quality, mass, mass_flow_rate, volume, volumetric_flow_rate, velocity,
+    exergy, exergy_rate, specific_exergy, specific_flow_exergy, mole_fraction, mass_fraction,
+    molar_mass, amount, specific_gas_constant, isochoric_specific_heat, isobaric_specific_heat,
+    heat_capacity_ratio, dry_air_mass, water_mass, dry_air_mass_flow_rate, water_mass_flow_rate,
+    thermal_conductivity, wet_bulb_temperature, dew_point_temperature, water_vapor_pressure,
+    relative_humidity, humidity_ratio, density, partial_pressure, molar_enthalpy, molar_entropy,
+    molar_gibbs_energy, specific_gibbs_energy,
+) = (states.dict[_name] for _name in (
+    "T", "p", "v", "u", "h", "s", "x", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot", "phi",
+    "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w", "mdot_a", "mdot_w",
+    "k", "T_wb", "T_dp", "p_w", "rel_hum", "omega", "density", "p_i", "h_molar", "s_molar",
+    "g_molar", "g",
+))
+rho = states.dict["density"]
 # the Gibbs function column, g[2] (D65): kj.g only, never in a star
 # import, which would replace a notebook's gravity g when re-run
 # (kilojoule._setup.UNEXPORTED_COLUMNS)
@@ -125,7 +145,7 @@ q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W"
     Delta_T, Delta_p, Delta_v, Delta_u, Delta_h, Delta_s, Delta_m, Delta_mdot, Delta_Vol,
     Delta_Vdot, Delta_Vel, Delta_X, Delta_Xdot, Delta_phi, Delta_psi, Delta_N, Delta_m_a,
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
-    Delta_omega, Delta_density, Delta_volume, Delta_h_molar, Delta_s_molar,
+    Delta_omega, Delta_density, Delta_h_molar, Delta_s_molar,
     Delta_g_molar, Delta_g,
     # flow-weighted, over a process's streams (FLOW_COLUMNS, D65)
     Delta_U, Delta_H, Delta_S, Delta_G, Delta_Udot, Delta_Hdot, Delta_Sdot, Delta_Gdot,
@@ -134,11 +154,43 @@ q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W"
     "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h", "Delta_s", "Delta_m", "Delta_mdot",
     "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X", "Delta_Xdot", "Delta_phi", "Delta_psi",
     "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a", "Delta_mdot_w", "Delta_k",
-    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density", "Delta_volume",
+    "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega", "Delta_density",
     "Delta_h_molar", "Delta_s_molar", "Delta_g_molar", "Delta_g",
     "Delta_U", "Delta_H", "Delta_S", "Delta_G", "Delta_Udot", "Delta_Hdot", "Delta_Sdot",
     "Delta_Gdot", "H_in", "H_out", "Hdot_in", "Hdot_out",
 ))
+
+# the processes columns under their full names, as the states columns are
+(
+    specific_heat_transfer, specific_work, heat_transfer, work, heat_transfer_rate, power,
+    Delta_temperature, Delta_pressure, Delta_specific_volume, Delta_specific_internal_energy,
+    Delta_specific_enthalpy, Delta_specific_entropy, Delta_mass, Delta_mass_flow_rate,
+    Delta_volume, Delta_volumetric_flow_rate, Delta_velocity, Delta_exergy, Delta_exergy_rate,
+    Delta_specific_exergy, Delta_specific_flow_exergy, Delta_amount, Delta_dry_air_mass,
+    Delta_water_mass, Delta_dry_air_mass_flow_rate, Delta_water_mass_flow_rate,
+    Delta_thermal_conductivity, Delta_wet_bulb_temperature, Delta_dew_point_temperature,
+    Delta_water_vapor_pressure, Delta_humidity_ratio, Delta_density, Delta_molar_enthalpy,
+    Delta_molar_entropy, Delta_molar_gibbs_energy, Delta_specific_gibbs_energy,
+    Delta_internal_energy, Delta_enthalpy, Delta_entropy, Delta_gibbs_energy,
+    Delta_internal_energy_rate, Delta_enthalpy_rate, Delta_entropy_rate,
+    Delta_gibbs_energy_rate, enthalpy_in, enthalpy_out, enthalpy_rate_in, enthalpy_rate_out,
+) = (processes.dict[_name] for _name in (
+    "q", "w", "Q", "W", "Qdot", "Wdot", "Delta_T", "Delta_p", "Delta_v", "Delta_u", "Delta_h",
+    "Delta_s", "Delta_m", "Delta_mdot", "Delta_Vol", "Delta_Vdot", "Delta_Vel", "Delta_X",
+    "Delta_Xdot", "Delta_phi", "Delta_psi", "Delta_N", "Delta_m_a", "Delta_m_w", "Delta_mdot_a",
+    "Delta_mdot_w", "Delta_k", "Delta_T_wb", "Delta_T_dp", "Delta_p_w", "Delta_omega",
+    "Delta_density", "Delta_h_molar", "Delta_s_molar", "Delta_g_molar", "Delta_g", "Delta_U",
+    "Delta_H", "Delta_S", "Delta_G", "Delta_Udot", "Delta_Hdot", "Delta_Sdot", "Delta_Gdot",
+    "H_in", "H_out", "Hdot_in", "Hdot_out",
+))
+Delta_rho = processes.dict["Delta_density"]
+
+# a column's short name follows the nomenclature in effect
+# (kilojoule._setup.bind_names): kj.rho is kj.density
+import kilojoule.nomenclature as nomenclature
+from kilojoule._setup import bind_names as _bind_names
+
+nomenclature._listeners.append(_bind_names)
 
 # the settings' defaults, then the display settings of the user's own
 # kilojoule.toml, if there is one
@@ -158,7 +210,7 @@ __all__ += _math.__all__  # a form editors (Pylance) follow
 # them out (__dir__ below).
 _MODULES = frozenset({
     "aliases", "constants", "diffusion", "formulas", "gallery", "humidair", "idealgas",
-    "realfluid", "snippets", "solid",
+    "nomenclature", "realfluid", "snippets", "solid",
 })
 
 # Names that load on first use, and the module each one loads:

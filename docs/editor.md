@@ -117,9 +117,9 @@ The one you pick shows what it is, code that uses it, and where its values come 
 | insert | What goes in |
 |---|---|
 | **the line that loads its properties** | `water = kj.realfluid.Properties("water")`, with the name a part to change |
-| **a property at the state below** | the values you typed, each on a line, then the property under **find** looked up from them: `h_1 = water.h(T=T_1, x=x_1)` |
+| **a property at the state below** | the values you typed, each on a line, then the property under **find** looked up from them: `h_1 = water.specific_enthalpy(temperature=T_1, quality=x_1)` |
 
-Humid air's lookup gives the pressure with the state, `humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)`. Clear the pressure's value to leave it out, and the lookup is at the pressure the properties were loaded with.
+Humid air's lookup gives the pressure with the state, `humid_air.humidity_ratio(temperature=T_1, relative_humidity=phi_1, pressure=p_1)`. Clear the pressure's value to leave it out, and the lookup is at the pressure the properties were loaded with.
 
 The lookup's state number is one part, typed once: change the `1` and every name in the cell follows. **Insert cell**, **At cursor** and **Copy** work as they do for a formula. A lookup in a new cell starts with `%%kilojoule`, unless you turn that off.
 

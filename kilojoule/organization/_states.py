@@ -79,6 +79,45 @@ def _name_in(value, namespace, default):
     return default
 
 
+class _ColumnDict(dict):
+    """A table's columns by key, which also answers to each column's
+    other names: its full name and the short name the nomenclature gives
+    it (``names``, kept by :func:`kilojoule._setup.bind_names`). The
+    keys, and so iteration, are the columns' own."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.names = {}
+
+    def key(self, name):
+        """The key of the column `name` names"""
+        return self.names.get(name, name) if isinstance(name, str) else name
+
+    def __getitem__(self, name):
+        return super().__getitem__(self.key(name))
+
+    def __contains__(self, name):
+        return super().__contains__(self.key(name))
+
+    def get(self, name, default=None):
+        return super().get(self.key(name), default)
+
+
+class _Row(dict):
+    """A state's values by column, which also answers to each column's
+    other names (``states[1]["temperature"]``)"""
+
+    def __init__(self, values, columns):
+        super().__init__(values)
+        self._columns = columns
+
+    def __missing__(self, name):
+        key = self._columns.key(name)
+        if key != name and key in self:
+            return self[key]
+        raise KeyError(name)
+
+
 class _Columns(Mapping):
     """A table's shown columns, by name, in order (D36)"""
 
@@ -86,6 +125,7 @@ class _Columns(Mapping):
         self._table = table
 
     def __getitem__(self, name):
+        name = self._table.dict.key(name)
         if name in self._table._shown:
             return self._table.dict[name]
         raise KeyError(f"The table shows no column {name!r}; it shows {', '.join(self._table._shown)}")
@@ -97,7 +137,7 @@ class _Columns(Mapping):
         return len(self._table._shown)
 
     def __contains__(self, name):
-        return name in self._table._shown
+        return self._table.dict.key(name) in self._table._shown
 
     def __repr__(self):
         return f"<columns: {', '.join(self._table._shown)}>"
@@ -142,7 +182,7 @@ class QuantityTable:
         add_to_namespace: bool | dict | None = None,
     ) -> None:
         self._shown = []  # the names of the columns shown, in order
-        self.dict = {}
+        self.dict = _ColumnDict()
         self._removed = set()  # columns remove_property() took out
         # each state's species rows (D63): the species shown, in order, and
         # the property object of a mixture state's fix(), whose rows fill
@@ -216,7 +256,7 @@ class QuantityTable:
             this is called; a dict puts the column in it
         :returns: the column
         """
-        property = str(property)
+        property = self.dict.key(str(property))
         if property in self.dict:
             # a column the table has but doesn't show: show it, keeping the
             # same column object, which notebooks hold as a name
@@ -526,7 +566,7 @@ class QuantityTable:
 
         :param property: the column's name
         """
-        property = str(property)
+        property = self.dict.key(str(property))
         try:
             self._shown.remove(property)
         except ValueError:
@@ -682,10 +722,12 @@ class QuantityTable:
             shown = _header_units(self.dict[prop].shown_units)
             if shown is None:
                 continue
+            # the column's symbol by the nomenclature in effect
+            name = getattr(self.dict[prop], "full_name", None) or prop
             if plainstr:
-                headers[prop] = f"{prop} [{Quantity(1, shown).units:~P}]"
+                headers[prop] = f"{self.dict[prop].symbol} [{Quantity(1, shown).units:~P}]"
             else:
-                headers[prop] = f"${to_latex(prop)}$ [{units_text(shown)}]"
+                headers[prop] = f"${to_latex(name)}$ [{units_text(shown)}]"
         df = df.rename(headers, axis=1)
 
         def atoi(text):
@@ -805,7 +847,9 @@ class QuantityTable:
         fluid = getattr(source, "fluid", source)
 
         def entry(prop):  # h_{2}, as Summary writes it
-            return "$" + to_latex(f"{prop}[{_index_text(state)}]") + "$"
+            column = self.dict.get(prop)
+            name = getattr(column, "full_name", None) or prop
+            return "$" + to_latex(f"{name}[{_index_text(state)}]") + "$"
 
         failed = {}
         if given:
@@ -815,7 +859,8 @@ class QuantityTable:
                     + "\n")
             for prop, value in given.items():
                 self.__setitem__([state, prop], value)
-            for col in [c for c in self._shown if c not in given and c != SUBSTANCE]:
+            given_keys = {self.dict.key(name) for name in given}
+            for col in [c for c in self._shown if c not in given_keys and c != SUBSTANCE]:
                 method = _lookup_method(source, col)
                 if method is None:
                     continue
@@ -954,10 +999,10 @@ class QuantityTable:
                     if key in self.dict[i].dict.keys()
                 }
                 state_dict["ID"] = key
-                return state_dict
+                return _Row(state_dict, self.dict)
             elif len_var == 2:
                 state = str(key[0])
-                property = str(key[1])
+                property = self.dict.key(str(key[1]))
                 column = self.dict[property]
                 try:
                     value = column.dict[state]
@@ -983,7 +1028,7 @@ class QuantityTable:
             }
             if "ID" not in state_dict.keys():
                 state_dict["ID"] = key
-            return state_dict
+            return _Row(state_dict, self.dict)
 
     def __setitem__(self, index, value):
         """Set a single property/state cell: `table[state, property] = value`
@@ -1006,7 +1051,7 @@ class QuantityTable:
                 )
             elif len_var == 2:
                 state = str(index[0])
-                property = str(index[1])
+                property = self.dict.key(str(index[1]))
                 if _unknowns.is_unknown(value) and property in self.dict:
                     # in a %%kilojoule cell, not stored (see Column)
                     if _unknowns.table_store(self.dict[property], state, value):

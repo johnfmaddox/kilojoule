@@ -20,15 +20,15 @@ Qdot = (mdot*c_p*(T_2 - T_1)).to("kW")
 
 ## Shown equations
 
-A `#=` line in a `%%kilojoule` cell is an equation that's shown and never run: a governing equation, a rearrangement or an intermediate form. Each side of each `=` is a Python expression, so `h[2] - h[1] = q - w` can be written, which Python can't run.
+A `#=` line in a `%%kilojoule` cell is an equation that's shown and never run: a governing equation, a rearrangement or an intermediate form. Each side of each `=` is a Python expression, so `specific_enthalpy[2] - specific_enthalpy[1] = q - w` can be written, which Python can't run.
 
 <!-- kj:skip -->
 ```python
 %%kilojoule
-#= Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)   #[3] Energy balance
+#= Qdot - Wdot = mdot*(specific_enthalpy[2] - specific_enthalpy[1] + (velocity[2]**2 - velocity[1]**2)/2)   #[3] Energy balance
 #= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in
-#= Wdot = mdot*(h[1] - h[2])                                       #[show=sn]
-Wdot = mdot*(h[1] - h[2])
+#= Wdot = mdot*(specific_enthalpy[1] - specific_enthalpy[2])                                       #[show=sn]
+Wdot = mdot*(specific_enthalpy[1] - specific_enthalpy[2])
 ```
 
 For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
@@ -65,7 +65,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
 - A `#=` line shows its symbolic form. With `show=sn`, a second line has the known values substituted and everything else as a symbol, highlighted as an unknown. `show=` takes only `s` and `n`, because an equation has no result. The `display.equation_show` setting changes the default.
 - Markers attach to a `#=` line as to a statement: at its end, or on their own line above it. `box` boxes its last line, and `hide` leaves it out. A label (`#[eq:energy]`) numbers it.
 - A rubric marker puts the equation in the rubric, in the stages the marker's letters give (`#[3 sn]`), else the cell's `--rubric`, `set_rubric_display()`, or how the notebook shows it.
-- Showing it runs nothing that could change anything. A name nothing defines is a symbol, and so is a `states` column's name used alone (`m` in `#= m = rho*Vol[1]`). A function call that might do more than calculate isn't evaluated (`??`). The cell's list of unknowns doesn't hear about the symbols.
+- Showing it runs nothing that could change anything. A name nothing defines is a symbol, and so is a `states` column's name used alone (`m` in `#= m = rho*volume[1]`). A function call that might do more than calculate isn't evaluated (`??`). The cell's list of unknowns doesn't hear about the symbols.
 - An equation with a bracket left open goes on to the next `#=` line. A line of equals signs (`#=====`) is an ordinary comment.
 - In the body of an `if`, `for` or `while` statement, a `#=` line's indentation places it, as it would a statement: one indented after a body's last statement is still in the body. It's shown with the branch that ran, after the "Since …" line. Directly in a loop's body, its symbolic form goes on the loop's first lines once, as an assignment's equation does, and with `show=sn` each pass shown has a line with that pass's values substituted. In an `if` inside a loop it's shown in full in each pass, with the pass's index values in its subscripts (`h_2 - h_1`). Markers apply to it as at the top level: ending it, or on their own line directly above it.
 
@@ -74,7 +74,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
   %%kilojoule
   for i in range(1, 4):
       #= Qdot[i] = mdot*(h[i+1] - h[i])   #[show=sn]
-      Qdot[i] = mdot*(h[i+1] - h[i])
+      heat_transfer_rate[i] = mdot*(specific_enthalpy[i+1] - specific_enthalpy[i])
   ```
 
 - A `#=` comment that ends a line of code, that's in any other statement (a `def`, a `with`, a `try`), or that's where no statement could be written (unindented between an `if`'s body and its `else`) isn't shown, and kilojoule warns.
@@ -86,13 +86,13 @@ A `#=` line is never run, so it can show what Python can't write: a canceled ter
 <!-- kj:skip -->
 ```python
 %%kilojoule
-#= cancel(d(E_cv)/d(t), 0) = Qdot - cancel(Wdot) + mdot*(h[1] - h[2] + cancel((Vel[1]**2 - Vel[2]**2)/2))
-#= eta_c = cancel(mdot)*(h['2s'] - h[1])/(cancel(mdot)*(h[2] - h[1]))
-#= cancel(d(S_cv)/d(t), 0, "steady") = Sum(Qdot[j]/T[j], j) + Sum(mdot[i]*s[i], i) - Sum(mdot[e]*s[e], e) + Sdot_gen
-#= s[2] - s[1] = Integral(c_p/T, (T, T[1], T[2])) - R*log(p[2]/p[1])
+#= cancel(d(E_cv)/d(t), 0) = Qdot - cancel(Wdot) + mdot*(specific_enthalpy[1] - specific_enthalpy[2] + cancel((velocity[1]**2 - velocity[2]**2)/2))
+#= eta_c = cancel(mdot)*(specific_enthalpy['2s'] - specific_enthalpy[1])/(cancel(mdot)*(specific_enthalpy[2] - specific_enthalpy[1]))
+#= cancel(d(S_cv)/d(t), 0, "steady") = Sum(heat_transfer_rate[j]/temperature[j], j) + Sum(mass_flow_rate[i]*specific_entropy[i], i) - Sum(mass_flow_rate[e]*specific_entropy[e], e) + Sdot_gen
+#= specific_entropy[2] - specific_entropy[1] = Integral(c_p/T, (T, temperature[1], temperature[2])) - R*log(pressure[2]/pressure[1])
 #= h_fg = T*v_fg*(partial(p)/partial(T))["sat"]
 #= Integral(delta(Q)/T, closed=True) <= 0
-#= Wdot ~= mdot*c_p*(T[1] - T[2])
+#= Wdot ~= mdot*c_p*(temperature[1] - temperature[2])
 ```
 
 | Written                                                    | Shown                                                                        | With values substituted (`show=n`)                 |
@@ -129,7 +129,7 @@ A `#=` line is never run, so it can show what Python can't write: a canceled ter
 <!-- kj:skip -->
 ```python
 %%kilojoule
-Q_in = m*(u[2] - u[1]) + cancel(Delta_KE) + cancel(W_out, 0, "rigid tank")
+Q_in = m*(specific_internal_energy[2] - specific_internal_energy[1]) + cancel(Delta_KE) + cancel(W_out, 0, "rigid tank")
 cancel(d(E_cv)/d(t)) == Qdot - Wdot     # the solver has 0 == Qdot - Wdot
 ```
 
@@ -144,8 +144,8 @@ cancel(d(E_cv)/d(t)) == Qdot - Wdot     # the solver has 0 == Qdot - Wdot
 
 <!-- kj:skip -->
 ```python
-kj.Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
-kj.Equation("Wdot = mdot*(h[1] - h[2])", show="sn", box=True)
+kj.Equation("Qdot - Wdot = mdot*(specific_enthalpy[2] - specific_enthalpy[1] + (velocity[2]**2 - velocity[1]**2)/2)")
+kj.Equation("Wdot = mdot*(specific_enthalpy[1] - specific_enthalpy[2])", show="sn", box=True)
 ```
 
 - The marker options are arguments: `show=` (`"s"`, `"n"` or `"sn"`; `"r"` is an error), `box=True`, `emph=True`, `hide=True`, `label="eq:…"`, and `tex_before=`, `tex_after=` and `tex_symbolic=` (see [Raw LaTeX](#raw-latex)). The text may run over several lines inside brackets. Text that isn't an equation raises `SyntaxError`, and a comment in it raises `ValueError`.
@@ -161,8 +161,8 @@ A statement `lhs == rhs` in a `%%kilojoule` cell is an equation that's evaluated
 <!-- kj:skip -->
 ```python
 %%kilojoule
-h[2] - h[1] == q_in - w_out           #[3] Energy balance
-Qdot_in - Wdot_out - mdot*(h[2] - h[1]) == 0
+specific_enthalpy[2] - specific_enthalpy[1] == q_in - w_out           #[3] Energy balance
+Qdot_in - Wdot_out - mdot*(specific_enthalpy[2] - specific_enthalpy[1]) == 0
 ```
 
 For example:
@@ -207,8 +207,8 @@ A label numbers an equation so text can refer to it. It's a marker option, `eq:`
 ```python
 %%kilojoule
 "The compressor follows the isentropic relation \eqref{eq:isentropic}."
-T[2] = T[1]*(p[2]/p[1])**((k-1)/k)                  #[eq:isentropic box]
-#= Qdot - Wdot = mdot*(h[2] - h[1])                 #[3 eq:first-law] Energy balance
+temperature[2] = temperature[1]*(pressure[2]/pressure[1])**((k-1)/k)                  #[eq:isentropic box]
+#= Qdot - Wdot = mdot*(specific_enthalpy[2] - specific_enthalpy[1])                 #[3 eq:first-law] Energy balance
 ```
 
 For example:
@@ -245,7 +245,7 @@ When the generated LaTeX isn't what you want, three options take LaTeX in quotes
 ```python
 %%kilojoule
 eta = Wdot_net/Qdot_in                    #[tex.after="\quad\text{(cycle)}"]
-Q = m*c*(T[2] - T[1])                     #[3 tex.symbolic="m\,c\,\Delta T"] Heat added
+Q = m*c*(temperature[2] - temperature[1])                     #[3 tex.symbolic="m\,c\,\Delta T"] Heat added
 #= eta_C = 1 - T_L/T_H                    #[tex.before="\text{Carnot:}\quad"]
 ```
 
@@ -271,7 +271,7 @@ A template string, `t"…"` (Python 3.14), is text that quotes computed values w
 <!-- kj:skip -->
 ```python
 %%kilojoule
-t"The exit temperature {T[2]=} is below the limit {T_max}."
+t"The exit temperature {temperature[2]=} is below the limit {T_max}."
 t"The pressure is {p:.3 kPa}."
 ```
 

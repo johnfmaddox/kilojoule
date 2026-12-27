@@ -66,20 +66,20 @@ Then ask for each property at the state you know, here the tap water's temperatu
 ```python
 %%kilojoule
 rho = water.density(T=T_1, p=p_atm)
-c_p = water.c_p(T=T_1, p=p_atm)
+c_p = water.isobaric_specific_heat(temperature=T_1, pressure=p_atm)
 ```
 
 <!-- kj:output -->
 > [!example] Output
 > $$
 > \begin{aligned}
->   \rho &=  \mathrm{ \underset{ water }{ density } }\left( \mathrm{ T } = T_{1}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ water }{ density } }\left( \mathrm{ T } = 20\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   \rho &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   c_{p} &=  \mathrm{ \underset{ water }{ c\_p } }\left( \mathrm{ T } = T_{1}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ water }{ c\_p } }\left( \mathrm{ T } = 20\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 4.1841\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+>   c_{p} &=  \underset{ \mathrm{water} }{ \mathrm{isobaric\ specific\ heat} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ c_{p} }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 4.1841\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->

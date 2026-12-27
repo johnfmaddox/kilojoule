@@ -49,9 +49,13 @@ def test_symbols_gives_what_the_package_star_import_gives_and_the_columns():
 
     package, symbols = star("kilojoule"), star()
     assert set(package) == set(kilojoule.__all__)
+    from kilojoule._setup import full_names
+
     assert set(symbols) - set(package) == (
         set(COLUMNS) - UNEXPORTED_COLUMNS | set(PROCESS_COLUMNS) | set(DIFFERENCE_COLUMNS)
-        | set(FLOW_COLUMNS))
+        | set(FLOW_COLUMNS)
+        # each column's full name, and the default nomenclature's symbols that aren't a column's key
+        | set(full_names()) | {"rho", "Delta_rho"})
     for name, value in package.items():
         assert symbols[name] is value, name
 
@@ -90,7 +94,7 @@ def test_no_kj_name_is_also_a_submodule():
 #: package imports, then the ones that load on first use
 KJ_MODULES = {
     "aliases", "constants", "diffusion", "formulas", "gallery", "humidair", "idealgas",
-    "realfluid", "snippets", "solid",
+    "nomenclature", "realfluid", "snippets", "solid",
     "conduction", "figures", "problems", "radiation", "reactions",
 }
 

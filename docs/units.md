@@ -254,7 +254,7 @@ T_ratio = T_2/T_1
 > ```
 <!-- kj:end -->
 
-- **Temperatures from the states table and from property lookups are absolute**, and are shown in the unit `kj.setup(..., T="degC")` names. So `T[2]/T[1]` and `T[1]*(p[2]/p[1])**0.286` work as written, and the stage with values shows the K that was used ([State and process tables](tables.md)).
+- **Temperatures from the states table and from property lookups are absolute**, and are shown in the unit `kj.setup(..., T="degC")` names. So `temperature[2]/temperature[1]` and `temperature[1]*(pressure[2]/pressure[1])**0.286` work as written, and the stage with values shows the K that was used ([State and process tables](tables.md)).
 - **A value in K taken from a temperature in °C is ambiguous.** In `T_1 - x` with `x` in K, `x` could be a temperature or a difference, and the two give different answers. kiloJoule raises `AmbiguousTemperatureError` and asks which: write a difference in `delta_degC`, or make both absolute with `.to("K")`.
 
 ## Pure numbers

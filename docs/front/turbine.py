@@ -10,7 +10,7 @@ p_2 = Quantity(10, "kPa")
 eta_t = 0.85
 # %% show: turbine
 %%kilojoule
-h_1 = water.h(T=T_1, p=p_1)
-s_1 = water.s(T=T_1, p=p_1)
-h_2s = water.h(p=p_2, s=s_1)
+h_1 = water.specific_enthalpy(temperature=T_1, pressure=p_1)
+s_1 = water.specific_entropy(temperature=T_1, pressure=p_1)
+h_2s = water.specific_enthalpy(pressure=p_2, specific_entropy=s_1)
 Wdot_t = (eta_t*mdot*(h_1 - h_2s)).to("MW")

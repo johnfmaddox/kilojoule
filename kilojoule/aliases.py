@@ -9,40 +9,39 @@
     Every property has a full name that says what it is
     (``thermal_conductivity``, ``heat_capacity_ratio``,
     ``specific_enthalpy``) and is the same in every module. Short names
-    stand for them:
+    stand for them, looked up in this order:
 
-    - **Fixed short names** always mean the same property: ``T``, ``p``,
-      ``rho``, ``h``, ``s``, ``c_p``, ``mu``, ``Pr``, ``heat_ratio``, ...
-      (:data:`NAMES` lists them).
-    - **Adjustable shortcuts** have a default that a notebook can change.
-      By default ``k`` and ``conductivity`` are the thermal conductivity,
-      ``gamma`` the ratio of specific heats, and ``emissivity`` and
-      ``epsilon`` the total hemispherical emissivity, in every module
-      (for a ``solid.Surface``, which has measured surfaces, they are
-      the total normal emissivity)::
+    - **An object's own shortcuts**, given as ``aliases=`` when it is made.
+    - **Shortcuts** set for the session (``aliases.set``,
+      ``setup(aliases=...)``). By default ``conductivity`` is the thermal
+      conductivity and ``emissivity`` the total hemispherical emissivity
+      (for a ``solid.Surface``, the total normal emissivity).
+    - **The nomenclature's symbols** (:mod:`kilojoule.nomenclature`):
+      ``rho`` for ``density``, ``h`` for ``specific_enthalpy``, ``k`` for
+      ``thermal_conductivity``, ``gamma`` for ``heat_capacity_ratio``.
+      A course that writes ``k`` for the ratio of specific heats says so
+      in its nomenclature, and ``air.k(...)`` follows. A symbol that
+      stands for two properties is the one the object has.
+    - **Other spellings** that always mean the same property: ``cp``,
+      ``Cp``, ``d``, ``viscosity``, ``heat_ratio``, ... (:data:`NAMES`
+      lists them)::
 
           from kilojoule import aliases, realfluid
 
           air = realfluid.Properties("Air")
-          air.k(T=T, p=p)          # thermal conductivity
-          air.gamma(T=T, p=p)      # ratio of specific heats
+          air.thermal_conductivity(temperature=T, pressure=p)
+          air.k(T=T, p=p)          # the same, by the nomenclature's symbols
 
           aliases.set(conductivity="electrical_conductivity")  # for this session
           aliases.set(lam="thermal_conductivity")             # a new shortcut
-          aliases.set(k=None)                                 # no shortcut k
           aliases.reset()                                     # kiloJoule's defaults
 
           # for one object only
           air = realfluid.Properties("Air", aliases={"k": "heat_capacity_ratio"})
 
-    Keyword arguments take the full names too:
+    Keyword arguments take a full name or its symbol:
     ``water.specific_enthalpy(temperature=T, quality=0)`` is
     ``water.h(T=T, x=0)``.
-
-    A shortcut changes which property a line computes, so a notebook
-    sets its own: nothing applies one from a file by itself. (The
-    ``setup()`` function planned in the roadmap will take them as an
-    argument or from a profile the notebook names.)
 """
 
 from __future__ import annotations
@@ -51,6 +50,8 @@ import difflib
 import inspect
 import keyword
 from types import MappingProxyType
+
+from . import nomenclature
 
 __all__ = ["NAMES", "DEFAULTS", "set", "reset", "current", "canonical"]
 
@@ -129,13 +130,11 @@ _NAMES = {
 #: Each property's full name: (what it is, its fixed short names)
 NAMES = MappingProxyType(_NAMES)
 
-#: The adjustable shortcuts and the properties they stand for by default
+#: The adjustable shortcuts and the properties they stand for by default.
+#: The symbols (``k``, ``gamma``, ``epsilon``) are the nomenclature's.
 DEFAULTS = MappingProxyType({
-    "k": "thermal_conductivity",
     "conductivity": "thermal_conductivity",
-    "gamma": "heat_capacity_ratio",
     "emissivity": "total_hemispherical_emissivity",
-    "epsilon": "total_hemispherical_emissivity",
 })
 
 # fixed short name -> full name
@@ -165,26 +164,54 @@ _RESERVED = {
     "cached_psychrometric_chart", "format_units", "rounded_array",
 }
 
+# the keywords the modules read as they are
+_NATIVE_KEYWORDS = frozenset(_FIXED) | frozenset(_KEYWORDS.values())
+
 _session = dict(DEFAULTS)
-_classes = []  # property classes, which get the fixed short names
+_classes = []  # property classes
+_has_cache = {}  # class: the full names it defines
 
 
-def canonical(name: str, aliases: dict[str, str | None] | None = None) -> str | None:
+def _has(cls: type) -> frozenset:
+    """The properties a class defines, by full name"""
+    found = _has_cache.get(cls)
+    if found is None:
+        found = _has_cache[cls] = frozenset(n for n in _NAMES if _static(cls, n) is not None)
+    return found
+
+
+def canonical(name: str, aliases: dict[str, str | None] | None = None,
+              among: frozenset | set | None = None) -> str | None:
     """The full name of the property that a name stands for
 
-    :param name: a full name, a fixed short name or a shortcut
+    A name is looked up in this order: a full name, the object's own
+    shortcuts, the notebook's shortcuts, the nomenclature's symbols and
+    aliases, then the other spellings.
+
+    :param name: a full name, a symbol, another spelling or a shortcut
     :param aliases: a property object's own shortcuts, which come before
         the notebook's
+    :param among: the properties an object has, by full name. A symbol
+        that stands for two properties is the one among them
     :returns: the full name, such as ``"thermal_conductivity"`` for
         ``"k"``, or ``None`` if the name stands for no property
     """
     if name in _NAMES:
         return name
-    if name in _FIXED:
-        return _FIXED[name]
     if aliases and name in aliases:
         return aliases[name]
-    return _session.get(name)
+    if name in _session:
+        return _session[name]
+    found = None
+    if among is not None:
+        found = nomenclature.full_name(name, among=among)
+    if found is None:
+        found = nomenclature.full_name(name, among=_NAMES, changed_only=among is not None)
+    if found is None:
+        found = _FIXED.get(name)
+    if found is None and among is not None:
+        found = nomenclature.full_name(name, among=_NAMES)
+    return found
 
 
 def set(**shortcuts: str | None) -> None:  # noqa: A001 -- aliases.set(...) reads as intended
@@ -239,7 +266,14 @@ def keywords(kwargs):
 
     result = {}
     for key, value in kwargs.items():
-        short = _KEYWORDS.get(key, key)
+        short = _KEYWORDS.get(key)
+        if short is None:
+            # a symbol of the nomenclature: a course's own first, then a
+            # keyword the modules read as it is, then kiloJoule's symbols
+            full = nomenclature.full_name(key, among=_KEYWORDS, changed_only=True)
+            if full is None and key not in _NATIVE_KEYWORDS:
+                full = nomenclature.full_name(key, among=_KEYWORDS)
+            short = _KEYWORDS[full] if full is not None else key
         if short in result:
             raise TypeError(f"{key} and {short} are the same property; give one of them")
         result[short] = as_array(value)
@@ -267,10 +301,8 @@ def _checked(shortcuts):
                              "choose another name for the shortcut")
         if name is not None and name not in _NAMES:
             hint = ""
-            if name in _FIXED:
-                hint = f" Give the full name: {_FIXED[name]!r}."
-            elif name in _session:
-                hint = f" Give the full name: {_session[name]!r}."
+            if canonical(name) is not None:
+                hint = f" Give the full name: {canonical(name)!r}."
             else:
                 close = difflib.get_close_matches(str(name), list(_NAMES), n=3)
                 if close:
@@ -318,12 +350,14 @@ def _label(obj):
 
 
 class PropertyNames:
-    """Gives a property class its fixed short names and shortcuts
+    """Gives a property class its short names
 
     A subclass defines each property under its full name (a method or a
-    ``property``). The fixed short names in :data:`NAMES` become class
-    attributes for the same method, and shortcuts are looked up when an
-    attribute isn't found. A subclass calls :meth:`_set_aliases` in its
+    ``property``). Any other name is looked up when it is used
+    (:func:`canonical`): the object's own shortcuts, the session's, the
+    nomenclature's symbols, then the other spellings in :data:`NAMES`.
+    A name the class defines itself is that attribute, whatever the
+    nomenclature says. A subclass calls :meth:`_set_aliases` in its
     ``__init__`` with the ``aliases=`` its user gave.
     """
 
@@ -333,13 +367,6 @@ class PropertyNames:
         super().__init_subclass__(**kwargs)
         _classes.append(cls)
         _record_sources(cls)
-        for name, (_, shorts) in _NAMES.items():
-            attribute = _static(cls, name)
-            if attribute is None:
-                continue
-            for short in shorts:
-                if _static(cls, short) is None:
-                    setattr(cls, short, attribute)
 
     def _sources_subject(self):
         """What ``kj.Sources()`` says a source was used for: the substance"""
@@ -367,22 +394,31 @@ class PropertyNames:
             # a property whose code raised AttributeError: let that error show
             return object.__getattribute__(self, name)
         own = self.__dict__.get("_aliases") or {}
-        if name in _NAMES or name in _FIXED:
-            target = name if name in _NAMES else _FIXED[name]
-        else:
-            target = own[name] if name in own else _session.get(name)
+        target = canonical(name, own, _has(type(self)))
         if target is None:
             raise AttributeError(self._alias_unknown(name))
         if _static(type(self), target) is None:
             raise AttributeError(self._alias_missing(name, target))
         return getattr(self, target)
 
+    def __setattr__(self, name, value):
+        # ha.p = ... sets ha.pressure, where the class makes it settable
+        if not name.startswith("_") and name not in self.__dict__ \
+                and _static(type(self), name) is None:
+            target = canonical(name, self.__dict__.get("_aliases") or {}, _has(type(self)))
+            if target is not None and isinstance(_static(type(self), target), property):
+                name = target
+        object.__setattr__(self, name, value)
+
     def __dir__(self):
         names = super().__dir__()
         own = self.__dict__.get("_aliases") or {}
-        shortcuts = {**_session, **own}
-        return sorted({*names, *(s for s, n in shortcuts.items()
-                                 if n is not None and _static(type(self), n) is not None)})
+        has = _has(type(self))
+        shortcuts = {**{short: name for short, name in _FIXED.items()},
+                     **{nomenclature.symbol(name): name for name in has
+                        if nomenclature.symbol(name)},
+                     **_session, **own}
+        return sorted({*names, *(s for s, n in shortcuts.items() if n in has)})
 
     def _alias_unknown(self, name):
         known = [n for n in dir(self) if not n.startswith("_")]
@@ -397,8 +433,11 @@ class PropertyNames:
         else:
             message = f"{_label(self)} has no {what}, which {name!r} stands for ({target})."
         if target == "thermal_conductivity" and _static(type(self), "heat_capacity_ratio"):
-            message += (f" For the ratio of specific heats, use gamma or heat_capacity_ratio: "
-                        f"{name!r} is the thermal conductivity in every kiloJoule module.")
+            ratio = nomenclature.symbol("heat_capacity_ratio") or "heat_capacity_ratio"
+            message += (f" For the ratio of specific heats, use {ratio} or heat_capacity_ratio: "
+                        f"{name!r} is the thermal conductivity in kiloJoule's nomenclature. A "
+                        f"course that writes {name} for the ratio sets heat_capacity_ratio = "
+                        f"\"{name}\" under [nomenclature].")
         elif name in DEFAULTS and _session.get(name) == DEFAULTS[name]:
             message += f" kilojoule.aliases.set({name}=...) can make it stand for another property."
         return message

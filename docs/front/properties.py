@@ -10,7 +10,7 @@ copper = kj.solid.Properties("copper")               # metals, alloys, building 
 # %% show: properties
 %%kilojoule
 T_f = Quantity(80, "degC")
-h_fg = water.h(T=T_f, x=1) - water.h(T=T_f, x=0)
-c_p = air.c_p(T=T_f)
-mu = oil.mu(T=T_f)
-k = copper.k(T=T_f)
+h_fg = water.specific_enthalpy(temperature=T_f, quality=1) - water.specific_enthalpy(temperature=T_f, quality=0)
+c_p = air.isobaric_specific_heat(temperature=T_f)
+mu = oil.dynamic_viscosity(temperature=T_f)
+k = copper.thermal_conductivity(temperature=T_f)

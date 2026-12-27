@@ -97,6 +97,9 @@ class Column:
         """Values of a state's species (D63), by :class:`SpeciesKey`:
         ``N[2, 'CO2']``"""
         self.property_symbol = property_symbol
+        self.full_name = None
+        """The column's full name (``"temperature"`` for ``T``), if it is
+        one of kiloJoule's: what the nomenclature names its symbol by"""
         self.unit_system = unit_system
         self.table = None
         """The :class:`QuantityTable` this column belongs to, if any: a
@@ -109,6 +112,16 @@ class Column:
         """The unit a temperature column is shown in (``"degC"``,
         ``"degF"``), or `None` to show values in `self.units`"""
         self.set_units(units)
+
+    @property
+    def symbol(self) -> str:
+        """The name the column is written and shown as: the short name
+        the nomenclature gives its full name, or its own"""
+        if self.full_name:
+            from .._setup import short_name
+
+            return short_name(self.full_name) or str(self.property_symbol)
+        return str(self.property_symbol)
 
     def set_units(self, units: str | None = None, display: str | None = None) -> None:
         """Set the column's units, and convert the values it has
@@ -405,8 +418,11 @@ def _column_name(column, namespace=None):
     """The name a notebook knows `column` by: its symbol, unless the
     namespace binds the column to another name (``c_v`` for ``cv``)"""
     symbol = column.property_symbol
-    if namespace is None or namespace.get(symbol) is column:
+    if namespace is None:
         return symbol
+    for name in (column.symbol, symbol):  # the nomenclature's symbol first
+        if namespace.get(name) is column:
+            return name
     for name, value in namespace.items():
         if value is column and not name.startswith("_"):
             return name

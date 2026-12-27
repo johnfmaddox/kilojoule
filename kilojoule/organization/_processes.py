@@ -985,7 +985,7 @@ class ProcessTable(QuantityTable):
         """
         from .._setup import FLOW_COLUMNS
 
-        property = str(property)
+        property = self.dict.key(str(property))
         if property not in self.dict and property in FLOW_COLUMNS:
             column = FlowColumn(property, FLOW_COLUMNS[property], units=units,
                                 unit_system=unit_system or self.unit_system)
@@ -1062,7 +1062,7 @@ class ProcessTable(QuantityTable):
         self.refresh()
         pid, name = self._split(key)
         if name is not None:
-            return self.dict[name][pid]
+            return self.dict[name][pid]  # by any of the column's names
         entries = {column: self.dict[column].dict[pid]
                    for column in self._shown if pid in self.dict[column].dict}
         entries["ID"] = pid
@@ -1073,7 +1073,7 @@ class ProcessTable(QuantityTable):
         ``processes['comp', 'Wdot'] = …``"""
         if not (isinstance(index, tuple) and len(index) >= 2 and isinstance(index[-1], str)):
             raise IndexError("Set one entry of a process: processes[2, 3, 'q'] = …")
-        name, rest = index[-1], index[:-1]
+        name, rest = self.dict.key(index[-1]), index[:-1]
         pid = process_id(rest[0] if len(rest) == 1 else rest)
         if _unknowns.is_unknown(value) and name in self.dict:
             if _unknowns.table_store(self.dict[name], pid, value):

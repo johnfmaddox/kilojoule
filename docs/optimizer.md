@@ -38,7 +38,7 @@ refrigerant = Design(values=['R134a', 'R1234yf', 'R290'])
 
 - A range needs both ends. `guess=` gives a starting point within it.
 - A list takes numbers in the declared units, quantities, a `range` or a numpy array. With no units, the values can be names, such as refrigerants, or `False` and `True`.
-- A table entry is declared the same way: `p[1] = Design('kPa', bounds=(2000, 15000))`.
+- A table entry is declared the same way: `pressure[1] = Design('kPa', bounds=(2000, 15000))`.
 
 Until the search runs, a design variable is an unknown, shown in gray with a small blue diamond ahead of it (the `design` style). Once the optimizer has picked its value, it's an ordinary value and looks like one. With `styles.mark_resolved` on, it has a filled diamond under it wherever its value is shown (the `optimized` style), so "the optimizer picked this" reads differently from "the solver found this", which gets a check mark ([Styles by role](styles.md#marking-found-values)).
 
@@ -125,16 +125,16 @@ A `<`, `<=`, `>` or `>=` statement is a limit, as a `==` statement is an equatio
 
 ```python
 %%kilojoule
-T[1] = Quantity(500, 'degC')
-p[1] = Design('kPa', bounds=(2000, 15000))
-h[1] = water.h(T=T[1], p=p[1])
-s[1] = water.s(T=T[1], p=p[1])
-p[2] = Quantity(10, 'kPa')
-s[2] = s[1]
-h[2] = water.h(p=p[2], s=s[2])
-x[2] = water.x(p=p[2], s=s[2])
-w_t = h[1] - h[2]
-x[2] >= 0.88
+temperature[1] = Quantity(500, 'degC')
+pressure[1] = Design('kPa', bounds=(2000, 15000))
+specific_enthalpy[1] = water.specific_enthalpy(temperature=temperature[1], pressure=pressure[1])
+specific_entropy[1] = water.specific_entropy(temperature=temperature[1], pressure=pressure[1])
+pressure[2] = Quantity(10, 'kPa')
+specific_entropy[2] = specific_entropy[1]
+specific_enthalpy[2] = water.specific_enthalpy(pressure=pressure[2], specific_entropy=specific_entropy[2])
+quality[2] = water.quality(pressure=pressure[2], specific_entropy=specific_entropy[2])
+w_t = specific_enthalpy[1] - specific_enthalpy[2]
+quality[2] >= 0.88
 kj.maximize(w_t)
 ```
 

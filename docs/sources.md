@@ -43,11 +43,11 @@ kiloJoule keeps a record as the notebook runs. `kj.setup()` clears it, so a note
 
 A value `fix()` stored counts as used once:
 
-- the notebook's own code reads it: `h[2]` in a calculation, a `%%kilojoule` line, a print or a check; `states[2, 'h']`; a range or a whole column iterated (`sum(v[1:4])`, `for v in h`);
-- the notebook reads a change made from it: `Delta_h[2, 3]` uses `h[2]` and `h[3]`;
+- the notebook's own code reads it: `specific_enthalpy[2]` in a calculation, a `%%kilojoule` line, a print or a check; `states[2, 'specific_enthalpy']`; a range or a whole column iterated (`sum(specific_volume[1:4])`, `for v in h`);
+- the notebook reads a change made from it: `Delta_specific_enthalpy[2, 3]` uses `specific_enthalpy[2]` and `specific_enthalpy[3]`;
 - the state is drawn on a property diagram (`plot_state`, `plot_process`): the diagram's two axes.
 
-kiloJoule's own displays don't count: `kj.Summary()`, `Summary(h[1:4])`, a table shown, the report `fix()` prints. A value the notebook sets itself (`T[1] = …`, a property given to `fix()`) has no source to cite. If the notebook replaces a value `fix()` stored, the old value's source drops out.
+kiloJoule's own displays don't count: `kj.Summary()`, `Summary(specific_enthalpy[1:4])`, a table shown, the report `fix()` prints. A value the notebook sets itself (`temperature[1] = …`, a property given to `fix()`) has no source to cite. If the notebook replaces a value `fix()` stored, the old value's source drops out.
 
 Entries are sorted by first author within each section, and cited author–year, the way the notes under `%%kilojoule` lines cite them.
 

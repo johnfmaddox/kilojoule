@@ -64,6 +64,15 @@ def _section(name, parameters):
             found["properties"] = {k: _matplotlib(v) for k, v in matplotlib.rcParamsDefault.items() if not k.startswith("_")}
         elif name == "abbreviations":
             found["x-keys"] = _substances()
+        elif name == "nomenclature":
+            from .. import nomenclature
+
+            found["additionalProperties"] = {"anyOf": [
+                {"type": "string", "description": "the short name: a Python name, shown by the rules for names"},
+                {"type": "object", "additionalProperties": False, "properties": {
+                    "symbol": {"type": "string", "description": "the short name, a Python name"},
+                    "latex": {"type": "string", "description": "LaTeX shown in place of the short name"}}}]}
+            found["x-keys"] = list(nomenclature.DEFAULTS)
         return found
     prefix = f"{name}."
     return {"type": "object", "additionalProperties": False, "description": _ABOUT[name],

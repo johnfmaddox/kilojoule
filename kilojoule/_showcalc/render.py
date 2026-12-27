@@ -1319,6 +1319,14 @@ class Renderer:
                 function_symbol = function_symbol.replace("_", "\\_")
             opening, closing = f"\\mathrm{{ {function_symbol} }}\\left( ", " \\right)"
 
+        # a property object's lookup: the property by name over the
+        # object, then by its symbol with the values put in
+        symbolic_opening = opening
+        property_lookup = self._property_lookup(node)
+        if property_lookup is not None:
+            symbolic_opening, opening = property_lookup
+            closing = " \\right)"
+
         # a property lookup (water.h(T=T[1], ...)) or min/max takes a
         # temperature in any unit, so it's shown in its display unit
         owner = self._function_code(node).split(".")[0]
@@ -1334,15 +1342,67 @@ class Renderer:
             value = self.render(kw.value)
             if lookup:
                 value = self.displayed(kw.value, value)
-            keyword = kw.arg.replace("_", "\\_")
-            symbolic_parts.append(f"\\mathrm{{ {keyword} }} = {value.symbolic}")
-            numeric_parts.append(f"\\mathrm{{ {keyword} }} = {value.numeric}")
-        symbolic = opening + ", ".join(symbolic_parts) + closing
+            keyword = f"\\mathrm{{ {kw.arg.replace('_', '\\_')} }}"
+            if property_lookup is not None and kw.arg is not None:
+                keyword = self._keyword_symbol(kw.arg) or keyword
+            symbolic_parts.append(f"{keyword} = {value.symbolic}")
+            numeric_parts.append(f"{keyword} = {value.numeric}")
+        symbolic = symbolic_opening + ", ".join(symbolic_parts) + closing
         numeric = opening + ", ".join(numeric_parts) + closing
 
         if unknowns.is_quantity_call(node, self.evaluator.namespace):
             symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
         return Rendered(symbolic, numeric)
+
+    def _property_lookup(self, node) -> tuple | None:
+        """For a property object's lookup, ``water.density(T=T[1], p=p[1])``,
+        how the function is written in the symbolic form and in the
+        substituted one, each up to its opening parenthesis; ``None`` for
+        any other call
+
+        Called by its full name, the property is named in words over the
+        object first, then written as its symbol where the values go in:
+        ``density_water(T = T_1, …) = ρ_water(T = 20 °C, …)``. Called by a
+        short name or a shortcut it is its symbol in both. The symbol is
+        the nomenclature's for the property (:mod:`kilojoule.nomenclature`).
+        """
+        if not isinstance(node.func, ast.Attribute):
+            return None
+        from .. import aliases
+
+        owner = self._value_of(node.func.value)
+        if not isinstance(owner, aliases.PropertyNames):
+            return None
+        written = node.func.attr
+        try:
+            full = aliases.canonical(written, owner.__dict__.get("_aliases") or {},
+                                     aliases._has(type(owner)))
+        except Exception:
+            full = None
+        if full is None:
+            return None
+        parts = self.code(node.func.value).split(".")
+        if len(parts) > 1 and self._is_kilojoule(parts[0]):
+            parts = parts[1:]
+        under = "\\mathrm{" + ".".join(parts).replace("_", "\\_") + "}"
+        symbol = self._display.name_to_latex(full)
+        words = "\\mathrm{" + full.replace("_", "\\ ") + "}"
+
+        def opening(function):
+            return f"\\underset{{ {under} }}{{ {function} }}\\left( "
+
+        return opening(words if written == full else symbol), opening(symbol)
+
+    def _keyword_symbol(self, keyword) -> str | None:
+        """A property lookup's keyword as its symbol: ``temperature=`` and
+        ``T=`` are both T; ``None`` for a keyword that isn't a property"""
+        from .. import aliases
+
+        try:
+            full = aliases.canonical(keyword)
+        except Exception:
+            full = None
+        return None if full is None else self._display.name_to_latex(full)
 
     def code_form(self, node) -> str | None:
         """``"d"`` or ``"at"`` for a call of ``kj.d`` or ``kj.at`` (the

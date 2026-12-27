@@ -398,7 +398,7 @@ def test_a_migrated_kj_notebook_runs_and_shows_the_same():
         exec(new[0], namespace)
         shown = Calculations(namespace=namespace, input_string=new[1]).cell_output
         assert namespace["kj"] is kilojoule and "setup" not in namespace
-        assert r"\underset{ water }{ h }" in shown and kilojoule.h[1] is not None
+        assert r"\underset{ \mathrm{water} }{ h }" in shown and kilojoule.h[1] is not None
     finally:
         kilojoule.params.reset(user_file=False)
         kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")

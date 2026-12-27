@@ -65,7 +65,7 @@ kj.setup("humid air", units="USCS")
 > ```
 <!-- kj:end -->
 
-The unit system is what the tables store and what property lookups answer in. It doesn't limit what you type: a value in any units goes into any calculation ([Units and quantities](units.md)). Temperatures are stored as absolute values and shown in the unit you name, so `T[2]/T[1]` works with `T="degC"` ([Temperatures](units.md#temperatures)).
+The unit system is what the tables store and what property lookups answer in. It doesn't limit what you type: a value in any units goes into any calculation ([Units and quantities](units.md)). Temperatures are stored as absolute values and shown in the unit you name, so `temperature[2]/temperature[1]` works with `T="degC"` ([Temperatures](units.md#temperatures)).
 
 ## Running it again
 
@@ -94,7 +94,8 @@ kiloJoule looks for the profile in the notebook's folder and the folders above i
 | --- | --- | --- |
 | `convention=` | where enthalpy and entropy are zero ([Property conventions](conventions.md)) | `convention="formation"` |
 | `textbook=` | the textbook whose equation numbers formulas cite ([Formulas](formulas.md#textbooks)) | `textbook="bergman7"` |
-| `aliases=` | short names of properties ([Property names](property-names.md)) | `aliases={"k": "heat_capacity_ratio"}` |
+| `nomenclature=` | the symbol a full name is shown and written as ([Nomenclature](nomenclature.md)) | `nomenclature={"heat_capacity_ratio": "k"}` |
+| `aliases=` | shortcuts for properties, in words ([Property names](property-names.md)) | `aliases={"lam": "thermal_conductivity"}` |
 | `display=` | how values and equations are shown | `display={"significant_figures": 4}` |
 | `styles=` | how unknowns and found values are marked ([Styles by role](styles.md)) | `styles={"mark_resolved": True}` |
 | `names=` | the symbol a name is shown as ([Names and symbols](names.md)) | `names={"eff": r"\varepsilon"}` |
@@ -215,7 +216,7 @@ display(Markdown("\n".join(_rows)))
 <!-- kj:output plain -->
 | Setting | What it's for | Default |
 | --- | --- | --- |
-| `properties.aliases` | shortcuts for property names, shortcut: full name (kilojoule.aliases) | 5 entries |
+| `properties.aliases` | shortcuts for property names, shortcut: full name (kilojoule.aliases) | `{'conductivity': 'thermal_conductivity', 'emissivity': 'total_hemispherical_emissivity'}` |
 | `properties.convention` | where h and s are zero: 'standard', 'formation', 'legacy', or a convention defined in a kilojoule.toml (kilojoule.conventions) | `'standard'` |
 | `properties.warn_ambiguous` | warn when a formula several substances share is taken as its default (kilojoule.substances) | `True` |
 | `units.system` | unit system of setup()'s states table and property objects: 'SI', 'kSI' or 'USCS' | none |

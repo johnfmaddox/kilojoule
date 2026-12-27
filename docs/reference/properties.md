@@ -5,7 +5,7 @@ updated: 2026-12-27
 
 # Properties of substances
 
-The property modules. Each opens a substance by name and gives its properties by the same names: `water.h(T=T_1, p=p_1)`. The properties themselves, with their full and short names, are listed in [Property names](../property-names.md).
+The property modules. Each opens a substance by name and gives its properties by the same names: `water.specific_enthalpy(temperature=T_1, pressure=p_1)`. The properties themselves, with their full and short names, are listed in [Property names](../property-names.md).
 
 | Module | For | Guide |
 | --- | --- | --- |

@@ -17,13 +17,13 @@ water = kj.realfluid.Properties("water")
 The examples use the four states of a steam power cycle with an 85% efficient turbine:
 
 ```python
-p[1], x[1] = Quantity(10, "kPa"), 0                 # saturated liquid into the pump
+pressure[1], quality[1] = Quantity(10, "kPa"), 0                 # saturated liquid into the pump
 kj.states.fix(1, water)
-p[2], s[2] = Quantity(3, "MPa"), s[1]               # pumped at constant entropy
+pressure[2], specific_entropy[2] = Quantity(3, "MPa"), specific_entropy[1]               # pumped at constant entropy
 kj.states.fix(2, water)
-p[3], T[3] = p[2], Quantity(400, "degC")            # boiled and superheated
+pressure[3], temperature[3] = pressure[2], Quantity(400, "degC")            # boiled and superheated
 kj.states.fix(3, water)
-p[4], h[4] = p[1], h[3] - 0.85*(h[3] - water.h(p=p[1], s=s[3]))
+pressure[4], specific_enthalpy[4] = pressure[1], specific_enthalpy[3] - 0.85*(specific_enthalpy[3] - water.specific_enthalpy(pressure=pressure[1], specific_entropy=specific_entropy[3]))
 kj.states.fix(4, water);
 ```
 

@@ -135,8 +135,8 @@ A `#=` line shows a formula, and a calculation uses it. That's the rule for ever
 #= formulas.carnot_efficiency.solved_for("T_L")                          #[box]
 Nu_D_air = kj.formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")
 Nubar_D_water == kj.formulas.hilpert(Re_D=Re_D_water, Pr=Pr_water)
-kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[2],
-                            Vel_i=Vel[1], Vel_e=Vel[2], z_i=z[1], z_e=z[2])
+kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=specific_enthalpy[1], h_e=specific_enthalpy[2],
+                            Vel_i=velocity[1], Vel_e=velocity[2], z_i=z[1], z_e=z[2])
 ```
 
 - **`#= formulas.NAME`** shows the formula, with or without arguments, or solved for a symbol. An argument is your expression for that symbol, read from the notebook, and nothing on the line runs. `formulas` (or `kj.formulas`) here is always the library, whatever the notebook calls `formulas`. Markers work as on any `#=` line: `show=`, `box`, `emph`, labels and `tex.*`.

@@ -48,9 +48,34 @@ What a notebook's first cell calls, and what changes how every cell after it beh
 .. autoclass:: kilojoule.Style
 ```
 
+## Nomenclature
+
+`kj.nomenclature` holds the symbol each full name is shown and written as, such as `rho` for `density`. `kj.setup()` reads a course's from its `kilojoule.toml`, and `kj.setup(nomenclature=...)` changes it for a notebook. See [Nomenclature](../nomenclature.md).
+
+| Name | What it does |
+| --- | --- |
+| `kj.nomenclature.current()` | the nomenclature in effect, full name to short name |
+| `kj.nomenclature.symbol()` | the short name of a full name |
+| `kj.nomenclature.full_names()` | the full names a short name stands for |
+| `kj.nomenclature.latex()` | the LaTeX a name was given, if it has its own |
+| `kj.nomenclature.table()` | the nomenclature as rows, with what differs from kiloJoule's |
+| `kj.nomenclature.DEFAULTS` | kiloJoule's own nomenclature |
+
+```{eval-rst}
+.. autofunction:: kilojoule.nomenclature.current
+
+.. autofunction:: kilojoule.nomenclature.symbol
+
+.. autofunction:: kilojoule.nomenclature.full_names
+
+.. autofunction:: kilojoule.nomenclature.latex
+
+.. autofunction:: kilojoule.nomenclature.table
+```
+
 ## Property shortcuts
 
-`kj.aliases` holds the short names of properties, such as `k` for thermal conductivity. `kj.setup(aliases=...)` sets them for a notebook. See [Property names](../property-names.md).
+`kj.aliases` holds other names for properties: shortcuts in words, such as `conductivity`, and other spellings, such as `cp`. The symbols (`k`, `rho`) are the nomenclature's. `kj.setup(aliases=...)` sets shortcuts for a notebook. See [Property names](../property-names.md).
 
 | Name | What it does |
 | --- | --- |
@@ -58,7 +83,7 @@ What a notebook's first cell calls, and what changes how every cell after it beh
 | `kj.aliases.reset()` | goes back to kiloJoule's shortcuts |
 | `kj.aliases.current()` | the shortcuts in effect |
 | `kj.aliases.canonical()` | the full name a short name stands for |
-| `kj.aliases.NAMES` | every full name, with what it is and its fixed short names |
+| `kj.aliases.NAMES` | every property's full name, with what it is and its other spellings |
 | `kj.aliases.DEFAULTS` | kiloJoule's own shortcuts |
 
 ```{eval-rst}

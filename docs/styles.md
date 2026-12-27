@@ -104,7 +104,7 @@ emphasis = { color = "blue", decoration = "double underline" }
 %%kilojoule
 Wdot_net = Wdot_t - Wdot_c          #[emph]
 eta_th = Wdot_net/Qdot_in           #[emph box]
-#= Qdot - Wdot = mdot*(h[2] - h[1])  #[emph]
+#= Qdot - Wdot = mdot*(specific_enthalpy[2] - specific_enthalpy[1])  #[emph]
 ```
 
 It works where `box` does: on calculations, `#=` lines, `==` statements and `kj.Equation(...)` statements, and on a `#=` line in a loop's body. The rubric shows a line without its emphasis, as it does without its box. See [Display options](rubrics.md#display-options) for the other markers.
@@ -114,6 +114,6 @@ It works where `box` does: on calculations, `#=` lines, `==` statements and `kj.
 - `design` styles a design variable where `unknown` would style an unknown: in a line's symbolic and substituted forms, and in the cell's list of unknowns, which calls it "a design variable". Its own line reads `r_p = ??`, with its units: two marks for a value that is chosen, where an unknown, which is found, has one. A design variable is an unknown until the optimizer picks its value, so "the optimizer picks this" reads differently from "this is missing". An `Unknown(..., bounds=...)` is still an unknown.
 - `optimized` styles a design variable once the optimizer has picked its value: in the report's line with the optimum, and where lines use the value. The line that declares it and the report's range and derivation keep the `design` style, since there it's still the variable being chosen.
 - A placeholder, `x = ...`, is shown as the target, in the `unknown` style, equal to a plain `?`: the `?` is its value, still to find, and is written as a value is. A name declared unknown reads the same way: `T_s = kj.Unknown("degC")` is shown as $T_s$, with the unknown's mark, equal to a `?` in its units, and so is its entry where the cell's values are listed. An unknown function, `kj.Unknown("degC", of=t)`, is a `?(t)`. The `?` is plain there too, whatever the `unknown` style is.
-- `known` styles names and table entries whose value is a number, an array or a quantity. It doesn't style a calculation's target (the line is what gives it its value), a subscript's index (the `i` in `T[i]`), a loop's variable, or a name a `sum(... for i in ...)` binds.
+- `known` styles names and table entries whose value is a number, an array or a quantity. It doesn't style a calculation's target (the line is what gives it its value), a subscript's index (the `i` in `temperature[i]`), a loop's variable, or a name a `sum(... for i in ...)` binds.
 - A shown equation (`#=`, `Equation`) uses general symbols in its symbolic form, so no role applies there. Its substituted line highlights unknowns.
 - Every style is expanded into plain LaTeX (`{}^{...}` for a mark ahead, `\underset` for a mark below, `\color`, `\underline`, `\boxed`, `\boldsymbol`, and `\colorbox` in a `\mathchoice` for `shaded`). All but `\colorbox` were checked in pdfLaTeX, XeLaTeX, LuaLaTeX, MathJax 2, MathJax 3 and KaTeX. In a PDF, the check mark and the filled shapes come from `amssymb`, which nbconvert's template and kiloJoule's own load.

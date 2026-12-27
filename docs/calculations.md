@@ -79,7 +79,7 @@ p_1 = Quantity(200, "kPa")
 
 ```python
 %%kilojoule
-h_1 = water.h(T=T_1, p=p_1)
+h_1 = water.specific_enthalpy(temperature=T_1, pressure=p_1)
 Qdot_MW = Qdot.to("MW")
 ratio = T_2.to("K")/T_1.to("K")
 ```
@@ -88,7 +88,7 @@ ratio = T_2.to("K")/T_1.to("K")
 > [!example] Output
 > $$
 > \begin{aligned}
->   h_{1} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = T_{1}, \mathrm{ p } = p_{1} \right)  = \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = 25\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 200\ \mathrm{kPa} \right) = 105.01\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105.01\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -254,7 +254,7 @@ Flags go after the magic's name and apply to the whole cell.
 ```python
 %%kilojoule --no-progression
 Qdot = mdot*c_p*(T_2 - T_1)
-h_2 = water.h(T=T_2, p=p_1)
+h_2 = water.specific_enthalpy(temperature=T_2, pressure=p_1)
 ```
 
 <!-- kj:output -->
@@ -267,7 +267,7 @@ h_2 = water.h(T=T_2, p=p_1)
 >
 > $$
 > \begin{aligned}
->   h_{2} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = T_{2}, \mathrm{ p } = p_{1} \right)  = 2830.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = 2830.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->

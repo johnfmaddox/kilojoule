@@ -37,8 +37,8 @@ from kilojoule import idealgas, realfluid
 
 co2 = idealgas.Properties("carbon dioxide")   # or "CO2", "124-38-9", ...
 steam = realfluid.Properties("water")          # or "Water", "H2O", "7732-18-5"
-co2.h(T=T1)               # kJ/kg, zero as the convention sets (conventions.md)
-co2.s_molar(T=T1, p=p1)   # molar forms: h_molar, u_molar, s_molar, cp_molar, ...
+co2.specific_enthalpy(temperature=T1)               # kJ/kg, zero as the convention sets (conventions.md)
+co2.molar_entropy(temperature=T1, pressure=p1)   # molar forms: h_molar, u_molar, s_molar, cp_molar, ...
 co2.ho_f_molar, co2.M     # the substance's constants
 co2.source                # "carbon dioxide (CO2), ideal gas, NASA Glenn 2002: ..."
 ```
@@ -54,8 +54,8 @@ A mass or mole quantity can carry its substance: `kJ/kg_water` rather than `kJ/k
 ```python
 air = kj.idealgas.Properties("air")
 T1 = Quantity(100, "degC")
-h_1 = steam.h(T=T1, x=1)       # 2675.6 kJ/kg_water, shown as kJ/kg_w
-h_a = air.h(T=T1)              # 100.92 kJ/kg_a
+h_1 = steam.specific_enthalpy(temperature=T1, quality=1)       # 2675.6 kJ/kg_water, shown as kJ/kg_w
+h_a = air.specific_enthalpy(temperature=T1)              # 100.92 kJ/kg_a
 h_1 + h_a                      # DimensionalityError: different substances
 Quantity(2, "kg/s")*h_1        # 5351.1 kJ/s: plain kg takes on water and cancels
 ```
@@ -79,7 +79,7 @@ Quantity(2, "kg/s")*h_1        # 5351.1 kJ/s: plain kg takes on water and cancel
 > [!warning] Plain numbers are not amounts
 > `1*h_CO2 + 2*h_H2O` adds kJ/kmol_CO2 to kJ/kmol_water and raises. Write the amounts with their units, `Quantity(1, "kmol")*h_CO2 + Quantity(2, "kmol")*h_H2O`, which gives kJ.
 
-**Conversions.** `.to()` with plain units drops the substance, explicitly: `h_1.to("kJ/kg")`. A substance's mass and amount convert through its molar mass when both units name the substance: `Quantity(1, "kmol_water").to("kg_water")` is 18.015 kg_water. Mass never becomes amount otherwise, so `Quantity(1, "kmol_water").to("kg")` is an error. One substance never converts to another. A property object accepts its own substance's values and plain ones, and refuses another substance's: `steam.T(h=h_a, p=p1)` raises.
+**Conversions.** `.to()` with plain units drops the substance, explicitly: `h_1.to("kJ/kg")`. A substance's mass and amount convert through its molar mass when both units name the substance: `Quantity(1, "kmol_water").to("kg_water")` is 18.015 kg_water. Mass never becomes amount otherwise, so `Quantity(1, "kmol_water").to("kg")` is an error. One substance never converts to another. A property object accepts its own substance's values and plain ones, and refuses another substance's: `steam.temperature(specific_enthalpy=h_a, pressure=p1)` raises.
 
 **Abbreviations.** A substance unit is shown with the substance as a subscript: kg_w for water, kg_a for dry air, kg_ha for humid air, kg_R134a for a refrigerant, and otherwise the formula, with its digits as subscripts (kg_CO₂). The abbreviation belongs to the substance, so every object and value of it shows the same one. Change it in any of these ways:
 
@@ -97,17 +97,17 @@ water = "H2O"
 
 Setting a different abbreviation for a substance that already has one replaces it everywhere and warns that it did. Plain text (`str()`) keeps the unit as written: `kJ/kg_water`, `kJ/kg_CO2`.
 
-**Tables.** Each state of a `states` table records its substance, in a `substance` column shown first. A column has one unit, and each state's value is held in it in that state's substance: in a column in kJ/kg, water's enthalpy is in kJ/kg_water and air's in kJ/kg_a. So a combined-cycle table holds both, and `h[2] - h[1]` across them raises. Headers show the column's unit without its substance (`h [kJ/kg]`); the substance column says which substance each state is. A humid-air table holds a water stream (condensate, spray water) the same way, as a water state among the humid-air states: `kj.states.fix('w', water, T, x=0)`. A unit that names two substances keeps them, since the ratio needs them to be read (`omega [kg_w/kg_a]`).
+**Tables.** Each state of a `states` table records its substance, in a `substance` column shown first. A column has one unit, and each state's value is held in it in that state's substance: in a column in kJ/kg, water's enthalpy is in kJ/kg_water and air's in kJ/kg_a. So a combined-cycle table holds both, and `specific_enthalpy[2] - specific_enthalpy[1]` across them raises. Headers show the column's unit without its substance (`h [kJ/kg]`); the substance column says which substance each state is. A humid-air table holds a water stream (condensate, spray water) the same way, as a water state among the humid-air states: `kj.states.fix('w', water, T, quality=0)`. A unit that names two substances keeps them, since the ratio needs them to be read (`omega [kg_w/kg_a]`).
 
 A state gets its substance from, in this order:
 
 1. setting it: `states[1, "substance"] = "water"` (a name, formula or property object), which replaces one it had
-2. a property lookup stored in the state, `water.h(…)` or `kj.states.fix(1, water)`
+2. a property lookup stored in the state, `water.specific_enthalpy(…)` or `kj.states.fix(1, water)`
 3. otherwise, the first value whose units name one substance (`Quantity(3, "kg_CO2/s")`); a lookup of another substance replaces it
 
 Once a state has a substance:
 
-- its plain values take it on: `mdot[1] = Quantity(2, "kg/s")` holds 2 kg_water/s, and so do plain values stored before
+- its plain values take it on: `mass_flow_rate[1] = Quantity(2, "kg/s")` holds 2 kg_water/s, and so do plain values stored before
 - a value of another substance raises `DimensionalityError`, with a note on giving it another state
 - a humid-air state also holds dry air's and water's values (kJ/kg_a, kg_w/kg_a), and its plain values stay plain, since a plain kg could be dry air or humid air
 
@@ -139,16 +139,16 @@ Air and humid air keep their own objects.
 
 ```python
 P = kj.Mixture(species='P')                     # state P's substance, kg_P and kmol_P
-N['P','CO2'] = 1;  N['P','H2O'] = 2;  N['P','N2'] = 2*3.76*a_th
+amount['P','CO2'] = 1;  amount['P','H2O'] = 2;  amount['P','N2'] = 2*3.76*a_th
 gas = kj.idealgas.Properties(P)
 kj.states.fix('P', gas)                         # fills y, mf, p_i, …; N stays as given
 ```
 
-- **The abbreviation** is the state's name, unless `abbreviation=` gives another. The mixture becomes the state's substance, so plain fractions of it take on its units (`y['P','CO2']` in kmol_CO2/kmol_P).
+- **The abbreviation** is the state's name, unless `abbreviation=` gives another. The mixture becomes the state's substance, so plain fractions of it take on its units (`mole_fraction['P','CO2']` in kmol_CO2/kmol_P).
 - **The composition** comes from the first of `N`, `y`, `m` and `mf` that has rows for the state, normalized. Another of those columns may hold the same species, as fix() fills them; one that names a species the source column doesn't have (with a nonzero value) is an error, since the two can't both hold.
 - **Any species** may be added to the state's rows: they define the mixture, rather than being checked against it.
 - **The properties follow the rows**: `idealgas` and `realfluid` objects rebuild when the composition changes, and an object made before the rows exist works once they do. Until then, using it raises an error that says to give the rows first.
-- **An unknown amount** (`N['P','N2'] = 3.76*a` with `a` not known yet, in a `%%kilojoule` cell) leaves the mixture's properties unknown: a line that uses them depends on the amount, and the cell carries on (D26). Outside a cell, `kilojoule.mixtures.UnknownComposition` names the unknown amounts.
+- **An unknown amount** (`amount['P','N2'] = 3.76*a` with `a` not known yet, in a `%%kilojoule` cell) leaves the mixture's properties unknown: a line that uses them depends on the amount, and the cell carries on (D26). Outside a cell, `kilojoule.mixtures.UnknownComposition` names the unknown amounts.
 
 ## What an entry holds
 

@@ -52,7 +52,8 @@ __all__ = ["params", "Parameters", "ParameterError", "config_dir", "user_config_
 CONFIG_FILE = "kilojoule.toml"
 
 # sections of the user's file that apply to every notebook by themselves
-AUTO_SECTIONS = ("display", "styles", "names", "abbreviations", "matplotlib", "formulas")
+AUTO_SECTIONS = ("display", "styles", "names", "nomenclature", "abbreviations", "matplotlib",
+                 "formulas")
 # sections that change values or their units: only in a profile
 PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize")
 # sections that hold definitions, applied only when a notebook names one
@@ -603,6 +604,27 @@ def _check_name(key, value):
     return value
 
 
+def _check_nomenclature(key, value):
+    from kilojoule import nomenclature
+
+    try:
+        return nomenclature.check(key, value)
+    except nomenclature.NomenclatureError as error:
+        raise ParameterError(str(error)) from None
+
+
+def _nomenclature_entries():
+    from kilojoule import nomenclature
+
+    return nomenclature._entries
+
+
+def _default_nomenclature():
+    from kilojoule import nomenclature
+
+    return nomenclature.defaults()
+
+
 def _check_matplotlib(key, value):
     import matplotlib
 
@@ -654,6 +676,11 @@ _SECTIONS = {
     "names": _Section(
         _check_name, "a variable name's LaTeX, name: LaTeX (set_latex)",
         _names_entries, _default_names),
+    "nomenclature": _Section(
+        _check_nomenclature,
+        "the symbol a full name is shown and may be written as, full name: short name, or a table "
+        "with symbol and latex (kilojoule.nomenclature)",
+        _nomenclature_entries, _default_nomenclature),
     "abbreviations": _Section(
         _check_abbreviation,
         "the subscript a substance's units show, substance: text (kg_w for water = 'w')",
@@ -934,8 +961,13 @@ class Parameters:
             self._set_entries(section, entries)
 
     def _changed(self, key):
-        if key.partition(".")[0] == "matplotlib":
+        section = key.partition(".")[0]
+        if section == "matplotlib":
             _apply_matplotlib()
+        elif section == "nomenclature":
+            from kilojoule import nomenclature
+
+            nomenclature.changed()
 
     def describe(self, key: str | None = None) -> str:
         """What a setting is for, with its value now and kiloJoule's own

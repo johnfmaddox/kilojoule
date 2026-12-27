@@ -35,42 +35,42 @@ rel_hum_1 = 0.5
 
 ```python
 %%kilojoule
-omega_1 = humid_air.omega(T=T_1, rel_hum=rel_hum_1)
-h_1 = humid_air.h(T=T_1, rel_hum=rel_hum_1)
-T_wb_1 = humid_air.T_wb(T=T_1, rel_hum=rel_hum_1)
-T_dp_1 = humid_air.T_dp(T=T_1, rel_hum=rel_hum_1)
-v_1 = humid_air.v(T=T_1, rel_hum=rel_hum_1)
+omega_1 = humid_air.humidity_ratio(temperature=T_1, relative_humidity=rel_hum_1)
+h_1 = humid_air.specific_enthalpy(temperature=T_1, relative_humidity=rel_hum_1)
+T_wb_1 = humid_air.wet_bulb_temperature(temperature=T_1, relative_humidity=rel_hum_1)
+T_dp_1 = humid_air.dew_point_temperature(temperature=T_1, relative_humidity=rel_hum_1)
+v_1 = humid_air.specific_volume(temperature=T_1, relative_humidity=rel_hum_1)
 ```
 
 <!-- kj:output -->
 > [!example] Output
 > $$
 > \begin{aligned}
->   \omega_{1} &=  \mathrm{ \underset{ humid\_air }{ omega } }\left( \mathrm{ T } = T_{1}, \mathrm{ rel\_hum } = \phi_{1} \right)  = \mathrm{ \underset{ humid\_air }{ omega } }\left( \mathrm{ T } = 30\ \mathrm{{}^{\circ}C}, \mathrm{ rel\_hum } =  0.5  \right) = 0.013373\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+>   \omega_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{humidity\ ratio} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ \omega }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.013373\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \mathrm{ \underset{ humid\_air }{ h } }\left( \mathrm{ T } = T_{1}, \mathrm{ rel\_hum } = \phi_{1} \right)  = \mathrm{ \underset{ humid\_air }{ h } }\left( \mathrm{ T } = 30\ \mathrm{{}^{\circ}C}, \mathrm{ rel\_hum } =  0.5  \right) = 64.356\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ h }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 64.356\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{wb},1} &=  \mathrm{ \underset{ humid\_air }{ T\_wb } }\left( \mathrm{ T } = T_{1}, \mathrm{ rel\_hum } = \phi_{1} \right)  = \mathrm{ \underset{ humid\_air }{ T\_wb } }\left( \mathrm{ T } = 30\ \mathrm{{}^{\circ}C}, \mathrm{ rel\_hum } =  0.5  \right) = 22.001\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{wb},1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{wet\ bulb\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ T_{\mathrm{wb}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 22.001\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{dp},1} &=  \mathrm{ \underset{ humid\_air }{ T\_dp } }\left( \mathrm{ T } = T_{1}, \mathrm{ rel\_hum } = \phi_{1} \right)  = \mathrm{ \underset{ humid\_air }{ T\_dp } }\left( \mathrm{ T } = 30\ \mathrm{{}^{\circ}C}, \mathrm{ rel\_hum } =  0.5  \right) = 18.451\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{dp},1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{dew\ point\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ T_{\mathrm{dp}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 18.451\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   v_{1} &=  \mathrm{ \underset{ humid\_air }{ v } }\left( \mathrm{ T } = T_{1}, \mathrm{ rel\_hum } = \phi_{1} \right)  = \mathrm{ \underset{ humid\_air }{ v } }\left( \mathrm{ T } = 30\ \mathrm{{}^{\circ}C}, \mathrm{ rel\_hum } =  0.5  \right) = 0.87696\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
+>   v_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{specific\ volume} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ v }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.87696\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -95,21 +95,21 @@ v_1 = humid_air.v(T=T_1, rel_hum=rel_hum_1)
 
 ```python
 %%kilojoule
-T_2 = humid_air.T(h=h_1, omega=Quantity(0.008, "kg_water/kg_dry_air"))
-rel_hum_2 = humid_air.rel_hum(T=T_2, omega=Quantity(0.008, "kg_water/kg_dry_air"))
+T_2 = humid_air.temperature(specific_enthalpy=h_1, humidity_ratio=Quantity(0.008, "kg_water/kg_dry_air"))
+rel_hum_2 = humid_air.relative_humidity(temperature=T_2, humidity_ratio=Quantity(0.008, "kg_water/kg_dry_air"))
 ```
 
 <!-- kj:output -->
 > [!example] Output
 > $$
 > \begin{aligned}
->   T_{2} &=  \mathrm{ \underset{ humid\_air }{ T } }\left( \mathrm{ h } = h_{1}, \mathrm{ omega } = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \mathrm{ \underset{ humid\_air }{ T } }\left( \mathrm{ h } = 64.356\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \mathrm{ omega } = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 43.435\ \mathrm{{}^{\circ}C}
+>   T_{2} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{temperature} }\left( h = h_{1}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \mathrm{humid\_air} }{ T }\left( h = 64.356\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 43.435\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \phi_{2} &=  \mathrm{ \underset{ humid\_air }{ rel\_hum } }\left( \mathrm{ T } = T_{2}, \mathrm{ omega } = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \mathrm{ \underset{ humid\_air }{ rel\_hum } }\left( \mathrm{ T } = 43.435\ \mathrm{{}^{\circ}C}, \mathrm{ omega } = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 0.1447
+>   \phi_{2} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{relative\ humidity} }\left( T = T_{2}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \mathrm{humid\_air} }{ \phi }\left( T = 43.435\ \mathrm{{}^{\circ}C}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 0.1447
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -119,10 +119,10 @@ rel_hum_2 = humid_air.rel_hum(T=T_2, omega=Quantity(0.008, "kg_water/kg_dry_air"
 The [states table](tables.md) works for humid air as it does for any substance: give a state two properties and its pressure, and `fix` looks up the rest. Here air is cooled and dried, from 32 °C and 60% relative humidity to 14 °C and 95%:
 
 ```python
-p[1] = p[2] = Quantity(1, "atm")
-T[1], rel_hum[1] = Quantity(32, "degC"), 0.6
+pressure[1] = pressure[2] = Quantity(1, "atm")
+temperature[1], relative_humidity[1] = Quantity(32, "degC"), 0.6
 kj.states.fix(1, humid_air)
-T[2], rel_hum[2] = Quantity(14, "degC"), 0.95
+temperature[2], relative_humidity[2] = Quantity(14, "degC"), 0.95
 kj.states.fix(2, humid_air)
 kj.states.display();
 ```
@@ -131,10 +131,10 @@ kj.states.display();
 > [!example] Output
 > **State Properties**
 >
-> |   | substance | $T$ [°C] | $p$ [kPa] | $v$ [m³/kg] | $h$ [kJ/kg] | $s$ [kJ/K/kg] | $y$ [] | $c_{v}$ [kJ/K/kg] | $c_{p}$ [kJ/K/kg] | $k$ [W/K/m] | $T_{\mathrm{wb}}$ [°C] | $T_{\mathrm{dp}}$ [°C] | $\phi$ [] | $\phi$ [] | $\omega$ [kg$_\mathrm{w}$/kg$_\mathrm{a}$] |
-> | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-> | 1 | humid air | 32.00 | 101.3 | 0.8893 | 78.56 | 0.2764 | 0.02831 | 0.7440 | 1.041 | 0.02672 | 25.55 | 23.26 | 0.6000 | 0.6000 | 0.018120 |
-> | 2 | humid air | 14.00 | 101.3 | 0.8255 | 38.09 | 0.1385 | 0.01505 | 0.7309 | 1.024 | 0.02542 | 13.52 | 13.21 | 0.9500 | 0.9500 | 0.009505 |
+> |   | substance | $T$ [°C] | $p$ [kPa] | $v$ [m³/kg] | $h$ [kJ/kg] | $s$ [kJ/K/kg] | $y$ [] | $c_{v}$ [kJ/K/kg] | $c_{p}$ [kJ/K/kg] | $k$ [W/K/m] | $T_{\mathrm{wb}}$ [°C] | $T_{\mathrm{dp}}$ [°C] | $\phi$ [] | $\omega$ [kg$_\mathrm{w}$/kg$_\mathrm{a}$] |
+> | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+> | 1 | humid air | 32.00 | 101.3 | 0.8893 | 78.56 | 0.2764 | 0.02831 | 0.7440 | 1.041 | 0.02672 | 25.55 | 23.26 | 0.6000 | 0.018120 |
+> | 2 | humid air | 14.00 | 101.3 | 0.8255 | 38.09 | 0.1385 | 0.01505 | 0.7309 | 1.024 | 0.02542 | 13.52 | 13.21 | 0.9500 | 0.009505 |
 <!-- kj:end -->
 
 The columns are the names you calculate with. The water removed and the heat removed, for each kilogram of dry air:
@@ -145,9 +145,9 @@ water = kj.realfluid.Properties("water")
 
 ```python
 %%kilojoule
-Delta_omega = omega[1] - omega[2]
-h_f = water.h(T=T[2], x=0)
-q_out = h[1] - h[2] - Delta_omega*h_f
+Delta_omega = humidity_ratio[1] - humidity_ratio[2]
+h_f = water.specific_enthalpy(temperature=temperature[2], quality=0)
+q_out = specific_enthalpy[1] - specific_enthalpy[2] - Delta_omega*h_f
 ```
 
 <!-- kj:output -->
@@ -162,7 +162,7 @@ q_out = h[1] - h[2] - Delta_omega*h_f
 >
 > $$
 > \begin{aligned}
->   h_{f} &=  \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = {T}_{ 2 }, \mathrm{ x } = 0 \right)  = \mathrm{ \underset{ water }{ h } }\left( \mathrm{ T } = 14.0\ \mathrm{{}^{\circ}C}, \mathrm{ x } = 0 \right) = 58.792\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{f} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = {T}_{ 2 }, x = 0 \right)  = \underset{ \mathrm{water} }{ h }\left( T = 14.0\ \mathrm{{}^{\circ}C}, x = 0 \right) = 58.792\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >

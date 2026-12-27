@@ -104,7 +104,7 @@ def test_update_merges_dicts_and_none_removes():
                   display={"significant_figures": 4})
     assert aliases.current()["lam"] == "thermal_conductivity"
     assert "gamma" not in aliases.current()
-    assert aliases.current()["k"] == "thermal_conductivity"
+    assert aliases.current()["conductivity"] == "thermal_conductivity"
     assert params["display.significant_figures"] == 4
     params["properties.aliases"] = {"k": "heat_capacity_ratio"}  # replaces the set
     assert aliases.current() == {"k": "heat_capacity_ratio"}

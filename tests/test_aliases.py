@@ -43,11 +43,9 @@ def test_every_full_name_is_described_and_short_names_are_unique():
     assert not set(shorts) & set(aliases.NAMES)
     for name, (what, _) in aliases.NAMES.items():
         assert name.isidentifier() and name == name.lower() and what
-    assert dict(aliases.DEFAULTS) == {"k": "thermal_conductivity",
-                                      "conductivity": "thermal_conductivity",
-                                      "gamma": "heat_capacity_ratio",
-                                      "emissivity": "total_hemispherical_emissivity",
-                                      "epsilon": "total_hemispherical_emissivity"}
+    # the symbols k, gamma and epsilon are the nomenclature's
+    assert dict(aliases.DEFAULTS) == {"conductivity": "thermal_conductivity",
+                                      "emissivity": "total_hemispherical_emissivity"}
 
 
 @pytest.mark.parametrize("module, full, short", [
@@ -60,7 +58,8 @@ def test_every_full_name_is_described_and_short_names_are_unique():
 ])
 def test_a_short_name_is_the_same_method_as_the_full_name(objects, module, full, short):
     obj = objects[module]
-    assert getattr(type(obj), short) is getattr(type(obj), full)
+    assert getattr(obj, short) == getattr(obj, full)  # the same method of the same object
+    assert short in dir(obj)
 
 
 def test_k_is_the_thermal_conductivity_and_gamma_the_heat_capacity_ratio_everywhere(objects):

@@ -26,7 +26,7 @@ from ._params import DefinitionNotFound, ParameterError, find_definition, params
 
 __all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
            "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS",
-           "FLOW_COLUMNS", "EXTENSIVE_KINDS"]
+           "FLOW_COLUMNS", "EXTENSIVE_KINDS", "FULL_NAMES", "full_names", "bind_names"]
 
 # ------------------------------------------------------------------ units
 
@@ -164,14 +164,12 @@ _THERMO = {
     "gamma": "dimensionless",  # ratio of specific heats
 }
 
-# the thermo columns, with density after v and volume after Vol
+# the thermo columns, with density after v
 _FLUIDS = {}
 for _name, _kind in _THERMO.items():
     _FLUIDS[_name] = _kind
     if _name == "v":
         _FLUIDS["density"] = "density"
-    elif _name == "Vol":
-        _FLUIDS["volume"] = "volume"
 
 _HUMID_AIR = {
     "T": "temperature",
@@ -197,8 +195,7 @@ _HUMID_AIR = {
     "T_wb": "temperature",
     "T_dp": "temperature",
     "p_w": "pressure",
-    "phi": "dimensionless",  # relative humidity
-    "rel_hum": "dimensionless",
+    "rel_hum": "dimensionless",  # relative humidity: phi, by the nomenclature
     "omega": "humidity ratio",
 }
 
@@ -264,7 +261,10 @@ PRESETS = {
         differences=True),
     "fluids": Preset(
         _FLUIDS, {}, "SI", _ABSOLUTE,
-        settings={"display.latex_post_rules": _FLUIDS_POST_RULES},
+        settings={"display.latex_post_rules": _FLUIDS_POST_RULES,
+                  # fluid mechanics writes V for a velocity and a script V for a volume
+                  "nomenclature": {"velocity": {"symbol": "Vel", "latex": "V"},
+                                   "volume": {"symbol": "Vol", "latex": "\\mathcal{V}"}}},
         description="fluid mechanics"),
     "heat transfer": Preset(
         _FLUIDS, {}, "SI", _ABSOLUTE,
@@ -358,6 +358,237 @@ FLOW_COLUMNS = {
 }
 
 
+#: The full name of each table column: the name kiloJoule defines it
+#: under. Its short name is the nomenclature's symbol for the full name
+#: (:mod:`kilojoule.nomenclature`), and both are names for one column:
+#: ``kj.temperature is kj.T``. The keys are the columns' own keys in the
+#: tables, which are kiloJoule's default short names.
+FULL_NAMES = {
+    "T": "temperature",
+    "p": "pressure",
+    "v": "specific_volume",
+    "u": "specific_internal_energy",
+    "h": "specific_enthalpy",
+    "s": "specific_entropy",
+    "x": "quality",
+    "m": "mass",
+    "mdot": "mass_flow_rate",
+    "Vol": "volume",
+    "Vdot": "volumetric_flow_rate",
+    "Vel": "velocity",
+    "X": "exergy",
+    "Xdot": "exergy_rate",
+    "phi": "specific_exergy",
+    "psi": "specific_flow_exergy",
+    "y": "mole_fraction",
+    "mf": "mass_fraction",
+    "M": "molar_mass",
+    "N": "amount",
+    "R": "specific_gas_constant",
+    "c_v": "isochoric_specific_heat",
+    "c_p": "isobaric_specific_heat",
+    "gamma": "heat_capacity_ratio",
+    "density": "density",
+    "m_a": "dry_air_mass",
+    "m_w": "water_mass",
+    "mdot_a": "dry_air_mass_flow_rate",
+    "mdot_w": "water_mass_flow_rate",
+    "k": "thermal_conductivity",
+    "T_wb": "wet_bulb_temperature",
+    "T_dp": "dew_point_temperature",
+    "p_w": "water_vapor_pressure",
+    "rel_hum": "relative_humidity",
+    "omega": "humidity_ratio",
+    "p_i": "partial_pressure",
+    "h_molar": "molar_enthalpy",
+    "s_molar": "molar_entropy",
+    "g_molar": "molar_gibbs_energy",
+    "g": "specific_gibbs_energy",
+    # the processes table
+    "q": "specific_heat_transfer",
+    "w": "specific_work",
+    "Q": "heat_transfer",
+    "W": "work",
+    "Qdot": "heat_transfer_rate",
+    "Wdot": "power",
+    # flow-weighted, over a process's streams
+    "Delta_U": "Delta_internal_energy",
+    "Delta_H": "Delta_enthalpy",
+    "Delta_S": "Delta_entropy",
+    "Delta_G": "Delta_gibbs_energy",
+    "Delta_Udot": "Delta_internal_energy_rate",
+    "Delta_Hdot": "Delta_enthalpy_rate",
+    "Delta_Sdot": "Delta_entropy_rate",
+    "Delta_Gdot": "Delta_gibbs_energy_rate",
+    "H_in": "enthalpy_in",
+    "H_out": "enthalpy_out",
+    "Hdot_in": "enthalpy_rate_in",
+    "Hdot_out": "enthalpy_rate_out",
+}
+# the change over a process in a states column: Delta_ and its full name
+FULL_NAMES.update({
+    name: "Delta_" + FULL_NAMES[name[len("Delta_"):]]
+    for name in DIFFERENCE_COLUMNS if name[len("Delta_"):] in FULL_NAMES
+})
+
+
+def full_names(exported=True):
+    """Every column's full name, in the tables' order
+
+    :param exported: leave out the ones ``from kilojoule.symbols import *``
+        doesn't bind (Default value = True; none today: a full name is
+        never a name a notebook uses for something else)
+    """
+    return [FULL_NAMES[key] for key in [*COLUMNS, *PROCESS_COLUMNS, *DIFFERENCE_COLUMNS,
+                                        *FLOW_COLUMNS] if key in FULL_NAMES]
+
+
+def short_name(full):
+    """The short name of a column's full name, by the nomenclature:
+    ``"T"`` for ``"temperature"``, ``"Delta_h"`` for
+    ``"Delta_specific_enthalpy"``, ``"H_in"`` for ``"enthalpy_in"``; or
+    ``None`` where the nomenclature has no symbol for it"""
+    from . import nomenclature
+
+    if full.startswith("Delta_"):
+        rest = short_name(full[len("Delta_"):])
+        return None if rest is None else "Delta_" + rest
+    found = nomenclature.match(full)
+    if found is None or found[0] not in nomenclature._entries:
+        return None
+    start, short, _ = found
+    return short + full[len(start):]
+
+
+def _table_names(table):
+    """The names `table`'s columns answer to besides their keys: each
+    full name, and each short name the nomenclature gives one. A short
+    name that stands for two columns (``phi``: the specific exergy and
+    the relative humidity) is the one a course's nomenclature changed,
+    else the one the table shows, else the first."""
+    from . import nomenclature
+
+    names, claims = {}, {}
+    for key in table.dict:
+        full = FULL_NAMES.get(key)
+        if full is None:
+            continue
+        names[full] = key
+        short = short_name(full)
+        if short is not None and short != full:
+            base = full[len("Delta_"):] if full.startswith("Delta_") else full
+            found = nomenclature.match(base)
+            changed = found is not None and nomenclature.DEFAULTS.get(found[0]) \
+                != nomenclature._entries.get(found[0])
+            claims.setdefault(short, []).append((not changed, key not in table._shown, key))
+    for short, candidates in claims.items():
+        if short not in names:  # a full name keeps its own column
+            names[short] = min(candidates, key=lambda c: c[:2])[2]
+    return names
+
+
+# names bind_names() added to the package and to kilojoule.symbols, which
+# it takes away again when the nomenclature drops them
+_added = set()
+
+
+def bind_names(namespace=None):
+    """Make every column's full name and its short name, by the
+    nomenclature in effect, names for the column: on the package
+    (``kj.rho is kj.density``), in :mod:`kilojoule.symbols`, in the
+    tables (``states[1, "rho"]``), and in `namespace`
+
+    A name that is something else of kiloJoule's (``kj.d``, the math
+    ``e``) is left alone. In `namespace`, the notebook's, a name is bound
+    only where it has none yet or is one of the tables' columns, so a
+    value the notebook gave a name is never replaced.
+
+    :param namespace: the notebook's names (Default value = None: none)
+    :returns: ``(bound, kept)``: the names bound in `namespace` that
+        weren't this column before, and the ones left alone
+    """
+    import sys
+
+    import kilojoule
+    from .organization import Column
+
+    tables = [getattr(kilojoule, "states", None), getattr(kilojoule, "processes", None)]
+    if None in tables:
+        return [], []  # still importing
+    symbols = sys.modules.get("kilojoule.symbols")
+    if symbols is not None and not hasattr(symbols, "__all__"):
+        symbols = None  # still importing
+    columns = {id(column) for table in tables for column in table.dict.values()}
+
+    def ours(value):
+        return isinstance(value, Column) and id(value) in columns
+
+    from . import organization
+
+    bindings = {}
+    for table in tables:
+        names = _table_names(table)
+        table.dict.names = names
+        for name, key in names.items():
+            # by its own key: table.dict[name] follows the names just set
+            bindings.setdefault(name, dict.__getitem__(table.dict, key))
+    # a process's entry is written with an arrow under any of its names
+    organization.process_symbols.update(tables[1].dict.names)
+    for module in (kilojoule, symbols):
+        if module is None:
+            continue
+        for name in list(_added - set(bindings)):
+            if ours(vars(module).get(name)):
+                delattr(module, name)
+                if module is symbols and name in symbols.__all__:
+                    symbols.__all__.remove(name)
+        for name, column in bindings.items():
+            if module is symbols and name in UNEXPORTED_COLUMNS:
+                continue
+            existing = vars(module).get(name)
+            if existing is not None and not ours(existing):
+                continue
+            if existing is None:
+                _added.add(name)
+            setattr(module, name, column)
+            if module is symbols and name not in symbols.__all__:
+                symbols.__all__.append(name)
+    _added.intersection_update(bindings)
+    bound, kept = [], []
+    if namespace is not None and any(ours(value) for value in list(namespace.values())):
+        for name, column in bindings.items():
+            if name in UNEXPORTED_COLUMNS:
+                continue
+            existing = namespace.get(name)
+            if existing is column:
+                continue
+            if existing is None or ours(existing):
+                namespace[name] = column
+                bound.append(name)
+            else:
+                kept.append(name)
+    return bound, kept
+
+
+def _notebook_namespace(depth=2):
+    """The names of the notebook that called ``setup()``: IPython's, or
+    the calling module's"""
+    import sys
+
+    try:
+        from IPython import get_ipython
+
+        shell = get_ipython()
+    except Exception:
+        shell = None
+    if shell is not None:
+        return shell.user_ns
+    try:
+        return sys._getframe(depth).f_globals
+    except ValueError:
+        return None
+
+
 def _units_for(preset, system, T, column, kind):
     if (system, column) in preset.overrides:
         return preset.overrides[system, column]
@@ -376,7 +607,7 @@ def make_states():
 
     table = QuantityTable(unit_system="kSI")
     for name in COLUMNS:
-        table.add_property(name, units="")
+        table.add_property(name, units="").full_name = FULL_NAMES.get(name)
     configure_states(table, "thermo", "kSI", "K")
     return table
 
@@ -392,7 +623,7 @@ def make_processes(states):
 
     table = ProcessTable(states=states, unit_system="kSI")
     for name in [*PROCESS_COLUMNS, *DIFFERENCE_COLUMNS, *FLOW_COLUMNS]:
-        table.add_property(name, units="")
+        table.add_property(name, units="").full_name = FULL_NAMES.get(name)
     configure_processes(table, "thermo", "kSI", "K")
     return table
 
@@ -480,7 +711,7 @@ def _temperature(value, system):
 
 
 _PROFILE_KEYS = ("preset", "units", "convention", "textbook", "display", "styles", "names",
-                 "matplotlib", "aliases", "properties", "solver", "optimize",
+                 "nomenclature", "matplotlib", "aliases", "properties", "solver", "optimize",
                  # read by kilojoule.assignments.export_worksheet, not setup()
                  "worksheet")
 
@@ -506,7 +737,7 @@ def _profile_settings(name, config):
     for section in ("display", "styles", "properties", "solver", "optimize"):
         for key, value in definition.get(section, {}).items():
             settings[f"{section}.{key}"] = value
-    for section in ("names", "matplotlib"):
+    for section in ("names", "nomenclature", "matplotlib"):
         if section in definition:
             settings[section] = definition[section]
     if "aliases" in definition:
@@ -542,6 +773,7 @@ def _convention(name, config):
 def setup(preset: str | None = None, *, units: str | None = None, T: str | None = None,
           profile: str | None = None, config: str | Path | None = None, convention: str | None = None,
           textbook: str | list[str] | None = None, aliases: dict[str, str | None] | None = None,
+          nomenclature: dict[str, str | list | dict] | None = None,
           display: dict | None = None, styles: dict | None = None, names: dict[str, str] | None = None,
           matplotlib: dict | None = None, solver: dict | None = None, optimize: dict | None = None,
           quiet: bool = False) -> None:
@@ -586,7 +818,13 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
         by its name in the formula set ``textbooks`` (``"bergman7"``), or
         a list of them (default: the profile's, or none)
     :param aliases: property shortcuts to change, such as
-        ``{"k": "heat_capacity_ratio"}``; ``None`` as a value removes one
+        ``{"conductivity": "electrical_conductivity"}``; ``None`` as a
+        value removes one
+    :param nomenclature: the symbols to change from the course's and
+        kiloJoule's, each full name with its short name, such as
+        ``{"heat_capacity_ratio": "k", "thermal_conductivity": "kappa"}``.
+        A value can be a list, the symbol and then aliases, or a dict
+        with ``symbol``, ``aliases`` and ``latex``
     :param display: display settings, such as
         ``{"significant_figures": 4}``
     :param styles: how unknowns, found values and results are marked,
@@ -640,7 +878,8 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
             raise ParameterError(f"aliases= takes a dict of shortcut: full name, not {aliases!r}")
         arguments["properties.aliases"] = aliases
     for section, values in (("display", display), ("styles", styles), ("names", names),
-                            ("matplotlib", matplotlib), ("solver", solver), ("optimize", optimize)):
+                            ("nomenclature", nomenclature), ("matplotlib", matplotlib),
+                            ("solver", solver), ("optimize", optimize)):
         if values is None:
             continue
         if not isinstance(values, dict):
@@ -656,10 +895,16 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
     for key in arguments:
         params._locate(key)
 
+    from . import nomenclature as _nomenclature
+
+    course_nomenclature = _nomenclature.from_files(config=config)
     saved = params._snapshot()
     try:
         user_file = params.reset()
         params.update(chosen.settings)
+        baseline = dict(_nomenclature._entries)  # kiloJoule's, the user's own and the preset's
+        for entries, _ in course_nomenclature:
+            params.update({"nomenclature": entries})
         params.update(profile_settings)
         params.update(arguments)
         params.update({"units.system": system, "units.T": temperature})
@@ -668,6 +913,8 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
         raise
     configure_states(kilojoule.states, name, system, temperature)
     configure_processes(kilojoule.processes, name, system, temperature)
+    # after the tables: a symbol two columns share goes to the one shown
+    _, kept = bind_names(_notebook_namespace())
     from kilojoule.references import _sources
 
     _sources.clear()  # kj.Sources() lists what this run uses (feature 19)
@@ -677,7 +924,9 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
     labels.reset()  # equation numbers start again from 1
 
     if not quiet:
-        print(_summary(name, system, temperature, profile, profile_path, user_file))
+        print(_summary(name, system, temperature, profile, profile_path, user_file,
+                       _nomenclature_note(baseline, [path for _, path in course_nomenclature],
+                                          kept)))
 
 
 def _textbooks(textbook):
@@ -710,7 +959,30 @@ def _convention_note():
     return f"convention {name!r}{where}"
 
 
-def _summary(name, system, T, profile, profile_path, user_file):
+def _nomenclature_note(baseline, files, kept):
+    """How setup()'s line tells what the course's files, the profile and
+    the arguments changed in the nomenclature: nothing if nothing"""
+    from . import nomenclature
+
+    now = nomenclature._entries
+    changed = [name for name, value in now.items() if baseline.get(name) != value]
+    removed = [name for name in baseline if name not in now]
+    if not changed and not removed:
+        return None
+    notes = [f"{nomenclature.symbol(name)} = {name}" for name in changed]
+    notes += [f"no symbol for {name}" for name in removed]
+    text = "nomenclature: " + ", ".join(notes)
+    if files:
+        text += " (from " + ", ".join(_short(path) for path in files) + ")"
+    shorts = {nomenclature.symbol(name) for name in changed}
+    own = sorted(name for name in kept if name in shorts)
+    if own:
+        text += f"; {', '.join(own)} in the notebook {'keep their' if len(own) > 1 else 'keeps its'} " \
+                f"own value{'s' if len(own) > 1 else ''}"
+    return text
+
+
+def _summary(name, system, T, profile, profile_path, user_file, nomenclature_note=None):
     from kilojoule.units import ureg
 
     symbol = {"K": "K", "degC": "°C", "degF": "°F", "degR": "°R"}[T]
@@ -735,6 +1007,8 @@ def _summary(name, system, T, profile, profile_path, user_file):
     notes = [f"{k} = {v}" for k, v in changed.items()] + [f"no {k}" for k in removed]
     if notes:
         parts.append("shortcuts: " + ", ".join(notes))
+    if nomenclature_note:
+        parts.append(nomenclature_note)
     return "; ".join(parts) + "."
 
 

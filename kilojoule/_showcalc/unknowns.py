@@ -580,7 +580,8 @@ def units_from_name(name):
     if (stripped := re.sub(r"\d+$", "", parts[0])) and stripped != parts[0]:
         bases.append(stripped)
     for base in bases:
-        column = shown.get(base)
+        # by a column's key, its full name or its symbol in the nomenclature
+        column = shown.get(processes.dict.key(base)) if processes is not None else None
         if column is None:
             column = columns.get(_ENERGY_NAMES.get(base, base))
         if column is not None and base not in _NOT_QUANTITIES and column.units is not None:

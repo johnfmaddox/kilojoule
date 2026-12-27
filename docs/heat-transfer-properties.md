@@ -14,10 +14,10 @@ from kilojoule.units import Quantity
 
 T = Quantity(80, "degC")
 oil = realfluid.Properties("SAE 40 engine oil")
-oil.rho(T), oil.mu(T), oil.nu(T), oil.k(T), oil.c_p(T), oil.Pr(T)
+oil.density(T), oil.dynamic_viscosity(T), oil.kinematic_viscosity(T), oil.thermal_conductivity(T), oil.isobaric_specific_heat(T), oil.prandtl_number(T)
 
 cu = solid.Properties("copper")
-cu.k(T), cu.c_p(T), cu.rho(), cu.alpha(T), cu.emissivity(T)
+cu.thermal_conductivity(T), cu.isobaric_specific_heat(T), cu.density(), cu.thermal_diffusivity(T), cu.total_hemispherical_emissivity(T)
 
 print(oil.source)   # where each property comes from
 ```
@@ -56,7 +56,7 @@ Each liquid has the same methods, at a temperature. Each is named in full, with 
 
 A plain number is taken in the unit system's temperature unit. Arrays work: an array for one argument and single values for the others give the property at each element, the others held. Arrays given together broadcast as NumPy's do, so a 2 × 1 array of temperatures and 3 pressures give 2 × 3 values. A list of quantities, `T=[qty(300, "K"), qty(80, "degC")]`, is an array of them. This holds for every property module, `realfluid`, `idealgas`, `humidair` and `solid`, and for formulas.
 
-The liquids are taken as incompressible: a pressure is accepted (`oil.rho(T=T, p=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min` and `T_max` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
+The liquids are taken as incompressible: a pressure is accepted (`oil.density(temperature=T, pressure=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min` and `T_max` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
 
 > [!note] Gases in realfluid
 > realfluid's gases need a pressure as well as a temperature: `air.k(T=T, p=p)`. In every kiloJoule module `k` is the thermal conductivity and `gamma` the ratio of specific heats.
@@ -67,8 +67,8 @@ Boiling and condensation formulas (Rohsenow's nucleate boiling, the critical hea
 
 ```python
 water = kj.realfluid.Properties("Water")
-sigma = water.sigma(T=T_sat, x=0)        # or water.surface_tension(p=p, x=0)
-sigma = water.sigma(p=Quantity(1, "atm"))  # T or p alone: the saturated liquid
+sigma = water.surface_tension(temperature=T_sat, quality=0)        # or water.surface_tension(p=p, x=0)
+sigma = water.surface_tension(pressure=Quantity(1, "atm"))  # T or p alone: the saturated liquid
 ```
 
 Any quality gives the same value, since the liquid and the vapor share the interface. A temperature and a pressure together are off the saturation line, and raise an error saying so. kiloJoule's own liquids and CoolProp's incompressible ones have no surface tension; a problem with one gives it.
@@ -84,7 +84,7 @@ Density, specific heat and every other property still come from CoolProp's equat
 
 ```python
 co = kj.realfluid.Properties("CarbonMonoxide")
-co.mu(T=Quantity(300, "K"), p=Quantity(1, "atm"))   # 1.79e-5 Pa s
+co.dynamic_viscosity(temperature=Quantity(300, "K"), pressure=Quantity(1, "atm"))   # 1.79e-5 Pa s
 print(co.source)                                     # names the NASA fit for mu and k
 ```
 
@@ -103,7 +103,7 @@ NASA states no uncertainty for the fits. Where CoolProp has a reference model to
 
 ```python
 vapor = kj.diffusion.Properties("H2O", "air")
-vapor.D_AB(T=Quantity(25, "degC"), p=Quantity(1, "atm"))   # 2.505e-5 m²/s; also .mass_diffusivity(T=T, p=p)
+vapor.mass_diffusivity(temperature=Quantity(25, "degC"), pressure=Quantity(1, "atm"))   # 2.505e-5 m²/s; also .mass_diffusivity(T=T, p=p)
 print(vapor.source)                                        # the correlation, its range and its uncertainty
 
 kj.diffusion.pairs()          # every pair
@@ -161,9 +161,9 @@ A grade of carbon steel is a range of compositions, and its conductivity varies 
 
 ```python
 paint = kj.solid.Surface("Z-93")          # white paint, Z-93
-paint.emissivity(Quantity(300, "K"))      # 0.92, total normal emissivity
+paint.total_normal_emissivity(Quantity(300, "K"))   # 0.92
 paint.solar_absorptivity()                # 0.17, also paint.alpha_s()
-kj.solid.Surface("oxidized steel").emissivity()   # 0.95
+kj.solid.Surface("oxidized steel").total_normal_emissivity()   # 0.95
 ```
 
 - The paints, coatings, anodized aluminum and metal finishes are NASA's measurements at 300 K (RP-1121, 1984), and have a solar absorptivity too. Brick, concrete, window glass, wood, paint of any color and rough oxidized steel are rounded values from NBS (NBSIR 85-3223, 1985), and three stably oxidized high-temperature alloys are from NASA (Wade, 1959); these have no solar absorptivity.
@@ -184,7 +184,7 @@ A name with a comma is written in full, as `kj.solid.materials()` lists it: `kj.
 
 ```python
 cork = kj.solid.Properties("corkboard")
-cork.k(Quantity(24, "degC")), cork.rho()   # 0.0407 W/(m K), 117 kg/m^3
+cork.thermal_conductivity(Quantity(24, "degC")), cork.density()   # 0.0407 W/(m K), 117 kg/m^3
 print(cork.source)                         # the database's records behind k, and their scatter
 ```
 
@@ -270,9 +270,9 @@ To move a notebook, open the replacement directly:
 from kilojoule import realfluid
 
 oil = realfluid.Properties("SAE 40 engine oil")   # was Bergman.Properties('engine_oil_unused')
-oil.rho(T), oil.k(T), oil.Pr(T)                   # the same lookups
+oil.density(T), oil.thermal_conductivity(T), oil.prandtl_number(T)                   # the same lookups
 air = realfluid.Properties("Air")                 # was Bergman.Properties('air')
-air.conductivity(T=T, p=p), air.Pr(T=T, p=p)      # a gas needs its pressure
+air.thermal_conductivity(temperature=T, pressure=p), air.prandtl_number(temperature=T, pressure=p)      # a gas needs its pressure
 ```
 
 The `ht` template no longer imports `Bergman`, so a notebook that used it without importing it needs `from kilojoule.tables import Bergman`, or better, the lines above.

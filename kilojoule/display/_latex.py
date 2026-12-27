@@ -15,6 +15,7 @@ from .._showcalc import calculus as _calculus
 from .._showcalc import unknowns as _unknowns
 from .._showcalc.render import _code_latex
 from .._tensors import _fields, _index, _matrix
+from .. import nomenclature as _nomenclature
 from ..common import get_caller_namespace
 from ..organization import Column
 from ..units import ureg, Quantity, display_units
@@ -129,12 +130,32 @@ def _join_parts(parts):
     return text
 
 
-def _symbol(name):
+# stands for a base that the nomenclature gives LaTeX of its own
+_OWN_BASE = "\x00"
+
+
+def _symbol(name, named=True):
     r"""One name as a symbol. `_` starts a subscript part and `__` a
     superscript part; digits ending the first part are its first subscript
     (`CO2` -> `CO_{2}`). Parts are looked up in the tables above. A `molar`
     subscript puts a bar over a plain base, and a base ending in `o` gets a
-    degree circle: `ho_f_molar` -> `\overline{h}^{\circ}_{f}`."""
+    degree circle: `ho_f_molar` -> `\overline{h}^{\circ}_{f}`.
+
+    A name that starts with a full name of the nomenclature
+    (:mod:`kilojoule.nomenclature`) is written with its short name:
+    `specific_enthalpy_in` as `h_in` is, `Delta_temperature` as `Delta_T`.
+    Where the nomenclature gives LaTeX of its own, that is the base, and
+    the parts after it are its subscripts as usual.
+
+    :param named: look the name up in the nomenclature (Default value = True)
+    """
+    own_base = None
+    found = _nomenclature.match(name) if named else None
+    if found is not None:
+        start, short, own_base = found
+        if own_base is None:
+            return _symbol(short + name[len(start):], named=False)
+        name = _OWN_BASE + name[len(start):]
     for alias, replacement in _ALIASES.items():
         if name == alias or name.startswith(alias + "_"):
             name = replacement + name[len(alias):]
@@ -161,6 +182,8 @@ def _symbol(name):
             parts[-1][2] = _MODIFIER_PARTS[part] % parts[-1][2]
         elif not parts or part not in _DROPPED_PARTS:
             parts.append([separator, part, _symbol_part(part)])
+    if own_base is not None:
+        parts[0][2] = parts[0][2].replace(_OWN_BASE, "{" + own_base + "}")
 
     (_, base, symbol), rest = parts[0], parts[1:]
     molar = next((p for p in rest if p[:2] == ["_", "molar"]), None)

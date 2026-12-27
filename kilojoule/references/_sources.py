@@ -279,11 +279,12 @@ def _table_only():
 def symbol(name):
     """How a property is named in the list: ``"h"`` for
     ``"specific_enthalpy"``, ``"k"`` for ``"thermal_conductivity"``"""
-    from ..aliases import DEFAULTS, NAMES
+    from .. import nomenclature
+    from ..aliases import NAMES
 
-    for short, full in DEFAULTS.items():
-        if full == name and short.isidentifier() and len(short) <= 5:
-            return short
+    short = nomenclature.DEFAULTS.get(name)  # kiloJoule's own symbol: the list reads the same in any course
+    if short is not None:
+        return short if isinstance(short, str) else short["symbol"]
     shorts = NAMES.get(name, ("", ()))[1]
     return shorts[0] if shorts else name.replace("_", " ")
 
