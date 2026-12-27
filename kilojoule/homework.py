@@ -339,6 +339,24 @@ def course_format(path) -> str:
     return "html"
 
 
+#: how a course has hand work shown, ``[homework]`` keys that are true or false
+SHOWN = ("crop", "remove_background")
+
+
+def course_shows(path) -> dict:
+    """How the course a file or folder is in has hand work shown: ``crop``
+    and ``remove_background`` (``[homework]``, the nearest
+    ``kilojoule.toml`` that has each), ``False`` without one"""
+    found = {}
+    for file, said in _course_says(path):
+        for key in SHOWN:
+            if key in said and key not in found:
+                if not isinstance(said[key], bool):
+                    raise HomeworkError(f"{file}: [homework] {key} is true or false, not {said[key]!r}.")
+                found[key] = said[key]
+    return {key: found.get(key, False) for key in SHOWN}
+
+
 def is_web_page(value) -> bool:
     """Whether a value is an address that's safe to open: a web page's, not
     a program's or a file's"""
@@ -507,7 +525,8 @@ def check(path, *, timeout=300, quiet=False):
     return done
 
 
-def export(path, *, handwork=None, format=None, show_code=False, timeout=300, quiet=False):
+def export(path, *, handwork=None, format=None, show_code=False, timeout=300, quiet=False, crop=None,
+           remove_background=None):
     """Run a copy of a notebook from the top, check its answers, and put
     what to turn in in a ``Submission`` folder: the notebook as it ran, and
     its HTML or PDF
@@ -523,6 +542,11 @@ def export(path, *, handwork=None, format=None, show_code=False, timeout=300, qu
     :param show_code: show the cells' code in the export (Default value = False)
     :param timeout: seconds a cell may take (Default value = 300)
     :param quiet: don't print what it did (Default value = False)
+    :param crop: show only the parts of the hand work's pages with writing
+        on them (default: what the course says, ``[homework] crop``, or no)
+    :param remove_background: leave out the worksheet's grid and print,
+        from pages written on in a PDF (default: what the course says,
+        ``[homework] remove_background``, or no)
     :returns: an :class:`Exported`
     :raises HomeworkError: when there's nothing to turn in, or a notebook
         can't be read, run or exported
@@ -531,6 +555,7 @@ def export(path, *, handwork=None, format=None, show_code=False, timeout=300, qu
         raise HomeworkError(f"format is one of {', '.join(FORMATS)}, not {format!r}.")
     folder, notebooks = _notebooks(path)
     asked, format = format, format or course_format(folder)
+    shown = {**course_shows(folder), **{k: v for k, v in zip(SHOWN, (crop, remove_background)) if v is not None}}
     if handwork is not None and not Path(handwork).is_file():
         raise HomeworkError(f"There's no hand work at {handwork}.")
     handwork = None if handwork is None else Path(handwork).absolute()
@@ -555,7 +580,7 @@ def export(path, *, handwork=None, format=None, show_code=False, timeout=300, qu
         sha = _source_sha(checked._nb)
         _keep_check(checked, sha)
         result.checked.append(checked)
-        files, messages = _write(checked, result.folder, handwork, format, show_code)
+        files, messages = _write(checked, result.folder, handwork, format, show_code, shown)
         result.files += files
         result.messages += [f"{notebook.name}: {m}" for m in messages]
         _keep(notebook, export={"source": sha, "when": _now(), "folder": str(result.folder),
@@ -624,7 +649,7 @@ def _open_folder(folder):
         logger.debug("not opened: %s", error)
 
 
-def _write(checked, folder, handwork, format, show_code):
+def _write(checked, folder, handwork, format, show_code, shown):
     """The files for one notebook, in `folder`: ``(files, messages)``"""
     import nbformat
 
@@ -640,6 +665,7 @@ def _write(checked, folder, handwork, format, show_code):
     if handwork is not None:
         from .assignments._handwork import handwork_map
 
+        options.update(shown)
         try:
             options["page_map"] = handwork_map(notebook, checked._nb, handwork)
         except Exception as error:  # pypdf's own, for a file that isn't a PDF, or a missing pypdf
@@ -698,6 +724,12 @@ def main(argv=None):
         command.add_argument("--timeout", type=int, default=300, metavar="SECONDS",
                              help="the longest a cell may take (default: 300)")
     exporting.add_argument("--handwork", metavar="PDF", help="your hand work on the worksheet, to put in with it")
+    exporting.add_argument("--crop", action=argparse.BooleanOptionalAction, default=None,
+                           help="show only the parts of your hand work's pages with writing on them (default: what the "
+                                "course says, or the whole pages)")
+    exporting.add_argument("--remove-background", action=argparse.BooleanOptionalAction, default=None,
+                           help="leave out the worksheet's grid and print, if you wrote on its PDF (default: what the "
+                                "course says, or no)")
     exporting.add_argument("--format", choices=tuple(FORMATS),
                            help="what to make (default: what the course takes, or html; a PDF needs LaTeX)")
     exporting.add_argument("--code", action="store_true", help="show the cells' code")
@@ -715,7 +747,8 @@ def main(argv=None):
         elif args.command == "check":
             check(args.path, timeout=args.timeout)
         else:
-            export(args.path, handwork=args.handwork, format=args.format, show_code=args.code, timeout=args.timeout)
+            export(args.path, handwork=args.handwork, format=args.format, show_code=args.code, timeout=args.timeout,
+                   crop=args.crop, remove_background=args.remove_background)
     except HomeworkError as error:
         print(error, file=sys.stderr)
         return 1

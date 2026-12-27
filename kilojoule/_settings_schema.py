@@ -184,6 +184,10 @@ def settings_schema(folder=None):
             "properties": {
                 "format": {"enum": list(FORMATS), "default": "html",
                            "description": "what's turned in beside the notebook; a PDF needs LaTeX"},
+                "crop": {"type": "boolean", "default": False,
+                         "description": "show only the parts of the hand work's pages with writing on them"},
+                "remove_background": {"type": "boolean", "default": False,
+                                      "description": "leave the worksheet's grid and print out of hand work written on its PDF"},
                 "turn_in": {"type": "string", "pattern": "^https?://",
                             "description": "the web page where homework is turned in, such as the course's assignments on Canvas"},
                 "pages": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^https?://"},

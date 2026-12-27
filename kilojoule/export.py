@@ -343,6 +343,8 @@ def export_html(
     verbose=False,
     handwork=None,
     page_map=None,
+    crop=False,
+    remove_background=False,
     embed_images=False,
     **kwargs,
 ):
@@ -373,6 +375,13 @@ def export_html(
         are shown as images just before the part's heading, found by the
         worksheet's page map. Needs pypdf, and pypdfium2 or poppler's
         ``pdftoppm`` (Default value = None)
+    :param crop: show only the pieces of the hand work's pages that have
+        writing on them, found by comparing them with the worksheet's PDF,
+        beside the notebook. A page is shown whole, with a warning, when
+        that can't be done (Default value = False)
+    :param remove_background: show only the writing, without the
+        worksheet's grid and print, from pages written on in a PDF; not
+        from scans (Default value = False)
     :param page_map: the worksheet's page map (its ``.json``), if not the
         one the notebook carries or that's beside it (Default value = None)
     :param embed_images: put the pictures the notebook links to in the HTML,
@@ -396,7 +405,8 @@ def export_html(
         with contextlib.chdir(folder):
             return export_html(show_code=show_code, capture_output=capture_output, preview=preview,
                                filename=Path(nb_file_relative).name, verbose=verbose,
-                               handwork=absolute(handwork), page_map=absolute(page_map),
+                               handwork=absolute(handwork), page_map=absolute(page_map), crop=crop,
+                               remove_background=remove_background,
                                embed_images=embed_images, **kwargs)
     nb_file = nb_file_relative.name
     stem = nb_file_relative.stem
@@ -422,7 +432,7 @@ def export_html(
     if handwork is not None:
         from .assignments import _handwork
 
-        placement = _handwork.place_handwork(Path(nb_file).absolute(), nb, handwork, page_map)
+        placement = _handwork.place_handwork(Path(nb_file).absolute(), nb, handwork, page_map, crop, remove_background)
         for w in placement.warnings:
             warnings.warn(f"export_html(handwork=...): {w}", stacklevel=2)
         nb = _handwork.html_cells(nb, placement)
@@ -508,6 +518,8 @@ def export_pdf(
     verbose=False,
     handwork=None,
     page_map=None,
+    crop=False,
+    remove_background=False,
     **kwargs,
 ):
     """Export the current Jupyter notebook to a PDF via `jupyter nbconvert
@@ -636,6 +648,14 @@ def export_pdf(
         and are bookmarked ("Hand work (a)"). Pages before the first part
         go first; a PDF the map doesn't fit goes first, whole, with a
         warning. Needs pypdf (Default value = None)
+    :param crop: show only the pieces of the hand work's pages that have
+        writing on them, in the text just before the part, not a page
+        each. They're found by comparing each page with the worksheet's
+        PDF, beside the notebook; a page is shown whole, with a warning,
+        when that can't be done. Needs pypdfium2 (Default value = False)
+    :param remove_background: show only the writing, without the
+        worksheet's grid and print, from pages written on in a PDF; not
+        from scans (Default value = False)
     :param page_map: the worksheet's page map (its ``.json``), if not the
         one the notebook carries or that's beside it (Default value = None)
     :param **kwargs: passed through to the `nbconvert` `subprocess.run` call
@@ -710,11 +730,11 @@ def export_pdf(
         if handwork is not None:
             from .assignments import _handwork
 
-            placement = _handwork.place_handwork(nb_path, nb, handwork, page_map)
+            placement = _handwork.place_handwork(nb_path, nb, handwork, page_map, crop, remove_background)
             for w in placement.warnings:
                 warnings.warn(f"export_pdf(handwork=...): {w}", stacklevel=2)
             nb = _handwork.with_placeholders(nb, placement)
-            shutil.copyfile(placement.pdf, handwork_pdf)  # shared pages cut into their parts
+            shutil.copyfile(placement.pdf, handwork_pdf)  # as placed: shared pages cut into their parts
         if layout or handwork is not None:
             with open(source_ipynb, "w", encoding="utf-8") as f:
                 json.dump(nb, f)

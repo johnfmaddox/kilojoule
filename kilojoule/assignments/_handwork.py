@@ -34,6 +34,14 @@ when the hand work is the assignment's worksheet, not the problem's: its
 labels name the problems (``P2 (a)``), or its pages are as many as the
 assignment's and not the problem's.
 
+With ``crop=True`` only the pieces of each page with writing on them are
+shown, and with ``remove_background=True`` only the writing, without the
+grid (:mod:`kilojoule.assignments._ink`, D222). Both compare a page with the
+worksheet's PDF, found beside the notebook or the page map.
+
+Ink saved as a PDF's annotations, as tablet apps do, is drawn into the
+pages: LaTeX leaves annotations out.
+
 Needs ``pypdf`` (``pip install kilojoule[grading]``); HTML also needs
 ``pypdfium2`` or poppler's ``pdftoppm`` to turn pages into images.
 """
@@ -50,7 +58,7 @@ import weakref
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from ._student import _PART_RE, _headings, _source, statement_cells
 
@@ -62,6 +70,8 @@ _TOKEN_RE = re.compile(rf"^[ \t]*{_TOKEN}(\d+)[ \t]*$", re.M)
 _ADDED_RE = re.compile(r"^(?:(?P<base>.*) )?\+(?P<n>\d+)$")
 #: a page label of an assignment's problem (``P1 (a)``)
 _PROBLEM_LABEL_RE = re.compile(r"^P(\d+) ")
+#: how much smaller pieces of a page are than it was written: letter paper's width to the text's between margins
+PIECE_SCALE = 0.82
 #: how far a part's piece of a shared page reaches past the cut, each side: 4 mm, in points
 OVERLAP = 4 * 72 / 25.4
 
@@ -92,12 +102,15 @@ class Placement:
     :ivar matched: how pages were matched: ``"labels"``, ``"position"``
         or ``"whole"``
     :ivar warnings: problems to look at
+    :ivar pieces: the pages of `pdf` that are pieces of a page
+        (``crop=True``), with their widths in points
     """
 
     pdf: Path
     blocks: List[Block]
     matched: str
     warnings: List[str] = field(default_factory=list)
+    pieces: Dict[int, float] = field(default_factory=dict)
 
 
 def _pypdf():
@@ -200,7 +213,33 @@ def handwork_map(notebook, nb: dict, handwork) -> Optional[dict]:
     notebook = Path(notebook)
     reader = _pypdf().PdfReader(str(handwork))
     entries, problem, where = _map_of(_labels(reader), notebook, nb, *find_page_map(notebook, nb))
-    return {"pages": entries, "problem": problem} if entries else None
+    if not entries:
+        return None
+    sheet = find_worksheet(notebook, nb, entries, where)
+    return {"pages": entries, "problem": problem, **({"worksheet": str(sheet)} if sheet else {})}
+
+
+def find_worksheet(notebook: Path, nb: dict, entries, where, page_map=None) -> Optional[Path]:
+    """The worksheet's PDF: the one a page map says, beside the map, or
+    beside the notebook under the name its student version carries; it has
+    the map's pages"""
+    saved = nb.get("metadata", {}).get("kilojoule", {}).get("worksheet")
+    looked = []
+    if isinstance(page_map, dict) and page_map.get("worksheet"):
+        looked.append(Path(page_map["worksheet"]))
+    if where and str(where).endswith(".json"):  # an assignment's may be hidden: .HW3-Worksheet.json
+        path = notebook.parent / where
+        looked += [path.with_name(f"{path.stem.lstrip('.')}.pdf")]
+    if isinstance(saved, dict) and saved.get("file"):
+        looked.append(notebook.with_name(Path(saved["file"]).name))
+    looked.append(notebook.with_name(f"{notebook.stem}-Worksheet.pdf"))
+    for path in looked:
+        try:
+            if path.is_file() and len(_pypdf().PdfReader(str(path)).pages) == len(entries):
+                return path
+        except Exception:  # not a PDF pypdf reads
+            continue
+    return None
 
 
 def _labels(reader) -> List[str]:
@@ -238,17 +277,22 @@ def _level(cells, index) -> int:
     return heads[0][1] if heads else 1
 
 
-def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
+def place_handwork(notebook, nb: dict, handwork, page_map=None, crop: bool = False,
+                   remove_background: bool = False) -> Placement:
     """Where each page of a hand-work PDF goes in a notebook
 
     :param notebook: the notebook's path (to find its page map)
     :param nb: the notebook's JSON
     :param handwork: the hand-work PDF
     :param page_map: the page map, if not the one found
+    :param crop: only the pieces of each page with writing on them
+    :param remove_background: only the writing, without what the worksheet
+        has printed
     :returns: a :class:`Placement`
     """
     pypdf = _pypdf()
     notebook, handwork = Path(notebook), Path(handwork)
+    given_map = page_map
     reader = pypdf.PdfReader(str(handwork))
     count = len(reader.pages)
     labels = _labels(reader)
@@ -260,7 +304,7 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     if not entries:
         warnings.append(f"no page map for {notebook.name}, so all {count} pages of {handwork.name} go at the "
                         "start (export the worksheet, or the student version, again)")
-        return Placement(handwork, whole, "whole", warnings)
+        return _made(Placement(handwork, whole, "whole", warnings), reader, [(p, None) for p in range(count)])
 
     map_labels = [e.get("label") for e in entries]
     pieces = shared_parts(entries)  # a shared page's parts, cut by sort_scans, by their labels
@@ -297,9 +341,9 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
     else:
         warnings.append(f"{handwork.name} has {count} pages and its labels aren't the worksheet's, which has "
                         f"{len(entries)}, so all its pages go at the start")
-        return Placement(handwork, whole, "whole", warnings)
+        return _made(Placement(handwork, whole, "whole", warnings), reader, [(p, None) for p in range(count)])
 
-    folder = None
+    cut: List[tuple] = [(page, None) for page in range(len(page_entries))]
     if any(e.get("parts") for e in page_entries):  # cut shared pages between their parts
         listed, cut, page_entries = page_entries, [], []
         for page, entry in enumerate(listed):
@@ -310,8 +354,6 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
             else:
                 cut.append((page, None))
                 page_entries.append(entry)
-        folder = Path(tempfile.mkdtemp(prefix="kj-handwork-"))
-        handwork = split_pages(reader, cut, folder / handwork.name, pypdf)
 
     cells = nb.get("cells", [])
     parts, questions = _targets(cells)
@@ -348,9 +390,131 @@ def place_handwork(notebook, nb: dict, handwork, page_map=None) -> Placement:
         last = before
     blocks = [groups[b] for b in sorted(order)]
     placement = Placement(handwork, blocks, matched, warnings)
-    if folder is not None:  # the cut copy lasts as long as the placement
-        weakref.finalize(placement, shutil.rmtree, folder, True)
+    writing: Dict[int, tuple] = {}
+    if crop or remove_background:
+        sheet = find_worksheet(notebook, nb, entries, where, given_map)
+        saved = nb.get("metadata", {}).get("kilojoule", {}).get("worksheet") or {}
+        writing = _find_writing(placement, cut, page_entries, sheet, bool(saved.get("numbered")), crop, remove_background)
+    return _made(placement, reader, cut, writing, crop, remove_background)
+
+
+def _find_writing(placement: Placement, cut, page_entries, sheet: Optional[Path], numbered: bool, crop: bool,
+                  remove_background: bool) -> Dict[int, tuple]:
+    """``{page: (its Writing, the worksheet's PDF and page)}``, for the
+    pages of `placement` that can be cropped or cleaned, and a warning for
+    the others"""
+    asked = " or ".join(["cropped"] * crop + ["shown without the background"] * remove_background)
+    if sheet is None:
+        placement.warnings.append(f"the worksheet's PDF isn't beside the notebook, so the pages can't be {asked}: "
+                                  "they're shown whole")
+        return {}
+    try:
+        import pypdfium2
+    except ImportError:
+        placement.warnings.append(f"pages can't be {asked} without pypdfium2 (pip install pypdfium2): they're shown whole")
+        return {}
+    from ._ink import find_writing
+
+    hand, blank = pypdfium2.PdfDocument(str(placement.pdf)), pypdfium2.PdfDocument(str(sheet))
+    found, scanned = {}, []
+    try:
+        for page in [p for b in placement.blocks for p in b.pages]:
+            entry, (index, region) = page_entries[page], cut[page]
+            name = f"page {index + 1}, {entry.get('label')},"
+            number = entry.get("page")
+            if number is None:
+                placement.warnings.append(f"{name} isn't a page of the worksheet, so it's shown whole")
+                continue
+            writing = find_writing(hand[index], blank[number - 1], region, numbered)
+            if writing.why:
+                # nothing is usually written on the statement
+                if entry.get("kind") not in ("statement", "cover") or writing.why != "has no writing":
+                    placement.warnings.append(f"{name} {writing.why}, so it's shown whole")
+                continue
+            if remove_background and not writing.exact:
+                scanned.append(entry.get("label"))
+            found[page] = (writing, sheet, number - 1)
+    finally:
+        hand.close()
+        blank.close()
+    if scanned:
+        placement.warnings.append(f"the background is only removed from pages written on in a PDF, not from scans: "
+                                  f"{', '.join(scanned)} still ha{'s' if len(scanned) == 1 else 've'} it")
+    return found
+
+
+def _made(placement: Placement, reader, cut, writing: Optional[Dict[int, tuple]] = None, crop: bool = False,
+          remove_background: bool = False) -> Placement:
+    """`placement` with its PDF made, when the hand work's own won't do:
+    shared pages cut, annotations drawn into the pages, and `writing`'s
+    pages cropped and cleaned. The PDF lasts as long as the placement."""
+    from . import _ink
+
+    writing = writing or {}
+    wanted = {p for b in placement.blocks for p in b.pages}
+    if not writing and all(region is None and not (n in wanted and _ink.annotated(reader.pages[index]))
+                           for n, (index, region) in enumerate(cut)):
+        return placement
+    pypdf = _pypdf()
+    writer = pypdf.PdfWriter()
+    folder = Path(tempfile.mkdtemp(prefix="kj-handwork-"))
+    weakref.finalize(placement, shutil.rmtree, folder, True)
+    left_out: Dict[int, int] = {}
+    pictures: Dict[int, object] = {}
+    moved: Dict[int, List[int]] = {}
+    for n, (index, region) in enumerate(cut):
+        if n not in wanted:
+            continue
+        on = writing.get(n)
+        clean = remove_background and on is not None and on[0].exact
+        size = shown_size(reader.pages[index])
+        boxes = list(on[0].boxes) if on is not None and crop else \
+            [None if region is None else (0.0, region[0] * size[1], size[0], region[1] * size[1])]
+        moved[n] = []
+        for box in boxes:
+            if clean and n not in pictures:
+                pictures[n] = _clean_picture(placement.pdf, index, *on)
+            if clean and pictures[n] is not None:
+                page = _ink.add_picture(writer, pictures[n], *size)
+            else:
+                page = writer.add_page(reader.pages[index])
+                if clean:
+                    left_out[index] = _ink.only_ink(writer, page, on[0].rows)
+                elif _ink.annotated(page):
+                    left_out[index] = _ink.flatten(writer, page)
+            number = len(writer.pages) - 1
+            moved[n].append(number)
+            if box is not None:
+                _crop(page, page_box(page, *box))
+                if on is not None and crop:
+                    placement.pieces[number] = box[2] - box[0]
+    for index, count in left_out.items():
+        if count:
+            placement.warnings.append(f"page {index + 1} has {count} note{'s' * (count != 1)} that can't be shown: export "
+                                      "or print it to a flat PDF from the app it was written in")
+    for block in placement.blocks:
+        block.pages = [m for p in block.pages for m in moved[p]]
+    placement.pdf = folder / placement.pdf.name
+    with open(placement.pdf, "wb") as f:
+        writer.write(f)
     return placement
+
+
+def _clean_picture(pdf: Path, index: int, writing, sheet: Path, number: int):
+    """A page's writing as a picture, or ``None`` when it's all in the
+    page's annotations, which stay sharp"""
+    import pypdfium2
+
+    from ._ink import ink_is_separate, ink_picture
+
+    hand, blank = pypdfium2.PdfDocument(str(pdf)), pypdfium2.PdfDocument(str(sheet))
+    try:
+        if ink_is_separate(hand[index], blank[number]):
+            return None
+        return ink_picture(hand[index], blank[number], writing.rows)
+    finally:
+        hand.close()
+        blank.close()
 
 
 # ------------------------------------------------------- shared pages
@@ -431,19 +595,7 @@ def crop(page, box) -> None:
             del page[name]
 
 
-def split_pages(reader, pieces, path: Path, pypdf) -> Path:
-    """Write `path`: for each ``(page, region)`` of `pieces`, the reader's
-    page (from 0), cut to ``region``, ``(top, bottom)`` as shares of its
-    shown height, or whole for ``None``"""
-    writer = pypdf.PdfWriter()
-    for index, region in pieces:
-        page = writer.add_page(reader.pages[index])
-        if region is not None:
-            width, height = shown_size(page)
-            crop(page, page_box(page, 0.0, region[0] * height, width, region[1] * height))
-    with open(path, "wb") as f:
-        writer.write(f)
-    return path
+_crop = crop  # place_handwork's `crop` is whether to
 
 
 def _without_appendix(entries) -> list:
@@ -500,12 +652,25 @@ def latex_with_handwork(tex: str, placement: Placement, pdf_name: str) -> str:
         listed = ",".join(str(p + 1) for p in pages)
         return f"\\includepdf[pages={{{listed}}},pagecommand={{\\thispagestyle{{empty}}{command}}}]{{{pdf_name}}}"
 
+    def in_line(b, mark):
+        # pieces of pages, one under another in the text, all to one scale: a page's width to the text's
+        out = [f"\\par\\medskip\\noindent\\phantomsection{mark}\\textbf{{{b.title}}}\\par\\nobreak\\smallskip"]
+        for p in b.pages:
+            if p in placement.pieces:
+                out.append(f"\\noindent\\includegraphics[page={p + 1},scale={PIECE_SCALE},max width=\\linewidth,"
+                           f"max height=0.85\\textheight]{{{pdf_name}}}\\par\\smallskip")
+            else:
+                out.append(include([p], ""))
+        return "\n".join([*out, "\\medskip", ""])
+
     def block(match):
         n = int(match.group(1))
         b = placement.blocks[n]
         level = min(max(b.level, 1), 5)
         # a bookmark of its own, which leaves the section counters alone
         mark = f"\\pdfbookmark[{level}]{{{b.title}}}{{kjhandwork{n}}}"
+        if any(p in placement.pieces for p in b.pages):
+            return in_line(b, mark)
         latex = include(b.pages[:1], mark)
         if len(b.pages) > 1:
             latex += "\n" + include(b.pages[1:], "")
@@ -582,9 +747,10 @@ def html_cells(nb: dict, placement: Placement, dpi: int = 110) -> dict:
         html = [f'<div class="kj-handwork">\n\n<p><strong>{block.title}</strong></p>\n']
         for page, data in zip(block.pages, images):
             mime = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
+            wide = f"{placement.pieces[page]:.0f}pt" if page in placement.pieces else "8.5in"
             html.append(f'<img src="data:{mime};base64,{base64.b64encode(data).decode("ascii")}" '
                         f'alt="{block.title}, page {page + 1}" '
-                        'style="width: 100%; max-width: 8.5in; border: 1px solid #ccc; margin: 0.5em 0;">\n')
+                        f'style="width: 100%; max-width: {wide}; border: 1px solid #ccc; margin: 0.5em 0;">\n')
         html.append("\n</div>")
         cells.insert(block.before, _cell(nb, n, "\n".join(html)))
     return nb

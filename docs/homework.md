@@ -43,6 +43,8 @@ A PDF needs LaTeX on your computer (MiKTeX on Windows, MacTeX on a Mac, TeX Live
 | Option | What it does |
 |---|---|
 | `--handwork "pages.pdf"` | puts in your hand work: the worksheet's PDF, written on or scanned. Each part's pages go with that part |
+| `--crop` | shows only the parts of your hand work's pages with writing on them, not the empty space |
+| `--remove-background` | leaves out the worksheet's grid and print, if you wrote on its PDF (not from a scan) |
 | `--format html`, `pdf` or `both` | makes that, whatever the course takes |
 | `--code` | shows the cells' code in the page |
 | `--timeout 600` | lets a cell take longer than 300 seconds |

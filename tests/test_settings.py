@@ -44,6 +44,7 @@ def found(path, text):
     ("[profile.a]\n", 0, "Did you mean 'profiles'"),
     ("[homework]\nformat = 'word'\n", 1, "one of html, pdf, both"),
     ("[homework]\nturn_in = 'canvas'\n", 1, "web address"),
+    ("[homework]\ncrop = 'yes'\n", 1, "true or false"),
     ("[homework.pages]\n'HW 1' = 'file:///x'\n", 1, "page is a web address"),
     ("[grading]\nclose = 'near'\n", 1, "percentage"),
     ("[problems]\nbanks = ['nowhere']\n", 1, "no folder"),

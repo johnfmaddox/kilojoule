@@ -424,14 +424,17 @@ def _unknown_keys(section, values, known, note):
 
 
 def _check_homework(values, path, own, note):
-    from .homework import FORMATS, is_web_page
+    from .homework import FORMATS, SHOWN, is_web_page
 
     if own:
         note("[homework] is read from a course's kilojoule.toml, not from your own settings file.", "homework", part="key",
              severity="warning")
-    _unknown_keys("homework", values, ("format", "turn_in", "pages"), note)
+    _unknown_keys("homework", values, ("format", *SHOWN, "turn_in", "pages"), note)
     if "format" in values and values["format"] not in FORMATS:
         note(f"format is one of {', '.join(FORMATS)}, not {values['format']!r}.", "homework", "format")
+    for key in SHOWN:
+        if key in values and not isinstance(values[key], bool):
+            note(f"{key} is true or false, not {values[key]!r}.", "homework", key)
     if "turn_in" in values and not is_web_page(values["turn_in"]):
         note(f"turn_in is a web address, https://..., not {values['turn_in']!r}.", "homework", "turn_in")
     pages = values.get("pages", {})
@@ -1042,6 +1045,8 @@ units = { system = "kSI", T = "degC" }
 # What homework is turned in as: "html", "pdf" (needs LaTeX) or "both".
 # [homework]
 # format = "pdf"
+# crop = true                    # show only the parts of the hand work's pages with writing on them
+# remove_background = true       # leave out the worksheet's grid, where it was written on as a PDF
 # turn_in = "https://canvas.example.edu/courses/123/assignments"   # where it's turned in
 """
 

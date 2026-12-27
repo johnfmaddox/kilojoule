@@ -1064,6 +1064,15 @@ kiloJoule now needs Python 3.14.
   (``vscode-instructor/``, 0.1.0): a Build view for a problem, its
   versions and its assignments, and a Course view from what's out of
   date to publishing and pushing, which ask first. See docs/editor.md.
+- Fixed: hand work written on a worksheet with an app that saves ink as
+  PDF annotations was missing from ``export_pdf(handwork=...)``, with no
+  warning. It's drawn into the pages now.
+- ``export_pdf()`` and ``export_html()`` take ``crop=True``, to show only
+  the parts of the hand work's pages with writing on them, and
+  ``remove_background=True``, to leave out the worksheet's grid and print
+  where it was written on as a PDF. A course sets them in ``[homework]``,
+  and ``python -m kilojoule.homework export`` has ``--crop`` and
+  ``--remove-background``. See docs/assignments.md.
 - ``combine_handwork()``, and ``python -m kilojoule.grading combine``,
   export several students' notebooks at once, in processes of their own:
   about four times as fast with six. ``jobs=`` (``--jobs``) says how
