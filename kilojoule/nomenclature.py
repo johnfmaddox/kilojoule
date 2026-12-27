@@ -198,24 +198,33 @@ def defaults():
     return dict(DEFAULTS)
 
 
-def current():
-    """The nomenclature in effect: a dict of full name: short name"""
+def current() -> dict[str, str]:
+    """The nomenclature in effect
+
+    :returns: each full name with its symbol, such as
+        ``{"temperature": "T", "density": "rho", ...}``
+    """
     return {name: _short(value) for name, value in _entries.items()}
 
 
-def symbol(name):
-    """The short name of the full name `name`, or ``None``
+def symbol(name: str) -> str | None:
+    """The symbol of a full name
 
-    :param name: a full name, ``"density"``
-    :returns: ``"rho"``
+    :param name: a full name, such as ``"density"``
+    :returns: its symbol, such as ``"rho"``, or ``None`` if the
+        nomenclature doesn't have the name
     """
     value = _entries.get(name)
     return None if value is None else _short(value)
 
 
-def latex(name):
-    """The LaTeX the nomenclature gives the full or short name `name`
-    itself, or ``None`` where the usual rules for names apply"""
+def latex(name: str) -> str | None:
+    """The LaTeX the nomenclature gives a name
+
+    :param name: a full name, a symbol or an alias
+    :returns: the LaTeX its entry has, or ``None`` where the usual
+        rules for names apply
+    """
     value = _entries.get(name)
     if value is not None:
         return _raw(value)
@@ -224,18 +233,17 @@ def latex(name):
     return _symbol_latex.get(name)
 
 
-def aliases(name):
-    """The aliases of the full name `name`: its short names other than
-    its symbol
+def aliases(name: str) -> tuple[str, ...]:
+    """The aliases of a full name: its short names other than its symbol
 
-    :param name: a full name, ``"pressure"``
-    :returns: a tuple, ``("P", "pres")``
+    :param name: a full name, such as ``"pressure"``
+    :returns: its aliases, such as ``("P", "pres")``
     """
     value = _entries.get(name)
     return () if value is None else _others(value)
 
 
-def alias(**names):
+def alias(**names: str | None) -> None:
     """Add aliases, or change what they stand for, from a notebook::
 
         kj.nomenclature.alias(pres="pressure")     # pres is one more name for pressure
@@ -308,17 +316,24 @@ def alias(**names):
               f"{'keep their own values' if len(own) > 1 else 'keeps its own value'}.")
 
 
-def short_names(name):
-    """Every short name of the full name `name`: its symbol, then its
-    aliases"""
+def short_names(name: str) -> tuple[str, ...]:
+    """Every short name of a full name
+
+    :param name: a full name, such as ``"pressure"``
+    :returns: its symbol, then its aliases, such as ``("p", "P", "pres")``
+    """
     value = _entries.get(name)
     return () if value is None else (_short(value), *_others(value))
 
 
-def full_names(short):
-    """The full names the short name `short` stands for, as a symbol or
-    an alias: those it's the symbol of first, then in the table's order
-    (``"phi"`` is the specific exergy and the relative humidity)"""
+def full_names(short: str) -> tuple[str, ...]:
+    """The full names a short name stands for
+
+    :param short: a symbol or an alias, such as ``"phi"``
+    :returns: the full names: those it's the symbol of first, then the
+        ones it's an alias of. ``"phi"`` gives the relative humidity and
+        the specific exergy
+    """
     return tuple(_by_symbol.get(short, ()))
 
 
@@ -366,11 +381,13 @@ def match(name):
     return None
 
 
-def table():
-    """The nomenclature as rows, for a page or a printed list:
-    ``(full name, short name, aliases, LaTeX of its own or None,
-    changed)``, `changed` being whether it differs from kiloJoule's
-    default"""
+def table() -> list[tuple]:
+    """The nomenclature as rows, for a page or a printed list
+
+    :returns: a row for each full name: ``(full name, symbol, aliases,
+        LaTeX of its own or None, changed)``, where ``changed`` says
+        whether the entry differs from kiloJoule's default
+    """
     return [(name, _short(value), _others(value), _raw(value), DEFAULTS.get(name) != value)
             for name, value in _entries.items()]
 
