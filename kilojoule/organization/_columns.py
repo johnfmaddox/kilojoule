@@ -1,10 +1,13 @@
 """A table's columns: a property's values by state (:class:`Column`), the
 substance column and the species a mixture's columns are keyed by"""
 
+from __future__ import annotations
+
 import pint
 import re
 import math
 import numbers
+from typing import Iterable
 
 from .. import organization as _package  # its settings are read where they're used, so a new value takes effect
 from ..units import (
@@ -66,27 +69,29 @@ def _format_number(value, decimals, sig_figs):
     return text
 
 
+# roadmap feature 10: absolute temperatures, shown in degC or degF
 class Column:
-    """A single property column of a :class:`QuantityTable` (``T``,
-    ``h``): per-state values keyed by state ID (``"1"``, ``"2s"``), all held
-    in a common unit. ``h[1]`` is a value, ``1 in h`` asks whether state 1
-    has one, and ``for v in h`` gives the values in the table's order.
+    """A column of a table: a property's value for each state
 
-    Values are coerced to `self.units` on assignment, and re-converted in
-    bulk if `self.units` is changed via :meth:`set_units`.
+    ``T``, ``h`` and the rest are columns. ``h[1]`` is state 1's value,
+    and ``h[1] = ...`` sets it. ``1 in h`` says whether state 1 has one,
+    ``for value in h`` gives the values in the table's order, and
+    ``h[1:4]`` is the entries for states 1 to 4. A state's name can be
+    text: ``h["2s"]``.
 
-    A temperature column holds absolute temperatures (K or degR) and can be
-    shown in degC or degF (`self.display_units`): ``T[1]`` is then 303.15 K,
-    shown as 30 degC in the table, ``Summary`` and results, and
-    ``T[1]*(p[2]/p[1])**0.2857`` needs no ``.to('K')`` (feature 10).
+    A value is converted to the column's units when it's set. A
+    temperature column holds absolute temperatures (K or °R) and can show
+    them in °C or °F: ``T[1]`` is then 303.15 K, shown as 30 °C, so
+    ``T[2]/T[1]`` needs no conversion.
+
+    :param property_symbol: the column's name, such as ``"T"``
+    :param units: the units its values are kept in (default: the unit
+        system's for its name)
+    :param unit_system: the unit system to take the units from, by name:
+        ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"``
     """
 
-    def __init__(self, property_symbol=None, units=None, unit_system="SI_C"):
-        """
-        :param property_symbol: symbol this column represents, e.g. 'T' (Default value = None)
-        :param units: units to store values in (Default value = None, inferred from `property_symbol`/`unit_system` via :meth:`set_units`)
-        :param unit_system: unit system used to infer `units` when not given explicitly -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = "SI_C")
-        """
+    def __init__(self, property_symbol: str | None = None, units: str | None = None, unit_system: str = "SI_C") -> None:
         self.dict = {}
         self.species = {}
         """Values of a state's species (D63), by :class:`SpeciesKey`:
@@ -105,17 +110,18 @@ class Column:
         ``"degF"``), or `None` to show values in `self.units`"""
         self.set_units(units)
 
-    def set_units(self, units=None, display=None):
-        """Set (or infer) `self.units` and convert any existing values to it
+    def set_units(self, units: str | None = None, display: str | None = None) -> None:
+        """Set the column's units, and convert the values it has
 
-        A temperature column always holds absolute temperatures: units of
-        ``"degC"`` (``"degF"``) store K (degR) and show degC (degF).
+        A temperature column always holds absolute temperatures: with
+        ``"degC"`` it keeps K and shows °C, and with ``"degF"`` it keeps
+        °R and shows °F.
 
-        :param units: units to use (Default value = None, inferred from
-            `self.property_symbol`/`self.unit_system`; falls back to `None`
-            -- unconverted, unit-agnostic storage -- if inference fails)
-        :param display: the unit to show an absolute temperature column in,
-            ``"degC"`` or ``"degF"`` (Default value = None: as `units` says)
+        :param units: the units (default: the unit system's for the
+            column's name; for a name it doesn't know, values are kept as
+            they're given)
+        :param display: the unit an absolute temperature column is shown
+            in, ``"degC"`` or ``"degF"`` (default: as `units` says)
         """
         if units is None:
             try:
@@ -407,17 +413,21 @@ def _column_name(column, namespace=None):
     return symbol
 
 
+# D37
 class ColumnRange:
     """A column's entries for a range of states: ``h[1:4]`` is states 1 to
-    4, both included, in the table's order (D37)
+    4, both included, in the table's order
 
-    It iterates the values (a state without one raises ``KeyError``, as
-    ``h[3]`` does), and :func:`entry_names` turns it into the names
-    ``Summary`` and ``check_solutions`` take: ``Summary(h[1:4])`` shows
-    ``h[1]`` to ``h[4]``.
+    Looping over it gives the values, and a state with no value raises
+    ``KeyError``, as ``h[3]`` does. ``kj.Summary`` and
+    ``kj.check_solutions`` take one in place of a list of names:
+    ``kj.Summary(h[1:4])`` shows ``h[1]`` to ``h[4]``.
+
+    :param column: the column
+    :param states: the states' names, in order
     """
 
-    def __init__(self, column, states):
+    def __init__(self, column: Column, states: Iterable[str]) -> None:
         self.column = column
         self.states = list(states)
 

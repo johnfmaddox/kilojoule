@@ -2,6 +2,8 @@
 (:func:`name_to_latex`), a value with its units (:func:`to_latex`,
 :func:`numeric_to_string`) and which letters are upright"""
 
+from __future__ import annotations
+
 import numbers
 import re
 import numpy as np
@@ -189,23 +191,23 @@ def symbol_to_latex(name):
     return _symbol(name)
 
 
-def set_latex(sub_dict, pre=False, post=False):
-    """Register additional LaTeX substitution rules, merged into one of the
-    three module-level substitution dictionaries
+def set_latex(sub_dict: dict[str, str], pre: bool = False, post: bool = False) -> None:
+    """Set the symbol a name is shown as::
 
-    :param sub_dict: mapping of pattern -> replacement to add
-    :param pre: add to `pre_latex_substitutions` (regex, applied to the
-        name before it's written as a symbol by :func:`symbol_to_latex`)
-        (Default value = False)
-    :param post: add to `post_latex_substitutions` (regex, applied to
-        the LaTeX string for the symbol) (Default value = False)
+        kj.set_latex({"eff": r"\\varepsilon", "COP_HP": r"\\mathrm{COP}_{HP}"})
 
-    If neither `pre` nor `post` is set, adds to `name_latex` (exact
-    variable-name -> LaTeX string substitutions, checked before anything
-    else), the same table as ``kilojoule.params["names"]``.
+    Each entry is a name as it's written in the code and the LaTeX to
+    show for it, the same as ``kj.setup(names={...})`` takes. With `pre`
+    or `post`, each entry is a pattern (a regular expression) and what
+    replaces it, for a rule that covers many names.
 
-    ``kilojoule.params.reset()`` and ``setup()`` remove the rules added
-    here, so a notebook sets them after its ``setup()`` line.
+    ``kj.setup()`` removes what was set here, so call this after it.
+
+    :param sub_dict: what to show, by name; or, with `pre` or `post`, the
+        replacement by pattern
+    :param pre: apply the patterns to a name before it's turned into a
+        symbol
+    :param post: apply the patterns to the symbol's LaTeX
     """
     if pre:
         dest_dict = _package.pre_latex_substitutions

@@ -3,19 +3,27 @@ has in a calculation. On a ``%%kilojoule`` line the term is left out before
 the line runs, and struck through (:mod:`kilojoule._showcalc.cancels`).
 """
 
+from __future__ import annotations
 
-def cancel(term, *value_and_reason):
-    """A term that cancels: its value in a calculation, and a term struck
-    through on a ``%%kilojoule`` line or a ``#=`` line
+from typing import Any
 
-    ``cancel(x)`` is left out of the arithmetic it's in, as 0 in a sum
-    and 1 in a product; ``cancel(x, v)`` is the value `v`. Either takes
-    a reason in quotes last, shown under the term.
 
-    >>> 5 + cancel(3)
-    5
-    >>> 5*cancel(3, 2, "given")
-    10
+def cancel(term: Any, *value_and_reason: Any) -> Any:
+    """Mark a term that cancels: it's struck through where the line is
+    shown, and left out of the calculation
+
+    ``cancel(x)`` counts as 0 in a sum and as 1 in a product.
+    ``cancel(x, v)`` counts as the value `v`, which is shown above the
+    struck term. Either takes a reason in quotes last, shown under the
+    term::
+
+        5 + cancel(3)               # 5
+        5*cancel(3, 2, "given")     # 10
+
+    :param term: the term that cancels
+    :param *value_and_reason: the value it takes, the reason as text, or
+        the value then the reason
+    :returns: the value the term counts as
     """
     rest = list(value_and_reason)
     value = rest.pop(0) if rest and not isinstance(rest[0], str) else CANCELED

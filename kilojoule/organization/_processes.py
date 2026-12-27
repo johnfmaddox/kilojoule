@@ -1,8 +1,11 @@
 """The processes table (:class:`ProcessTable`): heat, work and the change
 in each property from one state to another"""
 
+from __future__ import annotations
+
 import pint
 import re
+from typing import TYPE_CHECKING, Any, Sequence
 
 from .. import organization as _package  # its settings are read where they're used, so a new value takes effect
 from ..units import Quantity, substances_of, to_keeping_substance, with_substance
@@ -14,6 +17,10 @@ from ._columns import (
     species_label,
 )
 from ._states import PATH, QuantityTable, _SEPARATOR
+from . import pd
+
+if TYPE_CHECKING:
+    from ..reactions import Reaction
 
 def process_id(key):
     """The ID a process index names: ``'2-3'`` for ``(2, 3)`` or
@@ -101,14 +108,21 @@ def _process_label(pid):
 
 
 class ProcessColumn(Column):
-    """A column of a :class:`ProcessTable` (``q``, ``Wdot``): values by
-    process. ``q[2, 3]`` is process 2→3, the same entry as ``q['2-3']``;
-    ``Wdot['comp']`` is a process named for its equipment.
+    """A column of the processes table (``q``, ``Wdot``): a value for each
+    process
 
-    ``q.net(1, 2, 3, 4)`` adds a cycle's entries, with their signs.
+    ``q[2, 3]`` is the entry for the process from state 2 to state 3, the
+    same entry as ``q["2-3"]``. ``Wdot["comp"]`` is the entry of a process
+    named for its equipment. :meth:`net` adds the entries around a cycle.
+
+    :param property_symbol: the column's name, such as ``"q"``
+    :param units: the units its values are kept in (default: the unit
+        system's for its name)
+    :param unit_system: the unit system to take the units from, as for
+        :class:`Column`
     """
 
-    def __init__(self, property_symbol=None, units=None, unit_system="SI_C"):
+    def __init__(self, property_symbol: str | None = None, units: str | None = None, unit_system: str = "SI_C") -> None:
         super().__init__(property_symbol, units=units, unit_system=unit_system)
         if property_symbol is not None:
             _package.process_symbols.add(str(property_symbol))
@@ -158,25 +172,31 @@ class ProcessColumn(Column):
 
     processes = states
 
-    def cycle(self, *states):
-        """The process IDs of a cycle through `states`, back to the first:
-        ``['1-2', '2-3', '3-1']`` for ``cycle(1, 2, 3)``"""
+    def cycle(self, *states: str | int) -> list[str]:
+        """The names of the processes around a cycle through some states,
+        back to the first: ``q.cycle(1, 2, 3)`` is ``["1-2", "2-3",
+        "3-1"]``
+
+        :param *states: the cycle's states, in order
+        :returns: the processes' names
+        """
         if len(states) < 2:
             raise TypeError(f"net() takes a cycle's states, in order: "
                             f"{self.property_symbol}.net(1, 2, 3, 4)")
         ids = [str(state) for state in states]
         return [process_id(pair) for pair in zip(ids, ids[1:] + ids[:1])]
 
-    def net(self, *states):
-        """The sum of the column's entries around a cycle through `states`:
-        ``q.net(1, 2, 3, 4)`` is q[1,2] + q[2,3] + q[3,4] + q[4,1]
+    def net(self, *states: str | int) -> Quantity:
+        """The sum of the column's entries around a cycle:
+        ``q.net(1, 2, 3, 4)`` is ``q[1, 2] + q[2, 3] + q[3, 4] + q[4, 1]``
 
         Each entry keeps its sign, so heat transfer out is negative. A
-        process with no entry adds nothing; ``%%kilojoule`` shows it as a
-        0 in the sum.
+        process with no entry adds nothing, and a ``%%kilojoule`` cell
+        shows it as a 0 in the sum.
 
         :param *states: the cycle's states, in order; the last process
             goes from the last state back to the first
+        :returns: the sum, in the column's units
         """
         from .._showcalc.unknowns import entry_unknown
 
@@ -355,19 +375,26 @@ def _extensive(column) -> bool:
     return COLUMNS.get(str(column.property_symbol)) in EXTENSIVE_KINDS
 
 
+# D60
 class DifferenceColumn(ProcessColumn):
-    """``Delta_h``: the change in a state property over each process,
-    ``Delta_h[2, 3]`` = ``h[3] - h[2]``
+    """A ``Delta_`` column: the change in a state's property over each
+    process. ``Delta_h[2, 3]`` is ``h[3] - h[2]``
 
-    In a table that fills them in (``setup("thermo")``), a process whose
-    two states both have the property gets the difference, worked out
-    again each time it's read or shown, so it follows the states. A value
-    set by hand (``Delta_u[1, 2] = q[1, 2] - w[1, 2]``) is kept until both
-    states have the property; then their difference replaces it, as
-    ``fix()`` replaces values it can look up (D60).
+    In the tables ``kj.setup("thermo")`` makes, a process whose two states
+    both have the property gets the difference, worked out again each
+    time it's read or shown, so it follows the states. A value set by
+    hand (``Delta_u[1, 2] = q[1, 2] - w[1, 2]``) is kept until both states
+    have the property; then their difference replaces it.
+
+    :param source: the states column it's the change in, by name:
+        ``"h"``
+    :param units: the units its values are kept in (default: the unit
+        system's for its name)
+    :param unit_system: the unit system to take the units from, as for
+        :class:`Column`
     """
 
-    def __init__(self, source, units=None, unit_system="SI_C"):
+    def __init__(self, source: str, units: str | None = None, unit_system: str = "SI_C") -> None:
         self.source = str(source)
         """The states column it's the change in: ``"h"``"""
         self.computed = set()
@@ -504,20 +531,31 @@ class DifferenceColumn(ProcessColumn):
         return super().items()
 
 
+# D65
 class FlowColumn(DifferenceColumn):
-    """A processes column worked out from its states' values weighted by
-    each state's own amount (D65): ``Delta_H['mix']`` is Σ out m·h − Σ in
-    m·h, ``H_in['burner']`` is Σ in m·h, and ``Delta_Hdot`` and
-    ``Hdot_in`` the same with mdot. ``_setup.FLOW_COLUMNS`` lists them.
+    """A column of the processes table worked out from its states' values,
+    each weighted by that state's own amount
 
-    Filled, as a ``Delta_`` column is, when every state it uses has the
-    value and an amount: the first of m_a, m_w, m and N (as N·M), or of
-    mdot_a, mdot_w and mdot, whose product with the value has the
-    column's units. With each state's own amount, ``Delta_U[1, 2]`` is
-    ``m[2]*u[2] - m[1]*u[1]``, for a closed system or a tank filling.
+    ``Delta_H["mix"]`` is the sum of m·h over the outlets less the sum
+    over the inlets, and ``H_in["burner"]`` is the sum over the inlets.
+    ``Delta_Hdot`` and ``Hdot_in`` are the same with mass flow rates.
+
+    An entry is filled in when every state it uses has the value and an
+    amount: a mass (``m_a``, ``m_w``, ``m``), an amount in moles (``N``)
+    or a flow rate (``mdot_a``, ``mdot_w``, ``mdot``). With each state's
+    own amount, ``Delta_U[1, 2]`` is ``m[2]*u[2] - m[1]*u[1]``, as a
+    closed system or a tank being filled needs.
+
+    :param name: the column's name, such as ``"Delta_H"``
+    :param flow: what it adds up: the value that's weighted, whether by
+        amount or by rate, and over which streams
+    :param units: the units its values are kept in (default: the unit
+        system's for its name)
+    :param unit_system: the unit system to take the units from, as for
+        :class:`Column`
     """
 
-    def __init__(self, name, flow, units=None, unit_system="SI_C"):
+    def __init__(self, name: str, flow: Any, units: str | None = None, unit_system: str = "SI_C") -> None:
         self.flow = flow
         """Its :class:`kilojoule._setup.Flow`: the value weighted, by
         amount or rate, and which streams"""
@@ -683,33 +721,33 @@ class ProcessRow(dict):
 
 
 class ProcessTable(QuantityTable):
-    """A table of processes (rows) by quantity (columns): the heat
-    transfer and work of each step of a cycle, next to the ``states``
-    table.
+    """A table of processes: a row for each process and a column for each
+    quantity, such as the heat and the work of each step of a cycle
 
-    A process is named by its states, ``q[2, 3]`` for 2→3 (its ID is
-    ``'2-3'``, so ``q['2-3']`` is the same entry), or for its equipment,
-    ``Wdot['comp']``. ``processes[2, 3]`` is the process as a dict, which a
-    plot draws, and ``processes[2, 3, 'path'] = 'isentropic'`` says how.
-    ``processes.add('comp', 1, 2)`` gives a named process its states.
+    ``kj.processes`` is the notebook's table, made by ``kj.setup()``
+    beside ``kj.states``. A process is named by its states, ``q[2, 3]``
+    for the one from state 2 to state 3 (the same entry as ``q["2-3"]``),
+    or for its equipment, ``Wdot["comp"]``. ``kj.processes[2, 3]`` is the
+    process itself, which a property diagram draws, and
+    ``kj.processes[2, 3, "path"] = "isentropic"`` says how it goes.
+    :meth:`add` gives a named process its states.
+
+    :param properties: the columns to start with, as for
+        :class:`QuantityTable`
+    :param states: the states table whose states the processes join
+    :param unit_system: as for :class:`QuantityTable`
+    :param add_to_namespace: as for :class:`QuantityTable`
     """
 
     column_class = ProcessColumn
 
     @property
-    def caption(self):
-        """The caption :meth:`display` shows, `default_process_caption`"""
+    def caption(self) -> str:
+        """The caption :meth:`display` puts above the table"""
         return _package.default_process_caption
 
-    def __init__(self, properties=None, states=None, unit_system="kSI_C", add_to_namespace=None):
-        """
-        :param properties: columns to create up front, as for
-            :class:`QuantityTable` (Default value = None)
-        :param states: the :class:`QuantityTable` of the processes'
-            states (Default value = None)
-        :param unit_system: as for :class:`QuantityTable` (Default value = "kSI_C")
-        :param add_to_namespace: as for :class:`QuantityTable` (Default value = None)
-        """
+    def __init__(self, properties: Sequence[str] | dict[str, str] | None = None, states: QuantityTable | None = None,
+                 unit_system: str = "kSI_C", add_to_namespace: bool | dict | None = None) -> None:
         super().__init__(properties=properties, unit_system=unit_system,
                          add_to_namespace=add_to_namespace)
         del self.dict[SUBSTANCE]  # a process has no substance of its own
@@ -737,34 +775,37 @@ class ProcessTable(QuantityTable):
         """A process has no substance: its values are stored as they are"""
         return value
 
-    def add(self, process, begin=None, end=None, path=None, reaction=None, basis=None):
-        """Add a process, or say what a process's states and path are
+    def add(self, process: str | int, begin: str | int | Sequence[str | int] | None = None,
+            end: str | int | Sequence[str | int] | None = None, path: str | None = None,
+            reaction: str | Reaction | None = None, basis: Quantity | None = None) -> ProcessRow:  # D65, D66
+        """Add a process, or say which states a process joins and how it
+        goes::
 
-        ``processes.add('comp', 1, 2)`` names the compressor's process
-        from state 1 to state 2, so ``Ts.plot_process(processes['comp'])``
-        can draw it; ``processes.add(2, 3, path='isobaric')`` gives 2→3 its
-        path. A list gives several inlets or outlets (D65):
-        ``processes.add('mix', [1, 2], 3)`` for a mixing chamber,
-        ``processes.add('hx', [1, 3], [2, 4])`` for a heat exchanger.
+            kj.processes.add("comp", 1, 2)             # the compressor: state 1 to state 2
+            kj.processes.add(2, 3, path="isobaric")    # how 2 to 3 goes
+            kj.processes.add("mix", [1, 2], 3)         # a mixing chamber: two inlets
+            kj.processes.add("hx", [1, 3], [2, 4])     # a heat exchanger
 
-        :param process: a name, or the first state if `begin` and `end`
-            aren't both given
-        :param begin: the first state, or the last if `process` is the
-            first; with `process` a name, the inlet or a list of inlets
-        :param end: the last state, or a list of outlets, with `process`
-            a name
-        :param path: how the process goes, ``'isentropic'``, for one
-            stream in and one out (Default value = None)
+        A named process with its states can be drawn:
+        ``Ts.plot_process(kj.processes["comp"])``.
+
+        :param process: the process's name; or its first state, when
+            `begin` and `end` aren't both given
+        :param begin: the first state, or a list of inlets; or the last
+            state, when `process` is the first
+        :param end: the last state, or a list of outlets
+        :param path: how the process goes, such as ``"isentropic"`` or
+            ``"isobaric"``, for a process with one inlet and one outlet
         :param reaction: a reaction among the process's states, as text
-            or a :class:`kilojoule.reactions.Reaction` (D66): each
-            reactant term or group in parentheses goes to the inlets in
-            order, the products to the outlets, and the species' amounts
-            fill the states' N rows (Default value = None)
+            or a :class:`kilojoule.reactions.Reaction`. Each reactant, or
+            group of them in parentheses, goes to the inlets in order and
+            the products to the outlets, and the species' amounts fill
+            the states' ``N`` entries
         :param basis: with `reaction`, the amount of one species, such as
-            ``Quantity(1, 'kmol_C3H8')`` or ``Quantity(1, 'kg_C3H8')``;
-            the others scale with it. By default, each species' amount is
-            its coefficient in kmol (Default value = None)
-        :returns: the process, a :class:`ProcessRow`
+            ``Quantity(1, "kmol_C3H8")`` or ``Quantity(1, "kg_C3H8")``;
+            the others scale with it (default: each species' amount is
+            its coefficient, in kmol)
+        :returns: the process
         """
         if basis is not None and reaction is None:
             raise TypeError("basis= goes with reaction=")
@@ -801,8 +842,12 @@ class ProcessTable(QuantityTable):
             self.dict[PATH][pid] = path
         return self[pid]
 
-    def reaction(self, process):
-        """The process's :class:`kilojoule.reactions.Reaction`, or ``None``"""
+    def reaction(self, process: str | tuple) -> Reaction | None:
+        """The reaction a process was given with :meth:`add`
+
+        :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
+        :returns: the reaction, or ``None`` if it has none
+        """
         return self._reactions.get(process_id(process))
 
     def _react(self, pid, reaction, basis):
@@ -879,9 +924,14 @@ class ProcessTable(QuantityTable):
         self._reactions[pid] = reaction
         self._reaction_rows[pid] = filled
 
-    def streams(self, process):
-        """A process's inlet and outlet states, ``(('1', '2'), ('3',))``,
-        or ``None`` for a named process given none (D65)"""
+    def streams(self, process: str | tuple) -> tuple[tuple[str, ...], tuple[str, ...]] | None:  # D65
+        """The states a process joins: its inlets, then its outlets
+
+        :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
+        :returns: the inlets' names and the outlets' names, such as
+            ``(("1", "2"), ("3",))``; ``None`` for a named process that
+            was given no states
+        """
         pid = process_id(process)
         streams = self._states.get(pid)
         if streams is not None:
@@ -889,19 +939,23 @@ class ProcessTable(QuantityTable):
         pair = process_states(pid)
         return None if pair is None else ((pair[0],), (pair[1],))
 
-    def state_ids(self, process):
-        """The IDs of a process's first and last states, ``('2', '3')``,
-        or ``None`` for one given no states or with several inlets or
-        outlets"""
+    def state_ids(self, process: str | tuple) -> tuple[str, str] | None:
+        """The first and last states of a process
+
+        :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
+        :returns: the two states' names, such as ``("2", "3")``; ``None``
+            for a process that was given no states, or that has several
+            inlets or outlets
+        """
         streams = self.streams(process)
         if streams is None or len(streams[0]) != 1 or len(streams[1]) != 1:
             return None
         return streams[0][0], streams[1][0]
 
     @property
-    def rows(self):
-        """The process IDs, in natural order: ``1-2``, ``2-3``, ``10-11``,
-        then named processes"""
+    def rows(self) -> list[str]:
+        """The names of the processes the table has, in order: ``"1-2"``,
+        ``"2-3"``, ``"10-11"``, then the named ones"""
         return sorted(self._process_ids(), key=self._natural_keys)
 
     def _process_ids(self):
@@ -913,9 +967,22 @@ class ProcessTable(QuantityTable):
             ids.update(pid for pid in column.dict if pid not in computed)
         return ids
 
-    def add_property(self, property, units=None, unit_system=None, add_to_namespace=None):
-        """As for :class:`QuantityTable`; ``Delta_h`` is the change in the
-        states column ``h`` over each process (a :class:`DifferenceColumn`)"""
+    def add_property(self, property: str, units: str | None = None, unit_system: str | None = None,
+                     add_to_namespace: bool | dict | None = None) -> Column:
+        """Add a column to the table
+
+        A name that starts with ``Delta_`` makes the change in the states
+        column of that name over each process: ``Delta_h`` from ``h``.
+
+        :param property: the column's name
+        :param units: the column's units (default: the unit system's for
+            a name it knows)
+        :param unit_system: the unit system to take the units from
+            (default: the table's)
+        :param add_to_namespace: ``True`` makes the column a name where
+            this is called; a dict puts the column in it
+        :returns: the column
+        """
         from .._setup import FLOW_COLUMNS
 
         property = str(property)
@@ -945,10 +1012,15 @@ class ProcessTable(QuantityTable):
         return super().add_property(property, units=units, unit_system=unit_system,
                                     add_to_namespace=add_to_namespace)
 
-    def refresh(self):
-        """Fill in the ``Delta_`` columns from the states table, for each
-        states column with units (D60), with a column for any the table
-        doesn't have yet; a no-op unless `differences` is on"""
+    def refresh(self) -> None:  # D60
+        """Fill in the ``Delta_`` columns from the states table: one for
+        each states column that has units, added if the table doesn't
+        have it yet
+
+        The table does this itself before it's read or shown. It does
+        nothing unless the table fills these columns in, as the one
+        ``kj.setup("thermo")`` makes does.
+        """
         if not self.differences or self.states_table is None:
             return
         for name, column in list(self.states_table.dict.items()):
@@ -1019,8 +1091,8 @@ class ProcessTable(QuantityTable):
         self._reactions.pop(pid, None)
         self._reaction_rows.pop(pid, None)
 
-    def clear(self):
-        """Empty every column, and forget the processes' states"""
+    def clear(self) -> None:
+        """Empty every column, and forget which states each process joins"""
         for column in self.dict.values():
             column.dict.clear()
             if isinstance(column, DifferenceColumn):
@@ -1029,18 +1101,37 @@ class ProcessTable(QuantityTable):
         self._reactions.clear()
         self._reaction_rows.clear()
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, dict[str, Quantity]]:
+        """The table's values as a dict of dicts
+
+        :returns: each column's values by process, by the column's name
+        """
         self.refresh()
         return super().to_dict()
 
-    def to_pandas(self, *args, **kwargs):
+    def to_pandas(self, *args: Any, **kwargs: Any) -> pd.DataFrame:
+        """The table as a pandas DataFrame of numbers, with a row for each
+        process
+
+        :param *args: as for :meth:`QuantityTable.to_pandas`
+        :param **kwargs: as for :meth:`QuantityTable.to_pandas`
+        :returns: the DataFrame
+        """
         self.refresh()
         df = super().to_pandas(*args, **kwargs)
         if not kwargs.get("plainstr"):
             df.index = df.index.map(_process_label)
         return df
 
-    def display(self, *args, row=None, **kwargs):
+    def display(self, *args: Any, row: str | tuple | None = None, **kwargs: Any) -> str:
+        """Show the table, or one process's row
+
+        :param *args: as for :meth:`QuantityTable.display`
+        :param row: a process, to show its row alone: ``(2, 3)``,
+            ``"2-3"`` or its name (default: every process)
+        :param **kwargs: as for :meth:`QuantityTable.display`
+        :returns: the table as HTML
+        """
         if row is not None:
             row = _process_label(process_id(row))
         return super().display(*args, row=row, **kwargs)

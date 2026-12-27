@@ -1,7 +1,11 @@
 """An equation or a line of text shown on its own (:class:`Equation`,
 :class:`Text`)"""
 
+from __future__ import annotations
+
 import sys
+from typing import TYPE_CHECKING, Any
+
 from IPython.display import Markdown
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
@@ -12,6 +16,11 @@ from .._showcalc import text as _text
 from ..rubric import _markers as _rubric_markers
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
 from ._format import _with_rows
+
+if TYPE_CHECKING:
+    from string.templatelib import Template
+
+    from ..formulas import Formula
 
 def _tex_arguments(**tex) -> dict:
     """:class:`Equation`'s ``tex_`` arguments that were given, by key
@@ -31,63 +40,61 @@ def _tex_arguments(**tex) -> dict:
     return given
 
 
+# roadmap feature 2
 class Equation:
-    """An equation that's shown, from any cell, and not run unless it's
-    given to the solver
-
-    A governing equation, a rearrangement or an intermediate form, written
-    in Python with any expression on either side of each ``=``, as after
-    ``#=`` in a ``%%kilojoule`` cell (roadmap feature 2)::
+    """An equation that's shown, from any cell, and not run::
 
         Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
         Equation("eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in", show="sn")
 
-    In a plain cell it's shown where it's created, and a cell ending with
-    it doesn't show it twice. In a ``%%kilojoule`` cell it's shown in the
-    cell's output, in its place, and markers apply to it as to a ``#=``
-    line (``#[box]``, ``#[show=sn]``, ``#[3] label``). Outside IPython
-    its Markdown is printed.
+    It's for a governing equation, a rearrangement or an intermediate
+    form: Python on each side of each ``=``, as after ``#=`` in a
+    ``%%kilojoule`` cell.
 
-    The values are read when it's created, from the namespace it's
-    created in, and reading them runs nothing that could change anything
-    (see :mod:`kilojoule._showcalc.equations`): a name nothing defines is
-    a symbol, and a call that might do more than calculate isn't
-    evaluated (``??``).
+    In a plain cell it's shown where it's created, once, even when it
+    ends the cell. In a ``%%kilojoule`` cell it's shown in the cell's
+    output, in its place, and markers apply to it as they do to a ``#=``
+    line (``#[box]``, ``#[show=sn]``). Outside a notebook its Markdown is
+    printed.
 
-    :param text: the equation, Python on each side of each ``=``; it can
-        run over several lines inside brackets
-    :param show: ``"s"`` (symbolic), ``"n"`` (known values substituted,
-        everything else a symbol, highlighted as an unknown) or ``"sn"``;
-        default ``display.equation_show``
-    :param box: box the last line
-    :param emph: put the last line in the ``emphasis`` style
-        (:mod:`kilojoule.styles`), inside the box
-    :param hide: don't show it (``display()`` or ``.display()`` still do)
-    :param label: its label, ``"eq:first-law"``, which numbers it (see
-        :mod:`kilojoule._showcalc.labels`)
-    :param tex_before: raw LaTeX at the start of its first line, as
-        ``#[tex.before="…"]`` gives
-    :param tex_after: raw LaTeX at the end of its last line, outside a
-        box, as ``#[tex.after="…"]`` gives
-    :param tex_symbolic: raw LaTeX in place of the symbolic form of every
-        side after the first, as ``#[tex.symbolic="…"]`` gives
-    :param namespace: where to read values (default: where it's created)
-    :param solve: keep it for the solver too: ``kj.solve()``, or a later
-        ``%%kilojoule`` cell that solves, uses it with the others kept. By
-        default it's only shown. (To solve it at once, give it to
-        ``kj.solve(...)``.)
-    :param note: for a formula, put its name, source and note under it
-    :param symbols: for a formula, the notebook's expression for each of
-        its symbols, as text (``Re_D="Re_D_air"``, ``h_i="h[1]"``), or a
-        value; an option (``process="cooling"``) picks a case
+    Values are read when it's created, and reading them changes nothing:
+    a name with no value is shown as a symbol, and a call that might do
+    more than calculate isn't made (it shows as ``??``).
+
+    `text` can be a formula in place of text:
+    ``Equation(kj.formulas.hilpert, Re_D="Re_D_water", show="sn")`` shows
+    the formula with the notebook's names, and its note under it.
+
+    :param text: the equation, Python on each side of each ``=``; inside
+        brackets it can run over several lines. Or a formula from
+        ``kj.formulas``
+    :param show: the forms shown: ``"s"`` in symbols, ``"n"`` with the
+        known values in place, or ``"sn"`` for both (default: the
+        ``display.equation_show`` setting)
+    :param box: ``True`` boxes the last line
+    :param emph: ``True`` puts the last line in the emphasis style
+    :param hide: ``True`` doesn't show it; :meth:`display` still does
+    :param label: a label such as ``"eq:first-law"``, which numbers the
+        equation so text can refer to it
+    :param tex_before: LaTeX to put at the start of its first line
+    :param tex_after: LaTeX to put at the end of its last line, outside
+        a box
+    :param tex_symbolic: LaTeX to show in place of the symbolic form of
+        every side after the first
+    :param namespace: where to read the values (default: where it's
+        created)
+    :param solve: ``True`` keeps it for the solver too: ``kj.solve()``,
+        or a later ``%%kilojoule`` cell that solves, uses it with the
+        others kept
+    :param note: for a formula, ``False`` leaves out its name, source and
+        note
+    :param **symbols: for a formula, the notebook's expression for each
+        of its symbols, as text (``Re_D="Re_D_air"``, ``h_i="h[1]"``) or
+        as a value; an option (``process="cooling"``) picks a case
     :raises SyntaxError: if a side isn't a Python expression
     :raises ValueError: if `label` isn't a label, or a ``tex_`` argument
         is empty
-    :raises TypeError: if a ``tex_`` argument isn't a string
-
-    `text` can be a formula (:mod:`kilojoule.formulas`) in place of the
-    text: ``Equation(formulas.hilpert, Re_D="Re_D_water", show="sn")``
-    shows it with the notebook's names, its note under it.
+    :raises TypeError: if a ``tex_`` argument isn't text
     """
 
     #: the stages it can show
@@ -98,21 +105,21 @@ class Equation:
 
     def __init__(
         self,
-        text: str,
+        text: str | Formula,
         *,
-        show=None,
-        box=False,
-        emph=False,
-        hide=False,
-        label=None,
-        tex_before=None,
-        tex_after=None,
-        tex_symbolic=None,
-        namespace=None,
-        solve=False,
-        note=True,
-        **symbols,
-    ):
+        show: str | None = None,
+        box: bool = False,
+        emph: bool = False,
+        hide: bool = False,
+        label: str | None = None,
+        tex_before: str | None = None,
+        tex_after: str | None = None,
+        tex_symbolic: str | None = None,
+        namespace: dict | None = None,
+        solve: bool = False,
+        note: bool = True,
+        **symbols: Any,
+    ) -> None:
         formula = text if getattr(text, "_kj_formula", False) else None
         if formula is None and symbols:
             raise TypeError(f"Equation() got an unexpected keyword argument {next(iter(symbols))!r}")
@@ -242,14 +249,16 @@ class Equation:
             getattr(self, "relations", None),
         )
 
-    def markdown(self, show=None, box=None, emph=None) -> str:
-        """The Markdown block that shows it: its rows in
-        ``display.math_latex_environment``, between ``display.math_delim_*``
+    def markdown(self, show: str | None = None, box: bool | None = None, emph: bool | None = None) -> str:
+        """The equation as Markdown, as a notebook shows it
 
-        :param show: the stages (default: the ones shown)
-        :param box: box the last row (default: as given when created)
-        :param emph: put the last row in the ``emphasis`` style (default:
-            as given when created)
+        :param show: the forms to include, ``"s"``, ``"n"`` or ``"sn"``
+            (default: the ones it shows)
+        :param box: whether to box the last line (default: as it was
+            created)
+        :param emph: whether to put the last line in the emphasis style
+            (default: as it was created)
+        :returns: the Markdown, with the equation as LaTeX math
         """
         stages = _equations.letters(show) if show is not None else None
         return self._block(self._plain_rows(stages), box, emph)
@@ -270,8 +279,9 @@ class Equation:
             markdown = f"{markdown}\n\n{self.note}"
         return markdown
 
-    def display(self):
-        """Show it, as a cell's output (outside IPython, print it)"""
+    def display(self) -> None:
+        """Show the equation as a cell's output; outside a notebook, print
+        its Markdown"""
         shell = _package.get_ipython()
         if shell is None:
             print(self.markdown())
@@ -366,29 +376,32 @@ class _CheckedEquation(Equation):
         return f"<equation {self.text}>"
 
 
+# roadmap feature 7
 class Text:
-    """Text with live values, from any cell: a template string
-    (``t"…"``) rendered as ``%%kilojoule`` renders one (roadmap feature 7)::
+    """Text with values in it, from any cell: a template string
+    (``t"…"``), shown as a ``%%kilojoule`` cell shows one::
 
         Text(t"The exit temperature {T[2]=} is below the limit {T_max}.")
 
-    ``{x}`` is the value as a result is shown, ``{x=}`` the symbol and the
-    value, and a format spec gives significant figures and a unit
-    (``{p:.3 kPa}``); see :mod:`kilojoule._showcalc.text`. In a plain cell
-    it's shown where it's created, once even when it ends the cell, as
-    :class:`Equation` is; in a ``%%kilojoule`` cell it's part of the
-    cell's output. Outside IPython its Markdown is printed. ``str()``
+    ``{x}`` is the value as a result is shown, and ``{x=}`` the symbol and
+    the value. After a colon come the significant figures and a unit:
+    ``{p:.3 kPa}``.
+
+    In a plain cell it's shown where it's created, once, even when it
+    ends the cell. In a ``%%kilojoule`` cell it's part of the cell's
+    output. Outside a notebook its Markdown is printed, and ``str()``
     gives the Markdown.
 
-    :param template: a template string; plain text (a ``str``) is taken
-        as Markdown, as it is
-    :param hide: don't show it (``display()`` or ``.display()`` still do)
-    :param namespace: where ``{x=}`` symbols' names are looked up
-        (default: where it's created)
-    :raises ValueError: for a format spec kilojoule can't read
+    :param template: a template string. Plain text is taken as Markdown,
+        as it is
+    :param hide: ``True`` doesn't show it; :meth:`display` still does
+    :param namespace: where the names in ``{x=}`` are looked up (default:
+        where it's created)
+    :raises ValueError: for what follows a colon, if kiloJoule can't read
+        it
     """
 
-    def __init__(self, template, *, hide=False, namespace=None):
+    def __init__(self, template: Template | str, *, hide: bool = False, namespace: dict | None = None) -> None:
         if namespace is None:
             frame = sys._getframe(1)
             try:
@@ -405,8 +418,9 @@ class Text:
         if not hide and not _in_calculations.get():
             self.display()
 
-    def display(self):
-        """Show it, as a cell's output (outside IPython, print it)"""
+    def display(self) -> None:
+        """Show the text as a cell's output; outside a notebook, print its
+        Markdown"""
         shell = _package.get_ipython()
         if shell is None:
             print(self.markdown)

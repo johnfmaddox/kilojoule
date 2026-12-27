@@ -113,16 +113,19 @@ class _Notes:
         self.found.append((str(message), at, severity, part))
 
 
-def check(path, text=None) -> List[Finding]:
-    """What's wrong with a ``kilojoule.toml``, ``bank.toml``, ``problem.toml``
-    or ``grading.toml``, or with a course or assignment file, in the order
-    it's in the file
+def check(path: str | Path, text: str | None = None) -> List[Finding]:
+    """What's wrong with a settings file
 
-    :param path: the file. It needn't exist if `text` is given: the
-        folder it's in still counts
-    :param text: what it says, if that isn't saved yet
-    :returns: a list of :class:`Finding`, empty if all is well
-    :raises ValueError: if it isn't one of :data:`FILES`
+    It reads a ``kilojoule.toml``, ``bank.toml``, ``problem.toml`` or
+    ``grading.toml``, or a course or assignment file.
+
+    :param path: the file. It needn't exist if `text` is given, but the
+        folder it's in still matters
+    :param text: what the file says, when that isn't saved yet
+    :returns: what's wrong, in the order it's in the file; an empty list
+        if nothing is
+    :raises ValueError: if it isn't one of the files named in
+        :data:`FILES`
     """
     path = Path(path).absolute()
     markdown = path.suffix.lower() == ".md"
@@ -564,11 +567,12 @@ class SettingsFile:
     findings: List[Finding] = field(default_factory=list)
 
 
-def files(folder=None) -> List[SettingsFile]:
-    """The ``kilojoule.toml`` files that apply to the notebooks in
-    `folder`, nearest first and the user's own last
+def files(folder: str | Path | None = None) -> List[SettingsFile]:
+    """The ``kilojoule.toml`` files that apply to a folder's notebooks
 
-    :param folder: Default value = None, the working folder
+    :param folder: the folder (default: the one you're working in)
+    :returns: the files, the nearest to the folder first and your own
+        last
     """
     return [read(path) for path in definition_files(folder)]
 
@@ -1051,10 +1055,12 @@ units = { system = "kSI", T = "degC" }
 """
 
 
-def template(own=False) -> str:
+def template(own: bool = False) -> str:
     """The text of a new ``kilojoule.toml``, with its settings explained
 
-    :param own: the user's own, not a course's
+    :param own: ``True`` for your own settings file, ``False`` for a
+        course's
+    :returns: the text, to save as ``kilojoule.toml``
     """
     return _OWN if own else _COURSE
 

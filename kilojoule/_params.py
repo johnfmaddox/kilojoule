@@ -34,6 +34,8 @@
     folder or a folder above it, or in a file the notebook names.
 """
 
+from __future__ import annotations
+
 import contextlib
 import copy
 import difflib
@@ -43,7 +45,7 @@ import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 __all__ = ["params", "Parameters", "ParameterError", "config_dir", "user_config_file"]
 
@@ -665,7 +667,14 @@ _SECTIONS = {
 
 
 class Parameters:
-    """kiloJoule's settings, by dotted key (:data:`params`)"""
+    """kiloJoule's settings, read and changed by name
+
+    ``kj.params`` is the one object of this class. A setting's name is
+    its section, a dot and its key:
+    ``kj.params["display.significant_figures"]`` reads one, and assigning
+    to it changes it until ``kj.setup()`` runs again. :meth:`describe`
+    lists every setting.
+    """
 
     def __init__(self):
         self._spec = None
@@ -692,8 +701,12 @@ class Parameters:
             self._spec = _parameters()
         return self._spec
 
-    def keys(self):
-        """Every fixed key, then each free section by name"""
+    def keys(self) -> list[str]:
+        """The name of every setting, then of each section that takes
+        entries of your own (``names``, ``abbreviations``, ``matplotlib``)
+
+        :returns: the names, in the order :meth:`describe` lists them
+        """
         return [*self._parameters, *_SECTIONS]
 
     def __iter__(self):
@@ -825,16 +838,24 @@ class Parameters:
         default = self._parameters[key].default
         return default() if callable(default) else copy.copy(default)
 
-    def defaults(self):
-        """The built-in value of every key, a free section as a dict"""
+    def defaults(self) -> dict[str, Any]:
+        """The value kiloJoule gives every setting before a notebook or a
+        settings file changes it
+
+        :returns: each setting's value, by name; a section that takes
+            entries of your own is a dict
+        """
         result = {key: self._default(key) for key in self._parameters}
         result.update({name: section.defaults() for name, section in _SECTIONS.items()})
         return result
 
-    def changed(self):
-        """The settings that differ from the built-in defaults, by
-        dotted key (a free section's entries one by one; an entry
-        removed from its defaults is shown as ``None``)"""
+    def changed(self) -> dict[str, Any]:
+        """The settings that differ from kiloJoule's own values
+
+        :returns: each changed setting's value, by name. The entries of a
+            section that takes your own are listed one by one, and an
+            entry removed from kiloJoule's own is ``None``
+        """
         result = {key: self[key] for key in self._parameters if self[key] != self._default(key)}
         for name, section in _SECTIONS.items():
             entries, defaults = self._entries(name), section.defaults()
@@ -842,14 +863,18 @@ class Parameters:
             result.update({f"{name}.{k}": None for k in defaults if k not in entries})
         return result
 
-    def update(self, settings=None, /, **sections):
-        """Change several settings. A dict-valued setting (``names``,
-        ``properties.aliases``, ...) is merged: its entries are added
-        or replaced, and an entry set to ``None`` is removed.
+    def update(self, settings: dict[str, Any] | None = None, /, **sections: dict[str, Any]) -> None:
+        """Change several settings at once
 
-        :param settings: a dict of dotted key: value
-        :param sections: a section's settings as a dict, e.g.
+        A setting that holds a dict (``names``, ``properties.aliases``)
+        is merged: its entries are added or replaced, and an entry set to
+        ``None`` is removed.
+
+        :param settings: the settings to change, as a dict of name: value
+        :param **sections: a section's settings as a dict:
             ``display={"significant_figures": 4}``
+        :raises ParameterError: for a setting that doesn't exist, or a
+            value it can't take
         """
         flat = _flatten(settings, sections)
         # check everything before changing anything
@@ -858,12 +883,14 @@ class Parameters:
         for key, value in flat.items():
             self._write(key, value, merge=True)
 
-    def reset(self, user_file=True):
-        """Return every setting to its default, then apply the display
-        sections of the user's own file (:func:`user_config_file`)
+    def reset(self, user_file: bool = True) -> Path | None:
+        """Put every setting back to kiloJoule's own value, then apply the
+        display settings of your own ``kilojoule.toml``
 
-        :param user_file: apply the user's file (Default value = True)
-        :returns: the user's file, if one was applied
+        ``kj.setup()`` does this each time it runs.
+
+        :param user_file: ``False`` leaves your own settings file out
+        :returns: your settings file, if it was applied
         """
         for key in self._parameters:
             self._write(key, self._default(key), merge=False)
@@ -877,12 +904,16 @@ class Parameters:
         return path
 
     @contextlib.contextmanager
-    def context(self, settings=None, /, **sections):
-        """Change settings for one block, as :meth:`update` does, and
-        put them back afterwards::
+    def context(self, settings: dict[str, Any] | None = None, /, **sections: dict[str, Any]) -> Iterator[Parameters]:
+        """Change settings for one block of code, and put them back
+        when it ends::
 
-            with params.context(display={"significant_figures": 3}):
+            with kj.params.context(display={"significant_figures": 3}):
                 ...
+
+        :param settings: the settings to change, as a dict of name: value
+        :param **sections: a section's settings as a dict, as
+            :meth:`update` takes them
         """
         saved = self._snapshot()
         try:
@@ -906,11 +937,12 @@ class Parameters:
         if key.partition(".")[0] == "matplotlib":
             _apply_matplotlib()
 
-    def describe(self, key=None):
-        """What a setting is for, or a list of every setting
+    def describe(self, key: str | None = None) -> str:
+        """What a setting is for, with its value now and kiloJoule's own
 
-        :param key: a dotted key (Default value = None, every setting)
-        :returns: text
+        :param key: the setting's name, such as ``"solver.time_limit"``
+            (default: every setting, one a line)
+        :returns: the description, as text to print
         """
         if key is not None:
             kind, where = self._locate(key)

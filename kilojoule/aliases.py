@@ -45,6 +45,8 @@
     argument or from a profile the notebook names.)
 """
 
+from __future__ import annotations
+
 import difflib
 import inspect
 import keyword
@@ -167,13 +169,14 @@ _session = dict(DEFAULTS)
 _classes = []  # property classes, which get the fixed short names
 
 
-def canonical(name, aliases=None):
-    """The full name that `name` stands for, or ``None``
+def canonical(name: str, aliases: dict[str, str | None] | None = None) -> str | None:
+    """The full name of the property that a name stands for
 
-    :param name: a full name, fixed short name or shortcut
-    :param aliases: an object's own shortcuts, which take precedence
-        over the session's (Default value = None)
-    :returns: the full name, e.g. ``"thermal_conductivity"`` for ``"k"``
+    :param name: a full name, a fixed short name or a shortcut
+    :param aliases: a property object's own shortcuts, which come before
+        the notebook's
+    :returns: the full name, such as ``"thermal_conductivity"`` for
+        ``"k"``, or ``None`` if the name stands for no property
     """
     if name in _NAMES:
         return name
@@ -184,17 +187,19 @@ def canonical(name, aliases=None):
     return _session.get(name)
 
 
-def set(**shortcuts):  # noqa: A001 -- aliases.set(...) reads as intended
-    """Set shortcuts for every property object in this session
+def set(**shortcuts: str | None) -> None:  # noqa: A001 -- aliases.set(...) reads as intended
+    """Set shortcuts for every property object in the notebook
 
-    ``aliases.set(conductivity="electrical_conductivity")`` makes
-    ``conductivity`` the electrical conductivity; ``aliases.set(k=None)``
-    removes the shortcut ``k``. A shortcut can't take a full name, a
-    fixed short name or the name of another attribute of a property
-    object. :func:`reset` restores kiloJoule's defaults.
+    ``kj.aliases.set(conductivity="electrical_conductivity")`` makes
+    ``conductivity`` the electrical conductivity, and
+    ``kj.aliases.set(k=None)`` removes the shortcut ``k``. A shortcut
+    can't be a full name, a fixed short name or the name of another
+    attribute of a property object. :func:`reset` puts kiloJoule's own
+    shortcuts back.
 
-    :param shortcuts: ``shortcut="full_name"``, or ``shortcut=None`` to remove it
-    :raises ValueError: for a name a shortcut can't take, or a property
+    :param **shortcuts: ``shortcut="full_name"``, or ``shortcut=None`` to
+        remove it
+    :raises ValueError: for a name a shortcut can't have, or a property
         kiloJoule doesn't have
     """
     checked = _checked(shortcuts)
@@ -205,16 +210,16 @@ def set(**shortcuts):  # noqa: A001 -- aliases.set(...) reads as intended
             _session[shortcut] = name
 
 
-def reset():
-    """Restore kiloJoule's default shortcuts (:data:`DEFAULTS`)"""
+def reset() -> None:
+    """Put kiloJoule's own shortcuts back (:data:`DEFAULTS`)"""
     _session.clear()
     _session.update(DEFAULTS)
 
 
-def current():
-    """The shortcuts in effect in this session
+def current() -> dict[str, str]:
+    """The shortcuts in effect in the notebook
 
-    :returns: a dict of shortcut: full name
+    :returns: each shortcut's full name, by shortcut
     """
     return dict(_session)
 

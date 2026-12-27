@@ -51,12 +51,18 @@
     fluid in the session, isn't used.
 """
 
+from __future__ import annotations
+
 import functools
 import math
 import re
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from .common import MissingPropertyError
+
+if TYPE_CHECKING:
+    from .substances import Substance
 
 __all__ = ["Convention", "ConventionError", "get", "BUILT_IN", "describe"]
 
@@ -112,8 +118,19 @@ _NATIVE, _COOLPROP, _FORMATION = ("native",), ("coolprop",), ("formation",)
 
 @dataclass(frozen=True)
 class Convention:
-    """A convention: a base (one of :data:`BUILT_IN`) and choices for
-    some substances, by registry id"""
+    """Where enthalpy and entropy are zero, for every substance
+
+    A notebook chooses one by name, ``kj.setup(convention="formation")``,
+    and a ``kilojoule.toml`` can define more.
+
+    :ivar name: the convention's name
+    :ivar base: the built-in convention it starts from: ``"standard"``,
+        ``"formation"`` or ``"legacy"``
+    :ivar entries: the substances it treats differently from its base,
+        each with its own reference state
+    :ivar path: the settings file that defines it, or ``None`` for a
+        built-in one
+    """
 
     name: str
     base: str = "standard"
@@ -148,13 +165,16 @@ _BUILT_IN = {name: Convention(name, name) for name in BUILT_IN}
 _session = {}
 
 
-def get(name=None):
-    """The :class:`Convention` called `name`
+def get(name: str | Convention | None = None) -> Convention:
+    """A convention, by its name
 
-    :param name: a built-in name, one defined in a ``kilojoule.toml``,
-        or a :class:`Convention` (Default value = None: the session's,
-        ``params["properties.convention"]``)
-    :raises ConventionError: if no file defines it, or it can't be read
+    :param name: a built-in name (``"standard"``, ``"formation"``,
+        ``"legacy"``), a name a ``kilojoule.toml`` defines, or a
+        :class:`Convention`, which is returned as it is (default: the
+        notebook's, the ``properties.convention`` setting)
+    :returns: the convention
+    :raises ConventionError: if no settings file defines the name, or
+        its definition can't be read
     """
     if isinstance(name, Convention):
         return name
@@ -290,8 +310,15 @@ def parse(name, definition, path=None):
     return Convention(name, base, tuple(entries), str(path) if path else None)
 
 
-def describe(substance, convention):
-    """Where `substance`'s h and s are zero under `convention`, in words"""
+def describe(substance: Substance, convention: Convention) -> str:
+    """Where a substance's enthalpy and entropy are zero under a
+    convention, in words
+
+    :param substance: the substance, from :func:`kilojoule.substances.get`
+    :param convention: the convention, from :func:`get`
+    :returns: a phrase such as ``"h includes the enthalpy of formation, s
+        is absolute (1 bar)"``
+    """
     choice = convention.choice(substance)
     if choice == _NATIVE:
         return "each module's own zero (legacy)"

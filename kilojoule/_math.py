@@ -11,6 +11,8 @@
     (``sin(Quantity(30, "deg"))`` is 0.5), so they are numpy's.
 """
 
+from __future__ import annotations
+
 from math import e
 
 import numpy as np
@@ -35,22 +37,38 @@ from numpy import (
 )
 
 from kilojoule._lazy import scipy
+from kilojoule.units import Quantity
 
 ln = log
 
 
-def sec(angle):
-    """Secant, 1/cos(angle)"""
+def sec(angle: Quantity | float) -> Quantity | float:
+    """Secant, 1/cos(angle)
+
+    :param angle: the angle, as a quantity in degrees or radians, or a
+        number in radians
+    :returns: the secant
+    """
     return 1 / np.cos(angle)
 
 
-def csc(angle):
-    """Cosecant, 1/sin(angle)"""
+def csc(angle: Quantity | float) -> Quantity | float:
+    """Cosecant, 1/sin(angle)
+
+    :param angle: the angle, as a quantity in degrees or radians, or a
+        number in radians
+    :returns: the cosecant
+    """
     return 1 / np.sin(angle)
 
 
-def cot(angle):
-    """Cotangent, 1/tan(angle)"""
+def cot(angle: Quantity | float) -> Quantity | float:
+    """Cotangent, 1/tan(angle)
+
+    :param angle: the angle, as a quantity in degrees or radians, or a
+        number in radians
+    :returns: the cotangent
+    """
     return 1 / np.tan(angle)
 
 
@@ -65,84 +83,164 @@ def _dimensionless(x):
     return x
 
 
-def I_0(x):
-    """Modified Bessel function of the first kind, order 0"""
+def I_0(x: Quantity | float) -> float | np.ndarray:
+    """Modified Bessel function of the first kind, order 0
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.iv(0, _dimensionless(x))
 
 
-def I_1(x):
-    """Modified Bessel function of the first kind, order 1"""
+def I_1(x: Quantity | float) -> float | np.ndarray:
+    """Modified Bessel function of the first kind, order 1
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.iv(1, _dimensionless(x))
 
 
-def I_2(x):
-    """Modified Bessel function of the first kind, order 2"""
+def I_2(x: Quantity | float) -> float | np.ndarray:
+    """Modified Bessel function of the first kind, order 2
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.iv(2, _dimensionless(x))
 
 
-def K_0(x):
-    """Modified Bessel function of the second kind, order 0"""
+def K_0(x: Quantity | float) -> float | np.ndarray:
+    """Modified Bessel function of the second kind, order 0
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.kv(0, _dimensionless(x))
 
 
-def K_1(x):
-    """Modified Bessel function of the second kind, order 1"""
+def K_1(x: Quantity | float) -> float | np.ndarray:
+    """Modified Bessel function of the second kind, order 1
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.kv(1, _dimensionless(x))
 
 
-def J_0(x):
-    """Bessel function of the first kind, order 0"""
+def J_0(x: Quantity | float) -> float | np.ndarray:
+    """Bessel function of the first kind, order 0
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.jv(0, _dimensionless(x))
 
 
-def J_1(x):
-    """Bessel function of the first kind, order 1"""
+def J_1(x: Quantity | float) -> float | np.ndarray:
+    """Bessel function of the first kind, order 1
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.jv(1, _dimensionless(x))
 
 
-def Y_0(x):
-    """Bessel function of the second kind, order 0"""
+def Y_0(x: Quantity | float) -> float | np.ndarray:
+    """Bessel function of the second kind, order 0
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.yv(0, _dimensionless(x))
 
 
-def Y_1(x):
-    """Bessel function of the second kind, order 1"""
+def Y_1(x: Quantity | float) -> float | np.ndarray:
+    """Bessel function of the second kind, order 1
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.yv(1, _dimensionless(x))
 
 
-def erf(x):
-    """The error function"""
+def erf(x: Quantity | float) -> float | np.ndarray:
+    """The error function
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.erf(_dimensionless(x))
 
 
-def erfc(x):
-    """The complementary error function, 1 - erf(x)"""
+def erfc(x: Quantity | float) -> float | np.ndarray:
+    """The complementary error function, 1 - erf(x)
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.erfc(_dimensionless(x))
 
 
-def erfinv(y):
-    """The inverse error function: the x for which erf(x) = y"""
+def erfinv(y: Quantity | float) -> float | np.ndarray:
+    """The inverse error function: the x for which erf(x) = y
+
+    :param y: the error function's value, between -1 and 1
+    :returns: x, an array of them for an array
+    """
     return scipy.special.erfinv(_dimensionless(y))
 
 
-def ierfc(x):
+def ierfc(x: Quantity | float) -> float | np.ndarray:
     """The integral of the complementary error function from x to
-    infinity, exp(-x²)/√π - x erfc(x), as in a semi-infinite solid with a
-    constant surface heat flux"""
+    infinity, exp(-x²)/√π - x erfc(x)
+
+    It appears in the temperature of a semi-infinite solid with a
+    constant heat flux at its surface.
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     x = _dimensionless(x)
     return np.exp(-np.square(x)) / np.sqrt(np.pi) - x * scipy.special.erfc(x)
 
 
-def Gamma(x):
-    """The gamma function, Γ(x) = (x - 1)! for a whole number x. Not
-    ``gamma``, which is the heat capacity ratio column"""
+def Gamma(x: Quantity | float) -> float | np.ndarray:
+    """The gamma function, Γ(x), which is (x - 1)! for a whole number x
+
+    It's written with a capital: ``gamma`` is the ratio of specific
+    heats.
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.gamma(_dimensionless(x))
 
 
-def exp1(x):
-    """The exponential integral E₁(x), the integral of exp(-t)/t from x to
-    infinity, as in the line-source solution for a well or a probe. Named
-    as scipy names it: ``E_1`` would be the energy at state 1"""
+def exp1(x: Quantity | float) -> float | np.ndarray:
+    """The exponential integral E₁(x), the integral of exp(-t)/t from x
+    to infinity
+
+    It appears in the line-source solution for a well or a probe. The
+    name is SciPy's: ``E_1`` would read as the energy of state 1.
+
+    :param x: where to evaluate it: a number, or a quantity whose units
+        cancel
+    :returns: its value there, an array of them for an array
+    """
     return scipy.special.exp1(_dimensionless(x))
 
 
@@ -150,12 +248,19 @@ def exp1(x):
 _C_2 = 14387.768775
 
 
-def blackbody_fraction(lambda_T):
+def blackbody_fraction(lambda_T: Quantity | float) -> float | np.ndarray:
     """The fraction of a blackbody's emission at wavelengths shorter than
-    λ, F(0→λ), which depends on λT alone (Planck's law integrated, as
-    Bergman's Table 12.2 lists it). Give λT as a quantity (any length
-    times a temperature) or a number in μm·K. The band from λ₁ to λ₂ is
-    ``blackbody_fraction(λ₂ T) - blackbody_fraction(λ₁ T)``."""
+    λ, F(0→λ)
+
+    It depends on the product λT alone, and is the value a textbook's
+    table of blackbody radiation functions lists. The fraction in the
+    band from λ₁ to λ₂ is
+    ``blackbody_fraction(λ₂*T) - blackbody_fraction(λ₁*T)``.
+
+    :param lambda_T: the wavelength times the temperature: a quantity (a
+        length times a temperature, in any units), or a number in μm·K
+    :returns: the fraction, from 0 to 1; an array of them for an array
+    """
     if hasattr(lambda_T, "magnitude") and hasattr(lambda_T, "to"):
         lambda_T = lambda_T.to("micrometer*K").magnitude
     lambda_T = np.asarray(lambda_T, dtype=float)

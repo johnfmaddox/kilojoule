@@ -1,7 +1,11 @@
 """What a cell ends with: the values it defined (:class:`Quantities`) and
 the tables it filled (:class:`QuantityTables`, :class:`Summary`)"""
 
+from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING, Any, Sequence
+
 from IPython.display import Latex
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
@@ -11,6 +15,9 @@ from ..units import Quantity, Measurement
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
 from ._latex import to_latex, to_numeric
 from .._showcalc import unknowns as _unknowns
+
+if TYPE_CHECKING:
+    from ..organization import ColumnRange
 
 class QuantityTables:
     """Display every `QuantityTable` found in a namespace"""
@@ -164,31 +171,40 @@ class Quantities:
 
 
 class Summary:
-    """Display all quantities and QuantityTables in namespace
+    """List the notebook's values, and show its states and processes
+    tables::
 
-    If a list of variables is provided, display only those variables,
-    otherwise display all quantities defined in the namespace.
+        kj.Summary();                           # every value, then the tables
+        kj.Summary(["T_2", "Qdot"], style="box")
+        kj.Summary(h[1:4], n_col=4)
+
+    In a plain cell, end the line with a semicolon, so the notebook
+    doesn't also print what the call returns.
+
+    :param variables: the values to list: their names as text, or a range
+        of a column, such as ``h[1:4]`` (default: every value the
+        notebook has, and its tables)
+    :param n_col: how many values go on a row (default: 1 for the values
+        you name, 3 for all of them)
+    :param namespace: where to find the values (default: the notebook)
+    :param style: ``"box"`` boxes each value, as for an answer
+    :param show: whether to show it now (default: yes, except in a
+        ``%%kilojoule`` cell, which shows it in its own output)
+    :param verbose: ``True`` prints debugging information
+    :param **kwargs: when `variables` isn't given, options passed on to
+        each table's ``display()``
     """
 
     def __init__(
         self,
-        variables=None,
-        n_col=None,
-        namespace=None,
-        style=None,
-        show=None,
-        verbose=False,
-        **kwargs,
-    ):
-        """
-        :param variables: names of the variables to display (Default value = None, displays every `Quantity` plus every `QuantityTable` found in `namespace`)
-        :param n_col: number of `symbol = value` entries per row, passed to :class:`Quantities` (Default value = None, 1 if `variables` given else 3)
-        :param namespace: namespace to look variables/tables up in (Default value = None, uses the caller's namespace)
-        :param style: one of "box"/"boxed"/"sol"/"solution" to box each value, or `None` for no boxing (Default value = None)
-        :param show: display immediately (Default value = None, defaults to `False` if called from inside a :class:`Calculations` cell, else `True`)
-        :param verbose: print debug information (Default value = False)
-        :param **kwargs: passed through to :class:`Quantities`/:class:`QuantityTables` (only when `variables` is not given)
-        """
+        variables: Sequence[str] | ColumnRange | None = None,
+        n_col: int | None = None,
+        namespace: dict | None = None,
+        style: str | None = None,
+        show: bool | None = None,
+        verbose: bool = False,
+        **kwargs: Any,
+    ) -> None:
         if show is None:
             show = not _in_calculations.get()
         self.namespace = get_caller_namespace() if namespace is None else namespace

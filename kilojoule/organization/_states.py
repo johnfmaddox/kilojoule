@@ -1,12 +1,15 @@
 """The states table (:class:`QuantityTable`)"""
 
+from __future__ import annotations
+
 import pint
 from IPython.display import display, HTML
 import re
 import html
 import numbers
 from collections import Counter, defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from .. import organization as _package  # its settings are read where they're used, so a new value takes effect
 from ..units import Quantity, units_text, substances_of, with_substance, without_substance, lookup_substance
@@ -22,8 +25,11 @@ from ._columns import (
 )
 
 class FixReport(str):
-    """What :meth:`QuantityTable.fix` did, as Markdown with the state's
-    row: ``%%kilojoule`` shows it, and so does a plain cell"""
+    """What :meth:`QuantityTable.fix` did: the state's row, with the
+    properties it used and any it couldn't find
+
+    A cell that ends with it shows it, and so does a ``%%kilojoule`` cell.
+    """
 
     def _repr_markdown_(self):
         return str(self)
@@ -98,46 +104,43 @@ class _Columns(Mapping):
 
 
 class QuantityTable:
-    """A table of thermodynamic states (rows) by property (columns), backed
-    by a :class:`Column` per column.
+    """A table of states: a row for each state and a column for each
+    property
 
-    States are keyed by an ID string (e.g. `"1"`, `"2"`), set via
-    `table[state, property] = value`; a whole state's properties are read
-    back as a dict via `table[state]`. Supports rendering as a pandas
-    DataFrame or HTML table (:meth:`to_pandas`/:meth:`display`), and
-    filling in a state's unknown properties from a property source given
-    enough independent properties (:meth:`fix`).
+    ``kj.states`` is the notebook's table, made by ``kj.setup()``. An
+    entry is written and read through its column: ``T[1] = Quantity(300,
+    "K")``, ``h[2]``. A state's name is a number or text (``"2s"``).
+    :meth:`fix` looks up a state's other properties from the ones it has,
+    and :meth:`display` shows the table.
+
+    :param properties: the columns to start with: a list of names, with
+        units from `unit_system`, or a dict of name: units (default: no
+        columns; :meth:`add_property` adds them)
+    :param property_source: the property object :meth:`fix` uses when it
+        isn't given one
+    :param unit_system: the unit system that gives a column its units
+        when you don't, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"``
+    :param add_to_namespace: ``True`` makes each column a name where the
+        table is created; a dict puts the columns in it
     """
 
     column_class = Column
     """The class of the columns :meth:`add_property` makes"""
 
     @property
-    def caption(self):
-        """The caption :meth:`display` shows, `default_table_caption`"""
+    def caption(self) -> str:
+        """The caption :meth:`display` puts above the table: the
+        ``display.table_caption`` setting"""
         return _package.default_table_caption
 
     def __init__(
         self,
         # properties=default_property_dict,
-        properties=None,
-        property_source=None,
-        unit_system="kSI_C",
-        add_to_namespace=None,
-    ):
-        """
-        :param properties: columns to create up front -- a list/tuple of
-            property symbols (units inferred from `unit_system`), or a dict
-            of `{symbol: units}` (Default value = None, no columns; use
-            :meth:`add_property` or `table[state, prop] = value` to add them later)
-        :param property_source: default property source used by :meth:`fix`
-            when not given explicitly (Default value = None)
-        :param unit_system: unit system used to infer units for `properties`
-            given as a list/tuple, and for columns added later without
-            explicit units -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = "kSI_C")
-        :param add_to_namespace: if given, also bind each column as a
-            variable in this namespace (or the caller's namespace if `True`) (Default value = None)
-        """
+        properties: Sequence[str] | dict[str, str] | None = None,
+        property_source: Any = None,
+        unit_system: str = "kSI_C",
+        add_to_namespace: bool | dict | None = None,
+    ) -> None:
         self._shown = []  # the names of the columns shown, in order
         self.dict = {}
         self._removed = set()  # columns remove_property() took out
@@ -169,10 +172,10 @@ class QuantityTable:
             raise ValueError("Expected properties to be a list, tuple, or dict")
 
     @property
-    def columns(self):
-        """The columns shown, in order, by name: ``states.columns['T']`` is
-        the T column, and ``for name in states.columns`` gives their names
-        (D36)"""
+    def columns(self) -> Mapping[str, Column]:  # D36
+        """The columns the table shows, in order, by name:
+        ``kj.states.columns["T"]`` is the T column, and ``for name in
+        kj.states.columns`` gives their names"""
         return _Columns(self)
 
     properties = columns
@@ -197,16 +200,21 @@ class QuantityTable:
             namespace[column] = self.dict[column]
 
     def add_property(
-        self, property, units=None, unit_system=None, add_to_namespace=None
-    ):
-        """Add a new (initially empty) column to the table
+        self, property: str, units: str | None = None, unit_system: str | None = None,
+        add_to_namespace: bool | dict | None = None,
+    ) -> Column:
+        """Add a column to the table::
 
-        :param property: property symbol for the new column
-        :param units: units for the column (Default value = None, inferred from `unit_system`/`property` if not given)
-        :param unit_system: unit system to infer units from if `units` is not given -- by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None, falls back to `self.unit_system`)
-        :param add_to_namespace: if given, also bind the new column as a
-            variable in this namespace (or the caller's namespace if `True`) (Default value = None)
-        :returns: the new column's `Column`
+            kj.states.add_property("Alt", "ft")
+
+        :param property: the column's name, as calculations write it
+        :param units: the column's units (default: the unit system's for
+            a name it knows)
+        :param unit_system: the unit system to take the units from, by
+            name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the table's)
+        :param add_to_namespace: ``True`` makes the column a name where
+            this is called; a dict puts the column in it
+        :returns: the column
         """
         property = str(property)
         if property in self.dict:
@@ -510,14 +518,13 @@ class QuantityTable:
         basis = _basis(current)
         return value if basis is None else with_substance(value, basis)
 
-    def remove_property(self, property):
-        """Remove a column from `self.columns` (silently a no-op if not present)
+    def remove_property(self, property: str) -> None:
+        """Take a column out of the table, so it's no longer shown
 
-        .. note:: only removes the name from `self.columns` -- the
-           underlying `Column` is left in `self.dict`, just no longer
-           iterated over.
+        Its values are kept, and :meth:`add_property` brings it back.
+        Nothing happens if the table doesn't show the column.
 
-        :param property: property symbol of the column to remove
+        :param property: the column's name
         """
         property = str(property)
         try:
@@ -540,38 +547,33 @@ class QuantityTable:
 
     def display(
         self,
-        *args,
-        row=None,
-        rows=None,
-        dropna=True,
-        show=True,
-        transpose=False,
-        caption=None,
-        decimals=None,
-        **kwargs,
-    ):
-        """Render the table (or one state's row) as HTML
+        *args: Any,
+        row: str | int | None = None,
+        rows: Any = None,
+        dropna: bool = True,
+        show: bool = True,
+        transpose: bool = False,
+        caption: str | bool | None = None,
+        decimals: int | dict[str, int] | None = None,
+        **kwargs: Any,
+    ) -> str:
+        """Show the table, or one state's row
 
-        :param *args: passed through to :meth:`to_pandas`
-        :param row: render only this state's row (Default value = None, renders the full table)
-        :param rows: currently unused (Default value = None)
-        :param dropna: drop columns that are entirely empty (Default value = True)
-        :param show: display the HTML immediately (Default value = True)
-        :param transpose: transpose the table before rendering (Default value = False)
-        :param caption: caption shown above the table, via a native HTML
-            ``<caption>`` element -- also what
-            :func:`kilojoule.export._pdf.html_table_to_latex` reads back
-            out to caption the same table in the PDF export, so the two
-            stay in sync automatically (Default value = None, uses
-            `default_table_caption`; pass `False`/`""` for no caption)
-        :param decimals: decimal places per column -- an int for every
-            column, or a dict such as ``{"T": 1}`` for some (Default value =
-            None: each column's own `decimals` setting, else chosen from its
-            values by :func:`column_decimals`). Columns are formatted from
-            the whole table even when `row` is given, so a single state
-            matches the full table.
-        :param **kwargs: passed through to :meth:`to_pandas`, `DataFrame.transpose`, and `DataFrame.to_html`
-        :returns: the rendered HTML string
+        :param *args: passed on to :meth:`to_pandas`
+        :param row: a state, to show its row alone (default: every state)
+        :param rows: not used
+        :param dropna: ``False`` keeps the columns that have no values
+        :param show: ``False`` returns the table without showing it
+        :param transpose: ``True`` puts the states across the top
+        :param caption: the caption above the table; ``False`` or ``""``
+            for none (default: the ``display.table_caption`` setting)
+        :param decimals: decimal places: a number for every column, or a
+            dict for some, such as ``{"T": 1}`` (default: each column's
+            own ``decimals``, or chosen from its values). A single row is
+            formatted as it is in the whole table
+        :param **kwargs: passed on to :meth:`to_pandas`, and to pandas'
+            ``DataFrame.to_html``
+        :returns: the table as HTML
         """
         df = self.to_pandas(
             *args,
@@ -601,8 +603,11 @@ class QuantityTable:
             display(HTML(result))
         return result
 
-    def to_dict(self):
-        """Plain `{column: {state: value}}` nested dict of the table's contents"""
+    def to_dict(self) -> dict[str, dict[str, Quantity]]:
+        """The table's values as a dict of dicts
+
+        :returns: each column's values by state, by the column's name
+        """
         return {i: self.dict[i].dict for i in self._shown}
 
     def _atoi(self, text):
@@ -617,28 +622,27 @@ class QuantityTable:
 
     def to_pandas(
         self,
-        *args,
-        dropna=True,
-        plainstr=False,
-        formatted=False,
-        decimals=None,
-        **kwargs,
-    ):
-        """Render the table as a pandas DataFrame, magnitudes only (units moved
-        into the column headers) and rows sorted by natural state-ID order
+        *args: Any,
+        dropna: bool = True,
+        plainstr: bool = False,
+        formatted: bool = False,
+        decimals: int | dict[str, int] | None = None,
+        **kwargs: Any,
+    ) -> pd.DataFrame:
+        """The table as a pandas DataFrame of numbers, with each column's
+        units in its heading
 
-        :param *args: currently unused
-        :param dropna: drop columns that are entirely empty (Default value = True)
-        :param plainstr: use plain `"symbol [units]"` column headers instead of
-            LaTeX-rendered `"$symbol$ [units]"` (Default value = False)
-        :param formatted: return display strings instead of numbers: each
-            column with a fixed number of decimal places, missing values as
-            ``-`` (Default value = False)
-        :param decimals: with `formatted`, decimal places per column -- an
-            int, or a dict such as ``{"T": 1}`` (Default value = None, see
-            :meth:`display`)
-        :param **kwargs: currently unused
-        :returns: the resulting DataFrame
+        :param *args: not used
+        :param dropna: ``False`` keeps the columns that have no values
+        :param plainstr: ``True`` writes the headings as plain text,
+            ``T [K]``, not as LaTeX
+        :param formatted: ``True`` gives text as the table shows it: each
+            column to a fixed number of decimal places, and ``-`` for a
+            missing value
+        :param decimals: with `formatted`, the decimal places, as
+            :meth:`display` takes them
+        :param **kwargs: not used
+        :returns: the DataFrame, its rows in the states' order
         """
         data = self.to_dict()
         # each state's species rows (D63), under the state
@@ -747,28 +751,31 @@ class QuantityTable:
             raise ValueError
 
     @verbose_logging
-    def fix(self, state=None, source=None, *known, **known_by_name):
-        """Fix a state: look up the state's other properties from ones it
-        knows, with a property object
+    def fix(self, state: str | int | None = None, source: Any = None, *known: Column | Quantity,
+            **known_by_name: Quantity) -> FixReport:  # D34 (the arguments' order), D35 (what's stored)
+        """Fix a state: look up its other properties from the ones it
+        has::
 
-        ``states.fix(2, water)`` uses the properties state 2 already has.
-        ``states.fix(2, water, p, h)`` uses the p and h columns' values for
-        state 2, ``states.fix(2, water, p[2], h=h[2])`` values (by their
-        units, or by keyword). Given properties are stored, and every other
-        column the property object can look up is (re)computed (D35).
+            kj.states.fix(2, water)                # from what state 2 has
+            kj.states.fix(2, water, p, h)          # from its p and h entries
+            kj.states.fix(2, water, p[2], h=h[2])  # from values: by their units, or by name
 
-        The arguments come in this order (D34): the state, the property
-        object, then the known properties. Another order raises
-        ``TypeError`` with the call written the right way.
+        The properties given are stored, and every other column the
+        property object can look up is filled in, replacing what was
+        there. The arguments come in this order: the state, the property
+        object, then what's known.
 
-        :param state: the state's ID
-        :param source: the property object (Default value = None: the
-            table's `property_source`)
-        :param *known: known properties: columns (``p``) or values with
-            units (``p[2]``)
-        :param **known_by_name: known properties by name (``h=h[2]``)
-        :returns: a :class:`FixReport`: the state's row, with the
-            properties used and any it couldn't find
+        :param state: the state's name
+        :param source: the property object to look them up with, such as
+            ``water`` (default: the one the table was given when it was
+            made)
+        :param *known: what's known: columns (``p``) or values with units
+            (``p[2]``)
+        :param **known_by_name: what's known, by name (``h=h[2]``)
+        :returns: a report of what it did: the state's row, with the
+            properties it used and any it couldn't find
+        :raises TypeError: for arguments in another order; the message
+            has the call written the right way
         """
         from ..display import numeric_to_string, to_latex
 
@@ -906,9 +913,9 @@ class QuantityTable:
         return TypeError(message)
 
     @property
-    def rows(self):
-        """Sorted list of state IDs present in any column (natural sort order,
-        e.g. "2" before "10"); also exposed as `self.states`"""
+    def rows(self) -> list[str]:
+        """The names of the states the table has, in order: ``"2"`` comes
+        before ``"10"``"""
         sts = []
         for prop, prop_dict in self.dict.items():
             for state in prop_dict.dict.keys():

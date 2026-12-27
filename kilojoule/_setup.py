@@ -16,6 +16,8 @@
     given ``unit_system=``. Re-running the cell starts clean.
 """
 
+from __future__ import annotations
+
 import difflib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -537,70 +539,68 @@ def _convention(name, config):
     return convention
 
 
-def setup(preset=None, *, units=None, T=None, profile=None, config=None, convention=None,
-          textbook=None, aliases=None, display=None, styles=None, names=None, matplotlib=None,
-          solver=None, optimize=None, quiet=False):
-    """Set up a notebook: kiloJoule's settings, the ``states`` and
-    ``processes`` tables, and the units property objects answer in
+def setup(preset: str | None = None, *, units: str | None = None, T: str | None = None,
+          profile: str | None = None, config: str | Path | None = None, convention: str | None = None,
+          textbook: str | list[str] | None = None, aliases: dict[str, str | None] | None = None,
+          display: dict | None = None, styles: dict | None = None, names: dict[str, str] | None = None,
+          matplotlib: dict | None = None, solver: dict | None = None, optimize: dict | None = None,
+          quiet: bool = False) -> None:
+    """Set up a notebook: its subject, its units and its settings
 
     ::
 
         import kilojoule as kj
         from kilojoule.symbols import *
         kj.setup("thermo", units="kSI", T="degC")
-        kj.setup("humid air", units="USCS")        # T in degF, the preset's default
+        kj.setup("humid air", units="USCS")        # T in degF, the preset's own
         kj.setup("thermo", profile="me321")        # a course's profile
         kj.setup("thermo", convention="formation") # h with the enthalpy of formation
         kj.setup("heat transfer", textbook="bergman7")  # formulas cite the course's textbook
 
-    Everything starts from kiloJoule's defaults each time, plus the
-    display settings of your own ``kilojoule.toml``, so deleting an
-    argument and re-running the cell takes effect. The ``states``
-    and ``processes`` tables are emptied, and so is the record of
-    sources ``kj.Sources()`` lists.
+    It starts from kiloJoule's own settings every time, plus the display
+    settings of your own ``kilojoule.toml``, so deleting an argument and
+    running the cell again takes effect. The ``states`` and ``processes``
+    tables are emptied, and so is the record of sources that
+    ``kj.Sources()`` lists. It prints one line saying what it set up.
 
-    :param preset: ``"thermo"``, ``"humid air"``, ``"fluids"`` or
-        ``"heat transfer"``: the table's columns, and the units and
-        temperature unit used when not given
-    :param units: ``"SI"``, ``"kSI"`` (kPa, kJ) or ``"USCS"``
-        (Default value = None, the profile's or the preset's)
-    :param T: temperature unit: ``"K"`` or ``"degC"`` with SI and kSI,
-        ``"degR"`` or ``"degF"`` with USCS (Default value = None, the
-        profile's or the preset's)
-    :param profile: a profile defined in a ``kilojoule.toml``, under
-        ``[profiles.<name>]``: in the notebook's folder or one above it,
-        in your own settings file, or in `config`. If none defines it,
-        setup() warns (:class:`~kilojoule.common.ProfileNotFoundWarning`,
-        saying where it looked) and goes on with the preset's defaults
-    :param config: a settings file to look for the profile or
-        convention in
-    :param convention: where h and s are zero (:mod:`kilojoule.conventions`):
-        ``"standard"`` (the default), ``"formation"``, ``"legacy"``, or one
-        defined in a ``kilojoule.toml`` (Default value = None, the
-        profile's or ``"standard"``)
-    :param textbook: the course's textbook, by its subset of the formula
-        set ``textbooks`` (``"bergman7"``), or a list of them: formulas
-        cite its equation numbers, and no other book's. A profile can
-        name it too (``textbook = "bergman7"`` under
-        ``[profiles.<name>]``); this argument replaces the profile's
-        (Default value = None: the profile's, or none)
-    :param aliases: property shortcuts to change from the defaults,
-        e.g. ``{"k": "heat_capacity_ratio"}`` (``None`` as a value
-        removes one)
-    :param display: display settings, e.g. ``{"significant_figures": 4}``
-    :param styles: styles by role (:mod:`kilojoule.styles`), e.g.
-        ``{"unknown": {"color": "blue", "decoration": "boxed"}}``
-    :param names: variable names' LaTeX, e.g. ``{"mdot": r"\\dot{m}"}``
-    :param matplotlib: matplotlib ``rcParams`` to set
-    :param solver: solver settings, ``{"enabled": True}`` to solve
-        ``%%kilojoule`` cells' equations for their unknowns, or
-        ``{"method": "numeric"}`` to solve them only numerically
-    :param optimize: the optimizer's settings, e.g. ``{"grid_points":
-        41}`` (``kj.maximize``, ``kj.minimize``)
-    :param quiet: don't print the line saying what was set up
-        (Default value = False)
-    :raises ParameterError: for a preset, unit, profile or setting
-        kiloJoule doesn't know; nothing is changed then
+    :param preset: the subject: ``"thermo"``, ``"humid air"``,
+        ``"fluids"`` or ``"heat transfer"``. It chooses the tables'
+        columns, and the units used when you don't give them
+    :param units: the unit system: ``"SI"``, ``"kSI"`` (kPa, kJ) or
+        ``"USCS"`` (default: the profile's, or the preset's)
+    :param T: the unit temperatures are shown in: ``"K"`` or ``"degC"``
+        with SI and kSI, ``"degR"`` or ``"degF"`` with USCS (default: the
+        profile's, or the preset's)
+    :param profile: a course's settings, by the name a ``kilojoule.toml``
+        gives them under ``[profiles.<name>]``. kiloJoule looks in the
+        notebook's folder and the folders above it, in your own settings
+        file, and in `config`. If none defines the profile, it warns,
+        says where it looked, and goes on with the preset's own settings
+    :param config: a settings file to look in for the profile or the
+        convention
+    :param convention: where enthalpy and entropy are zero:
+        ``"standard"``, ``"formation"``, ``"legacy"``, or one a
+        ``kilojoule.toml`` defines (default: the profile's, or
+        ``"standard"``)
+    :param textbook: the textbook whose equation numbers formulas cite,
+        by its name in the formula set ``textbooks`` (``"bergman7"``), or
+        a list of them (default: the profile's, or none)
+    :param aliases: property shortcuts to change, such as
+        ``{"k": "heat_capacity_ratio"}``; ``None`` as a value removes one
+    :param display: display settings, such as
+        ``{"significant_figures": 4}``
+    :param styles: how unknowns, found values and results are marked,
+        such as ``{"unknown": {"color": "blue", "decoration": "boxed"}}``
+    :param names: the symbol a name is shown as, in LaTeX, such as
+        ``{"eff": r"\\varepsilon"}``
+    :param matplotlib: Matplotlib ``rcParams`` for the notebook's plots
+    :param solver: the solver's settings: ``{"enabled": True}`` solves
+        each ``%%kilojoule`` cell's equations for its unknowns
+    :param optimize: the optimizer's settings, such as
+        ``{"grid_points": 41}``
+    :param quiet: ``True`` leaves out the line it prints
+    :raises ParameterError: for a preset, a unit, a profile or a setting
+        kiloJoule doesn't know. Nothing is changed then
     """
     import kilojoule
 

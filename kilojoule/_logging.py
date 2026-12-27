@@ -12,11 +12,14 @@ each to its own logger under ``kilojoule`` (``kilojoule.idealgas``,
   ``logging.basicConfig(); logging.getLogger("kilojoule.idealgas").setLevel(logging.DEBUG)``.
 """
 
+from __future__ import annotations
+
 import contextlib
 import functools
 import inspect
 import logging
 import sys
+from typing import Iterator, TextIO
 
 __all__ = ["debug_logging", "verbose_logging"]
 
@@ -46,20 +49,21 @@ def _shown_already(logger):
 
 
 @contextlib.contextmanager
-def debug_logging(enabled=True, stream=None, name="kilojoule"):
-    """Show kilojoule's debug messages while the block runs
+def debug_logging(enabled: bool = True, stream: TextIO | None = None, name: str = "kilojoule") -> Iterator[None]:
+    """Show kiloJoule's debugging messages while a block of code runs::
 
-    >>> with debug_logging():
-    ...     T_2 = air.T(p=p_2, s=s_1)
-
-    :param enabled: if false, do nothing
-    :param stream: where to write them (Default value = None, stdout, which
-        a notebook shows under the cell)
-    :param name: whose messages: a logger name, such as
-        ``"kilojoule.idealgas"`` (Default value = "kilojoule", all of them)
+        with kj.debug_logging():
+            T_2 = air.T(p=p_2, s=s_1)
 
     Inside a block that already shows them, this does nothing, so each
     message is written once.
+
+    :param enabled: ``False`` shows nothing, so the line can stay in a
+        notebook
+    :param stream: where to write the messages (default: under the cell)
+    :param name: whose messages to show: a part of kiloJoule by its
+        module's name, such as ``"kilojoule.idealgas"`` (default: all of
+        kiloJoule's)
     """
     logger = logging.getLogger(name)
     if not enabled or _shown_already(logger):

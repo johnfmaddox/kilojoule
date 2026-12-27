@@ -30,28 +30,31 @@ class AmbiguousSubstanceWarning(UserWarning):
 
 
 class KilojouleDeprecationWarning(DeprecationWarning):
-    """Warned when a notebook uses a feature kilojoule will remove. The
-    message says what to use instead.
+    """The warning for something kiloJoule will remove, with what to use
+    in its place
 
-    Python hides a `DeprecationWarning` unless it comes from code in
-    ``__main__``. kilojoule shows this one always, because the people who
-    must act on it are the notebook's authors, whatever module the call
-    comes from.
+    Python hides most deprecation warnings. kiloJoule always shows this
+    one, because the notebook's author is the one who has to act on it.
     """
 
 
 class ProfileNotFoundWarning(UserWarning):
-    """Warned by ``kj.setup(profile=...)`` when no settings file defines
-    the profile, e.g. a notebook copied away from its course's
-    ``kilojoule.toml``. setup() goes on with the preset's defaults; the
-    message says where kiloJoule looked."""
+    """The warning from ``kj.setup(profile=...)`` when no settings file
+    defines the profile
+
+    A notebook copied away from its course's ``kilojoule.toml`` gets it.
+    ``kj.setup()`` goes on with the preset's own settings, and the message
+    says where kiloJoule looked.
+    """
 
 
 class OutOfRangeWarning(UserWarning):
-    """Warned when a state lies beyond the range a property model was
-    fitted to, e.g. above a real fluid's ``T_max``, where the model is
-    extrapolated and its values may be far off. The message names the
-    limit."""
+    """The warning for a state outside the range a substance's properties
+    were fitted to
+
+    Above a fluid's highest temperature, say, the value is extrapolated
+    and may be far off. The message names the limit.
+    """
 
 
 # Shown every time, not once per line, so a re-run cell warns again.
