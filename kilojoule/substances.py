@@ -40,6 +40,8 @@
     ``kilojoule/substance_data/substances.json``. See ``docs/substances.md``.
 """
 
+from __future__ import annotations
+
 import difflib
 import functools
 import json
@@ -155,30 +157,28 @@ def hill(composition, charge=0):
 
 
 class Substance:
-    """One substance of the registry. Get one with :func:`get`.
+    """A substance kiloJoule knows, with its names and its constants
 
-    Attributes: ``id`` (the InChIKey, or the name for a substance without
-    one), ``name``, ``synonyms``, ``formula``, ``composition`` (atoms per
-    formula unit), ``charge``, ``kind`` (``"pure"``, ``"mixture"`` or
-    ``"blend"``, a fuel given per carbon atom), ``cas``, ``inchi``,
-    ``inchikey``, ``sources`` (the key each source uses: ``coolprop``,
-    ``pyromat``, and ``nasa`` by phase), ``components`` (a mixture's NASA
-    species and mole fractions, for air), ``abbreviation`` (the short
-    name shown in substance units, kg_w), and ``ideal_gas``, the source
-    :mod:`kilojoule.idealgas` uses for it (``"nasa"`` or ``"pyromat"``;
-    None without ideal-gas data).
+    :func:`get` gives one; a notebook doesn't make them.
 
-    Constants, as Quantities in the substance's own units (kg_CO2/kmol_CO2,
-    kJ/kmol_CO2; see :mod:`kilojoule.units`): ``M``, ``ho_f_molar``, ``go_f_molar`` and
-    ``so_molar`` (the gas at 25 degC and 1 bar; :meth:`formation` for
-    another phase), ``HHV`` and ``LHV`` (fuels), ``T_critical`` and
-    ``p_critical``. A constant the sources don't give raises
-    :class:`~kilojoule.common.MissingPropertyError`.
+    What identifies it: ``name``, ``synonyms``, ``formula``,
+    ``composition`` (the atoms in one formula unit), ``cas``, ``inchi``
+    and ``inchikey``. ``kind`` is ``"pure"``, ``"mixture"`` or
+    ``"blend"`` (a fuel given per carbon atom), and ``abbreviation`` is
+    the letters shown after kg in its units (kg_w).
+
+    Its constants are quantities in its own units (kg_CO2/kmol_CO2,
+    kJ/kmol_CO2): ``M``; ``ho_f_molar``, ``go_f_molar`` and ``so_molar``,
+    for the gas at 25 °C and 1 bar; ``HHV`` and ``LHV``, for a fuel;
+    ``T_critical`` and ``p_critical``. A constant its sources don't give
+    raises :class:`~kilojoule.common.MissingPropertyError`.
+
+    :param data: the substance's entry in kiloJoule's list
     """
 
     __slots__ = ("_data",)
 
-    def __init__(self, data):
+    def __init__(self, data: dict) -> None:
         self._data = data
 
     def __getattr__(self, attr):
@@ -465,18 +465,20 @@ def isomers(substance):
     return tuple(s for s in group if s != substance)
 
 
-def get(substance, *, warn=None, stacklevel=1):
-    """The substance a name, formula, source key or identifier stands for
+def get(substance: str | Substance, *, warn: bool | None = None, stacklevel: int = 1) -> Substance:
+    """The substance a name, a formula or an identifier stands for
 
-    :param substance: a name (``"propylene"``), formula (``"C3H6"``), CAS
-        number, InChI, InChIKey, NASA species name or CoolProp fluid name;
-        a :class:`Substance` is returned as is
-    :param warn: warn when a formula is taken as its default isomer
-        (Default value = None: ``params["properties.warn_ambiguous"]``)
-    :param stacklevel: where the warning points: 1 at the code that calls
-        ``get``, 2 at its caller, ... (Default value = 1)
-    :returns: the :class:`Substance`
-    :raises UnknownSubstanceError: if nothing matches
+    :param substance: a name (``"propylene"``), a formula (``"C3H6"``), a
+        CAS number, an InChI or InChIKey, or the name NASA's or CoolProp's
+        data gives it. A :class:`Substance` is returned as it is
+    :param warn: whether to warn when a formula several substances share
+        is taken as its default (default: the
+        ``properties.warn_ambiguous`` setting)
+    :param stacklevel: which line the warning points at: 1 for the one
+        that calls this, 2 for the one that called that
+    :returns: the substance
+    :raises UnknownSubstanceError: if nothing matches; the message has
+        the names it might be
     """
     if isinstance(substance, Substance):
         return substance
@@ -539,13 +541,15 @@ def _suggest(text):
     return f"; did you mean {_join(repr(f) for f in found)}?"
 
 
-def search(text, kind=None):
-    """The substances with ``text`` in a name, synonym or formula, case
-    and spacing aside, best matches first
+def search(text: str, kind: str | None = None) -> tuple[Substance, ...]:
+    """The substances with some text in a name or a formula
 
-    :param text: e.g. ``"butene"``
-    :param kind: only substances of this kind (Default value = None)
-    :returns: a tuple of :class:`Substance`
+    Capitals and spaces don't matter.
+
+    :param text: what to look for, such as ``"butene"``
+    :param kind: one kind only: ``"pure"``, ``"mixture"`` or ``"blend"``
+        (default: every kind)
+    :returns: the substances, the best matches first
     """
     folded = normalize(text)
     found = []

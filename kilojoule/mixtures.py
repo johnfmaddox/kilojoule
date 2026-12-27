@@ -28,8 +28,11 @@
     species in a reacting mixture's energy balance.
 """
 
+from __future__ import annotations
+
 import numbers
 import warnings
+from typing import Any
 
 from . import substances
 from .units import Quantity
@@ -85,48 +88,48 @@ class UnknownComposition(ValueError):
     unknown of a ``%%kilojoule`` cell (D64, D26)"""
 
 
+# D62 (a fixed composition), D64 (a state's species rows)
 class Mixture(substances.Substance):
-    """A mixture of registry substances as a substance of its own: at a
-    fixed composition (D62), or at the one its state's species rows give
-    (D64)
+    """A mixture, used as one substance::
 
-    ``Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")``,
-    ``Mixture(species="P")``
+        products = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")
+        products = kj.Mixture(species="P")
 
-    :param components: each component, by anything
-        :func:`kilojoule.substances.get` takes (a name, a formula, ...),
-        and its amount: mole amounts or fractions (normalized), mass ones
-        with ``basis="mass"``, or Quantities in kmol or kg. A component
-        that is a mixture itself (air, another declared mixture) adds its
-        own components.
-    :param abbreviation: the subscript of the mixture's units, kg_P for
-        ``"P"`` (required with `components`; with `species`, the state's
-        ID by default)
-    :param basis: ``"mole"`` or ``"mass"``, for plain numbers (Default
-        value = "mole")
-    :param name: the mixture's name (Default value = None: the
-        abbreviation)
-    :param species: instead of `components`, the state whose species rows
-        give the composition, read at each use: the amounts ``N[state,
-        i]``, or else the fractions ``y``, the masses ``m`` or the mass
-        fractions ``mf`` (D64). The state takes the mixture as its
-        substance.
-    :param table: with `species`, the states table (Default value = None:
+    Its composition is fixed, by `components`, or is the one a state's
+    species entries give, with `species`.
+
+    :param components: each component and its amount. A component is
+        named as :func:`kilojoule.substances.get` takes it. An amount is
+        in moles, or a mole fraction (they're scaled to add to one); a
+        mass or a mass fraction with ``basis="mass"``; or a quantity in
+        kmol or kg. A component that's a mixture itself, such as air,
+        adds its own components
+    :param abbreviation: the letters after kg in the mixture's units:
+        kg_P for ``"P"``. It's needed with `components` (default, with
+        `species`: the state's name)
+    :param basis: what a plain number is: ``"mole"`` or ``"mass"``
+    :param name: the mixture's name (default: its abbreviation)
+    :param model: ``"idealgas"`` or ``"realfluid"`` gives that module's
+        property object for the mixture, in place of the mixture
+    :param species: in place of `components`, the state whose species
+        entries give the composition, read each time it's used: the
+        amounts ``N[state, i]``, or else the mole fractions ``y``, the
+        masses ``m`` or the mass fractions ``mf``. The state takes the
+        mixture as its substance
+    :param table: with `species`, the states table (default:
         ``kj.states``)
-    :param model: ``"idealgas"`` or ``"realfluid"`` to get that module's
-        property object for the mixture instead of the mixture (Default
-        value = None)
-    :param **kwargs: with `model`, passed to the property object
-        (``unit_system``, ``convention``, ...)
-    :returns: the mixture, or with `model` its property object
+    :param **kwargs: with `model`, passed on to the property object:
+        ``unit_system=``, ``convention=``
+    :returns: the mixture; or, with `model`, its property object
     :raises TypeError: without an abbreviation, or with both `components`
         and `species`
     """
 
     __slots__ = ("_fixed", "_state", "_table", "_seen")
 
-    def __new__(cls, components=None, abbreviation=None, *, basis="mole", name=None, model=None,
-                species=None, table=None, **kwargs):
+    def __new__(cls, components: dict[str, float | Quantity] | None = None, abbreviation: str | None = None, *,
+                basis: str = "mole", name: str | None = None, model: str | None = None,
+                species: str | int | None = None, table: Any = None, **kwargs: Any) -> Any:
         if species is not None:
             if components is not None:
                 raise TypeError("A mixture's composition comes from its components or from a "
@@ -182,7 +185,7 @@ class Mixture(substances.Substance):
             from .realfluid import Properties
         return Properties(self, **kwargs)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass  # __new__ did it
 
     @staticmethod
@@ -354,20 +357,20 @@ class Mixture(substances.Substance):
         return self._fixed if self._state is None else self._read()
 
     @property
-    def mole_fractions(self):
-        """Each component's mole fraction, ``{Substance: y}``"""
+    def mole_fractions(self) -> dict[substances.Substance, float]:
+        """Each component's mole fraction, by its substance"""
         return dict(self._fractions)
 
     @property
-    def mass_fractions(self):
-        """Each component's mass fraction, ``{Substance: mf}``"""
+    def mass_fractions(self) -> dict[substances.Substance, float]:
+        """Each component's mass fraction, by its substance"""
         masses = {sub: y * sub.M.to("kg/kmol").magnitude for sub, y in self._fractions.items()}
         total = sum(masses.values())
         return {sub: m / total for sub, m in masses.items()}
 
     @property
-    def M(self):
-        """Molar mass, kg_P/kmol_P"""
+    def M(self) -> Quantity:
+        """The mixture's molar mass, in its own units: kg_P/kmol_P"""
         from .units import with_substance
 
         M = sum(y * sub.M.to("kg/kmol").magnitude for sub, y in self._fractions.items())
@@ -376,9 +379,9 @@ class Mixture(substances.Substance):
     molar_mass = M
 
     @property
-    def components(self):
-        """Each component's NASA species (or registry id, for one NASA
-        lacks) and mole fraction, as air's are listed"""
+    def components(self) -> dict[str, float]:
+        """Each component's mole fraction, by the name NASA's data gives
+        the component, or by its own identifier where NASA has none"""
         fractions = self._fractions
         nasa = {sub.nasa("g"): y for sub, y in fractions.items()}
         return nasa if None not in nasa else {sub.id: y for sub, y in fractions.items()}

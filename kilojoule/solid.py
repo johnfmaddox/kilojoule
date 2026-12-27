@@ -121,6 +121,8 @@
     :class:`~kilojoule.common.MissingPropertyError`.
 """
 
+from __future__ import annotations
+
 import difflib
 import json
 import re
@@ -132,7 +134,7 @@ import numpy as np
 from .aliases import PropertyNames, keywords
 from ._setup import session_unit_system
 from .common import MissingPropertyError, preferred_units_from_type, input_units_from_type
-from .references import Correlation, get as _ref
+from .references import Correlation, Reference, get as _ref
 from .units import Quantity
 
 __all__ = ["Properties", "Surface", "materials", "surfaces"]
@@ -200,23 +202,24 @@ def _find(name, kind="solids"):
                      f"solid.{listing}() lists them.")
 
 
-def materials(category=None):
-    """The names of the materials kilojoule.solid has
+def materials(category: str | None = None) -> list[str]:
+    """The names of the solid materials there are
 
-    :param category: ``"metal"``, ``"alloy"``, ``"ceramic"``, ``"glass"``,
-        ``"polymer"``, ``"composite"``, ``"insulation"`` or ``"building"`` to list
-        only those (Default value = None, for all)
-    :returns: a list of names, each accepted by :class:`Properties`
+    :param category: one kind only: ``"metal"``, ``"alloy"``,
+        ``"ceramic"``, ``"glass"``, ``"polymer"``, ``"composite"``,
+        ``"insulation"`` or ``"building"`` (default: every kind)
+    :returns: the names, each of which :class:`Properties` opens
     """
     return _names("solids", category)
 
 
-def surfaces(category=None):
-    """The names of the real surfaces kilojoule.solid has
+def surfaces(category: str | None = None) -> list[str]:
+    """The names of the real surfaces there are
 
-    :param category: ``"paint"``, ``"coating"``, ``"metal"``, ``"oxidized metal"`` or
-        ``"building"`` to list only those (Default value = None, for all)
-    :returns: a list of names, each accepted by :class:`Surface`
+    :param category: one kind only: ``"paint"``, ``"coating"``,
+        ``"metal"``, ``"oxidized metal"`` or ``"building"`` (default:
+        every kind)
+    :returns: the names, each of which :class:`Surface` opens
     """
     return _names("surfaces", category)
 
@@ -265,25 +268,30 @@ class _Temperature:
 
 
 class Properties(_Temperature, PropertyNames):
-    """Thermal properties of one solid material
+    """The thermal properties of a solid material::
 
-    The methods are named in full (``thermal_conductivity``,
+        copper = kj.solid.Properties("copper")
+        k_1 = copper.k(T_1)
+
+    Each property is a method named in full (``thermal_conductivity``,
     ``isobaric_specific_heat``, ``density``, ``thermal_diffusivity``),
-    with the short names of :mod:`kilojoule.aliases` (``k``, ``c_p``,
-    ``rho``, ``alpha``). Each takes the temperature positionally, or as
-    ``T=`` or ``temperature=``.
+    with short names for it (``k``, ``c_p``, ``rho``, ``alpha``). Each
+    takes the temperature, by itself or as ``T=``.
 
-    :param material: a name from :func:`materials`, an alias such as
-        ``"alumina"``, or a symbol or formula such as ``"Cu"``
-    :param unit_system: units of the results, and of temperatures given
-        as plain numbers: one of kilojoule's unit systems, e.g.
-        ``"kSI_C"``, ``"kSI_K"``, ``"SI"``, ``"USCS_F"`` (Default value = "kSI_C")
-    :param aliases: shortcuts for this object only (Default value = None)
+    :param material: a name from :func:`materials`; another name for one,
+        such as ``"alumina"``; or a symbol or formula, such as ``"Cu"``
+    :param unit_system: the unit system its values come in, and in which
+        a plain number given for a temperature is read, by name:
+        ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
+        notebook's, from ``kj.setup()``; kSI in °C if that hasn't run)
+    :param aliases: shortcuts for this object only, such as
+        ``{"lam": "thermal_conductivity"}``
     """
 
     _label = "solid.Properties"
 
-    def __init__(self, material, unit_system=None, aliases=None):
+    def __init__(self, material: str, unit_system: str | None = None,
+                 aliases: dict[str, str | None] | None = None) -> None:
         self._set_aliases(aliases)
         unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         record = _find(material)
@@ -298,10 +306,13 @@ class Properties(_Temperature, PropertyNames):
         return f"solid.Properties({self.name!r}, unit_system={self.unit_system!r})"
 
     @property
-    def correlations(self):
-        """The :class:`~kilojoule.references.Correlation` behind each
-        property kiloJoule has for this material, keyed ``"k"``, ``"c_p"``,
-        ``"rho"`` and ``"emissivity"``"""
+    def correlations(self) -> dict[str, Correlation]:
+        """How each of this material's properties is computed, and from
+        which source
+
+        :returns: a correlation for each property there is, by ``"k"``,
+            ``"c_p"``, ``"rho"`` and ``"emissivity"``
+        """
         r = self._record
         found = {}
         if "conductivity" in r:
@@ -318,9 +329,8 @@ class Properties(_Temperature, PropertyNames):
         return found
 
     @property
-    def references(self):
-        """The sources of this material's properties, as
-        :class:`~kilojoule.references.Reference` objects"""
+    def references(self) -> list[Reference]:
+        """The papers and handbooks this material's properties come from"""
         refs = []
         for corr in self.correlations.values():
             if corr.reference not in refs:
@@ -339,8 +349,9 @@ class Properties(_Temperature, PropertyNames):
         return [(found[key].reference, key) for key in self._NEEDS.get(name, ()) if key in found]
 
     @property
-    def source(self):
-        """Where each property comes from, with its range of temperature"""
+    def source(self) -> str:
+        """Where each property comes from, with the range of temperature
+        it's known over, as text to print"""
         found = self.correlations
         lines = [f"{self.name}: {self.description}"]
         for prop in ("k", "c_p", "rho", "emissivity"):
@@ -362,63 +373,89 @@ class Properties(_Temperature, PropertyNames):
         self._check_range(prop, T, low, high, _ref(data["source"]).short)
         return Quantity(_scalar(_evaluate(data, T), T), units)
 
-    def thermal_conductivity(self, *args, **kwargs):
-        """Thermal conductivity {also .k() and .conductivity()}
+    def thermal_conductivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+        """The thermal conductivity at a temperature; also ``k`` and
+        ``conductivity``
 
-        :param T: temperature
-        :returns: thermal conductivity as a dimensional quantity
+        :param *args: the temperature: a quantity, or a number in the
+            object's temperature unit
+        :param **kwargs: the temperature by name, ``T=`` or
+            ``temperature=``, in place of `*args`
+        :returns: the thermal conductivity
+        :raises ValueError: for a temperature outside the range the
+            property is known over
         """
         if "conductivity" not in self._record:
             self._missing("thermal conductivity")
         k = self._property("k", "conductivity", args, kwargs, "W/m/K")
         return k.to(self._units("conductivity"))
 
-    def isobaric_specific_heat(self, *args, **kwargs):
-        """Specific heat {also .c_p(), .cp() and .c()}
+    def isobaric_specific_heat(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+        """The specific heat at a temperature; also ``c_p``, ``cp`` and
+        ``c``
 
-        :param T: temperature
-        :returns: specific heat as a dimensional quantity
+        :param *args: the temperature: a quantity, or a number in the
+            object's temperature unit
+        :param **kwargs: the temperature by name, ``T=`` or
+            ``temperature=``, in place of `*args`
+        :returns: the specific heat
+        :raises ValueError: for a temperature outside the range the
+            property is known over
         """
         if "specific_heat" not in self._record:
             self._missing("specific heat")
         cp = self._property("c_p", "specific_heat", args, kwargs, "J/kg/K")
         return cp.to(self._units("specific heat"))
 
-    def density(self, *args, **kwargs):
-        """Density near 25 degC {also .rho()}
+    def density(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+        """The density near 25 °C; also ``rho``
 
-        Thermal expansion is neglected, as in textbook tables, so the
-        value is the same at every temperature.
+        Thermal expansion is neglected, as textbook tables neglect it, so
+        the value is the same at every temperature.
 
-        :param T: ignored; accepted so that every property takes T (Default value = None)
-        :returns: density as a dimensional quantity
+        :param *args: a temperature, which is ignored: it's taken so that
+            every property can be given one
+        :param **kwargs: the temperature by name, ``T=`` or
+            ``temperature=``, in place of `*args`
+        :returns: the density
         """
         self._kelvin(args, kwargs, required=False)
         if "density" not in self._record:
             self._missing("density")
         return Quantity(self._record["density"]["value"], "kg/m^3").to(self._units("density"))
 
-    def total_hemispherical_emissivity(self, *args, **kwargs):
-        """Total hemispherical emissivity of an ideal surface {also
-        .emissivity() and .epsilon()}
+    def total_hemispherical_emissivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+        """The total hemispherical emissivity of an ideal surface of the
+        material, at a temperature; also ``emissivity`` and ``epsilon``
 
-        The value for a clean, optically smooth surface of the bulk
-        material. Real surfaces (oxidized, rough, blasted, dirty) emit
-        more, often several times as much; ``.source`` gives the
-        uncertainty.
+        The value is for a clean, optically smooth surface of the bulk
+        material. A real surface (oxidized, rough, blasted, dirty) emits
+        more, often several times as much: see :class:`Surface`.
+        ``source`` gives the uncertainty.
 
-        :param T: temperature
-        :returns: emissivity as a dimensionless quantity
+        :param *args: the temperature: a quantity, or a number in the
+            object's temperature unit
+        :param **kwargs: the temperature by name, ``T=`` or
+            ``temperature=``, in place of `*args`
+        :returns: the emissivity, a number with no units
+        :raises ValueError: for a temperature outside the range the
+            property is known over
         """
         if "emissivity" not in self._record:
             self._missing("emissivity")
         return self._property("emissivity", "emissivity", args, kwargs, "dimensionless")
 
-    def thermal_diffusivity(self, *args, **kwargs):
-        """Thermal diffusivity, k/(rho c_p) {also .alpha()}
+    def thermal_diffusivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+        """The thermal diffusivity, k/(ρ c_p), at a temperature; also
+        ``alpha``
 
-        :param T: temperature
-        :returns: thermal diffusivity as a dimensional quantity
+        :param *args: the temperature: a quantity, or a number in the
+            object's temperature unit
+        :param **kwargs: the temperature by name, ``T=`` or
+            ``temperature=``, in place of `*args`
+        :returns: the thermal diffusivity
+        :raises ValueError: for a temperature outside the range the
+            property is known over
         """
         k = self.thermal_conductivity(*args, **kwargs)
         cp = self.isobaric_specific_heat(*args, **kwargs)
@@ -428,27 +465,34 @@ class Properties(_Temperature, PropertyNames):
 
 
 class Surface(_Temperature, PropertyNames):
-    """Radiative properties of one real surface: a paint or coating, a
-    finished, tarnished or oxidized metal, a building material
+    """The radiative properties of a real surface: a paint or a coating; a
+    finished, tarnished or oxidized metal; a building material::
+
+        paint = kj.solid.Surface("black paint, Parsons")
+        epsilon = paint.emissivity()
 
     ``emissivity`` (also ``epsilon``) is the total normal emissivity, as
     the sources measured it, and ``solar_absorptivity`` (also
-    ``alpha_s``) the fraction of sunlight absorbed. The hemispherical
+    ``alpha_s``) is the fraction of sunlight absorbed. The hemispherical
     emissivity a heat balance needs is close to the normal one: a few
     percent lower for paints and other nonmetals, and up to about 30%
     higher for bright metals. For a clean, smooth surface of a bulk
-    metal, see ``Properties(...).emissivity``.
+    metal, use ``kj.solid.Properties(...).emissivity``.
 
-    :param surface: a name from :func:`surfaces`, or an alias such as
-        ``"A-276"``
-    :param unit_system: the unit system whose temperature unit plain
-        numbers are in (Default value = "kSI_C")
-    :param aliases: shortcuts for this object only (Default value = None)
+    :param surface: a name from :func:`surfaces`, or another name for
+        one, such as ``"A-276"``
+    :param unit_system: the unit system its values come in, and in which
+        a plain number given for a temperature is read, by name:
+        ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
+        notebook's, from ``kj.setup()``; kSI in °C if that hasn't run)
+    :param aliases: shortcuts for this object only, such as
+        ``{"lam": "thermal_conductivity"}``
     """
 
     _label = "solid.Surface"
 
-    def __init__(self, surface, unit_system=None, aliases=None):
+    def __init__(self, surface: str, unit_system: str | None = None,
+                 aliases: dict[str, str | None] | None = None) -> None:
         self._set_aliases({"emissivity": "total_normal_emissivity",
                            "epsilon": "total_normal_emissivity", **(aliases or {})})
         unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
@@ -464,9 +508,13 @@ class Surface(_Temperature, PropertyNames):
         return f"solid.Surface({self.name!r}, unit_system={self.unit_system!r})"
 
     @property
-    def correlations(self):
-        """The :class:`~kilojoule.references.Correlation` behind each
-        property, keyed ``"emissivity"`` and ``"solar_absorptivity"``"""
+    def correlations(self) -> dict[str, Correlation]:
+        """How each of this surface's properties is known, and from which
+        source
+
+        :returns: a correlation for each, by ``"emissivity"`` and
+            ``"solar_absorptivity"``
+        """
         r = self._record
         reference = _ref(r["source"])
         found = {"emissivity": Correlation("total normal emissivity", reference, r["where"],
@@ -476,9 +524,8 @@ class Surface(_Temperature, PropertyNames):
         return found
 
     @property
-    def references(self):
-        """The source of this surface's properties, as a list of
-        :class:`~kilojoule.references.Reference` objects"""
+    def references(self) -> list[Reference]:
+        """The source this surface's properties come from, in a list"""
         return [_ref(self._record["source"])]
 
     def _sources_for(self, name):
@@ -488,8 +535,9 @@ class Surface(_Temperature, PropertyNames):
         return [(found[key].reference, key)] if key in found else []
 
     @property
-    def source(self):
-        """Where the values come from, with their range of temperature"""
+    def source(self) -> str:
+        """Where the values come from, with the range of temperature
+        they're known over, as text to print"""
         found = self.correlations
         lines = [f"{self.name}: {self.description}"]
         for prop in ("emissivity", "solar_absorptivity"):
@@ -497,14 +545,18 @@ class Surface(_Temperature, PropertyNames):
             lines.append(f"{prop}: {text}")
         return "\n".join(lines)
 
-    def total_normal_emissivity(self, *args, **kwargs):
-        """Total normal emissivity {also .emissivity() and .epsilon()}
+    def total_normal_emissivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+        """The total normal emissivity; also ``emissivity`` and
+        ``epsilon``
 
-        One value over the range of temperature ``.source`` gives.
+        It's one value over the range of temperature ``source`` gives.
 
-        :param T: the surface's temperature, checked against that range
-            (Default value = None, for no check)
-        :returns: emissivity as a dimensionless quantity
+        :param *args: the surface's temperature, to have it checked
+            against that range (default: no check)
+        :param **kwargs: the temperature by name, ``T=`` or
+            ``temperature=``, in place of `*args`
+        :returns: the emissivity, a number with no units
+        :raises ValueError: for a temperature outside that range
         """
         T = self._kelvin(args, kwargs, required=False)
         r = self._record
@@ -513,11 +565,11 @@ class Surface(_Temperature, PropertyNames):
         value = r["emissivity"]
         return Quantity(np.full(T.shape, value) if np.ndim(T) else value, "dimensionless")
 
-    def solar_absorptivity(self):
-        """Solar absorptivity {also .alpha_s()}: the fraction of the sun's
-        radiation the surface absorbs, at whatever temperature it is
+    def solar_absorptivity(self) -> Quantity:
+        """The solar absorptivity: the fraction of the sun's radiation the
+        surface absorbs, whatever its temperature; also ``alpha_s``
 
-        :returns: absorptivity as a dimensionless quantity
+        :returns: the absorptivity, a number with no units
         """
         if "solar_absorptivity" not in self._record:
             raise MissingPropertyError(

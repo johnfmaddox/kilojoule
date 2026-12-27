@@ -52,10 +52,14 @@
     by :mod:`kilojoule._backends._nasa`. The fits cover 200 K (or 298.15 K for most
     fuels) to 6000 K or more.
 """
+
+from __future__ import annotations
+
 import functools
 import math
 import re
 from fractions import Fraction
+from typing import Any, Sequence
 
 import numpy as np
 from scipy.optimize import brentq
@@ -81,9 +85,9 @@ def _gases():
     return names
 
 
-def gases():
-    """The names of the gases reactions can include: every substance in
-    the registry that NASA has gas fits for"""
+def gases() -> tuple[str, ...]:
+    """The names of the gases a reaction can include: every substance
+    kiloJoule has NASA's ideal-gas data for"""
     return tuple(_gases())
 
 
@@ -211,23 +215,28 @@ def _result(values, units):
 
 
 class Reaction:
-    """An ideal-gas reaction, for its equilibrium constant and its standard
-    enthalpy, Gibbs function and entropy changes at any temperature
+    """A reaction between ideal gases: its equilibrium constant, and its
+    standard changes in enthalpy, Gibbs function and entropy, at any
+    temperature::
 
-    :param equation: the reaction, e.g. ``"CO2 <-> CO + 1/2 O2"``, with
-        ``<->``, ``<=>``, ``=`` or ``⇌`` for the arrow
-    :param p0: the standard pressure Kp is defined with (Default value = 1 bar)
-    :raises ValueError: if a species is not a gas kiloJoule has fits
-        for, or the reaction doesn't balance
+        reaction = kj.reactions.Reaction("CO2 <-> CO + 1/2 O2")
+        K_p = reaction.Kp(Quantity(2500, "K"))
 
-    Attributes: ``equation``; ``nu``, each gas's name and coefficient,
-    negative for reactants; ``delta_nu``, the change in moles of gas;
-    ``T_min`` and ``T_max``, the range every gas's fits cover;
-    ``reactants`` and ``products``, the groups as written (a term, or
-    terms in parentheses), each a dict of substance to coefficient.
+    What it has: ``equation``; ``nu``, each gas's coefficient by name,
+    negative for a reactant; ``delta_nu``, the change in moles of gas;
+    ``T_min`` and ``T_max``, the range of temperature every gas's data
+    covers; and ``reactants`` and ``products``, the groups as written,
+    each a dict of substance to coefficient.
+
+    :param equation: the reaction, such as ``"CO2 <-> CO + 1/2 O2"``,
+        with ``<->``, ``<=>``, ``=`` or ``⇌`` for the arrow
+    :param p0: the standard pressure its equilibrium constant is defined
+        with
+    :raises ValueError: if a species isn't a gas kiloJoule has data for,
+        or the reaction doesn't balance
     """
 
-    def __init__(self, equation, p0=P_STANDARD, _stacklevel=2):
+    def __init__(self, equation: str, p0: Quantity = P_STANDARD, _stacklevel: int = 2) -> None:
         if not isinstance(p0, Quantity):
             raise TypeError(f"p0 needs units, e.g. Quantity(1, 'atm'), not {p0!r}")
         self.equation = equation
@@ -262,32 +271,62 @@ class Reaction:
         g = self._sum(T, "h") - T * self._sum(T, "s")
         return -g / (R * T) - self.delta_nu * math.log((self.p0 / P_STANDARD).to("").magnitude)
 
-    def delta_h(self, T):
-        """The standard enthalpy of reaction at T: products minus reactants"""
+    def delta_h(self, T: Quantity) -> Quantity:
+        """The standard enthalpy of reaction at a temperature: the
+        products' less the reactants'
+
+        :param T: the temperature
+        :returns: the enthalpy of reaction, in kJ/kmol
+        """
         return _result(self._sum(self._kelvin(T), "h"), "kJ/kmol")  # J/mol is kJ/kmol
 
-    def delta_s(self, T):
-        """The standard entropy change at T and 1 bar"""
+    def delta_s(self, T: Quantity) -> Quantity:
+        """The standard change in entropy at a temperature and 1 bar
+
+        :param T: the temperature
+        :returns: the change in entropy, in kJ/(kmol·K)
+        """
         return _result(self._sum(self._kelvin(T), "s"), "kJ/kmol/K")
 
-    def delta_g(self, T):
-        """The standard Gibbs function change at T and 1 bar"""
+    def delta_g(self, T: Quantity) -> Quantity:
+        """The standard change in the Gibbs function at a temperature and
+        1 bar
+
+        :param T: the temperature
+        :returns: the change in the Gibbs function, in kJ/kmol
+        """
         T = self._kelvin(T)
         return _result(self._sum(T, "h") - T * self._sum(T, "s"), "kJ/kmol")
 
-    def ln_Kp(self, T):
-        """ln Kp at T, for partial pressures relative to p0"""
+    def ln_Kp(self, T: Quantity) -> Quantity:
+        """The natural logarithm of the equilibrium constant at a
+        temperature
+
+        :param T: the temperature
+        :returns: ln Kp, for partial pressures relative to the standard
+            pressure
+        """
         return _result(self._ln_kp(self._kelvin(T)), "dimensionless")
 
-    def Kp(self, T):
-        """Kp at T, for partial pressures relative to p0"""
+    def Kp(self, T: Quantity) -> Quantity:
+        """The equilibrium constant at a temperature
+
+        :param T: the temperature
+        :returns: Kp, for partial pressures relative to the standard
+            pressure
+        """
         return _result(np.exp(self._ln_kp(self._kelvin(T))), "dimensionless")
 
-    def T(self, Kp=None, ln_Kp=None):
-        """The temperature at which the reaction has the Kp or ln Kp given
+    def T(self, Kp: float | None = None, ln_Kp: float | None = None) -> Quantity:
+        """The temperature at which the reaction has a given equilibrium
+        constant
 
-        :raises ValueError: if ln Kp reaches the value nowhere, or more
-            than once, in the range the fits cover
+        :param Kp: the equilibrium constant
+        :param ln_Kp: its natural logarithm, in place of `Kp`
+        :returns: the temperature
+        :raises ValueError: if the constant has the value nowhere, or
+            more than once, in the range of temperature the gases' data
+            covers
         """
         if (Kp is None) == (ln_Kp is None):
             raise TypeError("T() needs one of Kp=... or ln_Kp=...")
@@ -309,19 +348,40 @@ class Reaction:
         return Quantity(root, "K")
 
 
-def ln_Kp(reaction, T, p0=P_STANDARD):
-    """ln Kp of a reaction at T: ``Reaction(reaction, p0).ln_Kp(T)``"""
+def ln_Kp(reaction: str, T: Quantity, p0: Quantity = P_STANDARD) -> Quantity:
+    """The natural logarithm of a reaction's equilibrium constant at a
+    temperature: ``Reaction(reaction, p0).ln_Kp(T)`` in one call
+
+    :param reaction: the reaction, as :class:`Reaction` takes it
+    :param T: the temperature
+    :param p0: the standard pressure
+    :returns: ln Kp
+    """
     return Reaction(reaction, p0, _stacklevel=3).ln_Kp(T)
 
 
-def Kp(reaction, T, p0=P_STANDARD):
-    """Kp of a reaction at T: ``Reaction(reaction, p0).Kp(T)``"""
+def Kp(reaction: str, T: Quantity, p0: Quantity = P_STANDARD) -> Quantity:
+    """A reaction's equilibrium constant at a temperature:
+    ``Reaction(reaction, p0).Kp(T)`` in one call
+
+    :param reaction: the reaction, as :class:`Reaction` takes it
+    :param T: the temperature
+    :param p0: the standard pressure
+    :returns: Kp
+    """
     return Reaction(reaction, p0, _stacklevel=3).Kp(T)
 
 
-def T(reaction, Kp=None, ln_Kp=None, p0=P_STANDARD):
-    """The temperature at which a reaction has the Kp or ln Kp given:
-    ``Reaction(reaction, p0).T(Kp=..., ln_Kp=...)``"""
+def T(reaction: str, Kp: float | None = None, ln_Kp: float | None = None, p0: Quantity = P_STANDARD) -> Quantity:
+    """The temperature at which a reaction has a given equilibrium
+    constant: ``Reaction(reaction, p0).T(Kp=...)`` in one call
+
+    :param reaction: the reaction, as :class:`Reaction` takes it
+    :param Kp: the equilibrium constant
+    :param ln_Kp: its natural logarithm, in place of `Kp`
+    :param p0: the standard pressure
+    :returns: the temperature
+    """
     return Reaction(reaction, p0, _stacklevel=3).T(Kp=Kp, ln_Kp=ln_Kp)
 
 
@@ -335,23 +395,26 @@ def _number(value):
     return text if Fraction(text) == value else f"{value.numerator}/{value.denominator}"
 
 
-def complete(fuel, air=1, p0=P_STANDARD):
-    """Complete combustion of `fuel` with air, as a :class:`Reaction`:
-    ``complete("C3H8", air=1.5)`` is ``C3H8 + 7.5 (O2 + 3.76 N2) -> 3 CO2
-    + 4 H2O + 2.5 O2 + 28.2 N2``, with 150 % of the theoretical air
+def complete(fuel: str, air: float = 1, p0: Quantity = P_STANDARD) -> Reaction:
+    """The complete combustion of a fuel with air, as a reaction::
 
-    Air is O2 + 3.76 N2, as the textbook writes it. The fuel's carbon
-    burns to CO2, hydrogen to H2O and sulfur to SO2, and its nitrogen
-    leaves as N2; the air beyond the theoretical leaves as O2.
+        kj.reactions.complete("C3H8", air=1.5)
+        # C3H8 + 7.5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 2.5 O2 + 28.2 N2
 
-    The reaction has, besides :class:`Reaction`'s attributes:
-    ``fuel`` (the substance), ``air`` (the fraction of theoretical air),
-    ``theoretical_O2`` (kmol of O2 per kmol of fuel, for air=1) and
-    ``AF``, the air-fuel ratio by mass (kg_a/kg of fuel).
+    Air is O2 + 3.76 N2, as textbooks write it. The fuel's carbon burns
+    to CO2, its hydrogen to H2O and its sulfur to SO2, and its nitrogen
+    leaves as N2. The air beyond the theoretical amount leaves as O2.
 
-    :param fuel: a substance of C, H, O, N and S, by formula or name
-    :param air: the air as a fraction of the theoretical: 1 for 100 %
-        (Default value = 1)
+    Besides what a :class:`Reaction` has, the reaction has ``fuel``, the
+    substance; ``air``, the fraction of theoretical air;
+    ``theoretical_O2``, the kmol of O2 per kmol of fuel with 100 % air;
+    and ``AF``, the air-fuel ratio by mass.
+
+    :param fuel: a substance of C, H, O, N and S, by formula or by name
+    :param air: the air, as a fraction of the theoretical amount: 1.5 for
+        150 %
+    :param p0: the standard pressure, as for :class:`Reaction`
+    :returns: the reaction
     :raises ValueError: for less than the theoretical air, which leaves
         CO or fuel in the products: write that reaction out
     """
@@ -475,17 +538,25 @@ def _candidates(elements, species, stacklevel):
 
 
 class Equilibrium:
-    """What :func:`equilibrium` found: shown as the problem and the
-    composition, in ``%%kilojoule`` or at the end of a cell
+    """What :func:`equilibrium` found, shown as the problem and the
+    composition by a ``%%kilojoule`` cell, or by a cell that ends with it
 
-    Attributes: ``state``; ``T`` and ``p``; ``N`` and ``y``, each
-    species' amount and mole fraction, ``{Substance: value}``, largest
-    first (every species, the traces too); ``elements``, kmol of each
-    element's atoms; ``reactants``, the states the atoms came from;
-    ``problem``, ``"Tp"`` or ``"hp"``; ``iterations``.
+    :ivar state: the state the mixture is in
+    :ivar T: its temperature
+    :ivar p: its pressure
+    :ivar N: each species' amount, by substance, largest first, traces
+        included. ``y`` has the mole fractions the same way
+    :ivar elements: the amount of each element's atoms, in kmol
+    :ivar reactants: the states the atoms came from
+    :ivar problem: ``"Tp"`` when the temperature was given, ``"hp"`` when
+        the enthalpy was
+    :ivar iterations: how many steps the solution took
+    :ivar trace: the smallest mole fraction that was put in the state's
+        entries
     """
 
-    def __init__(self, state, T, p, N, elements, reactants, problem, iterations, trace):
+    def __init__(self, state: str, T: Quantity, p: Quantity, N: dict, elements: dict, reactants: list,
+                 problem: str, iterations: int, trace: float) -> None:
         self.state = state
         self.T = T
         self.p = p
@@ -550,43 +621,45 @@ def _and(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def equilibrium(state, reactants=None, p=None, T=None, h=None, species=None, trace=TRACE,
-                table=None):
-    """Chemical equilibrium of an ideal-gas mixture, by minimizing its
-    Gibbs function under the element balances as NASA's CEA does
-    (Gordon and McBride, NASA RP-1311): fills state `state`'s species
-    rows, and its T given h (D67)::
+def equilibrium(state: str | int, reactants: Sequence[str | int] | None = None, p: Quantity | None = None,
+                T: Quantity | None = None, h: Quantity | None = None, species: Sequence[str] | None = None,
+                trace: float = TRACE, table: Any = None) -> Equilibrium:  # D67
+    """Find the composition of an ideal-gas mixture at chemical
+    equilibrium, and fill a state's species entries with it::
 
-        kj.equilibrium('P', reactants=['F', 'A'], p=p['P'], T=T['P'])
-        kj.equilibrium('P', reactants=['F', 'A'], p=p['P'], h=H_in['burner'])   # adiabatic
+        kj.equilibrium("P", reactants=["F", "A"], p=p["P"], T=T["P"])
+        kj.equilibrium("P", reactants=["F", "A"], p=p["P"], h=H_in["burner"])   # adiabatic
 
-    Any reaction: the atoms come from the reactant states' N rows (or a
-    state's amount and its substance), and the equilibrium is over every
-    neutral NASA gas made of those elements, or the `species` given. With
-    no reactants, the atoms are the state's own, so a reaction's products
-    (``processes.add(..., reaction=...)``) shift to equilibrium where they
-    are. The state's composition rows are replaced by each species down
-    to a mole fraction of `trace`, and its substance becomes
-    ``kj.Mixture(species=state)`` if it had none.
+    It works for any reaction. The atoms come from the reactant states'
+    amounts, and the equilibrium is over every gas made of those
+    elements, or over the `species` you name. With no reactants, the
+    atoms are the state's own, so the products of a reaction shift to
+    equilibrium where they are. Given `h` in place of `T`, it finds the
+    temperature too.
+
+    The state's species entries are replaced by each species down to a
+    mole fraction of `trace`, and the state's substance becomes a mixture
+    of them if it had none. The method is the one NASA's CEA program
+    uses: the Gibbs function is made as small as the element balances
+    allow (Gordon and McBride, NASA RP-1311).
 
     :param state: the state the mixture is in
-    :param reactants: the states its atoms come from (Default value =
-        None: the state itself)
-    :param p: its pressure (Default value = None: the state's p)
-    :param T: its temperature (Default value = None: the state's T,
-        unless `h` is given)
-    :param h: its enthalpy on the formation basis, in place of T: kJ for
-        the whole mixture, as ``H_in['burner']`` gives, or kJ/kg; T is
-        then the temperature at which the equilibrium mixture has it (CEA's
-        "hp" problem)
-    :param species: the gases to consider, by name or formula (Default
-        value = None: every one of the reactants' elements)
-    :param trace: the smallest mole fraction put in the rows
-        (Default value = 5e-6)
-    :param table: the states table (Default value = None: ``kj.states``)
-    :returns: an :class:`Equilibrium`, which ``%%kilojoule`` shows
-    :raises ValueError: for an amount, T or p that's missing, or a state
-        of another substance
+    :param reactants: the states its atoms come from (default: the state
+        itself)
+    :param p: its pressure (default: the state's)
+    :param T: its temperature (default: the state's, unless `h` is given)
+    :param h: its enthalpy, counted from the elements, in place of `T`:
+        in kJ for the whole mixture, as ``H_in["burner"]`` gives it, or
+        in kJ/kg. The temperature is then the one at which the mixture
+        at equilibrium has that enthalpy
+    :param species: the gases to consider, by name or formula (default:
+        every gas of the reactants' elements)
+    :param trace: the smallest mole fraction to put in the state's
+        entries
+    :param table: the states table (default: ``kj.states``)
+    :returns: what it found, which a ``%%kilojoule`` cell shows
+    :raises ValueError: for an amount, a temperature or a pressure that's
+        missing, or a state of another substance
     """
     from kilojoule import references
     from kilojoule._backends import _gibbs

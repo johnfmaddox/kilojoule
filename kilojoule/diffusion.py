@@ -25,6 +25,8 @@
     see ``kj.formulas.schmidt_number`` and ``kj.formulas.lewis_number``.
 """
 
+from __future__ import annotations
+
 import csv
 import math
 from functools import lru_cache
@@ -36,7 +38,7 @@ from . import substances
 from ._setup import session_unit_system
 from .aliases import PropertyNames, keywords
 from .common import input_units_from_type, preferred_units_from_type
-from .references import Correlation, get as _ref
+from .references import Correlation, Reference, get as _ref
 from .units import Quantity
 
 __all__ = ["Properties", "pairs"]
@@ -57,11 +59,12 @@ def _data():
     return found
 
 
-def pairs(gas=None):
-    """The pairs of gases kilojoule.diffusion has
+def pairs(gas: str | None = None) -> list[tuple[str, str]]:
+    """The pairs of gases there are diffusion coefficients for
 
-    :param gas: list only the pairs with this gas (Default value = None, for all)
-    :returns: a list of (name, name), each accepted by :class:`Properties`
+    :param gas: the pairs with this gas only (default: every pair)
+    :returns: the pairs, as two names each, which :class:`Properties`
+        opens
     """
     name = None if gas is None else substances.get(gas).name
     found = []
@@ -73,18 +76,26 @@ def pairs(gas=None):
 
 
 class Properties(PropertyNames):
-    """The diffusion coefficient of a pair of gases
+    """The diffusion coefficient of one gas in another::
+
+        vapor_in_air = kj.diffusion.Properties("water", "air")
+        D_AB = vapor_in_air.D_AB(T=T_1, p=p_1)
 
     :param gas_A: one gas, such as ``"H2O"`` or ``"helium"``
-    :param gas_B: the other (Default value = "air")
-    :param unit_system: units of the results, and of temperatures and
-        pressures given as plain numbers (Default value = the session's)
-    :param aliases: shortcuts for this object only (Default value = None)
+    :param gas_B: the other gas
+    :param unit_system: the unit system its values come in, and in which
+        a plain number given for a temperature or a pressure is read, by
+        name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
+        notebook's, from ``kj.setup()``; kSI in °C if that hasn't run)
+    :param aliases: shortcuts for this object only
+    :raises ValueError: for the same gas twice, or a pair there's no data
+        for; the message lists the pairs there are
     """
 
     _label = "diffusion.Properties"
 
-    def __init__(self, gas_A, gas_B="air", unit_system=None, aliases=None):
+    def __init__(self, gas_A: str, gas_B: str = "air", unit_system: str | None = None,
+                 aliases: dict[str, str | None] | None = None) -> None:
         self._set_aliases(aliases)
         a, b = substances.get(gas_A), substances.get(gas_B)
         if a.name == b.name:
@@ -104,22 +115,24 @@ class Properties(PropertyNames):
         return f"diffusion.Properties({self.gas_A.name!r}, {self.gas_B.name!r}, unit_system={self.unit_system!r})"
 
     @property
-    def T_min(self):
-        """The lowest temperature of the pair's data"""
+    def T_min(self) -> Quantity:
+        """The lowest temperature the pair's coefficient is known at"""
         return self._shown(self._rows[0]["T_low"])
 
     @property
-    def T_max(self):
-        """The highest temperature of the pair's data"""
+    def T_max(self) -> Quantity:
+        """The highest temperature the pair's coefficient is known at"""
         return self._shown(self._rows[-1]["T_high"])
 
     def _shown(self, kelvin):
         return Quantity(kelvin, "K").to(preferred_units_from_type("temperature", self.unit_system))
 
     @property
-    def correlations(self):
-        """The :class:`~kilojoule.references.Correlation` behind the
-        coefficient, keyed ``"D_AB"``"""
+    def correlations(self) -> dict[str, Correlation]:
+        """How the coefficient is computed, and from which source
+
+        :returns: its correlation, by ``"D_AB"``
+        """
         rows = self._rows
         equation = "Eq. (4.3-1), Table 12" if rows[0]["table"] == "12" else "Eq. (4.3-2), Table 13"
         return {"D_AB": Correlation(
@@ -128,25 +141,32 @@ class Properties(PropertyNames):
             note="for gases at low density, in an equimolar mixture")}
 
     @property
-    def references(self):
-        """The coefficient's source, as :class:`~kilojoule.references.Reference` objects"""
+    def references(self) -> list[Reference]:
+        """The source the coefficient comes from, in a list"""
         return [c.reference for c in self.correlations.values()]
 
     @property
-    def source(self):
-        """Where the coefficient comes from, with its range of temperature and uncertainty"""
+    def source(self) -> str:
+        """Where the coefficient comes from, with its range of temperature
+        and its uncertainty, as text to print"""
         return f"{self.name}\nD_AB: {self.correlations['D_AB'].citation}"
 
     def _sources_for(self, name):
         """The correlations behind property `name`, for ``kj.Sources()``"""
         return [(self.correlations["D_AB"].reference, "D_AB")] if name == "mass_diffusivity" else []
 
-    def mass_diffusivity(self, T=None, p=None, **kwargs):
-        """Binary diffusion coefficient {also .D_AB()}
+    def mass_diffusivity(self, T: Quantity | float | None = None, p: Quantity | float | None = None,
+                         **kwargs: Quantity | float) -> Quantity:
+        """The binary diffusion coefficient at a temperature and a
+        pressure; also ``D_AB``
 
-        :param T: temperature
-        :param p: total pressure
-        :returns: the coefficient as a dimensional quantity
+        :param T: the temperature
+        :param p: the total pressure
+        :param **kwargs: the two by their full names, ``temperature=`` and
+            ``pressure=``, in place of `T` and `p`
+        :returns: the coefficient
+        :raises ValueError: for a temperature outside the range the
+            coefficient is known over
         """
         kwargs = keywords(kwargs)
         T, p = kwargs.pop("T", T), kwargs.pop("p", p)
