@@ -69,7 +69,7 @@ h[2] = water.h(T=T[1], x=0)
 >
 > $$
 > \begin{aligned}
->   {h}_{ 2 } &=  \underset{ \mathrm{water} }{ h }\left( T = {T}_{ 1 }, x = 0 \right)  = \underset{ \mathrm{water} }{ h }\left( T = 20.0\ \mathrm{{}^{\circ}C}, x = 0 \right) = 83.914\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   {h}_{ 2 } &=  \underset{ \mathrm{water} }{ h }\left( T = {T}_{ 1 }, x = 0 \right)  = \underset{ \mathrm{water} }{ h }\left( T = 20.0\ \mathrm{{}^{\circ}C}, x = 0 \right) = 83.9\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

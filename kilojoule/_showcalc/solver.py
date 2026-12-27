@@ -50,6 +50,7 @@ import threading
 from dataclasses import dataclass, field, replace
 
 from .._tensors import _index, _matrix
+from .._uncertainty import _core as _uncertainty
 from . import calculus as _calculus
 from . import unknowns as _unknowns
 
@@ -532,6 +533,110 @@ def _magnitudes(lhs, rhs):
         raise
     except Exception as error:
         raise DimensionalityError(a.units, b.units, a.dimensionality, b.dimensionality) from error
+
+
+def _followed(lhs, rhs):
+    """``(lhs - rhs, its spread)``: the difference in base SI units, as
+    :func:`_magnitudes` takes it, and how it changes with each cause of
+    the two sides' uncertainty (``None`` for none)"""
+    from ..units import Quantity
+
+    lhs = lhs.quantity() if isinstance(lhs, _calculus.SolvedFunction) else lhs
+    rhs = rhs.quantity() if isinstance(rhs, _calculus.SolvedFunction) else rhs
+    if _is_zero(rhs):
+        a, b = lhs.to_base_units(), None
+    elif _is_zero(lhs):
+        a, b = None, rhs.to_base_units()
+    else:
+        a = lhs.to_base_units() if hasattr(lhs, "units") else Quantity(lhs, "")
+        b = rhs.to_base_units() if hasattr(rhs, "units") else Quantity(rhs, "")
+        b = b.to(a.units)
+    parts = [(sign, spread) for sign, side in ((1.0, a), (-1.0, b))
+             if side is not None and (spread := _uncertainty.spread_of(side)) is not None]
+    difference = (a.magnitude if a is not None else 0) - (b.magnitude if b is not None else 0)
+    import numpy as np
+
+    return difference, (_uncertainty.combined(parts, np.shape(difference) or None) if parts else None)
+
+
+def _follow_uncertainty(block, namespace, registry, known):
+    """Give a solved block's values the uncertainty its equations' values
+    give them (roadmap feature 28)
+
+    The equations hold at the solution: F(x, k) = 0, with x the unknowns
+    and k the values the equations use. A change of k by its uncertainty
+    changes each equation's two sides by δF, which their own spreads
+    give, and the unknowns by δx with (∂F/∂x) δx = -δF. That's what
+    solving again with each value raised and lowered would give, to first
+    order, without solving again. ∂F/∂x is found by raising and lowering
+    each unknown a little.
+    """
+    import numpy as np
+
+    variables = block.unknowns
+    if (not _uncertainty.tracking() or not block.values or block.group is not None or not variables
+            or any(isinstance(v.name, Element) for v in variables)):
+        return
+    try:
+        names = [v.name for v in variables]
+        x = np.array([float(getattr(block.values[name], "magnitude", block.values[name])) if v.units is None
+                      else float(block.values[name].to(v.units).magnitude) for name, v in zip(names, variables)])
+
+        def trial(values):
+            return {v.name: v.quantity(float(xi)) for v, xi in zip(variables, values)}
+
+        changes = {}
+        sizes = []
+        for rel in block.relations:
+            difference, spread = _followed(*_evaluate(rel, namespace, registry, known, trial(x)))
+            size = int(np.size(difference))
+            if spread is not None:
+                if spread.own:
+                    return  # an array whose elements each have their own: not followed through a solution
+                for cause, change in spread.shared.items():
+                    changes.setdefault(cause, {})[len(sizes)] = np.ravel(np.broadcast_to(change, np.shape(difference)))
+            sizes.append(size)
+        if not changes:
+            return
+        starts = np.concatenate(([0], np.cumsum(sizes)))
+
+        def residuals(values):
+            with _uncertainty.untracked():
+                return np.concatenate([np.ravel(np.asarray(_difference(
+                    *_evaluate(rel, namespace, registry, known, trial(values))), dtype=float)) for rel in block.relations])
+
+        jacobian = np.empty((int(starts[-1]), len(x)))
+        for j, xj in enumerate(x):
+            step = 1e-6 * max(abs(xj), 1e-6)
+            up, down = x.copy(), x.copy()
+            up[j], down[j] = xj + step, xj - step
+            jacobian[:, j] = (residuals(up) - residuals(down)) / (2 * step)
+        if not np.all(np.isfinite(jacobian)):
+            return
+        found = [{} for _ in x]
+        for cause, by_relation in changes.items():
+            dF = np.zeros(int(starts[-1]))
+            for i, change in by_relation.items():
+                dF[starts[i]:starts[i + 1]] = change
+            dx = np.linalg.lstsq(jacobian, -dF, rcond=None)[0]
+            for j, change in enumerate(dx):
+                if np.isfinite(change) and change != 0:
+                    found[j][cause] = float(change)
+        from ..units import Quantity
+
+        for name, variable, shared in zip(names, variables, found):
+            if not shared:
+                continue
+            value = block.values[name]
+            if not hasattr(value, "units"):
+                value = Quantity(value, "")  # a number with an uncertainty is a quantity without units
+            ratio = 1.0
+            if variable.units is not None:
+                ratio = float(variable.quantity(1.0).to(value.units).magnitude - variable.quantity(0.0).to(value.units).magnitude)
+            spread = _uncertainty.Spread({cause: change * ratio for cause, change in shared.items()})
+            block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), spread)
+    except Exception as error:  # an uncertainty never stops a solution
+        logger.debug("the uncertainty of a solution couldn't be followed: %s", error, exc_info=True)
 
 
 def _is_zero(value) -> bool:
@@ -1239,7 +1344,9 @@ def solve(registry, namespace, method="auto", cell=None, add_column=None) -> lis
             if key in registry.failed:
                 continue
             block.key = key
-            _solve_block(block, namespace, registry, known, method)
+            with _uncertainty.untracked():  # the values tried have no uncertainty: the solution's is found after
+                _solve_block(block, namespace, registry, known, method)
+            _follow_uncertainty(block, namespace, registry, known)
             tried.append(block)
             if block.solved:
                 known.update(block.values)

@@ -249,7 +249,7 @@ def test_a_column_counts_as_an_editor_counts(course):
 def test_hovering_says_what_a_setting_is_for(course):
     text = "[profiles.me.display]\nsignificant_figures = 4\n"
     told = settings.hover(course, text, 1, 3)
-    assert "Default: `5`" in told["text"] and (told["start"], told["end"]) == ((1, 0), (1, 19))
+    assert 'Default: `"auto"`' in told["text"] and (told["start"], told["end"]) == ((1, 0), (1, 19))
     assert settings.hover(course, text, 2, 0) is None
 
 

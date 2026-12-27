@@ -305,6 +305,10 @@ class Renderer:
         self.lines = lines
         self.roles = roles
         self._not_known = 0  # rendering a target or an index: no known role
+        #: whether the values rendered are the line's own, not ones substituted into it: a right side
+        #: that is one value (L = Quantity(2.50, "m"), T_2 = T_1) is shown with its uncertainty where
+        #: only results are (roadmap feature 28)
+        self.as_result = False
         self._partial = False  # a derivative of a function of more than one variable: ∂ (D113)
         # names a comprehension or a loop around the statement binds: not known
         self._bound = frozenset(loop_variables.get())
@@ -430,7 +434,10 @@ class Renderer:
         if unknowns.is_unknown(outcome.value):
             return unknowns.value_latex(outcome.value, display.significant_figures)
         try:
-            text = display.numeric_to_string(outcome.value, absolute=not shown)
+            # a value substituted into the line, unless it's the line's own (its target, or a value
+            # that is the whole right side): display.uncertainty = "results" shows only those with a ±
+            with display.as_operand(not (self._not_known or self.as_result)):
+                text = display.numeric_to_string(outcome.value, absolute=not shown)
         except (NameError, SyntaxError):
             return display.escape_multi_subscript_names(code)
         except Exception:

@@ -52,6 +52,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from . import Reference
 
+from .._uncertainty import _core as _uncertainty
+
 logger = logging.getLogger(__name__)
 
 __all__ = ["Sources", "clear", "record", "record_formula", "record_software", "recorded"]
@@ -102,6 +104,9 @@ def clear():
     _USED.clear()
     _SOFTWARE.clear()
     _TABLE.clear()
+    from .._uncertainty import _properties
+
+    _properties.clear_notes()
 
 
 def record(reference, subject, detail="", kind=PROPERTY):
@@ -168,15 +173,33 @@ def recorded(func, name):
     sources each time a notebook calls it (not when kiloJoule calls it
     from inside another property method)"""
 
+    def again(self, *args, **kwargs):
+        # the same lookup with other inputs, for its uncertainty: inside the first, so nothing is recorded twice
+        token = _DEPTH.set(_DEPTH.get() + 1)
+        try:
+            return func(self, *args, **kwargs)
+        finally:
+            _DEPTH.reset(token)
+
     @functools.wraps(func)
     def wrapper(self, *args, **kwargs):
+        outermost = not _DEPTH.get()
+        # the value's uncertainty is worked out once, for the outermost call (roadmap feature 28)
+        follow = outermost and _uncertainty.tracking()
         token = _DEPTH.set(_DEPTH.get() + 1)
+        untracked = _uncertainty._untracked.set(True) if follow else None
         try:
             result = func(self, *args, **kwargs)
         finally:
+            if untracked is not None:
+                _uncertainty._untracked.reset(untracked)
             _DEPTH.reset(token)
-        if not _DEPTH.get():
+        if outermost:
             record_property(self, name)
+            if follow:
+                from .._uncertainty import _properties
+
+                result = _properties.of_lookup(self, name, functools.partial(again, self), args, kwargs, result)
         return result
 
     wrapper._kj_recorded = True
@@ -257,7 +280,7 @@ def from_notebook(depth=2):
     except ValueError:
         return False
     name = frame.f_code.co_filename
-    if name == "<kilojoule>":  # a %%kilojoule cell's own statements
+    if name.startswith("<kilojoule"):  # a %%kilojoule cell's own statements
         return True
     if os.path.normcase(name).startswith(_PACKAGE):
         return False
@@ -540,6 +563,11 @@ class Sources:
             if detail not in entry.uses.get(subject, ()):  # used elsewhere: not "only"
                 entry.add(subject, detail, table=True)
         self.software = _software(software, table_software)
+        from .._uncertainty import _properties
+
+        #: the uncertainties kiloJoule estimated, where a source states none: (substance, kind of
+        #: property) -> the note
+        self.estimates = _properties.notes()
         self.sections = {}
         for kind, heading in _SECTIONS.items():
             uses = [u for u in entries.values() if u.kind == kind and (u.uses or u.table)]
@@ -571,7 +599,7 @@ class Sources:
         :returns: the Markdown
         """
         lines = [f"### {heading}", ""] if heading else []
-        if not self.sections and not self.software:
+        if not self.sections and not self.software and not self.estimates:
             return "\n".join(lines + ["No sources used since `kj.setup()`."])
         for title, uses in self.sections.items():
             lines += [f"**{title}**", ""]
@@ -584,6 +612,11 @@ class Sources:
                 head = f"{s.name} {s.version}".rstrip() + f": {_markdown_reference(s.reference)}"
                 lines.append(_markdown_item(head, dict.fromkeys(s.used, []),
                                             dict.fromkeys(s.table_only, [])))
+            lines.append("")
+        if self.estimates:
+            lines += [f"**{ESTIMATES}**", "", ESTIMATES_NOTE, ""]
+            lines += [f"- {_escape(subject)}, {_escape(kind)}: {_escape(note)}"
+                      for (subject, kind), note in self.estimates.items()]
             lines.append("")
         return "\n".join(lines).rstrip() + "\n"
 
@@ -602,6 +635,10 @@ class Sources:
             for s in self.software:
                 lines.append(f"  {s.name} {s.version}".rstrip() + f": {s.reference}")
                 lines += _plain_uses(dict.fromkeys(s.used, []), dict.fromkeys(s.table_only, []))
+            lines.append("")
+        if self.estimates:
+            lines += [ESTIMATES, f"  {ESTIMATES_NOTE}"]
+            lines += [f"  {subject}, {kind}: {note}" for (subject, kind), note in self.estimates.items()]
         return "\n".join(lines).rstrip()
 
     def __repr__(self):
@@ -623,6 +660,11 @@ def _used_for(uses, markdown=True, label="Used for"):
     text = f"{label}: " + "; ".join(parts) + "."
     return f"*{_escape(text)}*" if markdown else text
 
+
+#: the heading over the uncertainties kiloJoule estimated (roadmap feature 28)
+ESTIMATES = "Estimated uncertainties"
+ESTIMATES_NOTE = ("These sources state no uncertainty for the property, so the values looked up carry "
+                  "kiloJoule's own estimate:")
 
 #: the label for values only in the states table (D77)
 TABLE_ONLY = "States table only"

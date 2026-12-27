@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
+import math
 import numbers
 import re
 import numpy as np
@@ -18,7 +21,10 @@ from .._tensors import _fields, _index, _matrix
 from .. import nomenclature as _nomenclature
 from ..common import get_caller_namespace
 from ..organization import Column
-from ..units import ureg, Quantity, display_units
+from .. import styles as _styles
+from .._uncertainty import _core as _uncertainty
+from .._uncertainty import _digits
+from ..units import ureg, Quantity, display_units, is_offset_temperature
 from . import logger
 
 # ------------------------------------------------------------ name as a symbol
@@ -314,10 +320,118 @@ def times_ten(text):
     return _EXPONENT.sub(r"\1\\times 10^{\2\3}", text)
 
 
-def _number_latex(number):
+#: whether the value being written is one substituted into a calculation,
+#: which ``display.uncertainty = "results"`` shows without its uncertainty
+_operand = contextvars.ContextVar("kilojoule_operand", default=False)
+
+
+@contextlib.contextmanager
+def as_operand(operand: bool = True):
+    """Write the values inside a ``with`` as ones substituted into a
+    calculation (or, with ``False``, as results)"""
+    token = _operand.set(operand)
+    try:
+        yield
+    finally:
+        _operand.reset(token)
+
+
+@contextlib.contextmanager
+def shown_as(uncertainty: str | None = None, form: str | None = None, figures: int | str | None = None):
+    """Write the values inside a ``with`` as a line's ``#[uncertainty=...]``
+    and ``#[sigfigs=...]`` markers say, whatever the notebook's settings
+
+    :param uncertainty: ``"none"``, ``"results"`` or ``"all"``; a `form`
+        alone shows a result's
+    :param form: ``"absolute"`` or ``"relative"``
+    :param figures: a number of significant figures, or ``"auto"``
+    """
+    names = ("uncertainty", "uncertainty_form", "auto_figures", "significant_figures")
+    saved = {name: getattr(_package, name) for name in names}
+    try:
+        if uncertainty is not None:
+            _package.uncertainty = uncertainty
+        elif form is not None and _package.uncertainty == "none":
+            _package.uncertainty = "results"
+        if form is not None:
+            _package.uncertainty_form = form
+        if figures is not None:
+            _package.auto_figures = figures == "auto"
+            _package.significant_figures = _package.EXACT_FIGURES if figures == "auto" else figures
+        yield
+    finally:
+        for name, value in saved.items():
+            setattr(_package, name, value)
+
+
+def shows_uncertainty() -> bool:
+    """Whether a value written now is shown with its uncertainty"""
+    shown = _package.uncertainty
+    return shown == "all" or (shown == "results" and not _operand.get())
+
+
+def _uncertain(value, size, relative=True):
+    """A number with an uncertainty `size`, as LaTeX
+
+    :param relative: whether it may be written as a percentage of the
+        value
+    :returns: ``(number, grouped, after)``: the number, with its ± if
+        that's shown in the value's units; whether units after it need it
+        in parentheses; and what goes after the units, a ± in percent
+    """
+    value, size = float(value), float(size)
+    shown = shows_uncertainty()
+    digits = _package.uncertainty_digits
+    if _package.auto_figures:
+        number, error, exponent = _digits.rounded(value, size, digits)
+    else:
+        number, exponent = f"{value:.{_package.significant_figures}}", None
+        if match := _EXPONENT.fullmatch(number):
+            number, exponent = match[1], int(match[2] + match[3])
+        scaled = size / 10.0**exponent if exponent is not None else size
+        its, _, power = _digits.rounded(scaled, scaled, digits)
+        error = its if power is None else f"{float(its) * 10.0**power:.{max(digits - 1 - power, 0)}f}"
+    power = "" if exponent is None else f"\\times 10^{{{exponent}}}"
+    if not shown or not error or not math.isfinite(value):
+        return number + power, False, ""
+    if relative and _package.uncertainty_form == "relative" and value != 0:
+        percent = _digits.percent(value, size, digits)
+        return number + power, False, _plus_minus(f"{percent}\\,\\%", after_units=True)
+    inside = number + _plus_minus(error)
+    if power:
+        return f"\\left({inside}\\right){power}", False, ""
+    return inside, True, ""
+
+
+def _plus_minus(text, after_units=False):
+    """`` ± text`` in the ``uncertainty`` style, to follow a number (or its
+    units). A ± that starts a group has no number on its left for TeX to
+    space it from, and in a smaller size TeX leaves the spaces around it
+    out, so a styled one has its spaces written: an operator's in the
+    value's size, and thin ones in a smaller size."""
+    style = _styles.style("uncertainty")
+    if not style:
+        return f" \\pm {text}"
+    space = "\\," if style.size else "\\:"
+    return ("\\ " if after_units else space) + style.apply(f"\\pm{space}{text}")
+
+
+def _sizes(numeric):
+    """The uncertainty of each element of `numeric`, an array in the units
+    it's shown in, or ``None`` if it's exact or isn't followed"""
+    if _uncertainty.spread_of(numeric) is None or not (_package.auto_figures or shows_uncertainty()):
+        return None
+    return np.broadcast_to(numeric.uncertainty.magnitude, np.shape(numeric.magnitude))
+
+
+def _number_latex(number, size=None, relative=True):
     """One number of an array, as a quantity's number is shown:
     `significant_figures` significant figures, ``\\times 10^{n}`` for a
-    power of ten, an integer whole"""
+    power of ten, an integer whole; with an uncertainty `size`, to its
+    last certain digit, and with the ± where that's shown"""
+    if size is not None and size > 0:
+        text, _, after = _uncertain(number, size, relative)
+        return text + after
     try:
         text = f"{number:.{_package.significant_figures}}"
     except (ValueError, TypeError):
@@ -335,9 +449,11 @@ def numeric_to_string(numeric, absolute=False):
     unless `absolute`: a substituted step shows the value it calculates
     with.
 
-    A value with an uncertainty (from ``x.plus_minus(u)``, or a result
-    calculated from one) is ``(value ± uncertainty)``, rounded to two
-    significant figures of the uncertainty. ``True``, ``False`` and
+    A value with an uncertainty is shown to its last certain digit
+    (``display.significant_figures`` is ``"auto"``), and with the
+    uncertainty where ``display.uncertainty`` says: ``(2.50 ± 0.01) m``,
+    or ``2.50 m ± 0.4 %`` in the relative form, the ± in the
+    ``uncertainty`` style. ``True``, ``False`` and
     ``None`` are upright, and a string is shown whole. An unknown (see
     :mod:`kilojoule._showcalc.unknowns`) is its symbol, highlighted, or an
     expression of unknowns with its units.
@@ -403,10 +519,24 @@ def numeric_to_string(numeric, absolute=False):
             # there's no way to write one on paper: its size
             sizes = " \\times ".join(str(size) for size in magnitude.shape)
             text = f"\\left[ {sizes}\\text{{ array}} \\right]"
+        elif (sizes := _sizes(numeric)) is not None:
+            # each element to its own last certain digit, in the order pint writes them
+            each = iter(sizes.flat)
+            relative = not is_offset_temperature(numeric)
+            text = ndarray_to_latex(magnitude, lambda number: _number_latex(number, next(each), relative))
         else:
             text = ndarray_to_latex(magnitude, _number_latex)
         units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
         return f"{text}\\ {units}" if units else text
+    if (isinstance(numeric, Quantity) and isinstance(magnitude, (float, int, np.floating, np.integer))
+            and (sizes := _sizes(numeric)) is not None and float(sizes) > 0):
+        text, grouped, after = _uncertain(magnitude, sizes, relative=not is_offset_temperature(numeric))
+        units = f"{numeric.units:~L}"
+        if not units:
+            return f"{text}{after}"
+        if grouped:
+            text = f"\\left({text}\\right)"
+        return f"{text}\\ {units}{after}"
     if isinstance(numeric, Quantity):
         try:
             numeric = f"{numeric:.{_package.significant_figures}~L}"
@@ -449,6 +579,7 @@ def array_latex(value, indices=""):
         value = value.to(shown)
     array = value if isinstance(value, _matrix.MixedArray) else getattr(value, "magnitude", value)
     texts = {}
+    sizes = None if isinstance(value, _matrix.MixedArray) or not isinstance(value, Quantity) else _sizes(value)
     for index, item in _matrix.elements(array):
         if unknowns.is_unknown(item):
             text = unknowns.value_latex(item, _package.significant_figures)
@@ -460,7 +591,7 @@ def array_latex(value, indices=""):
         elif _calculus.of_variables(item):
             text = unknowns.value_latex(item, _package.significant_figures)
         elif isinstance(item, float | int | np.number):
-            text = _number_latex(item)
+            text = _number_latex(item, None if sizes is None else sizes[index], not is_offset_temperature(value))
         else:  # a number from sympy, among unknowns
             text = _number_latex(float(item))
         texts[index] = text

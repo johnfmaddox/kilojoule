@@ -28,6 +28,7 @@ from .._showcalc import unknowns as _unknowns
 from .._showcalc.flow import HOOK, instrument
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
+from .._uncertainty import _infer
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..rubric import _answers as _rubric_answers
@@ -230,10 +231,12 @@ class Calculations:
         self._display_options = {}
 
         token = _in_calculations.set(True)
+        lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         try:
             with debug_logging(verbose):
                 self.process_body()
         finally:
+            _infer.cell_lines.reset(lines)
             _in_calculations.reset(token)
 
     def process_body(self):
@@ -1098,6 +1101,17 @@ class Calculations:
         return equation
 
     def process_node(self, node, options=None):
+        """:meth:`_process_node`, with the statement's values written as
+        its ``#[uncertainty=...]`` and ``#[sigfigs=...]`` markers say"""
+        if options is None or (options.uncertainty is None and options.uncertainty_form is None
+                               and options.sigfigs is None):
+            return self._process_node(node, options)
+        from ._latex import shown_as
+
+        with shown_as(options.uncertainty, options.uncertainty_form, options.sigfigs):
+            return self._process_node(node, options)
+
+    def _process_node(self, node, options=None):
         """Process a single top-level statement, adding its output to
         `self.cell_output`
 
@@ -1177,7 +1191,7 @@ class Calculations:
                     self._in_compound = False
             case _:
                 try:
-                    exec(source_code, self.namespace)
+                    exec(_infer.compiled(source_code), self.namespace)
                 except NameError as e:
                     e.add_note(_source_note(node, source_code))
                     self._skip_or_raise(node, e)
@@ -1191,7 +1205,7 @@ class Calculations:
         if not (isinstance(value, ast.Call) and isinstance(value.func, (ast.Name, ast.Attribute))):
             return False
         try:
-            return eval(compile(ast.Expression(value.func), "<kilojoule>", "eval"), self.namespace) is Equation
+            return eval(compile(ast.Expression(value.func), _infer.cell_filename(), "eval"), self.namespace) is Equation
         except Exception:
             return False
 
@@ -1378,7 +1392,7 @@ class Calculations:
                 result = outcome.value
             else:
                 try:
-                    result = eval(source_code, self.namespace)
+                    result = eval(_infer.compiled(source_code, "eval"), self.namespace)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
@@ -1407,7 +1421,7 @@ class Calculations:
                 # i, j = kj.Index("i j") and delta = kj.kronecker: names for
                 # the notation, with nothing to show
                 try:
-                    exec(source_code, self.namespace)
+                    exec(_infer.compiled(source_code), self.namespace)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
@@ -1415,7 +1429,7 @@ class Calculations:
             case ast.Assign(targets=[target]) if self._makes_equation(node.value):
                 # e = Equation("..."): shown as the equation, not a calculation
                 try:
-                    exec(source_code, self.namespace)
+                    exec(_infer.compiled(source_code), self.namespace)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
@@ -1953,7 +1967,7 @@ class Calculations:
         before = self.namespace.get(HOOK, missing)
         self.namespace[HOOK] = hooks
         try:
-            exec(compile(module, "<kilojoule>", "exec"), self.namespace)
+            exec(compile(module, _infer.cell_filename(), "exec"), self.namespace)
         except Exception as e:
             notes = getattr(e, "__notes__", [])
             if not any(note.startswith("in this %%kilojoule statement") for note in notes):
@@ -1979,9 +1993,9 @@ class Calculations:
             node, source_code = canceled.node, canceled.source
         try:
             if isinstance(node, ast.Expr):
-                eval(source_code, self.namespace)
+                eval(_infer.compiled(source_code, "eval"), self.namespace)
             else:
-                exec(source_code, self.namespace)
+                exec(_infer.compiled(source_code), self.namespace)
         except Exception as e:
             e.add_note(_source_note(node, source_code))
             raise

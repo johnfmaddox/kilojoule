@@ -34,6 +34,8 @@ def _plain(value):
                                    ("color", value.color), ("decoration", value.decoration)) if v}
         if value.mark_position != "below":
             found["mark_position"] = value.mark_position
+        if value.size:
+            found["size"] = value.size
         return found
     return dict(value) if hasattr(value, "items") else value
 
@@ -98,6 +100,7 @@ _ABOUT = {
     "properties": "which property names and zeros of h and s are used",
     "solver": "how equations are solved for their unknowns",
     "optimize": "how kj.maximize, kj.minimize and the others search",
+    "uncertainty": "which values carry an uncertainty through calculations",
 }
 
 

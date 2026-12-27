@@ -235,9 +235,11 @@ def test_defaults_are_marks_ahead_and_rules():
 def test_no_two_roles_look_alike():
     # with found values marked too, each highlighted role still reads differently, without a color
     params["styles.mark_resolved"] = True
-    shown = [styles.style(role) for role in styles.ROLES]
+    shown = [styles.style(role) for role in styles.ROLES if role != "uncertainty"]
     cues = [(style.mark, style.mark_position, style.decoration) for style in shown if style]
     assert len(cues) == 5 and len(cues) == len(set(cues))
+    # an uncertainty is set apart by its ± as well as its color and size
+    assert styles.style("uncertainty") == Style(color="gray", size="small")
     # a design variable and the optimum picked for it: the same shape, ahead in gray and below in black
     assert styles.style("design").mark == styles.style("optimized").mark == "filled diamond"
     assert styles.style("design").mark_position == "ahead" and styles.style("optimized").mark_position == "below"

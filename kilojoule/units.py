@@ -22,6 +22,8 @@ from pint.util import UnitsContainer as _UnitsContainer
 
 from ._cancel import Canceled as _Canceled
 from ._tensors import _index
+from ._uncertainty import _core as _uncertainty
+from ._uncertainty._quantity import Uncertain as _Uncertain
 from ._tensors._matrix import MixedArray as _MixedArray, is_marked as _is_marked, mark as _mark
 
 # The inverse hyperbolic functions give a plain number, not an angle as
@@ -631,7 +633,7 @@ def _with_units(quantity, units):
     new = quantity.__class__(quantity._magnitude, units)
     # attributes kiloJoule sets on a value: display_units, property_source, ...
     for name, attribute in quantity.__dict__.items():
-        if not name.startswith("_"):
+        if not name.startswith("_") or name == _uncertainty.ATTRIBUTE:  # the same size: the same uncertainty
             setattr(new, name, attribute)
     return new
 
@@ -1113,11 +1115,59 @@ def _as_matrix(result, *operands):
     return result
 
 
+class UncertainQuantity(_Uncertain, SubstanceQuantity):
+    """A value with its units, and with an uncertainty unless it's exact
+
+    ``qty`` is the same class under a shorter name. It is Pint's
+    ``Quantity``, with four additions: a temperature typed in °C or °F
+    calculates as a temperature should, a mass or an amount can carry its
+    substance (``kg_water``), an array of values is shown as a list, and a
+    value carries its uncertainty. What else it has is Pint's:
+    ``.to("kW")`` converts, ``.magnitude`` is the number alone and
+    ``.units`` the units alone.
+
+    ``Quantity(2.5, "m")`` is 2.5 m ± 0.1 m: a number typed with a decimal
+    point is uncertain in its last digit, so ``2.50`` is ±0.01 and
+    ``300.`` is ±1. A number typed without one (``300``, ``1e-3``) is
+    exact, and so is a name or an expression (``Quantity(L_0, "m")``,
+    ``Quantity(1/3, "")``), which has no digits to read. To say otherwise::
+
+        Quantity(2.5, "m", uncertainty=0.02)    # in the value's units
+        Quantity(2.5, "m", uncertainty="2 %")   # of the value
+        Quantity(25.0, "degC", uncertainty=Quantity(0.5, "K"))
+        Quantity("2.5 ± 0.02 m")                # or "2.50(2) m"
+        Quantity(2.5, "m", exact=True)
+
+    The value is the plain number it always was, and every calculation
+    gives the same result with or without the uncertainty, which is
+    carried beside it: ``x.uncertainty``, ``x.relative_uncertainty``,
+    ``x.is_exact``, ``x.exact()``, ``x.plus_minus(u)`` and
+    ``x.uncertainty_budget()``. Arithmetic, conversions, numpy's functions,
+    property lookups and the formula library all carry it, and it knows
+    what two values have in common: ``x - x`` is exactly zero.
+
+    :param value: the number, a list or an array of them, or text with the
+        units, ``"2.5 m"``
+    :param units: the units
+    :param uncertainty: the uncertainty: a number in the value's units, a
+        quantity, or text (``"2 %"``, ``"1 mm"``); for an array, one for
+        all its elements or one for each, each element's its own
+    :param exact: ``True`` for a value with no uncertainty
+    :raises TypeError: for `exact` with an `uncertainty` that isn't zero
+    :raises ValueError: for a negative `uncertainty`
+    """
+
+    @classmethod
+    def _difference_units(cls, units):
+        # the uncertainty of a temperature in °C is in Δ°C
+        return _OFFSET_DIFFERENCE.get(units, units)
+
+
 class _Registry(UnitRegistry):
-    """pint's registry, with :class:`SubstanceQuantity` as its Quantity,
+    """pint's registry, with :class:`UncertainQuantity` as its Quantity,
     defining substance units on first use"""
 
-    Quantity = SubstanceQuantity
+    Quantity = UncertainQuantity
 
     def parse_unit_name(self, unit_name, case_sensitive=None):
         found = super().parse_unit_name(unit_name, case_sensitive)
@@ -1155,6 +1205,7 @@ else:  # older pint
     ureg.default_format = DEFAULT_FORMAT
 ureg.default_LaTeX_format = r"~L"
 Quantity = ureg.Quantity
+Quantity.__doc__ = UncertainQuantity.__doc__  # pint makes the registry's own class of it, without its text
 #: A short name for Quantity (D61): ``qty(300, "K")``, or one string,
 #: ``qty("300 K")``
 qty = Quantity

@@ -30,7 +30,7 @@ def test_exported_and_at_defaults():
     assert kilojoule.params is params
     assert "params" not in kilojoule.__all__  # kj.params (D56)
     assert params.changed() == {}
-    assert params["display.significant_figures"] == 5
+    assert params["display.significant_figures"] == "auto"
     assert params["display.table_significant_figures"] == 4
     assert params["properties.aliases"] == dict(aliases.DEFAULTS)
     assert "all at their defaults" in repr(params)
@@ -48,11 +48,17 @@ def test_settings_are_where_kilojoule_reads_them():
 
 
 def test_significant_figures_reach_showcalc_values():
-    value = Quantity(1.23456789, "m")
+    value = Quantity(1.23456789, "m", exact=True)
     assert "1.2346" in display.numeric_to_string(value)
     params["display.significant_figures"] = 3
     assert "1.23" in display.numeric_to_string(value)
     assert "1.235" not in display.numeric_to_string(value)
+    # a number says how many for a value with an uncertainty too; "auto" is the value's own
+    typed = Quantity(1.23456789, "m")
+    assert "1.23\\ " in display.numeric_to_string(typed)
+    params["display.significant_figures"] = "auto"
+    assert "1.23456789" in display.numeric_to_string(typed)
+    assert display.significant_figures == 5 and display.auto_figures
 
 
 def test_misspelled_key_suggests_the_right_one():
@@ -113,7 +119,7 @@ def test_update_merges_dicts_and_none_removes():
 def test_update_checks_every_key_before_changing_any():
     with pytest.raises(UnknownParameterError):
         params.update({"display.significant_figures": 3, "display.nope": 1})
-    assert params["display.significant_figures"] == 5
+    assert params["display.significant_figures"] == "auto"
 
 
 def test_aliases_set_shows_in_params_and_reset_restores():
@@ -147,7 +153,7 @@ def test_describe_names_every_setting():
     text = params.describe()
     for key in params.keys():
         assert key in text
-    assert "now 5, default 5" in params.describe("display.significant_figures")
+    assert "now 'auto', default 'auto'" in params.describe("display.significant_figures")
 
 
 # ------------------------------------------------------------ user's file
@@ -169,7 +175,7 @@ units = { system = "USCS" }
     assert display.name_latex["mdot"] == r"\dot{m}"
     assert params["units.system"] is None  # a profile applies only when named
     params.reset(user_file=False)
-    assert params["display.significant_figures"] == 5
+    assert params["display.significant_figures"] == "auto"
 
 
 @pytest.mark.parametrize("text, message", [

@@ -61,6 +61,8 @@ from kilojoule._params import params, ParameterError
 from kilojoule.styles import Style
 from kilojoule._setup import setup
 from kilojoule.units import ureg, Quantity, qty
+# a function's results with the uncertainty of its arguments (roadmap feature 28)
+from kilojoule._uncertainty._core import UncertaintyWarning, propagate
 # registers the cell magics; `import kilojoule.magics` would also bind the
 # package to its own name here, as kj.kilojoule
 from kilojoule import magics as _magics

@@ -58,7 +58,7 @@ def test_an_unknown_is_written_alone_with_symbols_then_values_then_its_value():
         "  T_{g} &= \\frac{p \\cdot V}{m \\cdot R} \\\\",
         "    &= \\frac{100\\ \\mathrm{kPa} \\cdot 0.5\\ \\mathrm{m}^{3}}{0.6\\ \\mathrm{kg} \\cdot 0.287\\ "
         "\\frac{\\mathrm{kJ}}{\\left(\\mathrm{K} \\cdot \\mathrm{kg}\\right)}} \\\\",
-        "    &= 290.36\\ \\mathrm{K}",
+        "    &= 2.9\\times 10^{2}\\ \\mathrm{K}",  # to its last certain digit: 0.5 m^3 and 0.6 kg are ±0.1
     ]
     # the units work out in the value, which is the solver's own
     assert namespace["T_g"].to("K").magnitude == pytest.approx(100e3*0.5/(0.6*287))

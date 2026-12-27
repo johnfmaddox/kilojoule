@@ -11,26 +11,14 @@ Values with units, the constants, and the functions written inside a calculation
 
 | Name | What it does | Guide |
 | --- | --- | --- |
-| `Quantity`, `qty` | a value with its units: `Quantity(25, "degC")` | [Writing a quantity](../units.md#writing-a-quantity) |
+| `Quantity`, `qty` | a value with its units, and with its uncertainty: `Quantity(25.0, "degC")` | [Writing a quantity](../units.md#writing-a-quantity), [Uncertainty](../uncertainty.md) |
 | `kj.ureg` | kiloJoule's unit registry, from [Pint](https://pint.readthedocs.io) | [Units and quantities](../units.md) |
+| `kj.propagate` | a function of your own, with the uncertainty of its arguments carried to its results | [How it's carried](../uncertainty.md#how-its-carried) |
+| `kj.UncertaintyWarning` | the warning for an uncertainty that couldn't be worked out | [Uncertainty](../uncertainty.md) |
 
 ```{eval-rst}
-.. py:class:: kilojoule.Quantity(value, units=None)
-
-   A value with its units. ``qty`` is the same class under a shorter name.
-
-   It is Pint's ``Quantity``, with three additions: a temperature typed in
-   °C or °F calculates as a temperature should, a mass or an amount can
-   carry its substance (``kg_water``), and an array of values is shown as
-   a list.
-
-   :param value: a number, a list or array of numbers, or text with the
-       units in it (``"25 degC"``)
-   :param units: the units, as text: ``"kJ/kg/K"``, ``"W/m^2"``, ``"degC"``.
-       Leave it out for a pure number
-
-   What it has is Pint's: ``.to("kW")`` converts, ``.magnitude`` is the
-   number alone and ``.units`` the units alone.
+.. autoclass:: kilojoule.Quantity
+   :members: uncertainty, relative_uncertainty, is_exact, exact, plus_minus, uncertainty_budget
 
 .. py:data:: kilojoule.ureg
 
@@ -40,6 +28,10 @@ Values with units, the constants, and the functions written inside a calculation
    combined with kiloJoule's.
 
 .. autoexception:: kilojoule.units.AmbiguousTemperatureError
+
+.. autofunction:: kilojoule.propagate
+
+.. autoexception:: kilojoule.UncertaintyWarning
 ```
 
 ## Constants

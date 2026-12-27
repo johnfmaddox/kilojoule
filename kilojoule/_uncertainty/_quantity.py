@@ -1,0 +1,773 @@
+"""
+    _quantity
+    ~~~~~~~~~
+    What kiloJoule's Quantity does with an uncertainty (roadmap feature
+    28): :class:`Uncertain`, which :mod:`kilojoule.units` mixes into it.
+
+    Each operation calculates as it always did, then gives the result the
+    :class:`~._core.Spread` its operands' give it: by the first-order rule
+    for ``+ - * / **``, a conversion, a sign or an index; by sequential
+    perturbation for numpy's functions.
+"""
+
+from __future__ import annotations
+
+import math
+import operator
+import sys
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+
+from .. import _uncertainty as _package
+from . import _core, _infer, _text
+from ._core import ATTRIBUTE, Cause, _untracked
+
+if TYPE_CHECKING:
+    from ..units import Quantity
+
+_SUBTRACTS = (operator.sub, operator.isub)
+
+#: (from units, to units) -> how much a value in the second changes per change in the first
+_RATIOS = {}
+
+#: array methods that only move or repeat elements
+_REARRANGE = frozenset({"flatten", "ravel", "reshape", "transpose", "squeeze", "swapaxes", "copy", "repeat", "take",
+                        "astype"})
+
+#: numpy functions whose result isn't a value of the kind its arguments are: positions, counts, tests
+_NO_VALUE = frozenset({"argmax", "argmin", "argsort", "argwhere", "nonzero", "flatnonzero", "searchsorted",
+                       "count_nonzero", "shape", "size", "ndim", "isclose", "allclose", "array_equal", "sign",
+                       "isnan", "isfinite", "isinf", "digitize", "histogram", "unique", "lexsort", "argpartition"})
+
+
+def _get(value):
+    """The spread a value carries, or ``None``"""
+    holder = getattr(value, "__dict__", None)
+    return None if holder is None else holder.get(ATTRIBUTE)
+
+
+def _number(value):
+    """The number an operand calculates with: a quantity's magnitude, 1
+    for a unit, or the number itself; ``None`` for anything else"""
+    magnitude = getattr(value, "_magnitude", None)
+    if magnitude is None:
+        if hasattr(value, "_units"):
+            return 1.0  # a unit: q*ureg.m
+        magnitude = value
+        if type(magnitude) in (list, tuple):  # [1, 2]*q
+            try:
+                magnitude = np.asarray(magnitude, dtype=float)
+            except (TypeError, ValueError):
+                return None
+    return magnitude if _core.is_numeric(magnitude) else None
+
+
+def _over(result, value, otherwise):
+    """``result/value``, and `otherwise` where `value` is zero"""
+    if isinstance(value, (float, int)) and isinstance(result, (float, int)):
+        return result / value if value else otherwise
+    with np.errstate(all="ignore"):
+        nonzero = np.not_equal(value, 0)
+        return np.where(nonzero, np.divide(result, np.where(nonzero, value, 1)), otherwise)
+
+
+def _is_division(op):
+    return op in (operator.truediv, operator.floordiv, operator.itruediv, operator.ifloordiv) \
+        or "div" in getattr(op, "__name__", "")
+
+
+class Budget(list):
+    """What a value's uncertainty comes from: a list of ``(cause, size,
+    share, basis)``, the largest first
+
+    `cause` names it, `size` is its part of the uncertainty, in the
+    value's units, `share` its fraction of the whole (of the variance:
+    the shares add to 1), and `basis` where the figure comes from, with
+    kiloJoule's estimates marked as such. In a notebook it's shown as a
+    table.
+    """
+
+    def __init__(self, rows, units):
+        super().__init__(rows)
+        self.units = units
+
+    def _repr_markdown_(self) -> str:
+        lines = ["| Cause | Uncertainty | Share | From |", "|:--|--:|--:|:--|"]
+        for cause, size, share, basis in self:
+            lines.append(f"| {cause} | {size:.2g} {self.units} | {share:.1%} | {basis} |")
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        width = max([len(str(cause)) for cause, *_ in self] + [5])
+        return "\n".join(f"{str(cause):<{width}}  {size:>9.2g} {self.units}  {share:6.1%}  {basis}"
+                         for cause, size, share, basis in self)
+
+
+class Uncertain:
+    """What a quantity with an uncertainty adds to pint's: see the
+    module's text, and :mod:`kilojoule.units` for the class it's part of"""
+
+    def __new__(cls, value: Any, units: str | None = None, *, uncertainty: float | str | Quantity | None = None,
+                exact: bool | None = None):
+        if uncertainty is None and exact is None:
+            if units is not None and _get(value) is not None:
+                return value.to(units)  # Quantity(x, "kPa") of a value with an uncertainty: it keeps it
+            if not _infer._own(sys._getframe(1).f_code.co_filename):
+                return super().__new__(cls, value, units)  # kiloJoule's own, pint's, numpy's
+        elif exact and uncertainty is not None and (
+                isinstance(uncertainty, str) or np.any(np.not_equal(getattr(uncertainty, "magnitude", uncertainty), 0))):
+            raise TypeError("a value is exact or has an uncertainty, not both")
+        size = relative = None
+        kind = "given"
+        if isinstance(value, str) and units is None:
+            parsed = _text.parse(value)
+            if parsed is not None:
+                number, size, relative, rest = parsed
+                value = f"{number} {rest}".strip()
+            elif uncertainty is None and not exact:
+                number = _text.leading_number(value)
+                if number is not None:
+                    size, kind = _infer.of_text(number), "typed"
+        elif hasattr(value, "std_dev"):  # a number of the uncertainties package
+            value, size = value.nominal_value, value.std_dev
+        elif hasattr(getattr(value, "_magnitude", None), "std_dev"):  # pint's Measurement
+            size = value._magnitude.std_dev
+            value = super().__new__(cls, value._magnitude.nominal_value, value._units)
+            if units is not None:
+                value, units = value.to(units), None
+                size = size * _ratio(value._REGISTRY, value._units, value._units)
+        inst = super().__new__(cls, value, units)
+        if exact or not _core.tracking():
+            inst.__dict__.pop(ATTRIBUTE, None)
+            return inst
+        if not _core.is_numeric(inst._magnitude):
+            return inst
+        if uncertainty is not None:
+            size, relative, kind = inst._uncertainty_size(uncertainty), False, "given"
+        elif size is None and not hasattr(value, "_magnitude"):
+            size, kind = _infer.typed(value, depth=2), "typed"
+        elif isinstance(size, str):
+            size = inst._uncertainty_size(size)
+        if size is None:
+            return inst  # a quantity given keeps its own; anything else is exact
+        if relative:
+            size = np.abs(inst._magnitude) * size
+        return inst._with_uncertainty(size, kind)
+
+    # ------------------------------------------------------------- reading it
+
+    @classmethod
+    def _difference_units(cls, units):
+        """The units a difference of values in `units` has"""
+        return units
+
+    def _uncertainty_size(self, uncertainty):
+        """An uncertainty as given, as a number in this value's units"""
+        if isinstance(uncertainty, str):
+            text = uncertainty.strip()
+            if text.endswith("%"):
+                return np.abs(self._magnitude) * float(text[:-1]) / 100.0
+            uncertainty = self.__class__(text)
+        if hasattr(uncertainty, "_magnitude"):
+            if uncertainty._units == self._units:
+                size = uncertainty._magnitude
+            else:
+                size = uncertainty.to(self._difference_units(self._units))._magnitude
+        else:
+            size = uncertainty
+        if np.any(np.less(size, 0)):
+            raise ValueError(f"an uncertainty can't be negative: {uncertainty!r}")
+        return size
+
+    def _with_uncertainty(self, size, kind="given", cause=None):
+        """Give this value the uncertainty `size`, in its units: one for
+        each element of an array, each its own"""
+        if cause is None:
+            basis = {"typed": "the last digit typed", "given": "given"}.get(kind, kind)
+            cause = Cause(kind=kind, basis=basis)
+        size = np.asarray(size, dtype=float)
+        if np.ndim(self._magnitude) and size.ndim == 0:
+            size = np.full(np.shape(self._magnitude), float(size))
+        if size.ndim and np.shape(self._magnitude) != size.shape:
+            size = np.broadcast_to(size, np.shape(self._magnitude)).copy()
+        spread = _core.each(cause, size) if size.ndim else _core.single(cause, float(size))
+        return _core.attach(self, spread)
+
+    @property
+    def uncertainty(self) -> Quantity:
+        """The value's uncertainty, as a quantity in its units: zero for
+        an exact value
+
+        It's what the ± stands for: the root of the sum of the squares of
+        the parts each cause of uncertainty gives. A temperature's is a
+        difference (0.5 Δ°C).
+        """
+        spread = _get(self)
+        if spread is None:
+            size = np.zeros(np.shape(self._magnitude)) if np.ndim(self._magnitude) else 0.0
+        else:
+            size = spread.size()
+            if np.ndim(self._magnitude) and np.ndim(size) == 0:
+                size = np.full(np.shape(self._magnitude), size)
+        return super().__new__(self.__class__, size, self._difference_units(self._units))
+
+    @property
+    def relative_uncertainty(self) -> float | np.ndarray:
+        """The uncertainty as a fraction of the value: 0.02 for 2 %
+
+        A value of zero has none (``nan``), unless it's exact (0). A
+        temperature's is taken of the absolute temperature.
+        """
+        size = self.uncertainty._magnitude
+        value = self._magnitude
+        if self._difference_units(self._units) != self._units:
+            value = self.to_base_units()._magnitude
+            size = size * _ratio(self._REGISTRY, self._units, self.to_base_units()._units)
+        with np.errstate(all="ignore"):
+            found = np.where(np.equal(size, 0), 0.0, np.abs(np.divide(size, np.where(np.equal(value, 0), np.nan, value))))
+        return float(found) if np.ndim(found) == 0 else found
+
+    @property
+    def is_exact(self) -> bool:
+        """Whether the value has no uncertainty"""
+        return _get(self) is None
+
+    def exact(self) -> Quantity:
+        """The same value, exact: a copy with no uncertainty
+
+        For a number that is what it is by definition or by count, or a
+        design value: ``Quantity(2.5, "m").exact()``, the same as
+        ``Quantity(2.5, "m", exact=True)``.
+        """
+        return _core.without(self)
+
+    def plus_minus(self, error: float | str | Quantity, relative: bool = False) -> Quantity:
+        """The same value with the uncertainty `error`, in place of any
+        it had
+
+        :param error: the uncertainty: a number in the value's units, a
+            quantity, or text (``"2 %"``, ``"1 mm"``)
+        :param relative: whether `error` is a fraction of the value
+            (``0.02`` for 2 %)
+        :returns: a copy; the value itself is a plain number, as before
+        """
+        new = _core.without(self)
+        if not _core.is_numeric(self._magnitude):
+            return new
+        if relative:
+            if hasattr(error, "_magnitude"):
+                if not error.dimensionless:
+                    raise ValueError(f"{error} is not a valid relative error.")
+                error = error.to("")._magnitude
+            size = np.abs(self._magnitude) * error
+        else:
+            size = self._uncertainty_size(error)
+        if not np.any(size):
+            return new
+        if _core.tracking():
+            new._with_uncertainty(size, "given")
+        return new
+
+    def uncertainty_budget(self, namespace: dict | None = None) -> Budget:
+        """What the uncertainty comes from: each cause, its part of the
+        uncertainty and its share of the whole, the largest first
+
+        A cause is a value given or typed with an uncertainty, named by
+        the variable that holds it, or a property's source. For an array,
+        the budget is of its uncertainties taken together.
+
+        :param namespace: where to look for the variables' names (default:
+            the caller's)
+        :returns: a list of ``(cause, size, share, basis)``
+        """
+        spread = _get(self)
+        units = f"{self.uncertainty.units:~P}"
+        if spread is None:
+            return Budget([], units)
+        if namespace is None:
+            frame = sys._getframe(1)
+            namespace = {**frame.f_globals, **frame.f_locals}
+        names = {}
+        for name, value in namespace.items():
+            its = _get(value)
+            if its is not None and not name.startswith("_") and len(its.causes()) == 1:
+                names.setdefault(next(iter(its.causes())), name)
+        parts = {cause: float(np.sqrt(np.sum(np.square(part)))) for cause, part in spread.causes().items()}
+        total = sum(part * part for part in parts.values()) or 1.0
+        rows = []
+        for cause, part in sorted(parts.items(), key=lambda item: -item[1]):
+            label = cause.label if cause.kind == "property" else names.get(cause) or cause.label or {
+                "typed": "a typed value", "given": "a given value"}.get(cause.kind, cause.kind)
+            rows.append((label, part, part * part / total, cause.basis))
+        return Budget(rows, units)
+
+    def __str__(self) -> str:
+        # as a notebook shows it: to its last certain digit, with the ± where the display settings say
+        spread = _get(self)
+        magnitude = self._magnitude
+        if spread is None or not isinstance(magnitude, (float, int, np.floating, np.integer)):
+            return super().__str__()
+        from .. import display
+        from . import _digits
+
+        shown = display.shows_uncertainty()
+        if not (display.auto_figures or shown):
+            return super().__str__()
+        value, size = float(magnitude), float(spread.size())
+        if not size > 0:
+            return super().__str__()
+        if display.auto_figures:
+            number, error, exponent = _digits.rounded(value, size, display.uncertainty_digits)
+        else:
+            number, exponent = f"{value:.{display.significant_figures}g}", None
+            error = _digits.rounded(size, size, display.uncertainty_digits)[0]
+        power = "" if exponent is None else f"e{exponent:+03d}"
+        units = f"{self.units:~P}"
+        relative = (display.uncertainty_form == "relative" and value != 0
+                    and self._difference_units(self._units) == self._units)
+        if not shown or not error:
+            text = number + power
+        elif relative:
+            return f"{number}{power} {units}".strip() + f" ± {_digits.percent(value, size, display.uncertainty_digits)} %"
+        elif power:
+            text = f"({number} ± {error}){power}"
+        else:
+            text = f"({number} ± {error})" if units else f"{number} ± {error}"
+        return f"{text} {units}".strip()
+
+    # ------------------------------------------------------------ arithmetic
+
+    def _spread_of_sum(self, other, op, result, mine, theirs):
+        if not _core.is_numeric(getattr(result, "_magnitude", None)):
+            return None
+        registry = self._REGISTRY
+        parts = []
+        if mine is not None:
+            parts.append((_ratio(registry, self._units, result._units), mine))
+        if theirs is not None:
+            factor = _ratio(registry, other._units, result._units)
+            parts.append((-factor if op in _SUBTRACTS else factor, theirs))
+        return _core.combined(parts, np.shape(result._magnitude) or None)
+
+    def _add_sub(self, other, op):
+        mine, theirs = _get(self), _get(other)
+        if mine is None and theirs is None:
+            return super()._add_sub(other, op)
+        token = _untracked.set(True)
+        try:
+            result = super()._add_sub(other, op)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented or not _core.tracking():
+            return result
+        return _core.attach(result, self._spread_of_sum(other, op, result, mine, theirs))
+
+    def _iadd_sub(self, other, op):
+        mine, theirs = _get(self), _get(other)
+        if mine is None and theirs is None:
+            return super()._iadd_sub(other, op)
+        units = self._units
+        token = _untracked.set(True)
+        try:
+            result = super()._iadd_sub(other, op)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented:
+            return result
+        if not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
+            return _core.attach(result, None)
+        registry = self._REGISTRY
+        parts = []
+        if mine is not None:
+            parts.append((_ratio(registry, units, result._units), mine))
+        if theirs is not None:
+            factor = _ratio(registry, other._units, result._units)
+            parts.append((-factor if op in _SUBTRACTS else factor, theirs))
+        return _core.attach(result, _core.combined(parts, np.shape(result._magnitude) or None))
+
+    def _spread_of_product(self, a, b, other, division, result, mine, theirs):
+        r = _number(result)
+        if r is None or a is None or b is None:
+            return None
+        parts = []
+        with np.errstate(all="ignore"):
+            if mine is not None:
+                parts.append((_over(r, a, np.divide(1.0, b) if division else b), mine))
+            if theirs is not None:
+                if division:
+                    parts.append((-np.divide(r, b), theirs))
+                else:
+                    parts.append((_over(r, b, a), theirs))
+        return _core.combined(parts, np.shape(r) or None)
+
+    def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        mine, theirs = _get(self), _get(other)
+        if mine is None and theirs is None:
+            return super()._mul_div(other, magnitude_op, units_op, **kwargs)
+        token = _untracked.set(True)
+        try:
+            result = super()._mul_div(other, magnitude_op, units_op, **kwargs)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented or not _core.tracking():
+            return result
+        division = _is_division(units_op or magnitude_op)
+        spread = self._spread_of_product(_number(self), _number(other), other, division, result, mine, theirs)
+        return _core.attach(result, spread)
+
+    def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        mine, theirs = _get(self), _get(other)
+        if mine is None and theirs is None:
+            return super()._imul_div(other, magnitude_op, units_op, **kwargs)
+        a, b = _number(self), _number(other)
+        if isinstance(a, np.ndarray):
+            a = a.copy()  # changed in place
+        token = _untracked.set(True)
+        try:
+            result = super()._imul_div(other, magnitude_op, units_op, **kwargs)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented:
+            return result
+        if not _core.tracking():
+            return _core.attach(result, None)
+        division = _is_division(units_op or magnitude_op)
+        return _core.attach(result, self._spread_of_product(a, b, other, division, result, mine, theirs))
+
+    def __rtruediv__(self, other):
+        mine = _get(self)
+        if mine is None:
+            return super().__rtruediv__(other)
+        token = _untracked.set(True)
+        try:
+            result = super().__rtruediv__(other)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented or not _core.tracking():
+            return result
+        r, a = _number(result), _number(self)
+        if r is None or a is None:
+            return result
+        with np.errstate(all="ignore"):
+            return _core.attach(result, _core.combined([(-np.divide(r, a), mine)], np.shape(r) or None))
+
+    def _spread_of_power(self, a, other, result, mine, theirs):
+        r = _number(result)
+        if r is None or a is None:
+            return None
+        n = other.to_root_units()._magnitude if hasattr(other, "_magnitude") else other
+        if not _core.is_numeric(n):
+            return None
+        parts = []
+        with np.errstate(all="ignore"):
+            if mine is not None:
+                slope = n * np.power(np.asarray(a, dtype=float), np.subtract(n, 1))
+                parts.append((np.where(np.isfinite(slope), slope, _over(n * r, a, 0.0)), mine))
+            if theirs is not None:
+                factor = _ratio(self._REGISTRY, other._units, other.to_root_units()._units)
+                slope = r * np.log(np.abs(np.asarray(a, dtype=float))) * factor
+                parts.append((np.where(np.isfinite(slope), slope, 0.0), theirs))
+        return _core.combined(parts, np.shape(r) or None)
+
+    def __pow__(self, other):
+        mine, theirs = _get(self), _get(other)
+        if mine is None and theirs is None:
+            return super().__pow__(other)
+        token = _untracked.set(True)
+        try:
+            result = super().__pow__(other)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented or not _core.tracking() or result is self:
+            return result
+        return _core.attach(result, self._spread_of_power(_number(self), other, result, mine, theirs))
+
+    def __ipow__(self, other):
+        mine, theirs = _get(self), _get(other)
+        if mine is None and theirs is None:
+            return super().__ipow__(other)
+        a = _number(self)
+        if isinstance(a, np.ndarray):
+            a = a.copy()
+        token = _untracked.set(True)
+        try:
+            result = super().__ipow__(other)
+        finally:
+            _untracked.reset(token)
+        if result is NotImplemented:
+            return result
+        if not _core.tracking():
+            return _core.attach(result, None)
+        return _core.attach(result, self._spread_of_power(a, other, result, mine, theirs))
+
+    def __rpow__(self, other):
+        if _get(self) is None or not _core.tracking():
+            return super().__rpow__(other)
+        token = _untracked.set(True)
+        try:
+            result = super().__rpow__(other)
+        finally:
+            _untracked.reset(token)
+        return _core.through(lambda q: other ** q, (self,), {}, result, _package.dimensionless, elementwise=True,
+                             what="a power")
+
+    def _signed(self, result, factor):
+        mine = _get(self)
+        if mine is None or not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
+            return result
+        return _core.attach(result, _core.combined([(factor, mine)], np.shape(result._magnitude) or None))
+
+    def __neg__(self):
+        return self._signed(super().__neg__(), -1.0)
+
+    def __pos__(self):
+        return self._signed(super().__pos__(), 1.0)
+
+    def __abs__(self):
+        if _get(self) is None:
+            return super().__abs__()
+        return self._signed(super().__abs__(), np.where(np.less(self._magnitude, 0), -1.0, 1.0))
+
+    def __round__(self, ndigits=None):
+        return self._signed(super().__round__(ndigits), 1.0)
+
+    def __copy__(self):
+        new = super().__copy__()
+        mine = _get(self)
+        if mine is not None:
+            new.__dict__[ATTRIBUTE] = mine
+        return new
+
+    def __deepcopy__(self, memo):
+        new = super().__deepcopy__(memo)
+        mine = _get(self)
+        if mine is not None:
+            new.__dict__[ATTRIBUTE] = mine
+        return new
+
+    # ----------------------------------------------------------- conversions
+
+    def _converted(self, result, units):
+        """`result`, this value in other units, with its spread; `units`
+        are this value's before the conversion"""
+        mine = _get(self)
+        if mine is None or not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
+            if result is self:
+                self.__dict__.pop(ATTRIBUTE, None)
+            return result
+        if result._units == units:
+            spread = mine
+        else:
+            spread = mine.scaled(_ratio(self._REGISTRY, units, result._units))
+        return _core.attach(result, spread)
+
+    def to(self, other=None, *contexts, **ctx_kwargs):
+        if _get(self) is None:
+            return super().to(other, *contexts, **ctx_kwargs)
+        return self._converted(super().to(other, *contexts, **ctx_kwargs), self._units)
+
+    def ito(self, other=None, *contexts, **ctx_kwargs):
+        mine, units = _get(self), self._units
+        super().ito(other, *contexts, **ctx_kwargs)
+        if mine is not None:
+            self.__dict__[ATTRIBUTE] = mine
+            self._converted(self, units)
+
+    def to_base_units(self, *args, **kwargs):
+        return self._converted(super().to_base_units(*args, **kwargs), self._units)
+
+    def to_root_units(self):
+        return self._converted(super().to_root_units(), self._units)
+
+    def to_reduced_units(self):
+        return self._converted(super().to_reduced_units(), self._units)
+
+    def to_compact(self, *args, **kwargs):
+        return self._converted(super().to_compact(*args, **kwargs), self._units)
+
+    def ito_base_units(self, *args, **kwargs):
+        mine, units = _get(self), self._units
+        super().ito_base_units(*args, **kwargs)
+        if mine is not None:
+            self.__dict__[ATTRIBUTE] = mine
+            self._converted(self, units)
+
+    def ito_root_units(self):
+        mine, units = _get(self), self._units
+        super().ito_root_units()
+        if mine is not None:
+            self.__dict__[ATTRIBUTE] = mine
+            self._converted(self, units)
+
+    # ---------------------------------------------------------------- arrays
+
+    def __getitem__(self, key):
+        result = super().__getitem__(key)
+        mine = _get(self)
+        if mine is None or not _core.tracking() or not hasattr(result, "_magnitude"):
+            return result
+        try:
+            return _core.attach(result, mine.at(key, np.shape(self._magnitude)))
+        except (IndexError, TypeError, ValueError):
+            return result
+
+    def __setitem__(self, key, value):
+        mine, theirs = _get(self), _get(value)
+        super().__setitem__(key, value)
+        if mine is None and theirs is None:
+            return
+        if not _core.tracking() or not _core.is_numeric(self._magnitude):
+            self.__dict__.pop(ATTRIBUTE, None)
+            return
+        factor = 1.0
+        if theirs is not None and value._units != self._units:
+            factor = _ratio(self._REGISTRY, value._units, self._units)
+        _core.attach(self, _placed(mine, key, np.shape(self._magnitude), theirs, factor))
+
+    def __iter__(self):
+        elements = super().__iter__()  # a TypeError here, for a value that isn't an array, as before
+        mine = _get(self)
+        if mine is None or not _core.tracking():
+            return elements
+        shape = np.shape(self._magnitude)
+        return (_core.attach(element, mine.at(i, shape)) for i, element in enumerate(elements))
+
+    @property
+    def T(self):
+        result = super().T
+        mine = _get(self)
+        if mine is None or not _core.tracking():
+            return result
+        return _core.attach(result, mine.rearranged(np.transpose, np.shape(self._magnitude)))
+
+    @property
+    def flat(self):
+        mine = _get(self)
+        if mine is None or not _core.tracking():
+            yield from super().flat
+            return
+        flat = mine.rearranged(np.ravel, np.shape(self._magnitude))
+        for i, element in enumerate(super().flat):
+            yield _core.attach(element, flat.at(i, (np.size(self._magnitude),)) if flat is not None else None)
+
+    def _numpy_method_wrap(self, func, *args, **kwargs):
+        mine = _get(self)
+        inputs = _core.tracked_in(*args, *kwargs.values()) if _core.tracking() else []
+        if (mine is None and not inputs) or not _core.tracking():
+            return super()._numpy_method_wrap(func, *args, **kwargs)
+        token = _untracked.set(True)
+        try:
+            result = super()._numpy_method_wrap(func, *args, **kwargs)
+        finally:
+            _untracked.reset(token)
+        name = func.__name__
+        if name in _NO_VALUE or not hasattr(result, "_magnitude"):
+            return result
+        if name in _REARRANGE and mine is not None and not inputs:
+            shape = np.shape(self._magnitude)
+            return _core.attach(result, mine.rearranged(lambda a: getattr(a, name)(*args, **kwargs), shape))
+
+        def call(q, *a, **k):
+            return getattr(q, name)(*a, **k)
+
+        return _core.through(call, (self, *args), kwargs, result, _package.dimensionless, what=name)
+
+    def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+        if not _core.tracking():
+            return super().__array_ufunc__(ufunc, method, *inputs, **kwargs)
+        if not _core.tracked_in(*inputs):
+            return super().__array_ufunc__(ufunc, method, *inputs, **kwargs)
+        parent = super()
+
+        def call(*a, **k):
+            return parent.__array_ufunc__(ufunc, method, *a, **k)
+
+        token = _untracked.set(True)
+        try:
+            result = call(*inputs, **kwargs)
+        finally:
+            _untracked.reset(token)
+        name = getattr(ufunc, "__name__", "")
+        if result is NotImplemented or name in _NO_VALUE or "out" in kwargs:
+            return result
+        elementwise = method == "__call__" and getattr(ufunc, "signature", None) is None
+        return _core.through(call, inputs, kwargs, result, _package.dimensionless, elementwise=elementwise,
+                             what=name or "a numpy function")
+
+    def __array_function__(self, func, types, args, kwargs):
+        if not _core.tracking():
+            return super().__array_function__(func, types, args, kwargs)
+        if not _core.tracked_in(*args, *kwargs.values()):
+            return super().__array_function__(func, types, args, kwargs)
+        parent = super()
+
+        def call(*a, **k):
+            return parent.__array_function__(func, types, a, k)
+
+        token = _untracked.set(True)
+        try:
+            result = call(*args, **kwargs)
+        finally:
+            _untracked.reset(token)
+        name = getattr(func, "__name__", "")
+        if result is NotImplemented or name in _NO_VALUE or "out" in kwargs:
+            return result
+        return _core.through(call, args, kwargs, result, _package.dimensionless, what=name or "a numpy function")
+
+
+def _ratio(registry, source, target):
+    """How much a value in units `target` changes when the same value in
+    `source` changes by one: 1.8 from K to °F, 1 from °C to K"""
+    if source == target:
+        return 1.0
+    key = (source, target)
+    found = _RATIOS.get(key)
+    if found is None:
+        token = _untracked.set(True)
+        try:
+            try:
+                found = float(registry.convert(1.0, source, target) - registry.convert(0.0, source, target))
+            except Exception:
+                # units that add without converting to each other (K as a difference, a plain kg taking on
+                # a substance): the sizes of the two
+                found = float(registry._get_root_units(source)[0] / registry._get_root_units(target)[0])
+        finally:
+            _untracked.reset(token)
+        if not math.isfinite(found) or found == 0:
+            found = 1.0
+        _RATIOS[key] = found
+    return found
+
+
+def _placed(mine, key, shape, theirs, factor):
+    """The spread of an array of `shape` (its own `mine`) after the
+    elements `key` are set to a value whose spread is `theirs`"""
+    shared = {}
+    own = []
+    if mine is not None:
+        for cause, change in mine.shared.items():
+            full = np.array(np.broadcast_to(change, shape), dtype=float)
+            full[key] = 0.0
+            shared[cause] = full
+        for cause, index, change in mine.own:
+            index = np.array(np.broadcast_to(index, shape))
+            change = np.array(np.broadcast_to(change, shape), dtype=float)
+            index[key] = -1
+            change[key] = 0.0
+            own.append((cause, index, change))
+    if theirs is not None:
+        for cause, change in theirs.shared.items():
+            full = shared.get(cause)
+            if full is None:
+                full = np.zeros(shape)
+            full[key] = np.multiply(factor, change)
+            shared[cause] = full
+        for cause, index, change in theirs.own:
+            full_index = np.full(shape, -1)
+            full_change = np.zeros(shape)
+            full_index[key] = index
+            full_change[key] = np.multiply(factor, change)
+            own.append((cause, full_index, full_change))
+    shared = {cause: change for cause, change in shared.items() if np.any(change)}
+    return _core._spread(shared, own)

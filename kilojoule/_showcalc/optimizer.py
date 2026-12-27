@@ -614,6 +614,14 @@ class Search:
     # ------------------------------------------------------------ the search
 
     def run(self) -> Result:
+        """:meth:`_run`, with no uncertainty followed while it searches: the designs it tries, and the one
+        it picks, are exact (roadmap feature 28)"""
+        from .._uncertainty._core import untracked
+
+        with untracked():
+            return self._run()
+
+    def _run(self) -> Result:
         """Search, and give what was found"""
         combinations = 1
         for d in self.lists:

@@ -90,6 +90,13 @@ _SPACE_RE = re.compile(r"^space=(?P<share>.*)$", re.I)
 # factors=off, factors=on: show unit conversions as factors (feature 16)
 _FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
 _FACTOR_CHOICES = {"on": True, "off": False}
+# uncertainty=results, uncertainty=relative: where and how values are shown
+# with their uncertainty (roadmap feature 28); one of each can be given
+_UNCERTAINTY_RE = re.compile(r"^uncertainty=(?P<choices>.*)$", re.I)
+UNCERTAINTY_SHOWN = ("none", "results", "all")
+UNCERTAINTY_FORMS = ("absolute", "relative")
+# sigfigs=4, sigfigs=auto: the significant figures of the line's values
+_SIGFIGS_RE = re.compile(r"^sigfigs=(?P<count>.*)$", re.I)
 # solve=numeric: how the solver solves the equations solved with the line
 # (roadmap feature 4); the same methods as the solver.method setting
 _SOLVE_RE = re.compile(r"^solve=(?P<method>.*)$", re.I)
@@ -115,6 +122,8 @@ def _is_option(token):
         or _SHOW_RE.match(low) is not None
         or _PASSES_RE.match(low) is not None
         or _FACTORS_RE.match(low) is not None
+        or _UNCERTAINTY_RE.match(low) is not None
+        or _SIGFIGS_RE.match(low) is not None
         or _SOLVE_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
@@ -295,6 +304,9 @@ class Marker:
     passes: Optional[int | str] = None
     label: Optional[str] = None
     factors: Optional[bool] = None
+    uncertainty: Optional[str] = None
+    uncertainty_form: Optional[str] = None
+    sigfigs: Optional[int | str] = None
     solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
     student: bool = False
@@ -314,6 +326,7 @@ class Marker:
             self.hide or self.box or self.emph or self.plot or self.table or self.expand
             or self.show is not None
             or self.passes is not None or self.factors is not None or self.solve is not None
+            or self.uncertainty is not None or self.uncertainty_form is not None or self.sigfigs is not None
             or self.label is not None or bool(self.tex)
         )
 
@@ -512,6 +525,30 @@ def _parse(text):
             if choice not in _FACTOR_CHOICES:
                 return None, f"`{tok}` needs on or off, as in `factors=off`"
             marker.factors = _FACTOR_CHOICES[choice]
+            continue
+        uncertainty = _UNCERTAINTY_RE.match(tok)
+        if uncertainty:
+            # where (none, results, all) and how (absolute, relative): one option for each
+            choice = uncertainty.group("choices").lower()
+            name = "uncertainty" if choice in UNCERTAINTY_SHOWN else "uncertainty_form"
+            if choice not in UNCERTAINTY_SHOWN and choice not in UNCERTAINTY_FORMS:
+                return None, (f"`{tok}` needs none, results or all, or absolute or relative, as in "
+                              "`uncertainty=results` or `uncertainty=all uncertainty=relative`")
+            if getattr(marker, name) is not None:
+                return None, f"`{tok}` repeats `uncertainty={getattr(marker, name)}`"
+            setattr(marker, name, choice)
+            continue
+        sigfigs = _SIGFIGS_RE.match(tok)
+        if sigfigs:
+            if marker.sigfigs is not None:
+                return None, f"`{tok}` repeats `sigfigs=`, which can appear once"
+            count = sigfigs.group("count").lower()
+            if count == "auto":
+                marker.sigfigs = "auto"
+            elif count.isdigit() and 1 <= int(count) <= 15:
+                marker.sigfigs = int(count)
+            else:
+                return None, f"`{tok}` needs a number from 1 to 15 or auto, as in `sigfigs=4`"
             continue
         solve = _SOLVE_RE.match(tok)
         if solve:
@@ -1253,6 +1290,14 @@ class DisplayOptions:
     """the row of the marker that gave the label"""
     factors: Optional[bool] = None
     """show unit conversions as factors, or None for the notebook's setting"""
+    uncertainty: Optional[str] = None
+    """where the statement's values have their uncertainty (``none``,
+    ``results``, ``all``), or None for the notebook's setting"""
+    uncertainty_form: Optional[str] = None
+    """``absolute`` or ``relative``, or None for the notebook's setting"""
+    sigfigs: Optional[int | str] = None
+    """the significant figures of the statement's values, a number or
+    ``auto``, or None for the notebook's setting"""
     solve: Optional[str] = None
     """how the solver solves the equations solved with the statement's,
     or None for the cell's method (roadmap feature 4)"""
@@ -1409,6 +1454,14 @@ def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
                 old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
                 problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
             current.factors = marker.factors
+        for name in ("uncertainty", "uncertainty_form", "sigfigs"):
+            new = getattr(marker, name)
+            if new is not None:
+                old = getattr(current, name)
+                if old is not None and old != new:
+                    option = "sigfigs" if name == "sigfigs" else "uncertainty"
+                    problems.append((row, f"`{option}={new}` replaces `{option}={old}` from an earlier marker"))
+                setattr(current, name, new)
         if marker.solve is not None:
             if not isinstance(key, int):
                 problems.append((row, f"`solve={marker.solve}` marks a statement whose equation the solver "

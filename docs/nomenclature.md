@@ -68,7 +68,7 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 > \begin{aligned}
 >   \dot{V}_{\mathrm{in}} &=  \frac{ \dot{m}_{\mathrm{in}} }{ {\rho}_{ 1 } } \\
 >     &= \frac{ 2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }\\
->     &= 0.0020036\ \frac{\mathrm{m}^{3}}{\mathrm{s}}
+>     &= 0.00200359\ \frac{\mathrm{m}^{3}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -287,13 +287,13 @@ kappa_air = air.kappa(T=T[1], p=p[1])
 >
 > $$
 > \begin{aligned}
->   {k}_{ 1 } &=  \underset{ \mathrm{air} }{ \mathrm{heat\ capacity\ ratio} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{air} }{ k }\left( T = 26.85\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 1.4017
+>   {k}_{ 1 } &=  \underset{ \mathrm{air} }{ \mathrm{heat\ capacity\ ratio} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{air} }{ k }\left( T = 26.85\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 1.40
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \kappa_{\mathrm{air}} &=  \underset{ \mathrm{air} }{ \kappa }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{air} }{ \kappa }\left( T = 26.85\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.026384\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+>   \kappa_{\mathrm{air}} &=  \underset{ \mathrm{air} }{ \kappa }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{air} }{ \kappa }\left( T = 26.85\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.026\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -344,7 +344,7 @@ lam_water = water.lam(T=T[1], pres=pres[1])
 >
 > $$
 > \begin{aligned}
->   k_{\mathrm{water}} &=  \underset{ \mathrm{water} }{ k }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ k }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.59801\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+>   k_{\mathrm{water}} &=  \underset{ \mathrm{water} }{ k }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ k }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.598\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -453,7 +453,7 @@ lam_water = water.lam(T=T[1], pres=pres[1])
 >
 > $$
 > \begin{aligned}
->   k_{\mathrm{water}} &=  \underset{ \mathrm{water} }{ k }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ k }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.59801\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+>   k_{\mathrm{water}} &=  \underset{ \mathrm{water} }{ k }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ k }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.598\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->

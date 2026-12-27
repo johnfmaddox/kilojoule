@@ -126,6 +126,22 @@ def _same(begin_state, end_state, symbol):
         return False
 
 
+def _without_uncertainty(method):
+    """`method`, run with no uncertainty followed (roadmap feature 28): a
+    diagram evaluates hundreds of states for its lines, and what it draws
+    needs none"""
+    import functools
+
+    from ._uncertainty._core import untracked
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        with untracked():
+            return method(*args, **kwargs)
+
+    return wrapper
+
+
 class PropertyPlot:
     """A property diagram of a fluid, such as T-s or p-v
 
@@ -435,6 +451,7 @@ class PropertyPlot:
         """Current y-axis limits, as returned by `Axes.get_ylim`"""
         return self.ax.get_ylim()
 
+    @_without_uncertainty
     def plot_point(
         self,
         x: Quantity,
@@ -557,6 +574,7 @@ class PropertyPlot:
                 self.plot_state(i, *args, **kwargs)
 
     @verbose_logging
+    @_without_uncertainty
     def plot_iso_line(
         self,
         iso_symb: str | None = None,
@@ -703,6 +721,7 @@ class PropertyPlot:
         return isoline
 
     @verbose_logging
+    @_without_uncertainty
     def plot_isentropic_efficiency(
         self,
         begin_state: Mapping[str, Any] | None = None,
@@ -769,6 +788,7 @@ class PropertyPlot:
         processline = self.ax.plot(x, y, color=color, **kwargs)
         return processline
 
+    @_without_uncertainty
     def plot_process(
         self,
         begin_state: Mapping[str, Any] | None = None,
@@ -1151,6 +1171,7 @@ class PropertyPlot:
         return text
 
     @verbose_logging
+    @_without_uncertainty
     def plot_saturation_lines(
         self,
         color: Any = [0.4, 0.4, 0.4, 0.4],
@@ -1241,6 +1262,7 @@ class PropertyPlot:
             self.ax.set_xscale("log")
 
     @verbose_logging
+    @_without_uncertainty
     def _plot_iso_wrapper(
         self,
         iso_symb=None,

@@ -55,7 +55,7 @@ CONFIG_FILE = "kilojoule.toml"
 AUTO_SECTIONS = ("display", "styles", "names", "nomenclature", "abbreviations", "matplotlib",
                  "formulas")
 # sections that change values or their units: only in a profile
-PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize")
+PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize", "uncertainty")
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
 # sections read by kiloJoule's tools, not by notebooks: [problems] lists
@@ -273,12 +273,45 @@ def _shortcuts(value):
     return {shortcut: name for shortcut, name in checked.items() if name is not None}
 
 
+#: ``display.uncertainty``'s values
+UNCERTAINTY_SHOWN = ("none", "results", "all")
+#: ``display.uncertainty_form``'s values
+UNCERTAINTY_FORMS = ("absolute", "relative")
+
+
+@_takes(type=["string", "integer"], enum=["auto", *range(1, 16)])
+def _figures(value):
+    if value == "auto":
+        return value
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 15:
+        raise ParameterError(f"must be 'auto' or a whole number from 1 to 15, not {value!r}")
+    return value
+
+
+def _figures_store():
+    """``display.significant_figures``: a number, kept where the code that
+    formats numbers reads it, and whether a value's own uncertainty says
+    how many instead"""
+    def read():
+        from kilojoule import display
+
+        return "auto" if display.auto_figures else display.significant_figures
+
+    def write(value):
+        from kilojoule import display
+
+        display.auto_figures = value == "auto"
+        display.significant_figures = display.EXACT_FIGURES if value == "auto" else value
+
+    return read, write
+
+
 def _style_parts():
-    from kilojoule.styles import COLORS, DECORATIONS, HEX_PATTERN, MARK_POSITIONS, MARKS
+    from kilojoule.styles import COLORS, DECORATIONS, HEX_PATTERN, MARK_POSITIONS, MARKS, SIZES
 
     color = {"anyOf": [{"enum": list(COLORS)}, {"type": "string", "pattern": HEX_PATTERN}]}
     return {"color": color, "decoration": {"enum": list(DECORATIONS)}, "mark": {"enum": list(MARKS)},
-            "mark_color": color, "mark_position": {"enum": list(MARK_POSITIONS)}}
+            "mark_color": color, "mark_position": {"enum": list(MARK_POSITIONS)}, "size": {"enum": list(SIZES)}}
 
 
 @_takes(type="object", properties=_style_parts, additionalProperties=False)
@@ -431,11 +464,45 @@ def _parameters():
         "units.T": _Parameter(
             None, _temperature_unit,
             "temperature unit of setup()'s states table: 'K', 'degC', 'degF' or 'degR'"),
+        # -- uncertainty (roadmap feature 28)
+        "uncertainty.track": _Parameter(
+            True, _boolean,
+            "whether values carry an uncertainty through calculations; off, every value is exact",
+            _attribute("kilojoule._uncertainty", "track")),
+        "uncertainty.typed": _Parameter(
+            "last digit", _choice("last digit", "half digit", "exact"),
+            "the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty "
+            "given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05) or 'exact' (none); a number typed "
+            "without a decimal point is always exact",
+            _attribute("kilojoule._uncertainty", "typed")),
+        "uncertainty.properties": _Parameter(
+            True, _boolean,
+            "whether a property value has the uncertainty its source reports, or kiloJoule's estimate "
+            "where the source gives none",
+            _attribute("kilojoule._uncertainty", "properties")),
         # -- display
         "display.significant_figures": _Parameter(
-            5, _int_between(1, 15),
-            "significant figures of values in %%kilojoule output and Summary",
-            _attribute("kilojoule.display", "significant_figures")),
+            "auto", _figures,
+            "significant figures of values in %%kilojoule output and Summary: 'auto' shows a value with "
+            "an uncertainty to its last certain digit, whether or not the uncertainty is shown, and an "
+            "exact one with 5; a number, 1 to 15, shows every value with that many; a line's "
+            "#[sigfigs=...] says otherwise",
+            _figures_store()),
+        "display.uncertainty": _Parameter(
+            "none", _choice(*UNCERTAINTY_SHOWN),
+            "where a value is shown with its uncertainty: 'none', 'results' (a value typed in and a "
+            "calculation's result, not the values substituted into it) or 'all'; a line's "
+            "#[uncertainty=...] says otherwise",
+            _attribute("kilojoule.display", "uncertainty")),
+        "display.uncertainty_form": _Parameter(
+            "absolute", _choice(*UNCERTAINTY_FORMS),
+            "how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; "
+            "a temperature in °C or °F and a value of zero are always absolute",
+            _attribute("kilojoule.display", "uncertainty_form")),
+        "display.uncertainty_digits": _Parameter(
+            1, _int_between(1, 2),
+            "significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place",
+            _attribute("kilojoule.display", "uncertainty_digits")),
         "display.table_significant_figures": _Parameter(
             4, _int_between(1, 15),
             "significant figures of the smallest value in each column of a states table",
@@ -587,7 +654,7 @@ def _parameters():
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "
-                                         "a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles)")
+                                         "a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles)")
             for role, doc in styles.ROLES.items()
         },
         "styles.mark_resolved": _Parameter(

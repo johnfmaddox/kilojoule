@@ -303,7 +303,7 @@ def test_rerunning_starts_clean():
     display.set_latex({"mdot_cw": r"\dot{m}_{cw}"})
     assert params["display.significant_figures"] == 3
     setup("thermo", quiet=True)  # the argument deleted, the cell re-run
-    assert params["display.significant_figures"] == 5
+    assert params["display.significant_figures"] == "auto"
     assert "mdot_cw" not in display.name_latex
 
 

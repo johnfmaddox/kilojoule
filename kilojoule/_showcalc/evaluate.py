@@ -12,6 +12,8 @@ import copy
 import logging
 from dataclasses import dataclass
 
+from .._uncertainty import _infer
+
 logger = logging.getLogger(__name__)
 
 
@@ -63,10 +65,11 @@ class Evaluator:
         return self.lenient.run(lambda local: eval(code, self.namespace, local), code)
 
     def _exec(self, source):
+        code = _infer.compiled(source)  # named so that a typed number's digits can be read
         if self.lenient is None:
-            exec(source, self.namespace)
+            exec(code, self.namespace)
         else:
-            self.lenient.run(lambda local: exec(source, self.namespace, local))
+            self.lenient.run(lambda local: exec(code, self.namespace, local))
 
     def outcome(self, node: ast.expr) -> Outcome:
         """The value of expression `node` in the namespace, or the error"""
@@ -76,7 +79,7 @@ class Evaluator:
         if not isinstance(getattr(node, "ctx", ast.Load()), ast.Load):
             expr = _AsLoad().visit(copy.deepcopy(node))
         try:
-            code = compile(ast.Expression(expr), "<kilojoule>", "eval")
+            code = compile(ast.Expression(expr), _infer.cell_filename(), "eval")
             result = Outcome(value=self._eval(code))
         except Exception as error:
             result = Outcome(error=error)

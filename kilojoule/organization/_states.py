@@ -143,6 +143,28 @@ class _Columns(Mapping):
         return f"<columns: {', '.join(self._table._shown)}>"
 
 
+
+def _certain_decimals(places, column, state):
+    """`places`, the decimal places of a column, or fewer for an entry
+    whose uncertainty reaches further left: a value in a table is shown
+    to its last certain digit too (roadmap feature 28)"""
+    from .. import display
+    from .._uncertainty import _core, _digits
+
+    if places is None or not display.auto_figures:
+        return places
+    try:
+        value = column.dict.get(state)
+        spread = _core.spread_of(value)
+        if spread is None:
+            return places
+        size = float(spread.size())
+    except Exception:
+        return places
+    last = _digits.last_place(size, display.uncertainty_digits)
+    return places if last is None else min(places, max(-last, 0))
+
+
 class QuantityTable:
     """A table of states: a row for each state and a column for each
     property
@@ -770,7 +792,8 @@ class QuantityTable:
             if places is None:
                 places = column_decimals(values)
             formatted[prop] = [
-                _format_number(v, places, _package.table_sig_figs) for v in values
+                _format_number(v, _certain_decimals(places, self.dict[prop], state), _package.table_sig_figs)
+                for state, v in zip(df.index, values)
             ]
         return pd.DataFrame(formatted, index=df.index, dtype=object)
 

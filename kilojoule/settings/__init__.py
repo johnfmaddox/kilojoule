@@ -681,7 +681,7 @@ def applied(arguments, options) -> List[Applied]:
         return found
 
     given = {}
-    for section in ("display", "styles", "solver", "optimize"):
+    for section in ("display", "styles", "solver", "optimize", "uncertainty"):
         given.update({f"{section}.{k}": v for k, v in (options.get(section) or {}).items()})
     for option, key in (("names", "names"), ("nomenclature", "nomenclature"), ("matplotlib", "matplotlib"),
                         ("aliases", "properties.aliases"),
@@ -1031,11 +1031,14 @@ _OWN = """\
 # What a course sets is in its own kilojoule.toml, which each notebook names.
 
 [display]
-# significant_figures = 4        # of values in %%kilojoule cells
+# significant_figures = 4        # of values in %%kilojoule cells; "auto": each to its last certain digit
 # table_significant_figures = 4  # of the tables of states
+# uncertainty = "results"        # show each result's uncertainty: "none", "results" or "all"
+# uncertainty_form = "relative"  # as a percentage: "absolute" or "relative"
 
 [styles]
 # result = { color = "purple" }
+# uncertainty = { color = "gray", size = "small" }
 
 [names]
 # mdot_air = "\\\\dot{m}_a"      # a variable's LaTeX

@@ -34,6 +34,7 @@ import numpy as np
 
 from . import _charts, _figures
 from .. import _broadcast, _math
+from .._uncertainty import _core as _uncertainty
 from ..references import _sources
 from . import _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
@@ -1451,6 +1452,19 @@ class Formula:
         """
         # a list of quantities, [qty(10, "mm"), qty(20, "mm")], is an array of them
         given = {name: _broadcast.as_array(value) for name, value in given.items()}
+        if _uncertainty.tracking() and _uncertainty.tracked_in(*given.values()) and not _unknown_given(given) \
+                and _variable_given(given) is None:
+            # a formula's functions take plain numbers, and a symbol found numerically is a root: its
+            # uncertainty is found by evaluating it with each value raised and lowered by its own
+            with _uncertainty.untracked():
+                value = self._evaluated(target, bounds, given)
+            return _uncertainty.through(lambda **values: self._evaluated(target, bounds, values), (), given, value,
+                                        _quantity, elementwise=True, what=self.name)
+        return self._evaluated(target, bounds, given)
+
+    def _evaluated(self, target, bounds, given):
+        """:meth:`evaluate`, for values as it takes them, without their
+        uncertainty"""
         if _unknown_given(given):
             return self._symbolic(target, given)
         variable = _variable_given(given)

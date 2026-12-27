@@ -12,6 +12,7 @@ import copy
 import numpy as np
 
 from .._tensors import _fields, _index, _matrix
+from .._uncertainty import _infer
 
 
 def parts(node) -> list:
@@ -44,7 +45,7 @@ def names_index(node, namespace) -> bool:
             not isinstance(n, (ast.Name, ast.Attribute, ast.Load)) for n in ast.walk(path)):
         return False
     try:
-        value = eval(compile(ast.Expression(path), "<kilojoule>", "eval"), namespace)
+        value = eval(compile(ast.Expression(path), _infer.cell_filename(), "eval"), namespace)
     except Exception:
         return False
     return value is _index.Index if call else isinstance(value, _index.Kronecker | _index.LeviCivita)

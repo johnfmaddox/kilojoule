@@ -360,6 +360,9 @@ def _options_text(mk: Marker) -> str:
         tokens.append(f"passes={mk.passes}")
     if mk.factors is not None:
         tokens.append(f"factors={'on' if mk.factors else 'off'}")
+    tokens += [f"uncertainty={choice}" for choice in (mk.uncertainty, mk.uncertainty_form) if choice is not None]
+    if mk.sigfigs is not None:
+        tokens.append(f"sigfigs={mk.sigfigs}")
     if mk.label:
         tokens.append(mk.label)
     for key, value in mk.tex.items():

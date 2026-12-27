@@ -45,7 +45,7 @@ def test_a_value_is_shown_as_a_result_is():
 
 def test_x_equals_shows_the_symbol_and_the_value():
     output = _calc('t"The exit temperature {T[2]=} is fine."\n')
-    assert r"${T}_{ 2 } = 549.12\ \mathrm{K}$" in output and "T[2]=" not in output
+    assert r"${T}_{ 2 } = 549.123\ \mathrm{K}$" in output and "T[2]=" not in output
 
 
 def test_text_ending_with_the_expression_and_equals_reads_the_same():

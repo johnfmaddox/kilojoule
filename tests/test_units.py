@@ -3,6 +3,7 @@
 
 import pytest
 
+from kilojoule._params import params
 from kilojoule.units import Quantity, ureg
 
 
@@ -48,11 +49,19 @@ def test_a_measurement_prints_with_the_default_format():
     """str() of x.plus_minus(u) raised ValueError: pint passed the whole
     default format, ~ included, to the uncertainties package"""
     measurement = Quantity(20.0, "mph").plus_minus(2.5)
-    assert str(measurement) == "(20.000 ± 2.500) mph"
+    # the value is a plain number with its uncertainty beside it (feature 28), shown to its last
+    # certain digit, and with the uncertainty where the display settings say
+    assert str(measurement) == "20 mph"
     assert f"{measurement}" == str(measurement)
-    # the ~ still abbreviates the units
-    assert f"{measurement:~P}" == "(20.0 ± 2.5) mph"
-    assert f"{measurement:P}" == "(20.0 ± 2.5) mile_per_hour"
+    with params.context(display={"uncertainty": "results"}):
+        assert str(measurement) == "(20 ± 3) mph"
+    with params.context(display={"uncertainty": "results", "uncertainty_digits": 2}):
+        assert str(measurement) == "(20.0 ± 2.5) mph"
+    with params.context(display={"uncertainty": "results", "uncertainty_form": "relative"}):
+        assert str(measurement) == "20 mph ± 13 %"
+    # a format of one's own is of the value alone, and the ~ still abbreviates the units
+    assert f"{measurement:~P}" == "20.0 mph"
+    assert f"{measurement:P}" == "20.0 mile_per_hour"
 
 
 # ---------------------------------------------------------------------------
@@ -94,7 +103,8 @@ def test_latex_units_put_the_substance_in_a_subscript():
 
 
 def test_plain_text_units_are_unchanged():
-    assert str(Quantity(2.0, "kJ/kg_water")) == "2 kJ/kg_water"
+    assert str(Quantity(2, "kJ/kg_water")) == "2 kJ/kg_water"
+    assert str(Quantity(2.0, "kJ/kg_water")) == "2.0 kJ/kg_water"  # as typed (feature 28)
 
 
 def test_units_text_for_headers_and_axis_labels():

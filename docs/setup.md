@@ -221,7 +221,13 @@ display(Markdown("\n".join(_rows)))
 | `properties.warn_ambiguous` | warn when a formula several substances share is taken as its default (kilojoule.substances) | `True` |
 | `units.system` | unit system of setup()'s states table and property objects: 'SI', 'kSI' or 'USCS' | none |
 | `units.T` | temperature unit of setup()'s states table: 'K', 'degC', 'degF' or 'degR' | none |
-| `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary | `5` |
+| `uncertainty.track` | whether values carry an uncertainty through calculations; off, every value is exact | `True` |
+| `uncertainty.typed` | the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05) or 'exact' (none); a number typed without a decimal point is always exact | `'last digit'` |
+| `uncertainty.properties` | whether a property value has the uncertainty its source reports, or kiloJoule's estimate where the source gives none | `True` |
+| `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary: 'auto' shows a value with an uncertainty to its last certain digit, whether or not the uncertainty is shown, and an exact one with 5; a number, 1 to 15, shows every value with that many; a line's #[sigfigs=...] says otherwise | `'auto'` |
+| `display.uncertainty` | where a value is shown with its uncertainty: 'none', 'results' (a value typed in and a calculation's result, not the values substituted into it) or 'all'; a line's #[uncertainty=...] says otherwise | `'none'` |
+| `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute | `'absolute'` |
+| `display.uncertainty_digits` | significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place | `1` |
 | `display.table_significant_figures` | significant figures of the smallest value in each column of a states table | `4` |
 | `display.table_max_decimals` | most decimal places in a table column before it switches to scientific notation | `6` |
 | `display.table_caption` | caption above a displayed states table | `'State Properties'` |
@@ -253,13 +259,14 @@ display(Markdown("\n".join(_rows)))
 | `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |
 | `optimize.method` | how the optimizer searches: 'auto' symbolically where the objective works out to a formula in the design variables (no property calls) over at most three ranges, and numerically otherwise; 'symbolic' only symbolically; 'numeric' only numerically; method= says otherwise for one call | `'auto'` |
 | `optimize.max_combinations` | the most combinations of listed design values (Design(..., values=[...])) the optimizer tries one by one, each with a search over the ranges; past it, maximize and minimize search by differential evolution, and target and tradeoff stop | `1000` |
-| `styles.unknown` | how a name or table entry with no value yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | mark filled circle, color gray |
-| `styles.design` | how a design variable (Design(...)) the optimizer hasn't picked yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | mark filled diamond, color gray |
-| `styles.known` | how a name or table entry with a value, in a calculation's symbolic form is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
-| `styles.solved` | how a name or table entry whose value the solver found, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
-| `styles.optimized` | how a design variable the optimizer has picked a value for, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
-| `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
-| `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | decoration double underline |
+| `styles.unknown` | how a name or table entry with no value yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | mark filled circle, color gray |
+| `styles.design` | how a design variable (Design(...)) the optimizer hasn't picked yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | mark filled diamond, color gray |
+| `styles.known` | how a name or table entry with a value, in a calculation's symbolic form is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
+| `styles.solved` | how a name or table entry whose value the solver found, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
+| `styles.optimized` | how a design variable the optimizer has picked a value for, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
+| `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
+| `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | decoration double underline |
+| `styles.uncertainty` | how the ± and the uncertainty after a value shown with one is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | color gray |
 | `styles.mark_resolved` | whether a value that was found is marked where styles.solved or styles.optimized gives it no style: a check under what the solver found, a filled diamond under what the optimizer picked | `False` |
 <!-- kj:end -->
 

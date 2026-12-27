@@ -37,6 +37,9 @@
     - ``result``: a calculation's result, the ``r`` stage (no style)
     - ``emphasis``: a line marked ``#[emph]``, or ``Equation(...,
       emph=True)``: what ``#[box]`` would box (double underlined)
+    - ``uncertainty``: the ± and what follows it, where a value is shown
+      with its uncertainty (gray and small, so the value is what's read
+      first); ``Style()`` sets it as the value is set
 
     What has no value yet is gray, with a small mark raised ahead of
     it, where an exponent would sit on the other side (D228): a line
@@ -76,7 +79,7 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
-__all__ = ["Style", "ROLES", "COLORS", "ORANGE", "BLUE", "SHADES", "DECORATIONS", "MARKS", "MARK_POSITIONS",
+__all__ = ["Style", "ROLES", "COLORS", "ORANGE", "BLUE", "SHADES", "DECORATIONS", "MARKS", "MARK_POSITIONS", "SIZES",
            "RESOLVED", "style", "apply", "applied", "row", "for_latex"]
 
 #: the roles a style can be set for, and what each highlights
@@ -88,6 +91,7 @@ ROLES = {
     "optimized": "a design variable the optimizer has picked a value for, in %%kilojoule output",
     "result": "a calculation's result (the r stage)",
     "emphasis": "a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box",
+    "uncertainty": "the ± and the uncertainty after a value shown with one",
 }
 
 #: the color names LaTeX's xcolor (without options), MathJax and KaTeX
@@ -155,6 +159,13 @@ MARKS = {
 }
 
 
+#: size: its LaTeX, the sizes every renderer has: an exponent's, and an
+#: exponent's exponent's
+SIZES = {
+    "small": "\\scriptstyle ",
+    "smaller": "\\scriptscriptstyle ",
+}
+
 #: where a mark goes: raised ahead of the symbol, which keeps the line's
 #: height, or under it
 MARK_POSITIONS = ("ahead", "below")
@@ -199,9 +210,11 @@ class Style:
     :param mark_position: ``"below"``, under the symbol (the line and
         any parentheses around it get taller), or ``"ahead"``, raised
         in front of it (they don't)
-    :raises ValueError: for a color, decoration, mark or position that
-        isn't one of these, a mark color or position with no mark, or a
-        shade too dark for a black symbol on it to read
+    :param size: ``"small"`` (an exponent's size), ``"smaller"``, or
+        ``None`` for the size of what's around it
+    :raises ValueError: for a color, decoration, mark, position or size
+        that isn't one of these, a mark color or position with no mark,
+        or a shade too dark for a black symbol on it to read
     """
 
     color: Optional[str] = None
@@ -209,6 +222,7 @@ class Style:
     mark: Optional[str] = None
     mark_color: Optional[str] = None
     mark_position: str = "below"
+    size: Optional[str] = None
 
     def __post_init__(self):
         for what, value in (("color", self.color), ("mark color", self.mark_color)):
@@ -222,6 +236,8 @@ class Style:
             raise ValueError(_not_one_of("decoration", self.decoration, DECORATIONS))
         if self.mark is not None and self.mark not in MARKS:
             raise ValueError(_not_one_of("mark", self.mark, tuple(MARKS)))
+        if self.size is not None and self.size not in SIZES:
+            raise ValueError(_not_one_of("size", self.size, tuple(SIZES)))
         if self.decoration == "shaded" and self.color is not None and self.color not in SHADES:
             raise ValueError(
                 f"{self.color!r} is too dark to shade with: the symbol on a shade is black, so "
@@ -230,9 +246,9 @@ class Style:
     @classmethod
     def of(cls, value) -> "Style":
         """`value` as a style: a :class:`Style`; a dict with ``color``,
-        ``decoration``, ``mark``, ``mark_color`` and ``mark_position``
-        (any can be left out, as in a TOML file); or ``None``, no
-        highlight
+        ``decoration``, ``mark``, ``mark_color``, ``mark_position`` and
+        ``size`` (any can be left out, as in a TOML file); or ``None``,
+        no highlight
 
         :raises ValueError: for anything else
         """
@@ -241,18 +257,19 @@ class Style:
         if value is None:
             return cls()
         if isinstance(value, dict):
-            extra = set(value) - {"color", "decoration", "mark", "mark_color", "mark_position"}
+            extra = set(value) - {"color", "decoration", "mark", "mark_color", "mark_position", "size"}
             if extra:
                 raise ValueError(
-                    f"a style has a color, a decoration, a mark, a mark_color and a mark_position, not "
-                    f"{', '.join(sorted(map(repr, extra)))}")
+                    f"a style has a color, a decoration, a mark, a mark_color, a mark_position and a size, "
+                    f"not {', '.join(sorted(map(repr, extra)))}")
             return cls(**value)
         raise ValueError(
             f"must be a style, such as Style(mark='?'), Style(color='red', decoration='underline') or "
             f"{{'mark': '?'}}, or None for none; not {value!r}")
 
     def __bool__(self):
-        return self.color is not None or self.decoration is not None or self.mark is not None
+        return (self.color is not None or self.decoration is not None or self.mark is not None
+                or self.size is not None)
 
     def _marked(self) -> tuple:
         """(LaTeX before, LaTeX after) what the mark goes with. The
@@ -279,6 +296,8 @@ class Style:
         before, after = _DECORATIONS.get(self.decoration) or ("", "")
         under, done = self._marked()
         before, after = under + before, after + done
+        if self.size is not None:
+            before, after = f"{before}{{{SIZES[self.size]}", f"}}{after}"
         if self.color is not None:
             # the styled text is \color's own group, {\color{red}{...}}:
             # MathJax 2 reads that group as \color's second argument, and
@@ -334,6 +353,7 @@ DEFAULTS = {
     "optimized": Style(),
     "result": Style(),
     "emphasis": Style(decoration="double underline"),
+    "uncertainty": Style(color="gray", size="small"),
 }
 
 #: what ``params["styles.mark_resolved"]`` gives a value that was found,

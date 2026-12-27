@@ -306,6 +306,7 @@ Your first notebook <first-notebook>
 Setting up a notebook <setup>
 Calculations with %%kilojoule <calculations>
 Units and quantities <units>
+Uncertainty <uncertainty>
 Names and symbols <names>
 Nomenclature <nomenclature>
 Equations and text <equations>
@@ -324,6 +325,7 @@ Formula sets <formulas/index>
 Conduction on a grid <conduction>
 Radiation in an enclosure <radiation>
 Sources <sources>
+Uncertainty data <uncertainty-data>
 Figures <figures>
 Styles by role <styles>
 ```

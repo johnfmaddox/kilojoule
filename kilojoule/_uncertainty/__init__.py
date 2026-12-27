@@ -1,0 +1,39 @@
+"""
+    _uncertainty
+    ~~~~~~~~~~~~
+    Uncertainty carried through calculations (roadmap feature 28).
+
+    - :mod:`._core`: what a value is uncertain in (:class:`~._core.Spread`),
+      the first-order rules for arithmetic, and sequential perturbation for
+      everything else
+    - :mod:`._infer`: the uncertainty of a number typed with a decimal
+      point, read from its digits
+    - :mod:`._text`: values written as text, ``"2.5 ± 0.1 m"``
+    - :mod:`._digits`: how many digits an uncertain value is shown with
+    - :mod:`._properties`: the uncertainty each property's source reports
+
+    The settings below are read as ``_package.X`` and set through
+    ``kj.params["uncertainty.X"]``.
+"""
+
+from __future__ import annotations
+
+#: whether uncertainties are followed at all (``uncertainty.track``)
+track = True
+
+#: the uncertainty of a number typed with a decimal point and no uncertainty
+#: given (``uncertainty.typed``): ``"last digit"`` (2.5 is ±0.1), ``"half
+#: digit"`` (±0.05) or ``"exact"``
+typed = "last digit"
+
+#: whether a property value has its source's uncertainty (``uncertainty.properties``)
+properties = True
+
+TYPED = ("last digit", "half digit", "exact")
+
+
+def dimensionless(value):
+    """A dimensionless quantity of a number"""
+    from ..units import Quantity
+
+    return Quantity(value, "")

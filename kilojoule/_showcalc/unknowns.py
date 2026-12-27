@@ -80,6 +80,7 @@ from typing import TYPE_CHECKING, Sequence
 import numpy as np
 
 from .._tensors import _index, _matrix
+from .._uncertainty import _infer
 from . import indices
 
 if TYPE_CHECKING:
@@ -1297,7 +1298,7 @@ class Session:
         def units(term, extra):
             names = {**self.namespace, **{key: entry.value for key, entry in self.registry.entries.items()
                                           if isinstance(key, str) and entry.units_from is not None}, **extra}
-            value = eval(compile(ast.Expression(term), "<kilojoule>", "eval"), names)
+            value = eval(compile(ast.Expression(term), _infer.cell_filename(), "eval"), names)
             value = value.array if isinstance(value, _index.Indexed) else value
             return Quantity(1, getattr(value, "units", ""))
 
@@ -1331,7 +1332,7 @@ class Session:
                 isinstance(n, ast.Name) and not self.defined(n.id) for n in ast.walk(node)):
             return None
         try:
-            value = eval(compile(ast.Expression(node), "<kilojoule>", "eval"), self.namespace)
+            value = eval(compile(ast.Expression(node), _infer.cell_filename(), "eval"), self.namespace)
         except Exception:
             return None
         return value if _matrix.is_array(value) and len(_matrix.shape(value)) == dimensions else None
@@ -1349,7 +1350,7 @@ class Session:
                     return None
                 names[n.id] = entry.value
         try:
-            value = eval(compile(ast.Expression(node), "<kilojoule>", "eval"), {**self.namespace, **names})
+            value = eval(compile(ast.Expression(node), _infer.cell_filename(), "eval"), {**self.namespace, **names})
         except Exception:
             return None
         return value if _matrix.is_array(value) and len(_matrix.shape(value)) == 1 else None
@@ -1454,7 +1455,7 @@ class Session:
 
         for node in calculus.points(self.tree, name) if self.tree is not None else ():
             try:
-                value = eval(compile(ast.Expression(node), "<kilojoule>", "eval"), self.namespace)
+                value = eval(compile(ast.Expression(node), _infer.cell_filename(), "eval"), self.namespace)
             except Exception:
                 continue
             if isinstance(value, Quantity) and not is_unknown(value):
@@ -1533,7 +1534,7 @@ class Session:
         original = entry.value
         entry.value = trial
         try:
-            return [eval(compile(ast.Expression(side), "<kilojoule>", "eval"), self.namespace, self.locals)
+            return [eval(compile(ast.Expression(side), _infer.cell_filename(), "eval"), self.namespace, self.locals)
                     for side in sides]
         except Exception:
             return None

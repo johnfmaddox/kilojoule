@@ -75,6 +75,15 @@ def cot(angle: Quantity | float) -> Quantity | float:
 # Special functions of a dimensionless argument: a number, an array or a
 # dimensionless quantity (scipy.special loads at the first call). The
 # formula library uses them by these names.
+def _carried(function):
+    """`function`, which takes its argument as a plain number, giving a
+    result with the uncertainty the argument gives it, by sequential
+    perturbation (roadmap feature 28)"""
+    from ._uncertainty._core import propagate
+
+    return propagate(function, elementwise=True)
+
+
 def _dimensionless(x):
     """`x` as a plain number or array: a quantity's magnitude, once it's
     converted to dimensionless"""
@@ -83,6 +92,7 @@ def _dimensionless(x):
     return x
 
 
+@_carried
 def I_0(x: Quantity | float) -> float | np.ndarray:
     """Modified Bessel function of the first kind, order 0
 
@@ -93,6 +103,7 @@ def I_0(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.iv(0, _dimensionless(x))
 
 
+@_carried
 def I_1(x: Quantity | float) -> float | np.ndarray:
     """Modified Bessel function of the first kind, order 1
 
@@ -103,6 +114,7 @@ def I_1(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.iv(1, _dimensionless(x))
 
 
+@_carried
 def I_2(x: Quantity | float) -> float | np.ndarray:
     """Modified Bessel function of the first kind, order 2
 
@@ -113,6 +125,7 @@ def I_2(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.iv(2, _dimensionless(x))
 
 
+@_carried
 def K_0(x: Quantity | float) -> float | np.ndarray:
     """Modified Bessel function of the second kind, order 0
 
@@ -123,6 +136,7 @@ def K_0(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.kv(0, _dimensionless(x))
 
 
+@_carried
 def K_1(x: Quantity | float) -> float | np.ndarray:
     """Modified Bessel function of the second kind, order 1
 
@@ -133,6 +147,7 @@ def K_1(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.kv(1, _dimensionless(x))
 
 
+@_carried
 def J_0(x: Quantity | float) -> float | np.ndarray:
     """Bessel function of the first kind, order 0
 
@@ -143,6 +158,7 @@ def J_0(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.jv(0, _dimensionless(x))
 
 
+@_carried
 def J_1(x: Quantity | float) -> float | np.ndarray:
     """Bessel function of the first kind, order 1
 
@@ -153,6 +169,7 @@ def J_1(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.jv(1, _dimensionless(x))
 
 
+@_carried
 def Y_0(x: Quantity | float) -> float | np.ndarray:
     """Bessel function of the second kind, order 0
 
@@ -163,6 +180,7 @@ def Y_0(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.yv(0, _dimensionless(x))
 
 
+@_carried
 def Y_1(x: Quantity | float) -> float | np.ndarray:
     """Bessel function of the second kind, order 1
 
@@ -173,6 +191,7 @@ def Y_1(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.yv(1, _dimensionless(x))
 
 
+@_carried
 def erf(x: Quantity | float) -> float | np.ndarray:
     """The error function
 
@@ -183,6 +202,7 @@ def erf(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.erf(_dimensionless(x))
 
 
+@_carried
 def erfc(x: Quantity | float) -> float | np.ndarray:
     """The complementary error function, 1 - erf(x)
 
@@ -193,6 +213,7 @@ def erfc(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.erfc(_dimensionless(x))
 
 
+@_carried
 def erfinv(y: Quantity | float) -> float | np.ndarray:
     """The inverse error function: the x for which erf(x) = y
 
@@ -202,6 +223,7 @@ def erfinv(y: Quantity | float) -> float | np.ndarray:
     return scipy.special.erfinv(_dimensionless(y))
 
 
+@_carried
 def ierfc(x: Quantity | float) -> float | np.ndarray:
     """The integral of the complementary error function from x to
     infinity, exp(-x²)/√π - x erfc(x)
@@ -217,6 +239,7 @@ def ierfc(x: Quantity | float) -> float | np.ndarray:
     return np.exp(-np.square(x)) / np.sqrt(np.pi) - x * scipy.special.erfc(x)
 
 
+@_carried
 def Gamma(x: Quantity | float) -> float | np.ndarray:
     """The gamma function, Γ(x), which is (x - 1)! for a whole number x
 
@@ -230,6 +253,7 @@ def Gamma(x: Quantity | float) -> float | np.ndarray:
     return scipy.special.gamma(_dimensionless(x))
 
 
+@_carried
 def exp1(x: Quantity | float) -> float | np.ndarray:
     """The exponential integral E₁(x), the integral of exp(-t)/t from x
     to infinity
@@ -248,6 +272,7 @@ def exp1(x: Quantity | float) -> float | np.ndarray:
 _C_2 = 14387.768775
 
 
+@_carried
 def blackbody_fraction(lambda_T: Quantity | float) -> float | np.ndarray:
     """The fraction of a blackbody's emission at wavelengths shorter than
     λ, F(0→λ)

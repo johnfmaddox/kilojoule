@@ -51,7 +51,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
 > $$
 > \begin{aligned}
 >    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->    389.44\ \mathrm{kW} - {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}}}}  &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
+>    3.9\times 10^{2}\ \mathrm{kW} - {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}}}}  &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
 > \end{aligned}
 > $$
 >
@@ -178,16 +178,16 @@ Qdot == mdot*c_p*(T_2 - Quantity(30, "degC"))
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->   389.44\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right)  \\
->   389.44\ \mathrm{kW} &= 389.44\ \mathrm{kW} \quad \checkmark
+>   3.9\times 10^{2}\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right)  \\
+>   3.9\times 10^{2}\ \mathrm{kW} &= 3.9\times 10^{2}\ \mathrm{kW} \quad \checkmark
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
->   389.44\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
->   389.44\ \mathrm{kW} &\neq 376.87\ \mathrm{kW} \qquad \left( \text{residual } 12.562\ \mathrm{kW},\ 3.2\,\% \right)
+>   3.9\times 10^{2}\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
+>   3.9\times 10^{2}\ \mathrm{kW} &\neq 3.8\times 10^{2}\ \mathrm{kW} \qquad \left( \text{residual } 12.6\ \mathrm{kW},\ 3.2\,\% \right)
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -227,7 +227,7 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 > \begin{aligned}
 >   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
 >     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= \boxed{ 389.44\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
+>     &= \boxed{ 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -285,9 +285,9 @@ t"In other units it is {Qdot:hp}."
 
 <!-- kj:output -->
 > [!example] Output
-> The heat rate is $\dot{Q} = 389.44\ \mathrm{kW}$, for a rise of $155\ \mathrm{\Delta {}^{\circ}C}$.
+> The heat rate is $\dot{Q} = 3.9\times 10^{2}\ \mathrm{kW}$, for a rise of $155\ \mathrm{\Delta {}^{\circ}C}$.
 >
-> In other units it is $522.24\ \mathrm{hp}$.
+> In other units it is $5.2\times 10^{2}\ \mathrm{hp}$.
 <!-- kj:end -->
 
 The first line shows as: The exit temperature $T_2 = 549.12\ \mathrm{K}$ is below the limit $600\ \mathrm{K}$.

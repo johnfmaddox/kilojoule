@@ -334,8 +334,12 @@ class FormatCalculation:
             # unit conversions shown as factors (feature 16)
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
+        # a right side that is one value is the line's result: it has its uncertainty where results do
+        renderer.as_result = (isinstance(value_node, (ast.Name, ast.Subscript, ast.Attribute))
+                              or bool(_unknowns.is_quantity_call(value_node, self.namespace)))
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
         rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)), renderer)
+        renderer.as_result = False
         if (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)
                 and renderer.process_entry(node.targets[0]) is not None):
             # processes[1, 2, 'path'] = 'isentropic': the path as text (D59)

@@ -55,6 +55,10 @@ A value copied by hand from a table, or a constant typed into a cell, isn't reco
 
 kiloJoule's own entry comes from `CITATION.cff` at the root of its repository, the file GitHub's "Cite this repository" button reads: its authors, and the version and date of the release it names. The build copies the file into the package, so an installed kiloJoule reads the same entry.
 
+## Estimated uncertainties
+
+A property value carries the [uncertainty](uncertainty.md#properties) its source reports. Where a source states none for a property, the value carries kiloJoule's own estimate instead, and the list ends with a section, **Estimated uncertainties**, that names each one: the substance, the kind of property, the estimate, and the source that states none. So a notebook's last cell says which of its numbers rest on a figure that isn't the source's. `kj.Sources().estimates` has the same as a dictionary.
+
 ## Other forms
 
 | Call | Gives |

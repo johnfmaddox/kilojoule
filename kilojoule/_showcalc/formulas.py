@@ -44,6 +44,8 @@ import numbers
 import textwrap
 from dataclasses import dataclass
 
+from .._uncertainty import _infer
+
 #: names a formula's constants are bound to while a line is shown
 HIDDEN = "__kj_formula_"
 
@@ -64,7 +66,7 @@ def resolve(func, namespace):
         return None
     try:
         expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(func)))
-        value = eval(compile(expression, "<kilojoule>", "eval"), namespace)
+        value = eval(compile(expression, _infer.cell_filename(), "eval"), namespace)
     except Exception:
         return None
     return value if getattr(value, "_kj_formula", False) else None
@@ -75,7 +77,7 @@ def _value(node, namespace):
     cell hasn't defined yet)"""
     try:
         expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(node)))
-        return eval(compile(expression, "<kilojoule>", "eval"), namespace)
+        return eval(compile(expression, _infer.cell_filename(), "eval"), namespace)
     except Exception:
         return _MISSING
 

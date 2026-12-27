@@ -68,8 +68,19 @@ DEFAULT_NAME_LATEX = {
 name_latex = dict(DEFAULT_NAME_LATEX)
 
 # significant figures of values in %%kilojoule output and Summary
-# (kilojoule.params["display.significant_figures"])
-significant_figures = 5
+# (kilojoule.params["display.significant_figures"]): a number, and whether
+# a value with an uncertainty is shown to its last certain digit instead
+# ("auto", roadmap feature 28)
+EXACT_FIGURES = 5
+significant_figures = EXACT_FIGURES
+auto_figures = True
+
+# where a value is shown with its uncertainty, how, and to how many digits
+# (kilojoule.params["display.uncertainty"], ["display.uncertainty_form"],
+# ["display.uncertainty_digits"])
+uncertainty = "none"
+uncertainty_form = "absolute"
+uncertainty_digits = 1
 
 # Exact names of functions and constants and their LaTeX, checked after
 # name_latex
@@ -207,7 +218,8 @@ DEFAULT_PASSES = 5
 from ._latex import (
     symbol_to_latex, set_latex, _MULTI_SUBSCRIPT_NAME_RE, escape_multi_subscript_names, to_numeric, times_ten,
     numeric_to_string, array_latex, element_subscript, matrix_symbol, string_item_latex, to_latex, name_to_latex,
-    over_to_latex, subscript_base, process_subscript, index_to_latex, adjust_italics,
+    over_to_latex, subscript_base, process_subscript, index_to_latex, adjust_italics, as_operand,
+    shows_uncertainty, shown_as,
 )
 from ._format import FormatCalculation, _units_text
 from ._calculations import Calculations

@@ -46,6 +46,38 @@ kiloJoule now needs Python 3.14.
   class no longer exists; the humid-air table has one φ column
   (``phi`` is ``rel_hum`` there); the ``volume`` column is ``Vol``;
   ``kj.setup("fluids")`` shows ``Vel`` as V and ``Vol`` as a script V.
+- Uncertainty is carried through calculations (docs/uncertainty.md). A
+  value is the plain number it was, with its uncertainty beside it, so
+  every result is the same number as before. A number typed with a
+  decimal point in ``Quantity(...)`` is uncertain in its last digit
+  (``2.5`` is ±0.1, ``2.50`` ±0.01, ``300.`` ±1), and one typed without
+  (``300``, ``1e-3``) is exact; ``uncertainty=``, ``exact=True``,
+  ``"2.5 ± 0.1 m"`` and ``x.plus_minus(u)`` say otherwise. Arithmetic and
+  conversions carry it by the first-order rules, and numpy's functions,
+  the special functions, property lookups, formulas and the solver by
+  sequential perturbation; ``kj.propagate`` does the same for a function
+  of your own. A property value has the uncertainty its source reports
+  (about 1,000 figures from the papers behind CoolProp's fluids and the
+  solids', liquids' and gases' sources), or kiloJoule's estimate where
+  the source states none, which ``kj.Sources()`` lists under "Estimated
+  uncertainties". ``x.uncertainty``, ``x.relative_uncertainty``,
+  ``x.is_exact``, ``x.exact()`` and ``x.uncertainty_budget()`` read it.
+  **What a notebook shows changes:** ``display.significant_figures`` is
+  now ``"auto"``, which shows a value with an uncertainty to its last
+  certain digit (an exact value still has 5 figures), so results
+  calculated from numbers typed with few digits have fewer digits than
+  before: ``Quantity(0.5, "m")*Quantity(2.50, "m")`` is 1.3 m², not
+  1.25 m². ``display.significant_figures = 5`` shows every value as
+  before, and ``uncertainty.typed = "exact"`` in a profile gives typed
+  numbers no uncertainty. New settings: ``display.uncertainty``
+  (``"none"``, ``"results"``, ``"all"``), ``display.uncertainty_form``
+  (``"absolute"``, ``"relative"``), ``display.uncertainty_digits``,
+  ``uncertainty.track``, ``uncertainty.typed``,
+  ``uncertainty.properties``, and the style ``styles.uncertainty`` (gray
+  and small; a style can now have a ``size``). New markers:
+  ``#[uncertainty=results]``, ``#[uncertainty=relative]`` and
+  ``#[sigfigs=4]``. ``x.plus_minus(u)`` now gives a quantity whose number
+  is a plain ``float``, not Pint's ``Measurement``.
 - The cell magic is renamed: ``%%showcalc`` is now ``%%kilojoule``, and
   ``%%kj`` is a short form that does the same thing. The cell does more
   than show a calculation (a name with no value is an unknown, ``==``

@@ -17,6 +17,7 @@ updated: 2026-12-27
 | `known`     | a name or table entry with a value, in a calculation's symbolic form                                  | none                           |
 | `result`    | a calculation's result (the `r` stage), and each pass's result in a loop                              | none                           |
 | `emphasis`  | a line marked `#[emph]`, or `kj.Equation(..., emph=True)`: what `#[box]` would box                    | double underlined              |
+| `uncertainty` | the ± and what follows it, where a value is shown with its [uncertainty](uncertainty.md)            | gray and small                 |
 
 What has no value yet is gray, with a small mark raised ahead of it; a result you emphasize has a black double rule:
 
@@ -42,7 +43,7 @@ The switch applies to a role with no style of its own. Give `solved` or `optimiz
 
 ## A style
 
-A style is a mark, a color, a decoration, any of them together, or none. A mark has its own color and position:
+A style is a mark, a color, a decoration, a size, any of them together, or none. A mark has its own color and position:
 
 ```python
 import kilojoule as kj
@@ -55,8 +56,11 @@ kj.Style(mark="check", color="teal")
 kj.Style(color="red", decoration="underline")
 kj.Style(decoration="boxed")
 kj.Style("yellow", "shaded")        # a highlighter
+kj.Style("gray", size="small")      # gray, at an exponent's size: the default for an uncertainty
 kj.Style()                          # no highlight
 ```
+
+A `size` is `"small"` (the size of an exponent) or `"smaller"`. It's what sets an uncertainty back from its value: `kj.params["styles.uncertainty"] = None` writes the ± as the value is written, and `kj.Style(size="smaller")` smaller still, in the value's color.
 
 - Marks: `?`, `check`, `circle`, `filled circle`, `diamond`, `filled diamond`, `square`, `filled square`, `triangle`, `star`. These are the ones every renderer draws.
 - Mark positions (`mark_position`): `below`, under the symbol, which is what a style with a mark gets unless it says otherwise; or `ahead`, raised in front of the symbol. A mark below makes the line taller (see the note); a mark ahead doesn't.
@@ -75,7 +79,7 @@ kj.Style()                          # no highlight
 
 ## Setting styles
 
-Styles are settings (`styles.unknown`, `styles.design`, `styles.solved`, `styles.optimized`, `styles.known`, `styles.result`, `styles.emphasis`, and the switch `styles.mark_resolved`), so they're set like any other:
+Styles are settings (`styles.unknown`, `styles.design`, `styles.solved`, `styles.optimized`, `styles.known`, `styles.result`, `styles.emphasis`, `styles.uncertainty`, and the switch `styles.mark_resolved`), so they're set like any other:
 
 ```python
 kj.setup("thermo", styles={"unknown": {"mark": "circle"}, "solved": {"mark": "filled circle"}})
