@@ -26,7 +26,7 @@ def package(tmp_path, monkeypatch):
 def test_pictures_have_web_addresses_and_are_in_the_repository(package):
     tool, files = package
     links = re.findall(r"!\[[^\]]+\]\(([^)]+)\)", files["extension/README.md"].decode())
-    assert len(links) == 3
+    assert len(links) == 5
     for link in links:
         assert link.startswith(tool.PICTURES + "images/")
         assert not link.endswith(".svg")  # not allowed there
