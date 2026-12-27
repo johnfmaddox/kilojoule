@@ -1,9 +1,10 @@
 # The JupyterLab extension
 
-In JupyterLab and Jupyter Notebook, kiloJoule puts its formulas and ready-made code beside the notebook, as the [VS Code extension](editor.md) does there. It has two views:
+In JupyterLab and Jupyter Notebook, kiloJoule puts its formulas and ready-made code beside the notebook, as the [VS Code extension](editor.md) does there. It has three views:
 
 - **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
 - **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
+- **Figures** has the parts of a schematic or a cycle diagram, each shown as it's drawn.
 
 They are the VS Code extension's own pages, so they look and work the same. The Homework and Settings views aren't here yet.
 
@@ -15,7 +16,7 @@ Where JupyterLab and the notebooks' kernels have different Pythons, as on some h
 
 ## Using it
 
-Click the **kJ** icon in the right side bar, or choose **Find a Formula** or **Find a Snippet** in the command palette (Ctrl+Shift+C). In Jupyter Notebook, the same commands open the right side bar.
+Click the **kJ** icon in the right side bar, or choose **Find a Formula**, **Find a Snippet** or **Find a Figure Part** in the command palette (Ctrl+Shift+C). In Jupyter Notebook, the same commands open the right side bar.
 
 The views follow the notebook you used last and ask its kernel, so they show that kernel's kiloJoule: a course's own formulas and snippets, and the equation numbers of the textbook the notebook's `kj.setup()` names, once that cell has run. Searching, narrowing the list and picking work as [in VS Code](editor.md#finding-a-formula).
 
@@ -25,6 +26,8 @@ The views follow the notebook you used last and ask its kernel, so they show tha
 | **At cursor** | Ctrl+Enter | where you were typing in a cell |
 | **Copy** | | the code, to paste |
 | **Copy as plain Python** | | a formula as code that runs without kiloJoule |
+
+In **Figures**, **Insert cell** makes a whole figure, and **Part at cursor** and **Copy part** give the part alone, to add to it ([Drawing a figure](editor.md#drawing-a-figure)).
 
 What's inserted has parts to fill in, as [in VS Code](editor.md#inserting-it): the name a formula assigns and each of its arguments, a snippet's names and units. Each is outlined, and the first is selected, so typing replaces it.
 
@@ -38,7 +41,7 @@ What's inserted has parts to fill in, as [in VS Code](editor.md#inserting-it): t
 
 A name written in two places, such as a plot's units and its axis label's, is typed in both at once. Moving the cursor anywhere else also ends it. While JupyterLab's own list of completions is open, the keys are that list's.
 
-**Snippets** starts folded, under **Formulas**. Click its heading to open it, and a heading to fold one away. Drag the side bar's edge to give them room: wide enough, the list and the one picked go side by side.
+**Snippets** and **Figures** start folded, under **Formulas**. Click a heading to open its view, and again to fold it away. Drag the side bar's edge to give them room: wide enough, the list and the one picked go side by side.
 
 ## What's different from VS Code
 
@@ -54,4 +57,4 @@ A name written in two places, such as a plot's units and its axis label's, is ty
 
 The extension runs `kilojoule.editor.listen()` in the kernel, then opens a comm named `kilojoule.editor`. Each message is a request of [the same kind VS Code sends](editor.md) (`formulas.find`, `snippets.show`, …), and each answer a message back. So it needs nothing on the Jupyter server, and works where there is none.
 
-To try a change: `python tools/build_lite.py`, then `python tools/test_lite.py --only views`, which tries both views and the Tab stops, keys pressed, in JupyterLab's interface and in Jupyter Notebook's.
+To try a change: `python tools/build_lite.py`, then `python tools/test_lite.py --only views`, which tries the views and the Tab stops, keys pressed, in JupyterLab's interface and in Jupyter Notebook's.

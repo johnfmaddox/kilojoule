@@ -1,6 +1,6 @@
 // kiloJoule's extension for JupyterLab, Jupyter Notebook 7 and JupyterLite:
-// the Formulas and Snippets pages of the VS Code extension (page.js,
-// formulas.js, snippets.js, page.css, skeleton.js: the same files), beside
+// the Formulas, Snippets and Figures pages of the VS Code extension (page.js,
+// formulas.js, snippets.js, figures.js, page.css, skeleton.js: the same files), beside
 // the notebook. It asks the notebook's own kernel, over a comm that
 // kilojoule.editor answers, so it shows that kernel's kiloJoule, a
 // course's formulas among them, and needs nothing on the server.
@@ -499,9 +499,34 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       }
     }
 
+    class Figures extends Page {
+      find(state) {
+        return this.kilojoule.ask("figures.find", state);
+      }
+
+      item(id) {
+        return this.kilojoule.ask("figures.show", { id });
+      }
+
+      async insert({ where, id }) {
+        const place = this.session.place(where, this);
+        if (!place) return;
+        // among other code it's the part alone, for the figure being drawn there
+        const whole = !place.cursor || place.emptyCell;
+        const { cells } = await this.kilojoule.ask("figures.insert", { id, whole, cells: this.session.cells });
+        if (whole) await this.session.insertCells(place.notebook, cells);
+        else await this.session.insertAtCursor(place.notebook, cells[0]);
+      }
+
+      async copy({ id }) {
+        const { cells } = await this.kilojoule.ask("figures.insert", { id, whole: false, cells: this.session.cells });
+        return cells[0].text;
+      }
+    }
+
     const plugin = {
       id: "kilojoule:plugin",
-      description: "kiloJoule's formulas and snippets, beside the notebook",
+      description: "kiloJoule's formulas, snippets and figure parts, beside the notebook",
       autoStart: true,
       requires: [INotebookTracker, IRenderMimeRegistry],
       optional: [ICommandPalette],
@@ -514,7 +539,13 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         panel.title.caption = "kiloJoule";
         // @ts-ignore
         const { PAGES } = window.kjSkeleton;
-        const kinds = [[Formulas, PAGES.formulas], [Snippets, PAGES.snippets]];
+        const kinds = [[Formulas, PAGES.formulas], [Snippets, PAGES.snippets], [Figures, PAGES.figures]];
+        const labels = { formulas: "Find a Formula", snippets: "Find a Snippet", figures: "Find a Figure Part" };
+        /** Open the side bar on one view, with the room the others had: a click on a heading opens another beside it */
+        const alone = (index) => {
+          app.shell.activateById(panel.id);
+          panel.content.widgets.forEach((_, other) => (other === index ? panel.content.expand(other) : panel.content.collapse(other)));
+        };
         for (const [index, [Kind, page]] of kinds.entries()) {
           const made = new Kind(session, page);
           panel.addWidget(made);
@@ -529,11 +560,10 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
           }
           const command = `kilojoule:${page.id}`;
           app.commands.addCommand(command, {
-            label: page.id === "formulas" ? "Find a Formula" : "Find a Snippet",
+            label: labels[page.id],
             caption: `Open kiloJoule's ${page.title.toLowerCase()}, beside the notebook`,
             execute: () => {
-              app.shell.activateById(panel.id);
-              panel.content.expand(index);
+              alone(index);
               made.host.find("words")?.focus();
             },
           });
@@ -550,7 +580,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
           app.commands.addCommand(command, { label, execute: () => session.key(what) });
           app.commands.addKeyBinding({ command, keys: [key], selector: ":not(.jp-mod-completer-active) > .kj-stops" });
         }
-        panel.content.collapse(1); // the formulas have the room until the snippets are asked for
+        for (let index = 1; index < kinds.length; index++) panel.content.collapse(index); // the formulas have the room until another is asked for
         app.shell.add(panel, "right", { rank: 900, type: "kiloJoule" });
         // for a test to see, and to ask through
         // @ts-ignore

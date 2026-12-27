@@ -7,7 +7,7 @@ in the visitor's browser (Pyodide), so there's nothing to install and no
 server to keep. This checkout's kiloJoule is built as a wheel and written
 into the site's package list with what it needs, so a notebook imports it
 with no ``%pip install`` cell. The wheel's JupyterLab extension goes in too:
-the Formulas and Snippets views (docs/jupyterlab.md). Pyodide itself and its own packages (NumPy,
+the Formulas, Snippets and Figures views (docs/jupyterlab.md). Pyodide itself and its own packages (NumPy,
 SciPy, CoolProp, ...) come from its CDN when a notebook starts.
 
 Needs ``uv`` and the network. JupyterLite is installed by ``uv`` for the

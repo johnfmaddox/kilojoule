@@ -2,7 +2,7 @@
 
     python tools/test_lite.py [--site FOLDER] [--only TEXT] [--browser chromium|firefox|webkit]
 
-Then it tries the Formulas and Snippets views of kiloJoule's JupyterLab
+Then it tries the Formulas, Snippets and Figures views of kiloJoule's JupyterLab
 extension (jupyterlab/), in JupyterLab's interface and in Jupyter Notebook's
 (``--only views`` for these alone): a search, the formula picked with its
 math drawn, a cell inserted from each view, and the Tab stops of what's
@@ -52,7 +52,7 @@ VIEWS = """async () => {
   await wait("the extension", () => window.kjLab, 120);
   const session = window.kjLab.session;
   const app = session.app;
-  const [formulas, snippets] = session.pages;
+  const [formulas, snippets, figures] = session.pages;
   const $ = (page, id) => page.node.querySelector("#" + id);
   await wait("a notebook", () => app.shell.currentWidget?.content?.widgets?.length);
   const notebook = app.shell.currentWidget.content;
@@ -80,6 +80,24 @@ VIEWS = """async () => {
   $(snippets, "insert").click();
   await wait("the snippet's cell", () => cells().length === before + 2, 30);
   seen.snippetCell = cells()[notebook.activeCellIndex];
+
+  await app.commands.execute("kilojoule:figures");
+  await wait("the figures", () => $(figures, "results").querySelectorAll("img").length > 30, 30);
+  seen.figures = $(figures, "count").textContent;
+  seen.room = figures.node.clientHeight; // with the views before it open until now
+  await wait("their pictures", () => [...$(figures, "results").querySelectorAll("img")].every(img => img.naturalWidth), 30);
+  $(figures, "words").value = "tube cut across";
+  $(figures, "words").dispatchEvent(new Event("input"));
+  await wait("the tube", () => $(figures, "about").textContent.includes("fs.tube("), 30);
+  $(figures, "insert").click();
+  await wait("the figure's cell", () => cells().length === before + 3, 30);
+  seen.figureCell = cells()[notebook.activeCellIndex];
+  // the notebook's own first cell hasn't run
+  await app.shell.currentWidget.sessionContext.session.kernel.requestExecute({ code: "import kilojoule as kj" }).done;
+  await app.commands.execute("notebook:run-cell");
+  const outputs = notebook.widgets.find(c => c.model.sharedModel.getSource() === seen.figureCell).model.outputs;
+  await wait("the figure drawn", () => outputs.length > 0, 240);
+  seen.figureOutputs = outputs.toJSON().map(o => o.output_type + " " + Object.keys(o.data ?? {}).join(" ") + (o.evalue ?? "") + (o.text ?? ""));
   seen.notices = session.pages.map(page => $(page, "notice").hidden ? "" : $(page, "notice").textContent);
   return seen;
 }"""
@@ -122,10 +140,13 @@ TRY = """() => {
       for (const { id } of snippets)
         for (const example of [false, true])
           for (const code of (await kernel.ask("snippets.insert", { id, example, cells: [] })).cells) same(id, code);
+      const { figures } = await kernel.ask("figures.find", { text: "" });
+      for (const { id } of figures)
+        for (const whole of [false, true]) same(id, (await kernel.ask("figures.insert", { id, whole, cells: [] })).cells[0]);
       const { formulas } = await kernel.ask("formulas.find", { text: "" });
       for (const { id } of formulas)
         for (const comments of [true, false]) same(id, await kernel.ask("formulas.call", { id, comments }));
-      return { read: snippets.length + formulas.length, differ: [...new Set(found)] };
+      return { read: snippets.length + figures.length + formulas.length, differ: [...new Set(found)] };
     },
   };
 }"""
@@ -227,6 +248,22 @@ def stop_problems(page):
     keys.press("ArrowDown")
     now = cell()
     check("moving the cursor away didn't end the stops", now["stop"] is None, now)
+
+    # a figure's part, in the figure being drawn: the block is still empty, and its names are the notebook's
+    page.evaluate("""window.kjTry.cursor('from kilojoule.schemdraw import thermo\\nwith fs.drawing() as d:\\n    ', '')""")
+    page.evaluate("""async () => {
+      const figures = window.kjLab.session.pages[2];
+      const words = figures.node.querySelector("#words");
+      words.value = "turbine shafts toplarge";
+      words.dispatchEvent(new Event("input"));
+    }""")
+    page.wait_for_function("window.kjLab.session.pages[2].node.querySelector('#about').textContent.includes('thermo.Turbine(')")
+    page.evaluate("window.kjLab.session.pages[2].node.querySelector('#cursor').click()")
+    page.wait_for_function("window.kjTry.cell().text.includes('thermo.Turbine(')")
+    now = cell()
+    check("a figure's part isn't in the block alone",
+          now["text"].startswith("from kilojoule.schemdraw import thermo\nwith fs.drawing() as d:\n    turbine = d.add(thermo.Turbine()")
+          and now["selected"] == ["turbine"], now)
     return found
 
 
@@ -243,6 +280,14 @@ def view_problems(seen):
         found.append(f"the snippets' count reads {seen['snippets']!r}")
     if "plt." not in seen["snippetCell"] or "${" in seen["snippetCell"]:
         found.append(f"the snippet's cell is {seen['snippetCell'][:80]!r}")
+    if not seen["figures"].endswith(" parts"):
+        found.append(f"the figures' count reads {seen['figures']!r}")
+    if seen["room"] < 300:
+        found.append(f"the figures opened {seen['room']} pixels high")
+    if "fs.use_style()" not in seen["figureCell"] or "\nfs.tube(ax, " not in seen["figureCell"]:
+        found.append(f"the figure's cell is {seen['figureCell'][:80]!r}")
+    if not any("image/" in output for output in seen["figureOutputs"]):
+        found.append(f"the figure's cell gave {seen['figureOutputs']}")
     return found
 
 

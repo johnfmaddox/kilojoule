@@ -2697,7 +2697,7 @@ Documented in [grading.md](grading.md).
 - **`kilojoule/gallery/`** (`kj.gallery`): 40 parts in `parts.toml`, each with the code around it in its picture. `Part.whole()` is a cell that draws the picture and `Part.alone()` is the part for a figure already started, both in the notebook's own names and without what it already has.
 - **Pictures:** `python tools/build_gallery.py [ID ...]`, 80 kB in all, so a search sends them with its answer.
 - **`kilojoule/editor.py`:** `figures.find`, `figures.show`, `figures.insert`. A cell that isn't valid Python yet, such as a `with` block with nothing in it, is now read a line at a time for its imports, for snippets too.
-- **The Figures view** (0.6.0): the list is a grid of pictures. Only in VS Code: the JupyterLab extension could take the same page.
+- **The Figures view** (0.6.0): the list is a grid of pictures. In the JupyterLab extension too since 2026-12-27 (asked for by the user): the same page, tried by `tools/test_lite.py --only views`, which runs the figure it inserts.
 - Tests: `tests/test_gallery.py` (every part draws, and every part of `kj.figures` and `thermo` is in the gallery), `tests/test_editor.py`, `vscode/test/suite.js`.
 
 #### In a browser, built 2026-12-26: a JupyterLite site

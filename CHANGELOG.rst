@@ -247,9 +247,9 @@ kiloJoule now needs Python 3.14.
 - A gallery of the parts of a figure (``kj.gallery``): the solids,
   fluids, arrows, labels and dimensions of ``kj.figures``, the cycle
   components, and a few whole figures, each with its picture and code.
-  The VS Code extension's Figures view (0.6.0) shows them and inserts a
-  figure in a new cell, or a part alone at the cursor. See
-  docs/editor.md.
+  The Figures view, in the VS Code extension (0.6.0) and the JupyterLab
+  extension, shows them and inserts a figure in a new cell, or a part
+  alone at the cursor. See docs/editor.md.
 - A JupyterLab extension, which comes with kiloJoule: the VS Code
   extension's Formulas and Snippets views beside the notebook, in
   JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the
