@@ -44,6 +44,14 @@ import schemdraw
 import schemdraw.elements as elm
 
 from kilojoule import fonts
+from typing import TYPE_CHECKING, Any, Sequence
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+    from matplotlib.text import Text
+    
+    from kilojoule.units import Quantity
 
 __all__ = [
     "UNIT", "WIDTHS", "FONT", "LW", "INK", "INK2", "RULE", "HATCH", "LABEL_BOX", "ROLE", "FLUID", "SERIES", "MATERIALS",
@@ -126,13 +134,15 @@ PGF_PREAMBLE = "\n".join([
 ])
 
 
-def use_style(engine="mathtext"):
-    """Fonts and matplotlib defaults for every figure.
+def use_style(engine: str = "mathtext") -> None:
+    """Set the fonts and Matplotlib's defaults for every figure
 
-    ``engine="mathtext"``: matplotlib sets the text (works anywhere).
-    ``engine="latex"``: LuaLaTeX sets the text through matplotlib's PGF
-    backend, for figures bound for LaTeX documents (needs a TeX install).
-    The same label strings work with both."""
+    The same label text works with both engines.
+
+    :param engine: what sets the text: ``"mathtext"``, Matplotlib's own,
+        which works anywhere; or ``"latex"``, for figures that go into a
+        LaTeX document, which needs a LaTeX installation
+    """
     global ENGINE
     if engine not in ENGINES:
         raise ValueError(f"engine must be one of {', '.join(map(repr, ENGINES))}, not {engine!r}")
@@ -174,10 +184,13 @@ def _check_style():
                       "has matplotlib's fonts, not the figure style's", stacklevel=3)
 
 
-def canvas(width_u, height_u):
-    """A figure exactly ``width_u x height_u`` drawing units at final size.
+def canvas(width_u: float, height_u: float) -> tuple[Figure, Axes]:
+    """Start a figure of an exact size, measured in drawing units
 
-    :returns: ``(fig, ax)``, with ``ax`` in drawing units and no axes shown
+    :param width_u: the width, in drawing units (half an inch each)
+    :param height_u: the height
+    :returns: the figure and its axes, ``(fig, ax)``. The axes are in
+        drawing units and aren't shown
     """
     _check_style()
     fig = plt.figure(figsize=(width_u * UNIT, height_u * UNIT))
@@ -189,8 +202,16 @@ def canvas(width_u, height_u):
     return fig, ax
 
 
-def trim(fig, ax, left=0, bottom=0, right=0, top=0):
-    """Cut empty margins (drawing units) off a canvas, keeping its scale."""
+def trim(fig: Figure, ax: Axes, left: float = 0, bottom: float = 0, right: float = 0, top: float = 0) -> None:
+    """Cut empty margins off a canvas, keeping its scale
+
+    :param fig: the figure, from :func:`canvas`
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param left: how much to cut off the left, in drawing units
+    :param bottom: how much to cut off the bottom
+    :param right: how much to cut off the right
+    :param top: how much to cut off the top
+    """
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
     ax.set_xlim(x0 + left, x1 - right)
@@ -198,15 +219,19 @@ def trim(fig, ax, left=0, bottom=0, right=0, top=0):
     fig.set_size_inches((x1 - x0 - left - right) * UNIT, (y1 - y0 - bottom - top) * UNIT)
 
 
-def save(fig, stem, outdir, pgf=False):
-    """Write ``stem`` to ``outdir`` as SVG (notebooks, Obsidian), PDF
-    (LaTeX) and PNG (fallback, preview), and close the figure. ``fig`` is a
-    matplotlib figure or a schemdraw drawing (:func:`drawing`).
+def save(fig: Any, stem: str, outdir: str | Path, pgf: bool = False) -> None:
+    r"""Write a figure as SVG, PDF and PNG, and close it
 
-    With the latex engine the PDF comes from the PGF backend (one LuaLaTeX
-    run), and the SVG and PNG from the PDF (pdftocairo). ``pgf=True`` writes
-    a .pgf file too, for ``\\input`` into a LaTeX document, so the labels
-    use the document's own fonts."""
+    The SVG is for notebooks and Markdown, the PDF for LaTeX, and the PNG
+    for a preview. With the LaTeX engine, the SVG and the PNG are made from
+    the PDF, which needs ``pdftocairo`` (part of Poppler).
+
+    :param fig: a Matplotlib figure, or a drawing from :func:`drawing`
+    :param stem: the files' name, without an ending
+    :param outdir: the folder to write them in
+    :param pgf: ``True`` writes a ``.pgf`` file too, to ``\input`` into a
+        LaTeX document, so the labels are set in the document's own fonts
+    """
     if pgf and ENGINE != "latex":
         raise ValueError('pgf=True needs the latex engine: call use_style("latex") before drawing')
     if isinstance(fig, schemdraw.Drawing):
@@ -255,10 +280,14 @@ def _unit_rank(name):
     return -1  # derived units (W, J, Pa) first
 
 
-def unit_text(units):
-    """Units as a label string, valid for both engines: middle-dot products,
-    a solidus with parentheses for more than one denominator unit, and real
-    (math) superscripts: W/(m$^{2}$·K)."""
+def unit_text(units: Any) -> str:
+    """Units as text for a label: products with a middle dot, a solidus
+    with parentheses when more than one unit is below it, and real
+    superscripts, as in W/(m²·K)
+
+    :param units: the units, as a quantity has them or as text
+    :returns: the text
+    """
     reg = units._REGISTRY
     items = sorted(units._units.items(), key=lambda kv: _unit_rank(kv[0]))
 
@@ -278,9 +307,15 @@ def unit_text(units):
     return s
 
 
-def qty(q, digits=None):
-    """A Quantity as label text: as given (``digits=None``) or rounded, a
-    true minus sign, and a thin space before the units."""
+def qty(q: Quantity, digits: int | None = None) -> str:
+    """A quantity as text for a label, with a true minus sign and a thin
+    space before its units
+
+    :param q: the quantity
+    :param digits: how many significant figures to round it to (default:
+        as it is)
+    :returns: the text
+    """
     m = q.magnitude
     num = f"{m:g}" if digits is None else f"{m:.{digits}f}"
     num, _, exponent = num.partition("e")  # 5.67e-08 is 5.67×10^{-8}
@@ -292,13 +327,25 @@ def qty(q, digits=None):
     return f"{num}$\\,${unit_text(q.units)}"
 
 
-def label(ax, xy, sym=None, value=None, role="given", size="size",
-          text=None, **kw):
-    """A quantity label: ``sym`` (LaTeX math, no $) and optional ``value``
-    (text with units, e.g. "20 °C"). ``role="unknown"``, a quantity to
-    find, adds "= ?"; several at once, as in "q, T = ?", take one. ``text``
-    is a plain caption instead of a quantity. Other keywords go to
-    matplotlib's ``ax.text`` (``ha``, ``va``, ``color``, ``gid`` ...)."""
+def label(ax: Axes, xy: tuple[float, float], sym: str | None = None, value: Quantity | str | None = None,
+          role: str = "given", size: str | float = "size", text: str | None = None, **kw: Any) -> Text:
+    """Put a label on a figure: a symbol, with its value if you give one
+
+    A quantity to find is labeled with ``role="unknown"``, which adds
+    "= ?". Several at once, as in "q, T = ?", take one label.
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param xy: where its center goes, ``(x, y)``, in drawing units
+    :param sym: the symbol, as LaTeX math without the ``$`` signs
+    :param value: its value: a quantity, or text with units ("20 °C")
+    :param role: ``"given"``, or ``"unknown"`` for a quantity to find
+    :param size: the size of the type: ``"size"``, ``"small"`` or
+        ``"diagram"``, or a number of points
+    :param text: a plain caption, in place of a symbol and a value
+    :param **kw: passed on to Matplotlib's ``ax.text``: ``ha``, ``va``,
+        ``color``
+    :returns: the text Matplotlib made
+    """
     kw.setdefault("ha", "center")
     kw.setdefault("va", "center")
     fontsize = FONT[size] if isinstance(size, str) else size
@@ -313,9 +360,12 @@ def label(ax, xy, sym=None, value=None, role="given", size="size",
     return ax.text(*xy, s, fontsize=fontsize, color=INK, **kw)
 
 
-def caption_box():
-    """Backing for a label set over a pattern: see-through gray, with round
-    corners and a hairline border."""
+def caption_box() -> dict:
+    """The backing for a label that sits over a pattern: see-through gray,
+    with round corners and a hairline border
+
+    :returns: keywords for a label's ``bbox=``
+    """
     return dict(boxstyle="round,pad=0.25,rounding_size=0.3", fc=(*to_rgb(LABEL_BOX), 0.8), ec=INK, lw=LW["box"])
 
 
@@ -355,10 +405,19 @@ def _extents(patch):
     return patch.get_path().transformed(patch.get_patch_transform()).get_extents()
 
 
-def section_lines(ax, patch, kind="metal", zorder=None):
-    """The ANSI section lines of ``"metal"`` or ``"masonry"`` over any
-    patch already on the axes, such as a ring. Lines have the same place on
-    the canvas whatever the patch, so they run on through touching parts."""
+def section_lines(ax: Axes, patch: Any, kind: str = "metal", zorder: float | None = None) -> Any:
+    """Draw the section lines of metal or masonry over a shape that's
+    already on the axes, such as a ring
+
+    The lines keep the same place on the canvas whatever the shape, so
+    they run on through parts that touch.
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param patch: the shape, a Matplotlib patch
+    :param kind: ``"metal"`` or ``"masonry"``
+    :param zorder: its place in the drawing order: a higher number is drawn on top (default: just above the shape)
+    :returns: the lines
+    """
     m = _material(kind)
     if m.get("symbol") != "lines":
         raise ValueError(f"{kind!r} has no section lines")
@@ -372,9 +431,22 @@ def section_lines(ax, patch, kind="metal", zorder=None):
     return lines
 
 
-def material(ax, x, y, w, h, kind, outline=True, zorder=1):
-    """A cut solid: material fill + pattern, outlined. ``kind`` is a key of
-    :data:`MATERIALS`."""
+def material(ax: Axes, x: float, y: float, w: float, h: float, kind: str, outline: bool = True,
+             zorder: float = 1) -> Any:
+    """Draw a cut solid as a rectangle: its material's fill and pattern,
+    with an outline
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param x: the left edge, in drawing units
+    :param y: the bottom edge
+    :param w: the width
+    :param h: the height
+    :param kind: the material: ``"metal"``, ``"masonry"``, ``"board"``,
+        ``"wood"``, ``"insulation"`` or ``"glass"``
+    :param outline: ``False`` leaves the outline off
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the rectangle
+    """
     m = _material(kind)
     patch = Rectangle((x, y), w, h, facecolor=m["fill"],
                       edgecolor=INK if outline else "none", lw=LW["outline"], zorder=zorder)
@@ -387,8 +459,18 @@ def material(ax, x, y, w, h, kind, outline=True, zorder=1):
     return patch
 
 
-def material_polygon(ax, verts, kind, outline=True, zorder=1):
-    """A cut solid of any outline (sloped roofs, tapered parts)."""
+def material_polygon(ax: Axes, verts: Sequence[tuple[float, float]], kind: str, outline: bool = True,
+                     zorder: float = 1) -> Any:
+    """Draw a cut solid of any outline, for a sloped roof or a tapered
+    part
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param verts: its corners in order, each ``(x, y)``, in drawing units
+    :param kind: the material, as :func:`material` takes it
+    :param outline: ``False`` leaves the outline off
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the shape
+    """
     m = _material(kind)
     patch = Polygon(verts, closed=True, facecolor=m["fill"],
                     edgecolor=INK if outline else "none", lw=LW["outline"], zorder=zorder)
@@ -401,9 +483,20 @@ def material_polygon(ax, verts, kind, outline=True, zorder=1):
     return patch
 
 
-def stipple(ax, x, y, w, h, pitch=0.14, clip=None, zorder=1.1):
-    """Board symbol: a staggered grid of dots. Drawn as real dots rather than
-    a matplotlib hatch, whose dot tiles take LaTeX ~45 s to typeset (PGF)."""
+def stipple(ax: Axes, x: float, y: float, w: float, h: float, pitch: float = 0.14, clip: Any = None,
+            zorder: float = 1.1) -> Any:
+    """Draw the pattern for board: a staggered grid of dots
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param x: the left edge, in drawing units
+    :param y: the bottom edge
+    :param w: the width
+    :param h: the height
+    :param pitch: the spacing of the dots, in drawing units
+    :param clip: a shape to keep the dots inside
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the dots
+    """
     xs, ys = [], []
     for j, yy in enumerate(np.arange(y + pitch / 2, y + h, pitch * 0.866)):
         off = pitch / 2 if j % 2 else 0
@@ -416,9 +509,19 @@ def stipple(ax, x, y, w, h, pitch=0.14, clip=None, zorder=1.1):
     return dots
 
 
-def batt(ax, x, y, w, h, clip=None, zorder=1.1):
-    """Insulation symbol: a looped curve (prolate trochoid) along the layer's
-    long direction."""
+def batt(ax: Axes, x: float, y: float, w: float, h: float, clip: Any = None, zorder: float = 1.1) -> Any:
+    """Draw the pattern for insulation: a looped curve along the layer's
+    long direction
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param x: the left edge, in drawing units
+    :param y: the bottom edge
+    :param w: the width
+    :param h: the height
+    :param clip: a shape to keep the curve inside
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the curve
+    """
     across, along = (w, h) if h >= w else (h, w)
     d = 0.40 * across  # loop half-width
     b = 0.10 * across  # advance per radian (loop pitch = 2*pi*b)
@@ -432,11 +535,19 @@ def batt(ax, x, y, w, h, clip=None, zorder=1.1):
     return line
 
 
-def fluid(ax, x, y, w, h, kind="neutral", zorder=0):
-    """A fluid region: pale tint, no outline. ``kind`` is ``"water"``,
-    ``"air"`` (nothing is filled in) or ``"neutral"``, gray, for any other
-    fluid. Where a figure has the same fluid at two temperatures, use
-    ``"hot"`` and ``"cold"`` instead."""
+def fluid(ax: Axes, x: float, y: float, w: float, h: float, kind: str = "neutral", zorder: float = 0) -> None:
+    """Draw a region of fluid: a pale tint with no outline
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param x: the left edge, in drawing units
+    :param y: the bottom edge
+    :param w: the width
+    :param h: the height
+    :param kind: the fluid: ``"water"``; ``"air"``, which is left empty;
+        or ``"neutral"``, gray, for any other fluid. Where a figure has
+        one fluid at two temperatures, use ``"hot"`` and ``"cold"``
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    """
     ax.add_patch(Rectangle((x, y), w, h, facecolor=FLUID[kind], edgecolor="none", zorder=zorder))
 
 
@@ -445,10 +556,21 @@ def fluid(ax, x, y, w, h, kind="neutral", zorder=0):
 # --------------------------------------------------------------------------
 
 
-def heat_arrow(ax, start, end, width=0.22, zorder=5):
-    """Heat transfer: a filled broad arrow (reads as heat in grayscale
-    too). Draw one large arrow for a heat transfer, not several small ones;
-    a row of them only to show a uniform flux."""
+def heat_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], width: float = 0.22,
+               zorder: float = 5) -> Any:
+    """Draw heat transfer: a broad filled arrow, which reads as heat in
+    gray too
+
+    Draw one large arrow for a heat transfer, not several small ones. A
+    row of them is for a uniform flux.
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param start: where it starts, ``(x, y)``, in drawing units
+    :param end: where it points
+    :param width: the width of its shaft, in drawing units
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the arrow
+    """
     s = 72 * UNIT  # arrowstyle sizes are in points x mutation_scale: 1 u
     style = f"simple,head_width={2.2 * width},head_length={1.8 * width},tail_width={width}"
     a = FancyArrowPatch(start, end, arrowstyle=style, mutation_scale=s,
@@ -457,8 +579,15 @@ def heat_arrow(ax, start, end, width=0.22, zorder=5):
     return a
 
 
-def flow_arrow(ax, start, end, zorder=5):
-    """Fluid motion: thin line arrow with an open (line) head."""
+def flow_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 5) -> Any:
+    """Draw the motion of a fluid: a thin arrow with an open head
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param start: where it starts, ``(x, y)``, in drawing units
+    :param end: where it points
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the arrow
+    """
     a = FancyArrowPatch(start, end, arrowstyle="->,head_length=0.28,head_width=0.16",
                         mutation_scale=72 * UNIT, color=ROLE["flow"],
                         lw=LW["flow"], zorder=zorder, shrinkA=0, shrinkB=0)
@@ -466,8 +595,18 @@ def flow_arrow(ax, start, end, zorder=5):
     return a
 
 
-def radiation_arrow(ax, start, end, waves=3.0, amp=0.1, zorder=5):
-    """Radiation: wavy shaft, filled head; always paired with a label."""
+def radiation_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], waves: float = 3.0,
+                    amp: float = 0.1, zorder: float = 5) -> None:
+    """Draw radiation: an arrow with a wavy shaft and a filled head.
+    Give it a label
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param start: where it starts, ``(x, y)``, in drawing units
+    :param end: where it points
+    :param waves: how many waves the shaft has
+    :param amp: how high the waves are, in drawing units
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    """
     p0, p1 = np.asarray(start, float), np.asarray(end, float)
     v = p1 - p0
     L = np.hypot(*v)
@@ -489,14 +628,32 @@ def radiation_arrow(ax, start, end, waves=3.0, amp=0.1, zorder=5):
 # --------------------------------------------------------------------------
 
 
-def dimension(ax, p1, p2, offset, sym=None, value=None, text=None, gap=0.08,
-              label_side=1, label_pad=0.22, size="small", role="given", extend=0.12,
-              **label_kw):
-    """Dimension between points p1, p2, drawn ``offset`` units to the left of
-    the direction p1->p2 (negative: right), with extension lines. Other
-    keywords go to the :func:`label` it draws.
+def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset: float, sym: str | None = None,
+              value: Quantity | str | None = None, text: str | None = None, gap: float = 0.08,
+              label_side: int = 1, label_pad: float = 0.22, size: str | float = "small", role: str = "given",
+              extend: float = 0.12, **label_kw: Any) -> tuple:
+    """Draw a dimension between two points, with its extension lines and
+    its label
 
-    :returns: the ends of the dimension line"""
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param p1: one point, ``(x, y)``, in drawing units
+    :param p2: the other
+    :param offset: how far from the points the dimension line is drawn, to
+        the left of the direction from `p1` to `p2`; negative for the
+        right
+    :param sym: the label's symbol, as :func:`label` takes it
+    :param value: the label's value
+    :param text: a plain caption, in place of a symbol and a value
+    :param gap: the space between each point and its extension line
+    :param label_side: which side of the dimension line the label is on:
+        1 for away from the points, -1 for toward them
+    :param label_pad: how far the label is from the dimension line
+    :param size: the size of the label's type
+    :param role: ``"given"``, or ``"unknown"`` for a length to find
+    :param extend: how far the extension lines go past the dimension line
+    :param **label_kw: passed on to :func:`label`
+    :returns: the two ends of the dimension line
+    """
     p1, p2 = np.asarray(p1, float), np.asarray(p2, float)
     u = (p2 - p1) / np.hypot(*(p2 - p1))
     n = np.array([-u[1], u[0]])
@@ -517,23 +674,43 @@ def dimension(ax, p1, p2, offset, sym=None, value=None, text=None, gap=0.08,
     return q1, q2
 
 
-def center_mark(ax, c, r, zorder=6):
-    """Drafting center mark: short crossed lines through a circle's center."""
+def center_mark(ax: Axes, c: tuple[float, float], r: float, zorder: float = 6) -> None:
+    """Draw a center mark: short crossed lines through a circle's center
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param c: the center, ``(x, y)``, in drawing units
+    :param r: the circle's radius
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    """
     x, y = c
     k = 0.45 * r
     ax.plot([x - k, x + k], [y, y], color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
     ax.plot([x, x], [y - k, y + k], color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
 
 
-def marker(ax, xy, text, r=0.24, zorder=8):
-    """A numbered callout: the number in a white circle (problem figures
-    that ask about locations)."""
+def marker(ax: Axes, xy: tuple[float, float], text: str, r: float = 0.24, zorder: float = 8) -> None:
+    """Draw a numbered callout: a number in a white circle, for a figure
+    that asks about places on it
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param xy: where it goes, ``(x, y)``, in drawing units
+    :param text: the number, or a letter
+    :param r: the circle's radius
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    """
     ax.add_patch(Circle(xy, r, facecolor="white", edgecolor=INK, lw=LW["thin"] * 1.4, zorder=zorder))
     ax.text(*xy, str(text), ha="center", va="center", fontsize=FONT["small"], color=INK, zorder=zorder + 0.1)
 
 
-def sun(ax, c, r=0.35, rays=12, zorder=4):
-    """The sun as a source of radiation: a disk with short rays."""
+def sun(ax: Axes, c: tuple[float, float], r: float = 0.35, rays: int = 12, zorder: float = 4) -> None:
+    """Draw the sun, as a source of radiation: a disk with short rays
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param c: its center, ``(x, y)``, in drawing units
+    :param r: the disk's radius
+    :param rays: how many rays
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    """
     ax.add_patch(Circle(c, r, facecolor="#fde8b3", edgecolor=ROLE["radiation"], lw=LW["radiation"], zorder=zorder))
     for a in np.linspace(0, 2 * np.pi, rays, endpoint=False):
         u = np.array([np.cos(a), np.sin(a)])
@@ -541,14 +718,30 @@ def sun(ax, c, r=0.35, rays=12, zorder=4):
         ax.plot([p[0], q[0]], [p[1], q[1]], color=ROLE["radiation"], lw=LW["radiation"], zorder=zorder)
 
 
-def guide(ax, p1, p2):
-    """Dotted alignment guide."""
+def guide(ax: Axes, p1: tuple[float, float], p2: tuple[float, float]) -> None:
+    """Draw a dotted guide line, to show that two things line up
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param p1: one end, ``(x, y)``, in drawing units
+    :param p2: the other end
+    """
     ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=RULE, lw=LW["guide"], ls=(0, (1, 2)), zorder=0.5)
 
 
-def tube(ax, c, D, wall=0.11, inside="neutral", material_kind="metal", zorder=3):
-    """A tube in cross-section: hatched annulus (cut solid), fluid inside.
-    ``inside`` is a kind of :func:`fluid`."""
+def tube(ax: Axes, c: tuple[float, float], D: float, wall: float = 0.11, inside: str = "neutral",
+         material_kind: str = "metal", zorder: float = 3) -> None:
+    """Draw a tube in cross-section: a ring of cut solid, with fluid
+    inside
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param c: its center, ``(x, y)``, in drawing units
+    :param D: its outside diameter
+    :param wall: the thickness of its wall
+    :param inside: the fluid inside, as :func:`fluid` takes it
+    :param material_kind: the wall's material, as :func:`material` takes
+        it
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    """
     x, y = c
     R = D / 2
     ax.add_patch(Circle(c, R - wall, facecolor=FLUID[inside], edgecolor="none", zorder=zorder))
@@ -566,34 +759,42 @@ def tube(ax, c, D, wall=0.11, inside="neutral", material_kind="metal", zorder=3)
 # --------------------------------------------------------------------------
 
 
-def schemdraw_style(line="outline", size="diagram"):
-    """schemdraw's settings in the figure style, for ``schemdraw.config()``
-    or a drawing's ``config()``. Importing
-    :mod:`kilojoule.schemdraw.thermo` makes them schemdraw's defaults;
-    ``schemdraw.config()``, called after that, goes back to schemdraw's own.
+def schemdraw_style(line: str = "outline", size: str = "diagram") -> dict:
+    """schemdraw's settings in the figure style, to give to
+    ``schemdraw.config()`` or to a drawing's ``config()``
 
-    :param line: a key of :data:`LW`, the weight of the lines
-    :param size: a key of :data:`FONT`, the size of the labels
+    Importing ``kilojoule.schemdraw.thermo`` makes them schemdraw's
+    defaults. ``schemdraw.config()``, called after that, goes back to
+    schemdraw's own.
+
+    :param line: the weight of the lines, by name: ``"outline"``,
+        ``"network"``, ``"flow"``, ``"thin"``
+    :param size: the size of the labels, by name: ``"size"``, ``"small"``
+        or ``"diagram"``
+    :returns: the settings
     """
     return dict(lw=LW[line], color=INK, fontsize=FONT[size], font=fonts.register(), mathfont="cm",
                 inches_per_unit=UNIT)
 
 
-def drawing(ax=None, line="outline", **options):
-    """A schemdraw drawing in the figure style: its line weight, ink, type
-    and scale. The cycle components of :mod:`kilojoule.schemdraw.thermo`
-    follow it, state labels included::
+def drawing(ax: Axes | None = None, line: str = "outline", **options: Any) -> schemdraw.Drawing:
+    """Start a schemdraw drawing in the figure style: its line weight, its
+    ink, its type and its scale::
 
         with kj.figures.drawing() as d:
             turbine = d.add(thermo.Turbine().label("turbine"))
 
-    :param ax: the axes to draw on, from :func:`canvas`; without them the
-        drawing makes its own figure, sized to what's in it, with larger
-        labels (``FONT["diagram"]``)
-    :param line: a key of :data:`LW`, the weight of its lines
-    :param options: passed to ``schemdraw.Drawing`` (``file``, ``unit``
-        ...). In a script, ``show=False`` keeps a ``with`` block from opening
-        a window; pass the drawing to :func:`save`
+    The cycle components of ``kilojoule.schemdraw.thermo`` follow the
+    style, their state labels included.
+
+    :param ax: the axes to draw on, from :func:`canvas` (default: a
+        figure of its own, sized to what's in it, with larger labels)
+    :param line: the weight of its lines, by name, as
+        :func:`schemdraw_style` takes it
+    :param **options: passed on to ``schemdraw.Drawing``: ``file``,
+        ``unit``. In a script, ``show=False`` keeps a ``with`` block from
+        opening a window; give the drawing to :func:`save`
+    :returns: the drawing
     """
     _check_style()
     d = schemdraw.Drawing(canvas=ax, **options)
@@ -601,9 +802,15 @@ def drawing(ax=None, line="outline", **options):
     return d
 
 
-def resistor_chain(ax, xs, y):
-    """Resistors between successive nodes at ``xs`` (drawing units), with a
-    node dot at every x. Returns the resistor midpoints."""
+def resistor_chain(ax: Axes, xs: Sequence[float], y: float) -> list[tuple[float, float]]:
+    """Draw resistors in a row, for a thermal circuit: one between each
+    node and the next, with a dot at every node
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param xs: where the nodes are along x, in drawing units
+    :param y: the height the row is at
+    :returns: the middle of each resistor, ``(x, y)``, in drawing units, to put labels at
+    """
     d = drawing(ax, line="network")
     for a, b in zip(xs[:-1], xs[1:]):
         d.add(elm.Resistor().at((a, y)).to((b, y)))
@@ -618,12 +825,14 @@ def resistor_chain(ax, xs, y):
 # --------------------------------------------------------------------------
 
 
-def plot_axes(width="full", height=3.4):
-    """A data plot at final size: recessive axes and grid.
+def plot_axes(width: str | float = "full", height: float = 3.4) -> tuple[Figure, Axes]:
+    """Start a plot of data at its final size, with quiet axes and grid,
+    in the figure style
 
-    :param width: a key of :data:`WIDTHS`, or inches
-    :param height: inches
-    :returns: ``(fig, ax)``
+    :param width: ``"full"`` (6.5 in), ``"two-thirds"`` or ``"half"``, or
+        a number of inches
+    :param height: the height, in inches
+    :returns: the figure and its axes, ``(fig, ax)``
     """
     _check_style()
     fig, ax = plt.subplots(figsize=(WIDTHS[width] if isinstance(width, str) else width, height))

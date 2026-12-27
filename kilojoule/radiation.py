@@ -43,12 +43,15 @@ integral along each straight side in closed form, as in Walton 2002), and
 takes nothing to be in the way.
 """
 
+from __future__ import annotations
+
 import logging
 
 import numpy as np
 
 from .formulas import _view_factors
 from .units import Quantity
+from typing import Any, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -69,10 +72,21 @@ def _magnitude(value, units, what):
 
 class Surface:
     """A surface of an :class:`Enclosure`: what :meth:`Enclosure.surface`
-    returns. After a solve, :attr:`T`, :attr:`q` and :attr:`J` are its
-    temperature, net radiation leaving it and radiosity."""
+    gives back
 
-    def __init__(self, enclosure, name, A, epsilon, T, q):
+    After the enclosure is solved, :attr:`T`, :attr:`q` and :attr:`J` are
+    its temperature, the net radiation leaving it and its radiosity.
+
+    :param enclosure: the enclosure it's in
+    :param name: its name
+    :param A: its area
+    :param epsilon: its emissivity
+    :param T: its temperature, if that's given
+    :param q: the net radiation leaving it, if that's given
+    """
+
+    def __init__(self, enclosure: Enclosure, name: str, A: Quantity, epsilon: float | None, T: Quantity | None,
+                 q: Quantity | None) -> None:
         self.enclosure = enclosure
         self.name = name
         self.A = A
@@ -81,18 +95,20 @@ class Surface:
         self.q_given = q
 
     @property
-    def T(self):
-        """Its temperature: given, or found from its radiosity and net rate"""
+    def T(self) -> Quantity:
+        """Its temperature: the one given, or the one found from its
+        radiosity and its net rate
+        """
         return self.enclosure.T[self.name]
 
     @property
-    def q(self):
-        """The net radiation leaving it (W); negative: it gains"""
+    def q(self) -> Quantity:
+        """The net radiation leaving it, in W; negative when it gains"""
         return self.enclosure.q[self.name]
 
     @property
-    def J(self):
-        """Its radiosity (W/m²)"""
+    def J(self) -> Quantity:
+        """Its radiosity, in W/m²"""
         return self.enclosure.J[self.name]
 
     def __repr__(self):
@@ -102,20 +118,39 @@ class Surface:
 
 
 class Enclosure:
-    """Surfaces exchanging radiation with one another and nothing else
-    (see the module's notes)"""
+    """Surfaces that exchange radiation with one another and with nothing
+    else::
 
-    def __init__(self):
+        room = kj.radiation.Enclosure()
+        room.surface("heater", A=A_1, epsilon=0.9, T=T_1)
+        room.surface("wall", A=A_2, epsilon=0.8, T=T_2)
+        room.surface("insulated", A=A_3, q=0)
+        room.view_factor("heater", "wall", 0.4)
+        room.solve()
+        room.q["heater"]
+
+    The surfaces are diffuse and gray. ``surfaces`` has them, by name.
+    """
+
+    def __init__(self) -> None:
         self.surfaces = {}
         self._F = {}  # (i, j) -> view factor, as given
         self._solution = None
 
     # ------------------------------------------------------------ building
 
-    def surface(self, name, A, epsilon=None, T=None, q=None):
-        """Add a surface `name` of area `A` and emissivity `epsilon`, with
-        its temperature `T` or its net radiation rate `q` (W, leaving it;
-        ``q=0`` for a reradiating surface, whose emissivity isn't needed)"""
+    def surface(self, name: str, A: Quantity, epsilon: float | None = None, T: Quantity | None = None,
+                q: Quantity | None = None) -> Surface:
+        """Add a surface, with its temperature or its net radiation rate
+
+        :param name: its name
+        :param A: its area
+        :param epsilon: its emissivity; not needed with ``q=0``
+        :param T: its temperature
+        :param q: in place of `T`, the net radiation leaving it, in W; 0 for
+            a reradiating surface
+        :returns: the surface
+        """
         if name in self.surfaces:
             raise ValueError(f"the enclosure already has a surface {name!r}")
         if (T is None) == (q is None):
@@ -136,8 +171,17 @@ class Enclosure:
         self._solution = None
         return found
 
-    def view_factor(self, i, j, F):
-        """Set the view factor from surface `i` to surface `j`"""
+    def view_factor(self, i: str, j: str, F: float) -> Enclosure:
+        """Set the view factor from one surface to another
+
+        The ones you don't give are found from the ones you do, by reciprocity
+        and by each surface's factors adding to 1.
+
+        :param i: the surface the radiation leaves, by name
+        :param j: the surface it reaches, by name
+        :param F: the view factor
+        :returns: the enclosure
+        """
         for name in (i, j):
             if name not in self.surfaces:
                 raise KeyError(f"the enclosure has no surface {name!r}; it has {', '.join(self.surfaces) or 'none'}")
@@ -151,13 +195,12 @@ class Enclosure:
     # ------------------------------------------------------------ view factors
 
     @property
-    def F(self):
-        """The view factors, every one: a 2-D array in the order the
-        surfaces were added, the ones not given found by reciprocity and
-        summation
+    def F(self) -> np.ndarray:
+        """Every view factor, as an array in the order the surfaces were
+        added: those given, and those found from them
 
-        :raises ValueError: if some can't be found, or the given ones
-            don't add up
+        :raises ValueError: if some can't be found, or the ones given don't
+            add up
         """
         names = list(self.surfaces)
         n = len(names)
@@ -206,9 +249,12 @@ class Enclosure:
 
     # ------------------------------------------------------------ solving
 
-    def solve(self):
-        """Find each surface's radiosity, net radiation rate and the
-        temperature of each surface given its rate; returns the enclosure"""
+    def solve(self) -> Enclosure:
+        """Find each surface's radiosity and net radiation rate, and the
+        temperature of each surface that was given its rate
+
+        :returns: the enclosure
+        """
         names = list(self.surfaces)
         n = len(names)
         if n < 2:
@@ -259,26 +305,30 @@ class Enclosure:
         return self._solution
 
     @property
-    def T(self):
+    def T(self) -> dict[str, Quantity]:
         """Each surface's temperature, by name"""
         names, T, _, _ = self._solved()
         return {name: Quantity(value, "K") for name, value in zip(names, T)}
 
     @property
-    def q(self):
-        """The net radiation leaving each surface (W), by name"""
+    def q(self) -> dict[str, Quantity]:
+        """The net radiation leaving each surface, in W, by name"""
         names, _, q, _ = self._solved()
         return {name: Quantity(value, "W") for name, value in zip(names, q)}
 
     @property
-    def J(self):
-        """Each surface's radiosity (W/m²), by name"""
+    def J(self) -> dict[str, Quantity]:
+        """Each surface's radiosity, in W/m², by name"""
         names, _, _, J = self._solved()
         return {name: Quantity(value, "W/m^2") for name, value in zip(names, J)}
 
-    def exchange(self, i, j):
-        """The net radiation from surface `i` to surface `j` (W):
-        ``A_i F_ij (J_i - J_j)``"""
+    def exchange(self, i: str, j: str) -> Quantity:
+        """The net radiation from one surface to another: A_i F_ij (J_i − J_j)
+
+        :param i: the surface it leaves, by name
+        :param j: the surface it reaches, by name
+        :returns: the net rate, in W
+        """
         names, _, _, J = self._solved()
         a, b = names.index(i), names.index(j)
         return Quantity(self.surfaces[i].A * self.F[a, b] * (J[a] - J[b]), "W")
@@ -292,8 +342,8 @@ class Enclosure:
     def __repr__(self):
         return f"Enclosure({len(self.surfaces)} surfaces: {', '.join(self.surfaces)})"
 
-    def table(self):
-        """The surfaces and their solution, as text"""
+    def table(self) -> str:
+        """The surfaces and their solution, as text to print"""
         lines = [f"{'surface':<12} {'A (m²)':>9} {'ε':>6} {'T (K)':>9} {'q (W)':>11} {'J (W/m²)':>11}"]
         for name, s, T, q, J in self._rows():
             epsilon = "–" if s.epsilon is None else f"{s.epsilon:.3g}"
@@ -357,12 +407,17 @@ def _corners(polygon, which):
     return points, units
 
 
-def rectangle(corner, side_1, side_2):
-    """The four corners of a rectangle (or any parallelogram), in order,
-    from one `corner` and the two sides that leave it, each as (x, y, z):
-    what :func:`view_factor` and :func:`area` take. ::
+def rectangle(corner: Sequence, side_1: Sequence, side_2: Sequence) -> Any:
+    """The four corners of a rectangle, or of any parallelogram, from one
+    corner and the two sides that leave it::
 
         wall = kj.radiation.rectangle((0, 0, 0), (0, 3, 0), (0, 0, 2.5))
+
+    :param corner: a corner, as ``(x, y, z)``
+    :param side_1: one side that leaves it, as ``(x, y, z)``
+    :param side_2: the other side that leaves it
+    :returns: the four corners in order, as :func:`view_factor` and
+        :func:`area` take a polygon
     """
     if any(_is_quantity(v) for v in (corner, side_1, side_2)):
         units = next(v for v in (corner, side_1, side_2) if _is_quantity(v)).units
@@ -383,40 +438,46 @@ def rectangle(corner, side_1, side_2):
             for point in (corner, corner + side_1, corner + side_1 + side_2, corner + side_2)]
 
 
-def area(polygon):
-    """The area of a flat polygon given by its corners in order, each as
-    (x, y, z): in m² when the corners have units, a plain number in the
-    corners' units squared when they don't"""
+def area(polygon: Sequence) -> Quantity | float:
+    """The area of a flat polygon
+
+    :param polygon: its corners in order, each as ``(x, y, z)``: quantities of length, or plain numbers in one unit
+    :returns: the area: in m² when the corners have units, and otherwise
+        a number in the corners' unit squared
+    """
     points, units = _corners(polygon, "")
     A = float(np.linalg.norm(_view_factors._newell(points - points.mean(axis=0))))
     return A if units is None else Quantity(A, "m^2")
 
 
-def view_factor(i, j):
-    """The view factor from flat polygon `i` to flat polygon `j`: the
-    fraction of the radiation leaving `i`, diffusely, that reaches `j`.
-
-    Each polygon is its corners in order, each corner as (x, y, z): a
-    list of three or more points, with units of length or as plain numbers
-    in one unit (:func:`rectangle` makes one from a corner and two sides).
-    The polygons can be anywhere: parallel, at an angle, touching along an
-    edge, of different shapes.
-
-    - Each polygon faces the side the other's center is on. A part of
-      either that's behind the other's plane sees nothing of it and is
-      left out, though the factor is still for the whole of `i`.
-    - Nothing is taken to be in the way. A third surface that blocks part
-      of the view isn't accounted for.
-    - ``kj.radiation.area(i)*view_factor(i, j)`` equals
-      ``kj.radiation.area(j)*view_factor(j, i)``: reciprocity.
-
-    For rectangles in parallel or perpendicular planes the formulas
-    ``view_factor_3d`` and ``view_factor_rectangles`` give the same
-    numbers in closed form. ::
+def view_factor(i: Sequence, j: Sequence) -> float:
+    """The view factor from one flat polygon to another: the fraction of
+    the radiation leaving the first, diffusely, that reaches the second::
 
         floor = kj.radiation.rectangle((0, 0, 0), (4, 0, 0), (0, 3, 0))
         window = [(0, 1, 1), (0, 2, 1), (0, 2, 2), (0, 1, 2)]
         F = kj.radiation.view_factor(floor, window)
+
+    The polygons can be anywhere: parallel, at an angle, touching along an
+    edge, of different shapes.
+
+    - Each polygon faces the side the other's center is on. A part of
+      either that's behind the other's plane sees nothing of it and is left
+      out, though the factor is still for the whole of the first.
+    - Nothing is taken to be in the way. A third surface that blocks part
+      of the view isn't accounted for.
+    - Reciprocity holds: ``area(i)*view_factor(i, j)`` equals
+      ``area(j)*view_factor(j, i)``.
+
+    For rectangles in parallel or perpendicular planes, the formulas
+    ``view_factor_3d`` and ``view_factor_rectangles`` give the same numbers
+    in closed form.
+
+    :param i: the polygon the radiation leaves: its corners in order,
+        three or more, each as ``(x, y, z)``, with units of length or as
+        plain numbers in one unit
+    :param j: the polygon it reaches
+    :returns: the view factor
     """
     points_i, units_i = _corners(i, "i")
     points_j, units_j = _corners(j, "j")
