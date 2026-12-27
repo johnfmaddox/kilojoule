@@ -97,7 +97,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       this.kernel = undefined;
       this.comm = undefined;
       this.version = "";
-      this.runs = false; // whether this kernel's Python can start another: not in a browser
+      this.runs = undefined; // whether this kernel's Python can start another: false in a browser (an older kiloJoule doesn't say)
       this.waiting = new Map();
       this.last = 0;
     }
@@ -135,7 +135,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         throw new SetupError(`This notebook's kiloJoule (${hello.version}) and these views don't match. Update the older of the two.`);
       }
       this.version = hello.version;
-      this.runs = !!hello.runs;
+      this.runs = hello.runs;
       return true;
     }
 

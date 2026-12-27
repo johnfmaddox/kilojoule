@@ -363,7 +363,7 @@
       }
 
       async read({ panel }) {
-        if (!kilojoule.runs) throw new Error("Checking a notebook and making the files to turn in start another Python beside the "
+        if (kilojoule.runs === false) throw new Error("Checking a notebook and making the files to turn in start another Python beside the "
           + "notebook's, which a browser's Python can't do. They work in JupyterLab on a computer.");
         const place = await this.locate(panel);
         const file = place.path;
