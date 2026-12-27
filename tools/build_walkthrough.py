@@ -16,7 +16,8 @@ which this builds when no file is named) that also reads as a lesson:
   is how the one line it means starts;
 - for a step that is read aloud, ``![narration](clip.mp3)`` in the step: a
   recording of its text. The page's Play then plays each step's clip and
-  moves on when it ends, with the step's text as the captions;
+  moves on when it ends, with the step's text as the captions.
+  tools/record_walkthrough.py records the clips and writes these lines;
 - a picture on a line of its own in a step, ``![Worked by hand](page.png)``,
   is shown beside the step's cell: hand work, or a view of a program.
   ``page.png#to-40`` shows the picture's top 40%, so one page of hand work

@@ -81,7 +81,7 @@ Write names that are unknown at a step as `Unknown(...)`, or leave them undefine
 
 ## Narration
 
-A walkthrough can be read aloud. Record each step's text as a clip of its own, put the clips beside the walkthrough's file, and name each one in its step, the way a picture is named:
+A walkthrough can be read aloud. Each step's text is recorded as a clip of its own, the clips are beside the walkthrough's file, and each is named in its step, the way a picture is named. [The recorder](#recording-it) does all three; this is what it writes:
 
 ```markdown
 ## Start from what's asked
@@ -99,6 +99,51 @@ The heat rate is Newton's law of cooling. …
 - A path with a space in it is written with `%20`, as in any Markdown link.
 
 The animated picture has no sound: it keeps its reading pace. Adding `?play` to a page's address starts it playing when it opens, though a browser may hold the sound back until the first click.
+
+### Recording it
+
+A recorder steps through the walkthrough with you and records each step while it's on the screen:
+
+```bash
+python tools/record_walkthrough.py docs/walkthroughs/cooling-a-plate.md
+```
+
+It opens a page in the browser: the walkthrough, and above it the recorder. The browser asks once to use the microphone. Nothing leaves the computer; the page talks only to the program that opened it.
+
+| Button | Key | Does |
+| --- | --- | --- |
+| **Record** | R | starts a take for the step that's showing |
+| **Pause** | P | holds the take, and goes on with it when pressed again |
+| **Stop** | S | ends the take. It's saved and cleaned at once. |
+| **Play** | L | plays the take cleaned, as it will sound in the walkthrough |
+| **Start over** | O | drops the take and records the step again |
+| **Save and build** | | writes the clips, names them in the walkthrough's file, and builds its page |
+
+- **Read a step, then press Next.** With *Next keeps recording* ticked, moving to the next step saves the take and starts the next step's, so a walkthrough is read through with one press of Record. Moving to a step that already has a recording stops, so nothing is recorded over. The arrow keys move between steps.
+- **Leave a pause before and after the reading.** Each take is cut to its speech, with a short margin, so the pauses, and the click of the button, are cut away.
+- **The timeline** shows the take with the part kept marked. When a word is cut or a noise is left in, drag an orange end; *Find the speech again* puts it back. Click in the kept part to play from there.
+- **Every take is cleaned the same way**, so clips recorded on different days sound like one reading: the rumble below the voice is filtered out, the room's steady noise is turned down by 12 dB, the take is cut to its speech, it's brought to one loudness (-19 LUFS), and its peaks are held under -1.5 dB.
+- **What to check is said.** A step's number has a `!` when its take clipped the microphone, has no speech in it, was recorded in a noisy room, or has speech that runs to its very start or end. The rest need no listening to one by one.
+- **The level** beside the microphone's name should reach the green band when you speak and stay out of the red.
+
+**Save and build** writes each clip into a folder beside the walkthrough's file, named for it, adds the `![narration](…)` line to each step, and builds the page again:
+
+```text
+docs/walkthroughs/cooling-a-plate.md
+docs/walkthroughs/cooling-a-plate/1-start-from-whats-asked.mp3
+docs/walkthroughs/cooling-a-plate/2-get-the-coefficient-from-a-nusselt-number.mp3
+docs/walkthroughs/cooling-a-plate/takes/        the takes as recorded; git leaves them out
+```
+
+The takes as recorded are kept, so the recorder can be closed and opened again, one step recorded again a week later, or a clip cut another way, without the rest being touched. Change a step's heading and its take is no longer matched to it; the clip its text names still is.
+
+Clips are MP3, about a third of a megabyte a minute, when the `soundfile` package is installed (`pip install soundfile`), and WAV, ten times that, when it isn't. The recorder needs nothing else that kiloJoule doesn't, and Edge, Chrome or Firefox.
+
+A recording made some other way, with a phone or another program, can be put through the same cleaning by itself:
+
+```bash
+python tools/voice_cleanup.py take.wav -o clip.mp3
+```
 
 ## Pictures
 
