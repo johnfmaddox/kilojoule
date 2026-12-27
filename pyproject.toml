@@ -52,7 +52,7 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
-test = ["pytest", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml", "ipywidgets>=8"]
+test = ["pytest", "pytest-xdist", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml", "ipywidgets>=8"]  # pytest-xdist: the tests on several cores, pytest tests/ -n auto --dist loadfile (loadfile keeps the golden replay to one worker)
 widgets = ["ipywidgets>=8"]  # kj.formulas.browse()
 grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
 course = ["pyyaml"]  # publishing a course file (kilojoule.course publish); students don't need it
