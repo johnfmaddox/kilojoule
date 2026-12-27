@@ -46,6 +46,8 @@ PLAYER = Path(__file__).with_name("walkthrough_player.html")
 MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
 
 FENCE = re.compile(r"^```+\s*python\b[ \t]*(.*)$")
+#: a LaTeX environment, or \[ \], that is the whole of a paragraph
+ALONE = re.compile(r"<p>(\\begin\{([a-z]+\*?)\}.*?\\end\{\2\}|\\\[.*?\\\])</p>", re.S)
 PLACES = ("setup", "top", "end", "above", "below", "replace")
 #: a still's width in the page's own pixels, and how many of the picture's go to one
 STILL_WIDTH, SCALE = 960, 1.5
@@ -191,21 +193,32 @@ def run(walkthrough, cell):
 
 
 def markdown():
-    """Markdown to HTML, with its math left as TeX between MathJax's delimiters"""
-    from markdown_it import MarkdownIt
-    from mdit_py_plugins.amsmath import amsmath_plugin
-    from mdit_py_plugins.dollarmath import dollarmath_plugin
+    """Markdown to HTML, with its math left as TeX between MathJax's delimiters
 
-    def dollars(content, options):
-        if options.get("display_mode"):
-            return f"\\[{html.escape(content)}\\]"
-        return f"\\({html.escape(content)}\\)"
+    The renderer is the one nbconvert turns a notebook's Markdown cells into
+    HTML with. kiloJoule requires nbconvert, so a walkthrough needs nothing
+    that kiloJoule doesn't."""
+    from nbconvert.filters.markdown_mistune import IPythonRenderer, MarkdownWithMath
 
-    renderer = MarkdownIt("commonmark", {"html": True}).enable("table")
-    return renderer.use(dollarmath_plugin, renderer=dollars).use(amsmath_plugin, renderer=html.escape)
+    class Renderer(IPythonRenderer):
+        # \( \) and \[ \] in place of nbconvert's dollar signs: the page's MathJax
+        # then reads only those, and a "$" the text means as a dollar stays one
+        def inline_math(self, body):
+            return f"\\({self.escape_html(body)}\\)"
+
+        def block_math(self, body):
+            return f"\\[{self.escape_html(body)}\\]"
+
+    convert = MarkdownWithMath(renderer=Renderer(escape=False, exclude_anchor_links=True))
+
+    def render(text):
+        # an environment that stands alone comes back as a paragraph: it's an equation, not a line of text
+        return ALONE.sub(r'<div class="kj-math">\1</div>', convert.render(text))
+
+    return render
 
 
-def shown(outputs, renderer):
+def shown(outputs, render):
     """A cell's outputs as HTML"""
     parts = []
     for output in outputs:
@@ -214,7 +227,7 @@ def shown(outputs, renderer):
             continue
         data = output.data
         if "text/markdown" in data:
-            parts.append(renderer.render(data["text/markdown"]))
+            parts.append(render(data["text/markdown"]))
         elif "text/html" in data:
             parts.append(re.sub(r"\$([^$\n]+)\$", r"\\(\1\\)", data["text/html"]))
         elif "image/png" in data:
@@ -236,7 +249,7 @@ def page(walkthrough, outputs, source_name):
     from pygments.formatters import HtmlFormatter
     from pygments.lexers import PythonLexer
 
-    renderer = markdown()
+    render = markdown()
     formatter = HtmlFormatter(nowrap=True, style="default")
     lexer = PythonLexer()
 
@@ -264,7 +277,7 @@ def page(walkthrough, outputs, source_name):
         for n, step in enumerate(walkthrough.steps, 1))
     parts = [
         f'<header class="kj-head"><h1>{html.escape(walkthrough.title)}</h1>'
-        f'<div class="kj-statement">{renderer.render(walkthrough.statement)}</div></header>',
+        f'<div class="kj-statement">{render(walkthrough.statement)}</div></header>',
         '<nav class="kj-bar" aria-label="Steps">'
         '<button type="button" class="kj-move" id="kj-back">\u25C0 Back</button>'
         f'<span id="kj-counter" aria-live="polite">Step 1 of {total}</span>'
@@ -277,11 +290,11 @@ def page(walkthrough, outputs, source_name):
         lines = [(walkthrough.cell, False), *cell]
         rows = listing(lines, "The solving cell at this step").replace(
             '<span class="ln">', '<span class="ln magic">', 1)
-        out = shown(output, renderer) if output else ""
+        out = shown(output, render) if output else ""
         parts.append(
             f'<section class="kj-step" data-seconds="{seconds(step)}" '
             f'aria-label="Step {number} of {total}: {html.escape(step.title)}">'
-            f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{renderer.render(step.text)}</div>'
+            f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{render(step.text)}</div>'
             '<div class="kj-work">'
             f'<div class="kj-code"><p class="kj-label">The cell so far</p>{given}{rows}</div>'
             '<div class="kj-out"><p class="kj-label">kiloJoule shows</p>'

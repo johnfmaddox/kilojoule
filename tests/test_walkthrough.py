@@ -10,12 +10,6 @@ import pytest
 
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "build_walkthrough.py"
 
-#: The page's text goes through markdown-it, which comes with the docs'
-#: requirements (myst-parser), not the tests': where it's missing, as in
-#: the Tests workflow, the tests that make a page are skipped.
-makes_a_page = pytest.mark.skipif(
-    any(importlib.util.find_spec(name) is None for name in ("markdown_it", "mdit_py_plugins")),
-    reason="markdown-it-py and mdit-py-plugins aren't installed (they come with the docs extra)")
 
 SMALL = """---
 cell: "%%showcalc"
@@ -125,7 +119,6 @@ def test_a_step_stays_up_long_enough_to_read(tool):
     assert tool.seconds(short) == 5 and tool.seconds(long) == 14
 
 
-@makes_a_page
 def test_the_page_has_every_step_and_marks_what_is_new(tool):
     walkthrough = tool.parse(SMALL, "small")
     output = [nbformat.v4.new_output("display_data", data={"text/markdown": "\\begin{align}\n  z &= 3\n\\end{align}"})]
@@ -138,7 +131,21 @@ def test_the_page_has_every_step_and_marks_what_is_new(tool):
     assert hashlib.sha256(SMALL.encode()).hexdigest() in page
 
 
-@makes_a_page
+def test_math_is_left_for_mathjax_and_a_dollar_can_be_a_dollar(tool):
+    render = tool.markdown()
+    assert render("Say that $\\overline{h}$ is unknown.") == "<p>Say that \\(\\overline{h}\\) is unknown.</p>\n"
+    assert render("It costs \\$5 and \\$10.") == "<p>It costs $5 and $10.</p>\n"
+    equation = render("\\begin{align}\n  h &= 3 < 4\n\\end{align}")
+    assert equation == '<div class="kj-math">\\begin{align}\n  h &amp;= 3 &lt; 4\n\\end{align}</div>\n'
+    assert "<p>" not in render("\\begin{align*}\n  a &= 1\n\\end{align*}\n\n\\begin{align}\n  b &= 2\n\\end{align}")
+
+
+def test_a_page_needs_nothing_that_kilojoule_doesnt(tool):
+    """The renderer is nbconvert's, which kiloJoule requires; markdown-it comes only with the docs' requirements"""
+    source = TOOL.read_text(encoding="utf-8")
+    assert "markdown_it" not in source and "mdit_py_plugins" not in source
+
+
 def test_an_empty_cell_is_said_to_be_empty(tool):
     walkthrough = tool.parse("# T\n## One\nOnly words.\n", "test")
     assert tool.stages(walkthrough) == [[]]

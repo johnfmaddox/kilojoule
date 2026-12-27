@@ -61,7 +61,7 @@ Nu_L == h_bar*L/k_air
 | --- | --- |
 | `# Title`, then text | the title and the problem's statement, shown above every step |
 | a `python setup` code block | the notebook's first cell: the imports, `kj.setup(...)` and the givens. It runs before every step, and the page keeps it folded away above the cell. |
-| `## Heading`, then text | a step and what's said about it; `$…$` is math |
+| `## Heading`, then text | a step and what's said about it. `$…$` is math, as in a notebook, so a dollar sign is written `\$`. |
 | a `python` code block in a step | lines the step adds to the solving cell |
 
 A code block says where its lines go, after the word `python`:
