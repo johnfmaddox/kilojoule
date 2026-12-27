@@ -48,6 +48,9 @@ _STATES = {
     "solid": (1, ("T",), ("T",), ("k", "c_p", "rho", "alpha", "emissivity")),
     "surface": (1, ("T",), ("T",), ("emissivity", "solar_absorptivity")),
 }
+#: what a model's state takes besides, always in the form and starting at a value: (name, value, units).
+#: Humid air's state is two of its properties at a pressure.
+_ALSO = {"humidair": (("p", "1", "atm"),)}
 #: the words for a property the names' own table doesn't have
 _WORDS = {"rel_hum": "relative humidity", "omega": "humidity ratio", "T_wb": "wet-bulb temperature",
           "T_dp": "dew-point temperature", "phase": "phase", "Pr": "Prandtl number"}
@@ -213,11 +216,13 @@ def _system():
 def form(model):
     """What the page's state form needs for a model: how many properties fix
     a state, the ones to choose from with the units each is typed in, the
-    ones it starts with, and the ones a lookup can find"""
+    ones it starts with, the ones a lookup can find, and what it takes
+    besides (``fixed``: humid air's pressure), each starting at a value"""
     count, given, start, finds = _STATES[model]
     system = _system()
     return {
         "count": count,
+        "fixed": [{"name": name, "words": words(name), "value": value, "units": units} for name, value, units in _ALSO.get(model, ())],
         "given": [{"name": name, "words": words(name), "units": _UNITS.get(name, ("", ""))[system]} for name in given],
         "start": list(start),
         "finds": [{"name": name, "words": words(name)} for name in finds if name != "phase"],
@@ -331,8 +336,8 @@ def examples(item, kj="kj"):
                         f"{v}.c_p(T=T_1), {v}.k(T=T_1), {v}.mu(T=T_1), {v}.nu(T=T_1), {v}.Pr(T=T_1)")
         elif model == "humidair":
             made.append(f"humid_air = {kj}.humidair.Properties()    # at 1 atm; Properties(p=p_1) for another pressure\n"
-                        f"omega_1 = humid_air.omega(T=T_1, rel_hum=phi_1)   # two properties fix a state\n"
-                        f"h_1 = humid_air.h(T=T_1, rel_hum=phi_1)         # per mass of dry air\n"
+                        f"omega_1 = humid_air.omega(T=T_1, rel_hum=phi_1)   # two properties fix a state, at that pressure\n"
+                        f"h_1 = humid_air.h(T=T_1, rel_hum=phi_1, p=p_1)  # or at one given with them; per mass of dry air\n"
                         f"T_wb = humid_air.T_wb(T=T_1, omega=omega_1)\n"
                         f"humid_air.psychrometric_chart()")
         elif model == "solid":
@@ -385,9 +390,11 @@ def state(item, model=None, given=()):
         known = _given(given)
     except ValueError as error:
         return {"rows": [], "source": "", "message": str(error)}
-    if len(known) < count and not (model == "idealgas" and "T" in known) and model != "surface":
+    also = [name for name, *_ in _ALSO.get(model, ())]
+    if len([name for name in known if name not in also]) < count and not (model == "idealgas" and "T" in known) and model != "surface":
         need = "a value" if count == 1 else f"{count} values"
-        return {"rows": [], "source": "", "message": f"Give {need} to look the others up."}
+        with_it = f", besides {' and '.join(also)}," if also else ""
+        return {"rows": [], "source": "", "message": f"Give {need}{with_it} to look the others up."}
     thing = load(item, model)
     rows, first = [], None
     for name in dict.fromkeys([*known, *finds]):
@@ -440,15 +447,19 @@ def code(item, model=None, kj="kj", what="load", given=(), find=None, showcalc=T
     find = find or finds[0]
     if find not in finds:
         raise ValueError(f"{_MODELS[model][0]} properties have no {find!r}")
-    lines, arguments = [], []
+    lines, arguments, last = [], [], []
+    also = [name for name, *_ in _ALSO.get(model, ())]
     for row in given:
         name, text, units = row["name"], str(row.get("value", "")).strip(), (row.get("units") or "").strip()
-        if name not in choices or name in [a.split("=")[0] for a in arguments]:
+        if name not in (*choices, *also) or name in [a.split("=")[0] for a in arguments + last]:
             continue
+        if name in also and not text:
+            continue  # left to the properties object: its own pressure
         symbol = _SYMBOLS.get(name, name)
         value = _escape(text) if text else "..."
         lines.append(f"{symbol}_$1 = " + (f'Quantity({value}, "{_escape(units)}")' if units else value))
-        arguments.append(f"{name}={symbol}_$1")
+        (last if name in also else arguments).append(f"{name}={symbol}_$1")
+    arguments += last  # the state's own properties first, then what it's at
     symbol = _SYMBOLS.get(find, find)
     lines.append(f"{symbol}_$1 = ${{2:{variable}}}.{find}({', '.join(arguments)})$0")
     # the state's number, typed once

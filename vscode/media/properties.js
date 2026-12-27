@@ -8,7 +8,7 @@
   let asked = 0; // the last state asked for: an older answer is dropped
 
   // @ts-ignore
-  const page = window.kjPage({ kind: "", models: {}, rows: {}, what: "load", find: {}, showcalc: undefined }, {
+  const page = window.kjPage({ kind: "", models: {}, rows: {}, fixed: {}, what: "load", find: {}, showcalc: undefined }, {
     items: "properties",
     count: (n) => `${n} substances and materials`,
     query: () => ({ kind: state.kind }),
@@ -33,7 +33,7 @@
       return [drawn(p.head), drawn(p.tail)];
     },
 
-    call: (p) => ({ id: p.id, model: model(), what: state.what, given: rows(), find: $("find").value, showcalc: !!state.showcalc }),
+    call: (p) => ({ id: p.id, model: model(), what: state.what, given: given(), find: $("find").value, showcalc: !!state.showcalc }),
 
     defaults(data) {
       state.showcalc ??= data.showcalc ?? true;
@@ -64,6 +64,20 @@
   }
   const unitsOf = (name) => form().given.find((g) => g.name === name)?.units ?? "";
 
+  /** What the state takes besides, always there: humid air's pressure, which starts at 1 atm */
+  function fixed() {
+    const kept = state.fixed[model()] ?? {};
+    return (form().fixed ?? []).map((f) => ({ name: f.name, words: f.words, value: kept[f.name]?.value ?? f.value, units: kept[f.name]?.units ?? f.units }));
+  }
+  function keepFixed(name, change) {
+    const now = Object.fromEntries(fixed().map(({ name: n, value, units }) => [n, { value, units }]));
+    change(now[name]);
+    state.fixed[model()] = now;
+    save();
+  }
+  /** The whole state as typed */
+  const given = () => [...fixed().map(({ name, value, units }) => ({ name, value, units })), ...rows()];
+
   function keepRows(change) {
     const now = rows();
     change(now);
@@ -73,7 +87,13 @@
 
   function drawForm() {
     const { given, finds } = form();
-    $("rows").replaceChildren(...rows().map((row, i) => el("div", { class: "line" },
+    $("rows").replaceChildren(...fixed().map((row) => el("div", { class: "line" },
+      el("select", { "aria-label": "Property", title: row.words, disabled: true }, el("option", {}, row.name)),
+      el("input", { type: "text", value: row.value, placeholder: "value", "aria-label": `${row.name}: value`, autocomplete: "off", inputmode: "decimal",
+        oninput: (e) => keepFixed(row.name, (now) => (now.value = e.target.value.trim())) }),
+      el("input", { type: "text", value: row.units, placeholder: "units", "aria-label": `${row.name}: units`, autocomplete: "off", spellcheck: "false",
+        oninput: (e) => keepFixed(row.name, (now) => (now.units = e.target.value.trim())) }))),
+    ...rows().map((row, i) => el("div", { class: "line" },
       el("select", { "aria-label": "Property", title: given.find((g) => g.name === row.name)?.words, onchange: (e) => {
         keepRows((now) => (now[i] = { name: e.target.value, value: "", units: unitsOf(e.target.value) }));
         drawForm();
@@ -118,7 +138,7 @@
     e.preventDefault();
     if (!item) return;
     $("values").replaceChildren(el("p", { class: "hint" }, "Looking it up…"));
-    page.ask("state", ++asked, { id: item.id, model: model(), given: rows() });
+    page.ask("state", ++asked, { id: item.id, model: model(), given: given() });
   });
   $("results").classList.add("lines");
   drawWhat();

@@ -236,6 +236,26 @@ PROPERTIES = """async (fluid) => {
     seen.steam = values();
     choose(view.node.querySelector("#model"), "idealgas");
     seen.gasForm = [...$("rows").querySelectorAll("select")].map(sel => sel.value);
+    // humid air: two of its properties, at a pressure that starts at 1 atm
+    type($("words"), "humid air");
+    await wait("humid air", () => $("about").textContent.includes("humidair.Properties") && $("rows").querySelectorAll("select").length === 3, 30);
+    const fields = () => [...$("rows").querySelectorAll("select, input")];
+    seen.humidForm = fields().map(f => (f.disabled ? "fixed " : "") + f.value);
+    type(fields()[4], "25");
+    type(fields()[7], "0.5");
+    $("state").requestSubmit();
+    await wait("humid air's properties", () => values().omega, 120);
+    seen.atOneAtm = values();
+    type(fields()[1], "80");
+    type(fields()[2], "kPa");
+    $("state").requestSubmit();
+    await wait("humid air at another pressure", () => values().p === "80 kPa", 60);
+    seen.at80kPa = values();
+    choose($("what"), "lookup");
+    choose($("find"), "omega");
+    $("insert").click();
+    await wait("humid air's lookup", () => cells().length === before + 3, 30);
+    seen.humidLookup = cells()[notebook.activeCellIndex];
   }
   choose($("what"), "load");
   return seen;
@@ -268,6 +288,13 @@ def property_problems(page, fluid=False):
         check("water's two models", seen["models"] == ["real fluid", "ideal gas"], seen["models"])
         check("steam's properties", seen["steam"].get("p", "").startswith("101.42") and seen["steam"].get("phase") == "two-phase", seen["steam"])
         check("the ideal gas's form", seen["gasForm"] == ["T", "p"], seen["gasForm"])
+        check("humid air's form: a pressure, then two of its own", seen["humidForm"][:4] == ["fixed p", "1", "atm", "T"]
+              and seen["humidForm"][6] == "rel_hum", seen["humidForm"])
+        check("humid air at 1 atm", seen["atOneAtm"].get("omega") == "0.0099257 kg/kg" and seen["atOneAtm"].get("p") == "1 atm", seen["atOneAtm"])
+        check("humid air at 80 kPa", seen["at80kPa"].get("omega") == "0.012617 kg/kg", seen["at80kPa"])
+        check("humid air's lookup, with its pressure", seen["humidLookup"] == (
+            '%%showcalc\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)'),
+            seen["humidLookup"])
     return found
 
 

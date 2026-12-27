@@ -86,7 +86,7 @@ button:focus-visible { outline-offset: 1px; }
 .pick { gap: 6px; min-width: 0; }
 .pick select { min-width: 0; max-width: 100%; }
 #state { margin-top: 10px; }
-#rows { display: grid; gap: 6px; margin-bottom: 6px; }
+#rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 6px; } /* (in a narrow side bar the boxes shrink) */
 #rows select { flex: 0 0 6em; font-family: var(--vscode-editor-font-family); }
 #rows input { flex: 1 1 0; }
 #values table { width: 100%; border-collapse: collapse; margin: 8px 0 0; user-select: text; }

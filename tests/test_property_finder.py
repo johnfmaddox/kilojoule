@@ -109,6 +109,36 @@ def test_a_state_is_looked_up_in_the_notebooks_units():
     assert {"rho", "mu", "Pr"} <= {r["name"] for r in oil["rows"]}
 
 
+def test_humid_airs_state_is_two_properties_at_a_pressure():
+    humid = finder.get("humidair")
+    form = finder.form("humidair")
+    assert form["count"] == 2 and form["fixed"] == [{"name": "p", "words": "pressure", "value": "1", "units": "atm"}]
+    assert finder.form("realfluid")["fixed"] == []  # a fluid's pressure is one of its two
+    state = [{"name": "T", "value": "25", "units": "degC"}, {"name": "rel_hum", "value": "0.5", "units": ""}]
+
+    def omega(*pressure):
+        told = finder.state(humid, None, [*pressure, *state])
+        return {row["name"]: row["text"] for row in told["rows"]}, [row["name"] for row in told["rows"] if row["given"]], told["message"]
+
+    at_sea, given, _ = omega({"name": "p", "value": "1", "units": "atm"})
+    assert at_sea["omega"] == "0.0099257 kg/kg" and given == ["p", "T", "rel_hum"] and at_sea["p"] == "1 atm"
+    higher, *_ = omega({"name": "p", "value": "80", "units": "kPa"})  # thinner air holds more water for the same relative humidity
+    assert higher["omega"] == "0.012617 kg/kg" and higher["p"] == "80 kPa"
+    assert omega({"name": "p", "value": "", "units": "atm"})[0]["omega"] == at_sea["omega"]  # left blank: the object's own, 1 atm
+    # the pressure alone, or with one more, isn't a state; nor is one in the wrong units
+    assert "Give 2 values, besides p," in finder.state(humid, None, [{"name": "p", "value": "80", "units": "kPa"}, state[0]])["message"]
+    assert "'degC' aren't units of pressure" in omega({"name": "p", "value": "80", "units": "degC"})[2]
+    # the lookup's code gives the pressure with the state, and what the view showed
+    code = text_of(finder.code(humid, None, "kj", "lookup", [{"name": "p", "value": "80", "units": "kPa"}, *state], "omega"))
+    assert code == ('%%showcalc\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\n'
+                    "omega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)")
+    names = {"Quantity": Quantity, "humid_air": finder.load(humid)}
+    exec(code.removeprefix("%%showcalc\n"), names)
+    assert f"{names['omega_1'].magnitude:.5g}" == "0.012617"
+    blank = text_of(finder.code(humid, None, "kj", "lookup", [{"name": "p", "value": "", "units": "atm"}, *state], "h", showcalc=False))
+    assert blank == 'T_1 = Quantity(25, "degC")\nphi_1 = 0.5\nh_1 = humid_air.h(T=T_1, rel_hum=phi_1)'
+
+
 def test_a_state_that_cant_be_looked_up_says_why():
     water = one("water", "fluid")
     for given, why in (

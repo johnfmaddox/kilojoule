@@ -110,7 +110,7 @@ Type a name, a formula or a CAS number (`water`, `R134a`, `CO2`, `7732-18-5`), o
 
 The one you pick shows what it is, code that uses it, and where its values come from. For a substance with both, **as** chooses between the real fluid and the ideal gas.
 
-**To look up a state in the view**, choose the properties you know, type their values and units, and press **Look up** (or Enter). A fluid takes two of `T`, `p`, `x`, `v`, `h`, `s`, `u` and `rho`. An ideal gas takes a temperature, and a pressure for what depends on it. A liquid, a solid or a surface takes a temperature, and humid air two of `T`, `rel_hum`, `omega`, `T_wb`, `T_dp` and `h`, at 1 atm. The table under it lists each property at that state, in the notebook's units. A state that can't be, or units that don't fit, are said there.
+**To look up a state in the view**, choose the properties you know, type their values and units, and press **Look up** (or Enter). A fluid takes two of `T`, `p`, `x`, `v`, `h`, `s`, `u` and `rho`. An ideal gas takes a temperature, and a pressure for what depends on it. A liquid, a solid or a surface takes a temperature. Humid air takes three: its pressure `p`, which starts at 1 atm, and two of `T`, `rel_hum`, `omega`, `T_wb`, `T_dp` and `h`. The table under it lists each property at that state, in the notebook's units. A state that can't be, or units that don't fit, are said there.
 
 **insert** chooses what the buttons put in the notebook:
 
@@ -118,6 +118,8 @@ The one you pick shows what it is, code that uses it, and where its values come 
 |---|---|
 | **the line that loads its properties** | `water = kj.realfluid.Properties("water")`, with the name a part to change |
 | **a property at the state below** | the values you typed, each on a line, then the property under **find** looked up from them: `h_1 = water.h(T=T_1, x=x_1)` |
+
+Humid air's lookup gives the pressure with the state, `humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)`. Clear the pressure's value to leave it out, and the lookup is at the pressure the properties were loaded with.
 
 The lookup's state number is one part, typed once: change the `1` and every name in the cell follows. **Insert cell**, **At cursor** and **Copy** work as they do for a formula. A lookup in a new cell starts with `%%showcalc`, unless you turn that off.
 
