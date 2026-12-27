@@ -434,7 +434,7 @@ combine_handwork(students, ["P1", "P2"], notebook="Submissions/{student}/{proble
 build_grading_packets(students, ["P1", "P2"], "Packets", combined="Combined/{student}-{problem}.pdf")
 ```
 
-See [hand work](assignments.md#hand-work) for how the scan's pages are matched to parts.
+Several are exported at once, one for every two of the computer's processors, up to 6; `jobs=2` does fewer. See [hand work](assignments.md#hand-work) for how the scan's pages are matched to parts.
 
 ### Grading numbered copies
 

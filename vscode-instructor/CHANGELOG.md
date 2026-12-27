@@ -4,6 +4,7 @@
 
 - The Grade view: from scans and notebooks to a marked PDF for each student, in steps that say whether they're done or out of date.
 - A problem that's only for exams (`kind = ["exam"]` in its `problem.toml`) is built without answer checks for students. It needs kiloJoule 0.7.
+- Combining each student's work makes several PDFs at once.
 - `grading.toml` is checked as it's edited, with the kiloJoule extension's completion.
 
 ## 0.1.0

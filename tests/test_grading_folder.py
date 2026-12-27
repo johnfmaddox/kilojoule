@@ -84,6 +84,7 @@ def exam(tmp_path, monkeypatch):
     from kilojoule.rubric import _check
 
     monkeypatch.setattr("kilojoule.export.export_pdf", export_pdf)
+    monkeypatch.setattr("kilojoule.rubric._exporting.default_jobs", lambda: 1)  # in this process, where it's replaced
     monkeypatch.setattr(_scores, "render_rubric", render)
     monkeypatch.setattr(_check, "run_check", run_check)
     return manifest, exported

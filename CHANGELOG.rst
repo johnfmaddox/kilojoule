@@ -1050,6 +1050,10 @@ kiloJoule now needs Python 3.14.
   (``vscode-instructor/``, 0.1.0): a Build view for a problem, its
   versions and its assignments, and a Course view from what's out of
   date to publishing and pushing, which ask first. See docs/editor.md.
+- ``combine_handwork()``, and ``python -m kilojoule.grading combine``,
+  export several students' notebooks at once, in processes of their own:
+  about four times as fast with six. ``jobs=`` (``--jobs``) says how
+  many. See docs/grading.md.
 - ``python -m kilojoule.grading`` (``kilojoule.grading``) grades an
   assignment from one folder, whose ``grading.toml`` says what's graded:
   sort the scans, check the notebooks, make the score sheet, score the

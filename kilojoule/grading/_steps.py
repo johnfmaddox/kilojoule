@@ -6,7 +6,7 @@ import glob
 import os
 import shutil
 from pathlib import Path
-from typing import Callable, Dict, List, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from ..assignments._record import sha256
 from ._folder import (CHECKS, CODES, COMBINED, KEY, MARKED, NAMED_RETURN, NAMED_TOTALS, PACKETS, RETURN, RUBRICS, SCORES,
@@ -20,7 +20,8 @@ def run(step: str, folder=".", **options) -> Done:
     :param folder: the grading folder, or a :class:`Grading`
     :param options: ``again=True`` for ``check`` and ``combine``: do them
         all, not only what's new; and ``tell``, a function given a line
-        about each one as it's begun, since a class takes a while
+        about each one as it's begun, since a class takes a while.
+        ``jobs`` for ``combine``: how many to export at once
     :raises GradingError: if it can't be done yet, saying what's missing
     """
     if step not in STEPS:
@@ -238,10 +239,12 @@ def combine_from(grading: Grading, student: str, choice) -> Tuple[str, List[Path
     return ("scan", scans) if scans else ("", [])
 
 
-def _combine(grading: Grading, again: bool = False, tell: Callable[[str], None] = lambda line: None) -> Done:
+def _combine(grading: Grading, again: bool = False, tell: Callable[[str], None] = lambda line: None,
+             jobs: Optional[int] = None) -> Done:
     """Make each student's PDF for each problem: their notebook with their
     hand work"""
-    from ..rubric import combine_handwork
+    from ..rubric._exporting import export_all
+    from ..rubric._packets import plan_exports
 
     students = grading.need_students()
     given = grading.given(students)
@@ -249,7 +252,14 @@ def _combine(grading: Grading, again: bool = False, tell: Callable[[str], None] 
     folder.mkdir(exist_ok=True)
     before = grading.record.get("combine", {}).get("outputs", {})
     outputs, warnings, made, kept, nothing = {}, [], 0, 0, []
-    wanted = set()
+    wanted, exports = {}, []
+
+    def record(name: str, sources, said: List[str]) -> None:
+        outputs[name] = {"from": sources, "warnings": said}
+        # after each one: exporting a class takes a while, and may be stopped
+        so_far = [w for o in outputs.values() for w in o.get("warnings", [])]
+        grading.note("combine", {}, Done("", warnings + so_far), outputs={**before, **outputs})
+
     for n, student in enumerate(students, start=1):
         if student not in given.hands:
             warnings.append(f"{student}: not one of the copies made")
@@ -261,39 +271,49 @@ def _combine(grading: Grading, again: bool = False, tell: Callable[[str], None] 
                 continue
             name = combined_name(grading, student, choice)
             out, sources = folder / name, grading.digest(*files)
-            wanted.add(name)
+            wanted[name] = None  # in order
             if not again and out.is_file() and before.get(name, {}).get("from") == sources:
                 outputs[name] = before[name]
-                warnings += before[name].get("warnings", [])
                 kept += 1
                 continue
-            tell(f"{student}, {grading.label(choice)} (student {n} of {len(students)})")
-            said: List[str] = []
+            line = f"{student}, {grading.label(choice)} (student {n} of {len(students)})"
+            if how == "export":
+                items, said = plan_exports(
+                    [student], [grading.checked_as(choice)], grading.pattern,
+                    glob.escape(str(files[1])) if len(files) > 1 else None, out, dealt=given,
+                    copies={student: grading.copies[student]} if grading.numbered else None)
+                exports += [(item, name, sources, said, line) for item in items]
+                if not items:
+                    del wanted[name]
+                    warnings += said
+                continue
+            tell(line)
+            said = []
             if how == "own":
                 shutil.copyfile(files[0], out)
-            elif how == "scan":
+            else:
                 if choice.source is not None and grading.pattern is not None:
                     said.append(f"{student}, {grading.label(choice)}: no notebook, only their scan")
                 if not _scan_pages(files[0], given.hand(student), choice, out):
                     nothing.append(f"{student}, {grading.label(choice)}")
-                    wanted.discard(name)
-                    continue
-            else:
-                result = combine_handwork(
-                    [student], [grading.checked_as(choice)], grading.pattern,
-                    glob.escape(str(files[1])) if len(files) > 1 else None, out, dealt=given,
-                    copies={student: grading.copies[student]} if grading.numbered else None)
-                said += result.warnings
-                if not result.files:
-                    wanted.discard(name)
-                    warnings += said
+                    del wanted[name]
                     continue
             made += 1
-            outputs[name] = {"from": sources, "warnings": said}
-            warnings += said
-            # after each one: exporting a class takes a while, and may be stopped
-            grading.note("combine", {}, Done("", warnings), outputs={**before, **outputs})
-    for name in set(before) - wanted:  # from work that isn't there now
+            record(name, sources, said)
+    # once every notebook is found: exporting writes files beside them
+    for event, i, shown, ok in export_all([item for item, *_ in exports], jobs):
+        _, name, sources, said, line = exports[i]
+        if event == "begun":
+            tell(line)
+        elif ok:
+            made += 1
+            record(name, sources, said + shown)
+        else:
+            del wanted[name]
+            warnings += said + shown
+    outputs = {name: outputs[name] for name in wanted}
+    warnings += [w for o in outputs.values() for w in o.get("warnings", [])]
+    for name in set(before) - set(wanted):  # from work that isn't there now
         (folder / name).unlink(missing_ok=True)
     if nothing:
         warnings.append(f"Nothing handed in: {'; '.join(nothing)}")

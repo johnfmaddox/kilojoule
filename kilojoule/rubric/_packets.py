@@ -40,7 +40,13 @@ def _matches(pattern, **fields):
     """Files matching `pattern` with ``{student}``/``{problem}`` filled in
     (glob wildcards allowed), sorted by name"""
     escaped = {k: glob.escape(str(v)) for k, v in fields.items()}
-    return sorted(Path(p) for p in glob.glob(_fill(pattern, **escaped)))
+    return sorted(p for p in map(Path, glob.glob(_fill(pattern, **escaped))) if not _working_file(p))
+
+
+def _working_file(path) -> bool:
+    """Whether a file is one an export makes beside a notebook, left by
+    one that was stopped"""
+    return path.name.startswith(".kj-copy-") or ".pdf-export-" in path.name
 
 
 def _pdf_text(text):
@@ -541,7 +547,7 @@ def _dealt_choices(dealt, students, problems):
     return found
 
 
-def combine_handwork(students, problems, notebook, handwork, output, engine=None, copies=None, dealt=None):
+def combine_handwork(students, problems, notebook, handwork, output, engine=None, copies=None, dealt=None, jobs=None):
     """Export each student's notebook for each problem with their hand
     work (``export_pdf(handwork=...)``), ready for
     :func:`build_grading_packets` ``(combined=...)``
@@ -578,18 +584,36 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
         D134): the assignment file, or its page map. Only the problems a
         copy was dealt are looked for, and a notebook that isn't its
         version's is reported
+    :param jobs: how many to export at once (default: one for every two
+        of the computer's processors, up to 6). With 1 they're exported
+        in this process
     :returns: a :class:`PacketResult`
     """
-    import warnings as _warnings
+    from ._exporting import export_all
 
-    from ..export import export_pdf
+    items, problems_found = plan_exports(students, problems, notebook, handwork, output, engine, copies, dealt)
+    said, written = {}, []
+    for event, i, warnings, ok in export_all(items, jobs):
+        if event == "done":
+            said[i] = warnings
+            written += [i] if ok else []
+    # in the order of the students, whichever was finished first
+    problems_found += [w for i in sorted(said) for w in said[i]]
+    return PacketResult([items[i].output for i in sorted(written)], problems_found)
+
+
+def plan_exports(students, problems, notebook, handwork, output, engine=None, copies=None, dealt=None) -> tuple:
+    """What :func:`combine_handwork` exports: ``(exports, warnings)``,
+    each a :class:`~kilojoule.rubric._exporting.Export`. The notebooks
+    are all found before any is exported, which writes files beside them"""
     from ..assignments._dealt import as_dealt
     from ._anonymous import _copies
+    from ._exporting import Export
 
     names = _copies(copies) if copies is not None else {}
     if copies is not None and students is None:
         students = list(names)
-    written, problems_found = [], []
+    items, problems_found = [], []
     students, problems = [str(s) for s in students], [str(p) for p in problems]
     has = _dealt_choices(dealt, students, problems)
     given = as_dealt(dealt)
@@ -616,26 +640,11 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
                     f"{student}, {problem}: {len(scans)} hand-work PDFs match "
                     f"{_fill(handwork, student=student, problem=problem)}, so the notebook is exported without "
                     "hand work")
-            out = Path(_fill(output, student=student, problem=problem))
-            source, temporary = notebooks[0], None
-            if copies is not None:
-                temporary, left = _anonymous_copy(notebooks[0], student, names[student], problem)
-                source = temporary
-                problems_found += [f"{student}, {problem}: the notebook {w}" for w in left]
-            with _warnings.catch_warnings(record=True) as caught:
-                _warnings.simplefilter("always")
-                try:
-                    export_pdf(filename=str(source), output=str(out), engine=engine,
-                               handwork=str(scans[0]) if len(scans) == 1 else None)
-                except (RuntimeError, OSError, ValueError) as e:
-                    problems_found.append(f"{student}, {problem}: not exported: {e}")
-                    continue
-                finally:
-                    if temporary is not None:
-                        temporary.unlink(missing_ok=True)
-            problems_found += [f"{student}, {problem}: {w.message}" for w in caught if "handwork" in str(w.message)]
-            written.append(out)
-    return PacketResult(written, problems_found)
+            items.append(Export(f"{student}, {problem}", notebooks[0],
+                                Path(_fill(output, student=student, problem=problem)),
+                                scans[0] if len(scans) == 1 else None, engine,
+                                (student, names[student], problem) if copies is not None else None))
+    return items, problems_found
 
 
 def _notebook_version(notebook) -> str:
@@ -681,7 +690,7 @@ def _check_copy_typed(notebooks, pattern, problem, number, problems_found) -> li
         return notebooks
     others = sorted(Path(p) for p in glob.glob(_fill(pattern, problem=glob.escape(problem), name="*",
                                                       student=glob.escape(number))))
-    by_number = [p for p in others if not p.name.startswith(".kj-copy-") and typed(p) == number]
+    by_number = [p for p in others if not _working_file(p) and typed(p) == number]
     if len(by_number) == 1:
         problems_found.append(f"{number}, {problem}: found {by_number[0].name} by the copy number typed in it, "
                               "not by the name on the cover")

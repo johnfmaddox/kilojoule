@@ -47,6 +47,7 @@ Put the scans and notebooks in it. Reading scans and writing packets need `pip i
 | `packets` | makes a PDF for each problem, with every student's work on it | `Packets/` |
 
 - **Only what's new is done again.** When a notebook comes in late, or a student is added to the class list, run the steps again. `check` and `combine` do the new work, and `sheet` adds a column and leaves the scores there as they are. `--again` does them all.
+- **`combine` makes several PDFs at once**, one for every two of the computer's processors, up to 6, and each student's is there as soon as it's done. Six take about 2 GB of memory. If the computer gets too slow to use, `combine --jobs 2` does fewer at once. If you stop it, run it again: it goes on from there.
 - **A PDF a student exported themselves** beside their notebook, with their hand work in it, goes in as it is when there's no scan of theirs.
 - **Close `Scores.xlsx`** in Excel before `sheet` and `score`, which write in it.
 - **Sorting again keeps the names** already typed.

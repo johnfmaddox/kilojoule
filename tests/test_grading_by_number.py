@@ -110,6 +110,7 @@ def test_combined_pdfs_are_made_from_the_notebook_without_the_name(tmp_path, mon
         Path(output).write_bytes(b"%PDF")
 
     monkeypatch.setattr(kilojoule.export, "export_pdf", fake_export)
+    monkeypatch.setattr("kilojoule.rubric._exporting.default_jobs", lambda: 1)  # in this process, where it's replaced
     covers = _covers(tmp_path / "covers.csv", [(A, "Doe, Jane"), (B, "Roe, Rick")])
     result = combine_handwork(None, ["P1"], str(tmp_path / "Submissions" / "{name}-{problem}.ipynb"),
                               str(tmp_path / "Sorted" / "{student}.pdf"),
@@ -155,6 +156,7 @@ def test_the_typed_copy_number_is_checked_and_finds_a_notebook_the_name_doesnt(t
         Path(output).write_bytes(b"%PDF")
 
     monkeypatch.setattr(kilojoule.export, "export_pdf", fake_export)
+    monkeypatch.setattr("kilojoule.rubric._exporting.default_jobs", lambda: 1)  # in this process, where it's replaced
     covers = _covers(tmp_path / "covers.csv", [(A, "Doe, Jane"), (C, "Roe, Rick")])
     result = combine_handwork(None, ["P1"], str(sub / "{name}-{problem}.ipynb"), str(tmp_path / "{student}.pdf"),
                               str(tmp_path / "Combined" / "{student}-{problem}.pdf"), copies=covers)

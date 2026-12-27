@@ -1047,7 +1047,8 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
     lines.append(r"\end{document}")
 
     cwd = Path(cwd)
-    tex_path = cwd / "kj-measure-widths.tex"
+    # a name of its own: another process may be exporting another notebook in this folder
+    tex_path = cwd / f"kj-measure-{os.getpid()}.tex"
     tex_path.write_text("\n".join(lines), encoding="utf-8")
     try:
         result = subprocess.run(

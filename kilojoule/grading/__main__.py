@@ -17,6 +17,13 @@ from . import STEPS, GradingError, new_grading, run
 from ._status import status_text
 
 
+def _some(text: str) -> int:
+    n = int(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError("1 or more")
+    return n
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or (argv[0] not in STEPS and argv[0] not in ("new", "status", "-h", "--help")):
@@ -34,6 +41,9 @@ def main(argv=None) -> int:
         command.add_argument("folder", nargs="?", default=".")
         if name in ("check", "combine"):
             command.add_argument("--again", action="store_true", help="do them all, not only new and changed work")
+        if name == "combine":
+            command.add_argument("--jobs", type=_some, metavar="N",
+                                 help="how many PDFs to make at once (default: one for every two processors, up to 6)")
     args = parser.parse_args(argv)
     try:
         if args.step == "new":
@@ -42,6 +52,8 @@ def main(argv=None) -> int:
             print(status_text(args.folder))
         else:
             options = {"again": args.again, "tell": lambda line: print(line, flush=True)} if "again" in args else {}
+            if args.step == "combine":
+                options["jobs"] = args.jobs
             print(run(args.step, args.folder, **options).report())
     except (GradingError, ImportError) as error:
         print(error, file=sys.stderr)

@@ -435,7 +435,7 @@ class Grading:
     def _typed(self, problem: str) -> Dict[str, List[Path]]:
         """A problem's notebooks by the copy number typed in them"""
         from ..rubric._anonymous import notebook_copy
-        from ..rubric._packets import _fill
+        from ..rubric._packets import _fill, _working_file
 
         if problem not in self._by_number:
             found: Dict[str, List[Path]] = {}
@@ -445,7 +445,7 @@ class Grading:
                     copy = notebook_copy(json.loads(path.read_text(encoding="utf-8")))
                 except (OSError, ValueError, AttributeError):
                     continue
-                if copy and not path.name.startswith(".kj-copy-"):
+                if copy and not _working_file(path):
                     found.setdefault(copy, []).append(path)
             self._by_number[problem] = found
         return self._by_number[problem]
