@@ -225,6 +225,8 @@ A step taller than a page runs on to the next, and the build says so. The steps 
 
 - **Back**, **Next**, the dots and the left and right arrow keys move between steps; Home and End go to the first and the last. **Play** moves on by itself, giving each step time to be read, or to be heard when it has a recording.
 - The lines a step adds are marked in the cell. A screen reader is told "added" before each.
+- What those lines show is marked the same way in what kiloJoule shows, so the two can be matched by eye.
+- What else isn't as it was a step earlier is marked in a second color: a line that has its numbers now, a name that joined the list of unknowns, what the solver found. When a step replaces a value, the numbers that follow from it are marked, each by itself. The label above the panel says which color is which, for the marks the step has. Nothing has to be written for either mark: the build sets each step's output beside the one before.
 - An equation wider than its panel is drawn smaller, so that all of it shows.
 - Without JavaScript the page is all the steps in order.
 

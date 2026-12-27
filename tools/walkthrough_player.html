@@ -11,7 +11,7 @@
 <style>
 :root {
   --navy: #1f4e79; --orange: #e07a2f; --line: #d9dee4; --panel: #f6f8fa;
-  --ink: #1f2328; --quiet: #5b6673; --new: #fff3d6;
+  --ink: #1f2328; --quiet: #5b6673; --new: #fff3d6; --changed: #d6e9fb;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #fff; color: var(--ink); }
@@ -98,6 +98,21 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
   font: 0.88em ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   background: var(--panel); padding: 1px 4px; border-radius: 4px; }
 .kj-nothing { color: var(--quiet); font-style: italic; }
+/* What a step's lines show has their color, across the panel as a new line
+   is across the cell. What else isn't as it was a step earlier (a line that
+   has its numbers now, a number that changed, what the solver found) has a
+   second color, on the row, the number or the sentence itself. The label
+   above says which is which, for the marks the step has. */
+.kj-part.new { margin: 0 -12px; padding: 1px 12px; background: var(--new); }
+.kj-part.changed, .kj-chg { background: var(--changed); border-radius: 3px; box-shadow: 0 0 0 2px var(--changed); }
+.kj-part.changed { margin: 0.5em 0; }
+span.kj-chg { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+span.kj-chg code { background: rgba(255, 255, 255, 0.6); }
+.kj-key { margin-left: 1.2em; font-weight: 400; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.kj-key::before { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.35em;
+                  vertical-align: -0.1em; border-radius: 2px; background: var(--new);
+                  border: 1px solid rgba(0, 0, 0, 0.18); }
+.kj-key.changed::before { background: var(--changed); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* With the script running, one step shows at a time. Without it, the page
@@ -107,10 +122,13 @@ html:not(.js) .kj-bar { display: none; }
 html:not(.js) .kj-step { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 @media (prefers-reduced-motion: no-preference) {
   .kj-step.enter .kj-out-box { animation: kj-in 0.4s ease-out; }
-  .kj-step.enter .ln.new { animation: kj-flash 1.4s ease-out; }
+  .kj-step.enter .ln.new, .kj-step.enter .kj-part.new { animation: kj-flash 1.4s ease-out; }
+  .kj-step.enter .kj-chg, .kj-step.enter .kj-part.changed { animation: kj-turn 1.8s ease-out; }
 }
 @keyframes kj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes kj-flash { from { background: #ffd27a; } to { background: var(--new); } }
+@keyframes kj-turn { from { background: #8fc1f2; box-shadow: 0 0 0 2px #8fc1f2; }
+                     to { background: var(--changed); box-shadow: 0 0 0 2px var(--changed); } }
 
 /* Pages (?print, or ?print=a4): every step, each on a page of its own, for
    the browser to print as a PDF. The type is set at three quarters of its
@@ -136,18 +154,22 @@ html.print.a4 { font-size: 11.6px; }
 .print .kj-work.with-pic .kj-out { grid-column: 2; grid-row: 1 / span 2; }
 .print .kj-work.only-pic { grid-template-columns: minmax(0, 1fr); }
 .print .kj-code pre, .print .kj-out-box { overflow: visible; }
-.print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new { animation: none; }
+.print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new, .print .kj-step.enter .kj-part,
+.print .kj-step.enter .kj-chg { animation: none; }
 
 /* A still, for a picture of one step (?still): no buttons, a set width */
 .still #kj-app { width: 960px; max-width: none; margin: 0; }
 .still .kj-move, .still .kj-given, .still .kj-hear { display: none; }
-.still .kj-step.enter .kj-out-box, .still .kj-step.enter .ln.new { animation: none; }
+.still .kj-step.enter .kj-out-box, .still .kj-step.enter .ln.new, .still .kj-step.enter .kj-part,
+.still .kj-step.enter .kj-chg { animation: none; }
 
 %%PYGMENTS%%
 </style>
 <script>
 window.MathJax = {
-  tex: { inlineMath: [["\\(", "\\)"]] },
+  // \class, which marks what changed in an equation, is in the html package
+  loader: { load: ["[tex]/html"] },
+  tex: { inlineMath: [["\\(", "\\)"]], packages: { "[+]": ["html"] } },
   startup: {
     typeset: false,
     ready() { MathJax.startup.defaultReady(); window.kjStart && window.kjStart(); }

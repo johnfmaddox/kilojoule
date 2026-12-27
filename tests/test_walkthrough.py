@@ -358,3 +358,146 @@ def test_the_built_pages_are_their_files(tool):
         text = source.read_text(encoding="utf-8").replace("\r\n", "\n")
         assert hashlib.sha256(text.encode("utf-8")).hexdigest() in built.read_text(encoding="utf-8"), (
             f"{source.name} changed after its page was built: run tools/build_walkthrough.py")
+
+
+# ------------------------------------------------- what a step's lines show, and what changes with them
+
+
+def _md(text):
+    return [nbformat.v4.new_output("display_data", data={"text/markdown": text})]
+
+
+def _line(number, text):
+    return f"<!--kilojoule-line{{{number}}}-->\n\n{text}\n\n<!--/kilojoule-line-->\n\n"
+
+
+def _align(*rows):
+    return "\\begin{align}\n  " + "\\\\\n  ".join(rows) + "\n\\end{align}"
+
+
+def test_a_line_keeps_its_number_from_step_to_step(tool):
+    text = "# T\n## One\n```python\na = 1\nc = 3\n```\n## Two\n```python below a =\nb = 2\n```\n## Three\n```python replace c\nc = 4\n```\n"
+    one, two, three = tool.tracked(tool.parse(text, "test"))
+    assert one == [("a = 1", True, 1), ("c = 3", True, 2)]
+    assert two == [("a = 1", False, 1), ("b = 2", True, 3), ("c = 3", False, 2)]
+    assert three == [("a = 1", False, 1), ("b = 2", False, 3), ("c = 4", True, 4)]  # a line replaced is a new line
+
+
+def test_the_kernel_is_asked_for_kilojoules_line_marks(tool):
+    """The name the tool sets is kiloJoule's, and what kiloJoule writes is what the tool reads"""
+    import inspect
+
+    from kilojoule.display import _calculations
+
+    assert _calculations._line_marks is False
+    assert "_calculations as _shown" in inspect.getsource(tool.run) and "_shown._line_marks = True" in inspect.getsource(tool.run)
+    written = inspect.getsource(_calculations.Calculations._mark_lines)
+    assert "<!--kilojoule-line{{{lines}}}-->" in written and "<!--/kilojoule-line-->" in written
+    found = tool.pieces(_line(2, _align("a &= 1")) + _line("3-4", _align("b &= 2")) + "**Unknowns**\n\n- $x$ isn't defined\n- $y$ isn't defined\n")
+    assert [(piece.kind, piece.first, piece.last) for piece in found] == [
+        ("math", 2, 2), ("math", 3, 4), ("text", 0, 0), ("item", 0, 0), ("item", 0, 0)]
+    assert not any("kilojoule-line" in piece.text for piece in found)
+
+
+def test_what_the_added_lines_show_is_marked_as_theirs(tool):
+    render = tool.markdown()
+    lines = [("a = 1", False, 1), ("b = a + 1", True, 2)]
+    out = tool.shown(_md(_line(2, _align("a &= 1")) + _line(3, _align("b &= a + 1", "&= 2"))), render, lines)
+    band = re.search(r'<div class="kj-part new">.*?</div>\s*</div>', out, re.S).group(0)
+    assert "b &amp;= a + 1" in band and "a &amp;= 1" not in band
+    assert "from the added lines" in band and "kilojoule-line" not in out
+    # with no step before it to set it beside, nothing is said to have changed
+    assert "kj-chg" not in out
+
+
+def test_a_row_and_a_number_that_change_with_the_added_lines_are_marked(tool):
+    from kilojoule import styles
+
+    render = tool.markdown()
+    unknown = styles.DEFAULTS["unknown"].apply("V")
+    assert unknown != "V"
+    before = (_md(_line(2, _align(f"Re &= \\frac{{ {unknown} \\cdot L }}{{ \\nu }}"))
+                  + _line(3, _align("x &= 2 \\cdot L", "&= 2 \\cdot 0.5\\ \\mathrm{m}", "&= 1.0\\ \\mathrm{m}"))
+                  + "**Unknowns**\n\n- $V$ isn't defined; used on line 2\n- $z$ isn't defined; used on line 3\n"),
+              [("Re = V*L/nu", True, 1), ("x = 2*L", True, 2)])
+    lines = [("L = Quantity(3, 'm')", True, 3), ("V = Quantity(4, 'm/s')", True, 4), *((t, False, n) for t, _, n in before[1])]
+    after = _md(_line(2, _align("L &= 3\\ \\mathrm{m}")) + _line(3, _align("V &= 4\\ \\mathrm{m/s}"))
+                + _line(4, _align("Re &= \\frac{ V \\cdot L }{ \\nu }", "&= \\frac{ 4 \\cdot 3 }{ 2 }", "&= 6.0"))
+                + _line(5, _align("x &= 2 \\cdot L", "&= 2 \\cdot 3\\ \\mathrm{m}", "&= 6.0\\ \\mathrm{m}"))
+                + "**Unknowns**\n\n- $z$ isn't defined; used on line 5\n- $w$ isn't defined; used on line 5\n")
+    out = tool.shown(after, render, lines, before)
+    marked = "\\class{kj-chg}{%s}"
+    # a line that was there and has its numbers now: the rows it gained, not the one that only lost the unknown's mark
+    assert "Re &amp;= \\frac{ V \\cdot L }{ \\nu }\\\\" in out
+    assert "&amp;= " + marked % "\\frac{ 4 \\cdot 3 }{ 2 }" in out and "&amp;= " + marked % "6.0" in out
+    # a row that says the same with another number: the number
+    assert "x &amp;= 2 \\cdot L\\\\" in out
+    assert "&amp;= 2 \\cdot " + marked % "3" + "\\ \\mathrm{m}" in out and "&amp;= " + marked % "6.0" + "\\ \\mathrm{m}" in out
+    # a list's item that is new; one whose line only moved isn't, and they're still one list
+    assert out.count("<ul>") == 1 and out.count('<span class="kj-chg">') == 1
+    assert re.search(r'<li><span class="kj-chg"><span class="vh">changed: </span>\\\(w\\\) isn', out)
+    assert "<li>\\(z\\) isn" in out
+
+
+def test_marks_in_an_equation_leave_its_columns_and_its_tag_alone(tool):
+    marked = "\\class{kj-chg}{%s}"
+    assert tool._mark_row("  a_{1} &= b + 1 \\tag{2}") == "  " + marked % "a_{1}" + " &= " + marked % "b + 1" + " \\tag{2}"
+    inside = "\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}"
+    assert tool._mark_row(f"  A &= {inside}") == "  " + marked % "A" + " &= " + marked % inside + " "
+    assert tool._equation(_align(f"A &= {inside}", "&= 5"))[1] == [f"\n  A &= {inside}", "\n  &= 5\n"]
+    # a number in a word, a unit's name or a length isn't a number of the equation's
+    row = "&= 5.5\\times 10^{4}\\ \\mathrm{m}^{2} + \\text{line 3} + x_2 + \\hspace{2em} 7"
+    assert [row[a:b] for a, b in tool._numbers(row)] == ["5.5\\times 10^{4}", "2", "7"]
+    row = "{}^{\\bullet}\\mkern-1mu x + 2"
+    assert [row[a:b] for a, b in tool._numbers(row)] == ["2"]
+
+
+def test_a_name_that_only_lost_its_style_hasnt_changed(tool):
+    """The styles are kiloJoule's own, whatever they are: the tool reads them, from the kernel or the defaults"""
+    from kilojoule import styles
+
+    found = tool.name_styles()
+    assert found and all(missing for _, _, missing in found)  # by default only what has no value is styled
+    unknown, design = styles.DEFAULTS["unknown"].apply("\\overline{h}"), styles.DEFAULTS["design"].apply("D_{o}")
+    own = "\\mathrm{ \\underset{ air }{ k } }"
+    assert tool._unmarked(f"{unknown} \\cdot {own} + {design}^{{2}}", found) == (f"\\overline{{h}} \\cdot {own} + D_{{o}}^{{2}}", 2)
+    # another look, as a notebook's setup can give: read from the kernel as each role's "KJNAME"
+    theirs = tool.name_styles({"unknown": "{\\color{gray}{{{}^{{\\color{#E07A2F}{\\bullet}}}\\mkern-1mu KJNAME}}}",
+                               "solved": "{\\color{teal}{KJNAME}}", "known": "KJNAME"})
+    assert [missing for _, _, missing in theirs] == [True, False]
+    row = "{\\color{gray}{{{}^{{\\color{#E07A2F}{\\bullet}}}\\mkern-1mu T_{2}}}} &= {\\color{teal}{x}} + 300"
+    assert tool._unmarked(row, theirs) == ("T_{2} &= x + 300", 1)
+    assert [row[a:b] for a, b in tool._numbers(row)] == ["2", "300"]
+
+
+def test_an_output_that_isnt_markdown_is_marked_when_it_changes(tool):
+    render = tool.markdown()
+    said = lambda word: [nbformat.v4.new_output("stream", name="stdout", text=word + "\n")]  # noqa: E731
+    lines = [("print(kind)", False, 1)]
+    assert "kj-part" not in tool.shown(said("laminar"), render, lines, (said("laminar"), lines))
+    out = tool.shown(said("turbulent"), render, lines, (said("laminar"), lines))
+    assert out == '<div class="kj-part changed"><span class="vh">changed: </span><pre>turbulent</pre></div>'
+
+
+def test_a_step_with_nothing_to_mark_shows_the_output_as_it_was_written(tool):
+    render = tool.markdown()
+    text = _line(2, _align("a &= 1")) + "Some words.\n\n- one\n\n- two\n"
+    lines = [("a = 1", False, 1)]
+    plain = render(_align("a &= 1") + "\n\nSome words.\n\n- one\n\n- two\n")
+    strip = lambda page: re.sub(r"\s+", " ", page)  # noqa: E731
+    assert strip(tool.shown(_md(text), render, lines, (_md(text), lines))) == strip(plain)
+
+
+def test_the_page_says_what_its_marks_mean_where_it_has_them(tool):
+    walkthrough = tool.parse(SMALL, "small")
+    first = _md(_line(2, _align("z &= x + y")) + "**Unknowns**\n\n- $x$ isn't defined\n- $y$ isn't defined\n")
+    rest = _md(_line(2, _align("x &= 1")) + _line(3, _align("y &= 2")) + _line(4, _align("z &= x + y", "&= 3")))
+    page = tool.page(walkthrough, [first, rest, rest], "small.md")
+    steps = page.split('<section class="kj-step"')[1:]
+    key = lambda step: re.findall(r'<span class="kj-key (\w+)">([^<]+)</span>', step)  # noqa: E731
+    assert key(steps[0]) == [("new", "from the added lines")]
+    assert key(steps[1]) == [("new", "from the added lines"), ("changed", "changed by them")]
+    assert "\\class{kj-chg}{3}" in steps[1] and steps[1].count('class="kj-part new"') == 1
+    assert key(steps[2]) == [] and "kj-part" not in steps[2] and "kj-chg" not in steps[2]
+    # MathJax is asked for the package \class is in
+    assert '"[tex]/html"' in page and 'packages: { "[+]": ["html"] }' in page

@@ -74,6 +74,17 @@ class _Redraw:
     report and its place keeps its symbolic form (D216)"""
 
 
+_line_marks = False
+"""Whether a cell's output says which of the cell's lines each part of it
+came from: an HTML comment, ``<!--kilojoule-line{4}-->`` or
+``<!--kilojoule-line{4-6}-->``, before what a statement showed and
+``<!--/kilojoule-line-->`` after it. Nothing of them shows in a notebook.
+It's for a tool that puts a cell's output beside its source and has to
+match the two (tools/build_walkthrough.py, which sets it in the kernel it
+runs a step in); it isn't a setting, and nothing in kiloJoule reads the
+marks."""
+
+
 def _symbolic_only(options):
     """A statement's display `options` for its symbolic form alone,
     without a box or emphasis: how a solved line is left in its place
@@ -309,6 +320,7 @@ class Calculations:
                         if index in marked_stmts:
                             captured[index] = result
                         self._keep_for_redraw(index, node, options.get(index), result, start)
+                        self._mark_lines(start, node.lineno + 1, node.end_lineno + 1)
                         self._after_statement(options.get(index))
                         if options.get(index) is not None and options[index].find:
                             self._found(node, options[index].find_rows)
@@ -319,7 +331,9 @@ class Calculations:
                             for row, equation in result.equations.items():
                                 captured[_rubric_markers.EquationRef(row)] = equation
                     case EquationPart():
+                        start = len(self.cell_output)
                         captured[part.ref] = self.process_equation(part, options.get(part.ref))
+                        self._mark_lines(start, part.line.row + 1, part.line.last_row + 1)
                     case CommentBlock(text=text) if self.comments:
                         self._add_markdown(_labels.references(text, self._labels))
         except Exception:
@@ -337,6 +351,18 @@ class Calculations:
             enable_mathjax_colab()
         self._refresh_others()
         self._show()
+
+    def _mark_lines(self, start, first, last):
+        """With `_line_marks`, put a mark before and after what a statement
+        added to `self.cell_output` from `start` on: the cell's lines it
+        is on, `first` to `last`, the ``%%kilojoule`` line being line 1.
+        What follows it and is nobody's line (the solver's report, the
+        unknowns left) is then outside the marks."""
+        if not _line_marks or len(self.cell_output) == start:
+            return
+        lines = f"{first}" if last == first else f"{first}-{last}"
+        self.cell_output = (self.cell_output[:start] + f"<!--kilojoule-line{{{lines}}}-->\n\n"
+                            + self.cell_output[start:] + "<!--/kilojoule-line-->\n\n")
 
     def _refresh_others(self):
         """Bring other cells' lines up to date with the values this cell
