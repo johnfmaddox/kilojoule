@@ -96,7 +96,7 @@ def test_the_old_name_still_works_and_warns(shell):
     warned, = [w for w in caught if issubclass(w.category, KilojouleDeprecationWarning)]
     message = str(warned.message)
     assert "%%showcalc is now %%kilojoule" in message and "%%kj" in message
-    assert "kilojoule.migrate" in message and "1.0" in message
+    assert "kilojoule migrate" in message and "1.0" in message
     # it points at the cell's first line, where the name is
     assert (warned.filename, warned.lineno) == ("%%showcalc", 1)
     # and comes every time the cell runs, so a run again shows the same thing
