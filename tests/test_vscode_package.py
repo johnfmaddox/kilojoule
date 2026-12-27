@@ -86,3 +86,19 @@ def test_the_pages_html_goes_with_them(package):
     _, files = package
     assert b"kjSkeleton" in files["extension/media/skeleton.js"]
     assert b'require("../media/skeleton")' in files["extension/src/view.js"]
+
+
+def test_everybody_can_read_the_files_once_unpacked(tmp_path, monkeypatch):
+    # an editor keeps each file's mode from the package; on Linux, installed for all
+    # users (the exam server's image), a file of the owner's only left the extension unread
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    monkeypatch.delitem(sys.modules, "build_vscode", raising=False)
+    import build_vscode
+
+    for source in build_vscode.SOURCES:
+        with zipfile.ZipFile(build_vscode.build(tmp_path, source)) as made:
+            assert made.testzip() is None
+            for entry in made.infolist():
+                assert entry.external_attr >> 16 == 0o644, entry.filename
+                assert entry.compress_type == zipfile.ZIP_DEFLATED
+

@@ -10,6 +10,7 @@ VSIX…** in the Extensions view.
 import argparse
 import json
 import re
+import time
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
@@ -87,7 +88,13 @@ def build(output=ROOT / "dist", source=SOURCES[0]):
     path = output / f"{package['name']}-{package['version']}.vsix"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as made:
         for name, data in files.items():
-            made.writestr(name, data)
+            # writestr's own mode is the owner's only (0600), which the files keep where
+            # an editor unpacks them: installed for everybody on a Linux machine, as in
+            # a container image, nobody else could then read the extension
+            entry = zipfile.ZipInfo(name, time.localtime()[:6])
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = 0o644 << 16
+            made.writestr(entry, data)
     return path
 
 
