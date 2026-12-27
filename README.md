@@ -64,7 +64,7 @@ Differential equations, matrix equations and vector calculus are written the sam
 
 ### Knows the formulas, their ranges and their sources
 
-`kj.formulas` has more than 300 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search them by words and by what applies. In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
+`kj.formulas` has more than 500 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search them by words and by what applies. In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
 
 ```python
 %%showcalc

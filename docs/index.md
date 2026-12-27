@@ -44,7 +44,7 @@ The cell is the solution. Nothing is typed twice, so the numbers on the page are
 - [Equations solved as written](#equations-solved-as-written)
   Say what's unknown and state the equations, differential ones too.
 - [Formulas with their sources](#formulas-with-their-ranges-and-sources)
-  More than 300 formulas that know their range and where they come from.
+  More than 500 formulas that know their range and where they come from.
 - [Designs optimized](#designs-optimized)
   Name a design variable and what to make smallest or largest.
 - [Sources cited](#sources-cited)
@@ -172,7 +172,7 @@ Matrix equations, index notation and vector calculus are written the same way. S
 
 ### Formulas with their ranges and sources
 
-`kj.formulas` has more than 300 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search by words, and narrow the list by what applies:
+`kj.formulas` has more than 500 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search by words, and narrow the list by what applies:
 
 ```{literalinclude} front/formulas.py
 :language: python
