@@ -280,7 +280,7 @@ def main():
             server, address = serve(args.jupyter, folder)
             tries = {
                 "views": ("try.ipynb", lambda page: test_lite.view_problems(page.evaluate(test_lite.VIEWS)) + test_lite.stop_problems(page)
-                          + test_lite.property_problems(page, fluid=True)),
+                          + test_lite.property_problems(page, fluid=True) + test_lite.plot_problems(page, fluid=True)),
                 "homework": ("course/hw/hw.ipynb", lambda page: homework_problems(page, homework, app == "lab")),
                 "settings": ("course/hw/hw.ipynb", lambda page: settings_problems(page, folder, app == "lab")),
             }

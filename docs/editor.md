@@ -125,6 +125,28 @@ The lookup's state number is one part, typed once: change the `1` and every name
 
 The view never touches your notebook's values: what it looks up is worked out beside them, with the same kiloJoule.
 
+## Drawing a plot
+
+Open **Plots** under the properties, or choose **Find a Plot** in the command palette. It lists the plots kiloJoule draws:
+
+- **Property diagrams:** a fluid's T-s, p-v, p-h, h-s, T-v and p-T diagrams, and the psychrometric chart.
+- **Properties:** one property of a substance or a material against temperature, such as a metal's conductivity or an oil's viscosity.
+- **Diagrams** and **Plots:** the plots of the [Snippets](#starting-from-a-snippet) view, listed here too: a cycle on a T-s diagram, a line plot, curves to compare, a log plot, a bar chart.
+
+For the first two, type what to draw in the boxes above the buttons, and press **Draw** (or Enter in a box) to see it in the view:
+
+| Box | What goes in it |
+|---|---|
+| **fluid**, **substance** | a name or formula, as the [Properties](#finding-a-substances-properties) view lists them. A gas only NASA has is drawn as an ideal gas |
+| **states** | the IDs of states in the notebook's states table to mark: `1, 2, 3` |
+| **pressure** | a value with its units, `85 kPa`: the psychrometric chart's, or the pressure a fluid's property is plotted at |
+| **property** | a property's short name: `k`, `c_p`, `mu`, `emissivity` |
+| **from**, **to**, **units** | the temperatures to plot over. Left blank, the plot covers where the property's values start and end |
+
+What can't be drawn is said under the button: a fluid kiloJoule doesn't have, a property the material doesn't have, a range that runs backward.
+
+**Insert cell**, **At cursor** and **Copy** give the code that draws it, with what you typed. The line that loads the properties is left out if the notebook has one, and so are imports it has. The states are drawn from the notebook's table by the notebook itself, so the view's picture shows the diagram without them. [In JupyterLab](jupyterlab.md), where the view asks the notebook's own kernel, they're in the picture too.
+
 ## Checking and turning in homework
 
 Open **Homework** under the other views, with the notebook you're working on open. Click a step to run it. It runs in the terminal, where you can read what it did. ([In JupyterLab](jupyterlab.md#checking-and-turning-in-homework), the same steps run beside the notebook's kernel.) The mark beside a step says how it stands:
@@ -216,4 +238,4 @@ The view follows the `grading.toml` you opened last, or the one above the file y
 
 ## Where they go
 
-The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas, Snippets, Figures or Properties opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.
+The views open in the side bar, one above the other. Click a view's title to fold it away. To see them beside the notebook, drag the kiloJoule icon to the secondary side bar, or to the bottom panel. The button at the top of Formulas, Snippets, Figures, Properties or Plots opens it in a window of its own, which stays on top (`kilojoule.window.alwaysOnTop`), and its `…` menu opens it in a tab.

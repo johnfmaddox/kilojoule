@@ -86,6 +86,7 @@ include = ["kilojoule*"]
     "vscode/media/snippets.js",
     "vscode/media/figures.js",
     "vscode/media/properties.js",
+    "vscode/media/plots.js",
     "vscode/media/kj.svg",
 ]
 

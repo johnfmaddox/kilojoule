@@ -85,6 +85,14 @@
           "visibility": "collapsed"
         },
         {
+          "type": "webview",
+          "id": "kilojoule.plots",
+          "name": "Plots",
+          "icon": "media/kj.svg",
+          "contextualTitle": "kiloJoule Plots",
+          "visibility": "collapsed"
+        },
+        {
           "id": "kilojoule.homework",
           "name": "Homework",
           "icon": "media/kj.svg",
@@ -170,6 +178,24 @@
       {
         "command": "kilojoule.properties.openTab",
         "title": "Open Properties in a Tab",
+        "category": "kiloJoule",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "kilojoule.plots.open",
+        "title": "Find a Plot",
+        "category": "kiloJoule",
+        "icon": "$(graph-line)"
+      },
+      {
+        "command": "kilojoule.plots.openWindow",
+        "title": "Open Plots in a Window",
+        "category": "kiloJoule",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "kilojoule.plots.openTab",
+        "title": "Open Plots in a Tab",
         "category": "kiloJoule",
         "icon": "$(split-horizontal)"
       },
@@ -322,6 +348,26 @@
           "group": "2_insert"
         },
         {
+          "command": "kilojoule.plots.openWindow",
+          "when": "view == kilojoule.plots",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kilojoule.restart",
+          "when": "view == kilojoule.plots",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kilojoule.plots.openTab",
+          "when": "view == kilojoule.plots",
+          "group": "1_open"
+        },
+        {
+          "command": "kilojoule.insertSetup",
+          "when": "view == kilojoule.plots",
+          "group": "2_insert"
+        },
+        {
           "command": "kilojoule.homework.refresh",
           "when": "view == kilojoule.homework",
           "group": "navigation@1"
@@ -415,7 +461,7 @@
         "kilojoule.window.alwaysOnTop": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets, figures or properties, opens it."
+          "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets, figures, properties or plots, opens it."
         },
         "kilojoule.docs.inEditor": {
           "type": "boolean",

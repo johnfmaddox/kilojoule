@@ -499,3 +499,30 @@ def test_a_substances_properties_are_found_shown_looked_up_and_written(kernel_co
         assert "no properties for" in kernel_comm.sent[-1]["error"]
     finally:
         params._restore(saved)
+
+
+def test_a_plot_is_found_shown_drawn_and_written(kernel_comm):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    saved = params._snapshot()
+    try:
+        kilojoule.setup("thermo", T="degC", quiet=True)
+        found = kernel_comm.ask("plots.find")
+        assert found["total"] == len(found["plots"]) and [p["id"] for p in found["plots"]][:2] == ["Ts", "pv"]
+        assert [p["id"] for p in kernel_comm.ask("plots.find", text="psychrometric")["plots"]] == ["psychrometric", "snippet:psychrometric_chart"]
+        shown = kernel_comm.ask("plots.show", id="Ts")
+        assert shown["draws"] and [f["name"] for f in shown["fields"]] == ["fluid", "states"] and "Ts_diagram()" in shown["tail"]
+        snippet = kernel_comm.ask("plots.show", id="snippet:line_plot")
+        assert not snippet["draws"] and snippet["fields"] == [] and snippet["example"] and snippet["picture"].startswith("data:image")
+        # in a kernel the notebook's states are read: one it doesn't have is named
+        drawn = kernel_comm.ask("plots.draw", id="Ts", values={"states": "9"})
+        assert drawn["picture"].startswith("data:image/png;base64,") and drawn["message"] == "The states table has no s and T for 9 yet."
+        assert "no fluid named" in kernel_comm.ask("plots.draw", id="Ts", values={"fluid": "unobtainium"})["message"]
+        cells = ["import kilojoule as kilo\nwater = kilo.realfluid.Properties('Water')"]
+        code = kernel_comm.ask("plots.code", id="hs", values={"states": "1, 2"}, cells=cells)["cells"]
+        assert [c["text"] for c in code] == ["hs = water.hs_diagram()\nfor i in [1, 2]:\n    hs.plot_state(kilo.states[i])"]
+        assert kernel_comm.ask("plots.code", id="snippet:line_plot", cells=[], example=True) == kernel_comm.ask(
+            "snippets.insert", id="line_plot", cells=[], example=True)
+    finally:
+        params._restore(saved)

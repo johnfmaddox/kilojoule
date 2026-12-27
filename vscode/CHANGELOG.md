@@ -2,6 +2,7 @@
 
 ## 0.6.0
 
+- The Plots view: a fluid's property diagrams, the psychrometric chart, and a property of any substance or material against temperature, each drawn in the view from what you type and inserted as code; the Snippets view's plots are listed there too.
 - The Properties view: find a fluid, an ideal gas, a liquid, a solid or a surface by its name, formula or CAS number, look up a state of it in the view, and insert the line that loads its properties or a lookup at the state you typed.
 - The Figures view: a picture of each part of a schematic or a cycle diagram. Insert one as a figure in a new cell, or add the part alone to a figure you've started.
 - Code inserted in a cell that isn't finished no longer repeats the cell's own imports.

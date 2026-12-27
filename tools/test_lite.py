@@ -298,6 +298,95 @@ def property_problems(page, fluid=False):
     return found
 
 
+#: tries the Plots view beside the notebook; gives what it saw. `fluid`: a fluid's diagram too
+#: (CoolProp, which a browser's Python takes a minute to load)
+PLOTS = """async (fluid) => {
+  const wait = async (what, test, seconds = 60) => {
+    for (let i = 0; i < seconds * 5; i++) {
+      if (await test()) return;
+      await new Promise(r => setTimeout(r, 200));
+    }
+    throw new Error(`waited ${seconds} s for ${what}`);
+  };
+  const session = window.kjLab.session, app = session.app;
+  const view = session.pages.find(p => p.page.id === "plots");
+  const $ = id => view.node.querySelector("#" + id);
+  const notebook = app.shell.currentWidget.content;
+  const cells = () => notebook.widgets.map(c => c.model.sharedModel.getSource());
+  const type = (input, text) => { input.value = text; input.dispatchEvent(new Event("input")); };
+  const field = name => $("options").querySelector(`[data-field="${name}"]`);
+  const drawn = () => $("picture").querySelector("img, .error");
+  const seen = {};
+
+  await app.commands.execute("kilojoule:plots");
+  await wait("the list", () => $("results").querySelectorAll("li:not(.group)").length > 10);
+  seen.count = $("count").textContent;
+  seen.groups = [...$("results").querySelectorAll("li.group")].map(li => li.textContent);
+  type($("words"), "conductivity");
+  await wait("the property's plot", () => field("substance") && field("property"), 30);
+  seen.fields = [...$("options").querySelectorAll("[data-field]")].map(f => f.dataset.field + "=" + f.value);
+  $("draw").click();
+  await wait("copper's conductivity", drawn, 120);
+  await wait("its picture", () => $("picture").querySelector("img")?.naturalWidth, 30).catch(() => {});
+  seen.curve = [$("picture").querySelector("img")?.naturalWidth ?? 0, $("picture").textContent];
+  type(field("property"), "x");
+  $("draw").click();
+  await wait("what's wrong with it", () => $("picture").querySelector(".error"), 60);
+  seen.wrong = $("picture").textContent;
+  type(field("property"), "k");
+  const before = cells().length;
+  $("insert").click();
+  await wait("the plot's cell", () => cells().length === before + 1, 30);
+  seen.cell = cells()[notebook.activeCellIndex];
+  seen.stops = !!session.stops?.stopsOf(notebook.activeCell.editor.editor);
+  if (fluid) {
+    type($("words"), "T-s diagram");
+    await wait("the T-s diagram", () => field("fluid") && field("states"), 30);
+    type(field("fluid"), "R134a");
+    type(field("states"), "1");
+    $("draw").click();
+    await wait("the diagram", () => $("picture").querySelector("img")?.naturalWidth, 180);
+    // this notebook has no states yet: the view reads its table, and says so
+    seen.diagram = [$("picture").querySelector("img").naturalWidth, $("picture").textContent];
+    $("insert").click();
+    await wait("the diagram's cell", () => cells().length === before + 2, 30);
+    seen.diagramCell = cells()[notebook.activeCellIndex];
+  }
+  type($("words"), "line plot");
+  await wait("the line plot", () => $("about").textContent.includes("One quantity against another") && $("about").querySelector("img"), 30);
+  seen.snippet = [$("drawing").hidden, $("withExample").hidden, $("options").children.length];
+  return seen;
+}"""
+
+
+def plot_problems(page, fluid=False):
+    """Try the Plots view in the notebook `VIEWS` left open; what's wrong, as lines of text"""
+    try:
+        seen = page.evaluate(PLOTS, fluid)
+    except Exception as error:
+        return [str(error).splitlines()[0]]
+    found = []
+
+    def check(what, test, shown):
+        if not test:
+            found.append(f"{what}: {json.dumps(shown)[:400]}")
+
+    check("the count of plots", seen["count"].endswith(" plots") and " of " not in seen["count"], seen["count"])
+    check("the kinds of plot", seen["groups"] == ["Property diagrams", "Properties", "Diagrams", "Plots"], seen["groups"])
+    check("what a property's plot asks for", seen["fields"][:3] == ["substance=copper", "property=k", "from="], seen["fields"])
+    check("copper's conductivity, drawn", seen["curve"][0] > 300 and seen["curve"][1] == "", seen["curve"])
+    check("what's said of a property it doesn't have", "copper has no property 'x'" in seen["wrong"], seen["wrong"])
+    check("the cell that plots it", 'T_plot = Quantity(np.linspace(100, 1300, 101), "K")' in seen["cell"]
+          and "copper.k(T=T_plot).magnitude" in seen["cell"] and seen["stops"], [seen["cell"], seen["stops"]])
+    if fluid:
+        check("R134a's diagram, with the state the notebook doesn't have named", seen["diagram"][0] > 300
+              and seen["diagram"][1] == "The states table has no s and T for 1 yet.", seen["diagram"])
+        check("the diagram's cell", seen["diagramCell"] == ('r134a = kj.realfluid.Properties("R134a")\nTs = r134a.Ts_diagram()\n'
+                                                           "for i in [1]:\n    Ts.plot_state(kj.states[i])"), seen["diagramCell"])
+    check("a snippet's plot: its picture, nothing to type", seen["snippet"] == [True, False, 0], seen["snippet"])
+    return found
+
+
 def list_problems(page):
     """Try the Settings and Homework views where Python runs in the browser; what's wrong, as lines of text"""
     found = []
@@ -538,6 +627,7 @@ def main():
                 found = view_problems(page.evaluate(VIEWS))
                 found += stop_problems(page)
                 found += property_problems(page)
+                found += plot_problems(page)
                 found += list_problems(page)
             except Exception as error:  # what it waited for and didn't see
                 found = [str(error).splitlines()[0]]

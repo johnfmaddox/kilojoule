@@ -2813,6 +2813,18 @@ Asked for by the user 2026-12-27: "a section in the extensions for material prop
 - Tried in VS Code's suite (2 tests), in a JupyterLab 4.7 server with a fluid's state, and in JupyterLite with a solid's (`tools/test_lite.py`, `tools/test_lab.py`). Tests: `tests/test_property_finder.py` (19; every one listed loads), `tests/test_editor.py`.
 - Not yet: mixtures of your own, the diffusion pairs, incompressible solutions (CoolProp's `INCOMP::`), a property diagram with the state marked, a state sent to the states table, and a picture of the view for the extension's readme.
 
+#### The Plots view, built 2026-12-27, in both extensions
+
+Asked for by the user 2026-12-27: "Add a section for plotting." Taken as a view of its own, beside Properties, since the sections asked for so far are each a view. Documented in [editor.md](editor.md#drawing-a-plot). The choices are for review, with no decision numbers yet.
+
+- **Three kinds in one list** (`kilojoule/_plot_finder.py`): a fluid's six property diagrams and the psychrometric chart; one property of any substance or material against temperature; and the Snippets view's own plots and diagrams, shown and inserted as they are there. *Considered:* the builders alone, which would leave "a line plot" out of the section for plotting; and a plotting part inside Properties, which has no place for plots of the notebook's own data.
+- **What's typed is a few boxes** the plot declares (`fields`), drawn by the page with no knowledge of the plot, so another kind of plot is a table entry and not a page.
+- **Drawn in the view first** (`plots.draw`): the same calls the notebook would make, into a figure of matplotlib's own and not pyplot's, so no figure of the notebook's is touched and none is left open. The chart's progress display is caught. In VS Code the extension's own Python draws it, with the Agg backend.
+- **The notebook's states are marked only where its table is:** in a kernel (JupyterLab), the states named are read from `kj.states` and drawn; VS Code's Python has no table, and says the notebook will mark them. *Considered:* running the notebook's cells to get them, which the views never do.
+- **A property's range** is what's typed, or else where its values start and end, rounded inward to a round number, since a correlation's last value is often its poorest.
+- **The code** is the library's own idiom: `Ts = water.Ts_diagram()` and `Ts.plot_state(kj.states[i])` in a loop, or a line plot of `property(T=T_plot)`. The line that loads the properties and the imports are left out when the notebook's cells have them.
+- Not yet: processes between states and lines of constant property in the view; a plot of the notebook's own variables chosen from a list (a kernel could name them; VS Code would read the cells); a diagram's units.
+
 ### 25. Matrices, vectors and tensors
 
 Asked for by the user 2026-12-25: matrix notation and equations, then index (Einstein) notation and vector calculus. Four steps:

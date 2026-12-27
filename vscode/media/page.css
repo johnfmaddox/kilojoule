@@ -78,6 +78,11 @@ button:focus-visible { outline-offset: 1px; }
 #results.pictures img { display: block; width: 100%; height: 64px; padding: 4px; object-fit: contain; background: #fff; border-radius: 2px; }
 #results.pictures .name { margin-top: 3px; font-size: .88em; white-space: normal; line-height: 1.25; }
 #use .hint { margin: 8px 0 0; font-size: .92em; color: var(--vscode-descriptionForeground); }
+/* the Plots page: what to type, and the plot drawn from it */
+.choice input { width: 100%; }
+#drawing { margin-top: 10px; }
+#picture figure { max-width: 520px; }
+#picture .hint { margin: 8px 0 0; font-size: .92em; color: var(--vscode-descriptionForeground); }
 /* the Properties page: one line for each substance; a state to look up, and what it gives */
 #results.lines li:not(.group) { display: flex; gap: 8px; align-items: baseline; }
 #results.lines .name { flex: 0 1 auto; }

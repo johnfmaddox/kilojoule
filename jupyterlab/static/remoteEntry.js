@@ -1,6 +1,6 @@
 // kiloJoule's extension for JupyterLab, Jupyter Notebook 7 and JupyterLite:
-// the Formulas, Snippets, Figures and Properties pages of the VS Code extension (page.js,
-// formulas.js, snippets.js, figures.js, properties.js, page.css, skeleton.js: the same files), beside
+// the Formulas, Snippets, Figures, Properties and Plots pages of the VS Code extension (page.js,
+// formulas.js, snippets.js, figures.js, properties.js, plots.js, page.css, skeleton.js: the same files), beside
 // the notebook. It asks the notebook's own kernel, over a comm that
 // kilojoule.editor answers, so it shows that kernel's kiloJoule, a
 // course's formulas among them, and needs nothing on the server.
@@ -593,6 +593,37 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       }
     }
 
+    class Plots extends Page {
+      find(state) {
+        return this.kilojoule.ask("plots.find", state);
+      }
+
+      item(id) {
+        return this.kilojoule.ask("plots.show", { id });
+      }
+
+      /** What the page asks besides: the plot drawn from what's typed (with the notebook's states, which this kernel has) */
+      answer({ what, id, values }) {
+        if (what !== "draw") throw new Error(`The Plots view has no ${what}.`);
+        return this.kilojoule.ask("plots.draw", { id, values });
+      }
+
+      async insert({ where, id, values, example }) {
+        const place = this.session.place(where, this);
+        if (!place) return;
+        // in among other code it's one piece
+        const cursor = place.cursor && !place.emptyCell;
+        const { cells } = await this.kilojoule.ask("plots.code", { id, values, example, cursor, cells: this.session.cells });
+        if (cursor) await this.session.insertAtCursor(place.notebook, cells[0]);
+        else await this.session.insertCells(place.notebook, cells);
+      }
+
+      async copy({ id, values, example }) {
+        const { cells } = await this.kilojoule.ask("plots.code", { id, values, example, cells: this.session.cells });
+        return cells.map((cell) => cell.text).join("\n\n");
+      }
+    }
+
     const plugin = {
       id: "kilojoule:plugin",
       description: "kiloJoule's formulas, snippets and figure parts, beside the notebook",
@@ -611,9 +642,10 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         panel.title.caption = "kiloJoule";
         // @ts-ignore
         const { PAGES } = window.kjSkeleton;
-        const kinds = [[Formulas, PAGES.formulas], [Snippets, PAGES.snippets], [Figures, PAGES.figures], [Properties, PAGES.properties]];
+        const kinds = [[Formulas, PAGES.formulas], [Snippets, PAGES.snippets], [Figures, PAGES.figures], [Properties, PAGES.properties],
+          [Plots, PAGES.plots]];
         const labels = { formulas: "Find a Formula", snippets: "Find a Snippet", figures: "Find a Figure Part",
-          properties: "Find a Substance's Properties" };
+          properties: "Find a Substance's Properties", plots: "Find a Plot" };
         /** Open the side bar on one view, with the room the others had: a click on a heading opens another beside it */
         const alone = (index) => {
           app.shell.activateById(panel.id);

@@ -5,6 +5,7 @@ const vscode = require("vscode");
 const { Kilojoule, findPython } = require("./backend");
 const { Checker } = require("./checks");
 const { Figures } = require("./figures");
+const { Plots } = require("./plots");
 const { Properties } = require("./properties");
 const { Formulas } = require("./formulas");
 const { Homework } = require("./homework");
@@ -24,6 +25,7 @@ function activate(context) {
   const snippets = new Snippets(context, session);
   const figures = new Figures(context, session);
   const properties = new Properties(context, session);
+  const plots = new Plots(context, session);
   const homework = new Homework(context, session);
   const settings = new Settings(session, () => homework.view.refresh());
 
@@ -43,7 +45,7 @@ function activate(context) {
   context.subscriptions.push(
     log, kilojoule, target, homework, settings,
     { dispose: () => clearTimeout(waiting) },
-    ...[formulas, snippets, figures, properties].flatMap((view) => {
+    ...[formulas, snippets, figures, properties, plots].flatMap((view) => {
       const id = `kilojoule.${view.page.id}`;
       return [
         view,
@@ -78,7 +80,7 @@ function activate(context) {
   return {
     // for the instructor's extension (vscode-instructor/), which asks for this number
     api: 1, StepsView, Checker, Kilojoule, findPython, ago, agreed, target,
-    formulas, snippets, figures, properties, homework, settings, session, kilojoule, // for the tests
+    formulas, snippets, figures, properties, plots, homework, settings, session, kilojoule, // for the tests
   };
 }
 

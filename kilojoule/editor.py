@@ -525,6 +525,64 @@ def _property_code(session, id, model=None, what="load", given=(), find=None, ma
     return {"snippet": snippet, "text": snippet_text(snippet)}
 
 
+# ------------------------------------------------------------ plots
+
+
+@_method("plots.find")
+def _find_plots(session, text=""):
+    """The plots with the words of `text` in them: a fluid's diagrams, a
+    property against temperature, and the snippets that plot"""
+    from kilojoule import _plot_finder as plots
+
+    return {"total": len(plots.items()), "messages": [], "plots": [
+        {"id": p.id, "name": p.name, "category": p.category, "description": p.description} for p in plots.find(text)]}
+
+
+@_method("plots.show")
+def _show_plot(session, id):
+    """A plot: what it's for as Markdown, and what to type before it's
+    drawn (``fields``). One of the snippets' is shown as its snippet is,
+    with its picture and code; another is drawn in the view (``draws``)."""
+    from kilojoule import _plot_finder as plots
+
+    plot = plots.get(id)
+    if plot.snippet is not None:
+        return {**_show_snippet(session, plot.snippet.id), "id": plot.id, "fields": [], "draws": False}
+    try:
+        tail = "### In a notebook\n\n```python\n" + snippet_text(plots.code(plot, None, _kilojoule_name(session))) + "\n```"
+    except Exception:  # what it starts with isn't to be had here
+        tail = ""
+    return {"id": plot.id, "name": plot.name, "category": plot.category, "head": f"## {plot.name}\n\n{plot.description}",
+            "code": "", "tail": tail, "picture": None, "output": None, "example": False, "draws": True,
+            "fields": [{"name": f.name, "label": f.label, "value": f.value, "hint": f.hint, "choices": list(f.choices)}
+                       for f in plot.fields]}
+
+
+@_method("plots.draw")
+def _draw_plot(session, id, values=None):
+    """A plot drawn from what's typed: ``picture``, data an ``<img>``
+    shows, and ``message`` (:func:`kilojoule._plot_finder.draw`). In a
+    notebook's kernel, the states it names are marked from its table."""
+    from kilojoule import _plot_finder as plots
+
+    return plots.draw(plots.get(id), values, live=session.live)
+
+
+@_method("plots.code")
+def _plot_code(session, id, values=None, cells=(), example=False, cursor=False):
+    """The cells to insert, each as text and as a VS Code snippet, in the
+    notebook's own name for kiloJoule and with the imports and the
+    properties its `cells` don't have"""
+    from kilojoule import _plot_finder as plots
+
+    plot = plots.get(id)
+    if plot.snippet is not None:
+        return _insert_snippet(session, plot.snippet.id, cells, example, cursor)
+    have, name = read_imports(cells)
+    made = plots.code(plot, values, name or _kilojoule_name(session), cells, have)
+    return {"cells": [{"snippet": made, "text": snippet_text(made)}]}
+
+
 def _kilojoule_name(session):
     """What the notebook calls kiloJoule"""
     return session.prefix.removesuffix(".formulas") if session.prefix.endswith(".formulas") else "kj"

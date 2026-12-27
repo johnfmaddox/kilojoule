@@ -367,6 +367,41 @@ test("its properties are loaded in a new cell, and a lookup goes in with the sta
   await hold("properties");
 });
 
+// --------------------------------------------------------------- plots
+
+test("a plot is listed, drawn in the view from what's typed, and written into the notebook", async () => {
+  const editor = await open("r1.ipynb", [SETUP, "water = kj.realfluid.Properties('Water')"]);
+  editor.selections = [new vscode.NotebookRange(1, 2)];
+  await vscode.commands.executeCommand("kilojoule.plots.open");
+  const p = page(api.plots);
+  await p.ask({ type: "find", asked: 1, state: { text: "" } });
+  const { plots, total } = p.last("found");
+  assert.strictEqual(plots.length, total);
+  assert.deepStrictEqual(plots.slice(0, 8).map((x) => x.id), ["Ts", "pv", "ph", "hs", "Tv", "pT", "psychrometric", "curve"]);
+  assert.ok(plots.some((x) => x.id === "snippet:line_plot"));
+  await p.ask({ type: "show", asked: 1, id: "Ts" });
+  const shown = p.last("shown").item;
+  assert.deepStrictEqual(shown.fields.map((f) => f.name), ["fluid", "states"]);
+  assert.ok(shown.draws && /<h2[^>]*>T-s diagram/.test(shown.head) && /Ts_diagram/.test(shown.tail));
+  await p.ask({ type: "ask", what: "draw", asked: 4, id: "curve", values: { substance: "copper", property: "k" } });
+  assert.match(p.last("answered").result.picture, /^data:image\/png;base64,/);
+  // states: this Python has no states table to mark them from, and says so
+  await p.ask({ type: "ask", what: "draw", asked: 5, id: "Ts", values: { fluid: "water", states: "1, 2" } });
+  assert.match(p.last("answered").result.picture, /^data:image\/png/);
+  assert.strictEqual(p.last("answered").result.message, "The states are marked when the notebook draws it.");
+  await p.ask({ type: "ask", what: "draw", asked: 6, id: "Ts", values: { fluid: "unobtainium" } });
+  assert.match(p.last("answered").result.message, /no fluid named 'unobtainium'/);
+  // the notebook loads water already: the diagram alone, with its states
+  await p.ask({ type: "insert", where: "cell", id: "Ts", values: { fluid: "water", states: "1, 2" }, example: false });
+  assert.strictEqual(textOf(editor, 2), "Ts = water.Ts_diagram()\nfor i in [1, 2]:\n    Ts.plot_state(kj.states[i])");
+  // one of the snippets', as the Snippets view gives it
+  await p.ask({ type: "show", asked: 2, id: "snippet:line_plot" });
+  assert.ok(p.last("shown").item.example && !p.last("shown").item.draws && /^data:image/.test(p.last("shown").item.picture));
+  assert.strictEqual(await api.plots.copy({ id: "snippet:line_plot", values: {}, example: false }),
+    await api.snippets.copy({ id: "line_plot", example: false }));
+  await hold("plots");
+});
+
 // ------------------------------------------------------------ homework
 
 /** A step as the view shows it now */

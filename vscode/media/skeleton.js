@@ -1,7 +1,7 @@
 // @ts-check
 // The pages' HTML, the same in every host: VS Code's extension takes it with
 // require(), JupyterLab's from window.kjSkeleton. A page's own script
-// (formulas.js, snippets.js, figures.js, properties.js) fills it in; page.js has what they share.
+// (formulas.js, snippets.js, figures.js, properties.js, plots.js) fills it in; page.js has what they share.
 (function (root, make) {
   // @ts-ignore
   if (typeof module === "object" && module.exports) module.exports = make();
@@ -60,6 +60,19 @@
         <div class="line"><button type="submit" class="secondary" title="Look up its properties at this state, here">Look up</button></div>
       </form>
       <div id="values" role="status" aria-live="polite"></div>`,
+    },
+    plots: {
+      id: "plots",
+      title: "Plots",
+      placeholder: "T-s diagram, conductivity, line plot…",
+      search: "",
+      use: `<div class="line checks">
+        <label id="withExample" hidden title="Put a cell that defines the example's values first, so it runs as it is"><input id="example" type="checkbox"> With example data</label>
+      </div>
+      <div id="drawing" hidden>
+        <div class="line"><button id="draw" type="button" class="secondary" title="Draw it here from what's typed above, as the notebook would">Draw</button></div>
+        <div id="picture" role="status" aria-live="polite"></div>
+      </div>`,
     },
     figures: {
       id: "figures",
